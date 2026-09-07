@@ -4,12 +4,17 @@ import { cn } from '@/lib/utils';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { getLevelFromXp } from '@/lib/xpLevelUtils';
-import { getLevelStats, formatXp } from '@/utils/levels';
+import { getLevelStats } from '@/utils/levels';
 import { getVipInfo, getVipStyle } from '@/utils/vip';
 import AgencySection from '@/components/AgencySection';
 import AgentDashboard from '@/components/AgentDashboard';
 import AgencyMembersSection from '@/components/AgencyMembersSection';
 import LevelBadge from '@/components/LevelBadge';
+import CountryDisplay from '@/components/CountryDisplay';
+import { getOnlineStatus } from '@/lib/lastSeenUtils';
+import OwnerProfileStats from '@/components/profile/OwnerProfileStats';
+import ProfileCollection from '@/components/profile/ProfileCollection';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import UserWall from '@/components/UserWall';
 import { useToast } from '@/components/ui/use-toast';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
@@ -23,16 +28,32 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, History, Zap, MessageSquare, Bookmark, Heart } from 'lucide-react';
+import { Loader2, History, Zap, MessageSquare, Bookmark, Heart, Grid, Image, Trophy, Users, Settings, Pencil, Copy, ChevronRight } from 'lucide-react';
+
+const PROFILE_TABS = [
+  { key: 'posts', label: 'Posts', icon: Grid },
+  { key: 'photos', label: 'Photos', icon: Image },
+  { key: 'saved', label: 'Saved', icon: Bookmark },
+  { key: 'liked', label: 'Liked', icon: Heart },
+  { key: 'achievements', label: 'Achievements', icon: Trophy },
+];
 
 export default function ProfilePage() {
   const navigate = useNavigate();
   const { user: authUser, refreshUserProfile } = useAuth();
   const { toast } = useToast();
-  const { isAdmin: isStaffMember, staffRole, loading: permLoading } = useAdminPermissions();
-  console.log('[STAFF_CHECK]', { isStaffMember, staffRole, permLoading });
+  const { staffRole } = useAdminPermissions();
 
   const fileInputRef = useRef(null);
+  const panelsRef = useRef(null);
+  const [activeTab, setActiveTab] = useState('posts');
+  const [visitedTabs, setVisitedTabs] = useState(() => new Set(['posts']));
+  const [familyOpen, setFamilyOpen] = useState(false);
+  const handleTabChange = (tab) => {
+    panelsRef.current?.querySelectorAll('video').forEach(video => video.pause());
+    setActiveTab(tab);
+    setVisitedTabs(previous => previous.has(tab) ? previous : new Set([...previous, tab]));
+  };
 
   const [profile, setProfile] = useState(null);
   const [galleryPhotos, setGalleryPhotos] = useState([]);
@@ -348,8 +369,8 @@ export default function ProfilePage() {
       </div>
     );
 
-  const computedLevel = getLevelFromXp(profile?.xp || 0)?.currentLevel || 1;
-  console.log('[PROFILE_LEVEL_DEBUG]', { xp: profile?.xp, computedLevel });
+  const displayLevel = profile?.xp ? getLevelFromXp(profile.xp)?.currentLevel : (profile?.level || 1);
+  const onlineStatus = getOnlineStatus(profile);
   const vipInfo = getVipInfo(profile);
   const vipStyle = getVipStyle(profile?.vip_number);
   const canManagePhotos = Boolean(authUser?.id && profile?.id && authUser.id === profile.id);
@@ -378,222 +399,130 @@ export default function ProfilePage() {
         className="hidden"
       />
 
-      <div className="h-48 bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400" />
 
-      <div className="max-w-4xl mx-auto px-4 -mt-24 relative z-10">
-        <div className="bg-white rounded-2xl shadow-lg p-8 mb-6">
-          {/* HEADER */}
-          <div className="flex items-end gap-6 mb-6">
-            <div className="relative">
-              {profile.avatar_url ? (
-                <img
-                  src={profile.avatar_url}
-                  alt={profile.name}
-                  className={`w-32 h-32 rounded-full object-cover border-4 border-white shadow-lg ${vipStyle.avatarRingClassName}`}
-                />
-              ) : (
-                <div
-                  className={`w-32 h-32 rounded-full bg-gray-200 border-4 border-white shadow-lg flex items-center justify-center ${vipStyle.avatarRingClassName}`}
-                >
-                  <span className="text-4xl">👤</span>
-                </div>
-              )}
-
-              <button
-                onClick={() => navigate('/profile/edit')}
-                className="absolute bottom-0 right-0 bg-blue-500 hover:bg-blue-600 text-white rounded-full p-2 shadow-lg transition-colors cursor-pointer"
-                title="Change Avatar"
-              >
-                <span className="text-lg">✏️</span>
-              </button>
+      <div className="h-40 sm:h-48 bg-gradient-to-br from-rose-400 via-fuchsia-500 to-orange-400 relative overflow-hidden">
+        <div className="absolute inset-0 bg-white/10" />
+      </div>
+      <main className="max-w-5xl mx-auto px-3 sm:px-6 -mt-16 sm:-mt-20 relative z-10 space-y-5 sm:space-y-6">
+        <section aria-label="Your profile" className="bg-white/95 backdrop-blur-xl rounded-[2rem] border border-white p-5 sm:p-8 shadow-xl shadow-rose-100/40">
+          <div className="flex flex-col sm:flex-row gap-5 sm:gap-7">
+            <div className="relative shrink-0 self-start">
+              <img src={profile.avatar_url || '/default-avatar.svg'} alt={profile.name || 'Your avatar'}
+                className={cn('w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white shadow-lg', vipStyle.avatarRingClassName)}
+                onError={event => { if (!event.currentTarget.src.endsWith('/default-avatar.svg')) event.currentTarget.src = '/default-avatar.svg'; }} />
+              <button onClick={() => navigate('/profile/edit')} aria-label="Change avatar" className="absolute bottom-0 right-0 rounded-full bg-rose-500 text-white p-2 border-2 border-white shadow-sm hover:bg-rose-600"><Pencil className="w-4 h-4" /></button>
             </div>
-
-            <div className="flex-1">
-              <h1 className="text-4xl font-bold text-gray-900 mb-2 flex items-center gap-3 flex-wrap">
-                {profile.name} {profile.age && `, ${profile.age}`}
-              </h1>
-
-              {profile.profile_id && (
-                <div className="mb-4">
-                  <button
-                    onClick={handleCopyProfileId}
-                    className="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium bg-gray-100 text-gray-700 cursor-pointer hover:bg-gray-200 transition-colors"
-                  >
-                    ID: {profile.profile_id} {copiedId && <span className="ml-2">✓</span>}
-                  </button>
+            <div className="flex-1 min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-500 mb-1">Your space</p>
+                  <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900 break-words">{profile.name}{profile.age ? <span className="font-medium text-gray-400">, {profile.age}</span> : ''}</h1>
+                  {profile.username && profile.username !== profile.name && <p className="text-sm text-gray-500 break-all mt-1">@{profile.username}</p>}
                 </div>
-              )}
+                <button onClick={() => navigate('/settings')} aria-label="Settings" className="p-2.5 rounded-xl bg-gray-50 text-gray-500 hover:bg-gray-100"><Settings className="w-5 h-5" /></button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 mt-3">
+                <LevelBadge level={displayLevel} size="sm" showName={true} />
+                {staffRole && <span className={cn('rounded-full px-3 py-1 text-xs font-semibold border', staffRole === 'manager' ? 'bg-purple-100 text-purple-800 border-purple-200' : staffRole === 'admin' ? 'bg-red-100 text-red-800 border-red-200' : 'bg-blue-100 text-blue-800 border-blue-200')}>🛡️ {staffRole === 'manager' ? 'Manager' : staffRole === 'admin' ? 'Admin' : 'Moderator'}</span>}
+                {vipInfo.isVip && <span className={cn('rounded-full px-3 py-1 text-xs font-bold', vipStyle.badgeClassName)} title={vipInfo.expiresLabel || undefined}>{vipInfo.label} 👑</span>}
+                <span className="inline-flex items-center gap-1.5 text-xs text-gray-500"><span className={cn('w-2 h-2 rounded-full', onlineStatus.isOnline ? 'bg-emerald-500' : 'bg-gray-300')} />{onlineStatus.text}</span>
+              </div>
+              {vipInfo.isVip && vipInfo.expiresLabel && <p className="text-xs text-gray-400 mt-2">{vipInfo.expiresLabel}</p>}
+              <div className="flex flex-wrap items-center gap-3 mt-3">
+                {profile.profile_id && <button onClick={handleCopyProfileId} className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-500 hover:bg-gray-200" aria-label="Copy profile ID"><Copy className="w-3 h-3" /> ID: {profile.profile_id}<span aria-live="polite">{copiedId ? 'Copied ✓' : ''}</span></button>}
+                {profile.country_code && <CountryDisplay code={profile.country_code} />}
+                {profile.gender && <span className="text-xs font-medium text-gray-600 rounded-full border border-gray-100 px-2.5 py-1">{profile.gender}</span>}
+                {profile.location && <span className="text-xs text-gray-500 break-words">📍 {profile.location}</span>}
+              </div>
+            </div>
+          </div>
+          {profile.bio && <p className="text-sm sm:text-base leading-relaxed text-gray-600 whitespace-pre-wrap break-words mt-5">{profile.bio}</p>}
+          {interests.length > 0 && <div aria-label="Interests" className="flex flex-wrap gap-2 mt-4">{interests.map((interest, index) => <span key={index} className="rounded-full border border-indigo-100/50 bg-gradient-to-r from-indigo-50 to-purple-50 px-3 py-1 text-xs font-semibold text-indigo-700">{interest}</span>)}</div>}
+          <div className="flex flex-wrap gap-2 mt-6 pt-5 border-t border-gray-100">
+            <Button onClick={() => navigate('/profile/edit')} className="bg-gradient-to-r from-rose-500 to-pink-500 text-white rounded-xl shadow-sm shadow-rose-200 hover:opacity-90"><Pencil className="w-4 h-4 mr-2" />Edit Profile</Button>
+            <Button variant="outline" onClick={() => setFamilyOpen(true)} className="rounded-xl text-indigo-700 border-indigo-100 bg-indigo-50/50 max-w-full" aria-haspopup="dialog"><Users className="w-4 h-4 mr-2 shrink-0" /><span className="truncate">{isInFamily ? (joinedFamilyName || 'Family') : 'Family & Agency'}</span><ChevronRight className="w-4 h-4 ml-1 shrink-0" /></Button>
+            {isRechargeAgent && <Button variant="outline" size="sm" onClick={() => navigate('/recharge-agent')} className="rounded-xl self-center text-indigo-600 border-indigo-100"><Zap className="w-4 h-4 mr-1.5" />Recharge Agent</Button>}
+            <Button variant="ghost" size="sm" onClick={() => navigate('/wallet-activity')} className="rounded-xl self-center text-gray-500 sm:ml-auto"><History className="w-4 h-4 mr-1.5" />Wallet Activity</Button>
+          </div>
+        </section>
 
-              {profile.location && <p className="text-lg text-gray-600 mb-4">📍 {profile.location}</p>}
+        <OwnerProfileStats profile={profile} levelStats={levelStats} onCoins={() => navigate('/plans?tab=coins')} onConvert={handleConversionClick} />
 
-              <div className="flex flex-wrap items-start gap-2">
-                {(profile.xp || profile.level) && (
-                  <LevelBadge
-                    level={profile.xp ? getLevelFromXp(profile.xp)?.currentLevel : profile.level}
-                    size="md"
-                    showName={true}
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="min-w-0">
+          <TabsList aria-label="Profile content" className="flex w-full h-auto justify-start sm:justify-between overflow-x-auto rounded-2xl bg-white border border-gray-100 p-1.5 shadow-sm gap-1">
+            {PROFILE_TABS.map(({ key, label, icon: Icon }) => <TabsTrigger key={key} value={key} className="shrink-0 sm:flex-1 gap-1.5 rounded-xl px-3 py-3 text-xs sm:text-sm font-bold data-[state=active]:bg-rose-500 data-[state=active]:text-white data-[state=active]:shadow-md"><Icon className="w-4 h-4" />{label}</TabsTrigger>)}
+          </TabsList>
+          <div ref={panelsRef} className="mt-5 rounded-3xl bg-white border border-gray-100 shadow-sm p-4 sm:p-6">
+            <TabsContent value="posts" forceMount className="mt-0 data-[state=inactive]:hidden"><UserWall profileId={profile.profile_id} isOwner={true} /></TabsContent>
+            <TabsContent value="photos" forceMount className="mt-0 data-[state=inactive]:hidden">
+        {/* Add Photos - hidden for staff/admin */}
+        {canManagePhotos && (
+          <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 mb-5">
+            <h2 className="text-2xl font-bold text-gray-900 mb-4">Add Photos</h2>
+
+            <button
+              onClick={handleAddPhotosClick}
+              disabled={uploadingPhotos}
+              className="w-full border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-500 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <p className="text-4xl mb-2">{uploadingPhotos ? '⏳' : '📸'}</p>
+              <p className="text-gray-600">{uploadingPhotos ? 'Uploading...' : 'Click to upload photos'}</p>
+              <p className="text-sm text-gray-500 mt-1">JPG, PNG and other image formats</p>
+            </button>
+
+            {uploadError && <p className="text-red-600 text-sm mt-2">{uploadError}</p>}
+          </div>
+        )}
+
+        {galleryPhotos.length > 0 && (
+          <div className="bg-white rounded-2xl shadow-lg p-4 sm:p-6 mb-5">
+            <h2 className="text-2xl font-bold text-gray-900 mb-6">Photos</h2>
+
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              {galleryPhotos.map((photo) => (
+                <div key={photo.id} className="aspect-square rounded-lg overflow-hidden bg-gray-200 relative group">
+                  <img
+                    src={photo.url}
+                    alt="Gallery photo" loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                   />
-                )}
-
-                {staffRole && (
-                  <div className={cn(
-                    'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold border shadow-sm',
-                    staffRole === 'manager' ? 'bg-purple-100 text-purple-800 border-purple-200' :
-                    staffRole === 'admin' ? 'bg-red-100 text-red-800 border-red-200' :
-                    'bg-blue-100 text-blue-800 border-blue-200'
-                  )}>
-                    {staffRole === 'manager' ? '🛡️ Manager' :
-                     staffRole === 'admin' ? '🛡️ Admin' :
-                     '🛡️ Moderator'}
-                  </div>
-                )}
-
-                {vipInfo.isVip && vipStyle.badgeClassName && (
-                  <div className="flex flex-col gap-1">
-                    <span
-                      className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${vipStyle.badgeClassName}`}
-                    >
-                      <span className="mr-1">{vipInfo.label}</span>
-                      <span>👑</span>
-                    </span>
-                    {vipInfo.expiresLabel && (
-                      <span className="text-xs text-slate-500 px-1">{vipInfo.expiresLabel}</span>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {profile.bio && (
-            <div className="mb-6 pb-6 border-b border-gray-200">
-              <p className="text-gray-700 text-lg">{profile.bio}</p>
-            </div>
-          )}
-
-          {interests.length > 0 && (
-            <div className="mb-6 pb-6 border-b border-gray-200">
-              <h3 className="text-sm font-semibold text-gray-700 mb-3">Interests</h3>
-              <div className="flex flex-wrap gap-2">
-                {interests.map((interest, idx) => (
-                  <span key={idx} className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">
-                    {interest}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* REWARDS */}
-          <div className="mb-6 pb-6 border-b border-gray-200">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Rewards & Level</h3>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-              <button
-                onClick={() => navigate('/plans?tab=coins')}
-                className="bg-gradient-to-br from-amber-50 to-amber-100 rounded-lg p-4 text-center w-full transition-all hover:shadow-md active:scale-95"
-              >
-                <p className="text-2xl font-bold text-amber-600">🪙</p>
-                <p className="text-sm text-gray-600 mt-2">Coins</p>
-                <p className="text-xl font-semibold text-gray-900">{profile.coins || 0}</p>
-              </button>
-
-              <div className="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-lg p-4 text-center">
-                <p className="text-2xl font-bold text-indigo-600">💎</p>
-                <p className="text-sm text-gray-600 mt-2">Gems</p>
-                <p className="text-xl font-semibold text-gray-900">{profile.gems || 0}</p>
-                <button
-                  onClick={handleConversionClick}
-                  disabled={(profile.gems || 0) < 1000}
-                  className="text-xs bg-white text-indigo-600 border border-indigo-200 px-2 py-1 rounded-full font-medium hover:bg-indigo-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors mt-2"
-                >
-                  Convert to Coins
-                </button>
-              </div>
-
-              <div className="bg-gradient-to-br from-green-50 to-green-100 rounded-lg p-4 md:col-span-2">
-                <p className="text-2xl font-bold text-green-600">⚡</p>
-                <p className="text-sm text-gray-600 mt-2">XP Progress</p>
-
-                {levelStats && (
-                  <div className="mt-3">
-                    <p className="text-xs text-gray-600 mb-2">
-                      Level {levelStats.level} → {levelStats.level + 1}
-                    </p>
-                    <div className="w-full bg-gray-200 rounded-full h-2 mb-2 overflow-hidden">
-                      <div
-                        className="bg-green-500 h-full transition-all duration-300"
-                        style={{ width: `${levelStats.progress * 100}%` }}
-                      />
+                  {canManagePhotos && (
+                    <div className="absolute inset-0 bg-black bg-opacity-20 sm:bg-opacity-0 group-hover:bg-opacity-40 transition-all flex items-center justify-center gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                      <button
+                        onClick={() => handleSetProfilePhoto(photo.url)}
+                        disabled={settingProfilePhoto === photo.url}
+                        className="bg-blue-500 hover:bg-blue-600 disabled:bg-gray-500 text-white rounded-full p-2 transition-colors"
+                        title="Set as profile photo"
+                      >
+                        {settingProfilePhoto === photo.url ? '⏳' : '✓'}
+                      </button>
+                      <button
+                        onClick={() => handleDeletePhoto(photo.id, photo.url)}
+                        className="bg-red-500 hover:bg-red-600 text-white rounded-full p-2 transition-colors"
+                        title="Delete photo"
+                      >
+                        ✕
+                      </button>
                     </div>
-                    <p className="text-xs text-gray-700 font-medium">
-                      {formatXp(levelStats.xpInLevel)} / {formatXp(levelStats.xpToNext)} XP
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap justify-end mb-4 gap-2">
-              {isRechargeAgent && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => navigate('/recharge-agent')}
-                  className="text-indigo-600 hover:text-indigo-700 border-indigo-200 hover:bg-indigo-50"
-                >
-                  <Zap className="w-4 h-4 mr-2" />
-                  Recharge Agent
-                </Button>
-              )}
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigate('/wallet-activity')}
-                className="text-gray-600 hover:text-gray-900 border-gray-200"
-              >
-                <History className="w-4 h-4 mr-2" />
-                Wallet Activity
-              </Button>
-            </div>
-
-            <div className="bg-gray-50 rounded-lg p-4 mb-4">
-              <p className="text-sm text-gray-600">Total XP Earned</p>
-              <p className="text-2xl font-bold text-gray-900">{formatXp(profile.xp || 0)}</p>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
+        )}
 
-          <div className="flex flex-wrap gap-3">
-            <button
-              onClick={() => navigate('/saved?tab=saved')}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-sm font-medium hover:bg-indigo-100 transition"
-            >
-              <Bookmark className="w-4 h-4" />
-              Saved
-            </button>
-            <button
-              onClick={() => navigate('/saved?tab=liked')}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-50 text-rose-600 text-sm font-medium hover:bg-rose-100 transition"
-            >
-              <Heart className="w-4 h-4" />
-              Liked
-            </button>
-            <button
-              onClick={() => navigate('/profile/edit')}
-              className="flex-1 min-w-[140px] bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 rounded-lg transition-colors"
-            >
-              Edit Profile
-            </button>
-            <button
-              onClick={() => navigate('/settings')}
-              className="flex-1 min-w-[140px] bg-gray-200 hover:bg-gray-300 text-gray-900 font-semibold py-3 rounded-lg transition-colors"
-            >
-              Settings
-            </button>
+
+              {!galleryPhotos.length && <p className="text-center text-sm text-gray-400 py-6">Your photos will appear here.</p>}
+            </TabsContent>
+            {['saved', 'liked'].map(tab => <TabsContent key={tab} value={tab} forceMount className="mt-0 data-[state=inactive]:hidden">{visitedTabs.has(tab) && <ProfileCollection embeddedTab={tab} />}</TabsContent>)}
+            <TabsContent value="achievements" className="mt-0 py-10 text-center"><div className="w-16 h-16 mx-auto rounded-full bg-amber-50 flex items-center justify-center mb-4"><Trophy className="w-8 h-8 text-amber-500" /></div><h2 className="text-lg font-bold text-gray-800">Achievements</h2><p className="text-sm text-gray-400 mt-1">Coming soon to this profile</p></TabsContent>
           </div>
-        </div>
+        </Tabs>
+      </main>
 
+      <Dialog open={familyOpen} onOpenChange={setFamilyOpen}>
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-4xl max-h-[85vh] overflow-y-auto rounded-2xl p-4 sm:p-6">
+          <DialogHeader><DialogTitle>Family & Agency</DialogTitle><DialogDescription>Your family, membership and agency tools.</DialogDescription></DialogHeader>
         {/* ✅ Agent Dashboard داخل البروفايل (لو هو Agent فعلاً) */}
         {isAgent && (
           <div className="mb-8">
@@ -642,73 +571,10 @@ export default function ProfilePage() {
           </>
         )}
 
-        {/* Add Photos - hidden for staff/admin */}
-        {canManagePhotos && (
-          <div className="bg-white rounded-2xl shadow-lg p-8 mb-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">Add Photos</h2>
 
-            <button
-              onClick={handleAddPhotosClick}
-              disabled={uploadingPhotos}
-              className="w-full border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-blue-500 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <p className="text-4xl mb-2">{uploadingPhotos ? '⏳' : '📸'}</p>
-              <p className="text-gray-600">{uploadingPhotos ? 'Uploading...' : 'Click to upload photos'}</p>
-              <p className="text-sm text-gray-500 mt-1">or drag and drop</p>
-            </button>
-
-            {uploadError && <p className="text-red-600 text-sm mt-2">{uploadError}</p>}
-          </div>
-        )}
-
-        {galleryPhotos.length > 0 && (
-          <div className="bg-white rounded-2xl shadow-lg p-8 mb-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6">Photos</h2>
-
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {galleryPhotos.map((photo) => (
-                <div key={photo.id} className="aspect-square rounded-lg overflow-hidden bg-gray-200 relative group">
-                  <img
-                    src={photo.url}
-                    alt="Gallery photo"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                  />
-                  {canManagePhotos && (
-                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 transition-all flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
-                      <button
-                        onClick={() => handleSetProfilePhoto(photo.url)}
-                        disabled={settingProfilePhoto === photo.url}
-                        className="bg-blue-500 hover:bg-blue-600 disabled:bg-gray-500 text-white rounded-full p-2 transition-colors"
-                        title="Set as profile photo"
-                      >
-                        {settingProfilePhoto === photo.url ? '⏳' : '✓'}
-                      </button>
-                      <button
-                        onClick={() => handleDeletePhoto(photo.id, photo.url)}
-                        className="bg-red-500 hover:bg-red-600 text-white rounded-full p-2 transition-colors"
-                        title="Delete photo"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Wall */}
-        <div className="mt-6">
-          <UserWall
-            profileId={profile.profile_id}
-            isOwner={true}
-          />
-        </div>
-
-        {/* ✅ Browse/Join يظهر فقط لو مش منضم (حتى لو Agent) */}
-        {showJoinBrowse && <AgencySection profile={profile} onProfileUpdate={handleProfileUpdate} />}
-      </div>
+          {showJoinBrowse && <AgencySection profile={profile} onProfileUpdate={handleProfileUpdate} />}
+        </DialogContent>
+      </Dialog>
 
       {/* Convert modal */}
       <Dialog open={isConvertModalOpen} onOpenChange={setIsConvertModalOpen}>
