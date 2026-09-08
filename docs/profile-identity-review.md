@@ -4,8 +4,8 @@
 
 Presentation changes only. Existing VIP checks, subscriptions, queries, actions,
 permissions and room ranking remain unchanged. No database or API changes.
-Task #2 is finalized as presentation-only. Frontend production deployment is a
-separate next step.
+Task #2 is finalized as presentation-only and deployed to Production. See
+profile-production-deployment.md for the verified deployment and smoke results.
 
 ## Existing feature inventory
 

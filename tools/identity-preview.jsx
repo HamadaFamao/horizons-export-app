@@ -1,3 +1,5 @@
+import OwnerProfileStats from '@/components/profile/OwnerProfileStats';
+import '@/components/profile/owner-profile.css';
 // Local presentation fixtures only. No authenticated session or production writes.
 import React, { useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -19,6 +21,7 @@ function Preview() {
     <section className="flex flex-wrap gap-5 bg-white p-5 rounded-3xl" aria-label="VIP badge collection">
       {[1,2,3,4,5].map(tier => <div key={tier} className="flex flex-col items-center gap-3"><VipBadge tier={tier}/><VipBadge tier={tier} compact/><LevelBadge level={10 * tier} size="sm"/></div>)}
     </section>
+    <section className="owner-profile" aria-label="Large wallet values"><OwnerProfileStats profile={{ coins: 49601364, gems: 39150, xp: 398586 }} levelStats={{level:21,progress:0.39,xpInLevel:23586,xpToNext:60000}} onCoins={() => {}} onConvert={() => {}}/></section>
     <div className="flex flex-wrap gap-3"><button className="bg-violet-100 p-3 rounded-xl" onClick={() => setCard(true)}>Room profile preview</button><button className="bg-violet-100 p-3 rounded-xl" onClick={() => setPeople(true)}>Room member list</button></div>
     <div className="max-w-xs"><UserCard profile={profile}/></div>
     <UserCardModal open={card} onClose={() => setCard(false)} selectedUserProfile={profile} selectedUserId="fixture" isSelfCard={true} moderatorsMap={new Map()} FALLBACK_AVATAR="/default-avatar.svg" goToProfilePage={() => setCard(false)} />
