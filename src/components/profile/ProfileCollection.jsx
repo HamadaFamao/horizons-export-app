@@ -1,3 +1,4 @@
+import FamoEmptyState from '@/components/FamoEmptyState';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
@@ -196,19 +197,9 @@ export default function ProfileCollection({ embeddedTab = null }) {
               <Loader2 className="w-8 h-8 animate-spin mx-auto text-indigo-400" />
             </div>
           ) : posts.length === 0 ? (
-            <div className="py-16 text-center">
-              <div className="text-5xl mb-3">
-                {activeTab === 'saved' ? '🔖' : '❤️'}
-              </div>
-              <p className="text-gray-500 text-sm font-medium">
-                {activeTab === 'saved' ? 'No saved posts yet' : 'No liked posts yet'}
-              </p>
-              <p className="text-gray-400 text-xs mt-1">
-                {activeTab === 'saved'
-                  ? 'Save posts to find them here later'
-                  : 'Like posts to find them here later'}
-              </p>
-            </div>
+            <FamoEmptyState title={activeTab === 'saved' ? 'Keep your favorite Famo moments' : 'A place for moments you love'}>
+              {activeTab === 'saved' ? 'Tap Save on a post to come back to it here.' : 'Posts you like will find a home here.'}
+            </FamoEmptyState>
           ) : (
             <div className="space-y-4">
               {posts.map((post) => (

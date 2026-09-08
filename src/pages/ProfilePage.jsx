@@ -1,4 +1,5 @@
 import '@/components/agency-responsive.css';
+import FamoEmptyState from '@/components/FamoEmptyState';
 import OwnerProfileLinks from '@/components/profile/OwnerProfileLinks';
 import ProfileSocialSummary from '@/components/profile/ProfileSocialSummary';
 import VipBadge from '@/components/VipBadge';
@@ -34,11 +35,12 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, History, Zap, MessageSquare, Bookmark, Heart, Grid, Image, Trophy, Users, Settings, Pencil, Copy, ChevronRight, Sparkles } from 'lucide-react';
+import { Loader2, History, Zap, MessageSquare, Bookmark, Heart, Grid, Image, Film, Trophy, Users, Settings, Pencil, Copy, ChevronRight, Sparkles } from 'lucide-react';
 
 const PROFILE_TABS = [
   { key: 'posts', label: 'Posts', icon: Grid },
   { key: 'photos', label: 'Photos', icon: Image },
+  { key: 'videos', label: 'Videos', icon: Film },
   { key: 'saved', label: 'Saved', icon: Bookmark },
   { key: 'liked', label: 'Liked', icon: Heart },
   { key: 'achievements', label: 'Achievements', icon: Trophy },
@@ -54,7 +56,7 @@ export default function ProfilePage() {
   const panelsRef = useRef(null);
   const [activeTab, setActiveTab] = useState('posts');
   const [visitedTabs, setVisitedTabs] = useState(() => new Set(['posts']));
-  const [familyOpen, setFamilyOpen] = useState(false);
+  const agencySectionRef = useRef(null);
   const handleTabChange = (tab) => {
     panelsRef.current?.querySelectorAll('video').forEach(video => video.pause());
     setActiveTab(tab);
@@ -444,7 +446,7 @@ export default function ProfilePage() {
           </div>
           <div className="owner-profile__actions flex flex-wrap gap-2 mt-6 pt-5 border-t border-gray-100">
             <Button onClick={() => navigate('/profile/edit')} className="bg-gradient-to-r from-rose-500 to-pink-500 text-white rounded-xl shadow-sm shadow-rose-200 hover:opacity-90"><Pencil className="w-4 h-4 mr-2" />Edit Profile</Button>
-            <Button variant="outline" onClick={() => setFamilyOpen(true)} className="rounded-xl text-indigo-700 border-indigo-100 bg-indigo-50/50 max-w-full" aria-haspopup="dialog"><Users className="w-4 h-4 mr-2 shrink-0" /><span className="truncate">{isInFamily ? (joinedFamilyName || 'Family') : 'Family & Agency'}</span><ChevronRight className="w-4 h-4 ml-1 shrink-0" /></Button>
+            <Button variant="outline" onClick={() => agencySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="rounded-xl text-indigo-700 border-indigo-100 bg-indigo-50/50 max-w-full" aria-controls="owner-agency-tools"><Users className="w-4 h-4 mr-2 shrink-0" /><span className="truncate">{isInFamily ? `${joinedFamilyName || 'Family'} · Agency tools` : 'Family & Agency'}</span><ChevronRight className="w-4 h-4 ml-1 shrink-0" /></Button>
             <button onClick={() => navigate('/settings')} aria-label="Settings" className="p-2.5 rounded-xl bg-gray-50 text-gray-500 hover:bg-gray-100"><Settings className="w-5 h-5" /></button>
           </div>
           </div>
@@ -533,8 +535,9 @@ export default function ProfilePage() {
         )}
 
 
-              {!galleryPhotos.length && <p className="text-center text-sm text-gray-400 py-6">Your photos will appear here.</p>}
+              {!galleryPhotos.length && <FamoEmptyState title="Your moments belong here">Add a photo and let your Famo story begin.</FamoEmptyState>}
             </TabsContent>
+            <TabsContent value="videos" forceMount className="mt-0 data-[state=inactive]:hidden">{visitedTabs.has('videos') && <UserWall profileId={profile.profile_id} isOwner initialFilter="video" />}</TabsContent>
             {['saved', 'liked'].map(tab => <TabsContent key={tab} value={tab} forceMount className="mt-0 data-[state=inactive]:hidden">{visitedTabs.has(tab) && <ProfileCollection embeddedTab={tab} />}</TabsContent>)}
             <TabsContent value="achievements" className="mt-0 py-10 text-center"><div className="w-16 h-16 mx-auto rounded-full bg-amber-50 flex items-center justify-center mb-4"><Trophy className="w-8 h-8 text-amber-500" /></div><h2 className="text-lg font-bold text-gray-800">Achievements</h2><p className="text-sm text-gray-400 mt-1">Coming soon to this profile</p></TabsContent>
           </div>
@@ -544,9 +547,8 @@ export default function ProfilePage() {
       </main>
 
       <MediaViewer rememberLast items={galleryPhotos.map(photo => ({url:photo.url,type:'photo'}))} index={galleryIndex} onIndexChange={setGalleryIndex} onClose={() => setGalleryIndex(null)} />
-      <Dialog open={familyOpen} onOpenChange={setFamilyOpen}>
-        <DialogContent className="agency-dialog agency-layout w-[calc(100%-1.5rem)] max-w-4xl max-h-[85vh] overflow-y-auto rounded-2xl p-4 sm:p-6">
-          <DialogHeader><DialogTitle>Family & Agency</DialogTitle><DialogDescription>Your family, membership and agency tools.</DialogDescription></DialogHeader>
+      <section ref={agencySectionRef} id="owner-agency-tools" className="agency-layout max-w-[1200px] mx-auto px-3 sm:px-6 pb-10 scroll-mt-4" aria-labelledby="owner-agency-title">
+          <h2 id="owner-agency-title" className="text-xl font-bold mb-4">Family & Agency</h2>
         {/* ✅ Agent Dashboard داخل البروفايل (لو هو Agent فعلاً) */}
         {isAgent && (
           <div className="mb-8">
@@ -597,8 +599,7 @@ export default function ProfilePage() {
 
 
           {showJoinBrowse && <AgencySection profile={profile} onProfileUpdate={handleProfileUpdate} />}
-        </DialogContent>
-      </Dialog>
+      </section>
 
       {/* Convert modal */}
       <Dialog open={isConvertModalOpen} onOpenChange={setIsConvertModalOpen}>

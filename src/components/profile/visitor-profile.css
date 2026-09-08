@@ -32,3 +32,7 @@
  .visitor-actions > div { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 6px; }
  .visitor-content { padding:0 12px; }
 }
+
+.visitor-profile-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.visitor-profile-tabs button { min-width:0; min-height:48px; font-size:12px; overflow-wrap:anywhere; }
+@media(min-width:1200px) { .visitor-profile-tabs { grid-template-columns:repeat(6,minmax(0,1fr)); } }

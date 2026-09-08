@@ -1,3 +1,4 @@
+import FamoEmptyState from '@/components/FamoEmptyState';
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
@@ -48,6 +49,7 @@ export default function PostCard({ post, currentUserId, onUpdate, onOpenMedia })
   const [loadingGifts, setLoadingGifts] = useState(false);
   const videoRef = useRef(null);
   const commentsButton = useRef(null);
+  const commentInput = useRef(null);
   const commentsClose = useRef(null);
   const commentsPosition = useRef(0);
   const postElement = useRef(null);
@@ -639,7 +641,7 @@ const { toast } = useToast();
             {loadingComments && comments.length === 0 ? (
               <p className="text-xs text-gray-400 text-center py-2">Loading...</p>
             ) : comments.length === 0 ? (
-              <p className="text-xs text-gray-400 text-center py-2">No comments yet</p>
+              <FamoEmptyState compact title="Start a little conversation">A kind word can be the beginning of a Famo friendship.</FamoEmptyState>
             ) : (
               comments.map((c) => (
                 <div key={c.id} className="flex gap-2">
@@ -652,31 +654,12 @@ const { toast } = useToast();
                       onClick={() => {
                         setReplyTo((prev) => (prev === c.id ? null : c.id));
                         setReplyContent('');
+                        commentInput.current?.focus({ preventScroll: true });
                       }}
                       className="text-xs text-gray-400 hover:text-indigo-500 mt-1 ml-2 transition"
                     >
                       Reply
                     </button>
-
-                    {replyTo === c.id && currentUserId && (
-                      <div className="flex gap-2 mt-2 ml-2">
-                        <input
-                          type="text"
-                          value={replyContent}
-                          onChange={(e) => setReplyContent(e.target.value)}
-                          onKeyDown={(e) => e.key === 'Enter' && handleSubmitReply(c.id)}
-                          aria-label={`Reply to ${c.profiles?.name}`} placeholder={`Reply to ${c.profiles?.name}...`}
-                          className="flex-1 bg-gray-100 rounded-full px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-indigo-300"
-                        />
-                        <button
-                          onClick={() => handleSubmitReply(c.id)}
-                          disabled={!replyContent.trim()}
-                          className="bg-indigo-500 text-white px-3 py-1.5 rounded-full text-xs font-medium disabled:opacity-50"
-                        >
-                          Reply
-                        </button>
-                      </div>
-                    )}
 
                     {/* Replies */}
                     {c.replies && c.replies.length > 0 && (
@@ -699,22 +682,25 @@ const { toast } = useToast();
           </div>
             {/* Add Comment */}
             {currentUserId && (
-              <div className="famo-comments-compose flex gap-2">
+              <div className="famo-comments-compose">
+                {replyTo && <div className="flex justify-between items-center text-xs text-indigo-600"><span>Replying to {comments.find(c => c.id === replyTo)?.profiles?.name || 'a Famo member'}</span><button onClick={() => setReplyTo(null)} aria-label="Cancel reply"><X size={16}/></button></div>}
+                <div className="famo-comments-compose-row">
                 <input
                   type="text"
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSubmitComment()}
-                  aria-label="Add a comment" placeholder="Add a comment..."
+                  value={replyTo ? replyContent : newComment}
+                  onChange={(e) => replyTo ? setReplyContent(e.target.value) : setNewComment(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && (replyTo ? handleSubmitReply(replyTo) : handleSubmitComment())}
+                  ref={commentInput} aria-label="Add a comment" placeholder="Add a comment..."
                   className="flex-1 bg-gray-100 rounded-full px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-300"
                 />
                 <button
-                  onClick={handleSubmitComment}
-                  disabled={!newComment.trim() || submittingComment}
+                  onClick={() => replyTo ? handleSubmitReply(replyTo) : handleSubmitComment()}
+                  disabled={!(replyTo ? replyContent : newComment).trim() || submittingComment}
                   className="bg-indigo-500 text-white px-4 py-2 rounded-full text-sm font-medium disabled:opacity-50 hover:bg-indigo-600 transition"
                 >
-                  Post
+                  {replyTo ? 'Reply' : 'Post'}
                 </button>
+                </div>
               </div>
             )}
           </Dialog.Content>

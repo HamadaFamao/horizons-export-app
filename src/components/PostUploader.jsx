@@ -16,6 +16,9 @@ export default function PostUploader({ onPostCreated, userId }) {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const fileInputRef = useRef(null);
+  const submitting = useRef(false);
+  const [submitError, setSubmitError] = useState('');
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   // Use provided userId (for admin) or current user's id
   const targetUserId = userId || user?.id;
@@ -63,18 +66,14 @@ export default function PostUploader({ onPostCreated, userId }) {
   };
 
   const handleSubmit = async () => {
-    if (!targetUserId) return;
-    if ((type !== 'text' && !file) || uploading) return;
+    if (!targetUserId) { setSubmitError('Your session is still loading. Please try again.'); return; }
+    if ((type !== 'text' && !file) || (type === 'text' && !caption.trim()) || submitting.current) return;
+    submitting.current = true;
+    setSubmitError('');
     setUploading(true);
     setUploadProgress(0);
 
     try {
-      const userSession = await supabase.auth.getUser();
-      const authUserId = userSession.data.user?.id;
-      console.log('DEBUG: targetUserId =', targetUserId);
-      console.log('DEBUG: auth.uid() =', authUserId);
-      console.log('DEBUG: Match?', targetUserId === authUserId);
-
       let mediaUrl = null;
 
       if (type !== 'text') {
@@ -162,18 +161,21 @@ export default function PostUploader({ onPostCreated, userId }) {
 
     } catch (err) {
       console.error('[POST_ERROR]', err);
+      setSubmitError(err.message || 'Your post could not be shared. Your draft is still here.');
       toast({ title: 'Error', description: err.message, variant: 'destructive' });
     } finally {
+      submitting.current = false;
       setUploading(false);
       setUploadProgress(0);
     }
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+    <form aria-label="Create a post" onSubmit={event => { event.preventDefault(); return handleSubmit(); }} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+      <fieldset disabled={uploading} className="min-w-0">
       {/* Type Toggle */}
       <div className="flex gap-2 mb-4">
-        <button
+        <button type="button"
           onClick={() => { setType('photo'); handleRemoveFile(); }}
           className={cn(
             'flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-medium transition',
@@ -185,7 +187,7 @@ export default function PostUploader({ onPostCreated, userId }) {
           <Image className="w-4 h-4" />
           Photo
         </button>
-        <button
+        <button type="button"
           onClick={() => { setType('video'); handleRemoveFile(); }}
           className={cn(
             'flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-medium transition',
@@ -197,7 +199,7 @@ export default function PostUploader({ onPostCreated, userId }) {
           <Video className="w-4 h-4" />
           Video
         </button>
-        <button
+        <button type="button"
           onClick={() => { setType('text'); handleRemoveFile(); }}
           className={cn(
             'flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-medium transition',
@@ -268,7 +270,7 @@ export default function PostUploader({ onPostCreated, userId }) {
           ) : (
             <video src={preview} className="w-full max-h-64 object-cover" controls />
           )}
-          <button
+          <button type="button"
             onClick={handleRemoveFile}
             className="absolute top-2 right-2 bg-black/60 text-white p-1.5 rounded-full hover:bg-black/80"
           >
@@ -279,6 +281,7 @@ export default function PostUploader({ onPostCreated, userId }) {
 
       {/* Caption */}
       <textarea
+        aria-label="Post caption"
         value={caption}
         onChange={(e) => setCaption(e.target.value)}
         placeholder="Write a caption..."
@@ -312,9 +315,11 @@ export default function PostUploader({ onPostCreated, userId }) {
         ))}
       </div>
 
+      </fieldset>
+      {submitError && <p role="alert" className="mt-3 text-sm text-red-600">{submitError}</p>}
       {/* Submit */}
       <button
-        onClick={handleSubmit}
+        type="submit"
         disabled={(type !== 'text' && !file) || uploading || (type === 'text' && !caption.trim())}
         className="w-full mt-3 bg-gradient-to-r from-rose-500 to-pink-500 text-white py-3 rounded-xl font-semibold text-sm disabled:opacity-50 hover:opacity-90 transition flex items-center justify-center gap-2"
       >
@@ -324,6 +329,6 @@ export default function PostUploader({ onPostCreated, userId }) {
           'Share Post'
         )}
       </button>
-    </div>
+    </form>
   );
 }

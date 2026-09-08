@@ -564,10 +564,11 @@ export default function UserProfilePage() {
           )}
 
           {/* Tabs */}
-          <div className="flex gap-2 bg-white rounded-2xl p-1.5 shadow-sm border border-gray-100 mb-5">
+          <div className="visitor-profile-tabs flex gap-2 bg-white rounded-2xl p-1.5 shadow-sm border border-gray-100 mb-5" aria-label="Profile sections">
             {TABS.filter(tab => sectionDisplay(sectionAccess, tab.key) !== 'hidden').map(tab => (
               <button
                 key={tab.key}
+                aria-pressed={activeTab === tab.key}
                 onClick={() => setActiveTab(tab.key)}
                 className={cn(
                   'flex-1 py-2.5 rounded-xl text-sm font-bold transition-all duration-300',

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ChevronLeft, ChevronRight, Maximize, Minus, Plus, X, Loader2 } from 'lucide-react';
+import { ChevronUp, ChevronDown, Minus, Plus, X, Loader2 } from 'lucide-react';
 import './media-viewer.css';
+import { mediaDestination } from '@/lib/mediaNavigation';
 
 const playbackState = node => ({ time: node.currentTime, paused: node.paused, muted: node.muted, volume: node.volume, rate: node.playbackRate });
 
@@ -24,7 +25,7 @@ export default function MediaViewer({ items, index, onIndexChange, onClose, play
     {rememberLast && !item && lastIndex >= 0 && <button className="social-action my-3" onClick={() => onIndexChange(lastIndex)}>Resume last viewed media</button>}
     {item && <Dialog.Portal><Dialog.Overlay className="famo-media-overlay" />
       <MediaSlide item={item} index={index} count={items.length} activeVideo={activeVideo} initialPlayback={positions.current.get(item.url) || (playbackBridge?.url === item.url ? playbackBridge : null)}
-        navigate={delta => { remember(); onIndexChange((index + delta + items.length) % items.length); }} />
+        navigate={(delta, axis) => { const next = mediaDestination(items, index, delta, axis); if (next !== index) { remember(); if (items[next]?.type === "video" && activeVideo.current && !positions.current.has(items[next].url)) positions.current.set(items[next].url, { ...playbackState(activeVideo.current), time: 0 }); activeVideo.current?.pause(); onIndexChange(next); } }} />
     </Dialog.Portal>}
   </Dialog.Root>;
 }
@@ -38,49 +39,30 @@ function MediaSlide({ item, index, count, navigate, activeVideo, initialPlayback
   const lastTap = useRef(null);
   const lastTouch = useRef(0);
   const [zoom, setZoom] = useState(1);
-  const [immersive, setImmersive] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(false);
   useEffect(() => {
-    const changed = () => { setImmersive(Boolean(document.fullscreenElement || document.webkitFullscreenElement)); setControlsVisible(false); };
-    document.addEventListener('fullscreenchange', changed);
-    document.addEventListener('webkitfullscreenchange', changed);
-    return () => { document.removeEventListener('fullscreenchange', changed); document.removeEventListener('webkitfullscreenchange', changed); };
-  }, []);
-  useEffect(() => {
-    if (!immersive || !controlsVisible) return;
+    if (!controlsVisible) return;
     const timer = setTimeout(() => setControlsVisible(false), 3500);
     return () => clearTimeout(timer);
-  }, [immersive, controlsVisible]);
+  }, [controlsVisible]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [fullscreenError, setFullscreenError] = useState('');
-  useEffect(() => { setZoom(1); setLoading(true); setError(false); setFullscreenError(''); gesture.current = null; pinch.current = null; lastTap.current = null; }, [item.url, index]);
-  const fullscreen = async () => {
-    setFullscreenError('');
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else if (root.current?.requestFullscreen) await root.current.requestFullscreen();
-      else if (root.current?.webkitRequestFullscreen) root.current.webkitRequestFullscreen();
-      else if (video.current?.webkitEnterFullscreen) video.current.webkitEnterFullscreen();
-      else setFullscreenError('Full screen is not supported by this browser.');
-    } catch { setFullscreenError('Full screen is unavailable. Please try again.'); }
-  };
-  return <Dialog.Content ref={root} className={`famo-media-viewer ${immersive ? 'famo-media-immersive' : ''} ${controlsVisible ? 'famo-media-controls-visible' : ''}`} aria-describedby={undefined}
+  useEffect(() => { setZoom(1); setLoading(true); setError(false); setControlsVisible(false); gesture.current = null; pinch.current = null; lastTap.current = null; }, [item.url, index]);
+  return <Dialog.Content ref={root} className={`famo-media-viewer famo-media-immersive ${controlsVisible ? 'famo-media-controls-visible' : ''}`} aria-describedby={undefined}
     onOpenAutoFocus={() => { returnFocus.current = document.activeElement; }}
     onCloseAutoFocus={event => { event.preventDefault(); if (returnFocus.current?.isConnected) returnFocus.current.focus({ preventScroll: true }); }}
     onKeyDown={event => {
-      if (immersive) setControlsVisible(true);
+      setControlsVisible(true);
       if (event.target.tagName === 'VIDEO' || zoom > 1) return;
       if (['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft'].includes(event.key)) {
-        event.preventDefault(); navigate(['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1);
+        event.preventDefault(); navigate(['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1, ['ArrowLeft','ArrowRight'].includes(event.key) ? 'horizontal' : 'vertical');
       }
     }}>
     <header><Dialog.Title>{item.title || (item.type === 'video' ? 'Video' : 'Photo')}</Dialog.Title>
       <span role="status" aria-label={`Media ${index + 1} of ${count}`}>{index + 1} / {count}</span>
-      <button onClick={fullscreen} aria-label={immersive ? 'Exit full screen' : 'Full screen'}><Maximize size={20} /></button>
       <Dialog.Close aria-label="Close media viewer"><X size={22} /></Dialog.Close>
     </header>
-    <div key={`${index}-${item.url}`} className="famo-media-stage" onClick={() => { if (immersive) setControlsVisible(value => !value); }} style={{ touchAction: item.type === 'video' ? 'pan-x pinch-zoom' : zoom > 1 ? 'pan-x pan-y' : 'none' }}
+    <div key={`${index}-${item.url}`} className="famo-media-stage" onClick={event => { if (controlsVisible && event.target.tagName === "VIDEO" && event.clientY > event.target.getBoundingClientRect().bottom - 64) return; setControlsVisible(value => !value); }} style={{ touchAction: zoom > 1 ? 'pan-x pan-y' : 'none' }}
       onTouchStart={event => {
         lastTouch.current = Date.now();
         if (item.type !== 'video' && event.touches.length === 2) {
@@ -89,7 +71,7 @@ function MediaSlide({ item, index, count, navigate, activeVideo, initialPlayback
           gesture.current = null; lastTap.current = null; return;
         }
         const touch = event.touches[0];
-        const controls = event.target.tagName === 'VIDEO' && touch?.clientY > event.target.getBoundingClientRect().bottom - 64;
+        const controls = controlsVisible && event.target.tagName === 'VIDEO' && touch?.clientY > event.target.getBoundingClientRect().bottom - 64;
         gesture.current = !controls && event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
       }}
       onTouchCancel={() => { gesture.current = null; pinch.current = null; lastTap.current = null; }}
@@ -113,11 +95,11 @@ function MediaSlide({ item, index, count, navigate, activeVideo, initialPlayback
           else lastTap.current={...start,time:now};
         }
         if (zoom > 1) return;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) > 70 && count > 1) navigate((Math.abs(dy) > Math.abs(dx) ? dy : dx) < 0 ? 1 : -1);
+        if (Math.max(Math.abs(dx), Math.abs(dy)) > 70 && count > 1) navigate((Math.abs(dy) > Math.abs(dx) ? dy : dx) < 0 ? 1 : -1, Math.abs(dy) > Math.abs(dx) ? 'vertical' : 'horizontal');
       }}>
       {loading && !error && <div role="status" className="famo-media-loading"><Loader2 className="animate-spin" /><span>Loading media…</span></div>}
       {error ? <div role="alert" className="famo-media-error"><p>This media could not load.</p><button onClick={() => { setError(false); setLoading(true); }}>Try again</button></div>
-        : item.type === 'video' ? <video ref={node => { video.current = node; activeVideo.current = node; }} src={item.url} poster={item.poster} controls={!immersive || controlsVisible} playsInline preload="metadata"
+        : item.type === 'video' ? <video ref={node => { video.current = node; activeVideo.current = node; }} src={item.url} poster={item.poster} controls={controlsVisible} playsInline preload="metadata"
           onLoadedMetadata={event => {
             if (!initialPlayback) return;
             const node = event.currentTarget;
@@ -132,10 +114,9 @@ function MediaSlide({ item, index, count, navigate, activeVideo, initialPlayback
           onDoubleClick={() => { if (Date.now()-lastTouch.current > 500) setZoom(value => value === 1 ? 2 : 1); }} /></div>}
     </div>
     <footer>
-      <button disabled={count < 2} onClick={() => navigate(-1)} aria-label="Previous media"><ChevronLeft /></button>
+      <button disabled={count < 2} onClick={() => navigate(-1)} aria-label="Previous media"><ChevronUp /></button>
       {item.type !== 'video' ? <div className="famo-media-zoom"><button disabled={zoom === 1} onClick={() => setZoom(value => Math.max(1, value - .5))} aria-label="Zoom out"><Minus size={18} /></button><span role="status" aria-label={`Zoom ${Math.round(zoom * 100)} percent`}>{Math.round(zoom * 100)}%</span><button disabled={zoom === 3} onClick={() => setZoom(value => Math.min(3, value + .5))} aria-label="Zoom in"><Plus size={18} /></button></div> : <span>{count > 1 ? 'Swipe up or down' : 'Use the video controls to play'}</span>}
-      <button disabled={count < 2} onClick={() => navigate(1)} aria-label="Next media"><ChevronRight /></button>
+      <button disabled={count < 2} onClick={() => navigate(1)} aria-label="Next media"><ChevronDown /></button>
     </footer>
-    {fullscreenError && <p role="status" className="famo-media-notice">{fullscreenError}</p>}
   </Dialog.Content>;
 }

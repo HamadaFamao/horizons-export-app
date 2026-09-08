@@ -24,3 +24,17 @@ test('pinch zoom is not treated as a software keyboard',()=>{
   window.visualViewport.height=400;window.visualViewport.scale=2;document.activeElement.matches=()=>true;
   useViewport(true,{current:null});assert.equal(layout.typing,false);cleanup();
 });
+
+test('blur retains keyboard layout until the visible viewport actually expands',()=>{
+ window.visualViewport.scale=1;window.visualViewport.height=844;window.innerHeight=844;document.activeElement.matches=()=>true;
+ useViewport(true,{current:null});window.visualViewport.height=400;window.innerHeight=400;window.visualViewport.dispatchEvent(new Event('resize'));
+ document.activeElement.matches=()=>false;document.dispatchEvent(new Event('focusout'));
+ assert.equal(layout.typing,true);assert.equal(layout.sheetStyle.top+layout.sheetStyle.height,window.visualViewport.offsetTop+400);
+ window.visualViewport.height=844;window.innerHeight=844;window.visualViewport.dispatchEvent(new Event('resize'));assert.equal(layout.typing,false);cleanup();
+});
+test('overlay keyboard uses its top edge without subtracting height twice',()=>{
+ const keyboard=Object.assign(new EventTarget(),{boundingRect:{height:444,top:400}});
+ Object.defineProperty(navigator,'virtualKeyboard',{value:keyboard,configurable:true});
+ window.innerHeight=400;window.visualViewport.height=400;window.visualViewport.offsetTop=0;document.activeElement.matches=()=>true;
+ useViewport(true,{current:null});assert.equal(layout.typing,true);assert.equal(layout.sheetStyle.top+layout.sheetStyle.height,400);cleanup();delete navigator.virtualKeyboard;
+});

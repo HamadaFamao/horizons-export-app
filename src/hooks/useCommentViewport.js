@@ -18,16 +18,19 @@ export default function useCommentViewport(open, postRef) {
         const height = viewport?.height || window.innerHeight;
         const top = viewport?.offsetTop || 0;
         const focused = document.activeElement?.matches('.famo-comments-sheet input, .famo-comments-sheet textarea');
-        const typing = Boolean(focused && baseline - height > 100 && (viewport?.scale || 1) < 1.1);
+        const keyboardHeight = navigator.virtualKeyboard?.boundingRect?.height || 0;
+        const keyboardTop = navigator.virtualKeyboard?.boundingRect?.top;
+        const visibleHeight = keyboardHeight && Number.isFinite(keyboardTop) ? Math.max(0, Math.min(height, keyboardTop - top)) : height;
+        const typing = Boolean((focused || wasTyping) && (baseline - visibleHeight > 80 || keyboardHeight > 0) && (viewport?.scale || 1) < 1.1);
         if (!typing) {
-          setLayout({ typing: false });
+          setLayout({ typing: false, sheetStyle: { top: top + visibleHeight * .35, bottom: 'auto', height: visibleHeight * .65, maxHeight: visibleHeight * .65 } });
           if (wasTyping && window.location.href === originalUrl) window.scrollTo(feedPosition);
           wasTyping = false;
           return;
         }
         wasTyping = true;
-        const preview = Math.min(160, height * .3);
-        setLayout({ typing, sheetStyle: { top: top + preview, bottom: 'auto', height: height - preview, maxHeight: height - preview }, mediaStyle: {
+        const preview = Math.min(160, visibleHeight * .3);
+        setLayout({ typing, sheetStyle: { top: top + preview, bottom: 'auto', height: visibleHeight - preview, maxHeight: visibleHeight - preview }, mediaStyle: {
           minHeight: bounds?.height, '--comment-preview-top': `${top + 4}px`, '--comment-preview-height': `${preview - 8}px`,
           '--comment-preview-left': `${Math.max(0, bounds?.left || 0)}px`,
           '--comment-preview-width': `${bounds?.width || window.innerWidth}px`,
@@ -36,6 +39,7 @@ export default function useCommentViewport(open, postRef) {
     };
     viewport?.addEventListener('resize', update);
     viewport?.addEventListener('scroll', update);
+    navigator.virtualKeyboard?.addEventListener('geometrychange', update);
     window.addEventListener('resize', update);
     document.addEventListener('focusin', update);
     document.addEventListener('focusout', update);
@@ -44,6 +48,7 @@ export default function useCommentViewport(open, postRef) {
       cancelAnimationFrame(frame);
       viewport?.removeEventListener('resize', update);
       viewport?.removeEventListener('scroll', update);
+      navigator.virtualKeyboard?.removeEventListener('geometrychange', update);
       window.removeEventListener('resize', update);
       document.removeEventListener('focusin', update);
       document.removeEventListener('focusout', update);

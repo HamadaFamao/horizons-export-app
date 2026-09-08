@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import FamoEmptyState from '@/components/FamoEmptyState';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import PostCard from '@/components/PostCard';
@@ -14,13 +15,13 @@ const FILTERS = [
   { key: 'video', label: 'Videos', icon: Film },
 ];
 
-export default function UserWall({ profileId, isOwner = false }) {
+export default function UserWall({ profileId, isOwner = false, initialFilter = 'all' }) {
   const { user } = useAuth();
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState(initialFilter);
   const [offset, setOffset] = useState(0);
   const [showUploader, setShowUploader] = useState(false);
   const [mediaIndex, setMediaIndex] = useState(null);
@@ -163,11 +164,8 @@ export default function UserWall({ profileId, isOwner = false }) {
           <Loader2 className="w-8 h-8 animate-spin mx-auto text-indigo-400" />
         </div>
       ) : posts.length === 0 ? (
-        <div className="py-12 text-center">
-          <div className="text-5xl mb-3">📭</div>
-          <p className="text-gray-500 text-sm">
-            {isOwner ? 'Share your first post!' : 'No posts yet'}
-          </p>
+        <FamoEmptyState title={filter === 'video' ? 'Your next story can be a video' : 'A little quiet here on Famo'}>
+          {isOwner ? 'Share a moment, start a conversation, and make this space yours.' : 'New moments will appear here when they are shared.'}
           {isOwner && !showUploader && (
             <button
               onClick={() => setShowUploader(true)}
@@ -176,7 +174,7 @@ export default function UserWall({ profileId, isOwner = false }) {
               + Create Post
             </button>
           )}
-        </div>
+        </FamoEmptyState>
       ) : (
         <div className="space-y-4">
           {posts.map(post => (

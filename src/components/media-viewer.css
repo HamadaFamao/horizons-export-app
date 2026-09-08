@@ -25,5 +25,8 @@
 .famo-media-immersive header { top:0; }
 .famo-media-immersive footer { bottom:0; background:linear-gradient(transparent,#060a13bb); }
 .famo-media-controls-visible header,.famo-media-controls-visible footer { visibility:visible; opacity:1; pointer-events:auto; }
+.famo-media-viewer.famo-media-immersive { inset:0; margin:0; width:100%; max-width:none; height:100dvh; border:0; border-radius:0; }
+.famo-media-immersive .famo-media-stage { align-self:stretch; }
 @media(min-width:768px) { .famo-media-stage { width:min(100%,1100px); align-self:center; } .famo-media-viewer header,.famo-media-viewer footer { width:min(100%,1100px); align-self:center; } }
 @media(prefers-reduced-motion:no-preference) { .famo-media-stage { animation:famo-media-in .18s ease-out; } @keyframes famo-media-in { from { opacity:.3; transform:translateY(8px); } to { opacity:1; transform:none; } } }
+.famo-media-immersive:has(video) footer { bottom:88px; }

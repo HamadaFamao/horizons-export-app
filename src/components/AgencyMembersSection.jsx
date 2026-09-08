@@ -510,6 +510,21 @@ export default function AgencyMembersSection({
         </div>
       ) : null}
 
+      {loading ? <p role="status" className="py-6 text-center">Loading your Famo family…</p> : <div className="grid gap-3 sm:grid-cols-2" aria-label="Agency members">
+        {rows.map(member => <article key={member.user_id} className="min-w-0 rounded-xl border border-slate-200 p-4">
+          <button className="flex items-center gap-3 text-left min-w-0 w-full" onClick={() => openMemberProfile(member)}>
+            {member.avatar_url && <img src={member.avatar_url} alt="" className="w-11 h-11 rounded-full object-cover shrink-0"/>}
+            <span className="min-w-0"><strong className="block truncate">{member.name || 'Famo member'}</strong><small className="text-slate-500">ID: {member.profile_id || '—'}</small></span>
+          </button>
+          <div className="flex flex-wrap gap-2 text-sm mt-3 text-slate-600"><span>{member.withdrawal_method === 'self' ? 'Self withdrawal' : 'Via Agent'}</span>{member.gems != null && <span>💎 {Number(member.gems).toLocaleString()}</span>}</div>
+          <div className="flex flex-wrap gap-2 mt-3">
+            {member.user_id === currentUserId && <Button variant="outline" onClick={() => openMethodModal(member)}>Withdrawal Method</Button>}
+            {isOwner && member.user_id !== currentUserId && <Button variant="outline" disabled={removingUserId === member.user_id} onClick={() => removeMember(member)}>{removingUserId === member.user_id ? 'Removing…' : 'Remove Member'}</Button>}
+          </div>
+        </article>)}
+        {!rows.length && <p className="py-6 text-slate-500">Your Famo family members will appear here.</p>}
+      </div>}
+
       <Dialog open={!!editingMethodMember} onOpenChange={(open) => !open && setEditingMethodMember(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
