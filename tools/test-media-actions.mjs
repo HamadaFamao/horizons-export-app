@@ -1,7 +1,9 @@
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const mocks={
+ '@/lib/mediaResume':fs.readFileSync('src/lib/mediaResume.js','utf8'),
  react:`export const useState=x=>{const i=globalThis.cursor++;if(!(i in globalThis.slots))globalThis.slots[i]=typeof x==='function'?x():x;return[globalThis.slots[i],v=>globalThis.slots[i]=typeof v==='function'?v(globalThis.slots[i]):v]};export const useRef=x=>{const i=globalThis.cursor++;return globalThis.slots[i]??={current:x}};export const useEffect=()=>{};export default {createElement:(type,props,...children)=>({type,props:props||{},children})};`,
  'react-dom':'export const createPortal=x=>x;',
  'react-router-dom':'export const useNavigate=()=>()=>{};',

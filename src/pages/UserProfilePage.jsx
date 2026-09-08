@@ -362,6 +362,7 @@ export default function UserProfilePage() {
                         ID: {profile.profile_id}
                       </span>
                     )}
+                    {profile.location && <span className="text-xs text-gray-500 break-words">📍 {profile.location}</span>}
                     {profile.country_code && (
                       <div className="shadow-sm rounded-sm overflow-hidden">
                         <CountryDisplay code={profile.country_code} />

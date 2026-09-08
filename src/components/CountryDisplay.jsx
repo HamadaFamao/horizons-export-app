@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getCountryByCode } from '@/lib/countries';
-import { Loader2 } from 'lucide-react';
+
 
 export default function CountryDisplay({ code, prefix }) {
   const [country, setCountry] = useState(null);
@@ -28,8 +28,8 @@ export default function CountryDisplay({ code, prefix }) {
     loadCountry();
   }, [code]);
 
-  if (!code || loading) return null;
-  if (!country) return null;
+  if (!code) return null;
+  if (loading || !country) return <span className="text-sm text-gray-600">{prefix ? `${prefix} ` : ''}{code}</span>;
 
   return (
     <div className="flex items-center gap-2">

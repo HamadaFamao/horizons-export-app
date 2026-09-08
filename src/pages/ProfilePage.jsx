@@ -1,3 +1,4 @@
+import ProfileCollectionsEntry from '@/components/profile/ProfileCollectionsEntry';
 import '@/components/agency-responsive.css';
 import FamoEmptyState from '@/components/FamoEmptyState';
 import OwnerProfileLinks from '@/components/profile/OwnerProfileLinks';
@@ -469,6 +470,7 @@ export default function ProfilePage() {
         </aside>
         <section className="owner-profile__content" aria-label="Profile content area">
         <div className="owner-profile__content-heading"><div><p className="owner-profile__eyebrow">Your collection</p><h2>Made of moments.</h2></div></div>
+        <ProfileCollectionsEntry />
         <Tabs value={activeTab} onValueChange={handleTabChange} className="min-w-0">
           <TabsList aria-label="Profile content" className="owner-profile__tabs flex w-full h-auto justify-start sm:justify-between overflow-x-auto rounded-2xl bg-white border border-gray-100 p-1.5 shadow-sm gap-1">
             {PROFILE_TABS.map(({ key, label, icon: Icon }) => <TabsTrigger key={key} value={key} className="shrink-0 sm:flex-1 gap-1.5 rounded-xl px-3 py-3 text-xs sm:text-sm font-bold data-[state=active]:bg-rose-500 data-[state=active]:text-white data-[state=active]:shadow-md"><Icon className="w-4 h-4" />{label}</TabsTrigger>)}

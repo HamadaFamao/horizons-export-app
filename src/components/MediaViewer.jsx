@@ -4,13 +4,13 @@ import { ChevronUp, ChevronDown, Minus, Plus, X, Loader2 } from 'lucide-react';
 import './media-viewer.css';
 import { mediaDestination } from '@/lib/mediaNavigation';
 
-const playbackState = node => ({ time: node.currentTime, paused: node.paused, muted: node.muted, volume: node.volume, rate: node.playbackRate });
+import { playbackState, readPlayback, savePlayback, restorePlayback } from '@/lib/mediaResume';
 
 export default function MediaViewer({ items, index, onIndexChange, onClose, playbackBridge, rememberLast = false, onActionHost }) {
   const [lastUrl,setLastUrl] = useState(null);
   const positions = useRef(new Map());
   const activeVideo = useRef(null);
-  const remember = () => { if (activeVideo.current && items[index]) positions.current.set(items[index].url, playbackState(activeVideo.current)); };
+  const remember = () => { if (activeVideo.current && items[index]) { const state = playbackState(activeVideo.current); positions.current.set(items[index].url, state); savePlayback(items[index].url, state); } };
   const close = () => {
     remember();
     activeVideo.current?.pause();
@@ -34,8 +34,8 @@ export default function MediaViewer({ items, index, onIndexChange, onClose, play
   return <Dialog.Root open={Boolean(item)} onOpenChange={open => { if (!open) close(); }}>
     {rememberLast && !item && lastIndex >= 0 && <button className="social-action my-3" onClick={() => onIndexChange(lastIndex)}>Resume last viewed media</button>}
     {item && <Dialog.Portal><Dialog.Overlay className="famo-media-overlay" />
-      <MediaSlide actionHostRef={actionHostRef} item={item} index={index} count={items.length} activeVideo={activeVideo} initialPlayback={positions.current.get(item.url) || (playbackBridge?.url === item.url ? playbackBridge : null)}
-        navigate={(delta, axis) => { const next = mediaDestination(items, index, delta, axis); if (next !== index) { remember(); if (items[next]?.type === "video" && activeVideo.current && !positions.current.has(items[next].url)) positions.current.set(items[next].url, { ...playbackState(activeVideo.current), time: 0 }); activeVideo.current?.pause(); onIndexChange(next); } }} />
+      <MediaSlide actionHostRef={actionHostRef} item={item} index={index} count={items.length} activeVideo={activeVideo} initialPlayback={positions.current.get(item.url) || (playbackBridge?.url === item.url ? playbackBridge : readPlayback(item.url))}
+        navigate={(delta, axis) => { const next = mediaDestination(items, index, delta, axis); if (next !== index) { remember(); if (items[next]?.type === "video" && activeVideo.current && !positions.current.has(items[next].url)) positions.current.set(items[next].url, readPlayback(items[next].url) || { ...playbackState(activeVideo.current), time: 0 }); activeVideo.current?.pause(); onIndexChange(next); } }} />
     </Dialog.Portal>}
   </Dialog.Root>;
 }
@@ -113,9 +113,10 @@ function MediaSlide({ actionHostRef, item, index, count, navigate, activeVideo, 
           onLoadedMetadata={event => {
             if (!initialPlayback) return;
             const node = event.currentTarget;
-            node.currentTime = initialPlayback.time; node.muted = initialPlayback.muted; node.volume = initialPlayback.volume; node.playbackRate = initialPlayback.rate;
+            restorePlayback(node, initialPlayback);
             if (!initialPlayback.paused) node.play().catch(() => { setControlsVisible(true); });
           }}
+          onTimeUpdate={event => savePlayback(item.url, playbackState(event.currentTarget))} onPause={event => savePlayback(item.url, playbackState(event.currentTarget))}
           onLoadedData={() => setLoading(false)} onWaiting={() => setLoading(true)} onPlaying={() => setLoading(false)} onPlay={item.onPlay}
           onCanPlay={() => setLoading(false)} onError={() => { setError(true); setLoading(false); }} />
         : <div className="famo-media-image-scroll"><img src={item.url} alt={item.title || 'Photo'}

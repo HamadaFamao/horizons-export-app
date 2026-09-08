@@ -1,3 +1,4 @@
+import { playbackState, readPlayback, savePlayback, restorePlayback } from '@/lib/mediaResume';
 import { createPortal } from 'react-dom';
 import FamoEmptyState from '@/components/FamoEmptyState';
 import React, { useState, useRef, useEffect } from 'react';
@@ -509,7 +510,9 @@ const { toast } = useToast();
                 controls={playing}
                 playsInline
                 poster={post.thumbnail_url || undefined}
-                onPause={() => setPlaying(false)}
+                onLoadedMetadata={event => restorePlayback(event.currentTarget, readPlayback(post.media_url))}
+                onTimeUpdate={event => savePlayback(post.media_url, playbackState(event.currentTarget))}
+                onPause={event => { savePlayback(post.media_url, playbackState(event.currentTarget)); setPlaying(false); }}
                 onEnded={() => setPlaying(false)}
               />
               {!playing && (
