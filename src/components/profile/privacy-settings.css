@@ -1,0 +1,13 @@
+.famo-privacy { color:#27344e; }
+.famo-privacy-icon { display:grid; place-items:center; width:48px; height:48px; border-radius:16px; background:#f0ebfc; color:#7860b6; flex-shrink:0; }
+.famo-privacy-group { border:1px solid #e9e6f1; border-radius:18px; overflow:hidden; }
+.famo-privacy-group > header { display:flex; align-items:center; gap:12px; padding:16px; background:#f8f6fc; color:#7054a2; }
+.famo-privacy-group h3 { font-size:15px; font-weight:750; }
+.famo-privacy-group header p { font-size:12px; line-height:1.6; color:#687386; margin-top:3px; }
+.famo-privacy-group header svg { flex-shrink:0; }
+.famo-privacy-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:16px; border-top:1px solid #eeedf4; }
+.famo-privacy-row-label { grid-column:1/-1; }
+.famo-privacy select { width:100%; min-height:48px; background:white; color:#334155; }
+.famo-privacy select:focus-visible { outline:2px solid #8b72c3; outline-offset:2px; }
+@media(min-width:900px) { .famo-privacy-row { grid-template-columns:minmax(0,1fr) 170px 170px; align-items:center; } .famo-privacy-row-label { grid-column:auto; } }
+@media(max-width:479px) { .famo-privacy-row { grid-template-columns:minmax(0,1fr); padding:12px; } }

@@ -207,26 +207,6 @@ const { toast } = useToast();
         console.error('[VIEW_COUNT_ERROR]', err);
       }
   };
-  const handleVideoPlay = async () => {
-    if (!playing) {
-      try {
-        if (!videoRef.current) return;
-        await videoRef.current.play();
-        setPlaying(true);
-      } catch (error) {
-        setPlaying(false);
-        if (error.name !== 'AbortError') {
-          toast({ title: 'Video could not play', description: 'Please try again or open another video.', variant: 'destructive' });
-        }
-        return;
-      }
-
-      await recordVideoView();
-    } else {
-      videoRef.current?.pause();
-      setPlaying(false);
-    }
-  };
 
   const fetchComments = async () => {
     setLoadingComments(true);
@@ -523,8 +503,8 @@ const { toast } = useToast();
               />
               {!playing && (
                 <button
-                  onClick={handleVideoPlay}
-                  aria-label="Play video"
+                  onClick={openMedia}
+                  aria-label="Open video"
                   className="absolute inset-0 flex items-center justify-center bg-black/20"
                 >
                   <div className="w-16 h-16 bg-white/90 rounded-full flex items-center justify-center shadow-lg">
@@ -532,9 +512,9 @@ const { toast } = useToast();
                   </div>
                 </button>
               )}
+              {playing && <button onClick={openMedia} aria-label="Open video" className="absolute inset-0 cursor-pointer" />}
               {/* View count */}
-              <button onClick={openMedia} className="absolute top-3 right-3 min-h-[44px] rounded-full bg-black/60 px-4 text-white text-xs" aria-label="Open video viewer">Open viewer</button>
-              <div className="absolute top-3 left-3 flex items-center gap-1 bg-black/50 text-white text-xs px-2 py-1 rounded-full">
+              <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-1 bg-black/50 text-white text-xs px-2 py-1 rounded-full">
                 <Eye className="w-3 h-3" />
                 <span>{viewCount.toLocaleString()}</span>
               </div>

@@ -19,6 +19,13 @@ export default function MediaViewer({ items, index, onIndexChange, onClose, play
     onClose();
   };
   const item = items[index];
+  const open = Boolean(item);
+  useEffect(() => {
+    if (!open) return;
+    const position = {left:window.scrollX, top:window.scrollY, behavior:"instant"};
+    const url = window.location.href;
+    return () => { requestAnimationFrame(() => { if (window.location.href === url) window.scrollTo(position); }); };
+  }, [open]);
   useEffect(() => { if (rememberLast && item?.url) setLastUrl(item.url); }, [rememberLast,item?.url]);
   const lastIndex = items.findIndex(media => media.url === lastUrl);
   return <Dialog.Root open={Boolean(item)} onOpenChange={open => { if (!open) close(); }}>
@@ -99,7 +106,7 @@ function MediaSlide({ item, index, count, navigate, activeVideo, initialPlayback
       }}>
       {loading && !error && <div role="status" className="famo-media-loading"><Loader2 className="animate-spin" /><span>Loading media…</span></div>}
       {error ? <div role="alert" className="famo-media-error"><p>This media could not load.</p><button onClick={() => { setError(false); setLoading(true); }}>Try again</button></div>
-        : item.type === 'video' ? <video ref={node => { video.current = node; activeVideo.current = node; }} src={item.url} poster={item.poster} controls={controlsVisible} playsInline preload="metadata"
+        : item.type === 'video' ? <video ref={node => { video.current = node; activeVideo.current = node; }} src={item.url} poster={item.poster} controls={controlsVisible} controlsList="nofullscreen" playsInline preload="metadata"
           onLoadedMetadata={event => {
             if (!initialPlayback) return;
             const node = event.currentTarget;

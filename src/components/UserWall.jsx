@@ -112,7 +112,7 @@ export default function UserWall({ profileId, isOwner = false, initialFilter = '
 
   return (
     <div className="famo-wall space-y-4">
-      <MediaViewer playbackBridge={playbackBridge.current} items={mediaPosts.map(post => ({ url: post.media_url, type: post.type, title: post.caption, poster: post.thumbnail_url, onPlay: () => recordMediaView(post.id) }))} index={mediaIndex} onIndexChange={setMediaIndex} onClose={() => setMediaIndex(null)} />
+      <MediaViewer playbackBridge={playbackBridge.current} items={mediaPosts.map(post => ({ url: post.media_url, album_id: post.album_id, type: post.type, title: post.caption, poster: post.thumbnail_url, onPlay: () => recordMediaView(post.id) }))} index={mediaIndex} onIndexChange={setMediaIndex} onClose={() => setMediaIndex(null)} />
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold text-gray-900">Posts</h2>
