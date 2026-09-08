@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import FamoEmptyState from '@/components/FamoEmptyState';
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -16,8 +17,11 @@ import ProfileIdentity from '@/components/ProfileIdentity';
 import useSharedIdentities from '@/hooks/useSharedIdentities';
 import PostPrivacySettings from '@/components/profile/PostPrivacySettings';
 
-export default function PostCard({ post, currentUserId, onUpdate, onOpenMedia }) {
+export default function PostCard({ post, currentUserId, onUpdate, onOpenMedia, mediaActionHost }) {
   const navigate = useNavigate();
+  const [localActionHost, setLocalActionHost] = useState(null);
+  const actionHost = mediaActionHost || localActionHost;
+  const openFromMedia = action => { actionHost?.dismiss(); requestAnimationFrame(action); };
   const [liked, setLiked] = useState(post.is_liked || false);
   const [saved, setSaved] = useState(post.is_saved || false);
   const [likeCount, setLikeCount] = useState(Number(post.like_count || 0));
@@ -267,6 +271,13 @@ const { toast } = useToast();
 
   return (
     <div ref={postElement} style={commentViewport.mediaStyle} className={cn("famo-post bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden", showComments && "famo-post--comments", commentViewport.typing && "famo-post--typing")}>
+      {actionHost?.node && createPortal(<div role="toolbar" aria-label="Post actions" className="famo-media-action-buttons">
+        <button aria-label={liked ? "Unlike" : "Like"} aria-pressed={liked} onClick={handleLike}><Heart className={liked ? "fill-rose-500 text-rose-500" : ""}/><span>Like</span></button>
+        <button aria-label="Comment" onClick={() => openFromMedia(handleToggleComments)}><MessageCircle/><span>Comment</span></button>
+        <button aria-label="Repost" onClick={() => openFromMedia(() => setShowRepostConfirm(true))}><Repeat2/><span>Repost</span></button>
+        <button aria-label="Gift" disabled={post.type !== "video" || !currentUserId || currentUserId === post.user_id} onClick={() => openFromMedia(() => setShowGiftPanel(true))}><Gift/><span>Gift</span></button>
+        <button aria-label={saved ? "Unsave" : "Save"} aria-pressed={saved} onClick={handleSave}><Bookmark className={saved ? "fill-indigo-400 text-indigo-400" : ""}/><span>Save</span></button>
+      </div>, actionHost.node)}
       {/* Header */}
       <div className="flex items-center gap-3 p-4">
         <div className="flex-1 min-w-0"><ProfileIdentity compact profile={identityFor(author)} subtitle={post.created_at ? formatDistanceToNow(new Date(post.created_at), { addSuffix: true }) : ''}/></div>
@@ -774,7 +785,7 @@ const { toast } = useToast();
       )}
 
 
-      <MediaViewer playbackBridge={playbackBridge.current} items={[{url:post.media_url,type:post.type,title:post.caption,poster:post.thumbnail_url,onPlay:recordVideoView}]} index={showLightbox ? 0 : null} onIndexChange={() => {}} onClose={() => setShowLightbox(false)} />
+      <MediaViewer onActionHost={setLocalActionHost} playbackBridge={playbackBridge.current} items={[{url:post.media_url,type:post.type,title:post.caption,poster:post.thumbnail_url,onPlay:recordVideoView}]} index={showLightbox ? 0 : null} onIndexChange={() => {}} onClose={() => setShowLightbox(false)} />
       {showRepostConfirm && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
           onClick={() => setShowRepostConfirm(false)}>

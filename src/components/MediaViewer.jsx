@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ChevronUp, ChevronDown, Minus, Plus, X, Loader2 } from 'lucide-react';
 import './media-viewer.css';
@@ -6,7 +6,7 @@ import { mediaDestination } from '@/lib/mediaNavigation';
 
 const playbackState = node => ({ time: node.currentTime, paused: node.paused, muted: node.muted, volume: node.volume, rate: node.playbackRate });
 
-export default function MediaViewer({ items, index, onIndexChange, onClose, playbackBridge, rememberLast = false }) {
+export default function MediaViewer({ items, index, onIndexChange, onClose, playbackBridge, rememberLast = false, onActionHost }) {
   const [lastUrl,setLastUrl] = useState(null);
   const positions = useRef(new Map());
   const activeVideo = useRef(null);
@@ -18,6 +18,9 @@ export default function MediaViewer({ items, index, onIndexChange, onClose, play
     positions.current.clear();
     onClose();
   };
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  const actionHostRef = useCallback(node => onActionHost?.(node ? { node, dismiss: () => closeRef.current() } : null), [onActionHost]);
   const item = items[index];
   const open = Boolean(item);
   useEffect(() => {
@@ -31,13 +34,13 @@ export default function MediaViewer({ items, index, onIndexChange, onClose, play
   return <Dialog.Root open={Boolean(item)} onOpenChange={open => { if (!open) close(); }}>
     {rememberLast && !item && lastIndex >= 0 && <button className="social-action my-3" onClick={() => onIndexChange(lastIndex)}>Resume last viewed media</button>}
     {item && <Dialog.Portal><Dialog.Overlay className="famo-media-overlay" />
-      <MediaSlide item={item} index={index} count={items.length} activeVideo={activeVideo} initialPlayback={positions.current.get(item.url) || (playbackBridge?.url === item.url ? playbackBridge : null)}
+      <MediaSlide actionHostRef={actionHostRef} item={item} index={index} count={items.length} activeVideo={activeVideo} initialPlayback={positions.current.get(item.url) || (playbackBridge?.url === item.url ? playbackBridge : null)}
         navigate={(delta, axis) => { const next = mediaDestination(items, index, delta, axis); if (next !== index) { remember(); if (items[next]?.type === "video" && activeVideo.current && !positions.current.has(items[next].url)) positions.current.set(items[next].url, { ...playbackState(activeVideo.current), time: 0 }); activeVideo.current?.pause(); onIndexChange(next); } }} />
     </Dialog.Portal>}
   </Dialog.Root>;
 }
 
-function MediaSlide({ item, index, count, navigate, activeVideo, initialPlayback }) {
+function MediaSlide({ actionHostRef, item, index, count, navigate, activeVideo, initialPlayback }) {
   const root = useRef(null);
   const returnFocus = useRef(null);
   const video = useRef(null);
@@ -120,6 +123,7 @@ function MediaSlide({ item, index, count, navigate, activeVideo, initialPlayback
           onLoad={() => setLoading(false)} onError={() => { setError(true); setLoading(false); }}
           onDoubleClick={() => { if (Date.now()-lastTouch.current > 500) setZoom(value => value === 1 ? 2 : 1); }} /></div>}
     </div>
+    <div ref={actionHostRef} className="famo-media-post-actions" />
     <footer>
       <button disabled={count < 2} onClick={() => navigate(-1)} aria-label="Previous media"><ChevronUp /></button>
       {item.type !== 'video' ? <div className="famo-media-zoom"><button disabled={zoom === 1} onClick={() => setZoom(value => Math.max(1, value - .5))} aria-label="Zoom out"><Minus size={18} /></button><span role="status" aria-label={`Zoom ${Math.round(zoom * 100)} percent`}>{Math.round(zoom * 100)}%</span><button disabled={zoom === 3} onClick={() => setZoom(value => Math.min(3, value + .5))} aria-label="Zoom in"><Plus size={18} /></button></div> : <span>{count > 1 ? 'Swipe up or down' : 'Use the video controls to play'}</span>}

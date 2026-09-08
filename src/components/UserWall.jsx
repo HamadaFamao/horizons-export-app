@@ -25,6 +25,7 @@ export default function UserWall({ profileId, isOwner = false, initialFilter = '
   const [offset, setOffset] = useState(0);
   const [showUploader, setShowUploader] = useState(false);
   const [mediaIndex, setMediaIndex] = useState(null);
+  const [mediaActionHost, setMediaActionHost] = useState(null);
   const playbackBridge = useRef(null);
   const mediaPosts = posts.filter(post => post.media_url);
   const recordMediaView = async (id) => {
@@ -112,7 +113,7 @@ export default function UserWall({ profileId, isOwner = false, initialFilter = '
 
   return (
     <div className="famo-wall space-y-4">
-      <MediaViewer playbackBridge={playbackBridge.current} items={mediaPosts.map(post => ({ url: post.media_url, album_id: post.album_id, type: post.type, title: post.caption, poster: post.thumbnail_url, onPlay: () => recordMediaView(post.id) }))} index={mediaIndex} onIndexChange={setMediaIndex} onClose={() => setMediaIndex(null)} />
+      <MediaViewer onActionHost={setMediaActionHost} playbackBridge={playbackBridge.current} items={mediaPosts.map(post => ({ url: post.media_url, album_id: post.album_id, type: post.type, title: post.caption, poster: post.thumbnail_url, onPlay: () => recordMediaView(post.id) }))} index={mediaIndex} onIndexChange={setMediaIndex} onClose={() => setMediaIndex(null)} />
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold text-gray-900">Posts</h2>
@@ -181,6 +182,7 @@ export default function UserWall({ profileId, isOwner = false, initialFilter = '
             <PostCard
               key={post.id}
               post={post}
+              mediaActionHost={mediaPosts[mediaIndex]?.id === post.id ? mediaActionHost : null}
               currentUserId={user?.id}
               onUpdate={() => fetchPosts(true)}
               onOpenMedia={(id, bridge) => { playbackBridge.current = bridge; setMediaIndex(mediaPosts.findIndex(post => post.id === id)); }}
