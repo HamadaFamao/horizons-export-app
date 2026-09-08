@@ -1,0 +1,12 @@
+.famo-vip-badge { display: inline-flex; align-items: center; vertical-align: middle; flex-shrink: 0; gap: 4px; padding: 2px 9px 2px 3px; border: 1px solid var(--vip-dark); border-radius: 999px; background: linear-gradient(135deg, var(--vip-light), var(--vip-mid) 70%, var(--vip-light)); color: var(--vip-ink); font-size: 10px; font-weight: 800; line-height: 1.2; white-space: nowrap; box-shadow: inset 0 1px 1px #fff, inset 0 -1px 2px #00000012, 0 2px 6px #38225220; }
+.famo-vip-badge > svg { width: 26px; height: 24px; flex-shrink: 0; filter: drop-shadow(0 1px 1px #00000020); }
+.famo-vip-badge--compact { padding: 1px 6px 1px 2px; gap: 2px; font-size: 9px; }
+.famo-vip-badge--compact > svg { width: 20px; height: 18px; }
+
+[data-vip-tier="1"] { --famo-vip-ring: #be8de6; }
+[data-vip-tier="2"] { --famo-vip-ring: #abc2d8; }
+[data-vip-tier="3"] { --famo-vip-ring: #eac164; }
+[data-vip-tier="4"] { --famo-vip-ring: #b1a2ec; }
+[data-vip-tier="5"] { --famo-vip-ring: #d795ca; }
+.famo-vip-frame[data-vip-tier] { border-color: var(--famo-vip-ring, #abc2d8); }
+.famo-identity-avatar[data-vip-tier] { outline: 2px solid var(--famo-vip-ring, #abc2d8); outline-offset: 2px; --tw-ring-color: var(--famo-vip-ring, #abc2d8); }

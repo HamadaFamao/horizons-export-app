@@ -1,3 +1,4 @@
+import VipBadge from '@/components/VipBadge';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
@@ -939,6 +940,7 @@ return {
     avatar: p.avatar_url || "",
     is_host: p.user_id === room?.owner_user_id,
     support_coins: sendersMap.get(p.user_id) || 0,
+    identity: p.raw_profile, // Reuse already-loaded profile for visual badges only.
   }));
 
   merged.sort((a, b) => {
@@ -10138,7 +10140,7 @@ useEffect(() => {
                           {follower.name}
                         </div>
                         <div className="text-xs text-slate-400 mt-0.5">
-                          {follower.is_vip ? '  VIP Member' : 'Member'}
+                          {follower.is_vip ? <VipBadge tier={follower.vip_number} compact /> : 'Member'}
                         </div>
                       </div>
 

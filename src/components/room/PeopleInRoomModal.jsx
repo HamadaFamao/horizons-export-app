@@ -1,3 +1,4 @@
+import ProfileIdentityBadges from '@/components/ProfileIdentityBadges';
 import React from "react";
 
 function getRankBadge(index) {
@@ -105,10 +106,10 @@ export default function PeopleInRoomModal({
   onClick={onClose}
 >
   <div
-    className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden animate-modal-enter flex flex-col"
+    className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-violet-100 overflow-hidden animate-modal-enter flex flex-col"
     onClick={(e) => e.stopPropagation()}
   >
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+          <div className="px-5 py-4 border-b border-violet-100 flex items-center justify-between bg-gradient-to-r from-violet-50 to-rose-50">
             <div className="font-bold text-slate-900 flex items-center gap-2">
               People in room
               <span className="bg-slate-200 text-slate-700 text-xs px-2 py-0.5 rounded-full font-semibold">
@@ -185,13 +186,14 @@ export default function PeopleInRoomModal({
                           ) : null}
                         </div>
 
-                        <div className="mt-1.5">
+                        <div className="mt-1.5 flex items-center flex-wrap gap-2">
+                          <ProfileIdentityBadges profile={p.identity}/>
                           {getRankBadge(index)}
                         </div>
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0 transition-transform duration-300 group-hover:scale-105">
+                    <div className="text-right shrink-0 max-w-[35%] break-words transition-transform duration-300 group-hover:scale-105">
                       <div
                         className={`font-black text-lg ${
                           index === 0

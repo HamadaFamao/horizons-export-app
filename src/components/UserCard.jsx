@@ -1,3 +1,4 @@
+import VipBadge from '@/components/VipBadge';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -20,7 +21,7 @@ export default function UserCard({ profile }) {
         >
             <div className={`relative w-full h-full ${isVip ? 'p-1' : ''}`}>
                 {isVip && (
-                    <div className="absolute inset-0 border-4 border-yellow-400 rounded-xl z-10 pointer-events-none opacity-80" />
+                    <div data-vip-tier={vipInfo.tier} className="famo-vip-frame absolute inset-0 border-4 border-yellow-400 rounded-xl z-10 pointer-events-none opacity-80" />
                 )}
                 
                 <img
@@ -33,10 +34,7 @@ export default function UserCard({ profile }) {
 
             {/* VIP Badge - Top Right */}
             {isVip && (
-                <div className="absolute top-3 right-3 z-20 bg-yellow-400 text-yellow-900 rounded-full px-2 py-0.5 text-xs font-bold flex items-center gap-1 shadow-md">
-                    <span>{vipInfo.label}</span>
-                    <span>👑</span>
-                </div>
+                <div className="absolute top-3 right-3 z-20"><VipBadge tier={vipInfo.tier} compact /></div>
             )}
 
             <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent z-20">

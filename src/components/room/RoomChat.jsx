@@ -1,3 +1,4 @@
+import VipBadge from '@/components/VipBadge';
 import React from "react";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { Input } from "@/components/ui/input";
@@ -121,16 +122,6 @@ const getVipNameStyle = (vipNumber) => {
   }
 };
 
-const getVipPrefix = (vipNumber) => {
-  switch (Number(vipNumber)) {
-    case 1: return "🔥";
-    case 2: return "⚡";
-    case 3: return "✨";
-    case 4: return "💎";
-    case 5: return "👑";
-    default: return "";
-  }
-};
 
 export default function RoomChat({
   room,
@@ -736,7 +727,7 @@ export default function RoomChat({
                             className={`inline-flex items-center text-xs mr-1.5 hover:underline cursor-pointer text-left align-middle ${senderNameClass}`}
                             title="Open user card"
                           >
-                            {isVip && !isHost && !isMod ? <span className="mr-1">{getVipPrefix(vipNumber)}</span> : null}
+                            {isVip && !isHost && !isMod ? <VipBadge tier={vipNumber} compact className="mr-1" /> : null}
                             <span>{name}</span>
                           </button>
                           {renderRoleBadge(senderUserId)}

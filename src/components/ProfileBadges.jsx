@@ -1,6 +1,7 @@
+import VipBadge from '@/components/VipBadge';
 import React from 'react';
 
-const ProfileBadges = ({ verified, isVip, isActive, lastSeen }) => {
+const ProfileBadges = ({ verified, isVip, vipNumber, isActive, lastSeen }) => {
   return (
     <div className="flex flex-wrap gap-2 items-center mt-2">
       {verified && (
@@ -10,9 +11,7 @@ const ProfileBadges = ({ verified, isVip, isActive, lastSeen }) => {
       )}
       
       {isVip && (
-        <span className="inline-flex items-center gap-1 px-2 py-1 bg-yellow-100 text-yellow-700 rounded-full text-xs font-medium">
-          ★ VIP
-        </span>
+        <VipBadge tier={vipNumber} compact />
       )}
       
       {isActive && (

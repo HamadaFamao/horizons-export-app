@@ -1,3 +1,4 @@
+import VipBadge from '@/components/VipBadge';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
@@ -257,8 +258,9 @@ export default function UserProfilePage() {
                   <img
                     src={profile.avatar_url || '/default-avatar.svg'}
                     alt={profile.name}
+                    data-vip-tier={vipInfo.isVip ? vipInfo.tier : undefined}
                     className={cn(
-                      'w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg',
+                      'famo-identity-avatar w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg',
                       vipStyle.avatarRingClassName
                     )}
                     onError={(e) => { e.currentTarget.src = '/default-avatar.svg'; }}
@@ -289,9 +291,7 @@ export default function UserProfilePage() {
                       </span>
                     )}
                     {vipInfo.isVip && (
-                      <span className={cn('inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold shadow-sm', vipStyle.badgeClassName)}>
-                        {vipInfo.label} 👑
-                      </span>
+                      <VipBadge tier={vipInfo.tier} />
                     )}
                   </div>
 

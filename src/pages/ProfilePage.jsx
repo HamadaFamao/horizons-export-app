@@ -1,3 +1,6 @@
+import OwnerProfileLinks from '@/components/profile/OwnerProfileLinks';
+import VipBadge from '@/components/VipBadge';
+import '@/components/profile/owner-profile.css';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
@@ -28,7 +31,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, History, Zap, MessageSquare, Bookmark, Heart, Grid, Image, Trophy, Users, Settings, Pencil, Copy, ChevronRight } from 'lucide-react';
+import { Loader2, History, Zap, MessageSquare, Bookmark, Heart, Grid, Image, Trophy, Users, Settings, Pencil, Copy, ChevronRight, Sparkles } from 'lucide-react';
 
 const PROFILE_TABS = [
   { key: 'posts', label: 'Posts', icon: Grid },
@@ -389,7 +392,7 @@ export default function ProfilePage() {
   const showJoinBrowse = !isInFamily;
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-20">
+    <div className="owner-profile min-h-screen bg-gray-50 pb-20">
       <input
         ref={fileInputRef}
         type="file"
@@ -400,31 +403,30 @@ export default function ProfilePage() {
       />
 
 
-      <div className="h-40 sm:h-48 bg-gradient-to-br from-rose-400 via-fuchsia-500 to-orange-400 relative overflow-hidden">
-        <div className="absolute inset-0 bg-white/10" />
-      </div>
-      <main className="max-w-5xl mx-auto px-3 sm:px-6 -mt-16 sm:-mt-20 relative z-10 space-y-5 sm:space-y-6">
-        <section aria-label="Your profile" className="bg-white/95 backdrop-blur-xl rounded-[2rem] border border-white p-5 sm:p-8 shadow-xl shadow-rose-100/40">
-          <div className="flex flex-col sm:flex-row gap-5 sm:gap-7">
+      <main className="owner-profile__main">
+        <section aria-label="Your profile" className="owner-profile__header">
+          <div className="owner-profile__cover" aria-hidden="true"><span>FAMO</span><div className="owner-profile__orbit" /></div>
+          <div className="owner-profile__header-body">
+          <div className="owner-profile__identity">
             <div className="relative shrink-0 self-start">
               <img src={profile.avatar_url || '/default-avatar.svg'} alt={profile.name || 'Your avatar'}
-                className={cn('w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white shadow-lg', vipStyle.avatarRingClassName)}
+                data-vip-tier={vipInfo.isVip ? vipInfo.tier : undefined}
+                className={cn('famo-identity-avatar owner-profile__avatar w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white shadow-lg', vipStyle.avatarRingClassName)}
                 onError={event => { if (!event.currentTarget.src.endsWith('/default-avatar.svg')) event.currentTarget.src = '/default-avatar.svg'; }} />
               <button onClick={() => navigate('/profile/edit')} aria-label="Change avatar" className="absolute bottom-0 right-0 rounded-full bg-rose-500 text-white p-2 border-2 border-white shadow-sm hover:bg-rose-600"><Pencil className="w-4 h-4" /></button>
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-500 mb-1">Your space</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-rose-500 mb-1">My profile</p>
                   <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900 break-words">{profile.name}{profile.age ? <span className="font-medium text-gray-400">, {profile.age}</span> : ''}</h1>
                   {profile.username && profile.username !== profile.name && <p className="text-sm text-gray-500 break-all mt-1">@{profile.username}</p>}
                 </div>
-                <button onClick={() => navigate('/settings')} aria-label="Settings" className="p-2.5 rounded-xl bg-gray-50 text-gray-500 hover:bg-gray-100"><Settings className="w-5 h-5" /></button>
               </div>
               <div className="flex flex-wrap items-center gap-2 mt-3">
                 <LevelBadge level={displayLevel} size="sm" showName={true} />
                 {staffRole && <span className={cn('rounded-full px-3 py-1 text-xs font-semibold border', staffRole === 'manager' ? 'bg-purple-100 text-purple-800 border-purple-200' : staffRole === 'admin' ? 'bg-red-100 text-red-800 border-red-200' : 'bg-blue-100 text-blue-800 border-blue-200')}>🛡️ {staffRole === 'manager' ? 'Manager' : staffRole === 'admin' ? 'Admin' : 'Moderator'}</span>}
-                {vipInfo.isVip && <span className={cn('rounded-full px-3 py-1 text-xs font-bold', vipStyle.badgeClassName)} title={vipInfo.expiresLabel || undefined}>{vipInfo.label} 👑</span>}
+                {vipInfo.isVip && <VipBadge tier={vipInfo.tier} title={vipInfo.expiresLabel || undefined} />}
                 <span className="inline-flex items-center gap-1.5 text-xs text-gray-500"><span className={cn('w-2 h-2 rounded-full', onlineStatus.isOnline ? 'bg-emerald-500' : 'bg-gray-300')} />{onlineStatus.text}</span>
               </div>
               {vipInfo.isVip && vipInfo.expiresLabel && <p className="text-xs text-gray-400 mt-2">{vipInfo.expiresLabel}</p>}
@@ -436,23 +438,35 @@ export default function ProfilePage() {
               </div>
             </div>
           </div>
-          {profile.bio && <p className="text-sm sm:text-base leading-relaxed text-gray-600 whitespace-pre-wrap break-words mt-5">{profile.bio}</p>}
-          {interests.length > 0 && <div aria-label="Interests" className="flex flex-wrap gap-2 mt-4">{interests.map((interest, index) => <span key={index} className="rounded-full border border-indigo-100/50 bg-gradient-to-r from-indigo-50 to-purple-50 px-3 py-1 text-xs font-semibold text-indigo-700">{interest}</span>)}</div>}
-          <div className="flex flex-wrap gap-2 mt-6 pt-5 border-t border-gray-100">
+          <div className="owner-profile__actions flex flex-wrap gap-2 mt-6 pt-5 border-t border-gray-100">
             <Button onClick={() => navigate('/profile/edit')} className="bg-gradient-to-r from-rose-500 to-pink-500 text-white rounded-xl shadow-sm shadow-rose-200 hover:opacity-90"><Pencil className="w-4 h-4 mr-2" />Edit Profile</Button>
             <Button variant="outline" onClick={() => setFamilyOpen(true)} className="rounded-xl text-indigo-700 border-indigo-100 bg-indigo-50/50 max-w-full" aria-haspopup="dialog"><Users className="w-4 h-4 mr-2 shrink-0" /><span className="truncate">{isInFamily ? (joinedFamilyName || 'Family') : 'Family & Agency'}</span><ChevronRight className="w-4 h-4 ml-1 shrink-0" /></Button>
-            {isRechargeAgent && <Button variant="outline" size="sm" onClick={() => navigate('/recharge-agent')} className="rounded-xl self-center text-indigo-600 border-indigo-100"><Zap className="w-4 h-4 mr-1.5" />Recharge Agent</Button>}
-            <Button variant="ghost" size="sm" onClick={() => navigate('/wallet-activity')} className="rounded-xl self-center text-gray-500 sm:ml-auto"><History className="w-4 h-4 mr-1.5" />Wallet Activity</Button>
+            <button onClick={() => navigate('/settings')} aria-label="Settings" className="p-2.5 rounded-xl bg-gray-50 text-gray-500 hover:bg-gray-100"><Settings className="w-5 h-5" /></button>
+          </div>
           </div>
         </section>
 
-        <OwnerProfileStats profile={profile} levelStats={levelStats} onCoins={() => navigate('/plans?tab=coins')} onConvert={handleConversionClick} />
+        <div className="owner-profile__body">
+        <aside className="owner-profile__sidebar" aria-label="Profile overview">
+        <section className="owner-profile__about"><p className="owner-profile__eyebrow">About me</p>
+          {profile.bio && <p className="text-sm sm:text-base leading-relaxed text-gray-600 whitespace-pre-wrap break-words mt-5">{profile.bio}</p>}
+          {interests.length > 0 && <div aria-label="Interests" className="flex flex-wrap gap-2 mt-4">{interests.map((interest, index) => <span key={index} className="rounded-full border border-indigo-100/50 bg-gradient-to-r from-indigo-50 to-purple-50 px-3 py-1 text-xs font-semibold text-indigo-700">{interest}</span>)}</div>}
 
+
+        </section>
+        <section className="owner-profile__wallet"><div className="owner-profile__section-heading"><h2>My wallet & growth</h2><Sparkles className="w-4 h-4" /></div>
+        <OwnerProfileStats profile={profile} levelStats={levelStats} onCoins={() => navigate('/plans?tab=coins')} onConvert={handleConversionClick} />
+        <div className="owner-profile__wallet-actions"><Button variant="ghost" size="sm" onClick={() => navigate('/wallet-activity')} className="rounded-xl self-center text-gray-500 sm:ml-auto"><History className="w-4 h-4 mr-1.5" />Wallet Activity</Button>{isRechargeAgent && <Button variant="outline" size="sm" onClick={() => navigate('/recharge-agent')} className="rounded-xl self-center text-indigo-600 border-indigo-100"><Zap className="w-4 h-4 mr-1.5" />Recharge Agent</Button>}</div>
+        </section>
+        <OwnerProfileLinks profileId={profile.profile_id} />
+        </aside>
+        <section className="owner-profile__content" aria-label="Profile content area">
+        <div className="owner-profile__content-heading"><div><p className="owner-profile__eyebrow">Your collection</p><h2>Made of moments.</h2></div></div>
         <Tabs value={activeTab} onValueChange={handleTabChange} className="min-w-0">
-          <TabsList aria-label="Profile content" className="flex w-full h-auto justify-start sm:justify-between overflow-x-auto rounded-2xl bg-white border border-gray-100 p-1.5 shadow-sm gap-1">
+          <TabsList aria-label="Profile content" className="owner-profile__tabs flex w-full h-auto justify-start sm:justify-between overflow-x-auto rounded-2xl bg-white border border-gray-100 p-1.5 shadow-sm gap-1">
             {PROFILE_TABS.map(({ key, label, icon: Icon }) => <TabsTrigger key={key} value={key} className="shrink-0 sm:flex-1 gap-1.5 rounded-xl px-3 py-3 text-xs sm:text-sm font-bold data-[state=active]:bg-rose-500 data-[state=active]:text-white data-[state=active]:shadow-md"><Icon className="w-4 h-4" />{label}</TabsTrigger>)}
           </TabsList>
-          <div ref={panelsRef} className="mt-5 rounded-3xl bg-white border border-gray-100 shadow-sm p-4 sm:p-6">
+          <div ref={panelsRef} className="owner-profile__panels mt-5 rounded-3xl bg-white border border-gray-100 shadow-sm p-4 sm:p-6">
             <TabsContent value="posts" forceMount className="mt-0 data-[state=inactive]:hidden"><UserWall profileId={profile.profile_id} isOwner={true} /></TabsContent>
             <TabsContent value="photos" forceMount className="mt-0 data-[state=inactive]:hidden">
         {/* Add Photos - hidden for staff/admin */}
@@ -518,6 +532,8 @@ export default function ProfilePage() {
             <TabsContent value="achievements" className="mt-0 py-10 text-center"><div className="w-16 h-16 mx-auto rounded-full bg-amber-50 flex items-center justify-center mb-4"><Trophy className="w-8 h-8 text-amber-500" /></div><h2 className="text-lg font-bold text-gray-800">Achievements</h2><p className="text-sm text-gray-400 mt-1">Coming soon to this profile</p></TabsContent>
           </div>
         </Tabs>
+        </section>
+        </div>
       </main>
 
       <Dialog open={familyOpen} onOpenChange={setFamilyOpen}>

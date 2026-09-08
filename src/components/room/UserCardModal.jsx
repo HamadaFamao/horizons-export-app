@@ -1,3 +1,4 @@
+import VipBadge from '@/components/VipBadge';
 import React from "react";
 import {
   Loader2,
@@ -211,10 +212,10 @@ const cardIsAdmin = cardIsMod;
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white rounded-2xl shadow-xl border overflow-hidden"
+        className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-violet-100 overflow-hidden max-h-[90dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 py-3 border-b flex items-center justify-between">
+        <div className="px-4 py-3 border-b border-violet-100 bg-gradient-to-r from-violet-50 to-rose-50 flex items-center justify-between">
           <div className="font-semibold flex items-center gap-2">
             <UserIcon className="w-4 h-4 text-slate-600" />
             User
@@ -244,7 +245,7 @@ const cardIsAdmin = cardIsMod;
                     e.currentTarget.src = FALLBACK_AVATAR;
                   }}
                   alt={cardName}
-                  className="w-16 h-16 rounded-full object-cover border bg-white"
+                  data-vip-tier={vipBadge ? vipNumber : undefined} className="famo-identity-avatar w-16 h-16 rounded-full object-cover border bg-white"
                 />
 
                 <div className="min-w-0 flex-1">
@@ -265,14 +266,7 @@ const cardIsAdmin = cardIsMod;
   </span>
 ) : null}
 
-{vipBadge ? (
-  <span
-    className={`relative overflow-hidden inline-flex items-center gap-1.5 text-xs px-3 py-0.5 rounded-full font-black tracking-widest shadow-[0_0_15px_rgba(255,215,0,0.5)] border border-white/60 saturate-150 brightness-110 hover:scale-105 transition-all duration-300 after:absolute after:top-0 after:left-0 after:w-full after:h-1/2 after:bg-gradient-to-b after:from-white/60 after:to-transparent after:animate-pulse ${vipBadge.className}`}
-  >
-    <Crown className="w-4 h-4 drop-shadow-md" />
-    {vipBadge.label}
-  </span>
-) : null}
+{vipBadge ? <VipBadge tier={vipNumber} /> : null}
 
 {planBadge ? (
   <span

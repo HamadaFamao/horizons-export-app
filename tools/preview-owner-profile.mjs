@@ -43,6 +43,7 @@ const server = await createServer({
         if(id.startsWith('\0fixture:'))return mocks[id.slice(9,-4)];
       },
       async transform(code, id) {
+        if (id.replaceAll('\\', '/').includes('/src/') && id.endsWith('.js')) return transformWithEsbuild(code, id, { loader: 'jsx' });
         if (id.startsWith('\0fixture:') && id.endsWith('.jsx')) return transformWithEsbuild(code, 'fixture.jsx', { loader: 'jsx' });
       },
       configureServer(server) {
