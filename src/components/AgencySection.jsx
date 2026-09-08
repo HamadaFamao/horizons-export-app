@@ -1,3 +1,4 @@
+import './agency-responsive.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
@@ -390,7 +391,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
   // UI
   // ----------------------------
   return (
-    <div className="bg-white rounded-2xl shadow-lg p-8 mb-10">
+    <div className="agency-layout bg-white rounded-2xl shadow-lg p-8 mb-10">
       <div className="flex items-start justify-between gap-4 mb-6">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">Family</h2>

@@ -1,3 +1,4 @@
+import './agency-responsive.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
@@ -363,7 +364,7 @@ export default function AgencyMembersSection({
   if (!agencyId) return null;
 
   return (
-    <div className="bg-white rounded-2xl shadow-lg p-6 mb-8">
+    <div className="agency-layout bg-white rounded-2xl shadow-lg p-6 mb-8">
       <div className="flex items-start justify-between gap-4 mb-4">
         <div>
           <h3 className="text-xl font-bold text-gray-900">{title}</h3>

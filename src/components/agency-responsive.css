@@ -1,0 +1,10 @@
+.agency-dialog { grid-template-columns: minmax(0, 1fr); width: calc(100% - 1.5rem); }
+.agency-dialog > *, .agency-layout, .agency-layout div, .agency-layout input { min-width: 0; }
+.agency-layout { max-width: 100%; overflow-wrap: anywhere; }
+.agency-layout .overflow-x-auto, .agency-layout .overflow-auto { max-width: 100%; }
+@media (max-width: 639px) {
+  .agency-layout .flex.items-center, .agency-layout .flex.items-start { flex-wrap: wrap; }
+  .agency-layout .grid-cols-2, .agency-layout .grid-cols-3 { grid-template-columns: minmax(0, 1fr); }
+  .agency-layout button { max-width: 100%; white-space: normal; height: auto; min-height: 40px; }
+  .agency-layout .p-6, .agency-layout .p-8 { padding: 1rem; }
+}

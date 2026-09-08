@@ -1,3 +1,4 @@
+import '@/components/agency-responsive.css';
 import OwnerProfileLinks from '@/components/profile/OwnerProfileLinks';
 import VipBadge from '@/components/VipBadge';
 import '@/components/profile/owner-profile.css';
@@ -537,7 +538,7 @@ export default function ProfilePage() {
       </main>
 
       <Dialog open={familyOpen} onOpenChange={setFamilyOpen}>
-        <DialogContent className="w-[calc(100%-1.5rem)] max-w-4xl max-h-[85vh] overflow-y-auto rounded-2xl p-4 sm:p-6">
+        <DialogContent className="agency-dialog agency-layout w-[calc(100%-1.5rem)] max-w-4xl max-h-[85vh] overflow-y-auto rounded-2xl p-4 sm:p-6">
           <DialogHeader><DialogTitle>Family & Agency</DialogTitle><DialogDescription>Your family, membership and agency tools.</DialogDescription></DialogHeader>
         {/* ✅ Agent Dashboard داخل البروفايل (لو هو Agent فعلاً) */}
         {isAgent && (

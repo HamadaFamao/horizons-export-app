@@ -66,3 +66,19 @@ indistinguishable from Platinum under the existing business mapping.
 To restore the state before Task #2, promote the known-good Vercel deployment
 `dpl_FuVenrBb9vqcjPGm5bsbA9t1DtaQ`. No database rollback is needed. Clients may
 need to reload after the Service Worker updates.
+
+## Agency responsive follow-up
+
+Deployment: dpl_GzdNSYB7h8BGxZ944Ew9X2yoeGmP. JS index-758834e9.js; CSS
+index-f84ec3e8.css. HTML, JS, CSS and sw.js match local dist byte-for-byte.
+The implicit dialog grid track expanded to the intrinsic width of Agency content.
+Scoped min-width constraints and mobile wrapping now contain that content, with
+wide tables scrolling inside their own wrappers. No query or handler changes.
+Production measurements: at 320px Family dialog client/scroll width is 264/264
+(previous scroll width 576), earnings report 288/288; at 390px Family is 334/334;
+at 1280px Family is 879/879. Build and scoped ESLint passed.
+The direct /agency/dashboard route did not render Agency content in this session,
+so standalone-route content could not be visually verified. Its business logic
+was not modified. The verified surface is Family & Agency inside Profile and
+its full earnings report. Roll back this follow-up to dpl_FVVXfM7nu5R25y8tssw1AwuzyGa5
+if needed; no database rollback.

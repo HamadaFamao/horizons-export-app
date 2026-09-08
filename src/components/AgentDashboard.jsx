@@ -1,3 +1,4 @@
+import './agency-responsive.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
@@ -442,7 +443,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
   if (!isAgent) return null;
 
   return (
-    <div className={embedded ? 'space-y-5' : 'bg-white rounded-2xl shadow-lg p-6 space-y-5'}>
+    <div className={embedded ? 'agency-layout space-y-5' : 'agency-layout bg-white rounded-2xl shadow-lg p-6 space-y-5'}>
       <div className="rounded-2xl border bg-gradient-to-r from-indigo-50 via-sky-50 to-emerald-50 p-4 md:p-5">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
@@ -831,7 +832,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
       </div>
 
       <Dialog open={reportOpen} onOpenChange={setReportOpen}>
-        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="agency-dialog agency-layout max-w-3xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Full Earnings Report</DialogTitle>
           </DialogHeader>
