@@ -8,6 +8,7 @@ import { Switch } from '@/components/ui/switch';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
+import ProfilePrivacySettings from '@/components/profile/ProfilePrivacySettings';
 
 const SettingsPage = () => {
   const navigate = useNavigate();
@@ -31,8 +32,7 @@ const SettingsPage = () => {
   };
 
   const handleSave = () => {
-    // Placeholder
-    console.log("Saving settings...", settings);
+    document.getElementById('profile-privacy-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   return (
@@ -53,7 +53,7 @@ const SettingsPage = () => {
               </Button>
               <h1 className="text-2xl font-bold gradient-text">Settings</h1>
               <Button onClick={handleSave} className="btn-gradient text-white">
-                Save
+                Profile privacy
               </Button>
             </div>
           </div>
@@ -99,57 +99,7 @@ const SettingsPage = () => {
               </div>
             </div>
 
-            {/* Privacy Settings */}
-            <div className="card-gradient p-6 rounded-2xl shadow-lg">
-              <div className="flex items-center gap-3 mb-4">
-                <Shield className="w-6 h-6 text-rose-500" />
-                <h2 className="text-xl font-bold">Privacy & Safety</h2>
-              </div>
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="profileVisibility">Profile Visibility</Label>
-                  <select
-                    id="profileVisibility"
-                    value={settings.profileVisibility}
-                    onChange={(e) => setSettings({...settings, profileVisibility: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 mt-2"
-                  >
-                    <option value="public">Public - Everyone can see</option>
-                    <option value="private">Private - Only matches</option>
-                    <option value="hidden">Hidden - No one can see</option>
-                  </select>
-                </div>
-
-                <div>
-                  <Label htmlFor="photoVisibility">Photo Visibility</Label>
-                  <select
-                    id="photoVisibility"
-                    value={settings.photoVisibility}
-                    onChange={(e) => setSettings({...settings, photoVisibility: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 mt-2"
-                  >
-                    <option value="public">Public - Everyone can see</option>
-                    <option value="matches">Matches Only</option>
-                    <option value="blurred">Blurred for non-matches</option>
-                  </select>
-                </div>
-
-                <div>
-                  <Label htmlFor="messageVisibility">Who Can Message You</Label>
-                  <select
-                    id="messageVisibility"
-                    value={settings.messageVisibility}
-                    onChange={(e) => setSettings({...settings, messageVisibility: e.target.value})}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 mt-2"
-                  >
-                    <option value="everyone">Everyone</option>
-                    <option value="matches">Matches Only</option>
-                    <option value="verified">Verified Users Only</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
+            <ProfilePrivacySettings />
             {/* Notification Settings */}
             <div className="card-gradient p-6 rounded-2xl shadow-lg">
               <div className="flex items-center gap-3 mb-4">

@@ -74,6 +74,12 @@ export function getOnlineStatus(profile) {
 
   const timestamp = profile.last_seen || profile.last_seen_at;
 
+  // The social API may share online status independently of last-seen time.
+  if (profile.presence) {
+    const isOnline = profile.presence.online === true;
+    return { isOnline, text: isOnline ? 'Online' : timestamp ? formatLastSeen(timestamp) : profile.presence.online === false ? 'Offline' : '', hidden: profile.presence.online == null && !timestamp };
+  }
+
   if (!timestamp) {
     return { isOnline: false, text: 'Last seen recently' };
   }

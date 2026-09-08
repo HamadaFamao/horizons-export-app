@@ -1,8 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import PostCard from '@/components/PostCard';
 import PostUploader from '@/components/PostUploader';
+import MediaViewer from '@/components/MediaViewer';
+import { nextViewCount } from '@/lib/postMedia';
 import { Loader2, Grid, Film, Image } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +23,16 @@ export default function UserWall({ profileId, isOwner = false }) {
   const [filter, setFilter] = useState('all');
   const [offset, setOffset] = useState(0);
   const [showUploader, setShowUploader] = useState(false);
+  const [mediaIndex, setMediaIndex] = useState(null);
+  const playbackBridge = useRef(null);
+  const mediaPosts = posts.filter(post => post.media_url);
+  const recordMediaView = async (id) => {
+    if (!user?.id) return;
+    try {
+      const { data, error } = await supabase.rpc('increment_post_view_with_cooldown', { p_post_id: id, p_user_id: user.id });
+      if (!error && data?.success) setPosts(previous => previous.map(post => post.id === id ? { ...post, view_count: nextViewCount(post.view_count, data) } : post));
+    } catch (error) { console.error('[UserWall] view count:', error); }
+  };
   const LIMIT = 12;
 
   const fetchPosts = useCallback(async (reset = false) => {
@@ -98,7 +110,8 @@ export default function UserWall({ profileId, isOwner = false }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="famo-wall space-y-4">
+      <MediaViewer playbackBridge={playbackBridge.current} items={mediaPosts.map(post => ({ url: post.media_url, type: post.type, title: post.caption, poster: post.thumbnail_url, onPlay: () => recordMediaView(post.id) }))} index={mediaIndex} onIndexChange={setMediaIndex} onClose={() => setMediaIndex(null)} />
       {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold text-gray-900">Posts</h2>
@@ -172,6 +185,7 @@ export default function UserWall({ profileId, isOwner = false }) {
               post={post}
               currentUserId={user?.id}
               onUpdate={() => fetchPosts(true)}
+              onOpenMedia={(id, bridge) => { playbackBridge.current = bridge; setMediaIndex(mediaPosts.findIndex(post => post.id === id)); }}
             />
           ))}
 

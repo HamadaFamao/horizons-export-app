@@ -1,3 +1,5 @@
+import ProfileIdentity from '@/components/ProfileIdentity';
+import useSharedIdentities from '@/hooks/useSharedIdentities';
 import './agency-responsive.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
@@ -39,6 +41,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
   const [agencyName, setAgencyName] = useState('');
 
   const [members, setMembers] = useState([]);
+  const identityFor = useSharedIdentities(members.map(member => member.profile));
   const [lastCycle, setLastCycle] = useState(null);
   const [lockedGems, setLockedGems] = useState(0);
   const [lockedUsd, setLockedUsd] = useState(0);
@@ -786,21 +789,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
                 members.map((m) => (
                   <TableRow key={m.user_id}>
                     <TableCell>
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={m.profile?.avatar_url || DEFAULT_AVATAR}
-                          alt={m.profile?.name || 'Member'}
-                          className="w-9 h-9 rounded-full object-cover bg-slate-100"
-                          onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src = DEFAULT_AVATAR;
-                          }}
-                        />
-                        <div>
-                          <p className="font-medium text-slate-900">{m.profile?.name || 'Unknown'}</p>
-                          <p className="text-xs text-slate-500">#{m.profile?.profile_id || '—'}</p>
-                        </div>
-                      </div>
+                      <ProfileIdentity compact profile={identityFor(m.profile)} subtitle={`ID: ${m.profile?.profile_id || '—'}`}/>
                     </TableCell>
                     <TableCell>
                       {m.withdrawal_method === 'agent' ? (

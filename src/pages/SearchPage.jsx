@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import useSharedIdentities from '@/hooks/useSharedIdentities';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import { getAllCountries } from '@/lib/countries';
@@ -28,6 +29,7 @@ export default function SearchPage() {
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState([]);
+  const identityFor = useSharedIdentities(results);
   const [resultCount, setResultCount] = useState(0);
 
   // Load filter options on mount
@@ -341,7 +343,7 @@ export default function SearchPage() {
                   {results.map((user) => (
                     <UserCard
                       key={user.id}
-                      profile={user}
+                      profile={identityFor(user)}
                       onClick={() => navigate(`/user/${user.profile_id}`)}
                     />
                   ))}

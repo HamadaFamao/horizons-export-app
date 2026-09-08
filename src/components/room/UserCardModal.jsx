@@ -1,4 +1,5 @@
 import VipBadge from '@/components/VipBadge';
+import useSharedIdentities from '@/hooks/useSharedIdentities';
 import React from "react";
 import {
   Loader2,
@@ -48,51 +49,54 @@ export default function UserCardModal({
   assignModerator,
   removeModerator,
 }) {
+  const identityFor = useSharedIdentities(open && selectedUserProfile ? [selectedUserProfile] : []);
+  const presentationProfile = identityFor(selectedUserProfile);
   if (!open) return null;
 
   const safeModeratorsMap =
     moderatorsMap instanceof Map ? moderatorsMap : new Map();
 
-  const cardName = selectedUserProfile?.name || "User";
-const cardAvatar = selectedUserProfile?.avatar_url || FALLBACK_AVATAR;
+  const cardName = presentationProfile?.name || "User";
+const cardAvatar = presentationProfile?.avatar_url || FALLBACK_AVATAR;
 
 const cardId =
-  selectedUserProfile?.display_id ??
-  selectedUserProfile?.profile_id ??
+  presentationProfile?.display_id ??
+  presentationProfile?.profile_id ??
   null;
 
 const cardLevel =
   Number(
-    selectedUserProfile?.currentLevel ??
-    selectedUserProfile?.current_level ??
-    selectedUserProfile?.level ??
-    selectedUserProfile?.wallet_level ??
-    selectedUserProfile?.walletLevel ??
-    selectedUserProfile?.user_level ??
+    presentationProfile?.currentLevel ??
+    presentationProfile?.current_level ??
+    presentationProfile?.level ??
+    presentationProfile?.wallet_level ??
+    presentationProfile?.walletLevel ??
+    presentationProfile?.user_level ??
     0
   ) || null;
 
-const cardXp = Number(selectedUserProfile?.xp || 0);
+const cardXp = Number(presentationProfile?.xp || 0);
 const computedLevel = cardXp > 0
   ? getLevelFromXp(cardXp)?.currentLevel
   : (cardLevel || null);
 
-const cardStaffRole = selectedUserProfile?.staff_role || 
-                      selectedUserProfile?.staffRole || null;
-const cardOccupation = selectedUserProfile?.occupation || null;
+const cardStaffRole = presentationProfile?.staff_role || 
+                      presentationProfile?.staffRole || null;
+const cardOccupation = presentationProfile?.occupation || null;
 
 const cardFamily =
-  selectedUserProfile?.family_name ??
-  selectedUserProfile?.agency_name ??
+  presentationProfile?.memberships?.family?.name ??
+  presentationProfile?.family_name ??
+  presentationProfile?.agency_name ??
   null;
 
 const vipNumber =
   Number(
-    selectedUserProfile?.vip_number ??
-    selectedUserProfile?.vipLevel ??
-    selectedUserProfile?.vip_level ??
-    selectedUserProfile?.plan_level ??
-    (selectedUserProfile?.is_vip ? 1 : 0)
+    presentationProfile?.vip_number ??
+    presentationProfile?.vipLevel ??
+    presentationProfile?.vip_level ??
+    presentationProfile?.plan_level ??
+    (presentationProfile?.is_vip ? 1 : 0)
   ) || 0;
 
 const vipBadgeMap = {
@@ -117,7 +121,7 @@ const vipBadgeMap = {
 const vipBadge =
   vipNumber > 0 ? vipBadgeMap[Math.min(vipNumber, 4)] : null;
 
-const planKey = String(selectedUserProfile?.plan || "").toLowerCase();
+const planKey = String(presentationProfile?.plan || "").toLowerCase();
 
 const planBadgeMap = {
   free: null,

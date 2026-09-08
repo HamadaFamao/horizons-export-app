@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import MediaViewer from '@/components/MediaViewer';
 import { supabase } from '@/lib/supabaseClient';
 import { Plus, Trash2, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
@@ -10,28 +11,7 @@ export default function PhotoGallery({ userId, photos = [], onPhotosUpdate, isOw
   const fileInputRef = useRef(null);
   const { toast } = useToast();
 
-  const lightboxPhoto = lightboxIndex !== null ? photos[lightboxIndex] : null;
-
   const openLightbox = (idx) => setLightboxIndex(idx);
-
-  const closeLightbox = () => setLightboxIndex(null);
-
-  const showPrevPhoto = (e) => {
-    e.stopPropagation();
-    setLightboxIndex((prev) => {
-      if (prev === null) return 0;
-      return prev === 0 ? photos.length - 1 : prev - 1;
-    });
-  };
-
-  const showNextPhoto = (e) => {
-    e.stopPropagation();
-    setLightboxIndex((prev) => {
-      if (prev === null) return 0;
-      return prev === photos.length - 1 ? 0 : prev + 1;
-    });
-  };
-
   // Handle photo upload - KEEP EXACT SAME LOGIC
   const handlePhotoUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -172,42 +152,31 @@ export default function PhotoGallery({ userId, photos = [], onPhotosUpdate, isOw
 
   return (
     <div className="bg-white rounded-2xl shadow-lg p-6">
-      <h2 className="text-lg font-bold text-gray-900 mb-6">My Photos</h2>
+      <h2 className="text-lg font-bold text-gray-900 mb-6">{isOwner ? 'My Photos' : 'Photos'}</h2>
 
       {photos && photos.length > 0 ? (
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           {photos.map((photo, idx) => (
             <div key={idx} className="relative group">
               <div className="relative overflow-hidden rounded-2xl bg-gray-100 aspect-square">
-                <img
-                  src={photo}
+                <button onClick={() => openLightbox(idx)} className="w-full h-full" aria-label={`View photo ${idx + 1}`}><img
+                  src={photo} loading="lazy"
                   alt={`Photo ${idx + 1}`}
                   className="w-full h-full object-cover group-hover:scale-105 transition duration-300 cursor-pointer"
-                  onClick={() => openLightbox(idx)}
                   onError={(e) => {
                     e.currentTarget.parentElement.parentElement.style.display = 'none';
                   }}
-                />
-                <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-40 transition duration-300 flex items-center justify-center gap-2">
-                  {isOwner ? (
+                /></button>
+                {isOwner && <div className="absolute bottom-2 right-2">
                     <button
                       onClick={() => handleDeletePhoto(photo)}
                       disabled={deleting === photo}
-                      className="bg-red-500 hover:bg-red-600 text-white p-3 rounded-full opacity-0 group-hover:opacity-100 transition disabled:opacity-50 shadow-lg"
+                      className="bg-red-500 hover:bg-red-600 text-white p-3 rounded-full transition disabled:opacity-50 shadow-lg"
                       aria-label="Delete photo"
                     >
                       {deleting === photo ? <Loader2 size={18} className="animate-spin" /> : <Trash2 size={18} />}
                     </button>
-                  ) : (
-                    <button
-                      onClick={() => openLightbox(idx)}
-                      className="bg-white/20 text-white p-3 rounded-full opacity-0 group-hover:opacity-100 transition shadow-lg"
-                      aria-label="View photo"
-                    >
-                      <span className="text-lg">🔍</span>
-                    </button>
-                  )}
-                </div>
+                </div>}
               </div>
             </div>
           ))}
@@ -258,56 +227,7 @@ export default function PhotoGallery({ userId, photos = [], onPhotosUpdate, isOw
         </div>
       )}
 
-      {/* Lightbox */}
-      {lightboxPhoto && (
-        <div
-          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
-          onClick={closeLightbox}
-        >
-          <button
-            className="absolute top-4 right-4 text-white text-3xl hover:text-gray-300 z-20"
-            onClick={(e) => {
-              e.stopPropagation();
-              closeLightbox();
-            }}
-          >
-            ✕
-          </button>
-
-          {photos.length > 1 && (
-            <>
-              <button
-                onClick={showPrevPhoto}
-                className="absolute left-3 md:left-8 top-1/2 -translate-y-1/2 z-20 bg-white/15 hover:bg-white/25 text-white w-12 h-12 rounded-full text-3xl flex items-center justify-center"
-                aria-label="Previous photo"
-              >
-                ‹
-              </button>
-
-              <button
-                onClick={showNextPhoto}
-                className="absolute right-3 md:right-8 top-1/2 -translate-y-1/2 z-20 bg-white/15 hover:bg-white/25 text-white w-12 h-12 rounded-full text-3xl flex items-center justify-center"
-                aria-label="Next photo"
-              >
-                ›
-              </button>
-            </>
-          )}
-
-          <img
-            src={lightboxPhoto}
-            alt="Full size"
-            className="max-w-full max-h-full rounded-xl object-contain shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          />
-
-          {photos.length > 1 && (
-            <div className="absolute bottom-5 left-1/2 -translate-x-1/2 text-white/80 text-sm bg-black/40 px-3 py-1 rounded-full">
-              {lightboxIndex + 1} / {photos.length}
-            </div>
-          )}
-        </div>
-      )}
+      <MediaViewer rememberLast items={photos.map(url => ({url,type: 'photo'}))} index={lightboxIndex} onIndexChange={setLightboxIndex} onClose={() => setLightboxIndex(null)} />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import useSharedIdentities from '@/hooks/useSharedIdentities';
 import { Helmet } from 'react-helmet';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -20,6 +21,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const DiscoverPage = () => {
   const [profiles, setProfiles] = useState([]);
+  const identityFor = useSharedIdentities(profiles);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -270,7 +272,7 @@ const DiscoverPage = () => {
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: idx * 0.05 }}
                 >
-                  <UserCard profile={profile} />
+                  <UserCard profile={identityFor(profile)} />
                 </motion.div>
               ))}
             </motion.div>

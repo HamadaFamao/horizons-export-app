@@ -8,7 +8,7 @@ import { getLevelFromXp } from '@/lib/xpLevelUtils';
 function ProfileIdentityBadges({ profile }) {
   if (!profile) return null;
   const vip = getVipInfo(profile);
-  const level = profile.xp != null ? getLevelFromXp(profile.xp)?.currentLevel : null;
+  const level = profile.xp != null ? getLevelFromXp(profile.xp)?.currentLevel : profile.level;
   if (!level && !vip.isVip) return null;
   return <div className="inline-flex items-center flex-wrap gap-2">
     {level ? <LevelBadge level={level} size="xs"/> : null}

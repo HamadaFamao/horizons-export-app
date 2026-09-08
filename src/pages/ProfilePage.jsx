@@ -1,5 +1,6 @@
 import '@/components/agency-responsive.css';
 import OwnerProfileLinks from '@/components/profile/OwnerProfileLinks';
+import ProfileSocialSummary from '@/components/profile/ProfileSocialSummary';
 import VipBadge from '@/components/VipBadge';
 import '@/components/profile/owner-profile.css';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
@@ -20,6 +21,7 @@ import OwnerProfileStats from '@/components/profile/OwnerProfileStats';
 import ProfileCollection from '@/components/profile/ProfileCollection';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import UserWall from '@/components/UserWall';
+import MediaViewer from '@/components/MediaViewer';
 import { useToast } from '@/components/ui/use-toast';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import {
@@ -61,6 +63,7 @@ export default function ProfilePage() {
 
   const [profile, setProfile] = useState(null);
   const [galleryPhotos, setGalleryPhotos] = useState([]);
+  const [galleryIndex, setGalleryIndex] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
@@ -459,6 +462,7 @@ export default function ProfilePage() {
         <OwnerProfileStats profile={profile} levelStats={levelStats} onCoins={() => navigate('/plans?tab=coins')} onConvert={handleConversionClick} />
         <div className="owner-profile__wallet-actions"><Button variant="ghost" size="sm" onClick={() => navigate('/wallet-activity')} className="rounded-xl self-center text-gray-500 sm:ml-auto"><History className="w-4 h-4 mr-1.5" />Wallet Activity</Button>{isRechargeAgent && <Button variant="outline" size="sm" onClick={() => navigate('/recharge-agent')} className="rounded-xl self-center text-indigo-600 border-indigo-100"><Zap className="w-4 h-4 mr-1.5" />Recharge Agent</Button>}</div>
         </section>
+        <ProfileSocialSummary profileId={profile.profile_id}/>
         <OwnerProfileLinks profileId={profile.profile_id} />
         </aside>
         <section className="owner-profile__content" aria-label="Profile content area">
@@ -494,15 +498,17 @@ export default function ProfilePage() {
             <h2 className="text-2xl font-bold text-gray-900 mb-6">Photos</h2>
 
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {galleryPhotos.map((photo) => (
+              {galleryPhotos.map((photo, photoIndex) => (
                 <div key={photo.id} className="aspect-square rounded-lg overflow-hidden bg-gray-200 relative group">
+                  <button onClick={() => setGalleryIndex(photoIndex)} className="w-full h-full" aria-label={`View photo ${photoIndex + 1}`}>
                   <img
                     src={photo.url}
                     alt="Gallery photo" loading="lazy"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                   />
+                  </button>
                   {canManagePhotos && (
-                    <div className="absolute inset-0 bg-black bg-opacity-20 sm:bg-opacity-0 group-hover:bg-opacity-40 transition-all flex items-center justify-center gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                    <div className="absolute bottom-2 right-2 transition-all flex items-center justify-center gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                       <button
                         onClick={() => handleSetProfilePhoto(photo.url)}
                         disabled={settingProfilePhoto === photo.url}
@@ -537,6 +543,7 @@ export default function ProfilePage() {
         </div>
       </main>
 
+      <MediaViewer rememberLast items={galleryPhotos.map(photo => ({url:photo.url,type:'photo'}))} index={galleryIndex} onIndexChange={setGalleryIndex} onClose={() => setGalleryIndex(null)} />
       <Dialog open={familyOpen} onOpenChange={setFamilyOpen}>
         <DialogContent className="agency-dialog agency-layout w-[calc(100%-1.5rem)] max-w-4xl max-h-[85vh] overflow-y-auto rounded-2xl p-4 sm:p-6">
           <DialogHeader><DialogTitle>Family & Agency</DialogTitle><DialogDescription>Your family, membership and agency tools.</DialogDescription></DialogHeader>

@@ -1,3 +1,5 @@
+import ProfileIdentity from '@/components/ProfileIdentity';
+import useSharedIdentities from '@/hooks/useSharedIdentities';
 import React, { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet';
 import { useAuth } from '@/contexts/AuthContext';
@@ -14,6 +16,8 @@ const InboxPage = () => {
     const { user, loading: authLoading } = useAuth();
     const { t } = useTranslation('common');
     const [threads, setThreads] = useState([]);
+    const threadIdentity = thread => ({id:thread.other_user_id,profile_id:thread.other_user_profile_id,name:thread.other_user_name,avatar_url:thread.other_user_avatar_url});
+    const identityFor = useSharedIdentities(threads.map(threadIdentity));
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -87,14 +91,7 @@ const InboxPage = () => {
                            {threads.map(thread => (
                                <Link key={thread.thread_id} to={`/messages?thread=${thread.thread_id}`}>
                                    <div className="flex items-center p-4 border-b hover:bg-gray-50 transition-colors">
-                                       <Avatar className="h-12 w-12 mr-4">
-                                           <AvatarImage src={thread.other_user_avatar_url} />
-                                           <AvatarFallback>{thread.other_user_name?.[0]}</AvatarFallback>
-                                       </Avatar>
-                                       <div className="flex-grow">
-                                           <h3 className="font-semibold">{thread.other_user_name}</h3>
-                                           <p className="text-sm text-gray-500 truncate">{thread.last_message_body}</p>
-                                       </div>
+                                       <ProfileIdentity compact linked={false} profile={identityFor(threadIdentity(thread))} subtitle={thread.last_message_body}/>
                                        <div className="text-xs text-gray-400">
                                            {new Date(thread.last_message_created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                        </div>

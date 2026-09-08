@@ -1,3 +1,5 @@
+import ProfileIdentityBadges from '@/components/ProfileIdentityBadges';
+import useSharedIdentities from '@/hooks/useSharedIdentities';
 import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
@@ -16,6 +18,7 @@ export default function MessagesPage() {
   const { toast } = useToast();
 
   const [threads, setThreads] = useState([]);
+  const identityFor = useSharedIdentities(threads.map(thread => thread.otherUserProfile));
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState(null);
   const [error, setError] = useState(null);
@@ -296,7 +299,7 @@ export default function MessagesPage() {
                                 <img
                                   src={thread.otherUserProfile?.avatar_url || DEFAULT_AVATAR}
                                   alt={thread.otherUserProfile?.name || 'User'}
-                                  className="w-14 h-14 rounded-full object-cover border-2 border-white shadow-sm"
+                                  className="famo-identity-avatar w-14 h-14 rounded-full object-cover border-2 border-white shadow-sm"
                                   onError={(e) => {
                                     e.target.src = DEFAULT_AVATAR;
                                   }}
@@ -325,7 +328,7 @@ export default function MessagesPage() {
                                     {formatMessageTime(thread.lastMessageTime)}
                                   </span>
                                 </div>
-
+                                <ProfileIdentityBadges profile={identityFor(thread.otherUserProfile)}/>
                                 <p
                                   className={`text-sm truncate ${unreadCount > 0 || thread.lastMessageSenderId === currentUser?.id
                                     ? 'text-gray-700 font-medium'

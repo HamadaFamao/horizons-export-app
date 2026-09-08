@@ -1,4 +1,5 @@
 import VipBadge from '@/components/VipBadge';
+import ProfileIdentityBadges from '@/components/ProfileIdentityBadges';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -33,9 +34,7 @@ export default function UserCard({ profile }) {
             </div>
 
             {/* VIP Badge - Top Right */}
-            {isVip && (
-                <div className="absolute top-3 right-3 z-20"><VipBadge tier={vipInfo.tier} compact /></div>
-            )}
+            <div className="absolute top-3 left-3 right-3 z-20"><ProfileIdentityBadges profile={profile}/></div>
 
             <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent z-20">
                 <h3 className="text-white text-lg sm:text-xl font-bold flex items-center gap-1">
@@ -45,7 +44,7 @@ export default function UserCard({ profile }) {
                 </h3>
                 
                 {/* Online Status */}
-                <div className="flex items-center gap-1.5 text-xs mt-1">
+                {!status.hidden && <div className="flex items-center gap-1.5 text-xs mt-1">
                      <div
                         className={`w-2 h-2 rounded-full ${
                         status.isOnline ? 'bg-green-500 border border-white' : 'bg-gray-400'
@@ -60,7 +59,7 @@ export default function UserCard({ profile }) {
                     >
                         {status.isOnline ? 'Online' : status.text}
                     </span>
-                </div>
+                </div>}
             </div>
         </motion.div>
     </Link>

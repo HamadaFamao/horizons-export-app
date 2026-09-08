@@ -5,6 +5,7 @@ import { ChevronRight, User, Heart, MessageCircle, Crown, Mic } from 'lucide-rea
 // Links to existing destinations; no new fetching, permissions or account actions.
 export default function OwnerProfileLinks({ profileId }) {
   const links = [
+    ...(profileId ? ['friends', 'followers', 'following'].map(kind => ({to: `/user/${profileId}/connections/${kind}`, label: kind.charAt(0).toUpperCase() + kind.slice(1), detail: 'Your social connections', icon: User})) : []),
     ...(profileId ? [{ to: `/user/${profileId}`, label: 'Public profile', detail: 'Your social overview', icon: User }] : []),
     { to: '/inbox', label: 'Inbox', detail: 'Your conversations', icon: MessageCircle },
     { to: '/matches', label: 'Matches', detail: 'Your connections', icon: Heart },

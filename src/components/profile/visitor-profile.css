@@ -1,0 +1,34 @@
+.visitor-profile { max-width:1200px; margin:auto; background:linear-gradient(180deg,#eef3ff,#f8fafc 500px); }
+.visitor-cover { background:radial-gradient(ellipse at 80% 0%,#82dce080,transparent 55%),radial-gradient(ellipse at 10% 90%,#7d75db80,transparent 60%),linear-gradient(120deg,#16253f,#2e3d68); }
+.visitor-summary { max-width:1100px; }
+.visitor-summary-card { border-color:#fff; box-shadow:0 12px 35px #2036510d; }
+.visitor-identity { align-items:center; }
+.visitor-identity h1 { white-space:normal; overflow-wrap:anywhere; letter-spacing:-.03em; }
+.visitor-content { max-width:850px; }
+.visitor-actions button { min-height:44px; }
+.visitor-actions > div { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px 8px; }
+.visitor-actions .visitor-action-primary { grid-column:span 2; order:-2; flex-direction:row; background:#6654cc; color:white; border-radius:14px; padding:10px 8px; }
+.visitor-actions .visitor-action-message { order:-1; background:#eff1fb; color:#51469b; }
+.visitor-actions .visitor-action-primary > div { width:22px; height:22px; background:none; box-shadow:none; transform:none; }
+.visitor-actions .visitor-action-primary svg,.visitor-actions .visitor-action-primary span { color:inherit; font-size:13px; }
+.visitor-profile button:focus-visible { outline:2px solid #7c3aed; outline-offset:4px; }
+@media(min-width:900px) {
+ .visitor-profile { display:grid; grid-template-columns:370px minmax(0,1fr); gap:24px; padding:24px; align-items:start; border-radius:28px; }
+ .visitor-header { position:sticky; top:80px; min-width:0; }
+ .visitor-cover { border-radius:28px 28px 0 0; }
+ .visitor-summary { padding:0; margin-top:-64px; }
+ .visitor-summary-card { padding:24px; }
+ .visitor-identity { flex-direction:column; text-align:center; }
+ .visitor-identity .flex-wrap { justify-content:center; }
+ .visitor-content { min-width:0; padding:0; margin-top:0; width:100%; }
+}
+@media(max-width:479px) {
+ .visitor-cover { height:170px; }
+ .visitor-summary { padding:0 12px; margin-top:-54px; }
+ .visitor-summary-card { padding:18px; border-radius:24px; }
+ .visitor-identity { gap:14px; align-items:flex-start; }
+ .visitor-identity img.famo-identity-avatar { width:80px; height:80px; }
+ .visitor-identity h1 { font-size:22px; }
+ .visitor-actions > div { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 6px; }
+ .visitor-content { padding:0 12px; }
+}

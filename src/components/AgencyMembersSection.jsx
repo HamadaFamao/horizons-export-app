@@ -1,3 +1,5 @@
+import ProfileIdentity from '@/components/ProfileIdentity';
+import useSharedIdentities from '@/hooks/useSharedIdentities';
 import './agency-responsive.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
@@ -60,6 +62,8 @@ export default function AgencyMembersSection({
   const [savingMethod, setSavingMethod] = useState(false);
 
   const [joinRequests, setJoinRequests] = useState([]);
+  const requestIdentity = req => ({name:req.requester_name,avatar_url:req.requester_avatar_url,profile_id:req.requester_profile_id});
+  const identityFor = useSharedIdentities(joinRequests.map(requestIdentity));
   const [joinRequestsLoading, setJoinRequestsLoading] = useState(false);
   const [inviteProfileId, setInviteProfileId] = useState('');
   const [inviting, setInviting] = useState(false);
@@ -469,49 +473,7 @@ export default function AgencyMembersSection({
                     key={req.request_id}
                     className="flex items-center justify-between gap-3 bg-white rounded-lg border p-3"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      {req.requester_avatar_url ? (
-                        <img
-                          src={req.requester_avatar_url}
-                          alt={req.requester_name}
-                          className="w-10 h-10 rounded-full object-cover border bg-gray-100 cursor-pointer hover:opacity-80 transition"
-                          onClick={() => window.open(
-                            `/user/${req.requester_profile_id}`,
-                            '_blank'
-                          )}
-                          onError={(e) => {
-                            e.currentTarget.src = '';
-                          }}
-                        />
-                      ) : (
-                        <div
-                          className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-lg cursor-pointer hover:opacity-80 transition"
-                          onClick={() => window.open(
-                            `/user/${req.requester_profile_id}`,
-                            '_blank'
-                          )}
-                        >
-                          👤
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <p
-                          className="font-medium text-sm text-slate-900 truncate cursor-pointer hover:text-indigo-600 transition"
-                          onClick={() => window.open(
-                            `/user/${req.requester_profile_id}`,
-                            '_blank'
-                          )}
-                        >
-                          {req.requester_name || 'User'}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          ID: {req.requester_profile_id || '—'}
-                        </p>
-                        <p className="text-xs text-slate-400">
-                          {new Date(req.requested_at).toLocaleDateString()}
-                        </p>
-                      </div>
-                    </div>
+                    <ProfileIdentity compact newTab profile={identityFor(requestIdentity(req))} subtitle={new Date(req.requested_at).toLocaleDateString()}/>
                     <div className="flex gap-2 shrink-0">
                       <Button
                         size="sm"

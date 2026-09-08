@@ -17,6 +17,11 @@ import UserWall from '@/components/UserWall';
 import PhotoGallery from '@/components/PhotoGallery';
 import CountryDisplay from '@/components/CountryDisplay';
 import { cn } from '@/lib/utils';
+import '@/components/profile/visitor-profile.css';
+import InviteToRoomDialog from '@/components/profile/InviteToRoomDialog';
+import { getSocialProfile, socialApiEnabled } from '@/lib/socialIdentity';
+import { friendState, sectionDisplay } from '@/lib/socialIdentityModel';
+import ProfileSection from '@/components/profile/ProfileSection';
 
 export default function UserProfilePage() {
   const { profileId } = useParams();
@@ -25,10 +30,15 @@ export default function UserProfilePage() {
   const { toast } = useToast();
 
   const [profile, setProfile] = useState(null);
+  const [photos, setPhotos] = useState([]);
+  const [photosLoading, setPhotosLoading] = useState(false);
+  const [photosError, setPhotosError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showGiftPanel, setShowGiftPanel] = useState(false);
   const [showReport, setShowReport] = useState(false);
+  const [showRoomInvite, setShowRoomInvite] = useState(false);
+  const [sectionAccess, setSectionAccess] = useState(null);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [creatingThread, setCreatingThread] = useState(false);
   const [walletRefresh, setWalletRefresh] = useState(0);
@@ -53,11 +63,24 @@ export default function UserProfilePage() {
 
   // Fetch profile
   useEffect(() => {
+    let cancelled = false;
     const fetchProfile = async () => {
       try {
         setLoading(true);
         setError(null);
+        setActiveTab('posts'); setSectionAccess(null); setSocialStats(null);
         if (!profileId) { setError('User ID not provided'); return; }
+
+        if (socialApiEnabled) {
+          const result = await getSocialProfile(profileId);
+          if (cancelled) return;
+          setProfile(result.profile);
+          setSectionAccess(result.access);
+          setSocialStats(result.social);
+          setIsFollowing(!!result.social?.is_following);
+          setFriendStatus(friendState(result.social?.friend_status));
+          return;
+        }
 
         const isNumeric = /^\d+$/.test(profileId);
         let query = supabase.from('v_user_profile_with_wallet').select('*');
@@ -65,26 +88,31 @@ export default function UserProfilePage() {
         else query = query.eq('id', profileId);
 
         const { data, error } = await query.maybeSingle();
+        if (cancelled) return;
         if (error) throw error;
         if (!data) { setError('Profile not found'); return; }
         setProfile(data);
       } catch (err) {
-        setError(err.message);
+        if (!cancelled) setError(err.message);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     fetchProfile();
+    return () => { cancelled = true; };
   }, [profileId]);
 
   // Fetch social stats + room
   useEffect(() => {
     if (!profile?.profile_id) return;
+    let cancelled = false;
+    setActiveRoom(null); setUserOwnRoomId(null);
     const fetchExtra = async () => {
       const [socialRes, roomRes] = await Promise.all([
-        supabase.rpc('get_profile_social_stats', { p_profile_id: profile.profile_id }),
-        supabase.rpc('get_user_active_room', { p_profile_id: profile.profile_id }),
+        socialApiEnabled ? Promise.resolve({data:null}) : supabase.rpc('get_profile_social_stats', { p_profile_id: profile.profile_id }),
+        socialApiEnabled && sectionDisplay(sectionAccess,'online') !== 'full' ? Promise.resolve({data:null}) : supabase.rpc('get_user_active_room', { p_profile_id: profile.profile_id }),
       ]);
+      if (cancelled) return;
       if (socialRes.data?.success) {
         setSocialStats(socialRes.data);
         setIsFollowing(socialRes.data.is_following);
@@ -96,9 +124,27 @@ export default function UserProfilePage() {
       }
     };
     fetchExtra();
-  }, [profile?.profile_id]);
+    return () => { cancelled = true; };
+  }, [profile?.profile_id, sectionAccess]);
 
   const isOwnProfile = currentUser?.id === profile?.id;
+
+  useEffect(() => {
+    let cancelled = false;
+    setPhotos([]);
+    setPhotosError(null);
+    if (!profile?.id || activeTab !== 'photos' || socialApiEnabled) return;
+    setPhotosLoading(true);
+    (async () => {
+      try {
+        const { data, error } = await supabase.from('photos').select('id,url').eq('user_id', profile.id).order('created_at', { ascending: false });
+        if (error) throw error;
+        if (!cancelled) setPhotos((data || []).map(photo => photo.url));
+      } catch (error) { if (!cancelled) setPhotosError(error.message); }
+      finally { if (!cancelled) setPhotosLoading(false); }
+    })();
+    return () => { cancelled = true; };
+  }, [profile?.id, activeTab]);
 
   const vipInfo = getVipInfo(profile);
   const vipStyle = getVipStyle(profile?.vip_number);
@@ -158,30 +204,40 @@ export default function UserProfilePage() {
     if (!currentUser?.id || !profile?.id) return;
     setFollowLoading(true);
     try {
-      const { data } = await supabase.rpc('toggle_follow', { p_target_id: profile.id });
+      const { data, error } = await supabase.rpc('toggle_follow', { p_target_id: profile.id });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Could not update follow status');
       if (data?.success) {
         setIsFollowing(data.following);
         setSocialStats(prev => prev ? { ...prev, followers: data.follower_count } : prev);
       }
-    } finally { setFollowLoading(false); }
+    } catch (error) { toast({ title: 'Unable to follow', description: error.message, variant: 'destructive' }); }
+    finally { setFollowLoading(false); }
   };
 
   const handleFriendAction = async (action) => {
     if (!currentUser?.id || !profile?.id) return;
     setFriendLoading(true);
     try {
-      const { data } = await supabase.rpc('handle_friend_request', {
+      const { data, error } = await supabase.rpc('handle_friend_request', {
         p_target_id: profile.id,
         p_action: action,
       });
-      if (data?.success) setFriendStatus(data.status === 'pending' ? 'pending_sent' : data.status);
-    } finally { setFriendLoading(false); }
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Could not update friendship');
+      setFriendStatus(friendState(data.status));
+      if (socialApiEnabled) { const result = await getSocialProfile(profile.profile_id); setSocialStats(result.social); }
+      else { const { data: stats } = await supabase.rpc('get_profile_social_stats', { p_profile_id: profile.profile_id }); if (stats?.success) setSocialStats(stats); }
+    } catch (error) { toast({ title: 'Unable to update friendship', description: error.message, variant: 'destructive' }); }
+    finally { setFriendLoading(false); }
   };
 
   const handleBlock = async () => {
     setShowMoreMenu(false);
     if (!window.confirm('Block this user?')) return;
-    await supabase.from('blocks').insert({ blocker: currentUser.id, blocked: profile.id }).catch(() => {});
+    if (!currentUser?.id || !profile?.id) return;
+    const { error } = await supabase.from('blocks').insert({ blocker: currentUser.id, blocked: profile.id });
+    if (error) { toast({ title: 'Unable to block', description: error.message, variant: 'destructive' }); return; }
     toast({ title: 'User blocked' });
     navigate(-1);
   };
@@ -189,32 +245,36 @@ export default function UserProfilePage() {
   const TABS = [
     { key: 'posts', label: '📝 Posts' },
     { key: 'photos', label: '🖼️ Photos' },
+    { key: 'videos', label: 'Videos' },
+    { key: 'saved', label: 'Saved' },
+    { key: 'liked', label: 'Liked' },
     { key: 'achievements', label: '🏆 Achievements' },
   ];
 
   if (loading) return (
     <Layout><div className="flex items-center justify-center min-h-screen"><Loader2 className="w-10 h-10 animate-spin text-rose-500" /></div></Layout>
   );
+  if (sectionAccess?.profile?.display === 'hidden') return <Layout><section className="social-state max-w-lg mx-auto my-12"><Shield className="mx-auto mb-3"/><h1 className="text-xl font-bold">This profile is private</h1><p className="my-3">This profile is not shared with you.</p><button className="social-action" onClick={() => navigate(-1)}>Go back</button></section></Layout>;
   if (error || !profile) return (
     <Layout><div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
       <p className="text-gray-500 text-lg">{error || 'Profile not found'}</p>
-      <button onClick={() => navigate(-1)} className="text-rose-500 font-semibold hover:text-rose-600 transition">Go Back</button>
+      <button aria-label="Go back" onClick={() => navigate(-1)} className="text-rose-500 font-semibold hover:text-rose-600 transition">Go Back</button>
     </div></Layout>
   );
 
   return (
     <Layout>
-      <div className="min-h-screen bg-slate-50 pb-20">
+      <div className="visitor-profile min-h-screen bg-slate-50 pb-20">
 
         {/* Cover + Back */}
-        <div className="relative">
-          <div className="h-48 bg-gradient-to-br from-rose-400 via-fuchsia-500 to-orange-400 shadow-inner relative overflow-hidden">
+        <div className="visitor-header relative">
+          <div className="visitor-cover h-48 shadow-inner relative overflow-hidden">
             {/* Decorative subtle overlay */}
             <div className="absolute inset-0 bg-white/10 backdrop-blur-[2px]"></div>
           </div>
           
           <button
-            onClick={() => navigate(-1)}
+            aria-label="Go back" onClick={() => navigate(-1)}
             className="absolute top-4 left-4 bg-white/20 backdrop-blur-md p-2.5 rounded-full text-white hover:bg-white/30 hover:scale-105 transition-all shadow-lg border border-white/20"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -224,7 +284,7 @@ export default function UserProfilePage() {
           {!isOwnProfile && (
             <div className="absolute top-4 right-4">
               <button
-                onClick={() => setShowMoreMenu(!showMoreMenu)}
+                aria-label="More profile actions" aria-expanded={showMoreMenu} onClick={() => setShowMoreMenu(!showMoreMenu)}
                 className="bg-white/20 backdrop-blur-md p-2.5 rounded-full text-white hover:bg-white/30 hover:scale-105 transition-all shadow-lg border border-white/20"
               >
                 <MoreVertical className="w-5 h-5" />
@@ -250,10 +310,10 @@ export default function UserProfilePage() {
           )}
 
           {/* Profile Card */}
-          <div className="max-w-lg mx-auto px-4 -mt-20 relative z-10">
-            <div className="bg-white/95 backdrop-blur-xl rounded-[2rem] shadow-xl border border-white p-6">
+          <div className="visitor-summary mx-auto px-4 -mt-20 relative z-10">
+            <div className="visitor-summary-card bg-white/95 backdrop-blur-xl rounded-[2rem] shadow-xl border border-white p-6">
               {/* Avatar + Info */}
-              <div className="flex items-start gap-5">
+              <div className="visitor-identity flex items-start gap-5">
                 <div className="relative shrink-0">
                   <img
                     src={profile.avatar_url || '/default-avatar.svg'}
@@ -296,7 +356,7 @@ export default function UserProfilePage() {
                   </div>
 
                   {/* ID + Country */}
-                  <div className="flex items-center gap-2 mt-2.5">
+                  <div className="flex flex-wrap items-center gap-2 mt-2.5">
                     {profile.profile_id && (
                       <span className="text-xs font-semibold text-gray-500 bg-gray-100/80 px-2.5 py-1 rounded-full shadow-inner">
                         ID: {profile.profile_id}
@@ -312,26 +372,15 @@ export default function UserProfilePage() {
               </div>
 
               {/* Social Stats */}
-              {socialStats && (
-                <div className="flex items-center gap-4 mt-6 pt-5 border-t border-gray-100/80">
-                  <div className="text-center flex-1 group cursor-pointer">
-                    <p className="text-xl font-black text-gray-800 group-hover:text-rose-500 transition-colors">{socialStats.followers?.toLocaleString() || 0}</p>
-                    <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mt-0.5">Followers</p>
-                  </div>
-                  <div className="w-px h-10 bg-gradient-to-b from-transparent via-gray-200 to-transparent" />
-                  <div className="text-center flex-1 group cursor-pointer">
-                    <p className="text-xl font-black text-gray-800 group-hover:text-rose-500 transition-colors">{socialStats.following?.toLocaleString() || 0}</p>
-                    <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mt-0.5">Following</p>
-                  </div>
-                  <div className="w-px h-10 bg-gradient-to-b from-transparent via-gray-200 to-transparent" />
-                  <div className="text-center flex-1 group cursor-pointer">
-                    <p className="text-xl font-black text-gray-800 group-hover:text-rose-500 transition-colors">{socialStats.friends?.toLocaleString() || 0}</p>
-                    <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mt-0.5">Friends</p>
-                  </div>
-                </div>
-              )}
-
+              {(profile.memberships?.family || profile.memberships?.agency) && <div className="flex flex-wrap gap-2 mt-4">{['family','agency'].map(kind => profile.memberships[kind] && <span key={kind} className="rounded-full bg-indigo-50 border border-indigo-100 px-3 py-2 text-xs text-indigo-700">{kind === 'family' ? 'Family' : 'Agency'} · {profile.memberships[kind].name}</span>)}</div>}
+              {socialStats && <div className="flex items-center gap-2 mt-6 pt-5 border-t border-gray-100">
+                {['followers','following','friends'].filter(kind => sectionDisplay(sectionAccess,kind) !== 'hidden').map(kind => <button key={kind} onClick={() => navigate(`/user/${profile.profile_id}/connections/${kind}`)} className="flex-1 min-h-[44px] text-center">
+                  <strong className="text-xl font-black text-slate-800 block">{socialStats[kind] == null ? 'Private' : Number(socialStats[kind]).toLocaleString()}</strong>
+                  <span className="text-[11px] font-semibold text-slate-500 capitalize">{kind}</span>
+                </button>)}
+              </div>}
               {/* About Me */}
+              {!isOwnProfile && <button className="social-action w-full mt-3" onClick={() => navigate(`/user/${profile.profile_id}/connections/mutual`)}>View mutual friends</button>}
               {profile.bio && (
                 <div className="mt-5 pt-5 border-t border-gray-100/80">
                   <p className="text-sm text-gray-600 leading-relaxed font-medium bg-gray-50/50 p-3 rounded-xl border border-gray-100">
@@ -342,13 +391,14 @@ export default function UserProfilePage() {
 
               {/* Action Buttons - Icon Style */}
               {!isOwnProfile && currentUser && (
-                <div className="mt-6 pt-5 border-t border-gray-100/80">
+                <div className="visitor-actions mt-6 pt-5 border-t border-gray-100/80">
                   <div className="flex items-center justify-center gap-5 flex-wrap">
+                    <button onClick={() => setShowRoomInvite(true)} className="flex flex-col items-center gap-1.5 group"><span className="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center"><Home size={24}/></span><span className="text-[11px] font-bold text-gray-500">Invite</span></button>
                     {/* Message */}
                     <button
                       onClick={handleMessage}
                       disabled={creatingThread}
-                      className="flex flex-col items-center gap-1.5 group"
+                      className="visitor-action-primary visitor-action-message flex flex-col items-center gap-1.5 group"
                     >
                       <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center shadow-lg shadow-indigo-200 group-hover:shadow-indigo-300 group-hover:scale-110 transition-all duration-300">
                         {creatingThread ? <Loader2 className="w-6 h-6 text-white animate-spin" /> : <MessageCircle className="w-6 h-6 text-white" />}
@@ -371,7 +421,7 @@ export default function UserProfilePage() {
                     <button
                       onClick={handleFollow}
                       disabled={followLoading}
-                      className="flex flex-col items-center gap-1.5 group"
+                      className="visitor-action-primary flex flex-col items-center gap-1.5 group"
                     >
                       <div className={cn(
                         'w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-all duration-300',
@@ -468,7 +518,7 @@ export default function UserProfilePage() {
         </div>
 
         {/* Details */}
-        <div className="max-w-lg mx-auto px-4 mt-6">
+        <div className="visitor-content mx-auto px-4 mt-6">
           {(profile.occupation || profile.gender) && (
             <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-5 mb-5 hover:shadow-md transition-shadow">
               <div className="grid grid-cols-2 gap-4">
@@ -515,7 +565,7 @@ export default function UserProfilePage() {
 
           {/* Tabs */}
           <div className="flex gap-2 bg-white rounded-2xl p-1.5 shadow-sm border border-gray-100 mb-5">
-            {TABS.map(tab => (
+            {TABS.filter(tab => sectionDisplay(sectionAccess, tab.key) !== 'hidden').map(tab => (
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
@@ -534,17 +584,18 @@ export default function UserProfilePage() {
           {/* Tab Content */}
           <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
             {activeTab === 'posts' && (
-              <UserWall profileId={profile.profile_id} isOwner={false} />
+              socialApiEnabled ? <ProfileSection profileId={profile.profile_id} section="posts"/> : <UserWall profileId={profile.profile_id} isOwner={false} />
             )}
             {activeTab === 'photos' && (
               <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-5">
-                <PhotoGallery
+                {socialApiEnabled ? <ProfileSection profileId={profile.profile_id} section="photos" /> : photosLoading ? <p role="status">Loading photos…</p> : photosError ? <p role="alert">Unable to load photos: {photosError}</p> : <PhotoGallery
                   userId={profile.id}
-                  photos={Array.isArray(profile.photos) ? profile.photos : []}
+                  photos={photos}
                   isOwner={false}
-                />
+                />}
               </div>
             )}
+            {['videos','saved','liked'].includes(activeTab) && <ProfileSection key={activeTab} profileId={profile.profile_id} section={activeTab} />}
             {activeTab === 'achievements' && (
               <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-5">
                 <div className="py-12 text-center">
@@ -574,6 +625,7 @@ export default function UserProfilePage() {
         )}
 
         {/* Report Modal */}
+        <InviteToRoomDialog recipient={profile} open={showRoomInvite} onOpenChange={setShowRoomInvite} />
         {showReport && (
           <ReportModal
             isOpen={showReport}

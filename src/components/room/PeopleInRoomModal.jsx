@@ -1,4 +1,5 @@
 import ProfileIdentityBadges from '@/components/ProfileIdentityBadges';
+import useSharedIdentities from '@/hooks/useSharedIdentities';
 import React from "react";
 
 function getRankBadge(index) {
@@ -39,6 +40,7 @@ export default function PeopleInRoomModal({
   people = [],
   openUserCard,
 }) {
+  const identityFor = useSharedIdentities(isOpen ? people.map(person => person.identity || {id:person.user_id}) : []);
   if (!isOpen) return null;
 
   return (
@@ -187,7 +189,7 @@ export default function PeopleInRoomModal({
                         </div>
 
                         <div className="mt-1.5 flex items-center flex-wrap gap-2">
-                          <ProfileIdentityBadges profile={p.identity}/>
+                          <ProfileIdentityBadges profile={identityFor(p.identity)}/>
                           {getRankBadge(index)}
                         </div>
                       </div>

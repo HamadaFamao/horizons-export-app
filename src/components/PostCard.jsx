@@ -3,16 +3,25 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import PostGiftPanel from '@/components/PostGiftPanel';
 import { useToast } from '@/components/ui/use-toast';
-import { Heart, MessageCircle, Share2, Bookmark, Gift, Eye, Play, Loader2, X, MoreVertical } from 'lucide-react';
+import { Heart, MessageCircle, Repeat2, Bookmark, Gift, Eye, Play, Loader2, X, MoreVertical } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { nextViewCount } from '@/lib/postMedia';
+import MediaViewer from '@/components/MediaViewer';
+import * as Dialog from '@radix-ui/react-dialog';
+import './wall-experience.css';
+import useCommentViewport from '@/hooks/useCommentViewport';
+import ProfileIdentity from '@/components/ProfileIdentity';
+import useSharedIdentities from '@/hooks/useSharedIdentities';
+import PostPrivacySettings from '@/components/profile/PostPrivacySettings';
 
-export default function PostCard({ post, currentUserId, onUpdate }) {
+export default function PostCard({ post, currentUserId, onUpdate, onOpenMedia }) {
   const navigate = useNavigate();
   const [liked, setLiked] = useState(post.is_liked || false);
   const [saved, setSaved] = useState(post.is_saved || false);
   const [likeCount, setLikeCount] = useState(Number(post.like_count || 0));
   const [viewCount, setViewCount] = useState(Number(post.view_count || 0));
+  useEffect(() => { setViewCount(Number(post.view_count || 0)); }, [post.id, post.view_count]);
   const [viewedByUser, setViewedByUser] = useState(false);
   const [replayCount, setReplayCount] = useState(0);
   const [showComments, setShowComments] = useState(false);
@@ -20,11 +29,14 @@ export default function PostCard({ post, currentUserId, onUpdate }) {
   const [showReportModal, setShowReportModal] = useState(false);
   const [showOwnerMenu, setShowOwnerMenu] = useState(false);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false);
+  const [showPostPermissions, setShowPostPermissions] = useState(false);
   const [showRepostConfirm, setShowRepostConfirm] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [selectedPrivacy, setSelectedPrivacy] = useState(post.visibility || 'public');
   const [submittingReport, setSubmittingReport] = useState(false);
   const [comments, setComments] = useState([]);
+  const author = {id:post.user_id,profile_id:post.user_profile_id,name:post.user_name,avatar_url:post.user_avatar,...post.identity};
+  const identityFor = useSharedIdentities([author,...comments.flatMap(comment => [{...comment.profiles,id:comment.user_id},...(comment.replies || []).map(reply => reply.profiles)])]);
   const [newComment, setNewComment] = useState('');
   const [replyTo, setReplyTo] = useState(null);
   const [replyContent, setReplyContent] = useState('');
@@ -35,11 +47,27 @@ export default function PostCard({ post, currentUserId, onUpdate }) {
   const [showGifts, setShowGifts] = useState(false);
   const [loadingGifts, setLoadingGifts] = useState(false);
   const videoRef = useRef(null);
+  const commentsButton = useRef(null);
+  const commentsClose = useRef(null);
+  const commentsPosition = useRef(0);
+  const postElement = useRef(null);
+  const commentViewport = useCommentViewport(showComments, postElement);
+  const playbackBridge = useRef(null);
   const reportMenuRef = useRef(null);
   const ownerMenuRef = useRef(null);
   const [playing, setPlaying] = useState(false);
     const [showLightbox, setShowLightbox] = useState(false);
-  const [lightboxZoom, setLightboxZoom] = useState(1);
+  const openMedia = () => {
+    const inline = videoRef.current;
+    const bridge = inline ? { url: post.media_url, time: inline.currentTime, paused: inline.paused, muted: inline.muted, volume: inline.volume, rate: inline.playbackRate, restore: state => {
+      if (!inline.isConnected) return;
+      inline.currentTime = state.time; inline.muted = state.muted; inline.volume = state.volume; inline.playbackRate = state.rate;
+      if (!state.paused) inline.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+    }} : null;
+    playbackBridge.current = bridge;
+    inline?.pause();
+    if (onOpenMedia) onOpenMedia(post.id, bridge); else setShowLightbox(true);
+  };
 const { toast } = useToast();
 
   useEffect(() => {
@@ -152,11 +180,7 @@ const { toast } = useToast();
     await supabase.rpc('add_post_share', { p_post_id: post.id }).catch(() => {});
   };
 
-  const handleVideoPlay = async () => {
-    if (!playing) {
-      videoRef.current?.play();
-      setPlaying(true);
-      
+  const recordVideoView = async () => {
       // Use the new cooldown-aware RPC function
       try {
         const { data, error: viewErr } = await supabase.rpc('increment_post_view_with_cooldown', {
@@ -170,18 +194,32 @@ const { toast } = useToast();
           data, 
           error: viewErr 
         });
-        
+
         if (!viewErr && data?.success) {
-          setViewCount(data.view_count);
+          setViewCount(current => nextViewCount(current, data));
           console.log('[VIEW_COUNT_SUCCESS]', { new_count: data.view_count, message: data.message });
-        } else if (!viewErr && !data?.success) {
-          console.log('[VIEW_COUNT_COOLDOWN_ACTIVE]', data?.message);
-        } else {
+        } else if (viewErr) {
           console.error('[VIEW_COUNT_ERROR]', viewErr);
         }
       } catch (err) {
         console.error('[VIEW_COUNT_ERROR]', err);
       }
+  };
+  const handleVideoPlay = async () => {
+    if (!playing) {
+      try {
+        if (!videoRef.current) return;
+        await videoRef.current.play();
+        setPlaying(true);
+      } catch (error) {
+        setPlaying(false);
+        if (error.name !== 'AbortError') {
+          toast({ title: 'Video could not play', description: 'Please try again or open another video.', variant: 'destructive' });
+        }
+        return;
+      }
+
+      await recordVideoView();
     } else {
       videoRef.current?.pause();
       setPlaying(false);
@@ -246,26 +284,10 @@ const { toast } = useToast();
   };
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div ref={postElement} style={commentViewport.mediaStyle} className={cn("famo-post bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden", showComments && "famo-post--comments", commentViewport.typing && "famo-post--typing")}>
       {/* Header */}
       <div className="flex items-center gap-3 p-4">
-        <img
-          src={post.user_avatar || '/default-avatar.svg'}
-          alt={post.user_name}
-          className="w-10 h-10 rounded-full object-cover cursor-pointer"
-          onClick={() => navigate(`/user/${post.user_profile_id}`)}
-        />
-        <div className="flex-1 min-w-0">
-          <p
-            className="font-semibold text-gray-900 text-sm cursor-pointer hover:underline truncate"
-            onClick={() => navigate(`/user/${post.user_profile_id}`)}
-          >
-            {post.user_name}
-          </p>
-          <p className="text-xs text-gray-400">
-            {post.created_at ? formatDistanceToNow(new Date(post.created_at), { addSuffix: true }) : ''}
-          </p>
-        </div>
+        <div className="flex-1 min-w-0"><ProfileIdentity compact profile={identityFor(author)} subtitle={post.created_at ? formatDistanceToNow(new Date(post.created_at), { addSuffix: true }) : ''}/></div>
 
         {post.is_pinned && (
           <span className="text-xs text-amber-500 font-medium flex items-center gap-1">
@@ -315,12 +337,13 @@ const { toast } = useToast();
                 >
                   🔒 Privacy
                 </button>
+                <button onClick={() => { setShowOwnerMenu(false); setShowPostPermissions(true); }} className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50">Interaction privacy</button>
 
                 <button
-                  onClick={() => { setShowOwnerMenu(false); setShowRepostConfirm(true); }}
+                  onClick={() => { setShowOwnerMenu(false); handleShare(); }}
                   className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                 >
-                  🔄 Repost
+                  ↗ Share link
                 </button>
 
                 <button
@@ -360,10 +383,10 @@ const { toast } = useToast();
                   🚩 Report Post
                 </button>
                 <button
-                  onClick={() => { setShowPostReport(false); setShowRepostConfirm(true); }}
+                  onClick={() => { setShowPostReport(false); handleShare(); }}
                   className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
                 >
-                  🔄 Repost
+                  ↗ Share link
                 </button>
               </div>
             )}
@@ -429,6 +452,7 @@ const { toast } = useToast();
         </div>
       )}
 
+      <Dialog.Root open={showPostPermissions} onOpenChange={setShowPostPermissions}><Dialog.Portal><Dialog.Overlay className="famo-comments-overlay"/><Dialog.Content className="famo-post-permissions" aria-describedby={undefined}><header className="flex items-center justify-between mb-4"><Dialog.Title className="font-bold text-lg">Post privacy</Dialog.Title><Dialog.Close aria-label="Close post privacy" className="social-action"><X size={20}/></Dialog.Close></header><PostPrivacySettings postId={post.id} userId={currentUserId} currentVisibility={post.visibility}/></Dialog.Content></Dialog.Portal></Dialog.Root>
       {showPrivacyModal && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
           onClick={() => setShowPrivacyModal(false)}>
@@ -481,21 +505,24 @@ const { toast } = useToast();
 
       {/* Media */}
       {post.media_url && (
-        <div className="relative bg-black">
+        <div className="famo-post-media relative bg-black">
           {post.type === 'video' ? (
-            <div className="relative w-full" style={{ aspectRatio: '9/16', maxHeight: '80vh' }}>
+            <div className="famo-post-video relative mx-auto w-full" style={{ aspectRatio: '9/16' }}>
               <video
                 ref={videoRef}
                 src={post.media_url}
                 className="w-full h-full object-contain"
                 loop
+                controls={playing}
                 playsInline
                 poster={post.thumbnail_url || undefined}
+                onPause={() => setPlaying(false)}
                 onEnded={() => setPlaying(false)}
               />
               {!playing && (
                 <button
                   onClick={handleVideoPlay}
+                  aria-label="Play video"
                   className="absolute inset-0 flex items-center justify-center bg-black/20"
                 >
                   <div className="w-16 h-16 bg-white/90 rounded-full flex items-center justify-center shadow-lg">
@@ -503,14 +530,9 @@ const { toast } = useToast();
                   </div>
                 </button>
               )}
-              {playing && (
-                <button
-                  onClick={handleVideoPlay}
-                  className="absolute inset-0"
-                />
-              )}
               {/* View count */}
-              <div className="absolute bottom-3 left-3 flex items-center gap-1 bg-black/50 text-white text-xs px-2 py-1 rounded-full">
+              <button onClick={openMedia} className="absolute top-3 right-3 min-h-[44px] rounded-full bg-black/60 px-4 text-white text-xs" aria-label="Open video viewer">Open viewer</button>
+              <div className="absolute top-3 left-3 flex items-center gap-1 bg-black/50 text-white text-xs px-2 py-1 rounded-full">
                 <Eye className="w-3 h-3" />
                 <span>{viewCount.toLocaleString()}</span>
               </div>
@@ -519,8 +541,8 @@ const { toast } = useToast();
             <img
               src={post.media_url}
               alt={post.caption || 'post'}
-              className="w-full object-contain max-h-[70vh] cursor-pointer hover:opacity-90 transition-opacity"
-              onClick={() => setShowLightbox(true)}
+              className="w-full h-auto cursor-pointer hover:opacity-90 transition-opacity"
+              onClick={openMedia}
               style={{ background: '#000' }}
             />
           )}
@@ -540,6 +562,7 @@ const { toast } = useToast();
           <div className="flex items-center gap-4">
             {/* Like */}
             <button
+              aria-label={liked ? "Unlike" : "Like"}
               onClick={handleLike}
               className="flex items-center gap-1.5 group"
             >
@@ -556,7 +579,7 @@ const { toast } = useToast();
 
             {/* Comment */}
             <button
-              onClick={handleToggleComments}
+              ref={commentsButton} aria-label="Open comments" aria-haspopup="dialog" aria-expanded={showComments} onClick={handleToggleComments}
               className="flex items-center gap-1.5 group"
             >
               <MessageCircle className="w-6 h-6 text-gray-400 group-hover:text-blue-400 transition" />
@@ -566,14 +589,14 @@ const { toast } = useToast();
             </button>
 
             {/* Share */}
-            <button onClick={handleShare} className="group">
-              <Share2 className="w-6 h-6 text-gray-400 group-hover:text-green-400 transition" />
+            <button onClick={() => setShowRepostConfirm(true)} aria-label="Repost" className="group">
+              <Repeat2 className="w-6 h-6 text-gray-400 group-hover:text-green-400 transition" />
             </button>
 
             {/* Gift (فيديو بس) */}
             {post.type === 'video' && currentUserId && currentUserId !== post.user_id && (
               <button
-                onClick={() => setShowGiftPanel(true)}
+                aria-label="Gift" onClick={() => setShowGiftPanel(true)}
                 className="group"
               >
                 <Gift className="w-6 h-6 text-gray-400 group-hover:text-purple-400 transition" />
@@ -595,7 +618,7 @@ const { toast } = useToast();
           </div>
 
           {/* Save */}
-          <button onClick={handleSave} className="group">
+          <button aria-label={saved ? "Unsave" : "Save"} onClick={handleSave} className="group">
             <Bookmark
               className={cn(
                 'w-6 h-6 transition-all',
@@ -606,24 +629,23 @@ const { toast } = useToast();
         </div>
 
         {/* Comments Section */}
-        {showComments && (
-          <div className="mt-3 space-y-3">
+        {/* Keep the feed mounted; the portal locks background scrolling without changing layout. */}
+        <Dialog.Root open={showComments} onOpenChange={setShowComments}><Dialog.Portal>
+          <Dialog.Overlay className="famo-comments-overlay" />
+          <Dialog.Content className="famo-comments-sheet" style={commentViewport.sheetStyle} aria-describedby={undefined} onOpenAutoFocus={event => { event.preventDefault(); commentsClose.current?.focus({ preventScroll: true }); }} onCloseAutoFocus={event => { event.preventDefault(); commentsButton.current?.focus({ preventScroll: true }); }}>
+            <header className="famo-comments-heading"><span className="famo-comments-handle"/><Dialog.Title>Conversation</Dialog.Title><Dialog.Close ref={commentsClose} aria-label="Close comments"><X size={20}/></Dialog.Close></header>
+          <div className="famo-comments-list space-y-3" ref={node => { if (node) node.scrollTop = commentsPosition.current; }} onScroll={event => { commentsPosition.current = event.currentTarget.scrollTop; }}>
             <div className="h-px bg-gray-100" />
-            {loadingComments ? (
+            {loadingComments && comments.length === 0 ? (
               <p className="text-xs text-gray-400 text-center py-2">Loading...</p>
             ) : comments.length === 0 ? (
               <p className="text-xs text-gray-400 text-center py-2">No comments yet</p>
             ) : (
               comments.map((c) => (
                 <div key={c.id} className="flex gap-2">
-                  <img
-                    src={c.profiles?.avatar_url || '/default-avatar.svg'}
-                    className="w-7 h-7 rounded-full object-cover shrink-0 cursor-pointer"
-                    onClick={() => navigate(`/user/${c.profiles?.profile_id}`)}
-                  />
                   <div className="flex-1">
                     <div className="bg-gray-50 rounded-2xl px-3 py-2">
-                      <p className="text-xs font-semibold text-gray-900">{c.profiles?.name}</p>
+                      <ProfileIdentity compact profile={identityFor({...c.profiles,id:c.user_id})}/>
                       <p className="text-sm text-gray-700">{c.content}</p>
                     </div>
                     <button
@@ -643,7 +665,7 @@ const { toast } = useToast();
                           value={replyContent}
                           onChange={(e) => setReplyContent(e.target.value)}
                           onKeyDown={(e) => e.key === 'Enter' && handleSubmitReply(c.id)}
-                          placeholder={`Reply to ${c.profiles?.name}...`}
+                          aria-label={`Reply to ${c.profiles?.name}`} placeholder={`Reply to ${c.profiles?.name}...`}
                           className="flex-1 bg-gray-100 rounded-full px-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-indigo-300"
                         />
                         <button
@@ -661,13 +683,8 @@ const { toast } = useToast();
                       <div className="mt-2 ml-2 space-y-2">
                         {c.replies.map(r => (
                           <div key={r.id} className="flex gap-2">
-                            <img
-                              src={r.profiles?.avatar_url || '/default-avatar.svg'}
-                              className="w-6 h-6 rounded-full object-cover shrink-0 cursor-pointer"
-                              onClick={() => navigate(`/user/${r.profiles?.profile_id}`)}
-                            />
                             <div className="bg-indigo-50 rounded-2xl px-3 py-1.5 flex-1">
-                              <p className="text-xs font-semibold text-gray-900">{r.profiles?.name}</p>
+                              <ProfileIdentity compact profile={identityFor(r.profiles)}/>
                               <p className="text-xs text-gray-700">{r.content}</p>
                             </div>
                           </div>
@@ -679,15 +696,16 @@ const { toast } = useToast();
               ))
             )}
 
+          </div>
             {/* Add Comment */}
             {currentUserId && (
-              <div className="flex gap-2 mt-2">
+              <div className="famo-comments-compose flex gap-2">
                 <input
                   type="text"
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSubmitComment()}
-                  placeholder="Add a comment..."
+                  aria-label="Add a comment" placeholder="Add a comment..."
                   className="flex-1 bg-gray-100 rounded-full px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-300"
                 />
                 <button
@@ -699,8 +717,8 @@ const { toast } = useToast();
                 </button>
               </div>
             )}
-          </div>
-        )}
+          </Dialog.Content>
+        </Dialog.Portal></Dialog.Root>
 
         {/* Gifts Section */}
         {showGifts && post.type === 'video' && (
@@ -790,65 +808,7 @@ const { toast } = useToast();
       )}
 
 
-      {/* Image Lightbox Modal */}
-      {showLightbox && post.type === 'photo' && (
-        <div 
-          className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4"
-          onClick={() => {
-            setShowLightbox(false);
-            setLightboxZoom(1);
-          }}
-        >
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowLightbox(false);
-              setLightboxZoom(1);
-            }}
-            className="absolute top-4 right-4 p-2 bg-white/20 hover:bg-white/30 rounded-full transition-colors z-10"
-          >
-            <X className="w-6 h-6 text-white" />
-          </button>
-
-          <div className="flex flex-col items-center gap-4" onClick={(e) => e.stopPropagation()}>
-            {/* Zoomed Image */}
-            <div className="relative max-w-4xl max-h-[80vh] overflow-auto bg-black rounded-lg">
-              <img
-                src={post.media_url}
-                alt={post.caption || 'post'}
-                className="w-full h-full object-contain"
-                style={{ transform: `scale(${lightboxZoom})`, transformOrigin: 'center' }}
-              />
-            </div>
-
-            {/* Zoom Controls */}
-            <div className="flex items-center gap-3 bg-black/50 px-4 py-2 rounded-full">
-              <button
-                onClick={() => setLightboxZoom(Math.max(1, lightboxZoom - 0.2))}
-                className="px-3 py-1 bg-white/20 hover:bg-white/30 text-white rounded transition-colors text-sm font-medium"
-              >
-                −
-              </button>
-              <span className="text-white text-sm font-medium min-w-[60px] text-center">
-                {Math.round(lightboxZoom * 100)}%
-              </span>
-              <button
-                onClick={() => setLightboxZoom(Math.min(3, lightboxZoom + 0.2))}
-                className="px-3 py-1 bg-white/20 hover:bg-white/30 text-white rounded transition-colors text-sm font-medium"
-              >
-                +
-              </button>
-              <div className="w-px h-5 bg-white/20 mx-1" />
-              <button
-                onClick={() => setLightboxZoom(1)}
-                className="px-3 py-1 bg-white/20 hover:bg-white/30 text-white rounded transition-colors text-sm font-medium"
-              >
-                Reset
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <MediaViewer playbackBridge={playbackBridge.current} items={[{url:post.media_url,type:post.type,title:post.caption,poster:post.thumbnail_url,onPlay:recordVideoView}]} index={showLightbox ? 0 : null} onIndexChange={() => {}} onClose={() => setShowLightbox(false)} />
       {showRepostConfirm && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
           onClick={() => setShowRepostConfirm(false)}>

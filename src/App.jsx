@@ -6,6 +6,7 @@ import { Toaster } from '@/components/ui/toaster';
 import AuthPage from '@/pages/AuthPage';
 import AuthCallback from '@/pages/AuthCallback';
 import UserProfilePage from '@/pages/UserProfilePage';
+import SocialConnectionsPage from '@/pages/SocialConnectionsPage';
 import ProfilePage from '@/pages/ProfilePage';
 import ProfileEditPage from '@/pages/ProfileEditPage';
 import DiscoverPage from '@/pages/DiscoverPage';
@@ -202,6 +203,7 @@ function AppContent() {
           <Route path="/plans" element={<PlansPage />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/user/:profileId" element={<UserProfilePage />} />
+          <Route path="/user/:profileId/connections/:kind" element={<SocialConnectionsPage />} />
           <Route path="/post/:postId" element={<PostPage />} />
 
           {/* Protected Routes */}
