@@ -17,7 +17,7 @@ import AgencySection from '@/components/AgencySection';
 import AgentDashboard from '@/components/AgentDashboard';
 import AgencyMembersSection from '@/components/AgencyMembersSection';
 import LevelBadge from '@/components/LevelBadge';
-import CountryDisplay from '@/components/CountryDisplay';
+import ProfileLocation from '@/components/profile/ProfileLocation';
 import { getOnlineStatus } from '@/lib/lastSeenUtils';
 import OwnerProfileStats from '@/components/profile/OwnerProfileStats';
 import ProfileCollection from '@/components/profile/ProfileCollection';
@@ -439,9 +439,8 @@ export default function ProfilePage() {
               {vipInfo.isVip && vipInfo.expiresLabel && <p className="text-xs text-gray-400 mt-2">{vipInfo.expiresLabel}</p>}
               <div className="flex flex-wrap items-center gap-3 mt-3">
                 {profile.profile_id && <button onClick={handleCopyProfileId} className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-500 hover:bg-gray-200" aria-label="Copy profile ID"><Copy className="w-3 h-3" /> ID: {profile.profile_id}<span aria-live="polite">{copiedId ? 'Copied ✓' : ''}</span></button>}
-                {profile.country_code && <CountryDisplay code={profile.country_code} />}
+                <ProfileLocation profile={profile} />
                 {profile.gender && <span className="text-xs font-medium text-gray-600 rounded-full border border-gray-100 px-2.5 py-1">{profile.gender}</span>}
-                {profile.location && <span className="text-xs text-gray-500 break-words">📍 {profile.location}</span>}
               </div>
             </div>
           </div>

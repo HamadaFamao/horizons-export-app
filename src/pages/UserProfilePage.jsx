@@ -15,7 +15,7 @@ import GiftPanel from '@/components/GiftPanel';
 import ReportModal from '@/components/ReportModal';
 import UserWall from '@/components/UserWall';
 import PhotoGallery from '@/components/PhotoGallery';
-import CountryDisplay from '@/components/CountryDisplay';
+import ProfileLocation from '@/components/profile/ProfileLocation';
 import { cn } from '@/lib/utils';
 import '@/components/profile/visitor-profile.css';
 import InviteToRoomDialog from '@/components/profile/InviteToRoomDialog';
@@ -362,12 +362,7 @@ export default function UserProfilePage() {
                         ID: {profile.profile_id}
                       </span>
                     )}
-                    {profile.location && <span className="text-xs text-gray-500 break-words">📍 {profile.location}</span>}
-                    {profile.country_code && (
-                      <div className="shadow-sm rounded-sm overflow-hidden">
-                        <CountryDisplay code={profile.country_code} />
-                      </div>
-                    )}
+                    <ProfileLocation profile={profile} />
                   </div>
                 </div>
               </div>
