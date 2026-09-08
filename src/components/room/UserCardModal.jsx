@@ -222,7 +222,7 @@ const cardIsAdmin = cardIsMod;
           </div>
 
           <button
-            className="text-sm text-slate-600 hover:text-slate-900"
+            className="min-h-[44px] min-w-[44px] px-2 rounded-xl text-sm text-slate-600 hover:bg-violet-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
             onClick={onClose}
             type="button"
           >
@@ -245,12 +245,12 @@ const cardIsAdmin = cardIsMod;
                     e.currentTarget.src = FALLBACK_AVATAR;
                   }}
                   alt={cardName}
-                  data-vip-tier={vipBadge ? vipNumber : undefined} className="famo-identity-avatar w-16 h-16 rounded-full object-cover border bg-white"
+                  data-vip-tier={vipBadge ? vipNumber : undefined} className="famo-identity-avatar shrink-0 w-16 h-16 rounded-full object-cover border bg-white"
                 />
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <div className="font-semibold text-slate-900 truncate">
+                    <div className="min-w-0 max-w-full font-semibold text-slate-900 [overflow-wrap:anywhere]">
                       {cardName}
                     </div>
 
@@ -292,7 +292,7 @@ const cardIsAdmin = cardIsMod;
 )}
                   </div>
 
-                  <div className="mt-2 flex flex-wrap gap-2 text-[12px] text-slate-600">
+                  <div className="mt-2 flex flex-wrap gap-2 text-[12px] text-slate-600 [&>span]:max-w-full [&>span]:break-words">
                     {cardId ? (
                       <span className="px-2 py-0.5 rounded-full bg-slate-100 border">
                         ID: <b className="text-slate-800">{cardId}</b>
@@ -317,7 +317,7 @@ const cardIsAdmin = cardIsMod;
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <Button
                   variant="outline"
-                  className="gap-2"
+                  className="gap-2 min-h-[44px]"
                   disabled={isSelfCard}
                   onClick={() => mentionUser(selectedUserProfile)}
                 >
@@ -327,7 +327,7 @@ const cardIsAdmin = cardIsMod;
 
                 <Button
                   variant="outline"
-                  className="gap-2"
+                  className="gap-2 min-h-[44px]"
                   disabled={isSelfCard}
                   onClick={() => {
                     toast("❤️ Like (soon)", 1200);
@@ -340,7 +340,7 @@ const cardIsAdmin = cardIsMod;
 
                 <Button
                   variant="outline"
-                  className="gap-2"
+                  className="gap-2 min-h-[44px]"
                   disabled={isSelfCard}
                   onClick={() => {
                     openGiftPanelForUser(selectedUserProfile);
@@ -353,7 +353,7 @@ const cardIsAdmin = cardIsMod;
 
                 <Button
                   type="button"
-                  className="gap-2"
+                  className="gap-2 min-h-[44px]"
                   onClick={() => {
                     onClose();
                     goToProfilePage(selectedUserId);
@@ -372,7 +372,7 @@ const cardIsAdmin = cardIsMod;
                   <div className="grid grid-cols-2 gap-2">
                     <Button
                       variant="outline"
-                      className="gap-2"
+                      className="gap-2 min-h-[44px]"
                       onClick={handleInviteMic}
                     >
                       <Mic className="w-4 h-4" />
@@ -381,7 +381,7 @@ const cardIsAdmin = cardIsMod;
 
                     <Button
                       variant="outline"
-                      className="gap-2"
+                      className="gap-2 min-h-[44px]"
                       onClick={handleMuteToggle}
                     >
                       <XCircle className="w-4 h-4" />
@@ -390,7 +390,7 @@ const cardIsAdmin = cardIsMod;
 
                     <Button
                       variant="outline"
-                      className="gap-2"
+                      className="gap-2 min-h-[44px]"
                       onClick={handleKick}
                     >
                       <X className="w-4 h-4" />
@@ -398,7 +398,7 @@ const cardIsAdmin = cardIsMod;
                     </Button>
 
                     <Button
-                      className="gap-2 bg-rose-600 hover:bg-rose-700"
+                      className="gap-2 min-h-[44px] bg-rose-600 hover:bg-rose-700"
                       onClick={handleBan}
                     >
                       <ShieldBan className="w-4 h-4" />
@@ -408,7 +408,7 @@ const cardIsAdmin = cardIsMod;
                     {isOwner ? (
   <Button
     variant="outline"
-    className="gap-2"
+    className="gap-2 min-h-[44px]"
     onClick={handleModeratorToggle}
   >
     <Shield className="w-4 h-4" />

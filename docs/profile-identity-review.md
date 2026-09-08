@@ -71,3 +71,11 @@ available, but a real Diamond subscription cannot be distinguished by this field
 alone. No subscription mapping was changed. Resolving that ambiguity requires
 a separately agreed data/identity contract; do not claim live Diamond distinction
 is complete under the presentation-only constraint.
+
+## Final presentation polish
+
+Room card action/close controls have a 44px minimum touch height. Shared discovery
+cards and room close buttons have explicit keyboard focus outlines. Room preview
+names and metadata wrap safely, and avatar dimensions remain stable with long
+unbroken names. A local ?long identity fixture verifies the 320px layout without
+horizontal document overflow. No handlers, eligibility conditions or queries changed.

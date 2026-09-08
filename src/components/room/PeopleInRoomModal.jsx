@@ -118,7 +118,7 @@ export default function PeopleInRoomModal({
             </div>
 
             <button
-              className="text-sm text-slate-500 hover:text-slate-900 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-all active:scale-95 font-medium"
+              className="min-h-[44px] min-w-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 text-sm text-slate-500 hover:text-slate-900 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-all active:scale-95 font-medium"
               onClick={onClose}
             >
               Close

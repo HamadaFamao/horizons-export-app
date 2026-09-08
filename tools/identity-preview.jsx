@@ -9,7 +9,8 @@ import UserCardModal from '@/components/room/UserCardModal';
 import PeopleInRoomModal from '@/components/room/PeopleInRoomModal';
 import '@/index.css';
 
-const profile = { id: 'fixture', profile_id: 123456, name: 'Nour Hassan', avatar_url: '/branding/logo-primary.png', is_vip: true, vip_number: 5, vip_until: '2099-01-01', xp: 57000 };
+const longName = new URLSearchParams(location.search).has('long');
+const profile = { id: 'fixture', profile_id: 123456, name: longName ? 'NourHassanAbdelrahmanMohamedAlexandria' : 'Nour Hassan', avatar_url: '/branding/logo-primary.png', is_vip: true, vip_number: 5, vip_until: '2099-01-01', xp: 57000 };
 function Preview() {
   const [card, setCard] = useState(false);
   const [people, setPeople] = useState(false);
@@ -21,7 +22,7 @@ function Preview() {
     <div className="flex flex-wrap gap-3"><button className="bg-violet-100 p-3 rounded-xl" onClick={() => setCard(true)}>Room profile preview</button><button className="bg-violet-100 p-3 rounded-xl" onClick={() => setPeople(true)}>Room member list</button></div>
     <div className="max-w-xs"><UserCard profile={profile}/></div>
     <UserCardModal open={card} onClose={() => setCard(false)} selectedUserProfile={profile} selectedUserId="fixture" isSelfCard={true} moderatorsMap={new Map()} FALLBACK_AVATAR="/default-avatar.svg" goToProfilePage={() => setCard(false)} />
-    <PeopleInRoomModal isOpen={people} onClose={() => setPeople(false)} people={[{user_id:'fixture', name:'Nour Hassan',avatar:profile.avatar_url,support_coins:123456,is_host:true,identity:profile}]} openUserCard={() => {setPeople(false);setCard(true);}}/>
+    <PeopleInRoomModal isOpen={people} onClose={() => setPeople(false)} people={[{user_id:'fixture', name:profile.name,avatar:profile.avatar_url,support_coins:123456,is_host:true,identity:profile}]} openUserCard={() => {setPeople(false);setCard(true);}}/>
   </main>;
 }
 createRoot(document.getElementById('root')).render(<BrowserRouter><Preview/></BrowserRouter>);

@@ -14,7 +14,7 @@ export default function UserCard({ profile }) {
   const isVip = vipInfo.isVip;
 
   return (
-    <Link to={`/user/${profile.profile_id}`}>
+    <Link to={`/user/${profile.profile_id}`} className="block rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-500">
         <motion.div
             className="relative aspect-[3/4] overflow-hidden rounded-2xl shadow-lg group bg-white"
             whileHover={{ scale: 1.03, transition: { duration: 0.2 } }}
@@ -39,7 +39,7 @@ export default function UserCard({ profile }) {
 
             <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent z-20">
                 <h3 className="text-white text-lg sm:text-xl font-bold flex items-center gap-1">
-                    {profile.name}{profile.age ? `, ${profile.age}`: ''}
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{profile.name}{profile.age ? `, ${profile.age}`: ''}</span>
                     {profile.verified && <Star className="w-4 h-4 text-blue-400 fill-current" />}
                     {isVip && <span className="text-sm ml-1" title="VIP User">👑</span>}
                 </h3>
