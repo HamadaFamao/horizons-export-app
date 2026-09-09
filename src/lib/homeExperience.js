@@ -58,7 +58,7 @@ export function appendHomePosts(previous, incoming) {
   ];
 }
 
-// One invitation per four posts, at most two per 12 posts. Never move existing slots.
+// Content first: six opening posts, then eight between invitations (12 for one source).
 export function homeModuleSlots(count, available, seed) {
   const types = HOME_MODULE_TYPES.filter((type) => available.includes(type));
   if (!types.length) return [];
@@ -68,14 +68,20 @@ export function homeModuleSlots(count, available, seed) {
   ];
   const slots = [];
   for (
-    let after = 4, slot = 0;
+    let after = 6, slot = 0;
     after <= count;
-    after += slot % 2 === 0 ? 4 : 8, slot++
+    after += types.length === 1 ? 12 : 8, slot++
   ) {
-    if (types.length === 1 && slot % 2 === 1) continue;
     slots.push({ after, type: rotated[slot % rotated.length] });
   }
   return slots;
+}
+
+// Rotate existing records only; never change ranking, eligibility or server data.
+export function homeCarouselRecords(records, seed = 0) {
+  if (!records.length) return [];
+  const start = Math.abs(seed) % records.length;
+  return [...records.slice(start), ...records.slice(0, start)].slice(0, 8);
 }
 
 export function currentMoments(moments, now = Date.now()) {

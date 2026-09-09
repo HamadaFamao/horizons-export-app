@@ -771,6 +771,35 @@ body:has(.famo-home) {
   margin-inline: auto;
   padding-top: 10px;
 }
+
+/* Content-first refinement: quiet frames; photography supplies the identity. */
+.famo-home .home-invitation {
+  margin-block: 28px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.home-carousel-eyebrow { display: none; }
+.home-invitation__heading > div { flex: 1; min-width: 0; }
+.home-invitation__heading h2 { font-weight: 650; letter-spacing: -.2px; }
+.home-carousel { gap: 16px; }
+.home-carousel-arrow { border: 1px solid #dde5e5; border-radius: 50%; }
+.home-carousel-explore { margin-inline-end: 8px; }
+.home-carousel > a:focus-visible { outline: 2px solid #147b80; outline-offset: -3px; }
+.home-moment-placeholder {
+  display: flex; align-items: center; gap: 18px; margin-block: 18px;
+  padding: 22px; border-radius: 18px; border: 1px solid #dce8e7;
+  background: #f5f9f8; color: #24565c;
+}
+.home-moment-placeholder > svg { flex-shrink: 0; }
+.home-moment-placeholder small { font-size: 11px; }
+.home-moment-placeholder h2 { font-size: 17px; font-weight: 650; margin-block: 4px; }
+.home-moment-placeholder p { font-size: 13px; color: #566b75; }
+.home-moment-placeholder--events { background: #f4f2f9; border-color: #e6dff0; color: #635178; }
+.home-moment-placeholder--championship { background: #faf7ef; border-color: #e9e0ca; color: #765e2b; }
+.home-moment-placeholder--games { background: #f0f4fc; border-color: #dde5f5; color: #455d8e; }
+.home-moment-placeholder--trending { border-inline-start: 3px solid #82b9a6; }
 .famo-home .home-toolbar {
   padding: 5px max(16px, calc((100% - 720px) / 2));
   min-height: 54px;
@@ -793,10 +822,10 @@ body:has(.famo-home) {
 }
 .home-posts .famo-post:not(.famo-post--typing) .famo-post-video {
   aspect-ratio: auto !important;
-  height: clamp(240px, 48svh, 400px);
+  height: clamp(220px, 43svh, 360px);
 }
 .home-posts .famo-post:not(.famo-post--typing) .famo-post-media > img {
-  height: clamp(240px, 48svh, 400px);
+  height: clamp(220px, 43svh, 360px);
   object-fit: cover;
 }
 .home-posts .famo-post:not(.famo-post--typing) .famo-post-video video {
@@ -820,7 +849,7 @@ body:has(.famo-home) {
 }
 .home-carousel {
   display: flex;
-  gap: 12px;
+  gap: 16px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;

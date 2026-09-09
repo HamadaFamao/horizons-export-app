@@ -12,15 +12,15 @@ test("discovery stays sparse and existing slots stay stable as pages append", ()
   const slots = homeModuleSlots(36, ["people", "rooms"], 0);
   assert.deepEqual(
     slots.map((s) => s.after),
-    [4, 8, 16, 20, 28, 32],
+    [6, 14, 22, 30],
   );
   assert.deepEqual(
     homeModuleSlots(12, ["people", "rooms"], 0),
-    slots.slice(0, 2),
+    slots.slice(0, 1),
   );
   assert.notDeepEqual(
     homeModuleSlots(12, ["people", "rooms"], 1),
-    slots.slice(0, 2),
+    slots.slice(0, 1),
   );
   assert.deepEqual(homeModuleSlots(12, [], 0), []);
   assert.deepEqual(homeModuleSlots(3, ["people"], 0), []);
@@ -272,4 +272,25 @@ test("breaking moments are deduplicated, limited to two and separated by two min
     eligibleBreakingMoment([event], new Set(["b", "c"]), null, now),
     null,
   );
+});
+
+import { homeCarouselRecords } from '../src/lib/homeExperience.js';
+import { contentNavigationContext } from '../src/lib/contentNavigation.js';
+test('single-source discovery remains sparse and carousel rotation preserves input', () => {
+  assert.deepEqual(homeModuleSlots(36, ['people'], 0).map(s => s.after), [6,18,30]);
+  assert.deepEqual(homeModuleSlots(5, ['people','rooms'], 0), []);
+  const records = Array.from({length:10}, (_,id)=>({id}));
+  assert.equal(homeCarouselRecords(records,1)[0].id,1);
+  assert.equal(homeCarouselRecords(records,1).length,8);
+  assert.equal(records[0].id,0);
+  assert.deepEqual(homeCarouselRecords([],1),[]);
+});
+test('future content context is optional, validated and never invents routes or episodes', () => {
+  assert.equal(contentNavigationContext(null),null);
+  const value={kind:'series',id:'s1',title:'A series',href:'/series/s1',position:2};
+  assert.deepEqual(contentNavigationContext(value),value);
+  for(const href of ['https://outside.test','//outside.test','/\\outside.test'])
+    assert.equal(contentNavigationContext({...value,href}),null);
+  assert.equal(contentNavigationContext({...value,kind:'unknown'}),null);
+  assert.equal(contentNavigationContext({...value,position:-1}).position,null);
 });

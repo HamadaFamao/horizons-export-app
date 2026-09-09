@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import CountryDisplay from "@/components/CountryDisplay";
 import { profileLocations } from "@/lib/profileLocation";
-import { homePresence } from "@/lib/homeExperience";
+import { homePresence, homeCarouselRecords } from "@/lib/homeExperience";
 
 function PersonSlide({ person, arabic, now }) {
   const [failed, setFailed] = useState(false);
@@ -98,9 +98,9 @@ function RoomSlide({ room, arabic }) {
     </Link>
   );
 }
-export default function HomeCarousel({ type, people, rooms, arabic = false }) {
+export default function HomeCarousel({ type, people, rooms, arabic = false, seed = 0 }) {
   const isPeople = type === "people",
-    records = (isPeople ? people : rooms) || [],
+    records = homeCarouselRecords((isPeople ? people : rooms) || [], seed),
     rail = useRef(null),
     reduced = useReducedMotion();
   const [edges, setEdges] = useState({ start: true, end: false }),
@@ -143,7 +143,7 @@ export default function HomeCarousel({ type, people, rooms, arabic = false }) {
     >
       <div className="home-invitation__heading">
         <div>
-          <span className="home-eyebrow">
+          <span className="home-eyebrow home-carousel-eyebrow">
             {isPeople
               ? arabic
                 ? "وجوه وحكايات"
@@ -156,18 +156,18 @@ export default function HomeCarousel({ type, people, rooms, arabic = false }) {
             {isPeople
               ? arabic
                 ? "ناس ممكن تشبهك"
-                : "People you could click with"
+                : "People to meet"
               : arabic
                 ? "ادخل على الموجة"
-                : "Find your frequency"}
+                : "Rooms to drop into"}
           </h2>
         </div>
         <Link
-          className="home-icon"
+          className="home-icon home-carousel-explore"
           to={isPeople ? "/search" : "/rooms"}
           aria-label={isPeople ? "Explore people" : "Explore rooms"}
         >
-          <ArrowUpRight size={21} />
+          <ArrowUpRight size={18} />
         </Link>
         <button
           className="home-icon home-carousel-arrow"

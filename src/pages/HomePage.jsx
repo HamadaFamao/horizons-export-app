@@ -295,6 +295,7 @@ function HomeExperience() {
                     <DiscoveryModule
                       key={slot.after}
                       type={slot.type}
+                      seed={seed.current}
                       {...invitations}
                       arabic={arabic}
                     />
