@@ -70,8 +70,9 @@ function HomeExperience() {
     busy = useRef(false),
     generation = useRef(0),
     latest = useRef(null);
+  const invitationAnchor = useRef(null);
   const frozenTypes = useRef(initial?.types ?? null);
-  if (posts.length && frozenTypes.current === null)
+  if (posts.length && invitations && frozenTypes.current === null)
     frozenTypes.current = ["people", "rooms"].filter(
       (type) => invitations?.[type]?.length,
     );
@@ -122,13 +123,27 @@ function HomeExperience() {
       offset.current = 0;
       fetchPosts(true);
       loadHomeInvitations(user?.id).then((value) => {
-        if (run === generation.current) setInvitations(value);
+        if (run === generation.current) {
+          const element = [...document.querySelectorAll('.home-posts .famo-post')]
+            .find((post) => post.getBoundingClientRect().bottom > 0);
+          invitationAnchor.current = element
+            ? { element, top: element.getBoundingClientRect().top }
+            : null;
+          setInvitations(value);
+        }
       });
     }
     return () => {
       generation.current++;
     };
   }, [key, fetchPosts]);
+  useLayoutEffect(() => {
+    const anchor = invitationAnchor.current;
+    if (anchor?.element.isConnected) {
+      window.scrollBy(0, anchor.element.getBoundingClientRect().top - anchor.top);
+    }
+    invitationAnchor.current = null;
+  }, [invitations]);
   latest.current = {
     key,
     posts,
