@@ -31,6 +31,7 @@ import {
   appendHomePosts,
   HOME_PAGE_SIZE,
   homeModuleSlots,
+  nextHomeSeed,
 } from "@/lib/homeExperience";
 import {
   LiveRibbon,
@@ -63,7 +64,7 @@ function HomeExperience() {
     [mediaIndex, setMediaIndex] = useState(null),
     [actionHost, setActionHost] = useState(null);
   const bridge = useRef(null),
-    seed = useRef(initial?.seed ?? Math.floor(Math.random() * 100000)),
+    seed = useRef(nextHomeSeed(initial?.seed)),
     before = useRef(initial?.before || new Date().toISOString());
   const offset = useRef(initial?.offset || 0),
     busy = useRef(false),
@@ -191,9 +192,6 @@ function HomeExperience() {
       <AppHeader />
       <div className="home-toolbar">
         <div>
-          <span className="home-eyebrow">
-            {arabic ? "لحظات تجمعنا" : "Life is better together"}
-          </span>
           <h1>
             {arabic ? "أهلًا بيك في Famo" : "A little closer."}
             <span className="home-title-dot" />
@@ -379,38 +377,6 @@ function HomeExperience() {
             </button>
           </div>
         </div>
-        <aside className="home-companion">
-          <span className="home-eyebrow">
-            {arabic ? "مكان يشبهك" : "YOUR KIND OF PLACE"}
-          </span>
-          <h2>
-            {arabic
-              ? "حكايات أكتر.\nمسافات أقل."
-              : "More stories.\nLess distance."}
-          </h2>
-          <p>
-            {arabic
-              ? "لحظة صغيرة ممكن تكون بداية صداقة كبيرة."
-              : "Sometimes a small hello is the start of something good."}
-          </p>
-          <div className="home-orbits" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-            <img src="/branding/logo-mark.png" alt="" />
-          </div>
-          <Link to="/rooms">
-            <Mic size={19} />
-            <span>{arabic ? "اكتشف الغرف" : "Step into a voice room"}</span>
-            <ArrowUpRight size={17} />
-          </Link>
-          <button onClick={() => setSearch(true)}>
-            <Users size={19} />
-            <span>{arabic ? "اتعرف على ناس" : "Meet someone new"}</span>
-            <ArrowUpRight size={17} />
-          </button>
-          <small>FAMO · {arabic ? "مساحة تجمعنا" : "A place to belong"}</small>
-        </aside>
       </main>
       <HomeSearch open={search} onOpenChange={setSearch} arabic={arabic} />
       <MediaViewer

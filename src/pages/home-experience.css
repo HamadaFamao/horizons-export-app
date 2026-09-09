@@ -759,4 +759,245 @@
   margin-top: 6px;
 }
 /* Keep sticky Home controls attached to the viewport, not the app's overflow-x wrapper. */
-#root:has(.famo-home), body:has(.famo-home) { overflow-x:clip; overflow-y:visible; }
+#root:has(.famo-home),
+body:has(.famo-home) {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+/* Iteration 2: smaller chrome, dense previews, and distinct horizontal invitations. */
+.famo-home .home-layout {
+  display: block;
+  max-width: 720px;
+  margin-inline: auto;
+  padding-top: 10px;
+}
+.famo-home .home-toolbar {
+  padding: 5px max(16px, calc((100% - 720px) / 2));
+  min-height: 54px;
+}
+.famo-home .home-toolbar h1 {
+  font-size: 19px;
+  letter-spacing: -0.4px;
+}
+.famo-home .home-ribbon {
+  min-height: 46px;
+  border-radius: 12px;
+}
+.famo-home .home-composer {
+  margin-top: 0;
+  padding-block: 8px;
+}
+.famo-home .home-feed-heading {
+  padding-block: 8px;
+  margin: 0;
+}
+.home-posts .famo-post:not(.famo-post--typing) .famo-post-video {
+  aspect-ratio: auto !important;
+  height: clamp(240px, 48svh, 400px);
+}
+.home-posts .famo-post:not(.famo-post--typing) .famo-post-media > img {
+  height: clamp(240px, 48svh, 400px);
+  object-fit: cover;
+}
+.home-posts .famo-post:not(.famo-post--typing) .famo-post-video video {
+  object-fit: cover;
+}
+.home-invitation {
+  overflow: hidden;
+  padding: 16px 0 12px;
+  background: #f4f7f6;
+}
+.home-invitation__heading {
+  padding-inline: 16px;
+  margin-bottom: 12px;
+  gap: 4px;
+}
+.home-invitation__heading h2 {
+  font-size: 17px;
+}
+.home-invitation--rooms {
+  background: #f1eff7;
+}
+.home-carousel {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 16px;
+  padding: 0 16px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #c4d4d0 transparent;
+}
+.home-carousel > * {
+  flex: 0 0 176px;
+  scroll-snap-align: start;
+  min-width: 0;
+}
+.home-carousel--rooms > * {
+  flex-basis: 284px;
+}
+.home-carousel-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.home-person-slide {
+  border-radius: 15px;
+  background: white;
+  overflow: hidden;
+  border: 1px solid #e2e9e6;
+}
+.home-person-slide__photo {
+  height: 182px;
+  position: relative;
+  background: #dfe9e6;
+}
+.home-person-slide__photo > img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+.home-presence {
+  position: absolute;
+  bottom: 8px;
+  inset-inline-start: 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #162f3ed9;
+  color: white;
+  border-radius: 16px;
+  padding: 5px 8px;
+  font-size: 9px;
+}
+.home-presence i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #afbfc4;
+}
+.home-presence.is-online i {
+  background: #6aefb3;
+}
+.home-person-slide__info {
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.home-person-slide__info > strong {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.home-person-slide__info > small {
+  color: #71818a;
+  font-size: 10px;
+}
+.home-person-slide__info > span > span {
+  font-size: 11px;
+}
+.home-person-slide__info > span > img {
+  width: 18px;
+  height: 12px;
+}
+.home-room-slide {
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e4e0ee;
+}
+.home-room-slide__cover {
+  position: relative;
+  height: 150px;
+  background: #ddd9e6;
+}
+.home-room-slide__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.home-room-slide__cover > span {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 10px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: white;
+  background: #211932cc;
+  border-radius: 16px;
+  padding: 5px 9px;
+  font-size: 10px;
+}
+.home-room-slide__info {
+  padding: 13px;
+}
+.home-room-slide__info > strong {
+  display: block;
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-room-slide__info > small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #80718e;
+  margin-top: 7px;
+}
+.home-room-slide__info > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+}
+.home-room-slide__info > div > span {
+  font-size: 10px;
+  background: #f1edf7;
+  color: #6f5983;
+  padding: 3px 8px;
+  border-radius: 12px;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-room-slide__info > div > svg {
+  margin-inline-start: auto;
+}
+.home-slide-unavailable {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  border-radius: 16px;
+  color: #7b8790;
+  background: #eef1f2;
+  font-size: 12px;
+}
+@media (max-width: 740px) {
+  .famo-home .home-layout {
+    max-width: 100%;
+  }
+  .home-invitation {
+    padding: 14px 0 8px;
+  }
+  .home-carousel > * {
+    flex-basis: 158px;
+  }
+  .home-carousel--rooms > * {
+    flex-basis: 264px;
+  }
+  .home-person-slide__photo {
+    height: 168px;
+  }
+  .home-invitation__heading h2 {
+    font-size: 15px;
+  }
+  .home-carousel-arrow {
+    min-width: 36px;
+  }
+}

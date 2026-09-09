@@ -15,29 +15,20 @@ import {
 } from "lucide-react";
 import ProfileIdentity from "@/components/ProfileIdentity";
 import { findHomePeople, findHomeRooms } from "@/lib/homeApi";
-import { currentMoments } from "@/lib/homeExperience";
+import useHomeBreakingMoments from "./useHomeBreakingMoments";
+const NO_MOMENTS = [];
 
-export function LiveRibbon({ moments = [], arabic = false }) {
+export function LiveRibbon({ moments = NO_MOMENTS, arabic = false }) {
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0),
     [paused, setPaused] = useState(false),
     [interacting, setInteracting] = useState(false),
-    [visible, setVisible] = useState(!document.hidden),
-    [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const next = moments
-      .map((m) => Date.parse(m.expiresAt))
-      .filter((t) => t > now)
-      .sort((a, b) => a - b)[0];
-    if (!next) return;
-    const timer = setTimeout(
-      () => setNow(Date.now()),
-      Math.min(next - now + 10, 2147483647),
-    );
-    return () => clearTimeout(timer);
-  }, [moments, now]);
+    [visible, setVisible] = useState(!document.hidden);
+  const breaking = useHomeBreakingMoments(
+    moments,
+    paused || interacting || !visible,
+  );
   const items = [
-    ...currentMoments(moments, now),
     {
       id: "people",
       title: arabic
@@ -55,12 +46,11 @@ export function LiveRibbon({ moments = [], arabic = false }) {
       icon: Mic,
     },
   ];
-  const item = items[index % items.length],
+  const item = breaking || items[index % items.length],
     Icon = item.icon || Compass;
   useEffect(() => {
     const change = () => {
       setVisible(!document.hidden);
-      setNow(Date.now());
     };
     document.addEventListener("visibilitychange", change);
     return () => document.removeEventListener("visibilitychange", change);
@@ -68,7 +58,6 @@ export function LiveRibbon({ moments = [], arabic = false }) {
   useEffect(() => {
     if (reduced || paused || interacting || !visible) return;
     const timer = setInterval(() => {
-      setNow(Date.now());
       setIndex((v) => v + 1);
     }, 8000);
     return () => clearInterval(timer);
@@ -85,7 +74,7 @@ export function LiveRibbon({ moments = [], arabic = false }) {
       }}
       onTouchStart={(event) => {
         // Let the Pause/Resume button own its toggle on touch devices.
-        if (!event.target.closest('button')) setPaused(true);
+        if (!event.target.closest("button")) setPaused(true);
       }}
     >
       <span className="home-ribbon__label">
@@ -118,88 +107,7 @@ export function LiveRibbon({ moments = [], arabic = false }) {
     </section>
   );
 }
-export function DiscoveryModule({ type, people, rooms, arabic = false }) {
-  const isPeople = type === "people",
-    records = isPeople ? people : rooms,
-    Icon = isPeople ? Users : Mic;
-  if (!records?.length) return null;
-  return (
-    <section
-      className={`home-invitation home-invitation--${type}`}
-      aria-label={isPeople ? "Meet new people" : "Voice rooms"}
-    >
-      <div className="home-invitation__heading">
-        <span className="home-invitation__icon">
-          <Icon size={21} />
-        </span>
-        <div>
-          <span className="home-eyebrow">
-            {arabic ? "مساحة للتواصل" : "A little more connection"}
-          </span>
-          <h2>
-            {isPeople
-              ? arabic
-                ? "ممكن تبدأ حكاية هنا"
-                : "Your people are out there"
-              : arabic
-                ? "خلّي الكلام يجمعكم"
-                : "Good company. Just a voice away."}
-          </h2>
-        </div>
-        <Link
-          className="home-icon"
-          to={isPeople ? "/search" : "/rooms"}
-          aria-label={isPeople ? "Explore people" : "Explore rooms"}
-        >
-          <ArrowUpRight size={21} />
-        </Link>
-      </div>
-      <div className="home-invitation__cards">
-        {records.slice(0, 4).map((record) =>
-          isPeople ? (
-            <div className="home-person" key={record.profile_id}>
-              <ProfileIdentity
-                profile={{
-                  profile_id: record.profile_id,
-                  name: record.name,
-                  avatar_url: record.avatar_url,
-                }}
-                compact
-              />
-              <Link
-                to={`/user/${record.profile_id}`}
-                className="home-person__visit"
-              >
-                {arabic ? "شوف البروفايل" : "Say hello"}
-                <ArrowUpRight size={14} />
-              </Link>
-            </div>
-          ) : (
-            <Link
-              className="home-room"
-              key={record.id}
-              to={`/rooms/${record.id}`}
-            >
-              <Mic size={24} />
-              <span>
-                <strong>{record.title || "Famo room"}</strong>
-                <small>
-                  {record.is_locked
-                    ? arabic
-                      ? "غرفة مقفولة"
-                      : "Locked room"
-                    : arabic
-                      ? "غرفة صوتية"
-                      : "Voice room"}
-                </small>
-              </span>
-            </Link>
-          ),
-        )}
-      </div>
-    </section>
-  );
-}
+export { default as DiscoveryModule } from "./HomeCarousel";
 export function HomeSearch({ open, onOpenChange, arabic = false }) {
   const searchInput = useRef(null);
   const [query, setQuery] = useState(""),

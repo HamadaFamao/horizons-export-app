@@ -155,24 +155,121 @@ test("permission rejection fails closed without raw fallback or privileged retry
   assert.equal(client.calls.filter((c) => c[0] === "from").length, 1);
 });
 test("a failed people invitation does not discard rooms or manufacture stories", async () => {
-  const c = clientFor({ data: [{ id: "room" }] });
+  const c = clientFor({
+    data: [
+      {
+        id: "room",
+        avatar_url: "https://images.test/room.jpg",
+        owner_user_id: "room",
+      },
+    ],
+  });
   c.rpc = async () => ({ error: Error("unavailable") });
   const mod = await api(c),
     r = await mod.loadHomeInvitations();
   assert.deepEqual(r.people, []);
-  assert.deepEqual(r.rooms, [{ id: "room" }]);
+  assert.equal(r.rooms.length, 1);
+  assert.equal(r.rooms[0].participant_count, null);
   assert.deepEqual(r.stories, []);
   assert.deepEqual(r.moments, []);
 });
 test("meet-people invitations exclude the signed-in profile", async () => {
   const c = clientFor({ data: [{ profile_id: 42 }] });
-  c.rpc = async () => ({ data: [{ profile_id: 42 }, { profile_id: 81 }] });
+  c.rpc = async () => ({
+    data: [
+      { profile_id: 42, avatar_url: "https://images.test/42.jpg" },
+      { profile_id: 81, avatar_url: "https://images.test/81.jpg" },
+    ],
+  });
   const mod = await api(c),
     result = await mod.loadHomeInvitations("owner-id");
-  assert.deepEqual(result.people, [{ profile_id: 81 }]);
+  assert.deepEqual(
+    result.people.map((p) => p.profile_id),
+    [81],
+  );
   assert.ok(
     c.calls.some(
       (call) => call[0] === "eq" && call[1] === "id" && call[2] === "owner-id",
     ),
+  );
+});
+
+import {
+  hasDiscoveryPhoto,
+  eligibleHomePeople,
+  homePresence,
+  nextHomeSeed,
+  eligibleBreakingMoment,
+} from "../src/lib/homeExperience.js";
+test("photo gate rejects missing, placeholder and unsafe URLs without rejecting uploaded images", () => {
+  for (const url of [
+    null,
+    "",
+    "  ",
+    "/default-avatar.svg",
+    "https://x.test/placeholder.png",
+    "https://ui-avatars.com/api/",
+    "javascript:alert(1)",
+    "data:image/png;base64,x",
+  ])
+    assert.equal(hasDiscoveryPhoto(url), false, url);
+  assert.equal(hasDiscoveryPhoto("https://x.test/storage/photo.jpg"), true);
+  assert.equal(
+    eligibleHomePeople(
+      [
+        { profile_id: 1 },
+        { profile_id: 2, avatar_url: "/photos/a.jpg" },
+        { profile_id: 3, avatar_url: "/photos/b.jpg" },
+      ],
+      2,
+    ).length,
+    1,
+  );
+});
+test("unknown or future presence never claims online, valid time uses the existing 60 second threshold", () => {
+  const now = Date.parse("2026-09-09T12:00:00Z");
+  assert.equal(homePresence({}, now).text, "Status unavailable");
+  assert.equal(homePresence({ last_seen: "2027-01-01" }, now).online, false);
+  assert.equal(
+    homePresence({ last_seen: "2026-09-09T11:59:30Z" }, now).online,
+    true,
+  );
+  assert.match(
+    homePresence({ last_seen: "2026-09-09T11:55:00Z" }, now).text,
+    /5 minutes/,
+  );
+});
+test("route returns advance module selection while a mounted visit keeps the same seed", () => {
+  const seed = nextHomeSeed(null, 0.2),
+    next = nextHomeSeed(seed);
+  assert.notDeepEqual(
+    homeModuleSlots(12, ["people", "rooms"], seed),
+    homeModuleSlots(12, ["people", "rooms"], next),
+  );
+  assert.deepEqual(
+    homeModuleSlots(12, ["people", "rooms"], seed),
+    homeModuleSlots(12, ["people", "rooms"], seed),
+  );
+});
+test("breaking moments are deduplicated, limited to two and separated by two minutes", () => {
+  const now = Date.parse("2026-09-09T12:00:00Z"),
+    event = {
+      id: "a",
+      title: "Real event",
+      href: "/rooms",
+      expiresAt: "2026-09-09T13:00:00Z",
+    };
+  assert.equal(eligibleBreakingMoment([event], new Set(), null, now), event);
+  assert.equal(
+    eligibleBreakingMoment([event], new Set(["a"]), null, now),
+    null,
+  );
+  assert.equal(
+    eligibleBreakingMoment([event], new Set(), now - 119999, now),
+    null,
+  );
+  assert.equal(
+    eligibleBreakingMoment([event], new Set(["b", "c"]), null, now),
+    null,
   );
 });

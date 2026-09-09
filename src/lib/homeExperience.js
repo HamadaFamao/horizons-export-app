@@ -90,3 +90,53 @@ export function currentMoments(moments, now = Date.now()) {
     )
     .slice(0, 3);
 }
+
+export function hasDiscoveryPhoto(value) {
+  if (typeof value !== "string" || !value.trim()) return false;
+  const source = value.trim();
+  if (!/^(https?:\/\/|\/(?!\/))/.test(source)) return false;
+  return !/(default[-_]?avatar|placeholder|ui-avatars|dicebear|\/branding\/|default[-_]?room)/i.test(
+    source,
+  );
+}
+export function eligibleHomePeople(people, ownProfileId) {
+  return people.filter(
+    (person) =>
+      person.profile_id &&
+      hasDiscoveryPhoto(person.avatar_url) &&
+      String(person.profile_id) !== String(ownProfileId),
+  );
+}
+export function homePresence(profile, now = Date.now(), locale = "en") {
+  const at = Date.parse(profile.last_seen || "");
+  if (!Number.isFinite(at) || at > now)
+    return {
+      known: false,
+      online: false,
+      text: locale === "ar" ? "الحالة غير متاحة" : "Status unavailable",
+    };
+  const minutes = Math.floor((now - at) / 60000);
+  if (minutes < 1)
+    return { known: true, online: true, text: locale === "ar" ? "متصل الآن" : "Online now" };
+  const unit = minutes < 60 ? "minute" : minutes < 1440 ? "hour" : "day";
+  const amount =
+    unit === "minute"
+      ? minutes
+      : Math.floor(minutes / (unit === "hour" ? 60 : 1440));
+  return {
+    known: true,
+    online: false,
+    text: `${locale === "ar" ? "آخر ظهور" : "Seen"} ${new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-amount, unit)}`,
+  };
+}
+export function nextHomeSeed(previous, random = Math.random()) {
+  // Advance the first eligible module on every route return, preserving feed records.
+  return previous == null ? Math.floor(random * 100000) : previous + 1;
+}
+export function eligibleBreakingMoment(moments, seen, lastShown, now) {
+  if (seen.size >= 2 || (lastShown != null && now - lastShown < 120000))
+    return null;
+  return (
+    currentMoments(moments, now).find((moment) => !seen.has(moment.id)) || null
+  );
+}

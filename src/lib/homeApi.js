@@ -1,5 +1,10 @@
 import { supabase } from "@/lib/supabaseClient";
-import { HOME_PAGE_SIZE, mapHomePost } from "./homeExperience";
+import {
+  HOME_PAGE_SIZE,
+  mapHomePost,
+  eligibleHomePeople,
+  hasDiscoveryPhoto,
+} from "./homeExperience";
 
 const checked = (response) => {
   if (response.error) throw response.error;
@@ -71,7 +76,7 @@ export async function loadHomePosts({
 export async function findHomePeople(query = null) {
   return checked(
     await supabase.rpc("search_profiles_rpc", {
-      p_limit: 6,
+      p_limit: 18,
       p_offset: 0,
       p_query: query || null,
       p_min_age: null,
@@ -86,10 +91,12 @@ export async function findHomePeople(query = null) {
 export async function findHomeRooms(query = "") {
   let request = supabase
     .from("live_rooms")
-    .select("id,title,topic,avatar_url,is_locked,is_active,public_room_id")
+    .select(
+      "id,title,topic,avatar_url,is_locked,is_active,public_room_id,owner_user_id",
+    )
     .eq("is_active", true)
     .order("created_at", { ascending: false })
-    .limit(6);
+    .limit(18);
   if (query.trim())
     request = request.ilike("title", `%${query.trim().replace(/[%_]/g, "")}%`);
   return checked(await request);
@@ -98,7 +105,7 @@ export async function findHomeRooms(query = "") {
 export async function loadHomeInvitations(userId) {
   const results = await Promise.allSettled([
     findHomePeople(),
-    findHomeRooms(),
+    loadDiscoveryRooms(userId),
     userId
       ? supabase
           .from("profiles")
@@ -113,15 +120,52 @@ export async function loadHomeInvitations(userId) {
   const people = results[0].status === "fulfilled" ? results[0].value : [];
   return {
     people:
-      userId && !ownProfileId
-        ? []
-        : people.filter(
-            (person) => String(person.profile_id) !== String(ownProfileId),
-          ),
+      userId && !ownProfileId ? [] : eligibleHomePeople(people, ownProfileId),
     rooms: results[1].status === "fulfilled" ? results[1].value : [],
     // Future adapters supply verified, permission-filtered records here.
     stories: [],
     moments: [],
     context: { mode: "latest-public" },
   };
+}
+
+export async function loadDiscoveryRooms(userId) {
+  const rows = (await findHomeRooms()).filter(
+    (room) => hasDiscoveryPhoto(room.avatar_url) && room.owner_user_id,
+  );
+  if (!rows.length) return [];
+  const owners = checked(
+    await supabase
+      .from("profiles")
+      .select("id,avatar_url")
+      .in("id", [...new Set(rows.map((room) => room.owner_user_id))]),
+  );
+  const eligibleOwners = new Set(
+    owners
+      .filter((owner) => hasDiscoveryPhoto(owner.avatar_url))
+      .map((owner) => owner.id),
+  );
+  const rooms = rows
+    .filter((room) => eligibleOwners.has(room.owner_user_id))
+    .slice(0, 8);
+  if (!rooms.length) return [];
+  // Count-only queries: no participant identities downloaded. RLS still applies.
+  const counts = await Promise.allSettled(
+    rooms.map((room) =>
+      userId && (room.owner_user_id === userId || room.is_locked === false)
+        ? supabase
+            .from("live_room_participants")
+            .select("room_id", { count: "exact", head: true })
+            .eq("room_id", room.id)
+            .is("left_at", null)
+        : Promise.resolve({ count: null }),
+    ),
+  );
+  return rooms.map((room, index) => ({
+    ...room,
+    participant_count:
+      counts[index].status === "fulfilled" && !counts[index].value.error
+        ? counts[index].value.count
+        : null,
+  }));
 }
