@@ -9,7 +9,7 @@ import UserProfilePage from '@/pages/UserProfilePage';
 import SocialConnectionsPage from '@/pages/SocialConnectionsPage';
 import ProfilePage from '@/pages/ProfilePage';
 import ProfileEditPage from '@/pages/ProfileEditPage';
-import DiscoverPage from '@/pages/DiscoverPage';
+import HomePage from '@/pages/HomePage';
 import MessagesPage from '@/pages/MessagesPage';
 import ChatPage from '@/pages/ChatPage';
 import MatchesPage from '@/pages/MatchesPage';
@@ -187,7 +187,7 @@ function AppContent() {
         {/* Website Layout */}
         <Route element={<WebsiteLayout />}>
           {/* Public Routes */}
-          <Route path="/" element={<DiscoverPage />} />
+          <Route path="/" element={<HomePage />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
 

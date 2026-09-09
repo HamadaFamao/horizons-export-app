@@ -1,0 +1,127 @@
+import { supabase } from "@/lib/supabaseClient";
+import { HOME_PAGE_SIZE, mapHomePost } from "./homeExperience";
+
+const checked = (response) => {
+  if (response.error) throw response.error;
+  return response.data || [];
+};
+
+// Existing PostPage read path, with explicit public/active filters. No privileged client.
+// get_home_feed currently fails with ambiguous user_id; there is no RPC/error fallback.
+export async function loadHomePosts({
+  offset = 0,
+  userId,
+  before,
+  postId,
+  limit = HOME_PAGE_SIZE,
+} = {}) {
+  let query = supabase
+    .from("posts")
+    .select(
+      `
+    id,user_id,type,caption,media_url,thumbnail_url,duration_seconds,visibility,
+    is_active,is_public,is_pinned,created_at,view_count,
+    profiles!posts_user_id_fkey(name,avatar_url,profile_id),
+    post_likes(count),post_comments(count),post_shares(count),post_saves(count),post_gifts(count)
+  `,
+    )
+    .eq("is_public", true)
+    .eq("is_active", true)
+    .eq("visibility", "public")
+    .eq("post_comments.is_active", true);
+  if (before) query = query.lte("created_at", before);
+  if (postId != null) query = query.eq("id", postId);
+  const rows = checked(
+    await query
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + limit - 1),
+  );
+  let liked = [],
+    saved = [];
+  if (userId && rows.length) {
+    const ids = rows.map((row) => row.id);
+    [liked, saved] = (
+      await Promise.all([
+        supabase
+          .from("post_likes")
+          .select("post_id")
+          .eq("user_id", userId)
+          .in("post_id", ids),
+        supabase
+          .from("post_saves")
+          .select("post_id")
+          .eq("user_id", userId)
+          .in("post_id", ids),
+      ])
+    ).map(checked);
+  }
+  return {
+    posts: rows.map((row) =>
+      mapHomePost(
+        row,
+        new Set(liked.map((item) => String(item.post_id))),
+        new Set(saved.map((item) => String(item.post_id))),
+      ),
+    ),
+    hasMore: rows.length === limit,
+  };
+}
+
+export async function findHomePeople(query = null) {
+  return checked(
+    await supabase.rpc("search_profiles_rpc", {
+      p_limit: 6,
+      p_offset: 0,
+      p_query: query || null,
+      p_min_age: null,
+      p_max_age: null,
+      p_gender: null,
+      p_living_in: null,
+      p_interests: null,
+    }),
+  );
+}
+
+export async function findHomeRooms(query = "") {
+  let request = supabase
+    .from("live_rooms")
+    .select("id,title,topic,avatar_url,is_locked,is_active,public_room_id")
+    .eq("is_active", true)
+    .order("created_at", { ascending: false })
+    .limit(6);
+  if (query.trim())
+    request = request.ilike("title", `%${query.trim().replace(/[%_]/g, "")}%`);
+  return checked(await request);
+}
+
+export async function loadHomeInvitations(userId) {
+  const results = await Promise.allSettled([
+    findHomePeople(),
+    findHomeRooms(),
+    userId
+      ? supabase
+          .from("profiles")
+          .select("profile_id")
+          .eq("id", userId)
+          .limit(1)
+          .then(checked)
+      : Promise.resolve([]),
+  ]);
+  const ownProfileId =
+    results[2].status === "fulfilled" ? results[2].value[0]?.profile_id : null;
+  const people = results[0].status === "fulfilled" ? results[0].value : [];
+  return {
+    people:
+      userId && !ownProfileId
+        ? []
+        : people.filter(
+            (person) => String(person.profile_id) !== String(ownProfileId),
+          ),
+    rooms: results[1].status === "fulfilled" ? results[1].value : [],
+    // Future adapters supply verified, permission-filtered records here.
+    stories: [],
+    moments: [],
+    context: { mode: "latest-public" },
+  };
+}
