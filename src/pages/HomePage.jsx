@@ -249,12 +249,11 @@ function HomeExperience() {
           </button>
           <button
             className="home-create"
-            aria-label={arabic ? "شارك لحظة" : "Share a moment"}
-            onClick={create}
-            aria-expanded={composer}
+            aria-label={arabic ? "استكشف العوالم الإبداعية" : "Explore Creative Worlds"}
+            onClick={() => navigate('/create', {state:{fromHome:true}})}
           >
             <Plus size={19} />
-            <span>{arabic ? "شارك لحظة" : "Share a moment"}</span>
+            <span>{arabic ? "ابدع" : "Create"}</span>
           </button>
         </div>
       </div>
