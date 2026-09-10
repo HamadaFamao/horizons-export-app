@@ -3,9 +3,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import CountryDisplay from '@/components/CountryDisplay';
 import { profileLocations } from '@/lib/profileLocation';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
-export default function MediaCreator({ profile }) {
+export default function MediaCreator({ profile, onOpenProfile }) {
   const {user}=useAuth(), navigate=useNavigate();
   const [following,setFollowing]=useState(null), [busy,setBusy]=useState(false), [error,setError]=useState('');
   useEffect(()=>{
@@ -26,8 +26,10 @@ export default function MediaCreator({ profile }) {
     } catch(e){setError(e.message);} finally {setBusy(false);}
   };
   return <div className="famo-media-creator">
-    <img src={profile.avatar_url || '/default-avatar.svg'} alt="" />
-    <div><strong>{profile.name || 'Famo member'}</strong><CountryDisplay code={profileLocations(profile).living}/></div>
+    <Link className="famo-media-creator-link" to={`/user/${profile.profile_id || profile.id}`} replace onClick={onOpenProfile} aria-label={`Open ${profile.name || 'creator'} profile`}>
+      <img src={profile.avatar_url || '/default-avatar.svg'} alt="" />
+      <div><strong>{profile.name || 'Famo member'}</strong><CountryDisplay code={profileLocations(profile).living}/></div>
+    </Link>
     {profile.id && profile.id!==user?.id && <button disabled={busy || (Boolean(user) && following===null)} onClick={follow}>{busy?'…':following?'Following':user && following===null?(error?'Unavailable':'Checking…'):'Follow'}</button>}
     {error && <small role="alert">{error}</small>}
   </div>;

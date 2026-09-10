@@ -1037,3 +1037,31 @@ body:has(.famo-home) {
 .home-continue small {display:block;font-size:11px;color:#687a85;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 body:has([role=dialog]) .home-continue {display:none;}
 @media(min-width:768px){.home-continue{bottom:24px;}}
+/* Final polish: distinct identities without adding promotional sections. */
+.home-invitation--people { --home-accent: #568f86; }
+.home-invitation--rooms { --home-accent: #836bb2; }
+.home-invitation .home-invitation__heading h2 { border-inline-start: 3px solid var(--home-accent); padding-inline-start: 9px; }
+.home-invitation .home-carousel-arrow { color: var(--home-accent); }
+.home-person-slide { background: linear-gradient(160deg,#fff 65%,#edf6f3); border:1px solid #dceae5; box-shadow:0 4px 12px #285b4810; padding:4px; border-radius:20px; }
+.home-person-slide__photo { border-radius:16px; overflow:hidden; }
+.home-person-slide__info { padding:11px 9px; }
+.home-person-slide__info>small { color:#536972; }
+.home-carousel--rooms > * { flex-basis:310px; }
+.home-room-slide { border-radius:20px; border:1px solid #e5dfee; background:linear-gradient(145deg,#fff,#f6f3fb); box-shadow:0 4px 14px #44306012; }
+.home-room-slide__cover { height:160px; }
+.home-room-slide__info { padding:14px 16px; }
+.home-room-slide__info>strong { font-size:18px; }
+.home-room-slide__info>small { color:#665578; }
+.home-room-activity { flex-wrap:wrap; }
+.home-room-slide__info>.home-room-activity>span:first-child { max-width:100%; white-space:normal; overflow-wrap:anywhere; font-size:12px; font-weight:600; }
+.home-carousel { padding-bottom:14px; }
+.home-carousel > a:active { filter:brightness(.96); }
+@media(prefers-reduced-motion:no-preference){.home-carousel > a { transition:box-shadow .16s ease,filter .16s ease; }.home-carousel > a:hover { box-shadow:0 6px 18px #243f481b; }}
+@media(max-width:740px){.home-carousel--rooms>*{flex-basis:min(290px,calc(100vw - 64px));}.home-person-slide__photo{height:174px;}}
+.home-posts .famo-post:not(.famo-post--typing) .famo-post-video,
+.home-posts .famo-post:not(.famo-post--typing) .famo-post-media>img { height:clamp(200px,38svh,325px); }
+.home-continue { max-width:220px; border-radius:24px; left:12px; box-shadow:0 3px 12px #102a3a15; }
+.home-continue button { padding:6px 9px; min-height:44px; gap:7px; }
+.home-continue img {width:26px;height:30px;border-radius:7px;}
+.home-continue span {font-size:12px;}
+.home-continue small {font-size:10px;max-width:120px;}

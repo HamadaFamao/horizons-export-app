@@ -89,9 +89,9 @@ function RoomSlide({ room, arabic }) {
               : "Participant count unavailable"
             : `${count} ${arabic ? "مشارك الآن" : "in the room"}`}
         </small>
-        <div>
-          {room.topic && <span>{room.topic}</span>}
-          <span>{arabic ? "صوت" : "Voice"}</span>
+        <div className="home-room-activity">
+          <span>{room.topic || (arabic ? "النشاط لسه مش محدد" : "Activity not set")}</span>
+          <span>{count === 0 ? (arabic ? "هادية دلوقتي" : "Quiet now") : (arabic ? "صوت" : "Voice")}</span>
           <ArrowUpRight size={16} />
         </div>
       </div>

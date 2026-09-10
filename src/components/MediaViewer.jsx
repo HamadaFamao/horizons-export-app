@@ -43,13 +43,13 @@ export default function MediaViewer({ items, index, onIndexChange, onClose, play
   return <Dialog.Root open={Boolean(item)} onOpenChange={open => { if (!open) dismiss(); }}>
     {rememberLast && !item && lastIndex >= 0 && <button className="social-action my-3" onClick={() => onIndexChange(lastIndex)}>Resume last viewed media</button>}
     {item && <Dialog.Portal><Dialog.Overlay className="famo-media-overlay" />
-      <MediaSlide transitioning={transitioning} actionHostRef={actionHostRef} item={item} index={index} count={items.length} activeVideo={activeVideo} initialPlayback={viewerPlayback(positions.current.get(item.url) || readPlayback(item.url) || (playbackBridge?.url === item.url ? playbackBridge : null))}
+      <MediaSlide onOpenProfile={() => { remember(); transitioning.current=true; activeVideo.current?.pause(); }} transitioning={transitioning} actionHostRef={actionHostRef} item={item} index={index} count={items.length} activeVideo={activeVideo} initialPlayback={viewerPlayback(positions.current.get(item.url) || readPlayback(item.url) || (playbackBridge?.url === item.url ? playbackBridge : null))}
         navigate={(delta, axis) => { const next = mediaDestination(items, index, delta, axis); if (next !== index) { transitioning.current = true; remember(); if (items[next]?.type === "video" && activeVideo.current && !positions.current.has(items[next].url)) positions.current.set(items[next].url, readPlayback(items[next].url) || { ...playbackState(activeVideo.current), time: 0 }); activeVideo.current?.pause(); onIndexChange(next); } }} />
     </Dialog.Portal>}
   </Dialog.Root>;
 }
 
-const MediaSlide = React.forwardRef(function MediaSlide({ transitioning, actionHostRef, item, index, count, navigate, activeVideo, initialPlayback }, forwardedRef) {
+const MediaSlide = React.forwardRef(function MediaSlide({ onOpenProfile, transitioning, actionHostRef, item, index, count, navigate, activeVideo, initialPlayback }, forwardedRef) {
   const root = useRef(null);
   const returnFocus = useRef(null);
   const video = useRef(null);
@@ -82,7 +82,7 @@ const MediaSlide = React.forwardRef(function MediaSlide({ transitioning, actionH
       <span role="status" aria-label={`Media ${index + 1} of ${count}`}>{index + 1} / {count}</span>
       <Dialog.Close aria-label="Close media viewer"><X size={22} /></Dialog.Close>
     </header>
-    {item.creator && <MediaCreator key={item.creator.id} profile={item.creator} />}
+    {item.creator && <MediaCreator onOpenProfile={onOpenProfile} key={item.creator.id} profile={item.creator} />}
     <div key={`${index}-${item.url}`} className="famo-media-stage" onClick={event => { if (controlsVisible && event.target.tagName === "VIDEO" && event.clientY > event.target.getBoundingClientRect().bottom - 64) return; setControlsVisible(value => !value); }} style={{ touchAction: zoom > 1 ? 'pan-x pan-y' : 'none' }}
       onTouchStart={event => {
         lastTouch.current = Date.now();
@@ -144,4 +144,3 @@ const MediaSlide = React.forwardRef(function MediaSlide({ transitioning, actionH
     </footer>
   </Dialog.Content>;
 });
-
