@@ -1136,3 +1136,31 @@ body:has([role=dialog]) .home-continue {display:none;}
 .home-district--families { --district-accent:#a96d5b; --district-wash:#f9eee6; }
 @media(max-width:480px) { .home-explore-showcase { padding:18px; }.home-explore-districts{gap:10px;}.home-district{padding:15px;}.home-district h3{font-size:16px;} }
 @media(max-width:380px) { .home-explore-districts { grid-template-columns:minmax(0,1fr); } }
+/* Brand Entrance: one Famo surface, existing account controls and handlers. */
+.home-brand-entrance { position:relative; isolation:isolate; border-radius:0 0 30px 30px; background:radial-gradient(ellipse at 8% 5%,#91eceb40,transparent 58%),radial-gradient(ellipse at 92% 70%,#d4ccf43b,transparent 55%),#f8fbfc; border-bottom:1px solid #dfecec; box-shadow:0 6px 24px #244d5910; }
+.home-brand-entrance>header { position:relative; background:transparent; border:0; backdrop-filter:none; max-width:1120px; margin:auto; }
+.famo-home .home-brand-entrance .home-toolbar { position:relative; top:auto; max-width:720px; margin:auto; padding:16px 16px 12px; background:transparent; align-items:center; gap:12px; }
+.home-brand-kicker { font-size:9px; font-weight:750; letter-spacing:.16em; color:#3e7b82; margin-bottom:7px; }
+.famo-home .home-brand-entrance h1 { font-size:30px; line-height:1.16; font-weight:750; letter-spacing:-1px; color:#244858; max-width:450px; }
+.home-brand-copy { font-size:12px; color:#597680; margin-top:9px; }
+.home-brand-entrance .home-ribbon-band { background:transparent; padding-bottom:10px; }
+.home-brand-entrance .home-create { background:linear-gradient(130deg,#236b78,#425f88); box-shadow:0 3px 12px #265e8120; }
+.home-brand-entrance .home-toolbar__actions { gap:5px; }
+.home-brand-entrance .home-toolbar__actions>.home-icon { background:#ffffffa0; border:1px solid #dce9eb; }
+.home-brand-entrance header a img[alt="Famo"] { height:70px; width:90px; }
+.home-explore-showcase--live { margin:16px 0 10px; padding:0 16px; border:0; border-radius:0; background:transparent; }
+.home-explore-showcase--live>header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:10px; }
+.home-explore-showcase--live h2 { font-size:15px; margin:0; letter-spacing:-.2px; }
+.home-explore-showcase--live header p { font-size:11px; }
+.home-explore-showcase--live .home-explore-districts { display:flex; gap:10px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity; padding:2px 0 10px; scrollbar-width:thin; }
+.home-explore-showcase--live .home-district { flex:0 0 132px; padding:13px; min-height:127px; border-radius:18px; scroll-snap-align:start; align-self:start; }
+.home-district summary { cursor:pointer; list-style:none; }
+.home-district summary::-webkit-details-marker { display:none; }
+.home-district summary>svg { color:var(--district-accent); }
+.home-district-title { display:block; font-size:14px; font-weight:650; margin:9px 0 4px; line-height:1.35; }
+.home-explore-showcase--live .home-district>svg { width:23px; height:23px; padding:0; background:transparent; border-radius:0; }
+.home-explore-showcase--live .home-district small { font-size:10px; line-height:1.4; display:block; }
+.home-district:focus-visible,.home-district summary:focus-visible { outline:2px solid #397b8b; outline-offset:2px; }
+@media(prefers-reduced-motion:no-preference) { .home-explore-showcase--live a { transition:transform 120ms ease; }.home-explore-showcase--live a:active { transform:scale(.98); } }
+@media(max-width:740px) { .famo-home .home-brand-entrance h1 { font-size:25px; max-width:230px; letter-spacing:-.7px; }.home-brand-copy {font-size:11px;}.home-brand-entrance .home-create {padding:0;min-width:44px;}.home-brand-entrance .home-toolbar__actions{align-self:center;}.home-explore-showcase--live{margin-top:15px;}.home-explore-showcase--live header p{font-size:10px;} }
+@media(max-width:360px) { .famo-home .home-brand-entrance h1{font-size:22px;}.home-brand-copy{max-width:185px;}.home-brand-kicker{font-size:8px;letter-spacing:.1em;} }

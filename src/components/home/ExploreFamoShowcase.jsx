@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Gamepad2, Mic, Radio, CalendarDays, Clapperboard, Trophy, Gift, HeartHandshake } from 'lucide-react';
 
 const districts = [
@@ -12,20 +13,27 @@ const districts = [
   ['families', HeartHandshake, 'Families', 'عائلات', 'A place to feel you belong.', 'مكان تحس إنه مكانك.'],
 ];
 
-// Local design preparation only: no implied availability, routes or activity.
-// Not mounted by HomePage until the corresponding destinations are approved.
-export default function ExploreFamoShowcase({ arabic = false }) {
-  return <section className="home-explore-showcase" dir={arabic ? 'rtl' : 'ltr'} aria-label="Explore Famo preview">
-    <header><small>{arabic ? 'تصور للمستقبل' : 'Future experience preview'}</small>
-      <h2>{arabic ? 'اكتشف عالم Famo' : 'Find your corner of Famo'}</h2>
-      <p>{arabic ? 'ناس، حكايات، وحاجات تحب تعملها سوا.' : 'People, stories and things you will love doing together.'}</p>
+// Only existing destinations are linked. Future experiences have explicit previews.
+const destinations = { rooms: '/rooms', games: '/rooms', families: '/profile' };
+export default function ExploreFamoShowcase({ arabic = false, live = false }) {
+  return <section className={`home-explore-showcase${live ? ' home-explore-showcase--live' : ''}`} dir={arabic ? 'rtl' : 'ltr'} aria-label={live ? 'Explore Famo' : 'Explore Famo preview'}>
+    <header>{!live && <small>{arabic ? 'تصور للمستقبل' : 'Future experience preview'}</small>}
+      <h2>{arabic ? 'اكتشف Famo' : 'Explore Famo'}</h2>
+      <p>{arabic ? 'كل طريق فيه حكاية.' : 'Every path has a story.'}</p>
     </header>
     <div className="home-explore-districts">
-      {districts.map(([id, Icon, title, arTitle, copy, arCopy]) => <article key={id} className={`home-district home-district--${id}`}>
-        <Icon size={27} aria-hidden="true" />
-        <h3>{arabic ? arTitle : title}</h3><p>{arabic ? arCopy : copy}</p>
-        <small>{arabic ? 'تصميم مبدئي' : 'Design preview'}</small>
-      </article>)}
+      {districts.map(([id, Icon, title, arTitle, copy, arCopy]) => {
+        const className = `home-district home-district--${id}`;
+        const identity = <><Icon size={27} aria-hidden="true" /><span className="home-district-title">{arabic ? arTitle : title}</span></>;
+        if (live && destinations[id]) return <Link key={id} className={className} to={destinations[id]}>
+          {identity}<small>{id === 'games' ? (arabic ? 'داخل الغرف' : 'Inside rooms') : id === 'families' ? (arabic ? 'أدوات عائلتك' : 'Your family tools') : (arabic ? 'ادخل واكتشف' : 'Find a conversation')}</small>
+        </Link>;
+        return <details key={id} className={className}>
+          <summary>{identity}<small>{arabic ? 'نظرة للمستقبل' : 'Preview'}</small></summary>
+          <p>{arabic ? arCopy : copy}</p>
+          <small>{arabic ? 'تصور لتجربة مستقبلية، مش متاحة هنا حاليًا.' : 'A future experience, not available here yet.'}</small>
+        </details>;
+      })}
     </div>
   </section>;
 }

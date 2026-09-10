@@ -40,6 +40,7 @@ import {
 } from "@/components/home/HomeDiscovery";
 import "./home-experience.css";
 import HomeStories from "@/components/home/HomeStories";
+import ExploreFamoShowcase from "@/components/home/ExploreFamoShowcase";
 import { readPlayback } from '@/lib/mediaResume';
 
 // Memory only, scoped to the account. Return navigation keeps the same loaded posts.
@@ -228,13 +229,15 @@ function HomeExperience() {
           Famo — {arabic ? "لحظات تجمعنا" : "Life is better together"}
         </title>
       </Helmet>
+      <div className="home-brand-entrance">
       <AppHeader />
       <div className="home-toolbar">
         <div>
+          <p className="home-brand-kicker">{arabic ? "عالمك يبدأ هنا" : "YOUR WORLD STARTS HERE"}</p>
           <h1>
-            {arabic ? "أهلًا بيك في Famo" : "A little closer."}
-            <span className="home-title-dot" />
+            {arabic ? "أهلًا بيك في Famo" : "Life feels closer in Famo."}
           </h1>
+          <p className="home-brand-copy">{arabic ? "ناس تشبهك. لحظات تجمعكم." : "Your people. Your moments. Your place."}</p>
         </div>
         <div className="home-toolbar__actions">
           <button
@@ -258,8 +261,10 @@ function HomeExperience() {
       <div className="home-ribbon-band">
         <LiveRibbon moments={invitations?.moments} arabic={arabic} />
       </div>
+      </div>
       <main className="home-layout">
         <div className="home-stream">
+          <ExploreFamoShowcase arabic={arabic} live />
           <div className="home-composer">
             <span className="home-composer__spark">
               <Sparkles size={21} />
