@@ -65,6 +65,8 @@ export function LiveRibbon({ moments = NO_MOMENTS, arabic = false }) {
   return (
     <section
       className="home-ribbon"
+      dir={arabic ? "rtl" : "ltr"}
+      data-motion={reduced || paused ? "off" : interacting || !visible ? "paused" : "running"}
       aria-label="Famo moments"
       onMouseEnter={() => setInteracting(true)}
       onMouseLeave={() => setInteracting(false)}
@@ -80,11 +82,13 @@ export function LiveRibbon({ moments = NO_MOMENTS, arabic = false }) {
       <span className="home-ribbon__label">
         FAMO <span>moments</span>
       </span>
-      <Link key={item.id} className="home-ribbon__moment" to={item.href}>
-        <Icon size={16} />
-        <span>{item.title}</span>
-        <ArrowUpRight size={16} />
-      </Link>
+      <div className="home-ribbon__window">
+        <Link key={item.id} className="home-ribbon__moment" to={item.href}>
+          <Icon size={16} />
+          <span>{item.title}</span>
+          <ArrowUpRight size={16} />
+        </Link>
+      </div>
       {!reduced && (
         <button
           className="home-icon"

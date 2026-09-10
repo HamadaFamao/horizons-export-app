@@ -255,9 +255,11 @@ function HomeExperience() {
           </button>
         </div>
       </div>
+      <div className="home-ribbon-band">
+        <LiveRibbon moments={invitations?.moments} arabic={arabic} />
+      </div>
       <main className="home-layout">
         <div className="home-stream">
-          <LiveRibbon moments={invitations?.moments} arabic={arabic} />
           <div className="home-composer">
             <span className="home-composer__spark">
               <Sparkles size={21} />

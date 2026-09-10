@@ -8,6 +8,8 @@ import {
   Mic,
   Users,
   Lock,
+  Waves,
+  HeartHandshake,
 } from "lucide-react";
 import CountryDisplay from "@/components/CountryDisplay";
 import { profileLocations } from "@/lib/profileLocation";
@@ -142,6 +144,7 @@ export default function HomeCarousel({ type, people, rooms, arabic = false, seed
       aria-label={isPeople ? "Meet new people" : "Voice rooms"}
     >
       <div className="home-invitation__heading">
+        <span className="home-showcase-mark" aria-hidden="true">{isPeople ? <HeartHandshake size={21} /> : <Waves size={22} />}</span>
         <div>
           <span className="home-eyebrow home-carousel-eyebrow">
             {isPeople
