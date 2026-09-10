@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowUpRight, Sparkles, X } from 'lucide-react';
 import CreativeWorldArt from '@/components/CreativeWorldArt';
 import { creativeWorlds, creativeWorldById } from '@/lib/creativeWorlds';
 import './creative-worlds.css';
+import StoryWorldPage from './StoryWorldPage';
 
 export default function CreativeWorldsPage() {
   const { i18n } = useTranslation();
@@ -18,6 +19,7 @@ export default function CreativeWorldsPage() {
     ? navigate(-1)
     : navigate('/create', { replace:true, state:{ fromHome:location.state?.fromHome } });
   const backHome = () => location.state?.fromHome ? navigate(-1) : navigate('/');
+  if (world?.id === 'story') return <StoryWorldPage />;
   return <div className="creative-worlds" dir={arabic ? 'rtl' : 'ltr'}>
     <Helmet><title>{arabic ? 'عوالم Famo الإبداعية' : 'Creative Worlds — Famo'}</title></Helmet>
     <header className="creative-topbar">

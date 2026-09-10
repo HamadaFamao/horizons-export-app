@@ -8,6 +8,7 @@ import { mkdir, unlink } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { creativeWorlds, creativeWorldById } from '../src/lib/creativeWorlds.js';
+import {storyIdeas, storyFormats, storyJourney, storyPath} from '../src/lib/storyWorld.js';
 
 await mkdir('.vercel',{recursive:true});
 const output=path.resolve('.vercel/creative-worlds-test-bundle.mjs');
@@ -36,4 +37,24 @@ test('entrance renders all illustrated gateways without creation or publishing f
 test('unknown deep links keep a usable entrance rather than inventing a world',()=>{
  const html=render('/create?world=unknown');
  assert.ok(html.includes('Every spark.'));assert.ok(!html.includes('role="dialog"'));
+});
+test('Story World starts with imagination and no creation tools',()=>{
+ const html=render('/create?world=story');
+ assert.ok(html.includes('What would you like to share today?'));
+ for(const idea of storyIdeas) assert.ok(html.includes(idea.en));
+ assert.ok(!/<(?:input|textarea|form|iframe)\b/.test(html));
+});
+test('all 28 idea and format journeys reach the matching visual space',()=>{
+ for(const idea of storyIdeas) for(const format of storyFormats){
+  const url=storyPath('space',idea,format);
+  const state=storyJourney(new URLSearchParams(url.split('?')[1]));
+  assert.equal(state.step,'space');assert.equal(state.idea,idea);assert.equal(state.format,format);
+  const html=render(url);assert.ok(html.includes('Nothing is created or saved yet.'));assert.ok(html.includes(format.en));
+  assert.ok(!/<(?:input|textarea|form|iframe)\b/.test(html));
+ }
+});
+test('incomplete or unrecognised story choices cannot skip the first step',()=>{
+ for(const query of ['step=space','step=space&idea=memory&format=unknown','step=way&idea=unknown']) assert.equal(storyJourney(new URLSearchParams(query)).step,'idea');
+ const html=render(storyPath('way',storyIdeas[0]));
+ for(const format of storyFormats) assert.ok(html.includes(format.en));
 });
