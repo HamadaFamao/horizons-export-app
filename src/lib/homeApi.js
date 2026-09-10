@@ -26,7 +26,7 @@ export async function loadHomePosts({
       `
     id,user_id,type,caption,media_url,thumbnail_url,duration_seconds,visibility,
     is_active,is_public,is_pinned,created_at,view_count,
-    profiles!posts_user_id_fkey(name,avatar_url,profile_id),
+    profiles!posts_user_id_fkey(name,avatar_url,profile_id,living_in,living_in_code,living_in_country_code,country),
     post_likes(count),post_comments(count),post_shares(count),post_saves(count),post_gifts(count)
   `,
     )

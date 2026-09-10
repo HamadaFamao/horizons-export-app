@@ -37,3 +37,9 @@
 .famo-media-action-buttons { display:flex; justify-content:space-around; gap:4px; max-width:480px; margin:auto; padding:8px; border:1px solid #ffffff25; border-radius:20px; background:#101727d9; backdrop-filter:blur(12px); }
 .famo-media-action-buttons button { flex:1; min-width:0; min-height:54px; display:flex; flex-direction:column; gap:5px; border-radius:12px; font-size:10px; color:white; }
 .famo-media-action-buttons svg { width:21px; height:21px; }
+.famo-media-creator { position:absolute;z-index:4;top:max(64px,env(safe-area-inset-top));left:16px;right:16px;display:flex;align-items:center;gap:10px;max-width:480px;padding:10px 12px;border-radius:18px;background:#0b1425c9;color:white; }
+.famo-media-creator>img {width:40px;height:40px;border-radius:50%;object-fit:cover;}
+.famo-media-creator>div {flex:1;min-width:0;}
+.famo-media-creator strong {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;}
+.famo-media-creator button {min-height:44px;padding:8px 14px;border:1px solid #ffffff60;border-radius:24px;font-size:12px;}
+.famo-media-creator small[role=alert] {position:absolute;top:100%;background:#301c23;padding:8px;}

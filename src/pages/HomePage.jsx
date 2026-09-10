@@ -40,6 +40,7 @@ import {
 } from "@/components/home/HomeDiscovery";
 import "./home-experience.css";
 import HomeStories from "@/components/home/HomeStories";
+import { readPlayback } from '@/lib/mediaResume';
 
 // Memory only, scoped to the account. Return navigation keeps the same loaded posts.
 let homeSession = null;
@@ -63,6 +64,7 @@ function HomeExperience() {
     [composer, setComposer] = useState(false),
     [mediaIndex, setMediaIndex] = useState(null),
     [actionHost, setActionHost] = useState(null);
+  const [continueItem,setContinueItem] = useState(null);
   const bridge = useRef(null),
     seed = useRef(nextHomeSeed(initial?.seed)),
     before = useRef(initial?.before || new Date().toISOString());
@@ -143,7 +145,29 @@ function HomeExperience() {
       window.scrollBy(0, anchor.element.getBoundingClientRect().top - anchor.top);
     }
     invitationAnchor.current = null;
-  }, [invitations]);
+  }, [invitations,posts]);
+  useEffect(() => {
+    if (mediaIndex !== null) return;
+    let cancelled=false, running=false;
+    const refresh = async () => {
+      if (running || document.hidden || document.querySelector('[role="dialog"]')) return;
+      running=true;
+      try {
+        const result=await loadHomePosts({userId:user?.id,limit:HOME_PAGE_SIZE});
+        if(cancelled) return;
+        const fresh=result.posts.filter(post=>new Date(post.created_at)>new Date(before.current));
+        if(fresh.length) {
+          const element=[...document.querySelectorAll('.home-posts .famo-post')].find(node=>node.getBoundingClientRect().bottom>0);
+          invitationAnchor.current=element?{element,top:element.getBoundingClientRect().top}:null;
+          setPosts(previous=>appendHomePosts(fresh,previous));
+        }
+      } catch { /* Keep the current feed on a transient background read failure. */ }
+      finally {running=false;}
+    };
+    const timer=setInterval(refresh,60000);
+    window.addEventListener('focus',refresh);
+    return()=>{cancelled=true;clearInterval(timer);window.removeEventListener('focus',refresh);};
+  },[mediaIndex,user?.id]);
   latest.current = {
     key,
     posts,
@@ -278,6 +302,8 @@ function HomeExperience() {
             {posts.map((post, index) => (
               <React.Fragment key={post.id}>
                 <PostCard
+                  silentPreview
+                  previewBlocked={mediaIndex !== null}
                   post={post}
                   currentUserId={user?.id}
                   onUpdate={() => refreshPost(post.id)}
@@ -395,6 +421,11 @@ function HomeExperience() {
         </div>
       </main>
       <HomeSearch open={search} onOpenChange={setSearch} arabic={arabic} />
+      {continueItem && mediaIndex === null && !search && !composer && <aside className="home-continue" aria-label="Continue Watching">
+        <button onClick={() => { const next=media.findIndex(post=>post.media_url===continueItem.url); if(next>=0){bridge.current=null;setMediaIndex(next);}else setContinueItem(null); }}>
+          {continueItem.poster && <img src={continueItem.poster} alt=""/>}<span>{arabic?'كمّل المشاهدة':'Continue Watching'}<small>{continueItem.creator?.name || 'Video'}</small></span>
+        </button><button aria-label="Dismiss Continue Watching" onClick={()=>setContinueItem(null)}>×</button>
+      </aside>}
       <MediaViewer
         onActionHost={setActionHost}
         playbackBridge={bridge.current}
@@ -404,11 +435,12 @@ function HomeExperience() {
           title: post.caption,
           poster: post.thumbnail_url,
           album_id: post.album_id,
+          creator: {id:post.user_id, name:post.user_name,avatar_url:post.user_avatar,profile_id:post.user_profile_id,...post.identity},
           onPlay: () => recordView(post.id),
         }))}
         index={mediaIndex}
         onIndexChange={setMediaIndex}
-        onClose={() => setMediaIndex(null)}
+        onClose={(item,state) => { setMediaIndex(null); if(item?.type==='video' && !state?.completed && (state || readPlayback(item.url))?.time>0) setContinueItem(item); else setContinueItem(null); }}
       />
     </div>
   );

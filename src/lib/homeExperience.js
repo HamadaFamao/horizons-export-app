@@ -38,6 +38,7 @@ export function mapHomePost(row, liked = new Set(), saved = new Set()) {
     user_name: row.profiles?.name || "Famo member",
     user_avatar: row.profiles?.avatar_url,
     user_profile_id: row.profiles?.profile_id,
+    identity: { ...row.profiles, id: row.user_id, living_in_code: row.profiles?.living_in_code || row.profiles?.living_in_country_code },
     like_count: row.post_likes?.[0]?.count ?? 0,
     comment_count: row.post_comments?.[0]?.count ?? 0,
     share_count: row.post_shares?.[0]?.count ?? 0,
@@ -58,7 +59,7 @@ export function appendHomePosts(previous, incoming) {
   ];
 }
 
-// Content first: six opening posts, then eight between invitations (12 for one source).
+// Stable per-visit spacing: five to eight posts, without moving slots on pagination.
 export function homeModuleSlots(count, available, seed) {
   const types = HOME_MODULE_TYPES.filter((type) => available.includes(type));
   if (!types.length) return [];
@@ -68,9 +69,9 @@ export function homeModuleSlots(count, available, seed) {
   ];
   const slots = [];
   for (
-    let after = 6, slot = 0;
+    let after = 5 + Math.abs(seed % 4), slot = 0;
     after <= count;
-    after += types.length === 1 ? 12 : 8, slot++
+    after += 5 + ((Math.imul(seed + slot + 1, 2654435761) >>> 16) % 4), slot++
   ) {
     slots.push({ after, type: rotated[slot % rotated.length] });
   }

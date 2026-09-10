@@ -12,7 +12,7 @@ test("discovery stays sparse and existing slots stay stable as pages append", ()
   const slots = homeModuleSlots(36, ["people", "rooms"], 0);
   assert.deepEqual(
     slots.map((s) => s.after),
-    [6, 14, 22, 30],
+    [5, 13, 20, 27, 33],
   );
   assert.deepEqual(
     homeModuleSlots(12, ["people", "rooms"], 0),
@@ -277,8 +277,8 @@ test("breaking moments are deduplicated, limited to two and separated by two min
 import { homeCarouselRecords } from '../src/lib/homeExperience.js';
 import { contentNavigationContext } from '../src/lib/contentNavigation.js';
 test('single-source discovery remains sparse and carousel rotation preserves input', () => {
-  assert.deepEqual(homeModuleSlots(36, ['people'], 0).map(s => s.after), [6,18,30]);
-  assert.deepEqual(homeModuleSlots(5, ['people','rooms'], 0), []);
+  assert.ok(homeModuleSlots(36, ['people'], 0).every((s,i,all)=>{const gap=s.after-(all[i-1]?.after||0);return gap>=5&&gap<=8;}));
+  assert.deepEqual(homeModuleSlots(4, ['people','rooms'], 0), []);
   const records = Array.from({length:10}, (_,id)=>({id}));
   assert.equal(homeCarouselRecords(records,1)[0].id,1);
   assert.equal(homeCarouselRecords(records,1).length,8);
@@ -293,4 +293,29 @@ test('future content context is optional, validated and never invents routes or 
     assert.equal(contentNavigationContext({...value,href}),null);
   assert.equal(contentNavigationContext({...value,kind:'unknown'}),null);
   assert.equal(contentNavigationContext({...value,position:-1}).position,null);
+});
+
+
+import { manualMediaPause, setManualMediaPause, viewerPlayback } from '../src/lib/mediaIntent.js';
+import { draftMentions } from '../src/lib/postMentions.js';
+test('manual pause overrides inherited preview pause and survives next-video initialization',()=>{
+  setManualMediaPause(false);
+  assert.equal(viewerPlayback({time:12,paused:true}).paused,false);
+  assert.equal(viewerPlayback({time:12,paused:true}).time,12);
+  setManualMediaPause(true);
+  assert.equal(viewerPlayback(null).paused,true);
+  assert.equal(manualMediaPause(),true);
+  setManualMediaPause(false);
+  assert.equal(viewerPlayback(null).paused,false);
+});
+test('discovery gaps stay between five and eight across seeds and pagination',()=>{
+  for(let seed=0;seed<30;seed++){
+    const slots=homeModuleSlots(100,['people','rooms'],seed);
+    assert.ok(slots.every((s,i)=>s.after-(slots[i-1]?.after||0)>=5 && s.after-(slots[i-1]?.after||0)<=8));
+    assert.deepEqual(homeModuleSlots(25,['people','rooms'],seed),slots.filter(s=>s.after<=25));
+  }
+});
+test('mention draft preparation excludes email addresses and does not resolve identities',()=>{
+  assert.deepEqual(draftMentions('Hello @Yousef and @مريم!').map(m=>m.label),['Yousef','مريم']);
+  assert.deepEqual(draftMentions('email@example.com'),[]);
 });

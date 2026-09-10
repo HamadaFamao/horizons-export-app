@@ -3,6 +3,9 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { ChevronUp, ChevronDown, Minus, Plus, X, Loader2 } from 'lucide-react';
 import './media-viewer.css';
 import { mediaDestination } from '@/lib/mediaNavigation';
+import useMediaBack from '@/hooks/useMediaBack';
+import { viewerPlayback, setManualMediaPause } from '@/lib/mediaIntent';
+import MediaCreator from '@/components/MediaCreator';
 
 import { playbackState, readPlayback, savePlayback, restorePlayback } from '@/lib/mediaResume';
 
@@ -11,18 +14,24 @@ export default function MediaViewer({ items, index, onIndexChange, onClose, play
   const positions = useRef(new Map());
   const activeVideo = useRef(null);
   const remember = () => { if (activeVideo.current && items[index]) { const state = playbackState(activeVideo.current); positions.current.set(items[index].url, state); savePlayback(items[index].url, state); } };
+  const transitioning = useRef(false);
   const close = () => {
+    const finalState = activeVideo.current ? {...playbackState(activeVideo.current),completed:activeVideo.current.ended} : null;
     remember();
+    transitioning.current = true;
     activeVideo.current?.pause();
     if (playbackBridge) playbackBridge.restore(positions.current.get(playbackBridge.url) || playbackBridge);
     positions.current.clear();
-    onClose();
+    onClose(items[index], finalState);
   };
   const closeRef = useRef(close);
   closeRef.current = close;
   const actionHostRef = useCallback(node => onActionHost?.(node ? { node, dismiss: () => closeRef.current() } : null), [onActionHost]);
   const item = items[index];
   const open = Boolean(item);
+  const dismiss = useMediaBack(open, close);
+  closeRef.current = dismiss;
+  useEffect(() => { if (open) transitioning.current = false; }, [open, item?.url]);
   useEffect(() => {
     if (!open) return;
     const position = {left:window.scrollX, top:window.scrollY, behavior:"instant"};
@@ -31,16 +40,16 @@ export default function MediaViewer({ items, index, onIndexChange, onClose, play
   }, [open]);
   useEffect(() => { if (rememberLast && item?.url) setLastUrl(item.url); }, [rememberLast,item?.url]);
   const lastIndex = items.findIndex(media => media.url === lastUrl);
-  return <Dialog.Root open={Boolean(item)} onOpenChange={open => { if (!open) close(); }}>
+  return <Dialog.Root open={Boolean(item)} onOpenChange={open => { if (!open) dismiss(); }}>
     {rememberLast && !item && lastIndex >= 0 && <button className="social-action my-3" onClick={() => onIndexChange(lastIndex)}>Resume last viewed media</button>}
     {item && <Dialog.Portal><Dialog.Overlay className="famo-media-overlay" />
-      <MediaSlide actionHostRef={actionHostRef} item={item} index={index} count={items.length} activeVideo={activeVideo} initialPlayback={positions.current.get(item.url) || (playbackBridge?.url === item.url ? playbackBridge : readPlayback(item.url))}
-        navigate={(delta, axis) => { const next = mediaDestination(items, index, delta, axis); if (next !== index) { remember(); if (items[next]?.type === "video" && activeVideo.current && !positions.current.has(items[next].url)) positions.current.set(items[next].url, readPlayback(items[next].url) || { ...playbackState(activeVideo.current), time: 0 }); activeVideo.current?.pause(); onIndexChange(next); } }} />
+      <MediaSlide transitioning={transitioning} actionHostRef={actionHostRef} item={item} index={index} count={items.length} activeVideo={activeVideo} initialPlayback={viewerPlayback(positions.current.get(item.url) || readPlayback(item.url) || (playbackBridge?.url === item.url ? playbackBridge : null))}
+        navigate={(delta, axis) => { const next = mediaDestination(items, index, delta, axis); if (next !== index) { transitioning.current = true; remember(); if (items[next]?.type === "video" && activeVideo.current && !positions.current.has(items[next].url)) positions.current.set(items[next].url, readPlayback(items[next].url) || { ...playbackState(activeVideo.current), time: 0 }); activeVideo.current?.pause(); onIndexChange(next); } }} />
     </Dialog.Portal>}
   </Dialog.Root>;
 }
 
-function MediaSlide({ actionHostRef, item, index, count, navigate, activeVideo, initialPlayback }) {
+const MediaSlide = React.forwardRef(function MediaSlide({ transitioning, actionHostRef, item, index, count, navigate, activeVideo, initialPlayback }, forwardedRef) {
   const root = useRef(null);
   const returnFocus = useRef(null);
   const video = useRef(null);
@@ -49,6 +58,7 @@ function MediaSlide({ actionHostRef, item, index, count, navigate, activeVideo, 
   const lastTap = useRef(null);
   const lastTouch = useRef(0);
   const [zoom, setZoom] = useState(1);
+  const [playing,setPlaying] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(false);
   useEffect(() => {
     if (!controlsVisible) return;
@@ -58,7 +68,7 @@ function MediaSlide({ actionHostRef, item, index, count, navigate, activeVideo, 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   useEffect(() => { setZoom(1); setLoading(true); setError(false); setControlsVisible(false); gesture.current = null; pinch.current = null; lastTap.current = null; }, [item.url, index]);
-  return <Dialog.Content ref={root} className={`famo-media-viewer famo-media-immersive ${controlsVisible ? 'famo-media-controls-visible' : ''}`} aria-describedby={undefined}
+  return <Dialog.Content ref={node=>{root.current=node;if(typeof forwardedRef==="function")forwardedRef(node);else if(forwardedRef)forwardedRef.current=node;}} className={`famo-media-viewer famo-media-immersive ${controlsVisible ? 'famo-media-controls-visible' : ''}`} aria-describedby={undefined}
     onOpenAutoFocus={() => { returnFocus.current = document.activeElement; }}
     onCloseAutoFocus={event => { event.preventDefault(); if (returnFocus.current?.isConnected) returnFocus.current.focus({ preventScroll: true }); }}
     onKeyDown={event => {
@@ -72,6 +82,7 @@ function MediaSlide({ actionHostRef, item, index, count, navigate, activeVideo, 
       <span role="status" aria-label={`Media ${index + 1} of ${count}`}>{index + 1} / {count}</span>
       <Dialog.Close aria-label="Close media viewer"><X size={22} /></Dialog.Close>
     </header>
+    {item.creator && <MediaCreator key={item.creator.id} profile={item.creator} />}
     <div key={`${index}-${item.url}`} className="famo-media-stage" onClick={event => { if (controlsVisible && event.target.tagName === "VIDEO" && event.clientY > event.target.getBoundingClientRect().bottom - 64) return; setControlsVisible(value => !value); }} style={{ touchAction: zoom > 1 ? 'pan-x pan-y' : 'none' }}
       onTouchStart={event => {
         lastTouch.current = Date.now();
@@ -116,8 +127,8 @@ function MediaSlide({ actionHostRef, item, index, count, navigate, activeVideo, 
             restorePlayback(node, initialPlayback);
             if (!initialPlayback.paused) node.play().catch(() => { setControlsVisible(true); });
           }}
-          onTimeUpdate={event => savePlayback(item.url, playbackState(event.currentTarget))} onPause={event => savePlayback(item.url, playbackState(event.currentTarget))}
-          onLoadedData={() => setLoading(false)} onWaiting={() => setLoading(true)} onPlaying={() => setLoading(false)} onPlay={item.onPlay}
+          onTimeUpdate={event => savePlayback(item.url, playbackState(event.currentTarget))} onPause={event => { setPlaying(false); savePlayback(item.url, playbackState(event.currentTarget)); if (!transitioning.current && event.currentTarget.isConnected && !event.currentTarget.ended && !document.hidden) setManualMediaPause(true); }}
+          onLoadedData={() => setLoading(false)} onWaiting={() => setLoading(true)} onPlaying={() => setLoading(false)} onPlay={() => { setPlaying(true); setManualMediaPause(false); item.onPlay?.(); }}
           onCanPlay={() => setLoading(false)} onError={() => { setError(true); setLoading(false); }} />
         : <div className="famo-media-image-scroll"><img src={item.url} alt={item.title || 'Photo'}
           style={{ width: `${zoom * 100}%`, maxWidth: zoom > 1 ? 'none' : '100%', maxHeight: zoom > 1 ? 'none' : '100%' }}
@@ -126,9 +137,11 @@ function MediaSlide({ actionHostRef, item, index, count, navigate, activeVideo, 
     </div>
     <div ref={actionHostRef} className="famo-media-post-actions" />
     <footer>
+      {item.type==='video' && <button aria-label={playing?'Pause video':'Play video'} onClick={()=>{const node=video.current;if(!node)return;if(node.paused){setManualMediaPause(false);node.play().catch(()=>setControlsVisible(true));}else{setManualMediaPause(true);node.pause();}}}>{playing?'Pause':'Play'}</button>}
       <button disabled={count < 2} onClick={() => navigate(-1)} aria-label="Previous media"><ChevronUp /></button>
       {item.type !== 'video' ? <div className="famo-media-zoom"><button disabled={zoom === 1} onClick={() => setZoom(value => Math.max(1, value - .5))} aria-label="Zoom out"><Minus size={18} /></button><span role="status" aria-label={`Zoom ${Math.round(zoom * 100)} percent`}>{Math.round(zoom * 100)}%</span><button disabled={zoom === 3} onClick={() => setZoom(value => Math.min(3, value + .5))} aria-label="Zoom in"><Plus size={18} /></button></div> : <span>{count > 1 ? 'Swipe up or down' : 'Use the video controls to play'}</span>}
       <button disabled={count < 2} onClick={() => navigate(1)} aria-label="Next media"><ChevronDown /></button>
     </footer>
   </Dialog.Content>;
-}
+});
+

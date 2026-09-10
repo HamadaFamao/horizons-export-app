@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 const mocks={
+ '@/hooks/useSilentPreview':'export default ()=>{};',
  '@/lib/mediaResume':fs.readFileSync('src/lib/mediaResume.js','utf8'),
  react:`export const useState=x=>{const i=globalThis.cursor++;if(!(i in globalThis.slots))globalThis.slots[i]=typeof x==='function'?x():x;return[globalThis.slots[i],v=>globalThis.slots[i]=typeof v==='function'?v(globalThis.slots[i]):v]};export const useRef=x=>{const i=globalThis.cursor++;return globalThis.slots[i]??={current:x}};export const useEffect=()=>{};export default {createElement:(type,props,...children)=>({type,props:props||{},children})};`,
  'react-dom':'export const createPortal=x=>x;',
@@ -14,7 +15,7 @@ const mocks={
  '@/hooks/useCommentViewport':'export default ()=>({typing:false});',
  '@/hooks/useSharedIdentities':'export default ()=>x=>x;',
  'date-fns':'export const formatDistanceToNow=()=>"now";',
- 'lucide-react':'export const Heart="icon",MessageCircle="icon",Repeat2="icon",Bookmark="icon",Gift="icon",Eye="icon",Play="icon",Loader2="icon",X="icon",MoreVertical="icon";',
+ 'lucide-react':'export const Heart="icon",MessageCircle="icon",Repeat2="icon",Bookmark="icon",Gift="icon",Eye="icon",Play="icon",Loader2="icon",X="icon",MoreVertical="icon",Share2="icon";',
  '@radix-ui/react-dialog':'export const Root="DialogRoot",Portal="DialogPortal",Overlay="DialogOverlay",Content="DialogContent",Title="DialogTitle",Close="DialogClose";'
 };
 const {outputFiles}=await build({entryPoints:['src/components/PostCard.jsx'],bundle:true,write:false,format:'esm',plugins:[{name:'mock',setup(b){b.onResolve({filter:/.*/},a=>a.path in mocks||a.path.startsWith('@/')||a.path.endsWith('.css')?{path:a.path,namespace:'mock'}:undefined);b.onLoad({filter:/.*/,namespace:'mock'},a=>({contents:mocks[a.path]||`export default ${JSON.stringify(a.path)};`}));}}]});
@@ -32,3 +33,4 @@ test('media Comment restores feed before opening existing comment sheet',()=>{re
 test('media Gift opens the existing panel without sending or spending',()=>{reset();find(find(render(),'Post actions'),'Gift').props.onClick();assert.equal(dismissed,1);assert.ok(nodes(render()).some(n=>n.type==='@/components/PostGiftPanel'&&n.props.postId===71));assert.equal(calls.length,0);});
 test('ineligible gift states remain disabled',()=>{reset();assert.equal(find(find(render({user_id:'viewer'}),'Post actions'),'Gift').props.disabled,true);reset();assert.equal(find(find(render({type:'photo'}),'Post actions'),'Gift').props.disabled,true);});
 test('media Repost opens confirmation without publishing',()=>{reset();find(find(render(),'Post actions'),'Repost').props.onClick();assert.equal(dismissed,1);assert.ok(nodes(render()).some(n=>n.type==='button'&&n.children.includes('Repost ✓')));assert.equal(calls.length,0);});
+

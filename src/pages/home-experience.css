@@ -822,10 +822,10 @@ body:has(.famo-home) {
 }
 .home-posts .famo-post:not(.famo-post--typing) .famo-post-video {
   aspect-ratio: auto !important;
-  height: clamp(220px, 43svh, 360px);
+  height: clamp(210px, 40svh, 340px);
 }
 .home-posts .famo-post:not(.famo-post--typing) .famo-post-media > img {
-  height: clamp(220px, 43svh, 360px);
+  height: clamp(210px, 40svh, 340px);
   object-fit: cover;
 }
 .home-posts .famo-post:not(.famo-post--typing) .famo-post-video video {
@@ -1030,3 +1030,10 @@ body:has(.famo-home) {
     min-width: 36px;
   }
 }
+.home-continue {position:fixed;z-index:35;bottom:calc(90px + env(safe-area-inset-bottom));left:16px;display:flex;max-width:280px;border:1px solid #d9e4e5;border-radius:18px;background:#fff;box-shadow:0 6px 24px #102a3a20;overflow:hidden;}
+.home-continue button {display:flex;align-items:center;gap:10px;padding:10px;min-height:48px;text-align:start;}
+.home-continue img {width:38px;height:44px;object-fit:cover;border-radius:8px;}
+.home-continue span {font-size:13px;font-weight:600;}
+.home-continue small {display:block;font-size:11px;color:#687a85;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+body:has([role=dialog]) .home-continue {display:none;}
+@media(min-width:768px){.home-continue{bottom:24px;}}

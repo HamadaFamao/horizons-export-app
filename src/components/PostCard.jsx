@@ -1,3 +1,4 @@
+import useSilentPreview from '@/hooks/useSilentPreview';
 import { playbackState, readPlayback, savePlayback, restorePlayback } from '@/lib/mediaResume';
 import { createPortal } from 'react-dom';
 import FamoEmptyState from '@/components/FamoEmptyState';
@@ -6,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import PostGiftPanel from '@/components/PostGiftPanel';
 import { useToast } from '@/components/ui/use-toast';
-import { Heart, MessageCircle, Repeat2, Bookmark, Gift, Eye, Play, Loader2, X, MoreVertical } from 'lucide-react';
+import { Heart, MessageCircle, Repeat2, Bookmark, Gift, Eye, Play, Loader2, X, MoreVertical, Share2 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { nextViewCount } from '@/lib/postMedia';
@@ -18,7 +19,7 @@ import ProfileIdentity from '@/components/ProfileIdentity';
 import useSharedIdentities from '@/hooks/useSharedIdentities';
 import PostPrivacySettings from '@/components/profile/PostPrivacySettings';
 
-export default function PostCard({ post, currentUserId, onUpdate, onOpenMedia, mediaActionHost }) {
+export default function PostCard({ post, currentUserId, onUpdate, onOpenMedia, mediaActionHost, silentPreview = false, previewBlocked = false }) {
   const navigate = useNavigate();
   const [localActionHost, setLocalActionHost] = useState(null);
   const actionHost = mediaActionHost || localActionHost;
@@ -64,12 +65,13 @@ export default function PostCard({ post, currentUserId, onUpdate, onOpenMedia, m
   const ownerMenuRef = useRef(null);
   const [playing, setPlaying] = useState(false);
     const [showLightbox, setShowLightbox] = useState(false);
+  useSilentPreview(videoRef, silentPreview, previewBlocked || showComments);
   const openMedia = () => {
     const inline = videoRef.current;
     const bridge = inline ? { url: post.media_url, time: inline.currentTime, paused: inline.paused, muted: inline.muted, volume: inline.volume, rate: inline.playbackRate, restore: state => {
       if (!inline.isConnected) return;
-      inline.currentTime = state.time; inline.muted = state.muted; inline.volume = state.volume; inline.playbackRate = state.rate;
-      if (!state.paused) inline.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+      inline.currentTime = state.time; inline.muted = silentPreview ? true : state.muted; inline.volume = state.volume; inline.playbackRate = state.rate;
+      if (!silentPreview && !state.paused) inline.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
     }} : null;
     playbackBridge.current = bridge;
     inline?.pause();
@@ -178,6 +180,7 @@ const { toast } = useToast();
   };
 
   const handleShare = async () => {
+    try {
     const url = `${window.location.origin}/post/${post.id}`;
     if (navigator.share) {
       await navigator.share({ url });
@@ -185,6 +188,7 @@ const { toast } = useToast();
       await navigator.clipboard.writeText(url);
     }
     await supabase.rpc('add_post_share', { p_post_id: post.id }).catch(() => {});
+    } catch(error) { if(error.name !== 'AbortError') toast({title:'Unable to share',description:'Please try again.',variant:'destructive'}); }
   };
 
   const recordVideoView = async () => {
@@ -275,6 +279,7 @@ const { toast } = useToast();
       {actionHost?.node && createPortal(<div role="toolbar" aria-label="Post actions" className="famo-media-action-buttons">
         <button aria-label={liked ? "Unlike" : "Like"} aria-pressed={liked} onClick={handleLike}><Heart className={liked ? "fill-rose-500 text-rose-500" : ""}/><span>Like</span></button>
         <button aria-label="Comment" onClick={() => openFromMedia(handleToggleComments)}><MessageCircle/><span>Comment</span></button>
+        <button aria-label="Share" onClick={handleShare}><Share2/><span>Share</span></button>
         <button aria-label="Repost" onClick={() => openFromMedia(() => setShowRepostConfirm(true))}><Repeat2/><span>Repost</span></button>
         <button aria-label="Gift" disabled={post.type !== "video" || !currentUserId || currentUserId === post.user_id} onClick={() => openFromMedia(() => setShowGiftPanel(true))}><Gift/><span>Gift</span></button>
         <button aria-label={saved ? "Unsave" : "Save"} aria-pressed={saved} onClick={handleSave}><Bookmark className={saved ? "fill-indigo-400 text-indigo-400" : ""}/><span>Save</span></button>
@@ -334,13 +339,6 @@ const { toast } = useToast();
                 <button onClick={() => { setShowOwnerMenu(false); setShowPostPermissions(true); }} className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50">Interaction privacy</button>
 
                 <button
-                  onClick={() => { setShowOwnerMenu(false); handleShare(); }}
-                  className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                >
-                  ↗ Share link
-                </button>
-
-                <button
                   onClick={async () => {
                     setShowOwnerMenu(false);
                     if (!window.confirm('Delete this post?')) return;
@@ -375,12 +373,6 @@ const { toast } = useToast();
                   className="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50"
                 >
                   🚩 Report Post
-                </button>
-                <button
-                  onClick={() => { setShowPostReport(false); handleShare(); }}
-                  className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50"
-                >
-                  ↗ Share link
                 </button>
               </div>
             )}
@@ -507,12 +499,12 @@ const { toast } = useToast();
                 src={post.media_url}
                 className="w-full h-full object-contain"
                 loop
-                controls={playing}
+                controls={!silentPreview && playing} muted={silentPreview} preload="metadata"
                 playsInline
                 poster={post.thumbnail_url || undefined}
-                onLoadedMetadata={event => restorePlayback(event.currentTarget, readPlayback(post.media_url))}
-                onTimeUpdate={event => savePlayback(post.media_url, playbackState(event.currentTarget))}
-                onPause={event => { savePlayback(post.media_url, playbackState(event.currentTarget)); setPlaying(false); }}
+                onLoadedMetadata={event => { if (!silentPreview) restorePlayback(event.currentTarget, readPlayback(post.media_url)); }}
+                onTimeUpdate={event => { if (!silentPreview) savePlayback(post.media_url, playbackState(event.currentTarget)); }}
+                onPlay={() => setPlaying(true)} onPause={event => { if (!silentPreview) savePlayback(post.media_url, playbackState(event.currentTarget)); setPlaying(false); }}
                 onEnded={() => setPlaying(false)}
               />
               {!playing && (
@@ -584,7 +576,8 @@ const { toast } = useToast();
               </span>
             </button>
 
-            {/* Share */}
+            <button onClick={handleShare} aria-label="Share" className="group"><Share2 className="w-6 h-6 text-gray-400" /></button>
+            {/* Repost */}
             <button onClick={() => setShowRepostConfirm(true)} aria-label="Repost" className="group">
               <Repeat2 className="w-6 h-6 text-gray-400 group-hover:text-green-400 transition" />
             </button>
@@ -788,7 +781,7 @@ const { toast } = useToast();
       )}
 
 
-      <MediaViewer onActionHost={setLocalActionHost} playbackBridge={playbackBridge.current} items={[{url:post.media_url,type:post.type,title:post.caption,poster:post.thumbnail_url,onPlay:recordVideoView}]} index={showLightbox ? 0 : null} onIndexChange={() => {}} onClose={() => setShowLightbox(false)} />
+      <MediaViewer onActionHost={setLocalActionHost} playbackBridge={playbackBridge.current} items={[{url:post.media_url,type:post.type,title:post.caption,poster:post.thumbnail_url,creator:identityFor(author),onPlay:recordVideoView}]} index={showLightbox ? 0 : null} onIndexChange={() => {}} onClose={() => setShowLightbox(false)} />
       {showRepostConfirm && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
           onClick={() => setShowRepostConfirm(false)}>
@@ -837,3 +830,5 @@ const { toast } = useToast();
     </div>
   );
 }
+
+
