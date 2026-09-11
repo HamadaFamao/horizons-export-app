@@ -25,4 +25,14 @@ All 97 staged static files match the build's SHA-256 manifest.
 
 The checkout retains pre-existing unrelated work already present in the preceding Production release. This release preserves that baseline; the Family commit includes only this relocation's changes. It is not a clean-commit-only build.
 
-Deployment identifiers and final Production verification will be recorded below after publishing.
+## Production deployment
+
+- Implementation commit: `149d1e6dd54e0cf42ac871f864eca1dc4796035e`.
+- Deployment: `dpl_J2ZqKLTXeEM26xC7VSxykZPqufbE`, `READY`, target `production`.
+- Public alias: https://getfamo.com.
+- Immutable deployment: https://famo-ookoetmyt-famomediaproduction-1558s-projects.vercel.app.
+- Inspector: https://vercel.com/famomediaproduction-1558s-projects/famo/J2ZqKLTXeEM26xC7VSxykZPqufbE.
+- Asset verification at 2026-09-11 22:00 UTC: deployed HTML, JavaScript, CSS and service-worker files exactly match the staged SHA-256 hashes. Profile, HQ, Chat, Studio and legacy management/dashboard URLs return the current application with HTTP 200.
+- Authenticated Production verification as Joe: one linked Famo1 badge, zero extra Family buttons and zero management accordions on Profile. The badge opens Headquarters, where the existing management sections and Members destination work.
+- A normal refresh preserves the expanded Members destination. Family Chat still opens with the Leader's controls; Family Studio and its return to HQ work. Final Production browser error log: empty.
+- Existing browser tabs activate the new build after normal refresh. No authentication storage or service-worker cache was manually cleared.
