@@ -41,10 +41,10 @@ export default function RemoveFromAgencyModal({
         <DialogHeader>
           <div className="flex items-center gap-2 text-destructive mb-2">
             <AlertTriangle className="h-6 w-6" />
-            <DialogTitle>Remove member from agency?</DialogTitle>
+            <DialogTitle>Remove member from family?</DialogTitle>
           </div>
           <DialogDescription className="pt-2 text-base text-gray-700">
-            This will remove <span className="font-bold text-gray-900">{member.client_name}</span> (ID: {member.client_profile_id}) from your agency. They can rejoin later using the code.
+            This will remove <span className="font-bold text-gray-900">{member.client_name}</span> (ID: {member.client_profile_id}) from your family. They can rejoin later using the code.
           </DialogDescription>
         </DialogHeader>
 

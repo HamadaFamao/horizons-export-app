@@ -265,7 +265,7 @@ export default function AgencyMonthlyWithdrawal() {
               <p className="mt-2 text-sm text-gray-500">يرجى التحقق مرة أخرى في بداية الشهر القادم.</p>
             </CardContent>
             <CardFooter className="justify-center pt-2 pb-6">
-              <Button onClick={() => navigate('/agency-earnings')}>الذهاب إلى لوحة الوكالة</Button>
+              <Button onClick={() => navigate('/agency-earnings')}>الذهاب إلى لوحة العائلة</Button>
             </CardFooter>
           </Card>
         </div>

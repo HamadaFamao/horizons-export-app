@@ -30,7 +30,7 @@ const AgencyBrowser = ({ onJoinRequest, myRequests, onCancelRequest }) => {
 
     const fetchAgencies = async () => {
         setLoading(true);
-        console.log('[AGENCY SYSTEM] Fetching active agencies...');
+        console.log('[AGENCY SYSTEM] Fetching active families...');
         try {
             const { data, error } = await supabase.rpc('list_active_agencies', {
                 p_search: debouncedSearch,
@@ -40,7 +40,7 @@ const AgencyBrowser = ({ onJoinRequest, myRequests, onCancelRequest }) => {
             if (error) throw error;
             setAgencies(data || []);
         } catch (err) {
-            console.error('[AGENCY SYSTEM] Error fetching agencies:', err);
+            console.error('[AGENCY SYSTEM] Error fetching families:', err);
         } finally {
             setLoading(false);
         }
@@ -51,7 +51,7 @@ const AgencyBrowser = ({ onJoinRequest, myRequests, onCancelRequest }) => {
             <div className="relative">
                 <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                 <Input 
-                    placeholder="Search agencies by name or code..." 
+                    placeholder="Search families by name or code..."
                     className="pl-9" 
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
@@ -62,7 +62,7 @@ const AgencyBrowser = ({ onJoinRequest, myRequests, onCancelRequest }) => {
                 {loading && agencies.length === 0 ? (
                     <div className="text-center py-8 text-gray-500">
                         <Loader2 className="h-6 w-6 animate-spin mx-auto mb-2" />
-                        Loading agencies...
+                        Loading families...
                     </div>
                 ) : agencies.length > 0 ? (
                     agencies.map((agency) => {
@@ -117,7 +117,7 @@ const AgencyBrowser = ({ onJoinRequest, myRequests, onCancelRequest }) => {
                     })
                 ) : (
                     <div className="text-center py-8 text-gray-500 bg-gray-50 rounded-lg border border-dashed border-gray-200">
-                        No agencies found.
+                        No families found.
                     </div>
                 )}
             </div>
@@ -160,7 +160,7 @@ const AgencyMemberView = ({ profile, onLeave, onOpenChat }) => {
                      <div className="flex items-start justify-between mb-6">
                         <div>
                             <h3 className="text-xl font-bold text-gray-900 mb-1">{agencyInfo.name}</h3>
-                            <p className="text-gray-500 text-sm">Agency Code: <span className="font-mono font-medium text-gray-700">{agencyInfo.code}</span></p>
+                            <p className="text-gray-500 text-sm">Family Code: <span className="font-mono font-medium text-gray-700">{agencyInfo.code}</span></p>
                         </div>
                         <Badge className="bg-indigo-100 text-indigo-700 hover:bg-indigo-100">Active Member</Badge>
                      </div>
@@ -179,11 +179,11 @@ const AgencyMemberView = ({ profile, onLeave, onOpenChat }) => {
                      <div className="flex gap-3">
                          <Button className="flex-1 bg-indigo-600 hover:bg-indigo-700" onClick={() => onOpenChat(agencyInfo.id)}>
                              <MessageCircle className="w-4 h-4 mr-2" />
-                             Agency Chat
+                             Family Chat
                          </Button>
                          <Button variant="outline" className="flex-1 border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={handleLeaveClick}>
                              <LogOut className="w-4 h-4 mr-2" />
-                             Leave Agency
+                             Leave Family
                          </Button>
                      </div>
                 </CardContent>
@@ -192,7 +192,7 @@ const AgencyMemberView = ({ profile, onLeave, onOpenChat }) => {
             <AlertDialog open={leaveConfirmOpen} onOpenChange={setLeaveConfirmOpen}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Leave Agency?</AlertDialogTitle>
+                        <AlertDialogTitle>Leave Family?</AlertDialogTitle>
                         <AlertDialogDescription>
                             Are you sure you want to leave {agencyInfo.name}? You can rejoin later by requesting again.
                         </AlertDialogDescription>
@@ -236,7 +236,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
           const { data, error } = await supabase.rpc('submit_agency_join_request', { p_agency_id: agencyId });
           if (error) throw error;
           if (data.success) {
-              toast({ title: "Request Sent", description: "Your request to join the agency has been sent.", className: "bg-green-50 text-green-800" });
+              toast({ title: "Request Sent", description: "Your request to join the family has been sent.", className: "bg-green-50 text-green-800" });
               fetchMyRequests();
           } else {
               toast({ title: "Request Failed", description: data.error, variant: "destructive" });
@@ -268,12 +268,12 @@ export default function AgencySection({ profile, onProfileUpdate }) {
           const { data, error } = await supabase.rpc('leave_agency_v2');
           if (error) throw error;
           if (data.success) {
-               toast({ title: "Left Agency", description: "You have left the agency successfully." });
+               toast({ title: "Left Family", description: "You have left the family successfully." });
                onProfileUpdate({ referred_by: null });
           }
       } catch (err) {
           console.error('[AGENCY SYSTEM] Leave error:', err);
-          toast({ title: "Error", description: "Failed to leave agency.", variant: "destructive" });
+          toast({ title: "Error", description: "Failed to leave family.", variant: "destructive" });
       }
   };
 
@@ -310,7 +310,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
             <div className="flex items-center justify-between mb-6">
                 <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
                     <Briefcase className="w-6 h-6 text-indigo-600" />
-                    Agency Management
+                    Family Management
                 </h2>
             </div>
 
@@ -318,7 +318,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                 <CardHeader className="bg-indigo-50/50 pb-4">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="space-y-1">
-                            <CardTitle className="text-lg text-indigo-900">Agency Portal</CardTitle>
+                            <CardTitle className="text-lg text-indigo-900">Family Portal</CardTitle>
                             <div className="flex items-center gap-2 flex-wrap">
                                 <span className="text-sm text-indigo-700/80">Referral Code:</span>
                                 {profile.referral_code ? (
@@ -348,7 +348,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                             {isExpanded ? (
                                 <>Close Dashboard <ChevronUp className="ml-2 w-4 h-4" /></>
                             ) : (
-                                <>Open Agency Dashboard <ChevronDown className="ml-2 w-4 h-4" /></>
+                                <>Open Family Dashboard <ChevronDown className="ml-2 w-4 h-4" /></>
                             )}
                         </Button>
                     </div>
@@ -377,7 +377,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
   if (isMember) {
       return (
           <div className="mb-8">
-              <h2 className="text-2xl font-bold text-gray-900 mb-6">Agency</h2>
+              <h2 className="text-2xl font-bold text-gray-900 mb-6">Family</h2>
               <AgencyMemberView 
                   profile={profile} 
                   onLeave={handleLeaveAgency} 
@@ -389,12 +389,12 @@ export default function AgencySection({ profile, onProfileUpdate }) {
 
   return (
       <div className="mb-8">
-        <h2 className="text-2xl font-bold text-gray-900 mb-6">Agency</h2>
+        <h2 className="text-2xl font-bold text-gray-900 mb-6">Family</h2>
         
         <Card className="border-gray-200">
              <CardHeader>
-                 <CardTitle>Join an Agency</CardTitle>
-                 <CardDescription>Find an agency to join to unlock exclusive rewards and community.</CardDescription>
+                 <CardTitle>Join a Family</CardTitle>
+                 <CardDescription>Find a family to join to unlock exclusive rewards and community.</CardDescription>
              </CardHeader>
              <CardContent>
                  <div className="space-y-6">
@@ -404,7 +404,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                      </div>
                      
                      <div>
-                         <h4 className="font-semibold text-gray-700 mb-4">Browse Active Agencies</h4>
+                         <h4 className="font-semibold text-gray-700 mb-4">Browse Active Families</h4>
                          <AgencyBrowser 
                             onJoinRequest={handleJoinRequest} 
                             myRequests={myRequests}

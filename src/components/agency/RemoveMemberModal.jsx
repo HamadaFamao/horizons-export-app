@@ -41,7 +41,7 @@ export default function RemoveMemberModal({ isOpen, onClose, member, onConfirm }
           <div className="mx-auto bg-red-100 w-12 h-12 rounded-full flex items-center justify-center mb-4">
              <UserX className="h-6 w-6 text-red-600" />
           </div>
-          <DialogTitle className="text-center text-xl text-red-700">Remove Member from Agency</DialogTitle>
+          <DialogTitle className="text-center text-xl text-red-700">Remove Member from Family</DialogTitle>
           <DialogDescription className="text-center">
              Are you sure you want to remove this member?
           </DialogDescription>
@@ -62,7 +62,7 @@ export default function RemoveMemberModal({ isOpen, onClose, member, onConfirm }
             <Alert variant="destructive" className="bg-red-50 border-red-200 text-red-800">
                 <AlertCircle className="h-4 w-4 text-red-600" />
                 <AlertDescription className="text-xs leading-relaxed">
-                   This action cannot be undone. The member will lose access to the agency and all associated data.
+                   This action cannot be undone. The member will lose access to the family and all associated data.
                 </AlertDescription>
             </Alert>
 

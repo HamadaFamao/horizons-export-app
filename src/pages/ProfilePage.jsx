@@ -10,6 +10,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import FamilyHeadquarters, { FamilyHeadquartersEntry } from '@/components/family/FamilyHeadquarters';
 import FamilyStudio from '@/components/family/FamilyStudio';
 import { headquartersFamily } from '@/lib/familyHeadquarters';
+import { profileWithFamily } from '@/lib/currentFamily';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
@@ -55,7 +56,7 @@ export default function ProfilePage() {
   const [searchParams] = useSearchParams();
   const showHeadquarters = searchParams.get('space') === 'family-hq';
   const showStudio = searchParams.get('space') === 'family-studio';
-  const { user: authUser, refreshUserProfile } = useAuth();
+  const { user: authUser, refreshUserProfile, family: currentFamily, familyLoading, familyError, refreshFamily } = useAuth();
   const { toast } = useToast();
   const { staffRole } = useAdminPermissions();
 
@@ -70,7 +71,8 @@ export default function ProfilePage() {
     setVisitedTabs(previous => previous.has(tab) ? previous : new Set([...previous, tab]));
   };
 
-  const [profile, setProfile] = useState(null);
+  const [baseProfile, setProfile] = useState(null);
+  const profile = useMemo(() => profileWithFamily(baseProfile, currentFamily), [baseProfile, currentFamily]);
   const [galleryPhotos, setGalleryPhotos] = useState([]);
   const [galleryIndex, setGalleryIndex] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -82,14 +84,10 @@ export default function ProfilePage() {
 
   const [isRechargeAgent, setIsRechargeAgent] = useState(false);
 
-  // ✅ Agent flag from profile (tolerant)
+  // Leadership comes from the current Family ownership query.
   const isAgent = useMemo(() => {
     return (
-      profile?.is_agent === true ||
-      profile?.agent === true ||
-      profile?.role === 'agent' ||
-      profile?.account_type === 'agent' ||
-      false
+      profile?.is_family_leader === true
     );
   }, [profile]);
 
@@ -116,9 +114,10 @@ export default function ProfilePage() {
   const [isConverting, setIsConverting] = useState(false);
 
   // ============================================
-  // EFFECT: Fetch current user's profile + attach v_user_agency
+  // EFFECT: Fetch current user's profile; Family identity refreshes separately.
   // ============================================
   useEffect(() => {
+    let mounted = true;
     const fetchProfile = async () => {
       try {
         setLoading(true);
@@ -138,6 +137,8 @@ export default function ProfilePage() {
           .eq('id', authUser.id)
           .single();
 
+        if (!mounted) return;
+
         if (profileError || !profileData) {
           console.error('Failed to load profile:', profileError?.message || 'No data returned');
           setError('Could not load profile');
@@ -145,34 +146,7 @@ export default function ProfilePage() {
           return;
         }
 
-        // 2) Attach membership from v_user_agency (source of truth)
-        let merged = { ...profileData };
-
-        try {
-          const { data: ua, error: uaErr } = await supabase
-            .from('v_user_agency')
-            .select('*')
-            .eq('user_id', authUser.id)
-            .maybeSingle();
-
-          if (uaErr) {
-            console.warn('[ProfilePage] v_user_agency error:', uaErr.message);
-          } else if (ua) {
-            merged = {
-              ...merged,
-              agency_id: ua.agency_id ?? merged.agency_id ?? null,
-              agency_name: ua.agency_name ?? merged.agency_name ?? null,
-
-              // mirror as family_*
-              family_id: ua.agency_id ?? merged.family_id ?? merged.agency_id ?? null,
-              family_name: ua.agency_name ?? merged.family_name ?? merged.agency_name ?? null,
-            };
-          }
-        } catch (e) {
-          console.warn('[ProfilePage] v_user_agency fetch failed:', e?.message || e);
-        }
-
-        setProfile(merged);
+        setProfile(profileData);
 
         // 3) Check if recharge agent
         const { data: raData } = await supabase
@@ -181,11 +155,12 @@ export default function ProfilePage() {
           .eq('user_id', authUser.id)
           .eq('is_active', true)
           .maybeSingle();
-
+        if (!mounted) return;
         setIsRechargeAgent(!!raData);
 
         setLoading(false);
       } catch (err) {
+        if (!mounted) return;
         console.error('Unexpected error fetching profile:', err);
         setError('Error loading profile');
         setLoading(false);
@@ -193,6 +168,7 @@ export default function ProfilePage() {
     };
 
     fetchProfile();
+    return () => { mounted = false; };
   }, [authUser?.id]);
 
   // ============================================
@@ -322,7 +298,8 @@ export default function ProfilePage() {
 
   const handleProfileUpdate = (updates) => {
     setProfile((prev) => ({ ...prev, ...updates }));
-    refreshUserProfile();
+    refreshUserProfile(authUser?.id);
+    refreshFamily();
   };
 
   const handleConversionClick = () => {
@@ -371,7 +348,7 @@ export default function ProfilePage() {
   // ============================================
   // RENDER
   // ============================================
-  if (loading)
+  if (loading || familyLoading || (baseProfile && baseProfile.id !== authUser?.id))
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-50">
         <p className="text-gray-600">Loading profile...</p>
@@ -404,8 +381,11 @@ export default function ProfilePage() {
    */
   const showJoinBrowse = !isInFamily;
 
-  // Reuse the profile's existing Family identity and loading flow. No HQ queries.
+  // Both entrances use the same current ownership/membership as the Profile.
   const family = headquartersFamily(profile);
+  if (familyError && (showStudio || showHeadquarters)) return (
+    <div className="p-8 text-center"><p role="alert">{familyError}</p><Button onClick={refreshFamily}>Try again</Button></div>
+  );
   if (showStudio) return <FamilyStudio family={family} />;
   if (showHeadquarters) return <FamilyHeadquarters family={family} />;
 
@@ -457,7 +437,7 @@ export default function ProfilePage() {
           </div>
           <div className="owner-profile__actions flex flex-wrap gap-2 mt-6 pt-5 border-t border-gray-100">
             <Button onClick={() => navigate('/profile/edit')} className="bg-gradient-to-r from-rose-500 to-pink-500 text-white rounded-xl shadow-sm shadow-rose-200 hover:opacity-90"><Pencil className="w-4 h-4 mr-2" />Edit Profile</Button>
-            <Button variant="outline" onClick={() => agencySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="rounded-xl text-indigo-700 border-indigo-100 bg-indigo-50/50 max-w-full" aria-controls="owner-agency-tools"><Users className="w-4 h-4 mr-2 shrink-0" /><span className="truncate">{isInFamily ? `${joinedFamilyName || 'Family'} · Agency tools` : 'Family & Agency'}</span><ChevronRight className="w-4 h-4 ml-1 shrink-0" /></Button>
+            <Button variant="outline" onClick={() => agencySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="rounded-xl text-indigo-700 border-indigo-100 bg-indigo-50/50 max-w-full" aria-controls="owner-agency-tools"><Users className="w-4 h-4 mr-2 shrink-0" /><span className="truncate">Family</span><ChevronRight className="w-4 h-4 ml-1 shrink-0" /></Button>
             <button onClick={() => navigate('/settings')} aria-label="Settings" className="p-2.5 rounded-xl bg-gray-50 text-gray-500 hover:bg-gray-100"><Settings className="w-5 h-5" /></button>
           </div>
           </div>
@@ -560,7 +540,8 @@ export default function ProfilePage() {
 
       <MediaViewer rememberLast items={galleryPhotos.map(photo => ({url:photo.url,type:'photo'}))} index={galleryIndex} onIndexChange={setGalleryIndex} onClose={() => setGalleryIndex(null)} />
       <section ref={agencySectionRef} id="owner-agency-tools" className="agency-layout max-w-[1200px] mx-auto px-3 sm:px-6 pb-10 scroll-mt-4" aria-labelledby="owner-agency-title">
-          <h2 id="owner-agency-title" className="text-xl font-bold mb-4">Family & Agency</h2>
+          <h2 id="owner-agency-title" className="text-xl font-bold mb-4">Family</h2>
+        {familyError && <div role="alert"><p>{familyError}</p><Button onClick={refreshFamily}>Try again</Button></div>}
         <FamilyHeadquartersEntry family={family} />
         {/* ✅ Agent Dashboard داخل البروفايل (لو هو Agent فعلاً) */}
         {isAgent && (
@@ -592,7 +573,7 @@ export default function ProfilePage() {
                     <div className="mt-4">
                       <Button onClick={() => navigate('/agency/chat')} className="w-full sm:w-auto">
                         <MessageSquare className="w-4 h-4 mr-2" />
-                        Agency Chat
+                        Family Chat
                       </Button>
                     </div>
                   </div>
@@ -611,7 +592,7 @@ export default function ProfilePage() {
         )}
 
 
-          {showJoinBrowse && <AgencySection profile={profile} onProfileUpdate={handleProfileUpdate} />}
+          {showJoinBrowse && !familyError && <AgencySection profile={profile} onProfileUpdate={handleProfileUpdate} />}
       </section>
 
       {/* Convert modal */}

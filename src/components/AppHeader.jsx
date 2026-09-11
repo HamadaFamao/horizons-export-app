@@ -49,7 +49,7 @@ const UserHeaderSkeleton = () => (
 );
 
 const AppHeader = () => {
-  const { signOut, session, loading: authLoading, isHydrating } = useAuth();
+  const { signOut, session, loading: authLoading, isHydrating, family, familyLoading: agencyLoading } = useAuth();
 
   // NOTE: your hook may already know admin/avatar — we will use it as fallback.
   const currentUserHook = useCurrentUser();
@@ -63,11 +63,7 @@ const AppHeader = () => {
   const [headerProfile, setHeaderProfile] = useState(null);
   const [headerProfileLoading, setHeaderProfileLoading] = useState(false);
 
-  // ✅ Agent/Agency membership detection
-  const [agencyRole, setAgencyRole] = useState(null);
-  const [agencyId, setAgencyId] = useState(null);
-  const [agencyLoading, setAgencyLoading] = useState(false);
-
+  const agencyId = family?.id ?? null;
   const navigate = useNavigate();
   const location = useLocation();
   const { t, i18n } = useTranslation('common');
@@ -126,127 +122,6 @@ const AppHeader = () => {
       mounted = false;
     };
   }, [sessionUser?.id]);
-
-  // ✅ Detect if user is an agency agent/manager/owner (so we show agency dashboard link)
-  useEffect(() => {
-    let mounted = true;
-
-    const TABLE_CANDIDATES = [
-      'agency_memberships',
-      'agency_membership',
-      'agency_members',
-      'agency_member',
-    ];
-
-    const roleIsAgentLike = (r) => {
-      const v = String(r || '').toLowerCase();
-      return ['agent', 'owner', 'manager', 'admin'].includes(v);
-    };
-
-    const fetchMembership = async () => {
-      if (!sessionUser?.id) {
-        setAgencyRole(null);
-        setAgencyId(null);
-        return;
-      }
-
-      setAgencyLoading(true);
-      try {
-        // Fast path: if profile already carries an agency role/id
-        const roleFromProfile =
-          headerProfile?.agency_role ||
-          profileUser?.agency_role ||
-          headerProfile?.family_role ||
-          profileUser?.family_role ||
-          headerProfile?.role_in_agency ||
-          profileUser?.role_in_agency ||
-          null;
-
-        const agencyIdFromProfile =
-          headerProfile?.agency_id ||
-          profileUser?.agency_id ||
-          headerProfile?.family_id ||
-          profileUser?.family_id ||
-          null;
-
-        if (roleIsAgentLike(roleFromProfile)) {
-          if (!mounted) return;
-          setAgencyRole(roleFromProfile);
-          setAgencyId(agencyIdFromProfile);
-          return;
-        }
-
-        // Try membership tables
-        let found = null;
-        for (const table of TABLE_CANDIDATES) {
-          const { data, error } = await supabase
-            .from(table)
-            .select('agency_id, family_id, role, is_agent, is_owner, is_manager')
-            .eq('user_id', sessionUser.id)
-            .limit(1)
-            .maybeSingle();
-
-          // table might not exist => skip
-          if (error) {
-            const msg = (error.message || '').toLowerCase();
-            if (msg.includes('does not exist') || msg.includes('relation') || msg.includes('schema')) continue;
-            console.warn('[AppHeader] membership query error:', table, error);
-            continue;
-          }
-
-          if (data) {
-            found = { table, data };
-            break;
-          }
-        }
-
-        if (!mounted) return;
-
-        if (found?.data) {
-          const d = found.data;
-          const role =
-            d.role ||
-            (d.is_owner ? 'owner' : null) ||
-            (d.is_manager ? 'manager' : null) ||
-            (d.is_agent ? 'agent' : null) ||
-            null;
-
-          const aId = d.agency_id || d.family_id || null;
-
-          setAgencyRole(role);
-          setAgencyId(aId);
-        } else {
-          setAgencyRole(null);
-          setAgencyId(null);
-        }
-      } catch (e) {
-        console.error('[AppHeader] membership fetch exception:', e);
-        if (mounted) {
-          setAgencyRole(null);
-          setAgencyId(null);
-        }
-      } finally {
-        if (mounted) setAgencyLoading(false);
-      }
-    };
-
-    fetchMembership();
-    return () => {
-      mounted = false;
-    };
-  }, [
-    sessionUser?.id,
-    headerProfile?.agency_role,
-    headerProfile?.agency_id,
-    headerProfile?.family_role,
-    headerProfile?.family_id,
-    headerProfile?.updated_at,
-    profileUser?.agency_role,
-    profileUser?.agency_id,
-    profileUser?.family_role,
-    profileUser?.family_id,
-    profileUser?.updated_at,
-  ]);
 
   // ✅ Display name/email (prefer DB/profile data then session)
   const displayName =
@@ -318,11 +193,7 @@ const AppHeader = () => {
     return { isAdmin, isManager, staffRole };
   }, [headerProfile, profileUser, hookShowAdminBadge, hookShowManagerBadge]);
 
-  // ✅ Is Agency Agent?
-  const isAgencyAgent = useMemo(() => {
-    const r = String(agencyRole || '').toLowerCase();
-    return ['agent', 'owner', 'manager'].includes(r);
-  }, [agencyRole]);
+  const isAgencyAgent = family?.isLeader === true;
 
   const loading =
     authLoading ||
@@ -522,7 +393,7 @@ const AppHeader = () => {
                         className="cursor-pointer bg-indigo-50 text-indigo-700 focus:bg-indigo-100 focus:text-indigo-800"
                       >
                         <Users className="mr-2 h-4 w-4" />
-                        <span>{t('agency_panel') || t('family') || 'Agency Panel'}</span>
+                        <span>{i18n.language?.startsWith('ar') ? 'العائلة' : 'Family'}</span>
                       </DropdownMenuItem>
                     )}
 

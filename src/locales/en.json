@@ -9,7 +9,7 @@
     "unknown_error": "An unexpected error occurred."
   },
   "agency": {
-    "dashboard": "Agency Dashboard",
+    "dashboard": "Family Dashboard",
     "refresh": "Refresh",
     "daily_reward": "Daily Reward",
     "claimed_today": "Claimed Today",
@@ -33,7 +33,7 @@
     "remove": {
       "button": "Remove",
       "confirm_title": "Remove Member?",
-      "confirm_body": "Are you sure you want to remove this member from your agency?",
+      "confirm_body": "Are you sure you want to remove this member from your family?",
       "reason_label": "Reason (Optional)",
       "reason_placeholder": "Why are you removing this member?",
       "success_message": "Member removed successfully.",
@@ -41,14 +41,14 @@
       "member_label": "Member",
       "info_message": "They will be removed immediately.",
       "removing": "Removing...",
-      "warning_alert": "They will be removed immediately. They can join another agency later, but current agency data for this user may be archived."
+      "warning_alert": "They will be removed immediately. They can join another family later, but current family data for this user may be archived."
     }
   },
   "client_earnings": {
-    "title": "Agency Members & Earnings",
-    "description": "Manage your agency members and view their contribution to your earnings.",
+    "title": "Family Members & Earnings",
+    "description": "Manage your family members and view their contribution to your earnings.",
     "search_placeholder": "Search member...",
-    "no_members": "No members in your agency yet.",
+    "no_members": "No members in your family yet.",
     "no_matches": "No members found matching your search.",
     "member_count": "Members",
     "joined_label": "Joined",
@@ -61,8 +61,8 @@
     "not_an_agent": "Caller is not an agent.",
     "agent_inactive": "Agent account is suspended or inactive.",
     "member_not_found": "Member not found.",
-    "not_in_agency": "This user is not currently in your agency.",
-    "cannot_remove_self": "You cannot remove yourself from the agency.",
+    "not_in_agency": "This user is not currently in your family.",
+    "cannot_remove_self": "You cannot remove yourself from the family.",
     "already_removed": "Member has already been removed.",
     "pending_withdrawals": "Cannot remove member: They have pending withdrawal requests.",
     "active_withdrawal_cycle": "Cannot remove member: They are part of an active withdrawal cycle.",

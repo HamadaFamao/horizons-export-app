@@ -94,7 +94,7 @@ export default function ClientEarningsPanel({ members, loading, onMemberRemoved 
             <div>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Users className="w-5 h-5 text-indigo-600" />
-                Agency Members
+                Family Members
               </CardTitle>
               <CardDescription>
                 Track gems earned by your members. Click on a member to view their profile.

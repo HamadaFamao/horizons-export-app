@@ -1,7 +1,8 @@
 import ProfileIdentity from '@/components/ProfileIdentity';
 import useSharedIdentities from '@/hooks/useSharedIdentities';
 import './agency-responsive.css';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -44,12 +45,11 @@ export default function AgencyMembersSection({
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState([]);
   const [err, setErr] = useState('');
+  const membersRequest = useRef(0);
 
-  // ✅ owner / permissions
-  const [ownerUserId, setOwnerUserId] = useState(null);
-  const isOwner = useMemo(() => {
-    return !!currentUserId && !!ownerUserId && currentUserId === ownerUserId;
-  }, [currentUserId, ownerUserId]);
+  const { family, refreshFamily } = useAuth();
+  const isOwner = family?.id === agencyId && family?.isLeader === true;
+  const ownerUserId = family?.id === agencyId ? family.ownerUserId : null;
 
   // actions loading
   const [leaving, setLeaving] = useState(false);
@@ -78,43 +78,10 @@ export default function AgencyMembersSection({
   };
 
   // --------
-  // Fetch owner_user_id
-  // --------
-  useEffect(() => {
-    let mounted = true;
-
-    const run = async () => {
-      setOwnerUserId(null);
-      if (!agencyId) return;
-
-      try {
-        // agencies: (id uuid, owner_user_id uuid)
-        const { data, error } = await supabase
-          .from('agencies')
-          .select('owner_user_id')
-          .eq('id', agencyId)
-          .maybeSingle();
-
-        if (error) throw error;
-        if (!mounted) return;
-
-        setOwnerUserId(data?.owner_user_id ?? null);
-      } catch (e) {
-        console.warn('[AgencyMembersSection] failed to load owner_user_id:', e?.message || e);
-        if (mounted) setOwnerUserId(null);
-      }
-    };
-
-    run();
-    return () => {
-      mounted = false;
-    };
-  }, [agencyId]);
-
-  // --------
   // Fetch members
   // --------
   const fetchMembers = async () => {
+    const version = ++membersRequest.current;
     setErr('');
     setRows([]);
 
@@ -150,13 +117,14 @@ export default function AgencyMembersSection({
       if (error) throw error;
 
       const baseRows = Array.isArray(data) ? data : [];
-
+      if (version !== membersRequest.current) return;
       setRows(baseRows);
     } catch (e) {
+      if (version !== membersRequest.current) return;
       console.error('[AgencyMembersSection] load error:', e);
       setErr(e?.message || 'Failed to load members');
     } finally {
-      setLoading(false);
+      if (version === membersRequest.current) setLoading(false);
     }
   };
 
@@ -169,6 +137,7 @@ export default function AgencyMembersSection({
     run();
     return () => {
       mounted = false;
+      membersRequest.current += 1;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agencyId, limit, isOwner]);
@@ -178,7 +147,7 @@ export default function AgencyMembersSection({
   // --------
   const leaveAgency = async () => {
     if (!agencyId) return;
-    if (!currentUserId) return;
+    if (!currentUserId || isOwner) return;
 
     const ok = window.confirm('هل أنت متأكد أنك تريد مغادرة العائلة؟');
     if (!ok) return;
@@ -195,13 +164,14 @@ export default function AgencyMembersSection({
       if (res?.error) throw res.error;
 
       // بعد المغادرة: ننظف الواجهة
+      await refreshFamily();
       await fetchMembers();
 
       // غالباً ProfilePage هيجيب العضوية من v_user_agency ويختفي Family تلقائياً بعد refresh
       window.location.reload();
     } catch (e) {
       console.error('[AgencyMembersSection] leaveAgency error:', e);
-      setErr(e?.message || 'Failed to leave agency');
+      setErr(e?.message || 'Failed to leave family');
     } finally {
       setLeaving(false);
     }
@@ -379,11 +349,11 @@ export default function AgencyMembersSection({
           {/* ✅ Owner badge */}
           {isOwner ? (
             <p className="text-xs text-emerald-700 mt-2">
-              أنت الوكيل (Owner)
+              Family Leader
             </p>
           ) : ownerUserId ? (
             <p className="text-xs text-gray-500 mt-2">
-              الوكيل موجود (Owner)
+              Family member
             </p>
           ) : null}
         </div>
@@ -510,7 +480,7 @@ export default function AgencyMembersSection({
         </div>
       ) : null}
 
-      {loading ? <p role="status" className="py-6 text-center">Loading your Famo family…</p> : <div className="grid gap-3 sm:grid-cols-2" aria-label="Agency members">
+      {loading ? <p role="status" className="py-6 text-center">Loading your Famo family…</p> : <div className="grid gap-3 sm:grid-cols-2" aria-label="Family members">
         {rows.map(member => <article key={member.user_id} className="min-w-0 rounded-xl border border-slate-200 p-4">
           <button className="flex items-center gap-3 text-left min-w-0 w-full" onClick={() => openMemberProfile(member)}>
             {member.avatar_url && <img src={member.avatar_url} alt="" className="w-11 h-11 rounded-full object-cover shrink-0"/>}

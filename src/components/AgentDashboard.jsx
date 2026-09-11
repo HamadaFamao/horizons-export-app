@@ -2,6 +2,8 @@ import ProfileIdentity from '@/components/ProfileIdentity';
 import useSharedIdentities from '@/hooks/useSharedIdentities';
 import './agency-responsive.css';
 import React, { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { loadCurrentFamily } from '@/lib/currentFamily';
 import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -31,6 +33,7 @@ const formatUsd = (v) => toNumber(v).toFixed(2);
 
 export default function AgentDashboard({ profile: profileProp = null, embedded = true }) {
   const { toast } = useToast();
+  const { family, familyLoading } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -65,15 +68,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
 
-  const isAgent = useMemo(() => {
-    return (
-      profile?.is_agent === true ||
-      profile?.agent === true ||
-      profile?.role === 'agent' ||
-      profile?.account_type === 'agent' ||
-      false
-    );
-  }, [profile]);
+  const isAgent = family?.isLeader === true;
 
   const fetchProfile = async () => {
     if (profileProp) {
@@ -89,7 +84,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
 
     const { data, error: pErr } = await supabase
       .from('profiles')
-      .select('id, profile_id, name, is_agent, agency_id, agency_name, family_id, family_name')
+      .select('id, profile_id, name, is_agent')
       .eq('id', user.id)
       .single();
 
@@ -98,7 +93,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
     return data;
   };
 
-  const fetchDashboard = async ({ initial = false, profileOverride = null } = {}) => {
+  const fetchDashboard = async ({ initial = false } = {}) => {
     if (initial) {
       setLoading(true);
     } else {
@@ -111,18 +106,13 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
       const user = auth?.user;
       if (!user?.id) throw new Error('Not authenticated');
 
-      const { data: ua } = await supabase
-        .from('v_user_agency')
-        .select('agency_id, agency_name')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      const profileRef = profileOverride || profile;
-      const activeAgencyId = ua?.agency_id ?? profileRef?.agency_id ?? profileRef?.family_id ?? null;
-      const activeAgencyName = ua?.agency_name ?? profileRef?.agency_name ?? profileRef?.family_name ?? '';
+      const currentFamily = await loadCurrentFamily(supabase, user.id);
+      if (!currentFamily?.isLeader) throw new Error('Family Leader access required.');
+      const activeAgencyId = currentFamily.id;
+      const activeAgencyName = currentFamily.name;
 
       setAgencyId(activeAgencyId);
-      setAgencyName(activeAgencyName || 'Unknown Agency');
+      setAgencyName(activeAgencyName || 'Unknown Family');
 
       if (!activeAgencyId) {
         setMembers([]);
@@ -301,9 +291,9 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
     let mounted = true;
     const run = async () => {
       try {
-        const loadedProfile = await fetchProfile();
+        await fetchProfile();
         if (!mounted) return;
-        await fetchDashboard({ initial: true, profileOverride: loadedProfile || profileProp || null });
+        await fetchDashboard({ initial: true });
       } catch (e) {
         if (mounted) {
           setLoading(false);
@@ -316,7 +306,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
       mounted = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profileProp]);
+  }, [profileProp, family?.id, family?.isLeader]);
 
   const ownerUserId = profile?.id || null;
 
@@ -377,7 +367,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
 
       if (navigator.share) {
         await navigator.share({
-          title: `Earnings Report - ${agencyName || 'Agency'}`,
+          title: `Earnings Report - ${agencyName || 'Family'}`,
           text: reportText,
         });
       } else {
@@ -437,13 +427,14 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
       <div className={embedded ? '' : 'bg-white rounded-2xl shadow-lg p-6'}>
         <div className="flex items-center gap-2 text-gray-600">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading agent dashboard...
+          Loading your Family...
         </div>
       </div>
     );
   }
 
-  if (!isAgent) return null;
+  if (familyLoading) return <p role="status">Loading your Family…</p>;
+  if (!isAgent) return embedded ? null : <p className="p-8">Family Leader access required.</p>;
 
   return (
     <div className={embedded ? 'agency-layout space-y-5' : 'agency-layout bg-white rounded-2xl shadow-lg p-6 space-y-5'}>
@@ -451,8 +442,8 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-2xl font-bold text-slate-900">{agencyName || 'Unknown Agency'}</h2>
-              <Badge className="bg-indigo-600 text-white hover:bg-indigo-600">Agent</Badge>
+              <h2 className="text-2xl font-bold text-slate-900">{agencyName || 'Unknown Family'}</h2>
+              <Badge className="bg-indigo-600 text-white hover:bg-indigo-600">Family Leader</Badge>
             </div>
             <p className="text-sm text-slate-600 mt-1">Manage earnings, withdrawals, and your members from one place.</p>
           </div>

@@ -149,7 +149,7 @@ export default function AgentWithdrawals() {
         <CardHeader>
            <CardTitle>Pending Payments</CardTitle>
            <CardDescription>
-               These users have requested withdrawals via your agency. Pay them offline and upload proof.
+               These users have requested withdrawals via your family. Pay them offline and upload proof.
            </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
@@ -157,7 +157,7 @@ export default function AgentWithdrawals() {
                <TableHeader>
                    <TableRow>
                        <TableHead>Split</TableHead>
-                       <TableHead>Agency / Agent</TableHead>
+                       <TableHead>Family / Agent</TableHead>
                        <TableHead>Amount</TableHead>
                        <TableHead>Payout</TableHead>
                        <TableHead>Status</TableHead>

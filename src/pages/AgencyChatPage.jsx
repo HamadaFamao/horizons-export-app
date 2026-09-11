@@ -49,7 +49,7 @@ export default function AgencyChatPage() {
         setProfile(data);
       } catch (e) {
         console.error("[AgencyChatPage] error:", e);
-        if (mounted) setError(e?.message || "Failed to load agency chat");
+        if (mounted) setError(e?.message || "Failed to load family chat");
       } finally {
         if (mounted) setLoading(false);
       }
@@ -70,8 +70,8 @@ export default function AgencyChatPage() {
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div>
-              <h1 className="font-semibold text-lg text-gray-900">Agency Chat</h1>
-              <p className="text-xs text-gray-500">Official agency channel</p>
+              <h1 className="font-semibold text-lg text-gray-900">Family Chat</h1>
+              <p className="text-xs text-gray-500">Official family channel</p>
             </div>
           </div>
 

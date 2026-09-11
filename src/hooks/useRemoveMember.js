@@ -10,11 +10,11 @@ export const useRemoveMember = () => {
   const errorKeyMap = {
     'PENDING_WITHDRAWALS': 'This member has pending withdrawal requests and cannot be removed.',
     'ACTIVE_WITHDRAWAL_CYCLE': 'Cannot remove member during an active withdrawal cycle.',
-    'CANNOT_REMOVE_SELF': 'You cannot remove yourself from the agency.',
-    'NOT_IN_AGENCY': 'This user is not a member of your agency.',
-    'AGENT_SUSPENDED': 'Your agency account is currently suspended.',
+    'CANNOT_REMOVE_SELF': 'You cannot remove yourself from the family.',
+    'NOT_IN_AGENCY': 'This user is not a member of your family.',
+    'AGENT_SUSPENDED': 'Your family account is currently suspended.',
     'MEMBER_NOT_FOUND': 'The member could not be found.',
-    'CANNOT_REMOVE_AN_AGENT': 'Cannot remove another agent from your agency.',
+    'CANNOT_REMOVE_AN_AGENT': 'Cannot remove another agent from your family.',
   };
 
   const removeMember = async (memberProfileId, reason) => {
@@ -54,7 +54,7 @@ export const useRemoveMember = () => {
       console.log(`[useRemoveMember] Successfully removed member ${memberProfileId}`);
       toast({
         title: "Success",
-        description: "Member removed from your agency.",
+        description: "Member removed from your family.",
         className: "bg-green-50 border-green-200 text-green-800",
       });
 

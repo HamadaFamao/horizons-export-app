@@ -81,10 +81,10 @@ export default function AgencyEarningsPage() {
       setWithdrawalHistory(withdrawals || []);
 
     } catch (error) {
-      console.error('Error fetching agency data:', error);
+      console.error('Error fetching family data:', error);
       toast({
         title: "Error",
-        description: "Failed to load agency dashboard data.",
+        description: "Failed to load family dashboard data.",
         variant: "destructive"
       });
     } finally {
@@ -127,7 +127,7 @@ export default function AgencyEarningsPage() {
     <div className="container max-w-6xl py-8 space-y-8 px-4 md:px-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Agency Dashboard</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Family Dashboard</h1>
           <p className="text-muted-foreground mt-1">
             Track your earnings, clients, and withdrawals
           </p>

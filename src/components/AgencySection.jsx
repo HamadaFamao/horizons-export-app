@@ -160,11 +160,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
 
       if (!mounted) return;
       setLoading(false);
-      setInlineError(
-        `Couldn't load families. احتمال:
-- اسم الجدول مختلف عن (agencies / families)
-- أو RLS مانع القراءة`
-      );
+      setInlineError("Couldn't load families. Please try again shortly.");
     };
 
     fetchWithFallback();

@@ -35,22 +35,22 @@ function AgencyChatGate() {
           .rpc('get_or_create_my_agency_chat');
 
         if (rpcError) {
-          console.error('Error getting agency chat:', rpcError);
+          console.error('Error getting family chat:', rpcError);
           
           // Handle specific error cases
           if (rpcError.message?.includes('not_in_agency')) {
-            setError('You are not a member of any agency');
+            setError('You are not a member of any family');
           } else if (rpcError.message?.includes('not_authenticated')) {
             setError('Authentication required');
           } else {
-            setError('Unable to access agency chat');
+            setError('Unable to access family chat');
           }
           setLoading(false);
           return;
         }
 
         if (!data) {
-          setError('No agency chat available');
+          setError('No family chat available');
           setLoading(false);
           return;
         }
@@ -72,7 +72,7 @@ function AgencyChatGate() {
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="text-center">
           <Loader2 className="w-8 h-8 animate-spin text-pink-500 mx-auto mb-3" />
-          <p className="text-slate-600 text-sm">Loading agency chat...</p>
+          <p className="text-slate-600 text-sm">Loading family chat...</p>
         </div>
       </div>
     );
@@ -111,7 +111,7 @@ function AgencyChatGate() {
               onClick={() => navigate('/agency/dashboard')}
               className="w-full px-4 py-2 bg-pink-500 text-white rounded-lg hover:bg-pink-600 transition-colors text-sm font-medium"
             >
-              Go to Agency Dashboard
+              Go to Family Dashboard
             </button>
             
             <button

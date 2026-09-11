@@ -9,6 +9,7 @@ import { ArrowLeft, MessageCircle, Loader2, Users, Pin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AppHeader from '@/components/AppHeader';
 import { DEFAULT_AVATAR } from '@/lib/constants';
+import { useAuth } from '@/contexts/AuthContext';
 import { useUnread } from '@/context/UnreadContext';
 import { useToast } from '@/components/ui/use-toast';
 
@@ -25,10 +26,9 @@ export default function MessagesPage() {
   const [doNotDisturb, setDoNotDisturb] = useState(false);
   const [togglingDND, setTogglingDND] = useState(false);
 
-  // Agency pinned chat state
-  const [agencyLoading, setAgencyLoading] = useState(true);
-  const [agencyEnabled, setAgencyEnabled] = useState(false);
-  const [agencyName, setAgencyName] = useState(null);
+  const { family, familyLoading: agencyLoading } = useAuth();
+  const agencyEnabled = !!family;
+  const agencyName = family?.name;
 
   useEffect(() => {
     const loadThreads = async () => {
@@ -65,72 +65,6 @@ export default function MessagesPage() {
     loadThreads();
   }, [navigate]);
 
-  // Load agency membership / agent flag to decide pinned agency chat visibility
-  useEffect(() => {
-    const loadAgencyStatus = async () => {
-      try {
-        setAgencyLoading(true);
-
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-
-        if (!user?.id) {
-          setAgencyEnabled(false);
-          setAgencyName(null);
-          return;
-        }
-
-        // 1) membership from v_user_agency (source of truth)
-        let inAgency = false;
-        let name = null;
-
-        try {
-          const { data: ua, error: uaErr } = await supabase
-            .from('v_user_agency')
-            .select('agency_id, agency_name')
-            .eq('user_id', user.id)
-            .maybeSingle();
-
-          if (uaErr) {
-            console.warn('[MessagesPage] v_user_agency error:', uaErr.message);
-          } else if (ua?.agency_id) {
-            inAgency = true;
-            name = ua.agency_name || null;
-          }
-        } catch (e) {
-          console.warn('[MessagesPage] v_user_agency fetch failed:', e?.message || e);
-        }
-
-        // 2) agent flag (agents should also see pinned entry)
-        let isAgent = false;
-        try {
-          const { data: prof, error: profErr } = await supabase
-            .from('profiles')
-            .select('is_agent')
-            .eq('id', user.id)
-            .maybeSingle();
-
-          if (profErr) {
-            console.warn('[MessagesPage] profiles error:', profErr.message);
-          } else if (prof?.is_agent === true) {
-            isAgent = true;
-          }
-        } catch (e) {
-          console.warn('[MessagesPage] profiles fetch failed:', e?.message || e);
-        }
-
-        const enabled = inAgency || isAgent;
-        setAgencyEnabled(enabled);
-        setAgencyName(name);
-      } finally {
-        setAgencyLoading(false);
-      }
-    };
-
-    loadAgencyStatus();
-  }, []);
-
   const handleThreadClick = (threadId) => {
     navigate(`/messages/${threadId}`);
   };
@@ -163,7 +97,7 @@ export default function MessagesPage() {
 
   const pinnedTitle = useMemo(() => {
     if (agencyName) return agencyName;
-    return 'Agency Chat';
+    return 'Family Chat';
   }, [agencyName]);
 
   if (loading) {
@@ -247,7 +181,7 @@ export default function MessagesPage() {
                             </div>
 
                             <p className="text-sm truncate text-gray-600">
-                              Tap to open the official agency channel
+                              Tap to open the official family channel
                             </p>
                           </div>
                         </div>

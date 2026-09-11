@@ -368,7 +368,7 @@ export default function UserProfilePage() {
               </div>
 
               {/* Social Stats */}
-              {(profile.memberships?.family || profile.memberships?.agency) && <div className="flex flex-wrap gap-2 mt-4">{['family','agency'].map(kind => profile.memberships[kind] && <span key={kind} className="rounded-full bg-indigo-50 border border-indigo-100 px-3 py-2 text-xs text-indigo-700">{kind === 'family' ? 'Family' : 'Agency'} · {profile.memberships[kind].name}</span>)}</div>}
+              {(profile.memberships?.family || profile.memberships?.agency) && <div className="flex flex-wrap gap-2 mt-4">{['family','agency'].map(kind => profile.memberships[kind] && <span key={kind} className="rounded-full bg-indigo-50 border border-indigo-100 px-3 py-2 text-xs text-indigo-700">Family · {profile.memberships[kind].name}</span>)}</div>}
               {socialStats && <div className="flex items-center gap-2 mt-6 pt-5 border-t border-gray-100">
                 {['followers','following','friends'].filter(kind => sectionDisplay(sectionAccess,kind) !== 'hidden').map(kind => <button key={kind} onClick={() => navigate(`/user/${profile.profile_id}/connections/${kind}`)} className="flex-1 min-h-[44px] text-center">
                   <strong className="text-xl font-black text-slate-800 block">{socialStats[kind] == null ? 'Private' : Number(socialStats[kind]).toLocaleString()}</strong>

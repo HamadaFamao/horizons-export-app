@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
 import { supabase } from '@/lib/supabaseClient';
+import useCurrentFamily from '@/hooks/useCurrentFamily';
 
 const AuthContext = createContext({});
 export const useAuth = () => useContext(AuthContext);
@@ -9,6 +10,7 @@ export const AuthProvider = ({ children }) => {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isHydrating, setIsHydrating] = useState(true);
+  const familyAccess = useCurrentFamily(user?.id);
 
   const initialFetchDone = useRef(false);
 
@@ -270,6 +272,7 @@ export const AuthProvider = ({ children }) => {
   }, [hardLogout, refreshUserProfile]);
 
   const value = {
+    ...familyAccess,
     session,
     user,
     loading,

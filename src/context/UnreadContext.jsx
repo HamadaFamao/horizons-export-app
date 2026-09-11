@@ -82,7 +82,7 @@ export const UnreadProvider = ({ children }) => {
         }
       }
     } catch (error) {
-      console.error("Error fetching agency status:", error);
+      console.error("Error fetching family status:", error);
     }
   }, [user]);
 
@@ -145,8 +145,8 @@ export const UnreadProvider = ({ children }) => {
                // Show toast if not focused or not on page
                if (!isOnPage || !isVisible) {
                  toast({
-                   title: "Agency Chat",
-                   description: "New message in your agency chat",
+                   title: "Family Chat",
+                   description: "New message in your family chat",
                    duration: 4000,
                  });
                }
@@ -183,7 +183,7 @@ export const UnreadProvider = ({ children }) => {
         .update({ last_read_agency_at: new Date().toISOString() })
         .eq('id', user.id);
     } catch (err) {
-      console.error("Error marking agency read:", err);
+      console.error("Error marking family read:", err);
     }
   }, [user]);
 

@@ -304,7 +304,7 @@ export default function AdminAgencies() {
   };
 
   const handleChangeOwner = async () => {
-    if (!managingAgency || updating) return;
+    if (!managingAgency || updating || !isManager) return;
     if (!newOwnerProfileId.trim()) {
       toast({ title: 'Validation', description: 'Enter new owner profile ID.', variant: 'destructive' });
       return;
@@ -312,64 +312,15 @@ export default function AdminAgencies() {
 
     setUpdating(true);
     try {
-      const oldOwnerId = managingAgency.owner_user_id;
-
-      const { data: newOwner, error: ownerErr } = await supabase
-        .from('profiles')
-        .select('id, name, profile_id')
-        .eq('profile_id', newOwnerProfileId.trim())
-        .single();
-
-      if (ownerErr || !newOwner) {
-        throw new Error(ownerErr?.message || 'Owner profile not found.');
-      }
-
-      const { error: agencyErr } = await supabase
-        .from('agencies')
-        .update({ owner_user_id: newOwner.id })
-        .eq('id', managingAgency.id);
-
-      if (agencyErr) throw agencyErr;
-
-      const { error: upsertErr } = await supabase
-        .from('agency_memberships')
-        .upsert(
-          {
-            agency_id: managingAgency.id,
-            user_id: newOwner.id,
-            role: 'owner',
-            left_at: null,
-          },
-          { onConflict: 'agency_id,user_id' }
-        );
-
-      if (upsertErr) throw upsertErr;
-
-      if (oldOwnerId) {
-        const { error: oldOwnerErr } = await supabase
-          .from('agency_memberships')
-          .update({ role: 'member' })
-          .eq('agency_id', managingAgency.id)
-          .eq('user_id', oldOwnerId)
-          .is('left_at', null);
-
-        if (oldOwnerErr) throw oldOwnerErr;
-      }
-
-      toast({ title: '✅ Agency owner changed' });
-      setManagingAgency((prev) =>
-        prev
-          ? {
-              ...prev,
-              owner_user_id: newOwner.id,
-              owner: {
-                id: newOwner.id,
-                name: newOwner.name,
-                profile_id: newOwner.profile_id,
-              },
-            }
-          : prev
-      );
+      const { data, error } = await supabase.rpc('admin_transfer_family_leader', {
+        p_family_id: managingAgency.id,
+        p_new_leader_profile_id: newOwnerProfileId.trim(),
+        p_expected_owner_id: managingAgency.owner_user_id,
+      });
+      if (error) throw error;
+      if (!data?.owner_user_id || !data?.owner) throw new Error('Family transfer could not be verified.');
+      toast({ title: '✅ Family Leader changed' });
+      setManagingAgency(prev => prev ? { ...prev, owner_user_id: data.owner_user_id, owner: data.owner } : prev);
       setNewOwnerProfileId('');
       await fetchMembers(managingAgency.id);
       fetchAgencies(page);

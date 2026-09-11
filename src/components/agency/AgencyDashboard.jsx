@@ -86,11 +86,11 @@ export default function AgencyDashboard() {
         // RPC returns table rows
         aId = agencyRows?.[0]?.agency_id || null;
       } catch (e) {
-        console.error("Error fetching agency ID:", e);
+        console.error("Error fetching family ID:", e);
       }
 
       if (!aId) {
-        console.log("No agency found for current user");
+        console.log("No family found for current user");
         if (mounted) {
           setAgencyId(null);
           setMembers([]);
@@ -99,7 +99,7 @@ export default function AgencyDashboard() {
           setStats({ totalReferrals: 0, totalEarnings: 0, lastEarningDate: null });
           setLoading(false);
         }
-        console.log("AGENCY_DASHBOARD_LOADING_OFF (No Agency)");
+        console.log("AGENCY_DASHBOARD_LOADING_OFF (No Family)");
         return;
       }
 
@@ -317,7 +317,7 @@ export default function AgencyDashboard() {
       if (data?.success) {
         toast({
           title: approved ? "Request Approved" : "Request Rejected",
-          description: approved ? "New member added to your agency." : "Join request rejected.",
+          description: approved ? "New member added to your family." : "Join request rejected.",
           className: approved ? "bg-green-50 text-green-900" : ""
         });
         if (agencyId) {
@@ -362,7 +362,7 @@ export default function AgencyDashboard() {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px]">
         <Loader2 className="h-8 w-8 animate-spin text-indigo-600 mb-2" />
-        <p className="text-gray-500">Loading agency dashboard...</p>
+        <p className="text-gray-500">Loading family dashboard...</p>
       </div>
     );
   }
@@ -378,13 +378,13 @@ export default function AgencyDashboard() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.totalReferrals}</div>
-            <p className="text-xs text-muted-foreground">Active agency members</p>
+            <p className="text-xs text-muted-foreground">Active family members</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Agency Gems</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Family Gems</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -395,7 +395,7 @@ export default function AgencyDashboard() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Agency Action</CardTitle>
+            <CardTitle className="text-sm font-medium">Family Action</CardTitle>
             <UserPlus className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -453,7 +453,7 @@ export default function AgencyDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Join Requests</CardTitle>
-              <CardDescription>Review users who want to join your agency.</CardDescription>
+              <CardDescription>Review users who want to join your family.</CardDescription>
             </CardHeader>
             <CardContent>
               {joinRequests.length === 0 ? (
@@ -575,7 +575,7 @@ export default function AgencyDashboard() {
           <DialogHeader>
             <DialogTitle>Invite Member</DialogTitle>
             <DialogDescription>
-              Enter the Profile ID of the user you want to invite to your agency.
+              Enter the Profile ID of the user you want to invite to your family.
             </DialogDescription>
           </DialogHeader>
 
@@ -591,7 +591,7 @@ export default function AgencyDashboard() {
               />
             </div>
             <p className="text-xs text-gray-500 mt-2">
-              The user will receive an invitation in their agency dashboard.
+              The user will receive an invitation in their family dashboard.
             </p>
           </div>
 

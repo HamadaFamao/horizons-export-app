@@ -78,10 +78,15 @@ const AuthPage = () => {
         localStorage.setItem('pending_referral_code', refCode);
       }
 
+      // Local acceptance testing must return to the same local app/session.
+      // Production keeps its existing canonical callback.
+      const redirectTo = import.meta.env.DEV && ['localhost', '127.0.0.1'].includes(window.location.hostname)
+        ? `${window.location.origin}/auth/callback`
+        : 'https://getfamo.com/auth/callback';
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: 'https://getfamo.com/auth/callback', // ✅ ثابت مش dynamic
+          redirectTo,
           skipBrowserRedirect: false,
           queryParams: {
             access_type: 'offline',
