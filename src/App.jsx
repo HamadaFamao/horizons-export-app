@@ -23,8 +23,6 @@ import AgencyEarningsPage from '@/pages/AgencyEarningsPage';
 import AgencyMonthlyWithdrawal from '@/pages/agency/AgencyMonthlyWithdrawal';
 import AgencyWithdrawal from '@/pages/agency/AgencyWithdrawal';
 import AgentDashboard from '@/components/AgentDashboard';
-import AgencyChatPage from '@/pages/AgencyChatPage';
-import AgencyChatGate from '@/pages/AgencyChatGate';
 
 import RechargeAgentPanel from '@/pages/RechargeAgentPanel';
 import RechargeAgentPage from '@/pages/recharge/RechargeAgentPage';
@@ -330,7 +328,7 @@ function AppContent() {
             path="/agency/chat"
             element={
               <ProtectedRoute>
-                <AgencyChatGate />
+                <Navigate to="/profile?space=family-chat" replace />
               </ProtectedRoute>
             }
           />
@@ -340,7 +338,7 @@ function AppContent() {
             path="/agency-chat/:chatId"
             element={
               <ProtectedRoute>
-                <AgencyChatPage />
+                <Navigate to="/profile?space=family-chat" replace />
               </ProtectedRoute>
             }
           />

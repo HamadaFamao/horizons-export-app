@@ -1,0 +1,27 @@
+.family-management__sections { display: grid; gap: .75rem; }
+.family-management__section { border: 1px solid #e8e2da; border-radius: 1rem; background: #fff; overflow: hidden; }
+.family-management__section h3 > button { width: 100%; display: flex; align-items: center; gap: .85rem; padding: 1.1rem; text-align: start; color: #564738; }
+.family-management__section h3 > button > span { flex: 1; min-width: 0; }
+.family-management__section h3 strong, .family-management__section h3 small { display: block; }
+.family-management__section h3 small { margin-top: .25rem; font-size: .8rem; color: #78716c; font-weight: 400; }
+.family-management__section h3 button[aria-expanded=true] > svg:last-child { transform: rotate(180deg); }
+.family-management__section button:focus-visible, .family-mode-options button:focus-visible { outline: 2px solid #8c7253; outline-offset: -3px; }
+.family-management__body { border-top: 1px solid #eee8e0; padding: 1rem; }
+.family-management__body > .agency-layout { padding: 0; margin: 0; box-shadow: none; }
+.family-mode-options { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .65rem; }
+.family-mode-options button { padding: .6rem .85rem; border: 1px solid #ded5c8; border-radius: .7rem; font-size: .85rem; }
+.family-mode-options button[aria-pressed=true] { color: #715335; background: #faf4e9; border-color: #c8b28e; font-weight: 650; }
+.family-mode-options button:disabled { opacity: .6; }
+.family-finance-grid, .family-report-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .8rem; }
+.family-finance-card { min-width: 0; border: 1px solid #e5ddd1; border-radius: 1rem; padding: 1rem; background: #fffcf6; }
+.family-finance-card p, .family-finance-card dd { overflow-wrap: anywhere; }
+.family-finance-card h4 { font-weight: 650; margin-bottom: .5rem; }
+.family-finance-card progress { width: 100%; accent-color: #8c7253; margin: .7rem 0; }
+.family-report-card { border: 1px solid #e7e2da; border-radius: 1rem; padding: 1rem; min-width: 0; background: #fff; }
+.family-report-card dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .8rem; margin-top: 1rem; }
+.family-report-card dt { font-size: .75rem; color: #78716c; }
+.family-report-card dd { font-weight: 650; overflow-wrap: anywhere; }
+.family-report-card details { margin-top: 1rem; font-size: .8rem; }
+.family-report-card summary { cursor: pointer; color: #715335; }
+.family-report-totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .65rem; margin-bottom: 1rem; }
+@media(max-width:600px) { .family-finance-grid,.family-report-grid,.family-report-totals { grid-template-columns: minmax(0,1fr); } .family-management__body { padding: .8rem; } }

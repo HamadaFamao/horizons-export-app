@@ -10,6 +10,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Loader2 } from 'lucide-react';
+import { FamilyLeaderBadge, FamilyModeratorBadge, FamilyBelonging } from '@/components/family/FamilyBadge';
+import useFamilyChatContext from '@/hooks/useFamilyChatContext';
+import { leaderFirst } from '@/lib/familyIdentity';
 
 /**
  * AgencyMembersSection
@@ -50,6 +53,16 @@ export default function AgencyMembersSection({
   const { family, refreshFamily } = useAuth();
   const isOwner = family?.id === agencyId && family?.isLeader === true;
   const ownerUserId = family?.id === agencyId ? family.ownerUserId : null;
+  const familyName = family?.id === agencyId ? family.name : null;
+  const orderedMembers = useMemo(() => leaderFirst(rows, ownerUserId), [rows, ownerUserId]);
+  const roles = useFamilyChatContext(agencyId);
+  const [roleSaving, setRoleSaving] = useState(null);
+  const changeModerator = async (member, enabled) => {
+    setRoleSaving(member.user_id); setErr('');
+    const { error } = await supabase.rpc('set_family_moderator', { p_family_id: agencyId, p_user_id: member.user_id, p_enabled: enabled });
+    if (error) setErr(error.message === 'admin_limit_reached' ? 'Your Family already has 5 Moderators.' : 'Could not update the Family role. Please retry.');
+    await roles.refresh(); setRoleSaving(null);
+  };
 
   // actions loading
   const [leaving, setLeaving] = useState(false);
@@ -479,15 +492,19 @@ export default function AgencyMembersSection({
           {err}
         </div>
       ) : null}
+      {roles.error && <div role="alert" className="mb-3 text-sm text-red-700">{roles.error} <button onClick={roles.refresh}>Retry roles</button></div>}
 
       {loading ? <p role="status" className="py-6 text-center">Loading your Famo family…</p> : <div className="grid gap-3 sm:grid-cols-2" aria-label="Family members">
-        {rows.map(member => <article key={member.user_id} className="min-w-0 rounded-xl border border-slate-200 p-4">
+        {orderedMembers.map(member => <article key={member.user_id} className={`min-w-0 rounded-xl border border-slate-200 p-4 ${member.user_id === ownerUserId ? 'family-member-card--leader' : ''}`}>
+          {member.user_id === ownerUserId && <div className="mb-3"><FamilyLeaderBadge /></div>}
+          {member.user_id !== ownerUserId && roles.data?.members.some(r => r.user_id === member.user_id && r.role === 'moderator') && <div className="mb-3"><FamilyModeratorBadge /></div>}
           <button className="flex items-center gap-3 text-left min-w-0 w-full" onClick={() => openMemberProfile(member)}>
             {member.avatar_url && <img src={member.avatar_url} alt="" className="w-11 h-11 rounded-full object-cover shrink-0"/>}
             <span className="min-w-0"><strong className="block truncate">{member.name || 'Famo member'}</strong><small className="text-slate-500">ID: {member.profile_id || '—'}</small></span>
           </button>
-          <div className="flex flex-wrap gap-2 text-sm mt-3 text-slate-600"><span>{member.withdrawal_method === 'self' ? 'Self withdrawal' : 'Via Agent'}</span>{member.gems != null && <span>💎 {Number(member.gems).toLocaleString()}</span>}</div>
+          <div className="flex flex-wrap gap-2 text-sm mt-3 text-slate-600"><FamilyBelonging name={familyName} isLeader={member.user_id === ownerUserId} />{member.gems != null && <span>💎 {Number(member.gems).toLocaleString()}</span>}</div>
           <div className="flex flex-wrap gap-2 mt-3">
+            {isOwner && member.user_id !== ownerUserId && <Button variant="outline" disabled={!roles.data || roleSaving !== null} onClick={() => changeModerator(member, !roles.data.members.some(r => r.user_id === member.user_id && r.role === 'moderator'))}>{roleSaving === member.user_id ? 'Updating role…' : roles.data?.members.some(r => r.user_id === member.user_id && r.role === 'moderator') ? 'Remove Moderator' : 'Appoint Moderator'}</Button>}
             {member.user_id === currentUserId && <Button variant="outline" onClick={() => openMethodModal(member)}>Withdrawal Method</Button>}
             {isOwner && member.user_id !== currentUserId && <Button variant="outline" disabled={removingUserId === member.user_id} onClick={() => removeMember(member)}>{removingUserId === member.user_id ? 'Removing…' : 'Remove Member'}</Button>}
           </div>
@@ -514,7 +531,7 @@ export default function AgencyMembersSection({
                       : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
                   }`}
                 >
-                  Via Agent
+                  Through {familyName || 'Family'}
                 </button>
                 <button
                   type="button"

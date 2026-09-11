@@ -7,8 +7,9 @@ import VipBadge from '@/components/VipBadge';
 import '@/components/profile/owner-profile.css';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import FamilyHeadquarters, { FamilyHeadquartersEntry } from '@/components/family/FamilyHeadquarters';
+import FamilyHeadquarters from '@/components/family/FamilyHeadquarters';
 import FamilyStudio from '@/components/family/FamilyStudio';
+import FamilyBadge, { FamilyLeaderBadge } from '@/components/family/FamilyBadge';
 import { headquartersFamily } from '@/lib/familyHeadquarters';
 import { profileWithFamily } from '@/lib/currentFamily';
 import { cn } from '@/lib/utils';
@@ -18,8 +19,8 @@ import { getLevelFromXp } from '@/lib/xpLevelUtils';
 import { getLevelStats } from '@/utils/levels';
 import { getVipInfo, getVipStyle } from '@/utils/vip';
 import AgencySection from '@/components/AgencySection';
-import AgentDashboard from '@/components/AgentDashboard';
-import AgencyMembersSection from '@/components/AgencyMembersSection';
+import FamilyManagement from '@/components/family/FamilyManagement';
+import AgencyChatPage from '@/pages/AgencyChatPage';
 import LevelBadge from '@/components/LevelBadge';
 import ProfileLocation from '@/components/profile/ProfileLocation';
 import { getOnlineStatus } from '@/lib/lastSeenUtils';
@@ -40,7 +41,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, History, Zap, MessageSquare, Bookmark, Heart, Grid, Image, Film, Trophy, Users, Settings, Pencil, Copy, ChevronRight, Sparkles } from 'lucide-react';
+import { Loader2, History, Zap, Bookmark, Heart, Grid, Image, Film, Trophy, Users, Settings, Pencil, Copy, ChevronRight, Sparkles } from 'lucide-react';
 
 const PROFILE_TABS = [
   { key: 'posts', label: 'Posts', icon: Grid },
@@ -55,6 +56,8 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const showHeadquarters = searchParams.get('space') === 'family-hq';
+  const showFamilyChat = searchParams.get('space') === 'family-chat';
+  const showFamilyManagement = searchParams.get('space') === 'family-management';
   const showStudio = searchParams.get('space') === 'family-studio';
   const { user: authUser, refreshUserProfile, family: currentFamily, familyLoading, familyError, refreshFamily } = useAuth();
   const { toast } = useToast();
@@ -100,9 +103,6 @@ export default function ProfilePage() {
     return profile?.family_name ?? profile?.agency_name ?? null;
   }, [profile]);
 
-  const joinedFamilyCode = useMemo(() => {
-    return profile?.family_code ?? profile?.agency_code ?? null;
-  }, [profile]);
 
   const isInFamily = useMemo(() => {
     return !!joinedFamilyId || !!joinedFamilyName;
@@ -383,9 +383,11 @@ export default function ProfilePage() {
 
   // Both entrances use the same current ownership/membership as the Profile.
   const family = headquartersFamily(profile);
-  if (familyError && (showStudio || showHeadquarters)) return (
+  if (familyError && (showStudio || showHeadquarters || showFamilyChat || showFamilyManagement)) return (
     <div className="p-8 text-center"><p role="alert">{familyError}</p><Button onClick={refreshFamily}>Try again</Button></div>
   );
+  if (showFamilyChat) return <AgencyChatPage />;
+  if (showFamilyManagement) return <main className="agency-layout max-w-[1200px] mx-auto p-4 sm:p-6 pb-24"><Button variant="ghost" onClick={() => navigate('/profile?space=family-hq')}>← Family Headquarters</Button><h1 className="text-2xl font-bold my-5">Family</h1>{family ? <FamilyManagement profile={profile} /> : <AgencySection profile={profile} onProfileUpdate={handleProfileUpdate} />}</main>;
   if (showStudio) return <FamilyStudio family={family} />;
   if (showHeadquarters) return <FamilyHeadquarters family={family} />;
 
@@ -428,6 +430,10 @@ export default function ProfilePage() {
                 <span className="inline-flex items-center gap-1.5 text-xs text-gray-500"><span className={cn('w-2 h-2 rounded-full', onlineStatus.isOnline ? 'bg-emerald-500' : 'bg-gray-300')} />{onlineStatus.text}</span>
               </div>
               {vipInfo.isVip && vipInfo.expiresLabel && <p className="text-xs text-gray-400 mt-2">{vipInfo.expiresLabel}</p>}
+              {currentFamily && <div className="flex flex-wrap items-center gap-2 mt-3">
+                <FamilyBadge name={currentFamily.name} />
+                {currentFamily.isLeader && <FamilyLeaderBadge />}
+              </div>}
               <div className="flex flex-wrap items-center gap-3 mt-3">
                 {profile.profile_id && <button onClick={handleCopyProfileId} className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-500 hover:bg-gray-200" aria-label="Copy profile ID"><Copy className="w-3 h-3" /> ID: {profile.profile_id}<span aria-live="polite">{copiedId ? 'Copied ✓' : ''}</span></button>}
                 <ProfileLocation profile={profile} />
@@ -437,7 +443,7 @@ export default function ProfilePage() {
           </div>
           <div className="owner-profile__actions flex flex-wrap gap-2 mt-6 pt-5 border-t border-gray-100">
             <Button onClick={() => navigate('/profile/edit')} className="bg-gradient-to-r from-rose-500 to-pink-500 text-white rounded-xl shadow-sm shadow-rose-200 hover:opacity-90"><Pencil className="w-4 h-4 mr-2" />Edit Profile</Button>
-            <Button variant="outline" onClick={() => agencySectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="rounded-xl text-indigo-700 border-indigo-100 bg-indigo-50/50 max-w-full" aria-controls="owner-agency-tools"><Users className="w-4 h-4 mr-2 shrink-0" /><span className="truncate">Family</span><ChevronRight className="w-4 h-4 ml-1 shrink-0" /></Button>
+            <Button variant="outline" onClick={() => family ? navigate('/profile?space=family-hq') : agencySectionRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' })} className="rounded-xl text-indigo-700 border-indigo-100 bg-indigo-50/50 max-w-full" aria-controls="owner-agency-tools"><Users className="w-4 h-4 mr-2 shrink-0" /><span className="truncate">Family</span><ChevronRight className="w-4 h-4 ml-1 shrink-0" /></Button>
             <button onClick={() => navigate('/settings')} aria-label="Settings" className="p-2.5 rounded-xl bg-gray-50 text-gray-500 hover:bg-gray-100"><Settings className="w-5 h-5" /></button>
           </div>
           </div>
@@ -542,56 +548,7 @@ export default function ProfilePage() {
       <section ref={agencySectionRef} id="owner-agency-tools" className="agency-layout max-w-[1200px] mx-auto px-3 sm:px-6 pb-10 scroll-mt-4" aria-labelledby="owner-agency-title">
           <h2 id="owner-agency-title" className="text-xl font-bold mb-4">Family</h2>
         {familyError && <div role="alert"><p>{familyError}</p><Button onClick={refreshFamily}>Try again</Button></div>}
-        <FamilyHeadquartersEntry family={family} />
-        {/* ✅ Agent Dashboard داخل البروفايل (لو هو Agent فعلاً) */}
-        {isAgent && (
-          <div className="mb-8">
-            <AgentDashboard profile={profile} embedded={true} />
-          </div>
-        )}
-
-        {/* ✅ لو المستخدم منضم لعائلة/وكالة: نظهر Family + Members */}
-        {isInFamily && (
-          <>
-            <div className="bg-white rounded-2xl shadow-lg p-8 mb-8">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-2xl font-bold text-gray-900">Family</h2>
-                  <p className="text-sm text-gray-600 mt-1">You are already in a family.</p>
-
-                  <div className="mt-4">
-                    <p className="text-xs text-gray-500 mb-1">Your Family</p>
-                    <p className="text-lg font-semibold text-gray-900">{joinedFamilyName || '—'}</p>
-
-                    {joinedFamilyCode ? (
-                      <p className="text-sm text-gray-600 mt-1">
-                        Code: <span className="font-mono">{joinedFamilyCode}</span>
-                      </p>
-                    ) : null}
-
-                    {/* ✅ Agency Chat Button */}
-                    <div className="mt-4">
-                      <Button onClick={() => navigate('/agency/chat')} className="w-full sm:w-auto">
-                        <MessageSquare className="w-4 h-4 mr-2" />
-                        Family Chat
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-
-                <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  Joined
-                </span>
-              </div>
-            </div>
-
-            <div className="mb-8">
-              <AgencyMembersSection profile={profile} agencyId={joinedFamilyId} />
-            </div>
-          </>
-        )}
-
-
+        {isInFamily && <FamilyManagement profile={profile} />}
           {showJoinBrowse && !familyError && <AgencySection profile={profile} onProfileUpdate={handleProfileUpdate} />}
       </section>
 

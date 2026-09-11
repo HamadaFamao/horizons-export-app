@@ -66,17 +66,17 @@ export default function AgencyChatPage() {
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-24">
         <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+            <Button variant="ghost" size="icon" onClick={() => navigate("/profile?space=family-hq")} aria-label="Back to Family Headquarters">
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div>
               <h1 className="font-semibold text-lg text-gray-900">Family Chat</h1>
-              <p className="text-xs text-gray-500">Official family channel</p>
+              <p className="text-xs text-gray-500">Inside your Family Headquarters</p>
             </div>
           </div>
 
-          <Button variant="outline" onClick={() => navigate("/profile")}>
-            Back to Profile
+          <Button variant="outline" onClick={() => navigate("/profile?space=family-hq")}>
+            Family Headquarters
           </Button>
         </div>
 

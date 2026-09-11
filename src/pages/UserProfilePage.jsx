@@ -22,14 +22,17 @@ import InviteToRoomDialog from '@/components/profile/InviteToRoomDialog';
 import { getSocialProfile, socialApiEnabled } from '@/lib/socialIdentity';
 import { friendState, sectionDisplay } from '@/lib/socialIdentityModel';
 import ProfileSection from '@/components/profile/ProfileSection';
+import FamilyBadge, { FamilyLeaderBadge } from '@/components/family/FamilyBadge';
+import { loadProfileFamilyIdentity } from '@/lib/familyIdentity';
 
 export default function UserProfilePage() {
   const { profileId } = useParams();
   const navigate = useNavigate();
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, family: currentFamily } = useAuth();
   const { toast } = useToast();
 
   const [profile, setProfile] = useState(null);
+  const [familyIdentity, setFamilyIdentity] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [photosLoading, setPhotosLoading] = useState(false);
   const [photosError, setPhotosError] = useState(null);
@@ -60,6 +63,24 @@ export default function UserProfilePage() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [profileId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setFamilyIdentity(null);
+    // When the privacy-aware API is enabled, only use the identity it returns.
+    if (socialApiEnabled || !profile?.id || profile.id === currentUser?.id) return;
+    loadProfileFamilyIdentity(supabase, profile.id).then(family => {
+      if (!cancelled) setFamilyIdentity({ userId: profile.id, family });
+    }).catch(() => { /* Omit an unavailable badge rather than showing stale identity. */ });
+    return () => { cancelled = true; };
+  }, [profile?.id, currentUser?.id]);
+
+  const suppliedFamily = profile?.memberships?.family || profile?.memberships?.agency;
+  const displayedFamily = profile?.id === currentUser?.id ? currentFamily
+    : socialApiEnabled ? (suppliedFamily && {
+      name: suppliedFamily.name,
+      isLeader: !!profile?.id && suppliedFamily.owner_user_id === profile.id,
+    }) : familyIdentity?.userId === profile?.id ? familyIdentity.family : null;
 
   // Fetch profile
   useEffect(() => {
@@ -368,7 +389,10 @@ export default function UserProfilePage() {
               </div>
 
               {/* Social Stats */}
-              {(profile.memberships?.family || profile.memberships?.agency) && <div className="flex flex-wrap gap-2 mt-4">{['family','agency'].map(kind => profile.memberships[kind] && <span key={kind} className="rounded-full bg-indigo-50 border border-indigo-100 px-3 py-2 text-xs text-indigo-700">Family · {profile.memberships[kind].name}</span>)}</div>}
+              {displayedFamily && <div className="flex flex-wrap items-center gap-2 mt-4">
+                <FamilyBadge name={displayedFamily.name} />
+                {displayedFamily.isLeader && <FamilyLeaderBadge />}
+              </div>}
               {socialStats && <div className="flex items-center gap-2 mt-6 pt-5 border-t border-gray-100">
                 {['followers','following','friends'].filter(kind => sectionDisplay(sectionAccess,kind) !== 'hidden').map(kind => <button key={kind} onClick={() => navigate(`/user/${profile.profile_id}/connections/${kind}`)} className="flex-1 min-h-[44px] text-center">
                   <strong className="text-xl font-black text-slate-800 block">{socialStats[kind] == null ? 'Private' : Number(socialStats[kind]).toLocaleString()}</strong>

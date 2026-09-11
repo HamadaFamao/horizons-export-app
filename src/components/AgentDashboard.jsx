@@ -1,5 +1,3 @@
-import ProfileIdentity from '@/components/ProfileIdentity';
-import useSharedIdentities from '@/hooks/useSharedIdentities';
 import './agency-responsive.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -13,6 +11,8 @@ import { useToast } from '@/components/ui/use-toast';
 import { Loader2, RefreshCw, Users, Wallet, Copy, Share2 } from 'lucide-react';
 import CycleCountdown from '@/components/CycleCountdown';
 import WithdrawalRequestModal from '@/components/modals/WithdrawalRequestModal';
+import { FamilyPayoutTiers, FamilyEarningsReport } from '@/components/family/FamilyFinance';
+import { familyReportRows } from '@/lib/familyFinance';
 
 const DEFAULT_AVATAR =
   'data:image/svg+xml;utf8,' +
@@ -31,7 +31,7 @@ const toNumber = (v) => {
 const formatGems = (v) => toNumber(v).toLocaleString();
 const formatUsd = (v) => toNumber(v).toFixed(2);
 
-export default function AgentDashboard({ profile: profileProp = null, embedded = true }) {
+export default function AgentDashboard({ profile: profileProp = null, embedded = true, section = 'earnings' }) {
   const { toast } = useToast();
   const { family, familyLoading } = useAuth();
 
@@ -44,7 +44,6 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
   const [agencyName, setAgencyName] = useState('');
 
   const [members, setMembers] = useState([]);
-  const identityFor = useSharedIdentities(members.map(member => member.profile));
   const [lastCycle, setLastCycle] = useState(null);
   const [lockedGems, setLockedGems] = useState(0);
   const [lockedUsd, setLockedUsd] = useState(0);
@@ -188,7 +187,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
       // احسب tier الوكيل نفسه
       const { data: agentTier } = await supabase
         .rpc('get_withdrawable_gems', {
-          p_total_gems: agentEarnedGems || 0
+          p_total_gems: activeCycle?.agent_earned_gems || 0
         });
       setWithdrawableTier(agentTier?.[0] || null);
 
@@ -310,32 +309,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
 
   const ownerUserId = profile?.id || null;
 
-  const reportRows = useMemo(() => {
-    return (members || [])
-      .filter((m) => m.user_id !== ownerUserId)
-      .map((m) => {
-        const before = toNumber(m.gems_before_join);
-        const carried = toNumber(m.carried_over_gems);
-        const after = toNumber(m.gems_after_join);
-        const agentShare = toNumber(m.agent_share_gems);
-        const withdrawable = toNumber(m.withdrawable_gems);
-        return {
-          user_id: m.user_id,
-          name: m.profile?.name || 'Unknown',
-          profile_id: m.profile?.profile_id || null,
-          method: m.withdrawal_method || 'agent',
-          before,
-          carried,
-          after,
-          total: toNumber(m.current_gems),
-          agentShare,
-          withdrawable,
-          memberUsd: withdrawable * 0.0005,
-          agentUsd: agentShare * 0.0005,
-        };
-      })
-      .sort((a, b) => b.total - a.total);
-  }, [members, ownerUserId]);
+  const reportRows = useMemo(() => familyReportRows(members, ownerUserId), [members, ownerUserId]);
 
   const reportText = useMemo(() => {
     return (reportRows || [])
@@ -457,6 +431,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
 
       {error ? <div className="text-sm text-red-600 whitespace-pre-line">{error}</div> : null}
 
+      {section === 'earnings' && <>
       <div className="rounded-2xl border bg-white p-4 md:p-5">
         <div className="flex items-center gap-2 mb-3">
           <Wallet className="w-4 h-4 text-indigo-600" />
@@ -534,7 +509,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
             </div>
             <div className="bg-white rounded-lg p-3">
               <p className="text-xs text-slate-500">
-                Total gems (Via Agent members)
+                Total gems (Family withdrawals)
               </p>
               <p className="text-xl font-bold text-emerald-700 mt-1">
                 💎 {membersTotalGems.toLocaleString()}
@@ -551,41 +526,17 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
             </div>
           </div>
 
-          {/* Withdrawal Card */}
-          <div className="rounded-xl border bg-indigo-600 text-white p-4">
-            <p className="text-xs uppercase tracking-wide text-indigo-100">
-              Withdrawal
-            </p>
-            <button
-              onClick={() => setShowWithdrawModal(true)}
-              disabled={!!pendingRequest || lockedGems === 0}
-              className="mt-3 w-full py-3 rounded-xl bg-white text-indigo-600 font-bold disabled:opacity-50 disabled:cursor-not-allowed transition"
-            >
-              {pendingRequest ? '⏳ Request Pending' : 'Withdraw My Earnings'}
-            </button>
-          </div>
+
 
         </div>
 
-        {pendingRequest && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center gap-2 mt-3">
-            <span className="text-amber-600 text-lg">⏳</span>
-            <div>
-              <div className="text-sm font-semibold text-amber-800">
-                Withdrawal Pending Review
-              </div>
-              <div className="text-xs text-amber-600">
-                {pendingRequest.gems_requested} gems • 
-                Status: {pendingRequest.status}
-              </div>
-            </div>
-          </div>
-        )}
+
       </div>
 
       {/* Referral Section */}
-      <div className="rounded-2xl border bg-white p-4 md:p-5">
-        <div className="flex items-center gap-2 mb-4">
+      <details className="rounded-2xl border bg-white p-4 md:p-5">
+        <summary className="cursor-pointer font-semibold">Referral earnings and link</summary>
+        <div className="flex items-center gap-2 mb-4 mt-4">
           <span className="text-lg">🔗</span>
           <h3 className="font-semibold text-slate-900">My Referral Link</h3>
         </div>
@@ -665,151 +616,24 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
             </Table>
           </div>
         )}
-      </div>
+      </details>
 
-      {/* Payout Tiers Section */}
-      <div className="rounded-2xl border bg-white p-4 md:p-5">
-        <div className="flex items-center gap-2 mb-4">
-          <span className="text-lg">🏆</span>
-          <h3 className="font-semibold text-slate-900">Payout Tiers</h3>
-          <span className="text-xs text-slate-500">
-            (Gems carry over each month)
-          </span>
-        </div>
-
-        <div className="border rounded-xl overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Gems Required</TableHead>
-                <TableHead>Payout USD</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {payoutTiers.filter(t => t.min_gems > 0).map((tier) => {
-                const isCurrentTier =
-                  lockedGems >= tier.min_gems &&
-                  (tier.max_gems === null || lockedGems <= tier.max_gems);
-                return (
-                  <TableRow
-                    key={tier.id}
-                    className={isCurrentTier
-                      ? 'bg-indigo-50 border-l-4 border-l-indigo-500'
-                      : ''
-                    }
-                  >
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        {isCurrentTier && (
-                          <span className="text-indigo-600 font-bold">▶</span>
-                        )}
-                        <span className={isCurrentTier ? 'font-bold text-indigo-700' : ''}>
-                          {tier.min_gems}
-                          {tier.max_gems ? ` - ${tier.max_gems}` : '+'} 💎
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <span className={`font-semibold ${
-                        isCurrentTier ? 'text-indigo-700' : 'text-slate-700'
-                      }`}>
-                        ${toNumber(tier.payout_usd).toFixed(2)}
-                      </span>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-
-        <div className="mt-3 p-3 bg-slate-50 rounded-xl text-sm text-slate-600">
-          💡 Your current gems: <span className="font-bold text-indigo-600">
-            {lockedGems.toLocaleString()} 💎
-          </span>
-          {payoutTiers.length > 0 && (() => {
-            const nextTier = payoutTiers.find(t => t.min_gems > lockedGems);
-            if (nextTier) {
-              return (
-                <span className="ml-2">
-                  • Need <span className="font-bold text-emerald-600">
-                    {(nextTier.min_gems - lockedGems).toLocaleString()} more
-                  </span> for next tier (${nextTier.payout_usd})
-                </span>
-              );
-            }
-            return <span className="ml-2 text-emerald-600 font-bold">🎉 Max tier reached!</span>;
-          })()}
-        </div>
-      </div>
-
-      <div className="rounded-2xl border bg-white p-4 md:p-5">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-slate-700" />
-            <h3 className="font-semibold text-slate-900">My Members</h3>
-            <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">
-              {members.length}
-            </span>
-          </div>
-
-          <Button variant="outline" onClick={() => setReportOpen(true)}>
-            View Full Earnings Report
-          </Button>
-        </div>
-
-        <div className="border rounded-xl overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Member</TableHead>
-                <TableHead>Method</TableHead>
-                <TableHead className="text-right">Total Gems</TableHead>
-                <TableHead className="text-right">Withdrawable</TableHead>
-                <TableHead>Joined</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {members.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-slate-500 p-6">
-                    No members found.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                members.map((m) => (
-                  <TableRow key={m.user_id}>
-                    <TableCell>
-                      <ProfileIdentity compact profile={identityFor(m.profile)} subtitle={`ID: ${m.profile?.profile_id || '—'}`}/>
-                    </TableCell>
-                    <TableCell>
-                      {m.withdrawal_method === 'agent' ? (
-                        <Badge className="bg-emerald-600 text-white hover:bg-emerald-600">Via Agent</Badge>
-                      ) : (
-                        <Badge variant="secondary" className="bg-slate-200 text-slate-700 hover:bg-slate-200">
-                          Self
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right font-semibold text-slate-900">
-                      💎 {formatGems(m.current_gems)}
-                    </TableCell>
-                    <TableCell className="text-right text-blue-700 font-semibold">
-                      💎 {formatGems(m.withdrawable_gems)}
-                      <span className="block text-[10px] text-slate-400">
-                        ${formatUsd(toNumber(m.withdrawable_gems) * 0.0005)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-sm text-slate-600">
-                      {m.joined_at ? new Date(m.joined_at).toLocaleDateString() : '—'}
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </div>
+      <FamilyPayoutTiers tiers={payoutTiers} balance={lockedGems} />
+      <div className="rounded-2xl border bg-white p-4 flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">Member Earnings</h3><p className="text-sm text-slate-500">{reportRows.length} members · Current balances and commission</p></div><Button variant="outline" onClick={() => setReportOpen(true)}>View Full Earnings Report</Button></div>
+      </>}
+      {section === 'withdrawals' && <div className="space-y-4"><div className="family-finance-card"><h3 className="font-semibold">Current withdrawal cycle</h3><p className="mt-2">{lastCycle?.cycle_month ? new Date(lastCycle.cycle_month).toLocaleDateString() : 'No open cycle'}</p><p className="mt-2 text-xl font-bold">{formatGems(lockedGems)} gems · ${formatUsd(lockedUsd)}</p>{cycleDeadline && <CycleCountdown deadline={cycleDeadline} />}</div>          {/* Withdrawal Card */}
+          <div className="rounded-xl border bg-indigo-600 text-white p-4">
+            <p className="text-xs uppercase tracking-wide text-indigo-100">
+              Withdrawal
+            </p>
+            <button
+              onClick={() => setShowWithdrawModal(true)}
+              disabled={!!pendingRequest || lockedGems === 0}
+              className="mt-3 w-full py-3 rounded-xl bg-white text-indigo-600 font-bold disabled:opacity-50 disabled:cursor-not-allowed transition"
+            >
+              {pendingRequest ? '⏳ Request Pending' : 'Withdraw My Earnings'}
+            </button>
+          </div><p className="text-sm text-slate-500">{pendingRequest ? `Request status: ${pendingRequest.status}` : 'No pending withdrawal request.'}</p></div>}
 
       <Dialog open={reportOpen} onOpenChange={setReportOpen}>
         <DialogContent className="agency-dialog agency-layout max-w-3xl max-h-[85vh] overflow-y-auto">
@@ -817,114 +641,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
             <DialogTitle>Full Earnings Report</DialogTitle>
           </DialogHeader>
 
-          <div className="text-xs text-slate-500 mb-3">
-            <span className="inline-flex items-center gap-1 mr-3">
-              <span className="w-2 h-2 rounded-full bg-slate-400 inline-block" />
-              Before = أرباح قبل الانضمام (للعضو، بدون نسبة وكيل)
-            </span>
-            <span className="inline-flex items-center gap-1 mr-3">
-              <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
-              Carried = مرحّلة من دورة سابقة (بدون نسبة وكيل)
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-              After = أرباح بعد الانضمام (الوكيل ياخد 20%)
-            </span>
-          </div>
-
-          <div className="border rounded-xl overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Member</TableHead>
-                  <TableHead className="text-right">Before</TableHead>
-                  <TableHead className="text-right">Carried</TableHead>
-                  <TableHead className="text-right">After</TableHead>
-                  <TableHead className="text-right">Total</TableHead>
-                  <TableHead className="text-right">Agent Share</TableHead>
-                  <TableHead className="text-right">Withdrawable</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {reportRows.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center p-5 text-slate-500">
-                      No members with earnings yet.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  reportRows.map((row) => (
-                    <TableRow key={row.user_id}>
-                      <TableCell>
-                        <p className="font-medium text-slate-900">{row.name}</p>
-                        <p className="text-xs text-slate-500">#{row.profile_id || '—'}</p>
-                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                          row.method === 'self'
-                            ? 'bg-slate-100 text-slate-600'
-                            : 'bg-emerald-50 text-emerald-700'
-                        }`}>
-                          {row.method === 'self' ? 'Self' : 'Via Agent'}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right text-slate-600">
-                        {formatGems(row.before)}
-                      </TableCell>
-                      <TableCell className="text-right text-amber-700 font-medium">
-                        {formatGems(row.carried)}
-                      </TableCell>
-                      <TableCell className="text-right text-emerald-700 font-medium">
-                        {formatGems(row.after)}
-                      </TableCell>
-                      <TableCell className="text-right font-semibold text-slate-900">
-                        {formatGems(row.total)}
-                      </TableCell>
-                      <TableCell className="text-right text-purple-700 font-medium">
-                        {formatGems(row.agentShare)}
-                        <span className="block text-[10px] text-slate-400">
-                          ${formatUsd(row.agentUsd)}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right text-blue-700 font-semibold">
-                        {formatGems(row.withdrawable)}
-                        <span className="block text-[10px] text-slate-400">
-                          ${formatUsd(row.memberUsd)}
-                        </span>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-
-          {reportRows.length > 0 && (
-            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-purple-50 border border-purple-100 p-3">
-                <p className="text-xs text-purple-600">Agent Total Share</p>
-                <p className="text-lg font-bold text-purple-800">
-                  💎 {formatGems(reportRows.reduce((s, r) => s + r.agentShare, 0))}
-                </p>
-                <p className="text-xs text-purple-500">
-                  ${formatUsd(reportRows.reduce((s, r) => s + r.agentUsd, 0))}
-                </p>
-              </div>
-              <div className="rounded-xl bg-blue-50 border border-blue-100 p-3">
-                <p className="text-xs text-blue-600">Members Withdrawable</p>
-                <p className="text-lg font-bold text-blue-800">
-                  💎 {formatGems(reportRows.reduce((s, r) => s + r.withdrawable, 0))}
-                </p>
-                <p className="text-xs text-blue-500">
-                  ${formatUsd(reportRows.reduce((s, r) => s + r.memberUsd, 0))}
-                </p>
-              </div>
-              <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-3">
-                <p className="text-xs text-emerald-600">Total Gems</p>
-                <p className="text-lg font-bold text-emerald-800">
-                  💎 {formatGems(reportRows.reduce((s, r) => s + r.total, 0))}
-                </p>
-              </div>
-            </div>
-          )}
+          <FamilyEarningsReport rows={reportRows} cycle={lastCycle} familyName={family?.name} />
 
           <DialogFooter className="flex flex-col sm:flex-row gap-2">
             <Button variant="outline" onClick={handleCopyReport} className="flex items-center gap-2">

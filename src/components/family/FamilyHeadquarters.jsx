@@ -37,7 +37,7 @@ export default function FamilyHeadquarters({ family }) {
       <Helmet><title>{ar ? 'مقر العيلة' : 'Family Headquarters'} · Famo</title><meta name="robots" content="noindex" /></Helmet>
       <div className="family-hq__shell">
         <header className="family-hq__header">
-          <Link to="/profile#owner-agency-tools" className="family-hq__back"><ArrowLeft size={16} aria-hidden="true" />{ar ? 'الرجوع لملفك' : 'Back to your profile'}</Link>
+          <Link to="/profile?space=family-management" className="family-hq__back"><ArrowLeft size={16} aria-hidden="true" />{ar ? 'إدارة العيلة' : 'Manage Family'}</Link>
           <span className="family-hq__brand"><img src="/branding/logo-primary.png" alt="Famo" /><span>FAMILY HQ</span></span>
         </header>
 
@@ -70,7 +70,7 @@ export default function FamilyHeadquarters({ family }) {
               {headquartersSpaces.map(space => {
                 const Icon = icons[space.icon];
                 return <article key={space.id} className={`family-hq-room family-hq-room--${space.tone}${space.featured ? ' family-hq-room--featured' : ''}`} aria-labelledby={`hq-${space.id}`}>
-                  <div className="family-hq-room__top"><span className="family-hq-room__icon"><Icon size={24} strokeWidth={1.4} aria-hidden="true" /></span><span className="family-hq-room__soon">{space.href ? (ar ? 'نظرة أولى' : 'First look') : (ar ? 'قريبًا' : 'Coming soon')}</span></div>
+                  <div className="family-hq-room__top"><span className="family-hq-room__icon"><Icon size={24} strokeWidth={1.4} aria-hidden="true" /></span><span className="family-hq-room__soon">{space.live ? (ar ? 'ادخل الدردشة' : 'Open chat') : space.href ? (ar ? 'نظرة أولى' : 'First look') : (ar ? 'قريبًا' : 'Coming soon')}</span></div>
                   <div><h3 id={`hq-${space.id}`}>{space.href ? <Link className="family-hq-room__destination" to={space.href}>{ar ? space.ar : space.name}<ArrowUpRight size={18} aria-hidden="true" /></Link> : (ar ? space.ar : space.name)}</h3><p>{ar ? space.arDescription : space.description}</p></div>
                   {space.featured && <span className="family-hq-room__sketch" aria-hidden="true">{space.id === 'chat' ? <><i /><i /><i /></> : <><i /><i /><i /><i /></>}</span>}
                 </article>;

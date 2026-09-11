@@ -12,7 +12,7 @@ export function headquartersFamily(profile) {
 }
 
 export const headquartersSpaces = [
-  { id: 'chat', icon: 'MessageCircle', name: 'Family Chat', ar: 'دردشة العيلة', description: 'Everyday hellos. Conversations that bring you closer.', arDescription: 'سلام كل يوم، وكلام يقرّبكم من بعض.', tone: 'sage', featured: true },
+  { id: 'chat', icon: 'MessageCircle', name: 'Family Chat', ar: 'دردشة العيلة', description: 'Everyday hellos. Conversations that bring you closer.', arDescription: 'سلام كل يوم، وكلام يقرّبكم من بعض.', tone: 'sage', featured: true, href: '/profile?space=family-chat', live: true },
   { id: 'studio', icon: 'Palette', name: 'Family Studio', ar: 'استوديو العيلة', description: 'Our creative home. A place to build something together.', arDescription: 'بيتنا الإبداعي. مكان نعمل فيه حاجة حلوة سوا.', tone: 'clay', featured: true, href: FAMILY_STUDIO_PATH },
   { id: 'files', icon: 'FolderOpen', name: 'Shared Files', ar: 'ملفاتنا المشتركة', description: 'The things you make. All in one place.', arDescription: 'كل اللي بتعملوه، في مكان واحد.', tone: 'sand' },
   { id: 'announcements', icon: 'Pin', name: 'Announcements', ar: 'إعلانات العيلة', description: 'What matters, where everyone can find it.', arDescription: 'كل جديد يهمكم، في مكان واضح للكل.', tone: 'rose' },

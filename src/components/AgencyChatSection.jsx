@@ -3,7 +3,12 @@ import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Trash2, Mic, Square, Smile, Paperclip } from "lucide-react";
+import { Loader2, Trash2, Mic, Square, Smile, Paperclip, Reply, X } from "lucide-react";
+
+import useFamilyChatContext from '@/hooks/useFamilyChatContext';
+import { FamilyChatMode } from '@/components/family/FamilyManagement';
+import { FamilyLeaderBadge, FamilyModeratorBadge } from '@/components/family/FamilyBadge';
+import { maySend, mayDelete, mentionSuggestions, insertMention, replyPreview, familyChatError } from '@/lib/familyChat';
 
 function fmtTime(ts) {
   try {
@@ -61,7 +66,15 @@ async function insertMessageWithTypeFallback(row, preferredType, fallbackType) {
 }
 
 export default function AgencyChatSection({ embedded = true, profile: profileProp = null }) {
-  const { user: authUser } = useAuth();
+  const { user: authUser, family } = useAuth();
+  const context = useFamilyChatContext(family?.id);
+  const canSend = maySend(context.data);
+  const [replyTo, setReplyTo] = useState(null);
+  const [replyMap, setReplyMap] = useState({});
+  const [selectedMentions, setSelectedMentions] = useState([]);
+  const [mentionIndex, setMentionIndex] = useState(0);
+  const [mentionOpen, setMentionOpen] = useState(true);
+  const composerRef = useRef(null);
 
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState(profileProp);
@@ -78,8 +91,13 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
   const [error, setError] = useState("");
 
   // Permissions
-  const [permLoading, setPermLoading] = useState(false);
-  const [isAdminOrOwner, setIsAdminOrOwner] = useState(false);
+  const permLoading = context.loading;
+  const suggestions = mentionOpen ? mentionSuggestions(text, context.data?.members || []) : [];
+  const selectMention = member => {
+    setText(value => insertMention(value, member));
+    setSelectedMentions(previous => [...previous.filter(m => m.profile_id !== member.profile_id), member]);
+    setMentionOpen(false); composerRef.current?.focus();
+  };
 
   // Emoji
   const [emojiOpen, setEmojiOpen] = useState(false);
@@ -137,13 +155,13 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
 
         if (!authUser?.id) throw new Error("Not authenticated");
 
-        const r1 = await supabase.rpc("get_my_agency_chat_id");
-        let cid = r1.data || null;
+        let cid = context.data?.chat_id || null;
 
-        if (!cid && profile?.is_agent) {
+        if (!cid && family?.id) {
           const r2 = await supabase.rpc("get_or_create_agency_chat");
           if (r2.error) throw r2.error;
           cid = r2.data || null;
+          await context.refresh();
         }
 
         if (!mounted) return;
@@ -155,37 +173,19 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
       }
     };
 
-    if (!profile && !profileProp) return;
+    if ((!profile && !profileProp) || context.loading) return;
+    if (!context.data) { setLoading(false); setChatId(null); setError(context.error || 'Family access is currently unavailable.'); return; }
     run();
 
     return () => { mounted = false; };
-  }, [authUser?.id, profile, profileProp]);
-
-  // 2.1) Permission check
-  useEffect(() => {
-    let mounted = true;
-
-    const run = async () => {
-      try {
-        if (!chatId || !authUser?.id) return;
-        setPermLoading(true);
-
-        const r = await supabase.rpc("is_agency_chat_admin_or_owner", { p_chat_id: chatId });
-        if (mounted) setIsAdminOrOwner(r?.data === true);
-      } catch {
-        if (mounted) setIsAdminOrOwner(false);
-      } finally {
-        if (mounted) setPermLoading(false);
-      }
-    };
-
-    run();
-    return () => { mounted = false; };
-  }, [chatId, authUser?.id]);
+    // A role refresh with the same chat must not clear a member's draft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authUser?.id, profile, profileProp, family?.id, context.data?.chat_id, context.loading, context.error]);
 
   // 3) Load messages + sender profiles
   useEffect(() => {
     let mounted = true;
+    setMessages([]); setReplyTo(null); setReplyMap({}); setText(''); setSelectedMentions([]);
     if (!chatId) return;
 
     const load = async () => {
@@ -194,15 +194,15 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
 
         const { data, error } = await supabase
           .from("agency_messages")
-          .select("id, chat_id, sender_profile_id, content_type, content, attachment_url, created_at, deleted_at, deleted_by_profile_id")
+          .select("id, chat_id, sender_profile_id, content_type, content, attachment_url, created_at, deleted_at, deleted_by_profile_id, reply_to_message_id, mentions_profile_ids, mentions")
           .eq("chat_id", chatId)
-          .order("created_at", { ascending: true })
+          .order("created_at", { ascending: false }).order("id", { ascending: false })
           .limit(500);
 
         if (error) throw error;
         if (!mounted) return;
 
-        const list = Array.isArray(data) ? data : [];
+        const list = Array.isArray(data) ? data.reverse() : [];
         setMessages(list);
 
         const senderIds = Array.from(new Set(list.map((m) => m.sender_profile_id).filter(Boolean)));
@@ -224,8 +224,25 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
     };
 
     load();
-    return () => { mounted = false; };
+    const onVisible = () => { if (!document.hidden) load(); };
+    window.addEventListener('focus', onVisible);
+    const timer = setInterval(onVisible, 15000);
+    return () => { mounted = false; clearInterval(timer); window.removeEventListener('focus', onVisible); };
   }, [chatId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const missing = [...new Set(messages.map(m => m.reply_to_message_id).filter(id => id && !messages.some(m => m.id === id)))];
+    if (missing.length) supabase.from('agency_messages').select('id, content, content_type, deleted_at, sender_profile_id').eq('chat_id', chatId).in('id', missing).then(({ data }) => {
+      if (!cancelled && data) setReplyMap(Object.fromEntries(data.map(m => [m.id, m])));
+    });
+    return () => { cancelled = true; };
+  }, [messages, chatId]);
+
+  useEffect(() => {
+    if (!canSend && recorderRef.current?.state === 'recording') { recorderRef.current.stop(); setIsRecording(false); }
+  }, [canSend]);
+  useEffect(() => () => { try { recorderRef.current?.stream?.getTracks().forEach(track => track.stop()); } catch {} }, []);
 
   // 4) Realtime: INSERT + UPDATE
   useEffect(() => {
@@ -271,34 +288,36 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
     listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [messages.length]);
 
-  const canDeleteMessage = (m) => {
-    if (!myProfileId) return false;
-    const isMine = m.sender_profile_id === myProfileId;
-    return isMine || isAdminOrOwner;
-  };
+  const canDeleteMessage = m => mayDelete(context.data, m, myProfileId);
 
   const sendText = async () => {
     try {
       const msg = (text || "").trim();
-      if (!msg || !chatId) return;
+      if (!msg || !chatId || !canSend || sending) return;
       if (!myProfileId) throw new Error("Missing profile_id");
 
       setSending(true);
       setError("");
 
-      const { error } = await supabase.from("agency_messages").insert({
+      const activeMentions = selectedMentions.filter(m => msg.includes(`@${m.name || m.profile_id}`));
+      const { data: sent, error } = await supabase.from("agency_messages").insert({
         chat_id: chatId,
         sender_profile_id: myProfileId,
         content_type: "text",
         content: msg,
         attachment_url: null,
-      });
+        reply_to_message_id: replyTo?.id || null,
+        mentions_profile_ids: activeMentions.map(m => m.profile_id),
+        mentions: activeMentions.map(m => ({ profile_id: m.profile_id, name: m.name })),
+      }).select().single();
 
       if (error) throw error;
-      setText("");
+      setMessages(previous => previous.some(m => m.id === sent.id) ? previous : [...previous, sent]);
+      setText(""); setReplyTo(null); setSelectedMentions([]);
       setEmojiOpen(false);
     } catch (e) {
-      setError(e?.message || "Send failed");
+      setError(familyChatError(e, 'Your message could not be sent. Please retry.'));
+      context.refresh();
     } finally {
       setSending(false);
     }
@@ -306,7 +325,7 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
 
   const sendFile = async (file) => {
     try {
-      if (!file || !chatId) return;
+      if (!file || !chatId || !canSend) return;
       if (!myProfileId) throw new Error("Missing profile_id");
 
       setUploading(true);
@@ -338,21 +357,24 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
           content_type: "image",
           content: null,
           attachment_url: url,
+          reply_to_message_id: replyTo?.id || null,
         });
         if (error) throw error;
+        setReplyTo(null);
         return;
       }
 
       // file/audio: fallback إذا الداتابيز مش سامحة
       const res = await insertMessageWithTypeFallback(
-        { chat_id: chatId, sender_profile_id: myProfileId, content: null, attachment_url: url },
+        { chat_id: chatId, sender_profile_id: myProfileId, content: null, attachment_url: url, reply_to_message_id: replyTo?.id || null },
         ctype,            // preferred: "audio" or "file"
         "voice"           // fallback (لو constraint القديم)
       );
 
       if (!res.ok) throw res.error;
+      setReplyTo(null);
     } catch (e) {
-      setError(e?.message || "Upload failed");
+      setError(familyChatError(e, 'The attachment could not be sent. Please retry.'));
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -368,13 +390,16 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
       if (r.data?.success !== true) {
         throw new Error(r.data?.error || "Delete failed");
       }
+      setMessages(previous => previous.map(m => m.id === messageId ? { ...m, deleted_at: new Date().toISOString() } : m));
+      setReplyTo(previous => previous?.id === messageId ? null : previous);
     } catch (e) {
-      setError(e?.message || "Delete failed");
+      setError(familyChatError(e, 'The message could not be deleted. Please retry.'));
     }
   };
 
   // Voice
   const startRecording = async () => {
+    if (!canSend) return;
     try {
       setError("");
       setVoiceBlob(null);
@@ -417,7 +442,7 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
 
   const sendVoice = async () => {
     try {
-      if (!voiceBlob || !chatId) return;
+      if (!voiceBlob || !chatId || !canSend) return;
       if (!myProfileId) throw new Error("Missing profile_id");
 
       setUploading(true);
@@ -444,16 +469,17 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
 
       // preferred audio ثم fallback voice (للتوافق)
       const res = await insertMessageWithTypeFallback(
-        { chat_id: chatId, sender_profile_id: myProfileId, content: null, attachment_url: url },
+        { chat_id: chatId, sender_profile_id: myProfileId, content: null, attachment_url: url, reply_to_message_id: replyTo?.id || null },
         "audio",
         "voice"
       );
       if (!res.ok) throw res.error;
 
       setVoiceBlob(null);
+      setReplyTo(null);
       chunksRef.current = [];
     } catch (e) {
-      setError(e?.message || "Voice send failed");
+      setError(familyChatError(e, 'The voice message could not be sent. Please retry.'));
     } finally {
       setUploading(false);
     }
@@ -476,7 +502,7 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
     return (
       <div className={embedded ? "" : "bg-white rounded-2xl shadow-lg p-6"}>
         <div className="text-sm text-gray-600">
-          مفيش شات متاح ليك دلوقتي. (تأكد إنك منضم لوكالة / أو افتح الشات من الوكيل أول مرة)
+          {error || "Your Family chat is not available yet."}
         </div>
       </div>
     );
@@ -486,6 +512,8 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
     <div className={embedded ? "" : "bg-white rounded-2xl shadow-lg p-6"}>
       {error ? <div className="mb-3 text-sm text-red-600 whitespace-pre-line">{error}</div> : null}
 
+      <div className="mb-4"><FamilyChatMode context={context.data} refresh={context.refresh} /></div>
+      {context.error && <div role="alert" className="text-red-700 mb-3">{context.error} <button onClick={context.refresh}>Retry</button></div>}
       <div className="border rounded-xl overflow-hidden">
         {/* Messages */}
         <div ref={listRef} className="h-[60vh] overflow-y-auto p-4 bg-gray-50 space-y-3">
@@ -498,7 +526,8 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
               const avatar = sp?.avatar_url || DEFAULT_AVATAR;
               const isMine = myProfileId && m.sender_profile_id === myProfileId;
 
-              if (m.deleted_at && !isAdminOrOwner) return null;
+              const senderRole = context.data?.members.find(member => String(member.profile_id) === String(m.sender_profile_id))?.role;
+              const parent = messages.find(message => message.id === m.reply_to_message_id) || replyMap[m.reply_to_message_id];
 
               const looksAudio =
                 m.attachment_url &&
@@ -515,14 +544,17 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
                     />
                   )}
 
-                  <div className={`max-w-[78%] ${isMine ? "text-right" : ""}`}>
-                    <div className="text-xs text-gray-500 mb-1 flex items-center justify-between gap-2">
+                  <div className={`min-w-0 max-w-[82%] ${isMine ? "text-right" : ""}`}>
+                    <div className="text-xs text-gray-500 mb-1 flex flex-wrap items-center justify-between gap-2">
                       <div>
                         {!isMine ? <span className="font-semibold text-gray-700">{name}</span> : "You"}
+                        {senderRole === 'leader' && <FamilyLeaderBadge />}
+                        {senderRole === 'moderator' && <FamilyModeratorBadge />}
                         <span className="mx-2">•</span>
                         <span>{fmtTime(m.created_at)}</span>
                       </div>
 
+                      {!m.deleted_at && canSend && <button type="button" aria-label={`Reply to ${name}`} onClick={() => { setReplyTo(m); composerRef.current?.focus(); }} className="inline-flex items-center gap-1 min-h-[32px]"><Reply size={14} />Reply</button>}
                       {canDeleteMessage(m) && !m.deleted_at ? (
                         <button
                           onClick={() => deleteMessage(m.id)}
@@ -536,13 +568,16 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
                       ) : null}
                     </div>
 
-                    <div className="rounded-2xl px-4 py-3 bg-white border">
+                    <div className="rounded-2xl px-4 py-3 bg-white border break-words">
+                      {!m.deleted_at && m.reply_to_message_id && <blockquote className="mb-2 border-l-2 border-stone-300 pl-2 text-left text-xs text-stone-500"><strong>Reply</strong><p>{replyPreview(parent)}</p></blockquote>}
                       {m.deleted_at ? (
                         <div className="text-sm italic text-gray-400">Message deleted</div>
                       ) : (
                         <>
                           {m.content_type === "text" && (
                             <div className="text-sm whitespace-pre-wrap">{m.content}</div>
+                          )}
+                          {Array.isArray(m.mentions) && m.mentions.length > 0 && (<div className="flex flex-wrap gap-1 mt-2 text-xs text-indigo-700">{m.mentions.filter(person => m.mentions_profile_ids?.includes(person.profile_id)).map(person => <a key={person.profile_id} href={`/user/${person.profile_id}`}>@{person.name || person.profile_id}</a>)}</div>
                           )}
 
                           {m.attachment_url ? (
@@ -585,7 +620,7 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
         {/* Emoji Picker */}
         {emojiOpen && (
           <div className="p-3 bg-white border-t">
-            <div className="grid grid-cols-10 gap-1">
+            <div className="grid grid-cols-6 sm:grid-cols-10 gap-1">
               {EMOJI_LIST.map((em) => (
                 <button
                   key={em}
@@ -608,25 +643,35 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
               <Button variant="outline" onClick={cancelVoice} disabled={uploading} className="flex-1">
                 Cancel
               </Button>
-              <Button onClick={sendVoice} disabled={uploading} className="flex-1">
+              <Button onClick={sendVoice} disabled={!canSend || uploading} className="flex-1">
                 {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Send Voice"}
               </Button>
             </div>
           </div>
         )}
 
-        {/* Composer (موبايل: سطرين علشان الـ Input ما يضيقش) */}
+        {replyTo && <div className="border-t bg-stone-50 p-3 flex items-center gap-3"><div className="flex-1 min-w-0"><p className="text-xs font-semibold">Replying to {profilesMap[replyTo.sender_profile_id]?.name || 'a member'}</p><p className="text-sm truncate">{replyPreview(messages.find(m => m.id === replyTo.id) || replyTo)}</p></div><button aria-label="Cancel reply" onClick={() => setReplyTo(null)}><X size={18} /></button></div>}
+        {!canSend && <p role="status" className="p-3 text-sm text-stone-600">{context.loading ? 'Checking Family roles…' : context.data?.moderators_only ? 'Only the Family Leader and Moderators can send messages right now.' : 'Family access is currently unavailable.'}</p>}
+        {/* Composer */}
         <div className="p-3 bg-white border-t">
           <div className="flex flex-col gap-2">
+            {suggestions.length > 0 && <ul id="family-mentions" role="listbox" aria-label="Mention a Family member" className="max-h-48 overflow-y-auto">{suggestions.map((member, index) => <li key={member.profile_id} id={`family-mention-${index}`} role="option" aria-selected={index === mentionIndex}><button type="button" className={`w-full text-left p-2 rounded-lg ${index === mentionIndex ? 'bg-stone-100' : ''}`} onClick={() => selectMention(member)}>{member.name} <small>#{member.profile_id}</small></button></li>)}</ul>}
             <Input
+              ref={composerRef}
+              role="combobox" aria-label="Family message" aria-autocomplete="list" aria-controls="family-mentions" aria-expanded={suggestions.length > 0}
+              aria-activedescendant={suggestions.length ? `family-mention-${Math.min(mentionIndex, suggestions.length - 1)}` : undefined}
+              maxLength={4000}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => { setText(e.target.value); setMentionOpen(true); setMentionIndex(0); }}
               placeholder="Write a message…"
               onFocus={() => setEmojiOpen(false)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") sendText();
+                if (e.nativeEvent.isComposing) return;
+                if (suggestions.length && ['ArrowDown','ArrowUp'].includes(e.key)) { e.preventDefault(); setMentionIndex(i => (i + (e.key === 'ArrowDown' ? 1 : -1) + suggestions.length) % suggestions.length); }
+                if (e.key === 'Escape') setMentionOpen(false);
+                if (e.key === "Enter") { e.preventDefault(); if (suggestions.length) selectMention(suggestions[Math.min(mentionIndex, suggestions.length - 1)]); else sendText(); }
               }}
-              disabled={sending || uploading || isRecording}
+              disabled={!canSend || sending || uploading || isRecording}
               className="h-12 text-base"
             />
 
@@ -634,7 +679,7 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
               <Button
                 variant="outline"
                 onClick={() => setEmojiOpen((v) => !v)}
-                disabled={sending || uploading || isRecording}
+                disabled={!canSend || sending || uploading || isRecording}
                 title="Emojis"
               >
                 <Smile className="h-4 w-4" />
@@ -651,14 +696,14 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
               <Button
                 variant="outline"
                 onClick={() => fileRef.current?.click()}
-                disabled={sending || uploading || isRecording}
+                disabled={!canSend || sending || uploading || isRecording}
                 title="Attach"
               >
                 <Paperclip className="h-4 w-4" />
               </Button>
 
               {!isRecording ? (
-                <Button variant="outline" onClick={startRecording} disabled={sending || uploading} title="Record">
+                <Button variant="outline" onClick={startRecording} disabled={!canSend || sending || uploading} title="Record">
                   <Mic className="h-4 w-4" />
                 </Button>
               ) : (
@@ -667,7 +712,7 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
                 </Button>
               )}
 
-              <Button onClick={sendText} disabled={sending || uploading || isRecording} className="ml-auto">
+              <Button onClick={sendText} disabled={!canSend || sending || uploading || isRecording} className="ml-auto">
                 {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Send"}
               </Button>
             </div>

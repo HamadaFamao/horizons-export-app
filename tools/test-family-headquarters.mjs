@@ -40,13 +40,14 @@ test('members, leaders and official team use one route and identical headquarter
   assert.equal(render(Headquarters, headquartersFamily({ ...profile, isadmin: true })), member);
   assert.ok(render(Entry, headquartersFamily(profile)).includes(`href="${FAMILY_HQ_PATH}"`));
 });
-test('HQ introduces Studio as the only room destination and keeps seven future previews', () => {
+test('HQ opens Family Chat and Studio and keeps six future previews', () => {
   const html = render(Headquarters, { id: 'a', name: 'Our Family' });
   assert.equal((html.match(/<article /g) || []).length, 8);
-  assert.equal((html.match(/Coming soon/g) || []).length, 7);
+  assert.equal((html.match(/Coming soon/g) || []).length, 6);
   for (const space of headquartersSpaces) assert.ok(html.includes(space.name));
   assert.ok(!/<(?:button|input|textarea|form|iframe|video)\b/.test(html));
-  assert.equal((html.match(/<a /g) || []).length, 3); // Back, in-page anchor, and Studio entrance.
+  assert.equal((html.match(/<a /g) || []).length, 4); // Management, in-page anchor, Chat and Studio.
+  assert.ok(html.includes('href="/profile?space=family-chat"'));
   assert.ok(html.includes('href="/profile?space=family-studio"'));
   assert.ok(!html.includes('href="/rooms'));
 });
@@ -68,7 +69,7 @@ test('Arabic includes all rooms and an RTL entrance', () => {
     const html = render(Headquarters, { id: 'a', name: 'عيلتنا' });
     assert.ok(html.includes('dir="rtl"'));
     for (const space of headquartersSpaces) assert.ok(html.includes(space.ar));
-    assert.equal((html.match(/قريبًا/g) || []).length, 7);
+    assert.equal((html.match(/قريبًا/g) || []).length, 6);
     assert.ok(render(Entry, { id: 'a', name: 'عيلتنا' }).includes('ادخل بيتكم'));
   } finally { delete globalThis.hqTestLanguage; }
 });
@@ -78,5 +79,6 @@ test('HQ modules stay presentation-only and profile integration uses existing da
   const profile = await readFile('src/pages/ProfilePage.jsx', 'utf8');
   assert.ok(profile.includes("searchParams.get('space') === 'family-hq'"));
   assert.ok(profile.includes('headquartersFamily(profile)'));
-  assert.ok(profile.includes('<FamilyHeadquartersEntry family={family} />'));
+  const management = await readFile('src/components/family/FamilyManagement.jsx', 'utf8');
+  assert.ok(management.includes('<FamilyHeadquartersEntry family={family} />'));
 });

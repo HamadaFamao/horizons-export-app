@@ -97,7 +97,7 @@ export default function MessagesPage() {
 
   const pinnedTitle = useMemo(() => {
     if (agencyName) return agencyName;
-    return 'Family Chat';
+    return 'Family Headquarters';
   }, [agencyName]);
 
   if (loading) {
@@ -155,7 +155,7 @@ export default function MessagesPage() {
                   {!agencyLoading && agencyEnabled && (
                     <div className="border-b border-pink-100 bg-white">
                       <div
-                        onClick={() => navigate('/agency/chat')}
+                        onClick={() => navigate('/profile?space=family-hq')}
                         className="p-4 cursor-pointer transition-colors duration-200 hover:bg-rose-50"
                       >
                         <div className="flex gap-4 items-center">
@@ -181,7 +181,7 @@ export default function MessagesPage() {
                             </div>
 
                             <p className="text-sm truncate text-gray-600">
-                              Tap to open the official family channel
+                              Open Family Headquarters
                             </p>
                           </div>
                         </div>
