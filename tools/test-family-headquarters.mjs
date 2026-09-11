@@ -40,13 +40,15 @@ test('members, leaders and official team use one route and identical headquarter
   assert.equal(render(Headquarters, headquartersFamily({ ...profile, isadmin: true })), member);
   assert.ok(render(Entry, headquartersFamily(profile)).includes(`href="${FAMILY_HQ_PATH}"`));
 });
-test('all eight future rooms are readable previews with no internal links or controls', () => {
+test('HQ introduces Studio as the only room destination and keeps seven future previews', () => {
   const html = render(Headquarters, { id: 'a', name: 'Our Family' });
   assert.equal((html.match(/<article /g) || []).length, 8);
-  assert.equal((html.match(/Coming soon/g) || []).length, 8);
+  assert.equal((html.match(/Coming soon/g) || []).length, 7);
   for (const space of headquartersSpaces) assert.ok(html.includes(space.name));
   assert.ok(!/<(?:button|input|textarea|form|iframe|video)\b/.test(html));
-  assert.equal((html.match(/<a /g) || []).length, 2); // Back and an in-page anchor only.
+  assert.equal((html.match(/<a /g) || []).length, 3); // Back, in-page anchor, and Studio entrance.
+  assert.ok(html.includes('href="/profile?space=family-studio"'));
+  assert.ok(!html.includes('href="/rooms'));
 });
 test('nonmembers following a direct URL see no Family identity or rooms', () => {
   const html = render(Headquarters, null, `${FAMILY_HQ_PATH}&family_id=someone-else`);
@@ -66,7 +68,7 @@ test('Arabic includes all rooms and an RTL entrance', () => {
     const html = render(Headquarters, { id: 'a', name: 'عيلتنا' });
     assert.ok(html.includes('dir="rtl"'));
     for (const space of headquartersSpaces) assert.ok(html.includes(space.ar));
-    assert.equal((html.match(/قريبًا/g) || []).length, 8);
+    assert.equal((html.match(/قريبًا/g) || []).length, 7);
     assert.ok(render(Entry, { id: 'a', name: 'عيلتنا' }).includes('ادخل بيتكم'));
   } finally { delete globalThis.hqTestLanguage; }
 });

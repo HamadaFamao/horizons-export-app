@@ -2,12 +2,12 @@ import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
-import { ArrowLeft, ArrowDown, ArrowUpRight, Home, Heart, MessageCircle, Video, FolderOpen, Pin, CalendarDays, FileText, Users, Trophy } from 'lucide-react';
+import { ArrowLeft, ArrowDown, ArrowUpRight, Home, Heart, MessageCircle, Palette, FolderOpen, Pin, CalendarDays, FileText, Users, Trophy } from 'lucide-react';
 import { FAMILY_HQ_PATH, headquartersSpaces } from '@/lib/familyHeadquarters';
 import HeadquartersArtwork from './HeadquartersArtwork';
 import './family-headquarters.css';
 
-const icons = { MessageCircle, Video, FolderOpen, Pin, CalendarDays, FileText, Users, Trophy };
+const icons = { MessageCircle, Palette, FolderOpen, Pin, CalendarDays, FileText, Users, Trophy };
 
 export function FamilyHeadquartersEntry({ family }) {
   const { i18n } = useTranslation();
@@ -65,13 +65,13 @@ export default function FamilyHeadquarters({ family }) {
           </section>
 
           <section id="hq-spaces" className="family-hq__spaces" aria-labelledby="hq-spaces-title">
-            <div className="family-hq__section-heading"><div><p className="family-hq__eyebrow">{ar ? 'مساحة لكل حاجة بتجمعكم' : 'ROOM FOR EVERYTHING YOU SHARE'}</p><h2 id="hq-spaces-title">{ar ? 'بيتكم بيكبر معاكم.' : 'Your home is taking shape.'}</h2></div><p>{ar ? 'دي أول خطوة. المساحات دي هتفتح أبوابها قريب.' : 'This is just the beginning. These spaces will open their doors soon.'}</p></div>
+            <div className="family-hq__section-heading"><div><p className="family-hq__eyebrow">{ar ? 'مساحة لكل حاجة بتجمعكم' : 'ROOM FOR EVERYTHING YOU SHARE'}</p><h2 id="hq-spaces-title">{ar ? 'بيتكم بيكبر معاكم.' : 'Your home is taking shape.'}</h2></div><p>{ar ? 'اتعرّفوا على استوديو العيلة. وباقي المساحات لسه جاية.' : 'Take a first look inside Family Studio. More spaces will follow.'}</p></div>
             <div className="family-hq__rooms">
               {headquartersSpaces.map(space => {
                 const Icon = icons[space.icon];
                 return <article key={space.id} className={`family-hq-room family-hq-room--${space.tone}${space.featured ? ' family-hq-room--featured' : ''}`} aria-labelledby={`hq-${space.id}`}>
-                  <div className="family-hq-room__top"><span className="family-hq-room__icon"><Icon size={24} strokeWidth={1.4} aria-hidden="true" /></span><span className="family-hq-room__soon">{ar ? 'قريبًا' : 'Coming soon'}</span></div>
-                  <div><h3 id={`hq-${space.id}`}>{ar ? space.ar : space.name}</h3><p>{ar ? space.arDescription : space.description}</p></div>
+                  <div className="family-hq-room__top"><span className="family-hq-room__icon"><Icon size={24} strokeWidth={1.4} aria-hidden="true" /></span><span className="family-hq-room__soon">{space.href ? (ar ? 'نظرة أولى' : 'First look') : (ar ? 'قريبًا' : 'Coming soon')}</span></div>
+                  <div><h3 id={`hq-${space.id}`}>{space.href ? <Link className="family-hq-room__destination" to={space.href}>{ar ? space.ar : space.name}<ArrowUpRight size={18} aria-hidden="true" /></Link> : (ar ? space.ar : space.name)}</h3><p>{ar ? space.arDescription : space.description}</p></div>
                   {space.featured && <span className="family-hq-room__sketch" aria-hidden="true">{space.id === 'chat' ? <><i /><i /><i /></> : <><i /><i /><i /><i /></>}</span>}
                 </article>;
               })}

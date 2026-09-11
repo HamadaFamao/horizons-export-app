@@ -53,6 +53,9 @@
 .family-hq-room p { font-size: 12px; line-height: 1.75; color: #6b7367; max-width: 245px; position: relative; z-index: 1; }
 .family-hq-room--featured h3 { font: 400 25px/1.25 Georgia, serif; margin-bottom: 10px; }
 .family-hq-room--featured p { max-width: 260px; padding-inline-end: 26px; }
+.family-hq-room__destination { display:inline-flex; align-items:center; gap:14px; min-height:44px; }
+.family-hq-room__destination:hover { text-decoration:underline; text-underline-offset:5px; }
+.family-hq[dir="rtl"] .family-hq-room__destination svg { transform:scaleX(-1); }
 .family-hq-room__sketch { position: absolute; inset-inline-end: 20px; bottom: 16px; width: 120px; height: 93px; opacity: .37; transform: rotate(-9deg); pointer-events: none; }
 .family-hq-room--sage .family-hq-room__sketch i { position: absolute; width: 69px; height: 43px; border: 1px solid #9baa83; border-radius: 16px 16px 16px 2px; right: 35px; top: 8px; }
 .family-hq-room--sage .family-hq-room__sketch i:nth-child(2) { transform: rotate(13deg); right: 0; top: 35px; background: #e4ead8; }

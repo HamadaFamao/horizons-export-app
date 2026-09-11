@@ -8,6 +8,7 @@ import '@/components/profile/owner-profile.css';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import FamilyHeadquarters, { FamilyHeadquartersEntry } from '@/components/family/FamilyHeadquarters';
+import FamilyStudio from '@/components/family/FamilyStudio';
 import { headquartersFamily } from '@/lib/familyHeadquarters';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/lib/supabaseClient';
@@ -53,6 +54,7 @@ export default function ProfilePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const showHeadquarters = searchParams.get('space') === 'family-hq';
+  const showStudio = searchParams.get('space') === 'family-studio';
   const { user: authUser, refreshUserProfile } = useAuth();
   const { toast } = useToast();
   const { staffRole } = useAdminPermissions();
@@ -404,6 +406,7 @@ export default function ProfilePage() {
 
   // Reuse the profile's existing Family identity and loading flow. No HQ queries.
   const family = headquartersFamily(profile);
+  if (showStudio) return <FamilyStudio family={family} />;
   if (showHeadquarters) return <FamilyHeadquarters family={family} />;
 
   return (
