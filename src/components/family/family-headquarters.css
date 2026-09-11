@@ -34,6 +34,11 @@
 .family-hq-art { width: 100%; height: auto; max-height: 407px; }
 .family-hq__illustration > p { font: italic 14px/1.6 Georgia, serif; color: #65745b; text-align: center; margin: 0 0 8px; }
 .family-hq__spaces { scroll-margin-top: 28px; padding-top: 50px; }
+.family-hq__welcome-actions { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.family-hq__management { padding-top: 42px; scroll-margin-top: 24px; }
+.family-hq__management:focus { outline: none; }
+.family-hq__management > .agency-layout { margin: 0; padding: 0; background: transparent; }
+.family-hq__join { width: 100%; text-align: start; }
 .family-hq__section-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 30px; margin-bottom: 24px; }
 .family-hq__section-heading h2 { font: 400 32px/1.3 Georgia, serif; letter-spacing: -.025em; margin-top: 6px; }
 .family-hq__section-heading > p { max-width: 260px; font-size: 12px; line-height: 1.85; color: var(--hq-muted); }

@@ -40,13 +40,13 @@ test('members, leaders and official team use one route and identical headquarter
   assert.equal(render(Headquarters, headquartersFamily({ ...profile, isadmin: true })), member);
   assert.ok(render(Entry, headquartersFamily(profile)).includes(`href="${FAMILY_HQ_PATH}"`));
 });
-test('HQ opens Family Chat and Studio and keeps six future previews', () => {
+test('HQ opens Family Chat, Studio and existing Members and keeps five future previews', () => {
   const html = render(Headquarters, { id: 'a', name: 'Our Family' });
   assert.equal((html.match(/<article /g) || []).length, 8);
-  assert.equal((html.match(/Coming soon/g) || []).length, 6);
+  assert.equal((html.match(/Coming soon/g) || []).length, 5);
   for (const space of headquartersSpaces) assert.ok(html.includes(space.name));
   assert.ok(!/<(?:button|input|textarea|form|iframe|video)\b/.test(html));
-  assert.equal((html.match(/<a /g) || []).length, 4); // Management, in-page anchor, Chat and Studio.
+  assert.equal((html.match(/<a /g) || []).length, 5); // Profile, in-page anchor, Chat, Studio and Members.
   assert.ok(html.includes('href="/profile?space=family-chat"'));
   assert.ok(html.includes('href="/profile?space=family-studio"'));
   assert.ok(!html.includes('href="/rooms'));
@@ -69,8 +69,8 @@ test('Arabic includes all rooms and an RTL entrance', () => {
     const html = render(Headquarters, { id: 'a', name: 'عيلتنا' });
     assert.ok(html.includes('dir="rtl"'));
     for (const space of headquartersSpaces) assert.ok(html.includes(space.ar));
-    assert.equal((html.match(/قريبًا/g) || []).length, 6);
-    assert.ok(render(Entry, { id: 'a', name: 'عيلتنا' }).includes('ادخل بيتكم'));
+    assert.equal((html.match(/قريبًا/g) || []).length, 5);
+    assert.ok(render(Entry, { id: 'a', name: 'عيلتنا' }).includes('مقر العيلة'));
   } finally { delete globalThis.hqTestLanguage; }
 });
 test('HQ modules stay presentation-only and profile integration uses existing data', async () => {
@@ -79,6 +79,9 @@ test('HQ modules stay presentation-only and profile integration uses existing da
   const profile = await readFile('src/pages/ProfilePage.jsx', 'utf8');
   assert.ok(profile.includes("searchParams.get('space') === 'family-hq'"));
   assert.ok(profile.includes('headquartersFamily(profile)'));
-  const management = await readFile('src/components/family/FamilyManagement.jsx', 'utf8');
-  assert.ok(management.includes('<FamilyHeadquartersEntry family={family} />'));
+  assert.ok(profile.includes('<FamilyBadge name={currentFamily.name} headquarters />'));
+  assert.ok(!profile.includes('<FamilyManagement') && !profile.includes('<AgencySection'));
+  const home = await readFile('src/components/family/FamilyHome.jsx', 'utf8');
+  assert.ok(home.includes('<FamilyManagement profile={profile} />'));
+  assert.ok(home.includes('<AgencySection profile={profile} onProfileUpdate={onProfileUpdate} />'));
 });

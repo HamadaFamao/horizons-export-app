@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { ChevronDown, Info, Users, Wallet, Settings, Landmark } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { FamilyHeadquartersEntry } from './FamilyHeadquarters';
 import FamilyBadge, { FamilyLeaderBadge, FamilyModeratorBadge } from './FamilyBadge';
 import AgencyMembersSection from '@/components/AgencyMembersSection';
 import AgentDashboard from '@/components/AgentDashboard';
@@ -31,7 +31,10 @@ export function FamilyChatMode({ context, refresh }) {
 
 export default function FamilyManagement({ profile }) {
   const { family } = useAuth();
+  const { hash } = useLocation();
   const [open, setOpen] = useState(null);
+  const requestedSection = hash.startsWith('#family-section-') ? hash.slice('#family-section-'.length) : null;
+  useEffect(() => { setOpen(requestedSection); }, [requestedSection]);
   const context = useFamilyChatContext(family?.id);
   if (!family) return null;
   const sections = [
@@ -41,7 +44,6 @@ export default function FamilyManagement({ profile }) {
     ['settings', 'Settings', 'Family chat preferences', Settings],
   ];
   return <div className="family-management">
-    <FamilyHeadquartersEntry family={family} />
     <div className="family-management__sections">
       {sections.map(([id, title, description, Icon]) => <section key={id} className="family-management__section">
         <h3><button type="button" id={`family-section-${id}`} aria-expanded={open === id} aria-controls={`family-panel-${id}`} onClick={() => setOpen(open === id ? null : id)}>

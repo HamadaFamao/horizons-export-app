@@ -1,16 +1,15 @@
 import ProfileCollectionsEntry from '@/components/profile/ProfileCollectionsEntry';
-import '@/components/agency-responsive.css';
 import FamoEmptyState from '@/components/FamoEmptyState';
 import OwnerProfileLinks from '@/components/profile/OwnerProfileLinks';
 import ProfileSocialSummary from '@/components/profile/ProfileSocialSummary';
 import VipBadge from '@/components/VipBadge';
 import '@/components/profile/owner-profile.css';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import FamilyHeadquarters from '@/components/family/FamilyHeadquarters';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import FamilyHome from '@/components/family/FamilyHome';
 import FamilyStudio from '@/components/family/FamilyStudio';
 import FamilyBadge, { FamilyLeaderBadge } from '@/components/family/FamilyBadge';
-import { headquartersFamily } from '@/lib/familyHeadquarters';
+import { FAMILY_HQ_PATH, headquartersFamily } from '@/lib/familyHeadquarters';
 import { profileWithFamily } from '@/lib/currentFamily';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/lib/supabaseClient';
@@ -18,8 +17,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getLevelFromXp } from '@/lib/xpLevelUtils';
 import { getLevelStats } from '@/utils/levels';
 import { getVipInfo, getVipStyle } from '@/utils/vip';
-import AgencySection from '@/components/AgencySection';
-import FamilyManagement from '@/components/family/FamilyManagement';
 import AgencyChatPage from '@/pages/AgencyChatPage';
 import LevelBadge from '@/components/LevelBadge';
 import ProfileLocation from '@/components/profile/ProfileLocation';
@@ -41,7 +38,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, History, Zap, Bookmark, Heart, Grid, Image, Film, Trophy, Users, Settings, Pencil, Copy, ChevronRight, Sparkles } from 'lucide-react';
+import { Loader2, History, Zap, Bookmark, Heart, Grid, Image, Film, Trophy, Settings, Pencil, Copy, Sparkles } from 'lucide-react';
 
 const PROFILE_TABS = [
   { key: 'posts', label: 'Posts', icon: Grid },
@@ -54,6 +51,7 @@ const PROFILE_TABS = [
 
 export default function ProfilePage() {
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const [searchParams] = useSearchParams();
   const showHeadquarters = searchParams.get('space') === 'family-hq';
   const showFamilyChat = searchParams.get('space') === 'family-chat';
@@ -67,7 +65,6 @@ export default function ProfilePage() {
   const panelsRef = useRef(null);
   const [activeTab, setActiveTab] = useState('posts');
   const [visitedTabs, setVisitedTabs] = useState(() => new Set(['posts']));
-  const agencySectionRef = useRef(null);
   const handleTabChange = (tab) => {
     panelsRef.current?.querySelectorAll('video').forEach(video => video.pause());
     setActiveTab(tab);
@@ -86,27 +83,6 @@ export default function ProfilePage() {
   const [copiedId, setCopiedId] = useState(false);
 
   const [isRechargeAgent, setIsRechargeAgent] = useState(false);
-
-  // Leadership comes from the current Family ownership query.
-  const isAgent = useMemo(() => {
-    return (
-      profile?.is_family_leader === true
-    );
-  }, [profile]);
-
-  // ✅ Joined family/agency (tolerant mapping)
-  const joinedFamilyId = useMemo(() => {
-    return profile?.family_id ?? profile?.agency_id ?? null;
-  }, [profile]);
-
-  const joinedFamilyName = useMemo(() => {
-    return profile?.family_name ?? profile?.agency_name ?? null;
-  }, [profile]);
-
-
-  const isInFamily = useMemo(() => {
-    return !!joinedFamilyId || !!joinedFamilyName;
-  }, [joinedFamilyId, joinedFamilyName]);
 
   // Conversion States
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
@@ -370,26 +346,15 @@ export default function ProfilePage() {
   const interests = Array.isArray(profile?.interests) ? profile.interests : [];
   const levelStats = profile?.xp !== undefined ? getLevelStats(profile.xp) : null;
 
-  /**
-   * ✅ Rules
-   * - If joined family/agency: show Family card + Members list (and Leave/Remove handled inside AgencyMembersSection)
-   * - If NOT joined: show AgencySection to browse/join
-   *
-   * IMPORTANT:
-   * - We should NOT hide AgencySection just because user isAgent.
-   *   A lot of agent tools (invites/requests dashboard) will live there.
-   */
-  const showJoinBrowse = !isInFamily;
-
   // Both entrances use the same current ownership/membership as the Profile.
   const family = headquartersFamily(profile);
   if (familyError && (showStudio || showHeadquarters || showFamilyChat || showFamilyManagement)) return (
     <div className="p-8 text-center"><p role="alert">{familyError}</p><Button onClick={refreshFamily}>Try again</Button></div>
   );
   if (showFamilyChat) return <AgencyChatPage />;
-  if (showFamilyManagement) return <main className="agency-layout max-w-[1200px] mx-auto p-4 sm:p-6 pb-24"><Button variant="ghost" onClick={() => navigate('/profile?space=family-hq')}>← Family Headquarters</Button><h1 className="text-2xl font-bold my-5">Family</h1>{family ? <FamilyManagement profile={profile} /> : <AgencySection profile={profile} onProfileUpdate={handleProfileUpdate} />}</main>;
+  if (showFamilyManagement || (!showHeadquarters && hash === '#owner-agency-tools')) return <Navigate to={`${FAMILY_HQ_PATH}#hq-family`} replace />;
   if (showStudio) return <FamilyStudio family={family} />;
-  if (showHeadquarters) return <FamilyHeadquarters family={family} />;
+  if (showHeadquarters) return <FamilyHome family={family} profile={profile} onProfileUpdate={handleProfileUpdate} />;
 
   return (
     <div className="owner-profile min-h-screen bg-gray-50 pb-20">
@@ -431,7 +396,7 @@ export default function ProfilePage() {
               </div>
               {vipInfo.isVip && vipInfo.expiresLabel && <p className="text-xs text-gray-400 mt-2">{vipInfo.expiresLabel}</p>}
               {currentFamily && <div className="flex flex-wrap items-center gap-2 mt-3">
-                <FamilyBadge name={currentFamily.name} />
+                <FamilyBadge name={currentFamily.name} headquarters />
                 {currentFamily.isLeader && <FamilyLeaderBadge />}
               </div>}
               <div className="flex flex-wrap items-center gap-3 mt-3">
@@ -443,7 +408,6 @@ export default function ProfilePage() {
           </div>
           <div className="owner-profile__actions flex flex-wrap gap-2 mt-6 pt-5 border-t border-gray-100">
             <Button onClick={() => navigate('/profile/edit')} className="bg-gradient-to-r from-rose-500 to-pink-500 text-white rounded-xl shadow-sm shadow-rose-200 hover:opacity-90"><Pencil className="w-4 h-4 mr-2" />Edit Profile</Button>
-            <Button variant="outline" onClick={() => family ? navigate('/profile?space=family-hq') : agencySectionRef.current?.scrollIntoView({ behavior: 'auto', block: 'start' })} className="rounded-xl text-indigo-700 border-indigo-100 bg-indigo-50/50 max-w-full" aria-controls="owner-agency-tools"><Users className="w-4 h-4 mr-2 shrink-0" /><span className="truncate">Family</span><ChevronRight className="w-4 h-4 ml-1 shrink-0" /></Button>
             <button onClick={() => navigate('/settings')} aria-label="Settings" className="p-2.5 rounded-xl bg-gray-50 text-gray-500 hover:bg-gray-100"><Settings className="w-5 h-5" /></button>
           </div>
           </div>
@@ -545,12 +509,6 @@ export default function ProfilePage() {
       </main>
 
       <MediaViewer rememberLast items={galleryPhotos.map(photo => ({url:photo.url,type:'photo'}))} index={galleryIndex} onIndexChange={setGalleryIndex} onClose={() => setGalleryIndex(null)} />
-      <section ref={agencySectionRef} id="owner-agency-tools" className="agency-layout max-w-[1200px] mx-auto px-3 sm:px-6 pb-10 scroll-mt-4" aria-labelledby="owner-agency-title">
-          <h2 id="owner-agency-title" className="text-xl font-bold mb-4">Family</h2>
-        {familyError && <div role="alert"><p>{familyError}</p><Button onClick={refreshFamily}>Try again</Button></div>}
-        {isInFamily && <FamilyManagement profile={profile} />}
-          {showJoinBrowse && !familyError && <AgencySection profile={profile} onProfileUpdate={handleProfileUpdate} />}
-      </section>
 
       {/* Convert modal */}
       <Dialog open={isConvertModalOpen} onOpenChange={setIsConvertModalOpen}>

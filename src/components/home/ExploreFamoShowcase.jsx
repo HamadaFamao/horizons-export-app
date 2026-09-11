@@ -14,7 +14,7 @@ const districts = [
 ];
 
 // Only existing destinations are linked. Future experiences have explicit previews.
-const destinations = { rooms: '/rooms', games: '/rooms', families: '/profile' };
+const destinations = { rooms: '/rooms', games: '/rooms', families: '/profile?space=family-hq' };
 export default function ExploreFamoShowcase({ arabic = false, live = false }) {
   return <section className={`home-explore-showcase${live ? ' home-explore-showcase--live' : ''}`} dir={arabic ? 'rtl' : 'ltr'} aria-label={live ? 'Explore Famo' : 'Explore Famo preview'}>
     <header>{!live && <small>{arabic ? 'تصور للمستقبل' : 'Future experience preview'}</small>}

@@ -17,6 +17,18 @@
   border: 1px solid #e9dcc7;
 }
 .family-identity-badge bdi { min-width: 0; overflow-wrap: anywhere; }
+.family-identity-badge--entrance {
+  min-height: 44px;
+  padding: .55rem 1rem;
+  font-size: .875rem;
+  color: #65492d;
+  border-color: #ddc79f;
+  background: linear-gradient(125deg, #fffaf0, #f7ead1);
+  box-shadow: 0 2px 6px #8e6c2e12, 0 0 18px #d8b46b26, inset 0 1px 0 #ffffff;
+  text-decoration: none;
+}
+.family-identity-badge--entrance:hover { border-color: #b89a65; background: #f7ead1; }
+.family-identity-badge--entrance:focus-visible { outline: 3px solid #8c7253; outline-offset: 4px; }
 .family-identity-badge svg,
 .family-leader-badge svg { flex-shrink: 0; }
 .family-leader-badge {

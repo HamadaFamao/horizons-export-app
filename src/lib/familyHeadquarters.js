@@ -18,6 +18,6 @@ export const headquartersSpaces = [
   { id: 'announcements', icon: 'Pin', name: 'Announcements', ar: 'إعلانات العيلة', description: 'What matters, where everyone can find it.', arDescription: 'كل جديد يهمكم، في مكان واضح للكل.', tone: 'rose' },
   { id: 'events', icon: 'CalendarDays', name: 'Events', ar: 'مناسباتنا', description: 'Something to look forward to, together.', arDescription: 'حاجات حلوة تستنوها وتعيشوها سوا.', tone: 'sage' },
   { id: 'notes', icon: 'FileText', name: 'Shared Notes', ar: 'ملاحظاتنا', description: 'Little thoughts. The start of something bigger.', arDescription: 'أفكار صغيرة ممكن تكون بداية لحاجة كبيرة.', tone: 'clay' },
-  { id: 'members', icon: 'Users', name: 'Members', ar: 'أفراد العيلة', description: 'The people who make this place yours.', arDescription: 'الناس اللي بيخلّوا المكان ده بيتكم.', tone: 'lavender' },
+  { id: 'members', icon: 'Users', name: 'Members', ar: 'أفراد العيلة', description: 'The people who make this place yours.', arDescription: 'الناس اللي بيخلّوا المكان ده بيتكم.', tone: 'lavender', href: `${FAMILY_HQ_PATH}#family-section-members`, live: true },
   { id: 'activity', icon: 'Trophy', name: 'Family Activity', ar: 'نشاط العيلة', description: 'Your shared journey, worth celebrating.', arDescription: 'رحلتكم سوا، ولحظات تستاهل تحتفلوا بيها.', tone: 'sand' },
 ];

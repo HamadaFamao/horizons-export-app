@@ -1,17 +1,23 @@
 import React from 'react';
 import { Crown, Home, Shield } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { FAMILY_HQ_PATH } from '@/lib/familyHeadquarters';
 import './family-identity.css';
 
-// Identity only. Headquarters navigation remains at the existing entrance.
-export default function FamilyBadge({ name }) {
+export default function FamilyBadge({ name, headquarters = false }) {
   const { i18n } = useTranslation();
   const familyName = name?.trim();
   if (!familyName) return null;
-  return <span className="family-identity-badge" aria-label={`${i18n.language?.startsWith('ar') ? 'العيلة' : 'Family'}: ${familyName}`}>
+  const ar = i18n.language?.startsWith('ar');
+  const Tag = headquarters ? Link : 'span';
+  return <Tag
+    {...(headquarters ? { to: FAMILY_HQ_PATH, title: ar ? 'ادخل مقر عيلتك' : 'Open your Family Headquarters' } : {})}
+    className={`family-identity-badge${headquarters ? ' family-identity-badge--entrance' : ''}`}
+    aria-label={headquarters ? `${familyName} · ${ar ? 'مقر العيلة' : 'Family Headquarters'}` : `${ar ? 'العيلة' : 'Family'}: ${familyName}`}>
     <Home size={15} strokeWidth={1.7} aria-hidden="true" />
     <bdi>{familyName}</bdi>
-  </span>;
+  </Tag>;
 }
 
 export function FamilyLeaderBadge() {

@@ -22,7 +22,6 @@ import WalletActivityPage from '@/pages/WalletActivityPage';
 import AgencyEarningsPage from '@/pages/AgencyEarningsPage';
 import AgencyMonthlyWithdrawal from '@/pages/agency/AgencyMonthlyWithdrawal';
 import AgencyWithdrawal from '@/pages/agency/AgencyWithdrawal';
-import AgentDashboard from '@/components/AgentDashboard';
 
 import RechargeAgentPanel from '@/pages/RechargeAgentPanel';
 import RechargeAgentPage from '@/pages/recharge/RechargeAgentPage';
@@ -303,7 +302,7 @@ function AppContent() {
             path="/agency/dashboard"
             element={
               <ProtectedRoute>
-                <AgentDashboard />
+                <Navigate to="/profile?space=family-hq#hq-family" replace />
               </ProtectedRoute>
             }
           />
