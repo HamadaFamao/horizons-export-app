@@ -6,7 +6,9 @@ import ProfileSocialSummary from '@/components/profile/ProfileSocialSummary';
 import VipBadge from '@/components/VipBadge';
 import '@/components/profile/owner-profile.css';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import FamilyHeadquarters, { FamilyHeadquartersEntry } from '@/components/family/FamilyHeadquarters';
+import { headquartersFamily } from '@/lib/familyHeadquarters';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
@@ -49,6 +51,8 @@ const PROFILE_TABS = [
 
 export default function ProfilePage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const showHeadquarters = searchParams.get('space') === 'family-hq';
   const { user: authUser, refreshUserProfile } = useAuth();
   const { toast } = useToast();
   const { staffRole } = useAdminPermissions();
@@ -398,6 +402,10 @@ export default function ProfilePage() {
    */
   const showJoinBrowse = !isInFamily;
 
+  // Reuse the profile's existing Family identity and loading flow. No HQ queries.
+  const family = headquartersFamily(profile);
+  if (showHeadquarters) return <FamilyHeadquarters family={family} />;
+
   return (
     <div className="owner-profile min-h-screen bg-gray-50 pb-20">
       <input
@@ -550,6 +558,7 @@ export default function ProfilePage() {
       <MediaViewer rememberLast items={galleryPhotos.map(photo => ({url:photo.url,type:'photo'}))} index={galleryIndex} onIndexChange={setGalleryIndex} onClose={() => setGalleryIndex(null)} />
       <section ref={agencySectionRef} id="owner-agency-tools" className="agency-layout max-w-[1200px] mx-auto px-3 sm:px-6 pb-10 scroll-mt-4" aria-labelledby="owner-agency-title">
           <h2 id="owner-agency-title" className="text-xl font-bold mb-4">Family & Agency</h2>
+        <FamilyHeadquartersEntry family={family} />
         {/* ✅ Agent Dashboard داخل البروفايل (لو هو Agent فعلاً) */}
         {isAgent && (
           <div className="mb-8">
