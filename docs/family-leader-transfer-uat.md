@@ -4,7 +4,7 @@
 
 This is a confirmed ownership/membership inconsistency, not simply a deployment or login problem.
 
-Production identifies **Joe. (profile 200152)** as the owner of **Famo1**. His membership still has `role = member` and `left_at = 2026-09-11T16:26:31.168226Z`. The Profile previously queried only active memberships through `v_user_agency`; that lookup returns no row for Joe. His legacy `is_agent` flag is false.
+At the start of this review, Production identified **Joe. (profile 200152)** as the owner of **Famo1**. His membership had `role = member` and `left_at = 2026-09-11T16:26:31.168226Z`. The Profile previously queried only active memberships through `v_user_agency`; that lookup returns no row for Joe. His legacy `is_agent` flag is false.
 
 The issue was reproduced in Joe's real signed-in production browser: Profile offered **Request to Join** for Famo1 and omitted the HQ entrance. A database transaction using the authenticated role and Joe's subject, rolled back afterward, separately confirmed that ownership checks and the owner-only member query recognize him while active-membership lookups return nothing.
 
@@ -59,25 +59,6 @@ Browser review uses Joe's actual authenticated session and live Family records w
 
 ## Deployment report
 
-**Not deployed. Release blocked by automatic approval review of the production migration.** No production ownership, memberships, schema, grants or policies were changed. Joe's production membership remains inconsistent until the database repair is released. Browser sign-in and ordinary application activity occurred during acceptance testing.
+Deployed successfully on 11 September 2026 after explicit database approval. See [the Production release report](family-uat-production-release.md) for the deployment ID, implementation commit, final Production browser checks, database repair, test results and remaining real-device acceptance.
 
-Source baseline: `de2f031d9dda85237ee8343d845bd7092d5570f5`. The scoped UAT fix is prepared for a release commit. Existing unrelated worktree edits were preserved; the reviewed build includes that existing work and is not claimed to be reproducible from the scoped commit alone. The release folder records the build manifest, worktree patch and source status. Unrelated pending migrations are excluded.
-
-Production candidate assets: `index-46dea87e.js`, `index-9141fbd1.css`.
-
-Final verification independently completed both account journeys. A temporary local-only HTML entry bypassed the preview's old service-worker shell so the real Google login could return to `127.0.0.1:3006`. It did not inject or copy authentication credentials, change production OAuth settings, or enter the production bundle. The temporary entry was removed. The normal localhost hostname returned to the canonical Production URL and was not counted as a successful local test.
-
-Automatic approval review rejected `supabase_apply_migration` twice: the migration changes RLS, grants, triggers and Realtime publication throughout the existing Family system. A live impact query confirmed that its data repair currently affects only Joe's inactive membership in Famo1; Famo 2 is already consistent. That evidence did not resolve the reviewer's requirement for explicit authorization of persistent access-control changes.
-
-The pending migration is concrete and unchanged from the version covered by 11 isolated PostgreSQL checks. Approval must cover the Manager-only atomic transfer RPC; protection of profile authority fields; enabling Family table RLS and restricting direct ownership writes while preserving existing staff name/ban controls; protecting current leaders from membership removal; publishing Family ownership and memberships through Realtime; and repairing inconsistent active-owner memberships (currently Joe only). No unrelated migration or financial-data repair is included.
-
-Deployment receipts and the final commit hash are recorded in `.vercel/family-uat-release/DEPLOYMENT-REPORT.md`. Production deployment is still pending; no Vercel deploy command was executed.
-
-Required release order:
-
-1. Apply only `supabase/migrations/20260911172037_family_leader_transfer.sql` after review. Do not bulk-push unrelated pending migrations.
-2. Verify that Joe is both the canonical owner and an active owner member; verify no active-membership conflicts and that the RPC and Realtime publication entries exist.
-3. Deploy the reviewed frontend build, then repeat Joe's Profile → Family → HQ and reload checks on production.
-4. Use controlled test accounts for a fresh transfer to check immediate Realtime delivery and former-leader demotion. Keep production users' ownership unchanged during the test.
-
-Do not roll back by reopening direct ownership writes or unprotecting staff-role fields. If the new frontend needs rollback, preserve database consistency and disable the old transfer control until the compatible frontend is restored.
+The initial automatic approval rejection was resolved by explicit user approval before any production migration was applied.
