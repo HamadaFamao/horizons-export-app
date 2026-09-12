@@ -7,6 +7,7 @@ import { build } from 'esbuild';
 import { mkdir, unlink, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { FAMILY_STUDIO_PATH, studioSpaces } from '../src/lib/familyStudio.js';
 import { headquartersFamily } from '../src/lib/familyHeadquarters.js';
 import { observeStudioAtmosphere } from '../src/lib/studioAtmosphere.js';
@@ -14,23 +15,27 @@ import { observeStudioAtmosphere } from '../src/lib/studioAtmosphere.js';
 await mkdir('.vercel', { recursive: true });
 const output = path.resolve('.vercel/family-studio-test.mjs');
 await build({ entryPoints: ['src/components/family/FamilyStudio.jsx'], outfile: output, bundle: true, format: 'esm', platform: 'node', packages: 'external', loader: { '.css': 'empty' }, logLevel: 'silent', plugins: [{ name: 'isolated-studio', setup(b) {
+  b.onResolve({ filter: /^@\/hooks\/useMeetingPreparation$/ }, () => ({path:'preparation',namespace:'preparation-fixture'}));
+  b.onResolve({ filter: /^@\/lib\/supabaseClient$/ }, () => ({path:'client',namespace:'preparation-fixture'}));
+  b.onLoad({ filter: /.*/, namespace:'preparation-fixture' }, a=>({contents:a.path==='client'?'export const supabase={};':'export default ()=>({data:null,loading:true});',loader:'js'}));
   b.onResolve({ filter: /^react-i18next$/ }, () => ({ path: 'language', namespace: 'fixture' }));
   b.onResolve({ filter: /^react-helmet$/ }, () => ({ path: 'head', namespace: 'fixture' }));
   b.onLoad({ filter: /.*/, namespace: 'fixture' }, a => ({ contents: a.path === 'language' ? "export const useTranslation=()=>({i18n:{language:globalThis.studioTestLanguage||'en'}})" : 'export const Helmet=()=>null', loader: 'js' }));
-  b.onResolve({ filter: /^@\// }, a => ({ path: path.resolve('src', a.path.slice(2) + (path.extname(a.path) ? '' : '.js')) }));
+  b.onResolve({ filter: /^@\// }, a => {const base=path.resolve('src',a.path.slice(2));return {path:[base,base+'.jsx',base+'.js'].find(p=>existsSync(p)) || base};});
 } }] });
 const { default: Studio } = await import(pathToFileURL(output));
 await unlink(output);
 const render = (family, location = FAMILY_STUDIO_PATH) => renderToStaticMarkup(React.createElement(StaticRouter, { location }, React.createElement(Studio, { family })));
 
-test('Studio opens the meeting foundation and keeps seven future destinations', () => {
+test('Studio opens meetings and invitations while keeping six future destinations', () => {
   const html = render({ id: 'family', name: 'Our Family' });
   assert.equal((html.match(/<article /g) || []).length, 8);
-  assert.equal((html.match(/Coming soon/g) || []).length, 7);
+  assert.equal((html.match(/Coming soon/g) || []).length, 6);
   for (const space of studioSpaces) { assert.ok(html.includes(space.title)); assert.equal(space.href, undefined); }
   assert.ok(html.includes('This is where your Family builds together.'));
   assert.ok(!/<(?:button|input|textarea|form|iframe|video)\b/.test(html));
-  assert.equal((html.match(/<a /g) || []).length, 3);
+  assert.equal((html.match(/<a /g) || []).length, 4);
+  assert.ok(html.includes('href="#studio-meetings"'));
   assert.ok(html.includes('href="/profile?space=family-meeting"'));
   assert.ok(html.includes('href="/profile?space=family-hq"'));
 });
@@ -56,7 +61,7 @@ test('Arabic destinations and long/markup-like Family names render safely', () =
     const html = render({ id: 'a', name: 'عيلتنا' });
     assert.ok(html.includes('dir="rtl"'));
     for (const space of studioSpaces) assert.ok(html.includes(space.ar));
-    assert.equal((html.match(/قريبًا/g) || []).length, 7);
+    assert.equal((html.match(/قريبًا/g) || []).length, 6);
   } finally { delete globalThis.studioTestLanguage; }
 });
 

@@ -10,6 +10,8 @@ export function meetingError(error, ar = false) {
     meeting_target_invalid: ['This participant is no longer available.', 'المشارك ده مش موجود في اللقاء دلوقتي.'],
     meeting_client_refresh_required: ['Reload Famo to use the updated meeting room.', 'حدّث Famo علشان تستخدم غرفة اللقاء الجديدة.'],
     meeting_media_unavailable: ['The meeting connection is temporarily unavailable. Please retry.', 'اتصال اللقاء مش متاح مؤقتًا. حاول تاني.'],
+    meeting_plan_changed: ['This invitation has changed. Return to Studio and refresh.', 'الدعوة اتغيّرت. ارجع للاستوديو وحدّث الصفحة.'],
+    meeting_already_active: ['Another meeting is already live. Return to Studio to open it.', 'فيه لقاء تاني شغّال. ارجع للاستوديو علشان تدخله.'],
   };
   return (messages[error?.message] || ['Could not update the meeting. Please retry.', 'تعذّر تحديث اللقاء. حاول تاني.'])[ar ? 1 : 0];
 }
@@ -18,7 +20,7 @@ export function meetingError(error, ar = false) {
 // One request at a time prevents a delayed poll from undoing a completed action.
 export function watchFamilyMeeting({ client, familyId, onState, page = document, view = window, now = Date.now }) {
   let active = true, busy = false, queued = false, data = null, lastHeartbeat = 0, settled = Promise.resolve();
-  async function run(action = 'read', target = null) {
+  async function run(action = 'read', target = null, options = {}) {
     if (!active || !familyId) return false;
     const requestedMeetingId = data?.meeting?.id;
     if (busy) {
@@ -33,7 +35,7 @@ export function watchFamilyMeeting({ client, familyId, onState, page = document,
     settled = new Promise(resolve => { finish = resolve; });
     onState({ data, loading: !data, pending: action === 'read' || action === 'heartbeat' ? '' : action, error: null });
     try {
-      const result = await client.rpc('family_meeting_state', { p_family_id: familyId, p_action: action, p_meeting_id: requestedMeetingId ?? data?.meeting?.id ?? null, p_target_user_id: target });
+      const result = await client.rpc('family_meeting_state', { p_family_id: familyId, p_action: action, p_meeting_id: requestedMeetingId ?? data?.meeting?.id ?? null, p_target_user_id: target, ...(options.planId ? {p_plan_id:options.planId} : {}) });
       if (!active) return false;
       if (result.error) throw result.error;
       data = result.data;

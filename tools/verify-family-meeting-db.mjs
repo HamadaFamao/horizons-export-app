@@ -117,5 +117,68 @@ await check('gateway checks transferred ownership immediately',async()=>{
   await system(`update agencies set owner_user_id='${uid(3)}' where id='${uid(101)}'`);
   await denies(()=>gateway(1,'end',id),/family_leader_required/);assert.equal((await gateway(3,'end',id)).state.meeting,null);
 });
+await db.exec(await readFile('supabase/migrations/20260912203728_family_meeting_preparation.sql','utf8'));
+const future = new Date(Date.now()+86400000).toISOString();
+const prep=async(action='read',id=201,fields={})=>(await db.query('select public.family_meeting_preparation($1,$2,$3,$4,$5,$6,$7,$8) data',[uid(101),action,uid(id),fields.title ?? 'Weekly Planning',fields.at ?? future,fields.zone ?? 'Europe/Oslo',fields.mode ?? 'scheduled',fields.revision ?? null])).rows[0].data;
+const preparedStart=async(n,id=201,family=101)=>{
+  await db.exec('set local role service_role');await db.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({role:'service_role'})]);
+  return (await db.query('select public.family_meeting_prepared_start($1,$2,$3) data',[uid(n),uid(family),uid(id)])).rows[0].data;
+};
+await check('scheduling persists title and timezone without starting a room, including after the due time',async()=>{
+  const first=await prep('create');assert.equal(first.plans[0].title,'Weekly Planning');assert.equal(first.plans[0].time_zone,'Europe/Oslo');assert.equal(first.plans[0].status,'upcoming');
+  assert.equal((await prep('create')).plans.length,1);assert.equal((await call()).meeting,null);
+  await system(`update famo_private.family_meeting_plans set starts_at=now()-interval '5 minutes'`);
+  await actor(3);assert.equal((await prep()).plans[0].status,'upcoming');assert.equal((await call()).meeting,null);
+});
+await check('members and moderators can read invitations but only the current leader may prepare them',async()=>{
+  await prep('create');
+  for(const n of [2,3]){await actor(n);assert.equal((await prep()).plans.length,1);for(const action of ['create','update','cancel'])await denies(()=>prep(action),/family_leader_required/);}
+  for(const n of [4,5,null]){await actor(n);await denies(()=>prep(),/family_membership_required|authentication_required/);}
+  await db.exec('set local role anon');await denies(()=>prep(),/permission denied/);
+});
+await check('invalid titles, timezones, past times and stale edits are rejected',async()=>{
+  for(const fields of [{title:''},{title:'x'.repeat(121)},{zone:'invalid/zone'},{mode:'selected'},{at:'2000-01-01T00:00:00Z'}])await denies(()=>prep('create',201,fields),/meeting_plan_invalid|meeting_schedule_past/);
+  const plan=(await prep('create')).plans[0];
+  await denies(()=>prep('update',201,{title:'Changed'}),/meeting_plan_changed/);
+  const next=(await prep('update',201,{title:'Design Review',revision:plan.updated_at})).plans[0];assert.equal(next.title,'Design Review');
+  await denies(()=>prep('cancel',201,{revision:plan.updated_at}),/meeting_plan_changed/);
+  assert.equal((await prep('cancel',201,{revision:next.updated_at})).plans.length,0);
+  await denies(()=>preparedStart(1),/meeting_plan_changed/);
+});
+await check('prepared start atomically links the right title and remains idempotent; finish retains title',async()=>{
+  await prep('create',201,{title:'تصميم الأسبوع'});const first=await preparedStart(1);
+  assert.equal(first.state.meeting.title,'تصميم الأسبوع');assert.equal((await preparedStart(1)).state.meeting.id,first.state.meeting.id);
+  await actor(3);const live=(await prep()).plans[0];assert.equal(live.status,'live');assert.equal(live.meeting_id,first.state.meeting.id);assert.equal(live.title,'تصميم الأسبوع');
+  await gateway(1,'end',live.meeting_id);await actor(3);assert.equal((await prep()).plans[0].status,'finished');assert.equal((await prep()).plans[0].title,'تصميم الأسبوع');
+  await denies(()=>preparedStart(1),/meeting_plan_changed/);
+});
+await check('a different scheduled plan cannot replace or rename a live meeting',async()=>{
+  await prep('create');await prep('create',202,{title:'Other plan'});const id=(await preparedStart(1)).state.meeting.id;
+  await denies(()=>preparedStart(1,202),/meeting_already_active/);await actor(3);assert.equal((await call()).meeting.id,id);assert.equal((await call()).meeting.title,'Weekly Planning');
+  await gateway(1,'end',id);assert.equal((await preparedStart(1,202)).state.meeting.title,'Other plan');
+});
+await check('prepared starts and direct table access reject members, moderators and cross-Family requests',async()=>{
+  await prep('create');for(const n of [2,3,4,5])await denies(()=>preparedStart(n),/family_leader_required/);
+  await denies(()=>preparedStart(4,201,102),/meeting_plan_changed/);
+  await actor(1);await denies(()=>db.query('select public.family_meeting_prepared_start($1,$2,$3)',[uid(1),uid(101),uid(201)]),/permission denied/);
+  for(const op of ['select * from','delete from'])await denies(()=>db.exec(`${op} famo_private.family_meeting_plans`),/permission denied/);
+});
+await check('ownership transfer and leaving Family immediately affect preparation access',async()=>{
+  const plan=(await prep('create')).plans[0];await system(`update agencies set owner_user_id='${uid(3)}' where id='${uid(101)}'`);
+  await actor(1);await denies(()=>prep('update',201,{revision:plan.updated_at}),/family_leader_required/);
+  await actor(3);assert.equal((await prep('update',201,{title:'New leader plan',revision:plan.updated_at})).plans[0].title,'New leader plan');
+  await system(`update agency_memberships set left_at=now() where user_id='${uid(1)}'`);await actor(1);await denies(()=>prep(),/family_membership_required/);
+  assert.equal((await preparedStart(3)).state.meeting.title,'New leader plan');
+});
+await check('preparation stays bounded and canceling frees a slot',async()=>{
+  for(let id=201;id<221;id++)await prep('create',id);
+  await denies(()=>prep('create',221),/meeting_plan_limit/);const plan=(await prep()).plans[0];
+  await prep('cancel',Number(plan.id.slice(-12)),{revision:plan.updated_at});assert.equal((await prep('create',221)).plans.length,20);
+});
+await check('an existing room without preparation still appears live and Start Now plans remain pending until started',async()=>{
+  await prep('create',201,{mode:'now'});assert.equal((await prep()).plans[0].status,'upcoming');
+  const id=(await gateway(1,'start')).state.meeting.id;await actor(3);assert.equal((await prep()).plans[0].meeting_id,id);assert.equal((await prep()).plans[0].plan_id,null);
+  await denies(()=>preparedStart(1),/meeting_already_active/);
+});
 console.log(`Combined meeting database regression: ${passed} passed, 0 failed`);
 await db.close();

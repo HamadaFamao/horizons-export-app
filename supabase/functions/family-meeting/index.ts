@@ -16,8 +16,9 @@ Deno.serve(async req => {
     const key = Deno.env.get('LIVEKIT_API_KEY'), secret = Deno.env.get('LIVEKIT_API_SECRET');
     const url = Deno.env.get('LIVEKIT_URL') || 'wss://famoapp-5d96xq43.livekit.cloud';
     if (!key || !secret || !/^wss:\/\/[^/]+\.livekit\.cloud\/?$/.test(url)) return response({error:'meeting_media_unavailable'},503);
-    const db = async (args: object) => {
-      const {data,error} = await admin.rpc('family_meeting_gateway',args);
+    const db = async (args: Record<string,unknown>) => {
+      const prepared = args.p_action === 'start' && args.p_plan_id;
+      const {data,error} = await admin.rpc(prepared ? 'family_meeting_prepared_start' : 'family_meeting_gateway', prepared ? {p_actor:args.p_actor,p_family_id:args.p_family_id,p_plan_id:args.p_plan_id} : args);
       if (error) throw new Error(error.message);
       return data;
     };
@@ -40,7 +41,7 @@ Deno.serve(async req => {
     return response({...result,...(result.token?{url}:{})});
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
-    const known = /^(family_membership_required|authentication_required|family_leader_required|meeting_changed|meeting_removed|meeting_target_invalid|meeting_action_invalid)$/;
+    const known = /^(family_membership_required|authentication_required|family_leader_required|meeting_changed|meeting_removed|meeting_target_invalid|meeting_action_invalid|meeting_plan_changed|meeting_already_active)$/;
     return response({error:known.test(message)?message:'meeting_media_unavailable'},known.test(message)?403:503);
   }
 });

@@ -28,9 +28,9 @@ export default function useFamilyMeeting(familyId, userId) {
     return () => { current.stop(); controller.current = null;connection.dispose();transport.current=null;activeMeeting.current=null; };
   }, [familyId, userId]);
   const current = state.familyId === familyId && state.userId === userId ? state : empty;
-  const run = async (action,target) => {
+  const run = async (action,target,options) => {
     if(action==='leave') {activeMeeting.current=null;void transport.current?.leave();void controller.current?.run('leave');return true;}
-    if(!await controller.current?.run(action,target))return false;
+    if(!await controller.current?.run(action,target,options))return false;
     if(action==='start'||action==='join') {
       const connection=transport.current;
       const connected=await connection?.connect(async()=>{

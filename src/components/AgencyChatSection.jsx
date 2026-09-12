@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Loader2, Trash2, Mic, Square, Smile, Paperclip, Reply, X } from "lucide-react";
 
 import useFamilyChatContext from '@/hooks/useFamilyChatContext';
+import MeetingPreparation from '@/components/family/MeetingPreparation.jsx';
 import { FamilyChatMode } from '@/components/family/FamilyManagement';
 import { FamilyLeaderBadge, FamilyModeratorBadge } from '@/components/family/FamilyBadge';
 import { maySend, mayDelete, mentionSuggestions, insertMention, replyPreview, familyChatError } from '@/lib/familyChat';
@@ -514,6 +515,7 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
 
       <div className="mb-4"><FamilyChatMode context={context.data} refresh={context.refresh} /></div>
       {context.error && <div role="alert" className="text-red-700 mb-3">{context.error} <button onClick={context.refresh}>Retry</button></div>}
+      <MeetingPreparation family={family} compact />
       <div className="border rounded-xl overflow-hidden">
         {/* Messages */}
         <div ref={listRef} className="h-[60vh] overflow-y-auto p-4 bg-gray-50 space-y-3">

@@ -7,9 +7,9 @@ export const sources = muted => muted ? [1] : [1,2]; // LiveKit CAMERA, MICROPHO
 // Dependencies are injected so authorization and delivery failures can be tested.
 export async function meetingRequest({ body, actor, db, live, sign }) {
   if (!uuid(actor)) throw new Error('authentication_required');
-  const { familyId, action = 'read', meetingId = null, target = null } = body;
-  if (!uuid(familyId) || !allowed.has(action) || (meetingId !== null && !uuid(meetingId)) || (target !== null && !uuid(target))) throw new Error('meeting_action_invalid');
-  const query = (op, extra = {}) => db({p_actor:actor,p_family_id:familyId,p_action:op,p_meeting_id:meetingId,p_target_user_id:target,...extra});
+  const { familyId, action = 'read', meetingId = null, target = null, planId = null } = body;
+  if (!uuid(familyId) || !allowed.has(action) || (meetingId !== null && !uuid(meetingId)) || (target !== null && !uuid(target)) || (planId !== null && (!uuid(planId) || action !== 'start'))) throw new Error('meeting_action_invalid');
+  const query = (op, extra = {}) => db({p_actor:actor,p_family_id:familyId,p_action:op,p_meeting_id:meetingId,p_target_user_id:target,...(op==='start' && planId ? {p_plan_id:planId} : {}),...extra});
   let result = await query('read'); // Canonical membership before any LiveKit operation.
   async function deliver(jobs) {
     const ack = [];

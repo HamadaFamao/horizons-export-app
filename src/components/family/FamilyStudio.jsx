@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
 import { ArrowLeft, ArrowDown, Palette, Video, Monitor, FolderOpen, FileText, Pin, Users, CalendarDays, Archive, Heart } from 'lucide-react';
@@ -8,6 +8,7 @@ import { studioSpaces } from '@/lib/familyStudio';
 import { FAMILY_MEETING_PATH } from '@/lib/familyMeeting';
 import FamilyHeadquarters from './FamilyHeadquarters';
 import StudioArtwork from './StudioArtwork';
+import MeetingPreparation from './MeetingPreparation.jsx';
 import './family-studio.css';
 
 const icons = { Video, Monitor, FolderOpen, FileText, Pin, Users, CalendarDays, Archive };
@@ -16,10 +17,12 @@ export default function FamilyStudio({ family }) {
   const { i18n } = useTranslation();
   const ar = i18n.language?.startsWith('ar');
   const heading = useRef(null);
+  const { hash } = useLocation();
   useEffect(() => {
+    if (hash === '#studio-meetings') { document.getElementById('studio-meetings')?.scrollIntoView({block:'start'}); return; }
     window.scrollTo(0, 0);
     heading.current?.focus({ preventScroll: true });
-  }, []);
+  }, [hash]);
   if (!family) return <FamilyHeadquarters family={null} />;
 
   return (
@@ -48,6 +51,7 @@ export default function FamilyStudio({ family }) {
           <div className="family-studio__scene"><StudioArtwork /><p>{ar ? 'افسحوا مكان لفكرتكم الجاية.' : 'Make room for your next great idea.'}</p></div>
         </section>
 
+        <MeetingPreparation family={family} />
         <div className="family-studio__thought"><span className="family-studio__thought-line" /><p>{ar ? <>مساحة نخطّط فيها. حرية نجرّب. <em>وفرحة نعمل حاجة سوا.</em></> : <>Room to think. Freedom to try. <em>Something to make together.</em></>}</p><span className="family-studio__thought-line" /></div>
 
         <section className="family-studio__spaces" id="studio-spaces" aria-labelledby="studio-spaces-title">
@@ -59,8 +63,8 @@ export default function FamilyStudio({ family }) {
             {studioSpaces.map(space => {
               const Icon = icons[space.icon];
               return <article key={space.id} className={`studio-destination studio-destination--${space.tone}${space.featured ? ' studio-destination--featured' : ''}`} aria-labelledby={`studio-${space.id}`}>
-                <div className="studio-destination__top"><span className="studio-destination__icon"><Icon size={23} strokeWidth={1.4} aria-hidden="true" /></span><span className="studio-destination__status">{space.id === 'meeting' ? (ar ? 'ادخل الغرفة' : 'Open room') : (ar ? 'قريبًا' : 'Coming soon')}</span></div>
-                <div className="studio-destination__copy"><h3 id={`studio-${space.id}`}>{space.id === 'meeting' ? <Link to={FAMILY_MEETING_PATH}>{ar ? space.ar : space.title}</Link> : (ar ? space.ar : space.title)}</h3><p>{ar ? space.arDescription : space.description}</p></div>
+                <div className="studio-destination__top"><span className="studio-destination__icon"><Icon size={23} strokeWidth={1.4} aria-hidden="true" /></span><span className="studio-destination__status">{space.id === 'meeting' ? (ar ? 'ادخل الغرفة' : 'Open room') : space.id === 'sessions' ? (ar ? 'شوف الدعوات' : 'View invitations') : (ar ? 'قريبًا' : 'Coming soon')}</span></div>
+                <div className="studio-destination__copy"><h3 id={`studio-${space.id}`}>{space.id === 'meeting' ? <Link to={FAMILY_MEETING_PATH}>{ar ? space.ar : space.title}</Link> : space.id === 'sessions' ? <a href="#studio-meetings">{ar ? space.ar : space.title}</a> : (ar ? space.ar : space.title)}</h3><p>{ar ? space.arDescription : space.description}</p></div>
                 {space.featured && <svg className="studio-destination__drawing" viewBox="0 0 110 95" fill="none" aria-hidden="true" focusable="false">{space.id === 'meeting' ? <><ellipse cx="53" cy="57" rx="34" ry="14"/><path d="M28 64L24 85M78 64L82 85M40 44V26Q53 8 67 26V44"/><path d="M20 43Q5 26 4 45V61M91 43Q108 28 107 46V62"/></> : <><rect x="14" y="14" width="82" height="54" rx="8"/><path d="M42 80H69M55 68V80M28 51L45 36L57 44L72 27M65 27H72V35"/></>}</svg>}
               </article>;
             })}

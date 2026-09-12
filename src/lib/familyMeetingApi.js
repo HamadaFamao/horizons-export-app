@@ -9,6 +9,6 @@ export async function callMeeting(client, body) {
   return result.data;
 }
 export const meetingClient = client => ({rpc:async (_name,args)=>{
-  try {const result=await callMeeting(client,{familyId:args.p_family_id,action:args.p_action,meetingId:args.p_meeting_id,target:args.p_target_user_id});return {data:result.state,error:null};}
+  try {const result=await callMeeting(client,{familyId:args.p_family_id,action:args.p_action,meetingId:args.p_meeting_id,target:args.p_target_user_id,...(args.p_plan_id?{planId:args.p_plan_id}:{})});return {data:result.state,error:null};}
   catch(error){return {data:null,error};}
 }});

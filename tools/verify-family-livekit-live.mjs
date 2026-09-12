@@ -9,6 +9,9 @@ import { Room,RoomEvent,AudioSource,AudioFrame,AudioStream,VideoSource,VideoFram
 const env=Object.fromEntries(['.env','.env.local'].flatMap(p=>fs.readFileSync(p,'utf8').split(/\r?\n/).filter(s=>/^[A-Z_]+=/.test(s)).map(s=>{const i=s.indexOf('=');return [s.slice(0,i),s.slice(i+1).replace(/^['"]|['"]$/g,'')];})));
 const url=env.VITE_SUPABASE_URL;assert.equal(new URL(url).hostname,'wymywyrdahtahkfxxkkt.supabase.co');
 const options={auth:{persistSession:false,autoRefreshToken:false}};
+const preparation=process.argv.includes('--preparation');
+const release=preparation?'.vercel/family-preparation-release':'.vercel/family-livekit-release';
+const planId=randomUUID(),otherPlanId=randomUUID(),testTitle='Creative planning · preparation test';
 // The checked-in local placeholder is not a credential. Read the existing linked
 // project's key through the authenticated CLI into memory only; never log/store it.
 const keys=JSON.parse(execFileSync(process.execPath,[`${process.env.APPDATA}/npm/node_modules/supabase/dist/supabase.js`,'projects','api-keys','--project-ref','wymywyrdahtahkfxxkkt','--output','json'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}));
@@ -19,11 +22,13 @@ const runId=randomUUID(),familyId=randomUUID(),users=[],rooms=[],readers=[],sour
 let meetingId,createdFamily=false,passed=0;
 const check=(ok,name)=>{assert.ok(ok,name);passed++;console.log('PASS '+name);};
 const waitFor=async(predicate,label,ms=20000)=>{const start=Date.now();while(!predicate()){if(Date.now()-start>ms)throw Error('Timed out: '+label);await new Promise(r=>setTimeout(r,100));}};
-const api=async(user,action='read',target=null)=>{
-  const res=await fetch(`${url}/functions/v1/family-meeting`,{method:'POST',headers:{'Content-Type':'application/json',apikey:env.VITE_SUPABASE_ANON_KEY,Authorization:`Bearer ${user?.token||env.VITE_SUPABASE_ANON_KEY}`},body:JSON.stringify({familyId,action,meetingId,target})});
+const api=async(user,action='read',target=null,preparedPlan=null)=>{
+  const res=await fetch(`${url}/functions/v1/family-meeting`,{method:'POST',headers:{'Content-Type':'application/json',apikey:env.VITE_SUPABASE_ANON_KEY,Authorization:`Bearer ${user?.token||env.VITE_SUPABASE_ANON_KEY}`},body:JSON.stringify({familyId,action,meetingId,target,...(preparedPlan?{planId:preparedPlan}:{})})});
   const body=await res.json();return {status:res.status,...body};
 };
 const assertApi=result=>{assert.equal(result.status,200,result.error||'HTTP '+result.status);return result;};
+const prep=(user,fields={})=>user.client.rpc('family_meeting_preparation',{p_family_id:familyId,...fields});
+const prepared=async(user,fields={})=>{const result=await prep(user,fields);if(result.error)throw result.error;return result.data;};
 try {
   for(const role of ['leader','member','outsider']){
     const email=`famo-livekit-${runId}-${role}@example.com`,password=randomUUID()+'Aa1!';
@@ -33,14 +38,28 @@ try {
     const client=createClient(url,env.VITE_SUPABASE_ANON_KEY,options);const login=await client.auth.signInWithPassword({email,password});if(login.error)throw Error('Fixture login failed: '+login.error.message);
     user.token=login.data.session.access_token;user.client=client;user.email=email;user.password=password;
   }
-  fs.writeFileSync('.vercel/family-livekit-release/test-fixture-ids.json',JSON.stringify({runId,familyId,users:users.map(u=>u.id)}));
+  fs.writeFileSync(release+'/test-fixture-ids.json',JSON.stringify({runId,familyId,users:users.map(u=>u.id)}));
   const family=await admin.from('agencies').insert({id:familyId,name:`LiveKit regression ${runId}`,owner_user_id:users[0].id,is_active:true});if(family.error)throw Error('Fixture Family setup failed: '+family.error.message);createdFamily=true;
   const memberships=await admin.from('agency_memberships').insert(users.slice(0,2).map(u=>({agency_id:familyId,user_id:u.id})));if(memberships.error)throw Error('Fixture membership setup failed: '+memberships.error.message);
   check((await api(null)).status===401,'anonymous access rejected');
   check((await api(users[2])).error==='family_membership_required','outside Family denied');
   check((await api(users[1],'start')).error==='family_leader_required','member cannot start');
   const legacy=await fetch(url+'/functions/v1/livekit-token',{method:'POST',headers:{'Content-Type':'application/json',apikey:env.VITE_SUPABASE_ANON_KEY,Authorization:'Bearer '+users[0].token},body:JSON.stringify({room:'famo-family-meeting-'+randomUUID(),user:users[0].id})});check(legacy.status===403,'legacy voice issuer cannot mint Family room access');
-  const start=assertApi(await api(users[0],'start'));meetingId=start.state.meeting.id;check(!!meetingId,'leader starts a shared active meeting');
+  if(preparation){
+    const fields={p_action:'create',p_plan_id:planId,p_title:'Weekly planning',p_starts_at:new Date(Date.now()+86400000).toISOString(),p_time_zone:'Europe/Oslo',p_mode:'scheduled'};
+    const saved=await prepared(users[0],fields);check(saved.plans[0].title==='Weekly planning'&&saved.plans[0].time_zone==='Europe/Oslo','leader saves a titled timezone-aware invitation');
+    check((await prepared(users[0],fields)).plans.length===1,'retry creates no duplicate invitation');
+    check(assertApi(await api(users[0])).state.meeting===null,'scheduling does not start media or an active meeting');
+    check((await prepared(users[1])).plans[0].id===planId,'member sees the same upcoming invitation');
+    check((await prep(users[2])).error?.message==='family_membership_required','outsider cannot read invitations');
+    check((await prep(users[1],{...fields,p_plan_id:randomUUID()})).error?.message==='family_leader_required','member cannot schedule meetings');
+    const updated=await prepared(users[0],{...fields,p_action:'update',p_title:testTitle,p_revision:saved.plans[0].updated_at});check(updated.plans[0].title===testTitle,'leader can edit preparation before starting');
+    const extra=await prepared(users[0],{...fields,p_plan_id:otherPlanId,p_title:'Later meeting'});const other=extra.plans.find(p=>p.id===otherPlanId);
+    await prepared(users[0],{p_action:'cancel',p_plan_id:otherPlanId,p_revision:other.updated_at});check(!(await prepared(users[1])).plans.some(p=>p.id===otherPlanId),'cancel removes the invitation for all members');
+    check((await api(users[0],'start',null,otherPlanId)).error==='meeting_plan_changed','cancelled invitation cannot start a room');
+  }
+  const start=assertApi(await api(users[0],'start',null,preparation?planId:null));meetingId=start.state.meeting.id;check(!!meetingId,'leader starts a shared active meeting');
+  if(preparation){check(start.state.meeting.title===testTitle,'prepared title is visible inside the active meeting');check((await prepared(users[1])).plans[0].status==='live','invitation changes to Live Now for members');check(assertApi(await api(users[0],'start',null,planId)).state.meeting.id===meetingId,'prepared start retry keeps the same active room');}
   check(assertApi(await api(users[1])).state.meeting.id===meetingId,'member sees Join meeting state');
   const creds=[];
   for(const user of users.slice(0,2))creds.push(assertApi(await api(user,'connect')));
@@ -85,6 +104,16 @@ try {
   check(assertApi(await api(users[1])).state.meeting===null,'all members return to waiting state');
   const refresh=await users[0].client.auth.refreshSession();check(!refresh.error,'session refresh succeeds');users[0].token=refresh.data.session.access_token;check(assertApi(await api(users[0])).state.meeting===null,'refreshed session sees ended meeting');
   await users[0].client.auth.signOut();const fresh=await users[0].client.auth.signInWithPassword({email:users[0].email,password:users[0].password});if(fresh.error)throw fresh.error;users[0].token=fresh.data.session.access_token;check(assertApi(await api(users[0])).state.role==='leader','fresh login retains canonical Family role');
+  if(preparation){
+    const finished=(await prepared(users[0])).plans[0];check(finished.status==='finished'&&finished.title===testTitle,'fresh login preserves the finished meeting title and invitation status');
+    check((await api(users[0],'start',null,planId)).error==='meeting_plan_changed','finished invitation cannot create another meeting');
+    const transfer=await admin.from('agencies').update({owner_user_id:users[1].id}).eq('id',familyId);if(transfer.error)throw transfer.error;
+    check((await prepared(users[0])).role==='member'&&(await prepared(users[1])).role==='leader','ownership is fresh in preparation without signing out');
+    const fields={p_action:'create',p_plan_id:randomUUID(),p_title:'Next leader plan',p_time_zone:'UTC',p_mode:'now'};
+    check((await prep(users[0],fields)).error?.message==='family_leader_required','previous leader cannot prepare meetings');
+    check((await prepared(users[1],fields)).plans.some(p=>p.title==='Next leader plan'),'new leader can prepare meetings immediately');
+    const restore=await admin.from('agencies').update({owner_user_id:users[0].id}).eq('id',familyId);if(restore.error)throw restore.error;
+  }
   console.log(`LIVE RESULT: ${passed} passed; synthetic audio/video over LiveKit Cloud; no hardware capture.`);
 } finally {
   for(const reader of readers)await reader.cancel().catch(()=>{});

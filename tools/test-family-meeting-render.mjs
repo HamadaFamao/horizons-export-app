@@ -12,6 +12,8 @@ await mkdir('.vercel',{recursive:true});
 const output=path.resolve('.vercel/family-meeting-render.mjs');
 await build({stdin:{contents:"export {default,FamilyMeetingView} from './src/components/family/FamilyMeetingRoom.jsx'; export {default as Install} from './src/components/PwaInstallButton.jsx';",resolveDir:process.cwd(),loader:'js'},outfile:output,bundle:true,format:'esm',platform:'node',packages:'external',loader:{'.css':'empty'},logLevel:'silent',plugins:[{name:'isolated-meeting-view',setup(b){
   const fixtures={
+    '@/hooks/useMeetingPreparation':'export default ()=>({data:null,loading:true});',
+    '@/lib/supabaseClient':'export const supabase={};',
     '@/contexts/AuthContext':'export const useAuth=()=>({user:{id:"leader"}});',
     '@/hooks/useFamilyMeeting':'export default ()=>({data:null,loading:false});',
     'react-i18next':'export const useTranslation=()=>({i18n:{language:"en"}});',
@@ -33,6 +35,11 @@ test('waiting leader can start; members and moderators wait without leader actio
 test('active meeting renders real profile cards and leader-only controls',()=>{
   const leader=render(state('leader',true));assert.match(leader,/>End meeting</);assert.match(leader,/aria-label="Mute Member"/);assert.match(leader,/aria-label="Remove Moderator"/);
   for(const role of ['member','moderator']) {const html=render(state(role,true));assert.equal((html.match(/class="meeting-person"/g)||[]).length,3);assert.ok(!html.includes('>End meeting<')&&!html.includes('aria-label="Mute '));assert.match(html,/>Join meeting</);}
+});
+test('custom meeting titles survive Arabic rendering and stale invitation links cannot join another meeting',()=>{
+  const s=state('member',true);s.data.meeting.title='مراجعة التصميم';assert.match(render(s,true),/مراجعة التصميم/);
+  const html=renderToStaticMarkup(React.createElement(StaticRouter,null,React.createElement(FamilyMeetingView,{family,userId:'member',state:s,invitationMeetingId:'old-meeting'})));
+  assert.match(html,/This meeting has finished or changed/);assert.ok(!html.includes('>Join meeting<'));
 });
 test('joined, removed and unavailable states render without guessing membership',()=>{
   const joined=state('member',true);joined.data.self.joined=true;joined.media={status:'connected',participants:[],canPlayAudio:true};assert.match(render(joined),/>Leave meeting</);
