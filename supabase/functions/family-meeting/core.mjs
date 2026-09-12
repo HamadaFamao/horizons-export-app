@@ -5,7 +5,7 @@ export const roomName = id => { if (!uuid(id)) throw new Error('meeting_changed'
 export const sources = muted => muted ? [1] : [1,2]; // LiveKit CAMERA, MICROPHONE. No screen/data publishing.
 
 // Dependencies are injected so authorization and delivery failures can be tested.
-export async function meetingRequest({ body, actor, db, live, sign }) {
+export async function meetingRequest({ body, actor, db, live, sign, syncScreens }) {
   if (!uuid(actor)) throw new Error('authentication_required');
   const { familyId, action = 'read', meetingId = null, target = null, planId = null } = body;
   if (!uuid(familyId) || !allowed.has(action) || (meetingId !== null && !uuid(meetingId)) || (target !== null && !uuid(target)) || (planId !== null && (!uuid(planId) || action !== 'start'))) throw new Error('meeting_action_invalid');
@@ -48,12 +48,13 @@ export async function meetingRequest({ body, actor, db, live, sign }) {
     result = await query('sync',{p_meeting_id:state.meeting.id,p_connected:roster.map(p=>p.identity).filter(uuid)});
     state = result.state;
     if (!state.meeting || roomName(state.meeting.id) !== room) throw new Error('meeting_changed');
+    if (syncScreens) state = {...state,screen:await syncScreens(state,roster)};
     // Removed/departed Family members must not retain a media connection.
     const permitted = new Map(state.participants.map(p=>[p.user_id,p]));
     for (const person of roster) {
       const member = permitted.get(person.identity);
-      if (!member) await live('RemoveParticipant',{room,identity:person.identity,...(action==='leave'&&person.identity===actor?{}:{revokeTokenTs:Math.floor(Date.now()/1000)+30})},true);
-      else if (member.muted_by_leader && (person.permission?.canPublishSources || []).some(s=>s === 2 || s === 'MICROPHONE')) {
+      if (!member && person.identity !== state.screen?.active?.identity) await live('RemoveParticipant',{room,identity:person.identity,...(action==='leave'&&person.identity===actor?{}:{revokeTokenTs:Math.floor(Date.now()/1000)+30})},true);
+      else if (member?.muted_by_leader && (person.permission?.canPublishSources || []).some(s=>s === 2 || s === 'MICROPHONE')) {
         await live('UpdateParticipant',{room,identity:person.identity,permission:{canPublish:true,canSubscribe:true,canPublishData:false,canPublishSources:sources(true),canUpdateMetadata:false}},true);
         for (const track of person.tracks || []) if (track.source === 2 || track.source === 'MICROPHONE') await live('MutePublishedTrack',{room,identity:person.identity,trackSid:track.sid,muted:true},true);
       }
@@ -71,6 +72,9 @@ export async function meetingRequest({ body, actor, db, live, sign }) {
       if (latest.participants.find(p=>p.user_id===actor)?.muted_by_leader !== person.muted_by_leader) throw new Error('meeting_changed');
       return {state,token};
     }
-  } else if (action === 'connect') throw new Error('meeting_changed');
+  } else {
+    if (syncScreens) state = {...state,screen:await syncScreens(state,[])};
+    if (action === 'connect') throw new Error('meeting_changed');
+  }
   return {state};
 }

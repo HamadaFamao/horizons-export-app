@@ -1,6 +1,6 @@
 import { Room, RoomEvent, Track, DisconnectReason } from 'livekit-client';
 
-export const emptyMedia = { status:'idle',participants:[],error:null,devicePending:'',canPlayAudio:true,mutedByLeader:false };
+export const emptyMedia = { status:'idle',participants:[],screens:[],error:null,devicePending:'',canPlayAudio:true,mutedByLeader:false };
 export function mediaError(error, device) {
   if (['NotAllowedError','PermissionDeniedError','SecurityError'].includes(error?.name)) return `${device}_denied`;
   if (['NotFoundError','DevicesNotFoundError'].includes(error?.name)) return `${device}_missing`;
@@ -33,7 +33,7 @@ export function createMeetingMedia({ onState, onDisconnected = () => {}, createR
   const snapshot = () => {
     if (!room) return;
     const people = [room.localParticipant,...room.remoteParticipants.values()];
-    emit({canPlayAudio:room.canPlaybackAudio,participants:people.filter(p=>p.identity).map(p=>{
+    emit({canPlayAudio:room.canPlaybackAudio,screens:people.filter(p=>p.identity?.startsWith('family-screen:')).map(p=>({identity:p.identity,track:p.getTrackPublication(Track.Source.ScreenShare)?.track || null})),participants:people.filter(p=>p.identity && !p.identity.startsWith('family-screen:')).map(p=>{
       let metadata={}; try {metadata=JSON.parse(p.metadata||'{}');} catch { /* An empty profile remains a valid participant. */ }
       return {user_id:p.identity,name:p.name,role:metadata.role,avatar_url:metadata.avatar_url,microphone:p.isMicrophoneEnabled,camera:p.isCameraEnabled,speaking:p.isSpeaking && p.isMicrophoneEnabled,videoTrack:p.getTrackPublication(Track.Source.Camera)?.track || null};
     })});

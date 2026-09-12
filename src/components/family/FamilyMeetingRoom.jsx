@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
-import { ArrowLeft, Users, Mic, MicOff, Video, VideoOff, LogIn, LogOut, Circle, Coffee, Crown, Monitor, Folder, Disc } from 'lucide-react';
+import { ArrowLeft, Users, Mic, MicOff, Video, VideoOff, LogIn, LogOut, Circle, Coffee, Crown, Folder, Disc } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import useFamilyMeeting from '@/hooks/useFamilyMeeting';
 import { FAMILY_STUDIO_PATH } from '@/lib/familyStudio';
@@ -10,6 +10,7 @@ import { canManageMeeting, meetingError } from '@/lib/familyMeeting';
 import { emptyMedia, mediaMessage } from '@/lib/familyMeetingMedia';
 import FamilyHeadquarters from './FamilyHeadquarters';
 import MeetingPreparation from './MeetingPreparation.jsx';
+import { MeetingSharedScreen, MeetingScreenControls, MeetingScreenStatus } from './MeetingScreenShare.jsx';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import './family-meeting.css';
 
@@ -51,7 +52,7 @@ export function FamilyMeetingView({ family, userId, state, ar = false, onBack, p
     if (await run(confirmation.action, confirmation.userId)) setConfirmation(null);
   };
   if (invitationMeetingId && data && !loading && meeting?.id !== invitationMeetingId) return <main className="family-meeting" dir={ar?'rtl':'ltr'}><div className="family-meeting__shell"><div className="family-meeting__empty"><Coffee size={38}/><h1>{t('This meeting has finished or changed.','اللقاء ده انتهى أو اتغيّر.')}</h1><p>{t('Visit Studio for your Family’s current invitations.','افتح الاستوديو علشان تشوف دعوات عيلتكم الحالية.')}</p><Link className="meeting-button" to={FAMILY_STUDIO_PATH}>{t('Back to Studio','الرجوع للاستوديو')}</Link></div></div></main>;
-  return <main className="family-meeting" dir={ar ? 'rtl' : 'ltr'}>
+  return <main className={`family-meeting${data?.screen?.active?' family-meeting--sharing':''}`} dir={ar ? 'rtl' : 'ltr'}>
     <Helmet><title>{t('Meeting Room', 'غرفة اللقاء')} · Famo</title><meta name="robots" content="noindex" /></Helmet>
     <div className="family-meeting__shell">
       <header className="family-meeting__navigation">
@@ -70,6 +71,7 @@ export function FamilyMeetingView({ family, userId, state, ar = false, onBack, p
         {joined && !media.canPlayAudio && <div className="family-meeting__error" role="status"><p>{t('Tap to hear your Family. Your browser paused audio playback.', 'اضغط علشان تسمع عيلتك. المتصفح وقّف تشغيل الصوت.')}</p><button className="meeting-button" onClick={state.startAudio}>{t('Enable sound', 'تشغيل الصوت')}</button></div>}
         {joined && media.mutedByLeader && <p className="family-meeting__notice" role="status">{t('The Family Leader muted your microphone for this meeting. You can still listen and use your camera.', 'قائد العيلة كتم ميكروفونك في اللقاء ده. تقدر تسمع وتشغّل الكاميرا.')}</p>}
         {error && <div className="family-meeting__error" role="alert"><p>{meetingError(error, ar)}</p><button className="meeting-button" onClick={refresh} disabled={!!pending}>{t('Retry', 'حاول تاني')}</button></div>}
+        <MeetingScreenStatus state={state} leader={leader} ar={ar}/>
         <div className={`family-meeting__body${showParticipants ? ' family-meeting__body--with-list' : ''}`}>
           <div className="family-meeting__stage" aria-busy={loading || !!pending}>
             {loading ? <p role="status">{t('Opening your meeting room…', 'بنفتح غرفة اللقاء…')}</p> : !data ? <div className="family-meeting__empty"><Coffee size={38} /><h2>{t('Let’s reconnect.', 'خلّينا نتصل من جديد.')}</h2><p>{t('Your meeting will appear when the connection is restored.', 'اللقاء هيظهر لما الاتصال يرجع.')}</p></div> : !meeting ? <div className="family-meeting__empty">
@@ -77,6 +79,7 @@ export function FamilyMeetingView({ family, userId, state, ar = false, onBack, p
               {preparation || (leader && <Link className="meeting-button meeting-button--primary" to={`${FAMILY_STUDIO_PATH}#studio-meetings`}><LogIn size={17}/>{t('Start Meeting','ابدأ اللقاء')}</Link>)}
             </div> : <>
               <div className="family-meeting__presence" role="status">{data.self?.removed ? t('The Family Leader removed you from this meeting.', 'قائد العيلة أخرجك من اللقاء ده.') : joined ? t('You’re in the meeting. Make yourself at home.', 'إنت موجود في اللقاء. خُد راحتك.') : t('Your Family is here. Join when you’re ready.', 'عيلتك هنا. انضم لما تكون جاهز.')}</div>
+              <MeetingSharedScreen state={state} userId={userId} leader={leader} ar={ar}/>
               {participants.length ? <div className="family-meeting__cards" aria-label={t('Meeting participants', 'المشاركون في اللقاء')}>{participants.map(person => <article className="meeting-person" key={person.user_id}>
                 {person.camera && person.videoTrack ? <CameraTrack track={person.videoTrack} local={person.user_id===userId} name={person.name} /> : <div className="meeting-person__avatar"><img src={person.avatar_url || '/default-avatar.svg'} alt="" onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = '/default-avatar.svg'; }} /></div>}
                 <span className={`meeting-person__connection${person.speaking?' meeting-person__connection--speaking':''}`}><Circle size={7} fill="currentColor" />{person.speaking?t('Speaking','بيتكلم'):person.connection==='connected'?t('Connected','متصل'):person.connection==='reconnecting'?t('Reconnecting…','جاري إعادة الاتصال…'):person.connection==='disconnected'?t('Disconnected','غير متصل'):t('Connecting…','جاري الاتصال…')}</span>
@@ -95,7 +98,8 @@ export function FamilyMeetingView({ family, userId, state, ar = false, onBack, p
         <button className={`meeting-button ${joined ? 'meeting-button--end' : 'meeting-button--primary'}`} disabled={!joined && (disabled || !meeting || data?.self?.removed)} onClick={() => run(joined ? 'leave' : 'join')}>{joined ? <LogOut size={18} /> : <LogIn size={18} />}{joined ? t('Leave meeting', 'مغادرة اللقاء') : t('Join meeting', 'انضم للقاء')}</button>
         <div className="family-meeting__media-controls"><button disabled={media.status!=='connected'||!!media.devicePending||media.mutedByLeader} aria-pressed={self?.microphone===true} onClick={()=>state.device('microphone',!self?.microphone)}>{self?.microphone?<Mic size={20}/>:<MicOff size={20}/>}<span>{t('Microphone', 'الميكروفون')}</span><small>{self?.microphone?t('On','شغّال'):t('Muted','مكتوم')}</small></button><button disabled={media.status!=='connected'||!!media.devicePending} aria-pressed={self?.camera===true} onClick={()=>state.device('camera',!self?.camera)}>{self?.camera?<Video size={20}/>:<VideoOff size={20}/>}<span>{t('Camera', 'الكاميرا')}</span><small>{self?.camera?t('On','شغّالة'):t('Off','مقفولة')}</small></button></div>
         <button className="meeting-button meeting-button--participants" aria-expanded={showParticipants} aria-controls="meeting-participant-list" onClick={() => setShowParticipants(value => !value)}><Users size={19} /><span>{t('Participants', 'المشاركون')}</span><b>{participants.length}</b></button>
-        <div className="family-meeting__future-controls" aria-label={t('Available in a future phase','متاحة في مرحلة جاية')}><button disabled><Monitor size={13}/>{t('Screen Share','مشاركة الشاشة')}</button><button disabled><Folder size={13}/>{t('Files','الملفات')}</button><button disabled><Disc size={13}/>{t('Recording','التسجيل')}</button></div>
+        <MeetingScreenControls state={state} userId={userId} leader={leader} participants={participants} ar={ar}/>
+        <div className="family-meeting__future-controls" aria-label={t('Available in a future phase','متاحة في مرحلة جاية')}><button disabled><Folder size={13}/>{t('Files','الملفات')}</button><button disabled><Disc size={13}/>{t('Recording','التسجيل')}</button></div>
       </footer>
     </div>
     <Dialog open={!!confirmation} onOpenChange={open => { if (!open && !pending) setConfirmation(null); }}><DialogContent><DialogHeader><DialogTitle>{confirmation?.action === 'end' ? t('End meeting for everyone?', 'إنهاء اللقاء للجميع؟') : t('Remove this participant?', 'إخراج المشارك ده؟')}</DialogTitle><DialogDescription>{confirmation?.action === 'end' ? t('Everyone will return to the waiting room.', 'الكل هيرجع لحالة الانتظار.') : t(`${confirmation?.name || 'This member'} will be unable to rejoin this meeting.`, 'العضو مش هيقدر يرجع لنفس اللقاء.')}</DialogDescription></DialogHeader><DialogFooter><button className="meeting-button" disabled={!!pending} onClick={() => setConfirmation(null)}>{t('Cancel', 'إلغاء')}</button><button className="meeting-button meeting-button--end" disabled={disabled} onClick={confirm}>{confirmation?.action === 'end' ? t('End meeting', 'إنهاء اللقاء') : t('Remove participant', 'إخراج المشارك')}</button></DialogFooter></DialogContent></Dialog>

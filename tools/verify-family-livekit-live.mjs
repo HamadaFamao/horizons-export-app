@@ -5,13 +5,15 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
+import { verifyScreenSharing } from './verify-family-screen-live.mjs';
 import { Room,RoomEvent,AudioSource,AudioFrame,AudioStream,VideoSource,VideoFrame,VideoStream,LocalAudioTrack,LocalVideoTrack,TrackPublishOptions,TrackSource,TrackKind,VideoBufferType,SimulateScenarioKind,dispose } from '../.vercel/livekit-test-tools/node_modules/@livekit/rtc-node/dist/index.js';
 const env=Object.fromEntries(['.env','.env.local'].flatMap(p=>fs.readFileSync(p,'utf8').split(/\r?\n/).filter(s=>/^[A-Z_]+=/.test(s)).map(s=>{const i=s.indexOf('=');return [s.slice(0,i),s.slice(i+1).replace(/^['"]|['"]$/g,'')];})));
 const url=env.VITE_SUPABASE_URL;assert.equal(new URL(url).hostname,'wymywyrdahtahkfxxkkt.supabase.co');
 const options={auth:{persistSession:false,autoRefreshToken:false}};
 const flow=process.argv.includes('--flow');
-const preparation=flow||process.argv.includes('--preparation');
-const release=flow?'.vercel/family-flow-release':preparation?'.vercel/family-preparation-release':'.vercel/family-livekit-release';
+const screenSharing=process.argv.includes('--screen');
+const preparation=screenSharing||flow||process.argv.includes('--preparation');
+const release=screenSharing?'.vercel/family-screen-release':flow?'.vercel/family-flow-release':preparation?'.vercel/family-preparation-release':'.vercel/family-livekit-release';
 const planId=randomUUID(),otherPlanId=randomUUID(),testTitle='Creative planning · preparation test';
 // The checked-in local placeholder is not a credential. Read the existing linked
 // project's key through the authenticated CLI into memory only; never log/store it.
@@ -23,8 +25,8 @@ const runId=randomUUID(),familyId=randomUUID(),users=[],rooms=[],readers=[],sour
 let meetingId,createdFamily=false,passed=0;
 const check=(ok,name)=>{assert.ok(ok,name);passed++;console.log('PASS '+name);};
 const waitFor=async(predicate,label,ms=20000)=>{const start=Date.now();while(!predicate()){if(Date.now()-start>ms)throw Error('Timed out: '+label);await new Promise(r=>setTimeout(r,100));}};
-const api=async(user,action='read',target=null,preparedPlan=null)=>{
-  const res=await fetch(`${url}/functions/v1/family-meeting`,{method:'POST',headers:{'Content-Type':'application/json',apikey:env.VITE_SUPABASE_ANON_KEY,Authorization:`Bearer ${user?.token||env.VITE_SUPABASE_ANON_KEY}`},body:JSON.stringify({familyId,action,meetingId,target,...(preparedPlan?{planId:preparedPlan}:{})})});
+const api=async(user,action='read',target=null,preparedPlan=null,extra={})=>{
+  const res=await fetch(`${url}/functions/v1/family-meeting`,{method:'POST',headers:{'Content-Type':'application/json',apikey:env.VITE_SUPABASE_ANON_KEY,Authorization:`Bearer ${user?.token||env.VITE_SUPABASE_ANON_KEY}`},body:JSON.stringify({familyId,action,meetingId,target,...(preparedPlan?{planId:preparedPlan}:{}),...extra})});
   const body=await res.json();return {status:res.status,...body};
 };
 const assertApi=result=>{assert.equal(result.status,200,result.error||'HTTP '+result.status);return result;};
@@ -107,7 +109,9 @@ try {
   await waitFor(()=>audioFrames>5&&videoFrames>2&&nonSilent,'received audio and camera frames');
   check(true,`voice transported and decoded (${audioFrames} audio frames, non-silent)`);check(true,`camera transported and decoded (${videoFrames} video frames)`);
   check(assertApi(await api(users[0])).state.participants.filter(p=>p.connection==='connected').length===2,'gateway reports both connected participants');
+  if(screenSharing)await verifyScreenSharing({users,listener,speaker,api,assertApi,check,waitFor,rooms,readers,sources,admin,familyId});
   let left=false;speaker.once(RoomEvent.Disconnected,()=>{left=true;});assertApi(await api(users[1],'leave'));await waitFor(()=>left,'voluntary leave');check(true,'Leave disconnects media even before local teardown');
+  if(screenSharing)check(assertApi(await api(users[0])).state.screen.active===null&&!([...listener.remoteParticipants.keys()].some(id=>id.startsWith('family-screen:'))),'presenter departure removes only their screen and microphone/camera connection');
   const rejoin=assertApi(await api(users[1],'connect'));speaker=new Room();rooms.push(speaker);await speaker.connect(rejoin.url,rejoin.token,{autoSubscribe:true});check(true,'member can immediately rejoin after leaving');
   const audioAgain=new AudioSource(48000,1),videoAgain=new VideoSource(160,90);sources.push(audioAgain,videoAgain);microphone=LocalAudioTrack.createAudioTrack('Rejoined microphone',audioAgain);camera=LocalVideoTrack.createVideoTrack('Rejoined camera',videoAgain);await speaker.localParticipant.publishTrack(microphone,micOptions);await speaker.localParticipant.publishTrack(camera,cameraOptions);
   let reconnected=false;speaker.on(RoomEvent.Reconnected,()=>{reconnected=true;});

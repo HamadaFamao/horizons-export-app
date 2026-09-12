@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.30.0';
 import { AccessToken } from 'npm:livekit-server-sdk@2.19.0';
-import { meetingRequest, sources } from './core.mjs';
+import { sources } from './core.mjs';
+import { screenMeetingRequest } from './screen.mjs';
 
 const headers = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json','Cache-Control':'no-store'};
 const response = (body: unknown,status=200) => new Response(JSON.stringify(body),{status,headers});
@@ -32,16 +33,21 @@ Deno.serve(async req => {
       if (!res.ok) { if (missingOK && result.code === 'not_found') return null; throw new Error('meeting_media_unavailable'); }
       return result;
     };
-    const sign = async ({room,identity,person}) => {
+    const screenDb = async (args: Record<string,unknown>) => {
+      const {data,error}=await admin.rpc('family_meeting_screen',args);
+      if(error)throw new Error(error.message);
+      return data;
+    };
+    const sign = async ({room,identity,person,screen=false}) => {
       const access = new AccessToken(key,secret,{identity,ttl:120,name:person.name || 'Family member',metadata:JSON.stringify({role:person.role,avatar_url:person.avatar_url})});
-      access.addGrant({roomJoin:true,room,canPublish:true,canSubscribe:true,canPublishData:false,canPublishSources:sources(person.muted_by_leader),canUpdateOwnMetadata:false});
+      access.addGrant({roomJoin:true,room,canPublish:true,canSubscribe:!screen,canPublishData:false,canPublishSources:screen?[3]:sources(person.muted_by_leader),canUpdateOwnMetadata:false});
       return await access.toJwt();
     };
-    const result = await meetingRequest({body:await req.json(),actor:data.user.id,db,live,sign});
+    const result = await screenMeetingRequest({body:await req.json(),actor:data.user.id,db,screenDb,live,sign});
     return response({...result,...(result.token?{url}:{})});
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
-    const known = /^(family_membership_required|authentication_required|family_leader_required|meeting_changed|meeting_removed|meeting_target_invalid|meeting_action_invalid|meeting_plan_changed|meeting_already_active)$/;
+    const known = /^(family_membership_required|authentication_required|family_leader_required|meeting_changed|meeting_removed|meeting_target_invalid|meeting_action_invalid|meeting_plan_changed|meeting_already_active|screen_invitation_changed|screen_invitation_required|screen_already_sharing)$/;
     return response({error:known.test(message)?message:'meeting_media_unavailable'},known.test(message)?403:503);
   }
 });
