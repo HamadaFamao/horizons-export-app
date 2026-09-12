@@ -13,7 +13,7 @@ Family HQ → Family Studio → Start Meeting now opens `/profile?space=family-m
 
 ## Data and authorization
 
-Migration: `supabase/migrations/20260912021028_family_meeting_foundation.sql`.
+Migration: `supabase/migrations/20260912022823_family_meeting_foundation.sql`. The CLI-created migration was renamed to the exact version recorded by Supabase on deployment, keeping local and remote migration history aligned. SQL content is unchanged; the isolated database tests were rerun after the rename.
 
 Two new tables live in the existing private schema with RLS enabled and no direct client table privileges. An authenticated public SECURITY INVOKER RPC calls a private, bounded SECURITY DEFINER function with an empty search path and explicit `auth.uid()`/Family-role checks. Anonymous callers cannot execute it. Family-row locking and a unique partial index serialize lifecycle changes and prevent competing active meetings. Existing Family, chat, wallet and membership policies are unchanged.
 
@@ -23,10 +23,11 @@ Live schema verification confirmed both private tables deny authenticated SELECT
 
 - Build: passed, Vite/PWA, 2,987 modules, 26 precache entries.
 - ESLint: passed for all source and the new/changed test and preview scripts.
-- Frontend regression suite: **142 passed, zero failed**.
+- Frontend regression suite: **143 passed, zero failed**.
 - Isolated PostgreSQL tests using the actual migration and existing canonical Family-role function: **12 passed, zero failed**. Covers all roles, foreign Families, anonymous access, table grants, ownership transfer, departure, removal, mute, expiry, stale actions and lifecycle transitions. No live membership changes were used for these tests.
 - Local browser fixtures: leader start/end, mute/removal confirmation, participant list, member leave/rejoin, member waiting state, desktop 1280x800, mobile 390x844 and Arabic RTL. No horizontal overflow: mobile document and scroll widths both 375px. Browser errors: none.
-- Final JavaScript: `index-44303282.js`; CSS: `index-d724c165.css`.
+- Final JavaScript: `index-b66a72b5.js`; CSS: `index-d724c165.css`.
+- The global floating install prompt is hidden only inside the meeting room so it cannot cover mobile controls. A regression test confirms it remains available on Profile and Studio.
 
 ## Release provenance
 
@@ -34,4 +35,18 @@ Build, test logs, hashes and screenshots are in `.vercel/family-meeting-release/
 
 ## Production
 
-The additive meeting migration was applied successfully. Frontend publication and authenticated live checks are recorded below after deployment.
+- Foundation commit: `b530556a85b9348e412f808b12fcbb00f7d0d27f`.
+- Final frontend commit: `43a9ce2b5a8df33742ab963cac34d47618c6c708`.
+- Deployment: `dpl_AdAtyZrRK982ZTnxaqfdqHcjmtZd`, **READY**, target **production**.
+- Public alias: https://getfamo.com.
+- Immutable deployment: https://famo-3bc34npds-famomediaproduction-1558s-projects.vercel.app.
+- Inspector: https://vercel.com/famomediaproduction-1558s-projects/famo/AdAtyZrRK982ZTnxaqfdqHcjmtZd.
+- At 2026-09-12 02:38:04 UTC, the public HTML, JavaScript, CSS and service-worker files exactly matched the final staged SHA-256 hashes. All 97 static files were verified at staging; seven Family/Profile/legacy routes returned HTTP 200 with the final bundle.
+- Live entry: Joe's Family Badge → Headquarters → Studio → Start Meeting → waiting room → Start Meeting. Joe joined automatically and appeared as Family Leader. Refresh preserved participation.
+- A fresh Google login as Hamada opened the same active meeting; Join showed both Joe and Hamada with the correct roles. Hamada could leave/rejoin and had no End/Mute/Remove controls.
+- Returning to Joe through normal login exposed leader controls. Mute updated Hamada's shared placeholder state; Remove excluded him; End returned the room to waiting. A read-only database check confirmed the muted/removal/left flags and zero active meetings.
+- A second short final-build smoke meeting verified the unobstructed toolbar at desktop 1280x800 and mobile 390x844, then was ended. Both test meetings are ended; no active test meeting is left behind.
+- Final mobile document and scroll widths were both 375px. The install prompt was absent in the room and present again on Studio. Final browser error log: empty. No camera/microphone permission prompt appeared, and no media connection was made.
+- Existing tabs activated the new service-worker build through normal refresh; no auth storage or service-worker cache was manually cleared. Joe remains signed in, the browser is back on Studio, and temporary viewport overrides were reset.
+
+Final screenshots: `.vercel/family-meeting-release/production-active-desktop.png` and `.vercel/family-meeting-release/production-active-mobile.png`. Additional waiting, member and Arabic visual fixtures are in the same folder. Desktop/mobile checks use browser viewport emulation; physical-device acceptance remains with the user.

@@ -19,7 +19,7 @@ for (let n = 1; n <= 5; n++) await db.query('insert into profiles values($1,$2,$
 await db.query("insert into agencies(id,name,owner_user_id) values($1,'Family A',$2),($3,'Family B',$4)", [uid(101), uid(1), uid(102), uid(4)]);
 for (const n of [1,2,3]) await db.query('insert into agency_memberships values($1,$2,null)', [uid(101),uid(n)]);
 await db.query('insert into agency_chat_admins(agency_id,user_id) values($1,$2)', [uid(101),uid(2)]);
-await db.exec(await readFile('supabase/migrations/20260912021028_family_meeting_foundation.sql', 'utf8'));
+await db.exec(await readFile('supabase/migrations/20260912022823_family_meeting_foundation.sql', 'utf8'));
 const actor = async n => { await db.exec('set local role authenticated'); await db.query("select set_config('request.jwt.claims',$1,true)", [JSON.stringify({ sub: n ? uid(n) : null })]); };
 const system = async sql => { await db.exec('reset role'); await db.exec(sql); await db.exec('set local role authenticated'); };
 const call = async (action = 'read', meeting = null, target = null, family = 101) => (await db.query('select public.family_meeting_state($1,$2,$3,$4) data', [uid(family),action,meeting,target ? uid(target) : null])).rows[0].data;
