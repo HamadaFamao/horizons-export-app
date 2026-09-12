@@ -23,7 +23,7 @@ import { getSocialProfile, socialApiEnabled } from '@/lib/socialIdentity';
 import { friendState, sectionDisplay } from '@/lib/socialIdentityModel';
 import ProfileSection from '@/components/profile/ProfileSection';
 import FamilyBadge, { FamilyLeaderBadge } from '@/components/family/FamilyBadge';
-import { loadProfileFamilyIdentity } from '@/lib/familyIdentity';
+import { loadProfileFamilyIdentity, profileFamilyIdentity } from '@/lib/familyIdentity';
 
 export default function UserProfilePage() {
   const { profileId } = useParams();
@@ -75,12 +75,9 @@ export default function UserProfilePage() {
     return () => { cancelled = true; };
   }, [profile?.id, currentUser?.id]);
 
-  const suppliedFamily = profile?.memberships?.family || profile?.memberships?.agency;
-  const displayedFamily = profile?.id === currentUser?.id ? currentFamily
-    : socialApiEnabled ? (suppliedFamily && {
-      name: suppliedFamily.name,
-      isLeader: !!profile?.id && suppliedFamily.owner_user_id === profile.id,
-    }) : familyIdentity?.userId === profile?.id ? familyIdentity.family : null;
+  const displayedFamily = profileFamilyIdentity({
+    profile, currentUser, currentFamily, familyIdentity, privacyAware: socialApiEnabled,
+  });
 
   // Fetch profile
   useEffect(() => {
@@ -390,7 +387,7 @@ export default function UserProfilePage() {
 
               {/* Social Stats */}
               {displayedFamily && <div className="flex flex-wrap items-center gap-2 mt-4">
-                <FamilyBadge name={displayedFamily.name} />
+                <FamilyBadge name={displayedFamily.name} headquarters={!!displayedFamily.id && displayedFamily.id === currentFamily?.id} />
                 {displayedFamily.isLeader && <FamilyLeaderBadge />}
               </div>}
               {socialStats && <div className="flex items-center gap-2 mt-6 pt-5 border-t border-gray-100">

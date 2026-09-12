@@ -52,8 +52,8 @@ export default function AgencyMembersSection({
 
   const { family, refreshFamily } = useAuth();
   const isOwner = family?.id === agencyId && family?.isLeader === true;
-  const ownerUserId = family?.id === agencyId ? family.ownerUserId : null;
-  const familyName = family?.id === agencyId ? family.name : null;
+  const ownerUserId = family?.id === agencyId ? family?.ownerUserId ?? null : null;
+  const familyName = family?.id === agencyId ? family?.name ?? null : null;
   const orderedMembers = useMemo(() => leaderFirst(rows, ownerUserId), [rows, ownerUserId]);
   const roles = useFamilyChatContext(agencyId);
   const [roleSaving, setRoleSaving] = useState(null);

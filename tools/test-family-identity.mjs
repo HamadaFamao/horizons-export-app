@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { leaderFirst, loadProfileFamilyIdentity } from '../src/lib/familyIdentity.js';
+import { leaderFirst, loadProfileFamilyIdentity, profileFamilyIdentity } from '../src/lib/familyIdentity.js';
 
 test('canonical leader leads both member lists without changing anyone else or the source order', () => {
   const members = Object.freeze([
@@ -68,5 +68,25 @@ test('badge lookup failures are not replaced with guessed membership or a differ
   for (const failTable of ['v_user_agency', 'agencies']) {
     const { client } = fixture({ memberships: [{ user_id: 'joe', agency_id: 'famo1' }], failTable });
     await assert.rejects(loadProfileFamilyIdentity(client, 'joe'), /Unavailable/);
+  }
+});
+
+test('absent profile IDs never match an empty cache or an unauthenticated user', () => {
+  for (const profile of [null, undefined, {}, { id: null }, { id: '' }]) {
+    for (const currentUser of [null, {}, { id: 'viewer' }]) {
+      assert.equal(profileFamilyIdentity({ profile, currentUser, currentFamily: family, familyIdentity: null }), null);
+    }
+  }
+});
+
+test('privacy-aware profiles use only their returned Family, never a legacy lookup or viewer Family', () => {
+  const base = { currentUser: { id: 'viewer' }, currentFamily: family, familyIdentity: { userId: 'joe', family }, privacyAware: true };
+  for (const memberships of [undefined, null, {}, { family: null, agency: null }]) {
+    assert.equal(profileFamilyIdentity({ ...base, profile: { id: 'joe', memberships } }), null);
+  }
+  for (const key of ['family', 'agency']) {
+    for (const id of ['joe', 'member']) {
+      assert.deepEqual(profileFamilyIdentity({ ...base, profile: { id, memberships: { [key]: family } } }), { id: family.id, name: family.name, isLeader: id === 'joe' });
+    }
   }
 });
