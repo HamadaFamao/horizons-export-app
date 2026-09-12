@@ -26,4 +26,16 @@ As with the preceding release, the build preserves pre-existing unrelated checko
 
 ## Production deployment
 
-Pending publication and live verification.
+- Implementation commit: `604c87c64a36e85b0ebaba8f0d3ff7fa2bdb3b1b`.
+- Deployment: `dpl_E3oKwsfMnzbEn3bUX3j5Q1KPfGYs`, **READY**, target **production**.
+- Public alias: https://getfamo.com.
+- Immutable deployment: https://famo-qeuwnfhk0-famomediaproduction-1558s-projects.vercel.app.
+- Inspector: https://vercel.com/famomediaproduction-1558s-projects/famo/E3oKwsfMnzbEn3bUX3j5Q1KPfGYs.
+- The first publish attempt returned `Not authorized`. CLI identity, team and project access were verified, and retrying with the explicit existing team scope succeeded. No access settings were changed.
+- All 97 staged static files match the build manifest. At 2026-09-12 01:51:56 UTC, public HTML, JavaScript, CSS and service-worker files matched the staged SHA-256 hashes. Eight profile/HQ/room/legacy routes returned HTTP 200 with the current bundle.
+- Authenticated Production as Hamada: own Profile has Famo1 and no Leader badge; Headquarters shows member controls without leader Earnings/Withdrawals sections. Members shows Joe first as Leader, laila as Moderator, and no leader role-management controls for Hamada.
+- Opening Famo Tota from Members renders normally, displays the Family Badge, and has no Leader badge. Desktop and mobile refresh preserve this behavior. The badge opens HQ, and Studio opens successfully for this member session.
+- Joe's visited profile shows the Leader badge. A subsequent full logout/Google login as Joe, followed by direct navigation to Hamada and a refresh, succeeds on `index-537fff91.js`. Joe's own Profile renders both badges afterward.
+- Browser error logs for the Production checks are empty. A normal refresh activates the release for an existing service-worker-controlled tab; no session storage or service-worker cache was cleared manually.
+- Production screenshots: `production-member-desktop.png`, `production-member-mobile.png`, `production-leader-desktop.png` in the evidence directory. Mobile document/scroll widths both 375px at a 390x844 viewport. Browser viewport override was reset afterward.
+- Live membership changes were not performed. No-Family and after-leaving verification is automated, not a real-device UAT claim.
