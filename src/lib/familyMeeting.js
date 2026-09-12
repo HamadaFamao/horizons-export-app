@@ -8,6 +8,8 @@ export function meetingError(error, ar = false) {
     meeting_changed: ['The meeting has changed. Refresh to continue.', 'اللقاء اتغيّر. حدّث الصفحة علشان تكمّل.'],
     meeting_removed: ['The Family Leader removed you from this meeting.', 'قائد العيلة أخرجك من اللقاء ده.'],
     meeting_target_invalid: ['This participant is no longer available.', 'المشارك ده مش موجود في اللقاء دلوقتي.'],
+    meeting_client_refresh_required: ['Reload Famo to use the updated meeting room.', 'حدّث Famo علشان تستخدم غرفة اللقاء الجديدة.'],
+    meeting_media_unavailable: ['The meeting connection is temporarily unavailable. Please retry.', 'اتصال اللقاء مش متاح مؤقتًا. حاول تاني.'],
   };
   return (messages[error?.message] || ['Could not update the meeting. Please retry.', 'تعذّر تحديث اللقاء. حاول تاني.'])[ar ? 1 : 0];
 }
@@ -47,7 +49,7 @@ export function watchFamilyMeeting({ client, familyId, onState, page = document,
     } finally { busy = false; finish(); }
   }
   const refresh = () => run(data?.self?.joined && now() - lastHeartbeat >= 20000 ? 'heartbeat' : 'read');
-  const whenVisible = () => { if (!page.hidden) refresh(); };
+  const whenVisible = () => { if (!page.hidden || data?.self?.joined) refresh(); };
   const timer = view.setInterval(whenVisible, 5000);
   page.addEventListener('visibilitychange', whenVisible);
   view.addEventListener('focus', whenVisible);

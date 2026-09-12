@@ -92,4 +92,30 @@ await check('invalid actions, self-removal and cross-Family meeting IDs are reje
   await actor(4); await call('start',null,null,102); await denies(() => call('join',id,null,102), /meeting_changed/);
 });
 console.log(`Meeting database regression: ${passed} passed, 0 failed`);
+await db.exec('create role service_role;grant usage on schema public,auth,famo_private to service_role');
+await db.exec(await readFile('supabase/migrations/20260912185508_family_meeting_livekit.sql','utf8'));
+const gateway=async(n,action='read',meeting=null,target=null,ack=[])=>{
+  await db.exec('set local role service_role');await db.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify({role:'service_role'})]);
+  return (await db.query('select public.family_meeting_gateway($1,$2,$3,$4,$5,$6) data',[uid(n),uid(101),action,meeting,target?uid(target):null,ack])).rows[0].data;
+};
+await check('browser cannot call the service gateway or bypass media enforcement',async()=>{
+  await denies(()=>db.query('select public.family_meeting_gateway($1,$2)',[uid(1),uid(101)]),/permission denied/);
+  await denies(()=>call('start'),/meeting_client_refresh_required/);assert.equal((await call()).meeting,null);
+});
+await check('gateway preserves roles and denies moderator/outsider mutations',async()=>{
+  const id=(await gateway(1,'start')).state.meeting.id;
+  await denies(()=>gateway(2,'end',id),/family_leader_required/);await denies(()=>gateway(4),/family_membership_required/);
+  await gateway(3,'join',id);const result=await gateway(1,'mute',id,3);assert.equal(result.jobs.length,1);assert.deepEqual(result.jobs[0].targets,[uid(3)]);assert.equal(result.state.participants.find(p=>p.user_id===uid(3)).muted_by_leader,true);
+});
+await check('end creates durable delivery with every issued identity and acknowledgments are scoped',async()=>{
+  const id=(await gateway(1,'start')).state.meeting.id;await gateway(3,'join',id);await gateway(3,'leave',id);
+  const result=await gateway(1,'end',id);assert.equal(result.state.meeting,null);assert.equal(result.jobs[0].targets.length,2);
+  assert.equal((await gateway(1)).jobs.length,1);assert.equal((await gateway(1,'read',null,null,[result.jobs[0].id])).jobs.length,0);
+});
+await check('gateway checks transferred ownership immediately',async()=>{
+  const id=(await gateway(1,'start')).state.meeting.id;
+  await system(`update agencies set owner_user_id='${uid(3)}' where id='${uid(101)}'`);
+  await denies(()=>gateway(1,'end',id),/family_leader_required/);assert.equal((await gateway(3,'end',id)).state.meeting,null);
+});
+console.log(`Combined meeting database regression: ${passed} passed, 0 failed`);
 await db.close();

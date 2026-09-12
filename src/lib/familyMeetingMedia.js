@@ -1,0 +1,107 @@
+import { Room, RoomEvent, Track, DisconnectReason } from 'livekit-client';
+
+export const emptyMedia = { status:'idle',participants:[],error:null,devicePending:'',canPlayAudio:true,mutedByLeader:false };
+export function mediaError(error, device) {
+  if (['NotAllowedError','PermissionDeniedError','SecurityError'].includes(error?.name)) return `${device}_denied`;
+  if (['NotFoundError','DevicesNotFoundError'].includes(error?.name)) return `${device}_missing`;
+  return device ? `${device}_failed` : 'connection_failed';
+}
+export function mediaMessage(code, ar = false) {
+  const messages = {
+    microphone_denied:['Microphone access was denied. Allow it in your browser settings, then try again. You can still listen.','إذن الميكروفون مرفوض. اسمح به من إعدادات المتصفح وحاول تاني. تقدر تسمع اللقاء.'],
+    camera_denied:['Camera access was denied. Allow it in your browser settings, then try again.','إذن الكاميرا مرفوض. اسمح به من إعدادات المتصفح وحاول تاني.'],
+    microphone_missing:['No microphone was found. Connect one and try again.','مش لاقيين ميكروفون. وصّله وحاول تاني.'],
+    camera_missing:['No camera was found. Connect one and try again.','مش لاقيين كاميرا. وصّلها وحاول تاني.'],
+    microphone_failed:['The microphone could not start. Check whether another app is using it and try again.','الميكروفون مش قادر يشتغل. اتأكد إن مفيش تطبيق تاني بيستخدمه وحاول تاني.'],
+    camera_failed:['The camera could not start. Check whether another app is using it and try again.','الكاميرا مش قادرة تشتغل. اتأكد إن مفيش تطبيق تاني بيستخدمها وحاول تاني.'],
+    connection_failed:['We couldn’t connect to the meeting. Check your connection and join again.','مش قادرين نتصل باللقاء. راجع الإنترنت وانضم من جديد.'],
+    disconnected:['Your meeting connection ended. You can join again when you’re ready.','اتصالك باللقاء انتهى. تقدر تنضم من جديد لما تكون جاهز.'],
+    duplicate:['This meeting was opened on another tab or device.','اللقاء اتفتح في تبويب أو جهاز تاني.'],
+    removed:['Your meeting access changed or the leader removed you.','صلاحية دخولك اتغيّرت أو القائد أخرجك من اللقاء.'],
+    ended:['The Family Leader ended this meeting.','قائد العيلة أنهى اللقاء.'],
+    joining:['Connecting to your Family…','جاري الاتصال بعيلتك…'],
+    reconnecting:['Connection interrupted. Reconnecting — your microphone and camera settings will be kept.','الاتصال اتقطع. بنحاول نرجّعه مع الاحتفاظ بإعدادات الميكروفون والكاميرا.'],
+  };
+  return (messages[code] || messages.connection_failed)[ar?1:0];
+}
+
+// Owns every track/listener/audio element. Credentials stay in memory for this join.
+export function createMeetingMedia({ onState, onDisconnected = () => {}, createRoom = () => new Room({adaptiveStream:true,dynacast:true,videoCaptureDefaults:{resolution:{width:640,height:360,frameRate:24}},publishDefaults:{videoCodec:'vp8',simulcast:true}}), page = document }) {
+  let room = null, epoch = 0, state = {...emptyMedia}, disposed = false;
+  const audio = new Map();
+  const emit = patch => { state={...state,...patch}; if (!disposed) onState(state); };
+  const snapshot = () => {
+    if (!room) return;
+    const people = [room.localParticipant,...room.remoteParticipants.values()];
+    emit({canPlayAudio:room.canPlaybackAudio,participants:people.filter(p=>p.identity).map(p=>{
+      let metadata={}; try {metadata=JSON.parse(p.metadata||'{}');} catch { /* An empty profile remains a valid participant. */ }
+      return {user_id:p.identity,name:p.name,role:metadata.role,avatar_url:metadata.avatar_url,microphone:p.isMicrophoneEnabled,camera:p.isCameraEnabled,speaking:p.isSpeaking && p.isMicrophoneEnabled,videoTrack:p.getTrackPublication(Track.Source.Camera)?.track || null};
+    })});
+  };
+  const detach = track => { const el=audio.get(track); if(el){track.detach(el);el.remove();audio.delete(track);} };
+  const clean = current => {
+    current?.removeAllListeners();
+    for(const track of audio.keys()) detach(track);
+    for(const publication of current?.localParticipant.trackPublications.values() || []) publication.track?.stop();
+  };
+  async function leave(message = null) {
+    ++epoch;
+    const previous=room;room=null;clean(previous);
+    emit({...emptyMedia,status:message?'disconnected':'idle',error:message});
+    await previous?.disconnect(true);
+  }
+  async function device(kind, enabled) {
+    const current=room, generation=epoch;
+    if (!current || state.status!=='connected' || state.devicePending || (kind==='microphone' && state.mutedByLeader && enabled)) return;
+    emit({devicePending:kind,error:null});
+    try {
+      if(kind==='microphone') await current.localParticipant.setMicrophoneEnabled(enabled);
+      else await current.localParticipant.setCameraEnabled(enabled);
+      if(generation!==epoch){clean(current);await current.disconnect(true);return;}
+      snapshot();
+    } catch(error) {if(generation===epoch)emit({error:mediaError(error,kind)});}
+    finally {if(generation===epoch)emit({devicePending:''});}
+  }
+  async function connect(getCredentials) {
+    const generation=epoch+1;
+    await leave();
+    if(disposed || generation!==epoch)return false;
+    emit({status:'connecting'});
+    const current=createRoom();room=current;
+    const valid=()=>generation===epoch && !disposed;
+    const update=()=>{if(valid())snapshot();};
+    for(const event of [RoomEvent.ParticipantConnected,RoomEvent.ParticipantDisconnected,RoomEvent.ActiveSpeakersChanged,RoomEvent.TrackMuted,RoomEvent.TrackUnmuted,RoomEvent.TrackPublished,RoomEvent.TrackUnpublished,RoomEvent.LocalTrackPublished,RoomEvent.LocalTrackUnpublished,RoomEvent.AudioPlaybackStatusChanged]) current.on(event,update);
+    current.on(RoomEvent.TrackSubscribed,track=>{
+      if(!valid())return;
+      if(track.kind===Track.Kind.Audio && !audio.has(track)){const el=track.attach();el.autoplay=true;el.setAttribute('playsinline','');page.body.appendChild(el);audio.set(track,el);}
+      snapshot();
+    });
+    current.on(RoomEvent.TrackUnsubscribed,track=>{detach(track);update();});
+    current.on(RoomEvent.ConnectionStateChanged,status=>{if(valid() && status!=='disconnected'){emit({status});snapshot();}});
+    current.on(RoomEvent.ParticipantPermissionsChanged,()=>{
+      if(!valid())return;
+      const permitted=current.localParticipant.permissions?.canPublishSources;
+      emit({mutedByLeader:!!permitted?.length && !permitted.includes(2)});snapshot();
+    });
+    current.on(RoomEvent.Disconnected,reason=>{
+      if(!valid())return;
+      const error=reason===DisconnectReason.DUPLICATE_IDENTITY?'duplicate':reason===DisconnectReason.PARTICIPANT_REMOVED?'removed':reason===DisconnectReason.ROOM_DELETED?'ended':'disconnected';
+      void leave(error);onDisconnected(error);
+    });
+    try {
+      const credential=await getCredentials();
+      if(!valid()){clean(current);await current.disconnect(true);return false;}
+      emit({mutedByLeader:credential.state?.participants?.find(p=>p.user_id===credential.identity)?.muted_by_leader===true});
+      await current.connect(credential.url,credential.token);
+      if(!valid()){clean(current);await current.disconnect(true);return false;}
+      emit({status:'connected',error:null});snapshot();
+      // Joining asks only for microphone access. Camera always starts off.
+      if(!state.mutedByLeader) await device('microphone',true);
+      return valid();
+    } catch(error) {
+      if(valid()){await leave('connection_failed');return false;}
+      clean(current);await current.disconnect(true);return false;
+    }
+  }
+  return {connect,leave,device,async startAudio(){try{await room?.startAudio();snapshot();}catch{emit({canPlayAudio:false});}},setLeaderMuted(value){if(value!==state.mutedByLeader)emit({mutedByLeader:value});if(value && room?.localParticipant.isMicrophoneEnabled)void device('microphone',false);},dispose(){disposed=true;void leave();}};
+}

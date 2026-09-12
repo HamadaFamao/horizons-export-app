@@ -1,0 +1,46 @@
+import { createClient } from 'npm:@supabase/supabase-js@2.30.0';
+import { AccessToken } from 'npm:livekit-server-sdk@2.19.0';
+import { meetingRequest, sources } from './core.mjs';
+
+const headers = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json','Cache-Control':'no-store'};
+const response = (body: unknown,status=200) => new Response(JSON.stringify(body),{status,headers});
+Deno.serve(async req => {
+  if (req.method === 'OPTIONS') return new Response('ok',{headers});
+  if (req.method !== 'POST') return response({error:'meeting_action_invalid'},405);
+  try {
+    const authorization = req.headers.get('Authorization') || '';
+    if (!authorization.startsWith('Bearer ')) return response({error:'authentication_required'},401);
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
+    const {data,error} = await admin.auth.getUser(authorization.slice(7));
+    if (error || !data.user) return response({error:'authentication_required'},401);
+    const key = Deno.env.get('LIVEKIT_API_KEY'), secret = Deno.env.get('LIVEKIT_API_SECRET');
+    const url = Deno.env.get('LIVEKIT_URL') || 'wss://famoapp-5d96xq43.livekit.cloud';
+    if (!key || !secret || !/^wss:\/\/[^/]+\.livekit\.cloud\/?$/.test(url)) return response({error:'meeting_media_unavailable'},503);
+    const db = async (args: object) => {
+      const {data,error} = await admin.rpc('family_meeting_gateway',args);
+      if (error) throw new Error(error.message);
+      return data;
+    };
+    const live = async (method: string,body: Record<string,unknown>,missingOK=false) => {
+      const access = new AccessToken(key,secret,{ttl:60});
+      access.addGrant({roomAdmin:true,room:body.room as string,roomCreate:true,roomList:true});
+      const res = await fetch(`${url.replace('wss:','https:').replace(/\/$/,'')}/twirp/livekit.RoomService/${method}`,{
+        method:'POST',headers:{Authorization:`Bearer ${await access.toJwt()}`,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000),
+      });
+      const result = await res.json();
+      if (!res.ok) { if (missingOK && result.code === 'not_found') return null; throw new Error('meeting_media_unavailable'); }
+      return result;
+    };
+    const sign = async ({room,identity,person}) => {
+      const access = new AccessToken(key,secret,{identity,ttl:120,name:person.name || 'Family member',metadata:JSON.stringify({role:person.role,avatar_url:person.avatar_url})});
+      access.addGrant({roomJoin:true,room,canPublish:true,canSubscribe:true,canPublishData:false,canPublishSources:sources(person.muted_by_leader),canUpdateOwnMetadata:false});
+      return await access.toJwt();
+    };
+    const result = await meetingRequest({body:await req.json(),actor:data.user.id,db,live,sign});
+    return response({...result,...(result.token?{url}:{})});
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '';
+    const known = /^(family_membership_required|authentication_required|family_leader_required|meeting_changed|meeting_removed|meeting_target_invalid|meeting_action_invalid)$/;
+    return response({error:known.test(message)?message:'meeting_media_unavailable'},known.test(message)?403:503);
+  }
+});

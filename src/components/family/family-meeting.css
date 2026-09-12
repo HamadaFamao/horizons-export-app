@@ -1,5 +1,7 @@
 .family-meeting{min-height:100vh;background:#f7f4ee;color:#333b36;padding:24px 24px 160px;font-family:inherit}
 .family-meeting__shell{max-width:1120px;margin:auto}
+.family-meeting__future-controls{order:4}
+.meeting-person__video{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;background:#343b34;margin:0 auto 12px}.meeting-person__connection{font-size:10px;display:flex;gap:5px;align-items:center;justify-content:center;color:#858774;margin-bottom:9px}.meeting-person__connection--speaking{color:#426648;font-weight:700}.meeting-person__microphone+.meeting-person__microphone{margin-top:6px}.family-meeting__future-controls{width:100%;display:flex;justify-content:center;gap:22px;border-top:1px solid #ece8dd;padding-top:9px}.family-meeting__future-controls button{display:flex;gap:5px;align-items:center;font-size:10px}.family-meeting__toolbar{flex-wrap:wrap}.family-meeting__media-controls button{min-width:44px;min-height:44px}.family-meeting__media-controls button[aria-pressed=true]{color:#486348}
 .family-meeting__navigation{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:28px;font-size:13px;color:#646b61}
 .family-meeting__navigation a,.family-meeting__navigation button,.family-meeting__navigation>span{display:flex;align-items:center;gap:9px}
 .family-meeting__navigation>span{font-size:10px;font-weight:700;letter-spacing:1.4px}.family-meeting__navigation img{width:29px;height:29px;object-fit:contain}

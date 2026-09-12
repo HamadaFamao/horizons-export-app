@@ -47,7 +47,7 @@ test('membership loss clears prior meeting identity and a retry recovers cleanly
   assert.equal(f.states.at(-1).data,null); assert.equal(f.states.at(-1).error.message,'family_membership_required');
   f.tick(); await f.resolve({...snapshot,self:{joined:false}}); assert.equal(f.states.at(-1).error,null); f.watcher.stop();
 });
-test('hidden tabs stop polling until visibility or focus restores a fresh read', async () => {
-  const f=fixture(); await f.resolve(snapshot); f.page.hidden=true; f.tick(); assert.equal(f.calls.length,1);
+test('hidden waiting tabs pause polling and joined tabs keep their media lease', async () => {
+  const f=fixture(); await f.resolve({...snapshot,self:{joined:false}}); f.page.hidden=true; f.tick(); assert.equal(f.calls.length,1);
   f.page.hidden=false; f.listeners.get('visibilitychange')(); assert.equal(f.calls.length,2); await f.resolve(snapshot); f.watcher.stop();
 });

@@ -4,7 +4,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom/server.js';
 import { build } from 'esbuild';
-import { mkdir, unlink, readFile } from 'node:fs/promises';
+import { mkdir, unlink } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -35,18 +35,16 @@ test('active meeting renders real profile cards and leader-only controls',()=>{
   for(const role of ['member','moderator']) {const html=render(state(role,true));assert.equal((html.match(/class="meeting-person"/g)||[]).length,3);assert.ok(!html.includes('>End meeting<')&&!html.includes('aria-label="Mute '));assert.match(html,/>Join meeting</);}
 });
 test('joined, removed and unavailable states render without guessing membership',()=>{
-  const joined=state('member',true);joined.data.self.joined=true;assert.match(render(joined),/>Leave meeting</);
+  const joined=state('member',true);joined.data.self.joined=true;joined.media={status:'connected',participants:[],canPlayAudio:true};assert.match(render(joined),/>Leave meeting</);
   const removed=state('member',true);removed.data.self.removed=true;assert.match(render(removed),/removed you from this meeting/);
   assert.match(render({data:null,loading:true}),/Opening your meeting room/);
   assert.match(render({data:null,loading:false,error:{message:'family_membership_required'}}),/Your Family access has changed/);
   const noFamily=renderToStaticMarkup(React.createElement(StaticRouter,null,React.createElement(Room,{family:null})));assert.match(noFamily,/Every Family deserves a home/);
 });
-test('media is explicitly disconnected, with static placeholders and Arabic support',async()=>{
-  const html=render(state('member',true));assert.match(html,/Voice and camera are not connected yet/);assert.ok(!/<(?:video|audio|iframe)\b/.test(html));
+test('live controls keep future features disabled and support Arabic',()=>{
+  const s=state('member',true);s.media={status:'connected',participants:[{user_id:'member',microphone:true,camera:false,speaking:true}],canPlayAudio:true};
+  const html=render(s);assert.match(html,/>Speaking</);assert.match(html,/>Microphone On</);assert.match(html,/>\s*Camera Off</);assert.match(html,/aria-pressed="true"/);assert.match(html,/>Screen Share</);assert.match(html,/>Recording</);
   assert.match(render(state('member'),true),/dir="rtl"/);
-  for(const file of ['src/components/family/FamilyMeetingRoom.jsx','src/hooks/useFamilyMeeting.js','src/lib/familyMeeting.js']) {
-    assert.ok(!/getUserMedia|getDisplayMedia|livekit|MediaRecorder|RTCPeerConnection|\.storage\./i.test(await readFile(file,'utf8')),file);
-  }
 });
 test('the floating install prompt never covers meeting controls and remains available elsewhere',()=>{
   const install=location=>renderToStaticMarkup(React.createElement(StaticRouter,{location},React.createElement(Install)));
