@@ -46,6 +46,10 @@ test('live controls keep future features disabled and support Arabic',()=>{
   const html=render(s);assert.match(html,/>Speaking</);assert.match(html,/>Microphone On</);assert.match(html,/>\s*Camera Off</);assert.match(html,/aria-pressed="true"/);assert.match(html,/>Screen Share</);assert.match(html,/>Recording</);
   assert.match(render(state('member'),true),/dir="rtl"/);
 });
+test('pending device permission is explained and Leave remains available during an API failure',()=>{
+  const s=state('member',true);s.error={message:'meeting_media_unavailable'};s.media={status:'connected',participants:[],devicePending:'microphone',canPlayAudio:true};
+  const html=render(s);assert.match(html,/Starting your microphone/);assert.match(html,/keep listening/);assert.ok(!/disabled[^>]*>[^<]*Leave meeting/.test(html));
+});
 test('the floating install prompt never covers meeting controls and remains available elsewhere',()=>{
   const install=location=>renderToStaticMarkup(React.createElement(StaticRouter,{location},React.createElement(Install)));
   assert.equal(install('/profile?space=family-meeting'),'');

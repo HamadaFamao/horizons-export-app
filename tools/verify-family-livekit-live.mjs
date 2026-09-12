@@ -46,7 +46,7 @@ try {
   for(const user of users.slice(0,2))creds.push(assertApi(await api(user,'connect')));
   for(const c of creds){const claims=JSON.parse(Buffer.from(c.token.split('.')[1],'base64url'));check(claims.video.canPublishData===false&&!claims.video.roomAdmin&&claims.video.canPublishSources.every(s=>['microphone','camera'].includes(s)),'token restricts media sources and grants no administration');}
   let audioFrames=0,videoFrames=0,nonSilent=false;
-  const listener=new Room(),speaker=new Room();rooms.push(listener,speaker);
+  const listener=new Room();let speaker=new Room();rooms.push(listener,speaker);
   listener.on(RoomEvent.TrackSubscribed,track=>{
     const reader=(track.kind===TrackKind.KIND_AUDIO?new AudioStream(track):new VideoStream(track)).getReader();readers.push(reader);
     void (async()=>{try {for(;;){const {done,value}=await reader.read();if(done)break;if(track.kind===TrackKind.KIND_AUDIO){audioFrames++;nonSilent ||= value.data.some(v=>Math.abs(v)>100);}else videoFrames++;}}catch{ /* Stream closes on moderation/disconnect. */ }})();
@@ -54,7 +54,7 @@ try {
   await listener.connect(creds[0].url,creds[0].token,{autoSubscribe:true});await speaker.connect(creds[1].url,creds[1].token,{autoSubscribe:true});
   await waitFor(()=>listener.remoteParticipants.size===1,'remote participant');check(true,'two authenticated peers connect and participant list updates');
   const audio=new AudioSource(48000,1),video=new VideoSource(160,90);sources.push(audio,video);
-  const microphone=LocalAudioTrack.createAudioTrack('Regression microphone',audio),camera=LocalVideoTrack.createVideoTrack('Regression camera',video);
+  let microphone=LocalAudioTrack.createAudioTrack('Regression microphone',audio),camera=LocalVideoTrack.createVideoTrack('Regression camera',video);
   const micOptions=new TrackPublishOptions();micOptions.source=TrackSource.SOURCE_MICROPHONE;await speaker.localParticipant.publishTrack(microphone,micOptions);
   const cameraOptions=new TrackPublishOptions();cameraOptions.source=TrackSource.SOURCE_CAMERA;await speaker.localParticipant.publishTrack(camera,cameraOptions);
   for(let frame=0;frame<130;frame++){
@@ -66,6 +66,9 @@ try {
   await waitFor(()=>audioFrames>5&&videoFrames>2&&nonSilent,'received audio and camera frames');
   check(true,`voice transported and decoded (${audioFrames} audio frames, non-silent)`);check(true,`camera transported and decoded (${videoFrames} video frames)`);
   check(assertApi(await api(users[0])).state.participants.filter(p=>p.connection==='connected').length===2,'gateway reports both connected participants');
+  let left=false;speaker.once(RoomEvent.Disconnected,()=>{left=true;});assertApi(await api(users[1],'leave'));await waitFor(()=>left,'voluntary leave');check(true,'Leave disconnects media even before local teardown');
+  const rejoin=assertApi(await api(users[1],'connect'));speaker=new Room();rooms.push(speaker);await speaker.connect(rejoin.url,rejoin.token,{autoSubscribe:true});check(true,'member can immediately rejoin after leaving');
+  const audioAgain=new AudioSource(48000,1),videoAgain=new VideoSource(160,90);sources.push(audioAgain,videoAgain);microphone=LocalAudioTrack.createAudioTrack('Rejoined microphone',audioAgain);camera=LocalVideoTrack.createVideoTrack('Rejoined camera',videoAgain);await speaker.localParticipant.publishTrack(microphone,micOptions);await speaker.localParticipant.publishTrack(camera,cameraOptions);
   let reconnected=false;speaker.on(RoomEvent.Reconnected,()=>{reconnected=true;});
   await speaker.simulateScenario(SimulateScenarioKind.SIMULATE_SIGNAL_RECONNECT);await waitFor(()=>reconnected,'signal reconnect');check(true,'LiveKit reconnect restores the participant');
   check((await api(users[1],'end')).error==='family_leader_required','member cannot end active meeting');

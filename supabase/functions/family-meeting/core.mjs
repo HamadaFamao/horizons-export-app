@@ -52,7 +52,7 @@ export async function meetingRequest({ body, actor, db, live, sign }) {
     const permitted = new Map(state.participants.map(p=>[p.user_id,p]));
     for (const person of roster) {
       const member = permitted.get(person.identity);
-      if (!member) await live('RemoveParticipant',{room,identity:person.identity,revokeTokenTs:Math.floor(Date.now()/1000)+30},true);
+      if (!member) await live('RemoveParticipant',{room,identity:person.identity,...(action==='leave'&&person.identity===actor?{}:{revokeTokenTs:Math.floor(Date.now()/1000)+30})},true);
       else if (member.muted_by_leader && (person.permission?.canPublishSources || []).some(s=>s === 2 || s === 'MICROPHONE')) {
         await live('UpdateParticipant',{room,identity:person.identity,permission:{canPublish:true,canSubscribe:true,canPublishData:false,canPublishSources:sources(true),canUpdateMetadata:false}},true);
         for (const track of person.tracks || []) if (track.source === 2 || track.source === 'MICROPHONE') await live('MutePublishedTrack',{room,identity:person.identity,trackSid:track.sid,muted:true},true);
