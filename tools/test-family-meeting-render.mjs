@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { StaticRouter } from 'react-router-dom/server.js';
+import { build } from 'esbuild';
+import { mkdir, unlink, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+await mkdir('.vercel',{recursive:true});
+const output=path.resolve('.vercel/family-meeting-render.mjs');
+await build({entryPoints:['src/components/family/FamilyMeetingRoom.jsx'],outfile:output,bundle:true,format:'esm',platform:'node',packages:'external',loader:{'.css':'empty'},logLevel:'silent',plugins:[{name:'isolated-meeting-view',setup(b){
+  const fixtures={
+    '@/contexts/AuthContext':'export const useAuth=()=>({user:{id:"leader"}});',
+    '@/hooks/useFamilyMeeting':'export default ()=>({data:null,loading:false});',
+    'react-i18next':'export const useTranslation=()=>({i18n:{language:"en"}});',
+    'react-helmet':'export const Helmet=()=>null;',
+  };
+  b.onResolve({filter:/.*/},a=>fixtures[a.path]?{path:a.path,namespace:'fixture'}:undefined);
+  b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:fixtures[a.path],loader:'js'}));
+  b.onResolve({filter:/^@\//},a=>{const base=path.resolve('src',a.path.slice(2));return {path:[base,base+'.jsx',base+'.js'].find(p=>existsSync(p))||base};});
+}}]});
+const {FamilyMeetingView,default:Room}=await import(pathToFileURL(output)); await unlink(output);
+const family={id:'f',name:'Famo1'};
+const members=[{user_id:'leader',name:'Joe',role:'leader'},{user_id:'member',name:'Member',role:'member'},{user_id:'moderator',name:'Moderator',role:'moderator'}];
+const state=(role='member',active=false)=>({data:{role,meeting:active?{id:'m',title:'Family Meeting'}:null,participants:active?members:[],self:{joined:false}},loading:false,pending:'',error:null,run:()=>{},refresh:()=>{}});
+const render=(s,ar=false)=>renderToStaticMarkup(React.createElement(StaticRouter,null,React.createElement(FamilyMeetingView,{family,userId:s.data?.role==='leader'?'leader':'member',state:s,ar,onBack:()=>{}})));
+test('waiting leader can start; members and moderators wait without leader actions',()=>{
+  assert.match(render(state('leader')),/>Start Meeting</);
+  for(const role of ['member','moderator']) {const html=render(state(role));assert.match(html,/Waiting for the Family Leader/);assert.ok(!html.includes('>Start Meeting<'));}
+});
+test('active meeting renders real profile cards and leader-only controls',()=>{
+  const leader=render(state('leader',true));assert.match(leader,/>End meeting</);assert.match(leader,/aria-label="Mute Member"/);assert.match(leader,/aria-label="Remove Moderator"/);
+  for(const role of ['member','moderator']) {const html=render(state(role,true));assert.equal((html.match(/class="meeting-person"/g)||[]).length,3);assert.ok(!html.includes('>End meeting<')&&!html.includes('aria-label="Mute '));assert.match(html,/>Join meeting</);}
+});
+test('joined, removed and unavailable states render without guessing membership',()=>{
+  const joined=state('member',true);joined.data.self.joined=true;assert.match(render(joined),/>Leave meeting</);
+  const removed=state('member',true);removed.data.self.removed=true;assert.match(render(removed),/removed you from this meeting/);
+  assert.match(render({data:null,loading:true}),/Opening your meeting room/);
+  assert.match(render({data:null,loading:false,error:{message:'family_membership_required'}}),/Your Family access has changed/);
+  const noFamily=renderToStaticMarkup(React.createElement(StaticRouter,null,React.createElement(Room,{family:null})));assert.match(noFamily,/Every Family deserves a home/);
+});
+test('media is explicitly disconnected, with static placeholders and Arabic support',async()=>{
+  const html=render(state('member',true));assert.match(html,/Voice and camera are not connected yet/);assert.ok(!/<(?:video|audio|iframe)\b/.test(html));
+  assert.match(render(state('member'),true),/dir="rtl"/);
+  for(const file of ['src/components/family/FamilyMeetingRoom.jsx','src/hooks/useFamilyMeeting.js','src/lib/familyMeeting.js']) {
+    assert.ok(!/getUserMedia|getDisplayMedia|livekit|MediaRecorder|RTCPeerConnection|\.storage\./i.test(await readFile(file,'utf8')),file);
+  }
+});

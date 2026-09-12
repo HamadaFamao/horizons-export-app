@@ -5,6 +5,7 @@ import { Helmet } from 'react-helmet';
 import { ArrowLeft, ArrowDown, Palette, Video, Monitor, FolderOpen, FileText, Pin, Users, CalendarDays, Archive, Heart } from 'lucide-react';
 import { FAMILY_HQ_PATH } from '@/lib/familyHeadquarters';
 import { studioSpaces } from '@/lib/familyStudio';
+import { FAMILY_MEETING_PATH } from '@/lib/familyMeeting';
 import FamilyHeadquarters from './FamilyHeadquarters';
 import StudioArtwork from './StudioArtwork';
 import './family-studio.css';
@@ -52,14 +53,14 @@ export default function FamilyStudio({ family }) {
         <section className="family-studio__spaces" id="studio-spaces" aria-labelledby="studio-spaces-title">
           <div className="family-studio__section-heading">
             <div><p className="family-studio__eyebrow">{ar ? 'فكرتكم الجاية ليها مكان هنا' : 'YOUR NEXT CHAPTER HAS A PLACE HERE'}</p><h2 id="studio-spaces-title">{ar ? 'مكان لكل اللي ممكن نعمله سوا.' : 'Imagine what we could make.'}</h2></div>
-            <p>{ar ? 'لمحة عن اللي جاي. المساحات دي لسه ما فتحتش.' : 'A first look at what’s to come. These spaces aren’t open just yet.'}</p>
+            <p>{ar ? 'غرفة اللقاء جاهزة تجمعكم. ومساحات تانية لسه جاية.' : 'Your meeting room is ready. More spaces will follow.'}</p>
           </div>
           <div className="family-studio__destinations">
             {studioSpaces.map(space => {
               const Icon = icons[space.icon];
               return <article key={space.id} className={`studio-destination studio-destination--${space.tone}${space.featured ? ' studio-destination--featured' : ''}`} aria-labelledby={`studio-${space.id}`}>
-                <div className="studio-destination__top"><span className="studio-destination__icon"><Icon size={23} strokeWidth={1.4} aria-hidden="true" /></span><span className="studio-destination__status">{ar ? 'قريبًا' : 'Coming soon'}</span></div>
-                <div className="studio-destination__copy"><h3 id={`studio-${space.id}`}>{ar ? space.ar : space.title}</h3><p>{ar ? space.arDescription : space.description}</p></div>
+                <div className="studio-destination__top"><span className="studio-destination__icon"><Icon size={23} strokeWidth={1.4} aria-hidden="true" /></span><span className="studio-destination__status">{space.id === 'meeting' ? (ar ? 'ادخل الغرفة' : 'Open room') : (ar ? 'قريبًا' : 'Coming soon')}</span></div>
+                <div className="studio-destination__copy"><h3 id={`studio-${space.id}`}>{space.id === 'meeting' ? <Link to={FAMILY_MEETING_PATH}>{ar ? space.ar : space.title}</Link> : (ar ? space.ar : space.title)}</h3><p>{ar ? space.arDescription : space.description}</p></div>
                 {space.featured && <svg className="studio-destination__drawing" viewBox="0 0 110 95" fill="none" aria-hidden="true" focusable="false">{space.id === 'meeting' ? <><ellipse cx="53" cy="57" rx="34" ry="14"/><path d="M28 64L24 85M78 64L82 85M40 44V26Q53 8 67 26V44"/><path d="M20 43Q5 26 4 45V61M91 43Q108 28 107 46V62"/></> : <><rect x="14" y="14" width="82" height="54" rx="8"/><path d="M42 80H69M55 68V80M28 51L45 36L57 44L72 27M65 27H72V35"/></>}</svg>}
               </article>;
             })}

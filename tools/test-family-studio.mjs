@@ -23,14 +23,15 @@ const { default: Studio } = await import(pathToFileURL(output));
 await unlink(output);
 const render = (family, location = FAMILY_STUDIO_PATH) => renderToStaticMarkup(React.createElement(StaticRouter, { location }, React.createElement(Studio, { family })));
 
-test('Studio shows eight future destinations and only navigation back or within the entrance', () => {
+test('Studio opens the meeting foundation and keeps seven future destinations', () => {
   const html = render({ id: 'family', name: 'Our Family' });
   assert.equal((html.match(/<article /g) || []).length, 8);
-  assert.equal((html.match(/Coming soon/g) || []).length, 8);
+  assert.equal((html.match(/Coming soon/g) || []).length, 7);
   for (const space of studioSpaces) { assert.ok(html.includes(space.title)); assert.equal(space.href, undefined); }
   assert.ok(html.includes('This is where your Family builds together.'));
   assert.ok(!/<(?:button|input|textarea|form|iframe|video)\b/.test(html));
-  assert.equal((html.match(/<a /g) || []).length, 2);
+  assert.equal((html.match(/<a /g) || []).length, 3);
+  assert.ok(html.includes('href="/profile?space=family-meeting"'));
   assert.ok(html.includes('href="/profile?space=family-hq"'));
 });
 test('Family scope excludes nonmembers and does not invent an official-team or staff HQ', () => {
@@ -55,7 +56,7 @@ test('Arabic destinations and long/markup-like Family names render safely', () =
     const html = render({ id: 'a', name: 'عيلتنا' });
     assert.ok(html.includes('dir="rtl"'));
     for (const space of studioSpaces) assert.ok(html.includes(space.ar));
-    assert.equal((html.match(/قريبًا/g) || []).length, 8);
+    assert.equal((html.match(/قريبًا/g) || []).length, 7);
   } finally { delete globalThis.studioTestLanguage; }
 });
 

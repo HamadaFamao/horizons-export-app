@@ -1,6 +1,6 @@
 export const FAMILY_STUDIO_PATH = '/profile?space=family-studio';
 
-// Future destinations only. There are deliberately no URLs, actions or live data.
+// The meeting destination opens its foundation; other rooms remain previews.
 export const studioSpaces = [
   { id: 'meeting', icon: 'Video', title: 'Start Meeting', ar: 'ابدأوا لقاء', description: 'A little time together. A whole world of possibilities.', arDescription: 'وقت يجمعكم، ويفتح لكم باب لأفكار كتير.', tone: 'clay', featured: true },
   { id: 'screen', icon: 'Monitor', title: 'Screen Sharing', ar: 'مشاركة الشاشة', description: 'Let everyone see what you have in mind.', arDescription: 'خلّوا الكل يشوف الفكرة اللي في بالكم.', tone: 'sage', featured: true },
