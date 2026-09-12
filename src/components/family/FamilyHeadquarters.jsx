@@ -5,6 +5,7 @@ import { Helmet } from 'react-helmet';
 import { ArrowLeft, ArrowDown, ArrowUpRight, Home, Heart, MessageCircle, Palette, FolderOpen, Pin, CalendarDays, FileText, Users, Trophy } from 'lucide-react';
 import { headquartersSpaces } from '@/lib/familyHeadquarters';
 import HeadquartersArtwork from './HeadquartersArtwork';
+import FamilyActivityBadge from './FamilyActivityBadge';
 import FamilyBadge from './FamilyBadge';
 import './family-headquarters.css';
 
@@ -77,8 +78,8 @@ export default function FamilyHeadquarters({ family, children }) {
               {headquartersSpaces.map(space => {
                 const Icon = icons[space.icon];
                 return <article key={space.id} className={`family-hq-room family-hq-room--${space.tone}${space.featured ? ' family-hq-room--featured' : ''}`} aria-labelledby={`hq-${space.id}`}>
-                  <div className="family-hq-room__top"><span className="family-hq-room__icon"><Icon size={24} strokeWidth={1.4} aria-hidden="true" /></span><span className="family-hq-room__soon">{space.live ? (space.id === 'members' ? (ar ? 'شوف الأفراد' : 'Open members') : (ar ? 'ادخل الدردشة' : 'Open chat')) : space.href ? (ar ? 'نظرة أولى' : 'First look') : (ar ? 'قريبًا' : 'Coming soon')}</span></div>
-                  <div><h3 id={`hq-${space.id}`}>{space.href ? <Link className="family-hq-room__destination" to={space.href}>{ar ? space.ar : space.name}<ArrowUpRight size={18} aria-hidden="true" /></Link> : (ar ? space.ar : space.name)}</h3><p>{ar ? space.arDescription : space.description}</p></div>
+                  <div className="family-hq-room__top"><span className="family-hq-room__icon"><Icon size={24} strokeWidth={1.4} aria-hidden="true" /></span><span className="family-hq-room__soon">{space.live ? (space.id === 'events' ? (ar ? 'افتح المناسبات' : 'Open Events') : space.id === 'members' ? (ar ? 'شوف الأفراد' : 'Open members') : (ar ? 'ادخل الدردشة' : 'Open chat')) : space.href ? (ar ? 'نظرة أولى' : 'First look') : (ar ? 'قريبًا' : 'Coming soon')}</span></div>
+                  <div><h3 id={`hq-${space.id}`}>{space.href ? <Link className="family-hq-room__destination" to={space.href}>{ar ? space.ar : space.name} {['chat','studio','events'].includes(space.id) && <FamilyActivityBadge kinds={space.id==='chat'?['message','meeting']:['meeting']}/>}<ArrowUpRight size={18} aria-hidden="true" /></Link> : (ar ? space.ar : space.name)}</h3><p>{ar ? space.arDescription : space.description}</p></div>
                   {space.featured && <span className="family-hq-room__sketch" aria-hidden="true">{space.id === 'chat' ? <><i /><i /><i /></> : <><i /><i /><i /><i /></>}</span>}
                 </article>;
               })}

@@ -1,3 +1,5 @@
+import { useFamilyActivity } from '@/context/FamilyActivityContext.js';
+import { unreadActivity } from '@/lib/familyActivity';
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Home, Search, Heart, MessageCircle, User, Mic } from 'lucide-react';
@@ -5,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useUnreadMessages } from '@/hooks/useUnreadMessages';
 
 export default function MobileBottomNav() {
+  const familyUnread = unreadActivity(useFamilyActivity(), ['message','meeting']).length;
   const location = useLocation();
   const isRoomPage = location.pathname.startsWith("/rooms/");
   const { user } = useAuth();
@@ -66,7 +69,7 @@ export default function MobileBottomNav() {
       icon: MessageCircle,
       label: 'Messages',
       match: (path) => path === '/messages',
-      badge: totalUnread,
+      badge: totalUnread + familyUnread,
     },
     {
       path: '/profile',
@@ -96,7 +99,7 @@ export default function MobileBottomNav() {
               <span className="text-[10px] font-medium mt-1">{label}</span>
 
               {/* Unread badge for Messages */}
-              {badge && badge > 0 && (
+              {badge > 0 && (
                 <div className="absolute -top-1 -right-1 min-w-[18px] h-[18px] rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center px-1 shadow-sm animate-pulse">
                   {badge > 99 ? '99+' : badge}
                 </div>

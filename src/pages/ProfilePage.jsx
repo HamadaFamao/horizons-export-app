@@ -7,6 +7,7 @@ import '@/components/profile/owner-profile.css';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import FamilyHome from '@/components/family/FamilyHome';
+import { FamilyEvents } from '@/components/family/FamilyMeetingAnnouncements';
 import FamilyStudio from '@/components/family/FamilyStudio';
 import FamilyMeetingRoom from '@/components/family/FamilyMeetingRoom';
 import FamilyBadge, { FamilyLeaderBadge } from '@/components/family/FamilyBadge';
@@ -58,6 +59,7 @@ export default function ProfilePage() {
   const showFamilyChat = searchParams.get('space') === 'family-chat';
   const showFamilyManagement = searchParams.get('space') === 'family-management';
   const showStudio = searchParams.get('space') === 'family-studio';
+  const showFamilyEvents = searchParams.get('space') === 'family-events';
   const showMeeting = searchParams.get('space') === 'family-meeting';
   const { user: authUser, refreshUserProfile, family: currentFamily, familyLoading, familyError, refreshFamily } = useAuth();
   const { toast } = useToast();
@@ -350,9 +352,10 @@ export default function ProfilePage() {
 
   // Both entrances use the same current ownership/membership as the Profile.
   const family = headquartersFamily(profile);
-  if (familyError && (showMeeting || showStudio || showHeadquarters || showFamilyChat || showFamilyManagement)) return (
+  if (familyError && (showFamilyEvents || showMeeting || showStudio || showHeadquarters || showFamilyChat || showFamilyManagement)) return (
     <div className="p-8 text-center"><p role="alert">{familyError}</p><Button onClick={refreshFamily}>Try again</Button></div>
   );
+  if (showFamilyEvents) return <FamilyEvents family={family} />;
   if (showFamilyChat) return <AgencyChatPage />;
   if (showFamilyManagement || (!showHeadquarters && hash === '#owner-agency-tools')) return <Navigate to={`${FAMILY_HQ_PATH}#hq-family`} replace />;
   if (showStudio) return <FamilyStudio family={family} />;

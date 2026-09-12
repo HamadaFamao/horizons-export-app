@@ -1,4 +1,6 @@
 import React from 'react';
+import { useFamilyActivity } from '@/context/FamilyActivityContext.js';
+import FamilyActivitySeen from '@/components/family/FamilyActivitySeen.jsx';
 import { Link } from 'react-router-dom';
 import { CalendarDays, Clock, Users, Video } from 'lucide-react';
 import { FAMILY_MEETING_PATH } from '@/lib/familyMeeting';
@@ -6,11 +8,14 @@ import { FAMILY_STUDIO_PATH } from '@/lib/familyStudio';
 import { invitationDate, invitationStatus, localTimeZone } from '@/lib/familyMeetingPreparation';
 import './meeting-preparation.css';
 
-export default function MeetingInvitation({ plan, familyName, ar = false, now, leader = false, busy = false, compact = false, hasLive = false, onStart, onEdit, onCancel }) {
+export default function MeetingInvitation({ plan, familyName, ar = false, now, leader = false, busy = false, compact = false, announcement = false, hasLive = false, onStart, onEdit, onCancel }) {
   const t = (en, arabic) => ar ? arabic : en;
   const status = invitationStatus(plan, now, ar);
   const localZone = localTimeZone();
-  return <article className={`meeting-invitation meeting-invitation--${status.kind}`} aria-label={`${t('Meeting invitation','دعوة لقاء')}: ${plan.title}`}>
+  const activity = useFamilyActivity();
+  const observed = activity.plans?.find(p => p.id === plan.id && p.updated_at === plan.updated_at && p.status === plan.status);
+  const receipt = observed && activity.items?.find(item => item.key === observed.activity_key);
+  return <FamilyActivitySeen activityKey={receipt?.key} version={receipt?.version}><article className={`meeting-invitation meeting-invitation--${status.kind}`} aria-label={`${t('Meeting invitation','دعوة لقاء')}: ${plan.title}`}>
     <div className="meeting-invitation__mark" aria-hidden="true">{status.kind === 'live' ? <Video size={22} strokeWidth={1.5} /> : <CalendarDays size={22} strokeWidth={1.5} />}</div>
     <div className="meeting-invitation__content">
       <div className="meeting-invitation__meta"><span className="meeting-invitation__status">{status.label}</span>{familyName && <span dir="auto">{familyName}</span>}</div>
@@ -25,9 +30,9 @@ export default function MeetingInvitation({ plan, familyName, ar = false, now, l
             <button className="preparation-button preparation-button--primary" disabled={busy || hasLive} onClick={() => onStart(plan)}>{t('Start meeting','ابدأ اللقاء')}</button>
             <button className="preparation-button" disabled={busy} onClick={() => onEdit(plan)}>{t('Edit','تعديل')}</button>
             <button className="preparation-button preparation-button--quiet" disabled={busy} onClick={() => onCancel(plan)}>{t('Cancel meeting','إلغاء اللقاء')}</button>
-          </> : <Link className="preparation-button" to={`${FAMILY_STUDIO_PATH}#studio-meetings`}>{t('View in Studio','افتح في الاستوديو')}</Link>)}
+          </> : <>{announcement && <button className="preparation-button" disabled>{t('Join meeting · Waiting for leader','انضم للقاء · في انتظار القائد')}</button>}<Link className="preparation-button" to={`${FAMILY_STUDIO_PATH}#studio-meetings`}>{t('View in Studio','افتح في الاستوديو')}</Link></>)}
       </div>
       {hasLive && leader && status.kind === 'upcoming' && !compact && <p className="meeting-invitation__local">{t('Finish the live meeting before starting another.','انهي اللقاء الحالي قبل ما تبدأ لقاء تاني.')}</p>}
     </div>
-  </article>;
+  </article></FamilyActivitySeen>;
 }

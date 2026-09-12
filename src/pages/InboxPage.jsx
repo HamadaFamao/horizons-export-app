@@ -5,6 +5,7 @@ import { Helmet } from 'react-helmet';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import AppHeader from '@/components/AppHeader';
+import FamilyChatEntry from '@/components/family/FamilyChatEntry';
 import { Loader2, Inbox as InboxIcon, Send } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -82,6 +83,7 @@ const InboxPage = () => {
                 <AppHeader />
                 <main className="container mx-auto px-4 py-8">
                     <h1 className="text-3xl font-bold gradient-text mb-6">{t('inbox')}</h1>
+                    <FamilyChatEntry />
                     {loading ? (
                          <div className="flex justify-center items-center py-20">
                             <Loader2 className="w-12 h-12 animate-spin text-rose-500" />

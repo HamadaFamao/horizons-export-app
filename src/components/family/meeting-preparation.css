@@ -58,3 +58,12 @@
 .meeting-preparation--compact .meeting-invitation__mark{width:36px;height:36px;border-radius:12px}
 .meeting-preparation--room{width:100%;max-width:720px;margin:30px auto 0;text-align:start}
 @media(max-width:600px){.meeting-preparation__heading{align-items:flex-start;flex-direction:column;gap:13px}.meeting-preparation__heading h2{font-size:22px}.meeting-invitation{padding:18px 15px;gap:12px}.meeting-invitation__mark{width:34px;height:38px;border-radius:11px}.meeting-invitation__content h3{font-size:19px}.meeting-invitation__date{font-size:11px}.meeting-invitation__date>span{flex-basis:100%}.meeting-invitation__actions .preparation-button{padding:10px 12px}.meeting-preparation-dialog{padding:22px 18px!important}.preparation-mode button{font-size:12px}.preparation-form-actions .preparation-button{flex:1}.meeting-preparation--room .meeting-invitation{margin-inline:-4px}.preparation-schedule input{font-size:16px}}
+
+.family-meeting-pins{margin:0;padding:16px;background:#faf8f4;border-bottom:1px solid #e8e2d9}
+.family-meeting-pins .meeting-preparation__cards{max-height:36vh;overflow-y:auto;overscroll-behavior:contain}
+.family-meeting-announcement{font-size:13px;color:#625d53;margin:0 0 7px;overflow-wrap:anywhere}
+.family-meeting-announcement span{font-size:11px;color:#827c72}
+.family-meeting-pins .meeting-invitation{padding:16px;gap:12px}
+.family-meeting-pins .meeting-invitation__mark{width:36px;height:36px;border-radius:12px}
+.family-meeting-pins .meeting-invitation__content h3{font-size:18px}
+@media(max-width:600px){.family-meeting-pins{padding:12px}.family-meeting-pins .meeting-preparation__cards{max-height:48vh}}

@@ -20,6 +20,7 @@ export default function MeetingPreparation({ family, compact = false, room = fal
   const start = async plan => {
     const result = await callMeeting(supabase,{familyId:family.id,action:'start',planId:plan.id});
     state.refresh();
+    window.dispatchEvent(new Event('family-activity-changed'));
     if (onStarted) onStarted();
     else navigate(`${FAMILY_MEETING_PATH}&meeting=${encodeURIComponent(result.state.meeting.id)}`);
   };

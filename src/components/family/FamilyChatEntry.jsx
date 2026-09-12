@@ -1,0 +1,19 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { Users, Pin } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/contexts/AuthContext';
+import { FAMILY_CHAT_PATH } from '@/lib/familyActivity';
+import FamilyActivityBadge from './FamilyActivityBadge';
+
+export default function FamilyChatEntry() {
+  const { family, familyLoading } = useAuth();
+  const ar = useTranslation().i18n.language?.startsWith('ar');
+  if (familyLoading || !family?.id) return null;
+  return <Link to={FAMILY_CHAT_PATH} className="block border-b border-pink-100 bg-white p-4 hover:bg-rose-50" aria-label={ar?'افتح شات العيلة':'Open Family Chat'}>
+    <div className="flex gap-4 items-center">
+      <div className="relative shrink-0"><div className="w-14 h-14 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 border-2 border-white shadow-sm flex items-center justify-center"><Users className="w-7 h-7 text-indigo-600"/></div><div className="absolute -bottom-1 -right-1 bg-amber-500 text-white h-5 w-5 flex items-center justify-center rounded-full border border-white"><Pin className="w-3 h-3"/></div></div>
+      <div className="flex-1 min-w-0"><div className="flex justify-between items-center gap-2 mb-1"><h3 className="text-lg truncate font-bold text-gray-900">{ar?'شات العيلة':'Family Chat'}</h3><FamilyActivityBadge kinds={['message','meeting']} /></div><p className="text-sm truncate text-gray-600" dir="auto">{family.name}</p></div>
+    </div>
+  </Link>;
+}

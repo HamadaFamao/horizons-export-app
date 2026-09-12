@@ -9,8 +9,9 @@ import { Room,RoomEvent,AudioSource,AudioFrame,AudioStream,VideoSource,VideoFram
 const env=Object.fromEntries(['.env','.env.local'].flatMap(p=>fs.readFileSync(p,'utf8').split(/\r?\n/).filter(s=>/^[A-Z_]+=/.test(s)).map(s=>{const i=s.indexOf('=');return [s.slice(0,i),s.slice(i+1).replace(/^['"]|['"]$/g,'')];})));
 const url=env.VITE_SUPABASE_URL;assert.equal(new URL(url).hostname,'wymywyrdahtahkfxxkkt.supabase.co');
 const options={auth:{persistSession:false,autoRefreshToken:false}};
-const preparation=process.argv.includes('--preparation');
-const release=preparation?'.vercel/family-preparation-release':'.vercel/family-livekit-release';
+const flow=process.argv.includes('--flow');
+const preparation=flow||process.argv.includes('--preparation');
+const release=flow?'.vercel/family-flow-release':preparation?'.vercel/family-preparation-release':'.vercel/family-livekit-release';
 const planId=randomUUID(),otherPlanId=randomUUID(),testTitle='Creative planning · preparation test';
 // The checked-in local placeholder is not a credential. Read the existing linked
 // project's key through the authenticated CLI into memory only; never log/store it.
@@ -28,6 +29,7 @@ const api=async(user,action='read',target=null,preparedPlan=null)=>{
 };
 const assertApi=result=>{assert.equal(result.status,200,result.error||'HTTP '+result.status);return result;};
 const prep=(user,fields={})=>user.client.rpc('family_meeting_preparation',{p_family_id:familyId,...fields});
+const activity=async(user,seen=[])=>{const result=await user.client.rpc('family_activity',{p_family_id:familyId,p_seen:seen});if(result.error)throw result.error;return result.data;};
 const prepared=async(user,fields={})=>{const result=await prep(user,fields);if(result.error)throw result.error;return result.data;};
 try {
   for(const role of ['leader','member','outsider']){
@@ -35,10 +37,12 @@ try {
     const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{name:`Meeting Test ${role}`}});
     if(error)throw Error('Test account setup failed: '+error.message);
     const user={id:data.user.id,role};users.push(user);
+    if(flow){const named=await admin.from('profiles').update({name:`Meeting Test ${role}`}).eq('id',user.id);if(named.error)throw named.error;}
     const client=createClient(url,env.VITE_SUPABASE_ANON_KEY,options);const login=await client.auth.signInWithPassword({email,password});if(login.error)throw Error('Fixture login failed: '+login.error.message);
     user.token=login.data.session.access_token;user.client=client;user.email=email;user.password=password;
   }
   fs.writeFileSync(release+'/test-fixture-ids.json',JSON.stringify({runId,familyId,users:users.map(u=>u.id)}));
+  fs.writeFileSync(release+'/test-fixture-'+runId+'.json',JSON.stringify({runId,familyId,users:users.map(u=>u.id)}));
   const family=await admin.from('agencies').insert({id:familyId,name:`LiveKit regression ${runId}`,owner_user_id:users[0].id,is_active:true});if(family.error)throw Error('Fixture Family setup failed: '+family.error.message);createdFamily=true;
   const memberships=await admin.from('agency_memberships').insert(users.slice(0,2).map(u=>({agency_id:familyId,user_id:u.id})));if(memberships.error)throw Error('Fixture membership setup failed: '+memberships.error.message);
   check((await api(null)).status===401,'anonymous access rejected');
@@ -58,8 +62,26 @@ try {
     await prepared(users[0],{p_action:'cancel',p_plan_id:otherPlanId,p_revision:other.updated_at});check(!(await prepared(users[1])).plans.some(p=>p.id===otherPlanId),'cancel removes the invitation for all members');
     check((await api(users[0],'start',null,otherPlanId)).error==='meeting_plan_changed','cancelled invitation cannot start a room');
   }
+
+  if(flow){
+    const feed=await activity(users[1]);check(feed.plans.length===1&&feed.plans[0].id===planId&&feed.plans[0].pinned,'same record is pinned in Chat and listed in Events, including cancellation/retry');
+    check(feed.plans[0].creator_name==='Meeting Test leader','announcement includes creator identity');
+    check(feed.items.some(i=>i.unread&&i.kind==='meeting'),'scheduled meeting produces an unread badge');
+    check((await activity(users[1],feed.items)).items.every(i=>!i.unread),'viewing announcement acknowledges only received versions');
+    await users[1].client.auth.signOut();const login=await users[1].client.auth.signInWithPassword({email:users[1].email,password:users[1].password});if(login.error)throw login.error;users[1].token=login.data.session.access_token;
+    check((await activity(users[1])).items.every(i=>!i.unread),'read badge persists after fresh login');
+    check((await users[2].client.rpc('family_activity',{p_family_id:familyId})).error?.message==='family_membership_required','activity rejects outside Family');
+    const chatResult=await users[0].client.rpc('get_or_create_agency_chat');if(chatResult.error)throw chatResult.error;
+    const chatId=chatResult.data;
+    const profileResult=await admin.from('profiles').select('profile_id').eq('id',users[0].id).single();if(profileResult.error)throw profileResult.error;
+    const message=await users[0].client.from('agency_messages').insert({chat_id:chatId,sender_profile_id:profileResult.data.profile_id,content_type:'text',content:'Isolated meeting flow regression'}).select('id').single();if(message.error)throw message.error;
+    const unread=await activity(users[1]);check(unread.items.some(i=>i.key==='message:'+message.data.id&&i.unread),'new Family message adds badge');
+    check((await activity(users[1],unread.items)).items.every(i=>!i.unread),'reading Family messages clears badge');
+    check(!(await activity(users[0])).items.some(i=>i.key==='message:'+message.data.id),'own messages do not create unread badges');
+  }
   const start=assertApi(await api(users[0],'start',null,preparation?planId:null));meetingId=start.state.meeting.id;check(!!meetingId,'leader starts a shared active meeting');
   if(preparation){check(start.state.meeting.title===testTitle,'prepared title is visible inside the active meeting');check((await prepared(users[1])).plans[0].status==='live','invitation changes to Live Now for members');check(assertApi(await api(users[0],'start',null,planId)).state.meeting.id===meetingId,'prepared start retry keeps the same active room');}
+  if(flow){const feed=await activity(users[1]);check(feed.plans[0].pinned&&feed.plans[0].meeting_id===meetingId&&feed.items.some(i=>i.stage==='live'&&i.unread),'start updates exact pinned invitation and restores live badge');await activity(users[1],feed.items);}
   check(assertApi(await api(users[1])).state.meeting.id===meetingId,'member sees Join meeting state');
   const creds=[];
   for(const user of users.slice(0,2))creds.push(assertApi(await api(user,'connect')));
@@ -104,6 +126,7 @@ try {
   check(assertApi(await api(users[1])).state.meeting===null,'all members return to waiting state');
   const refresh=await users[0].client.auth.refreshSession();check(!refresh.error,'session refresh succeeds');users[0].token=refresh.data.session.access_token;check(assertApi(await api(users[0])).state.meeting===null,'refreshed session sees ended meeting');
   await users[0].client.auth.signOut();const fresh=await users[0].client.auth.signInWithPassword({email:users[0].email,password:users[0].password});if(fresh.error)throw fresh.error;users[0].token=fresh.data.session.access_token;check(assertApi(await api(users[0])).state.role==='leader','fresh login retains canonical Family role');
+  if(flow){const feed=await activity(users[1]);check(feed.plans[0].status==='finished'&&!feed.plans[0].pinned&&!feed.items.some(i=>i.kind==='meeting'),'end removes pin and meeting badge while preserving the Event title');}
   if(preparation){
     const finished=(await prepared(users[0])).plans[0];check(finished.status==='finished'&&finished.title===testTitle,'fresh login preserves the finished meeting title and invitation status');
     check((await api(users[0],'start',null,planId)).error==='meeting_plan_changed','finished invitation cannot create another meeting');
@@ -120,7 +143,7 @@ try {
   for(const room of rooms)await room.disconnect().catch(()=>{});
   for(const source of sources)await source.close().catch(()=>{});
   if(meetingId&&users[0])await api(users[0],'end').catch(()=>{});
-  if(createdFamily){const removed=await admin.from('agencies').delete().eq('id',familyId).eq('name',`LiveKit regression ${runId}`);if(removed.error)console.error('Family fixture cleanup failed:',removed.error.message);}
-  for(const user of users){const deleted=await admin.auth.admin.deleteUser(user.id);if(deleted.error)console.error('Auth fixture cleanup failed:',deleted.error.message);}
-  await dispose();console.log('Fixture cleanup finished.');
+  if(createdFamily){const removed=await admin.from('agencies').delete().eq('id',familyId).eq('name',`LiveKit regression ${runId}`);if(removed.error){process.exitCode=1;console.error('Family fixture cleanup requires follow-up using the saved fixture IDs:',removed.error.message);}}
+  for(const user of users){const deleted=await admin.auth.admin.deleteUser(user.id);if(deleted.error){process.exitCode=1;console.error('Auth fixture cleanup failed:',deleted.error.message);}else if(!process.exitCode){const removed=await admin.from('profiles').delete().eq('id',user.id);if(removed.error){process.exitCode=1;console.error('Profile fixture cleanup failed:',removed.error.message);}}}
+  await dispose();console.log(process.exitCode?'Fixture cleanup needs verification.':'Fixture cleanup finished.');
 }

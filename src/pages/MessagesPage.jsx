@@ -1,15 +1,15 @@
 import ProfileIdentityBadges from '@/components/ProfileIdentityBadges';
 import useSharedIdentities from '@/hooks/useSharedIdentities';
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { supabase } from '@/lib/supabaseClient';
 import { fetchUserThreads, formatMessageTime } from '@/lib/messagingUtils';
-import { ArrowLeft, MessageCircle, Loader2, Users, Pin } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AppHeader from '@/components/AppHeader';
 import { DEFAULT_AVATAR } from '@/lib/constants';
-import { useAuth } from '@/contexts/AuthContext';
+import FamilyChatEntry from '@/components/family/FamilyChatEntry';
 import { useUnread } from '@/context/UnreadContext';
 import { useToast } from '@/components/ui/use-toast';
 
@@ -26,9 +26,6 @@ export default function MessagesPage() {
   const [doNotDisturb, setDoNotDisturb] = useState(false);
   const [togglingDND, setTogglingDND] = useState(false);
 
-  const { family, familyLoading: agencyLoading } = useAuth();
-  const agencyEnabled = !!family;
-  const agencyName = family?.name;
 
   useEffect(() => {
     const loadThreads = async () => {
@@ -95,10 +92,7 @@ export default function MessagesPage() {
     }
   };
 
-  const pinnedTitle = useMemo(() => {
-    if (agencyName) return agencyName;
-    return 'Family Headquarters';
-  }, [agencyName]);
+
 
   if (loading) {
     return (
@@ -147,47 +141,11 @@ export default function MessagesPage() {
 
             {/* Threads List */}
             <div className="flex-1 overflow-y-auto">
+              <FamilyChatEntry />
               {error ? (
                 <div className="flex items-center justify-center h-full text-red-500">{error}</div>
               ) : (
                 <>
-                  {/* ✅ Pinned Agency Chat */}
-                  {!agencyLoading && agencyEnabled && (
-                    <div className="border-b border-pink-100 bg-white">
-                      <div
-                        onClick={() => navigate('/profile?space=family-hq')}
-                        className="p-4 cursor-pointer transition-colors duration-200 hover:bg-rose-50"
-                      >
-                        <div className="flex gap-4 items-center">
-                          {/* Avatar */}
-                          <div className="relative">
-                            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-indigo-100 to-purple-100 border-2 border-white shadow-sm flex items-center justify-center">
-                              <Users className="w-7 h-7 text-indigo-600" />
-                            </div>
-                            <div className="absolute -bottom-1 -right-1 bg-amber-500 text-white h-5 w-5 flex items-center justify-center rounded-full border border-white">
-                              <Pin className="w-3 h-3" />
-                            </div>
-                          </div>
-
-                          <div className="flex-1 min-w-0">
-                            <div className="flex justify-between items-start mb-1">
-                              <h3 className="text-lg truncate pr-2 font-bold text-gray-900">
-                                {pinnedTitle}
-                                <span className="ml-2 text-xs font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-full">
-                                  Official
-                                </span>
-                              </h3>
-                              <span className="text-xs text-gray-400 whitespace-nowrap mt-1">Pinned</span>
-                            </div>
-
-                            <p className="text-sm truncate text-gray-600">
-                              Open Family Headquarters
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
 
                   {threads.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full text-gray-500 p-8 text-center">

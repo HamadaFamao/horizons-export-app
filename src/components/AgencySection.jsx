@@ -1,4 +1,5 @@
 import './agency-responsive.css';
+import FamilyActivitySeen from '@/components/family/FamilyActivitySeen.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
@@ -462,7 +463,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                     {myInvites.map((inv) => {
                       const aName = agencyNameMap?.[inv.agency_id] || inv.agency_id;
                       return (
-                        <div
+                        <FamilyActivitySeen activityKey={`invitation:${inv.invite_id}`}
                           key={inv.invite_id}
                           className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 p-3"
                         >
@@ -497,7 +498,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
                               )}
                             </Button>
                           </div>
-                        </div>
+                        </FamilyActivitySeen>
                       );
                     })}
                   </div>

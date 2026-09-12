@@ -1,3 +1,6 @@
+import { useFamilyActivity } from '@/context/FamilyActivityContext.js';
+import { unreadActivity } from '@/lib/familyActivity';
+import { FamilyActivityNotifications } from '@/components/family/FamilyActivityBadge';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
@@ -34,6 +37,7 @@ const NOTIFICATION_MESSAGES = {
 
 export default function NotificationBell({ className }) {
   const { user } = useAuth();
+  const familyUnread = unreadActivity(useFamilyActivity()).length;
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -140,9 +144,9 @@ export default function NotificationBell({ className }) {
         className="relative p-2 hover:bg-gray-100 rounded-full transition"
       >
         <Bell className="w-6 h-6 text-gray-700" />
-        {unreadCount > 0 && (
+        {unreadCount + familyUnread > 0 && (
           <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {unreadCount + familyUnread > 99 ? '99+' : unreadCount + familyUnread}
           </span>
         )}
       </button>
@@ -162,14 +166,15 @@ export default function NotificationBell({ className }) {
 
           {/* List */}
           <div className="flex-1 overflow-y-auto divide-y divide-gray-50">
+            <FamilyActivityNotifications onNavigate={() => setOpen(false)} />
             {loading ? (
               <div className="py-8 text-center text-gray-400 text-sm">Loading...</div>
-            ) : notifications.length === 0 ? (
+            ) : notifications.length === 0 ? (familyUnread ? null : (
               <div className="py-8 text-center">
                 <Bell className="w-8 h-8 text-gray-300 mx-auto mb-2" />
                 <p className="text-gray-400 text-sm">No notifications yet</p>
               </div>
-            ) : (
+            )) : (
               notifications.map(notif => {
                 const config = NOTIFICATION_ICONS[notif.type] || NOTIFICATION_ICONS.follow;
                 const Icon = config.icon;

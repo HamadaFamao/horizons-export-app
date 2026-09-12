@@ -181,4 +181,55 @@ await check('an existing room without preparation still appears live and Start N
   await denies(()=>preparedStart(1),/meeting_already_active/);
 });
 console.log(`Combined meeting database regression: ${passed} passed, 0 failed`);
+
+await db.exec('reset role');
+await db.exec("alter table profiles add column last_read_agency_at timestamptz; create table agency_chats(id uuid primary key,agency_id uuid); create table agency_messages(id bigint primary key,chat_id uuid,sender_profile_id bigint,created_at timestamptz default now(),deleted_at timestamptz); create table agency_invites(id uuid primary key,agency_id uuid,invited_user_id uuid,status text default 'pending',updated_at timestamptz default now(),expires_at timestamptz)");
+await db.exec(await readFile('supabase/migrations/20260912214031_family_meeting_lifecycle.sql','utf8'));
+await db.query('insert into agency_chats values($1,$2)',[uid(301),uid(101)]);
+const activity = async (seen=[],family=101) => (await db.query('select public.family_activity($1,$2) data',[family?uid(family):null,JSON.stringify(seen)])).rows[0].data;
+await check('one canonical plan generates the pinned Chat announcement and Event without copying records',async()=>{
+  await prep('create');await prep('create');await actor(3);
+  const feed=await activity();assert.equal(feed.plans.length,1);assert.equal(feed.plans[0].id,uid(201));assert.equal(feed.plans[0].pinned,true);assert.equal(feed.plans[0].creator_name,'Person 1');assert.equal(feed.items[0].unread,true);
+  assert.equal((await prep()).plans[0].id,feed.plans[0].id);
+  await db.exec('reset role');assert.equal((await db.query('select count(*)::int n from famo_private.family_meeting_plans')).rows[0].n,1);
+});
+await check('reads survive refresh/fresh session, remain user-scoped and reject forged/future versions',async()=>{
+  await prep('create');await actor(3);const old=(await activity()).items;
+  assert.equal((await activity([{...old[0],version:'forged'}])).items[0].unread,true);
+  assert.equal((await activity(old)).items[0].unread,false);await actor(3);assert.equal((await activity()).items[0].unread,false);
+  await actor(2);assert.equal((await activity()).items[0].unread,true);
+  await denies(()=>db.exec('select * from famo_private.family_activity_reads'),/permission denied/);
+  await denies(()=>activity({bad:true}),/activity_invalid/);
+});
+await check('schedule edits, 30-minute/5-minute thresholds, live and end update the same announcement and badge',async()=>{
+  await prep('create');await actor(3);let feed=await activity();const original=feed.items;
+  await activity(original);await system("update famo_private.family_meeting_plans set starts_at=now()+interval '25 minutes',updated_at=clock_timestamp()");
+  feed=await activity(original);assert.equal(feed.items[0].stage,'soon30');assert.equal(feed.items[0].unread,true);await activity(feed.items);
+  await system("update famo_private.family_meeting_plans set starts_at=now()+interval '4 minutes'");feed=await activity();assert.equal(feed.items[0].stage,'soon5');assert.equal(feed.items[0].unread,true);await activity(feed.items);
+  const id=(await preparedStart(1)).state.meeting.id;await actor(3);feed=await activity(original);assert.equal(feed.items[0].stage,'live');assert.equal(feed.items[0].unread,true);assert.equal(feed.plans[0].pinned,true);assert.equal(feed.plans[0].meeting_id,id);
+  await gateway(1,'end',id);await actor(3);feed=await activity();assert.equal(feed.plans[0].pinned,false);assert.equal(feed.plans[0].status,'finished');assert.equal(feed.items.length,0);
+});
+await check('cancellation unpins and removes the Event/badge; all pending announcements remain available',async()=>{
+  for(let n=201;n<205;n++)await prep('create',n);let feed=await activity();assert.equal(feed.plans.filter(p=>p.pinned).length,4);
+  const plan=(await prep()).plans[0];await prep('cancel',Number(plan.id.slice(-12)),{revision:plan.updated_at});feed=await activity();assert.equal(feed.plans.length,3);assert.equal(feed.items.length,3);
+});
+await check('new messages are unread; own/deleted messages excluded; old reads never consume new arrivals',async()=>{
+  await system("insert into agency_messages(id,chat_id,sender_profile_id) values(1,'"+uid(301)+"',1),(2,'"+uid(301)+"',3),(3,'"+uid(301)+"',1);update agency_messages set deleted_at=now() where id=3");await actor(3);
+  const old=(await activity()).items;assert.equal(old.length,1);assert.equal(old[0].key,'message:1');await activity(old);
+  await system("insert into agency_messages(id,chat_id,sender_profile_id) values(4,'"+uid(301)+"',1)");const feed=await activity(old);assert.equal(feed.items.filter(i=>i.unread).length,1);assert.equal(feed.items.find(i=>i.unread).key,'message:4');
+  await activity(feed.items);assert.equal((await activity()).items.filter(i=>i.unread).length,0);
+});
+await check('Family invitations appear only for the recipient and expire/resolve automatically',async()=>{
+  await system("insert into agency_invites(id,agency_id,invited_user_id) values('"+uid(401)+"','"+uid(101)+"','"+uid(5)+"')");
+  assert.equal((await activity()).items.length,0);await actor(5);const feed=await activity([],null);assert.equal(feed.items[0].kind,'invitation');assert.equal(feed.items[0].title,'Family A');assert.equal((await activity(feed.items,null)).items[0].unread,false);
+  await system("update agency_invites set expires_at=now()-interval '1 second'");assert.equal((await activity([],null)).items.length,0);
+});
+await check('outsiders and departed members cannot read/ack Family activity; no-Family sessions remain safe',async()=>{
+  await prep('create');await actor(3);const old=(await activity()).items;
+  for(const n of [4,5]){await actor(n);await denies(()=>activity(old),/family_membership_required/);assert.deepEqual((await activity([],null)).plans,[]);}
+  await system("update agency_memberships set left_at=now() where user_id='"+uid(3)+"'");await actor(3);await denies(()=>activity(old),/family_membership_required/);
+  await actor(null);await denies(()=>activity([],null),/authentication_required/);
+});
+console.log('Combined lifecycle database regression: '+passed+' passed, 0 failed');
+
 await db.close();

@@ -63,6 +63,7 @@ export function watchMeetingPreparation({ client, familyId, onState, page = docu
       if (!active) return null;
       if (result.error) throw result.error;
       data = result.data;
+      if (action !== 'read') view.dispatchEvent?.(new Event('family-activity-changed'));
       onState({data,loading:false,pending:'',error:null,now:Date.parse(data.server_now) || now()});
       return data;
     } catch (error) {
