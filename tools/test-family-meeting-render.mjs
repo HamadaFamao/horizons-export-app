@@ -10,7 +10,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 await mkdir('.vercel',{recursive:true});
 const output=path.resolve('.vercel/family-meeting-render.mjs');
-await build({entryPoints:['src/components/family/FamilyMeetingRoom.jsx'],outfile:output,bundle:true,format:'esm',platform:'node',packages:'external',loader:{'.css':'empty'},logLevel:'silent',plugins:[{name:'isolated-meeting-view',setup(b){
+await build({stdin:{contents:"export {default,FamilyMeetingView} from './src/components/family/FamilyMeetingRoom.jsx'; export {default as Install} from './src/components/PwaInstallButton.jsx';",resolveDir:process.cwd(),loader:'js'},outfile:output,bundle:true,format:'esm',platform:'node',packages:'external',loader:{'.css':'empty'},logLevel:'silent',plugins:[{name:'isolated-meeting-view',setup(b){
   const fixtures={
     '@/contexts/AuthContext':'export const useAuth=()=>({user:{id:"leader"}});',
     '@/hooks/useFamilyMeeting':'export default ()=>({data:null,loading:false});',
@@ -21,7 +21,7 @@ await build({entryPoints:['src/components/family/FamilyMeetingRoom.jsx'],outfile
   b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:fixtures[a.path],loader:'js'}));
   b.onResolve({filter:/^@\//},a=>{const base=path.resolve('src',a.path.slice(2));return {path:[base,base+'.jsx',base+'.js'].find(p=>existsSync(p))||base};});
 }}]});
-const {FamilyMeetingView,default:Room}=await import(pathToFileURL(output)); await unlink(output);
+const {FamilyMeetingView,default:Room,Install}=await import(pathToFileURL(output)); await unlink(output);
 const family={id:'f',name:'Famo1'};
 const members=[{user_id:'leader',name:'Joe',role:'leader'},{user_id:'member',name:'Member',role:'member'},{user_id:'moderator',name:'Moderator',role:'moderator'}];
 const state=(role='member',active=false)=>({data:{role,meeting:active?{id:'m',title:'Family Meeting'}:null,participants:active?members:[],self:{joined:false}},loading:false,pending:'',error:null,run:()=>{},refresh:()=>{}});
@@ -47,4 +47,10 @@ test('media is explicitly disconnected, with static placeholders and Arabic supp
   for(const file of ['src/components/family/FamilyMeetingRoom.jsx','src/hooks/useFamilyMeeting.js','src/lib/familyMeeting.js']) {
     assert.ok(!/getUserMedia|getDisplayMedia|livekit|MediaRecorder|RTCPeerConnection|\.storage\./i.test(await readFile(file,'utf8')),file);
   }
+});
+test('the floating install prompt never covers meeting controls and remains available elsewhere',()=>{
+  const install=location=>renderToStaticMarkup(React.createElement(StaticRouter,{location},React.createElement(Install)));
+  assert.equal(install('/profile?space=family-meeting'),'');
+  assert.match(install('/profile'),/Install Famo app/);
+  assert.match(install('/profile?space=family-studio'),/Install Famo app/);
 });

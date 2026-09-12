@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Download, Share, MoreVertical, Monitor, PlusSquare, Menu as MenuIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -102,6 +103,7 @@ const INSTRUCTIONS = {
  * itself is always visible so users always have a way to install.
  */
 export default function PwaInstallButton() {
+  const location = useLocation();
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isHidden, setIsHidden] = useState(() => isStandaloneDisplay() || hasInstalledFlag());
   const [showInstructions, setShowInstructions] = useState(false);
@@ -157,7 +159,8 @@ export default function PwaInstallButton() {
     setShowInstructions(true);
   }, [deferredPrompt]);
 
-  if (isHidden) return null;
+  // Keep the meeting toolbar clear; installation remains available elsewhere.
+  if (isHidden || (location.pathname === '/profile' && new URLSearchParams(location.search).get('space') === 'family-meeting')) return null;
 
   const instructions = INSTRUCTIONS[platform] ?? INSTRUCTIONS.generic;
 
