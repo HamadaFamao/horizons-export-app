@@ -27,14 +27,15 @@ const { default: Studio } = await import(pathToFileURL(output));
 await unlink(output);
 const render = (family, location = FAMILY_STUDIO_PATH) => renderToStaticMarkup(React.createElement(StaticRouter, { location }, React.createElement(Studio, { family })));
 
-test('Studio opens meetings and invitations while keeping six future destinations', () => {
+test('Studio opens meetings, invitations and archive while preserving the entrance layout', () => {
   const html = render({ id: 'family', name: 'Our Family' });
   assert.equal((html.match(/<article /g) || []).length, 8);
-  assert.equal((html.match(/Coming soon/g) || []).length, 6);
+  assert.equal((html.match(/Coming soon/g) || []).length, 5);
   for (const space of studioSpaces) { assert.ok(html.includes(space.title)); assert.equal(space.href, undefined); }
   assert.ok(html.includes('This is where your Family builds together.'));
   assert.ok(!/<(?:button|input|textarea|form|iframe|video)\b/.test(html));
-  assert.equal((html.match(/<a /g) || []).length, 4);
+  assert.equal((html.match(/<a /g) || []).length, 5);
+  assert.ok(html.includes('href="/profile?space=family-archive"'));
   assert.ok(html.includes('href="#studio-meetings"'));
   assert.ok(html.includes('href="/profile?space=family-meeting"'));
   assert.ok(html.includes('href="/profile?space=family-hq"'));
@@ -61,7 +62,7 @@ test('Arabic destinations and long/markup-like Family names render safely', () =
     const html = render({ id: 'a', name: 'عيلتنا' });
     assert.ok(html.includes('dir="rtl"'));
     for (const space of studioSpaces) assert.ok(html.includes(space.ar));
-    assert.equal((html.match(/قريبًا/g) || []).length, 6);
+    assert.equal((html.match(/قريبًا/g) || []).length, 5);
   } finally { delete globalThis.studioTestLanguage; }
 });
 

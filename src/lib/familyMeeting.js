@@ -1,10 +1,10 @@
 export const FAMILY_MEETING_PATH = '/profile?space=family-meeting';
-export const canManageMeeting = state => state?.role === 'leader';
+export const canManageMeeting = state => state?.role === 'leader' || (state?.role === 'moderator' && state?.can_manage === true);
 export function meetingError(error, ar = false) {
   const messages = {
     family_membership_required: ['Your Family access has changed. Return to Headquarters.', 'عضويتك في العيلة اتغيّرت. ارجع لمقر العيلة.'],
     authentication_required: ['Please sign in again.', 'سجّل الدخول من جديد.'],
-    family_leader_required: ['Only the Family Leader can do that.', 'الإجراء ده متاح لقائد العيلة فقط.'],
+    family_leader_required: ['Meeting controls belong to the Leader, or a Moderator while the Leader is away.', 'إدارة اللقاء للقائد، أو للمشرف أثناء غياب القائد.'],
     meeting_changed: ['The meeting has changed. Refresh to continue.', 'اللقاء اتغيّر. حدّث الصفحة علشان تكمّل.'],
     meeting_removed: ['The Family Leader removed you from this meeting.', 'قائد العيلة أخرجك من اللقاء ده.'],
     meeting_target_invalid: ['This participant is no longer available.', 'المشارك ده مش موجود في اللقاء دلوقتي.'],

@@ -48,25 +48,25 @@ test('joined, removed and unavailable states render without guessing membership'
   assert.match(render({data:null,loading:false,error:{message:'family_membership_required'}}),/Your Family access has changed/);
   const noFamily=renderToStaticMarkup(React.createElement(StaticRouter,null,React.createElement(Room,{family:null})));assert.match(noFamily,/Every Family deserves a home/);
 });
-test('live controls keep future features disabled and support Arabic',()=>{
+test('live controls expose sharing requests, background and recording controls in Arabic',()=>{
   const s=state('member',true);s.media={status:'connected',participants:[{user_id:'member',microphone:true,camera:false,speaking:true}],canPlayAudio:true};
-  const html=render(s);assert.match(html,/>Speaking</);assert.match(html,/>Microphone On</);assert.match(html,/>\s*Camera Off</);assert.match(html,/aria-pressed="true"/);assert.match(html,/>Screen Share</);assert.match(html,/>Recording</);
+  const html=render(s);assert.match(html,/>Speaking</);assert.match(html,/>Microphone On</);assert.match(html,/>\s*Camera Off</);assert.match(html,/aria-pressed="true"/);assert.match(html,/>Request Screen Sharing</);assert.match(html,/>Record meeting</);
   assert.match(render(state('member'),true),/dir="rtl"/);
 });
 
 test('screen sharing gives the presenter the main stage without changing member roles',()=>{
   const s=state('leader',true);s.data.screen={active:{id:'grant',identity:'family-screen:grant',user_id:'member',name:'Maya'}};
   s.media={status:'connected',participants:members,canPlayAudio:true,screens:[{identity:'family-screen:grant',track:{}}]};
-  const html=render(s);assert.match(html,/family-meeting--sharing/);assert.match(html,/aria-label="Maya — shared screen"/);assert.match(html,/>Stop sharing</);assert.match(html,/>Invite to share</);assert.equal((html.match(/class="meeting-person"/g)||[]).length,3);
+  const html=render(s);assert.match(html,/family-meeting--sharing/);assert.match(html,/aria-label="Maya — shared screen"/);assert.match(html,/>Stop sharing</);assert.match(html,/>Invite Member to Share</);assert.equal((html.match(/class="meeting-person"/g)||[]).length,3);
 });
 test('other members can watch but cannot stop or invite; a presenter can stop their own screen',()=>{
   const s=state('member',true);s.media={status:'connected',participants:members,canPlayAudio:true};s.data.screen={active:{id:'grant',identity:'family-screen:grant',user_id:'leader',name:'Joe'}};
-  const viewer=render(s);assert.ok(!viewer.includes('>Stop sharing<'));assert.ok(!viewer.includes('>Invite to share<'));assert.match(viewer,/Screen Share/);
+  const viewer=render(s);assert.ok(!viewer.includes('>Stop sharing<'));assert.ok(!viewer.includes('>Invite Member to Share<'));assert.match(viewer,/Request Screen Sharing/);
   s.data.screen.active.user_id='member';assert.match(render(s),/>Stop sharing</);
 });
 test('after screen stop the normal room and microphone/camera controls stay available',()=>{
   const s=state('member',true);s.media={status:'connected',participants:members,canPlayAudio:true};s.data.screen={active:null,event:{reason:'leader_stopped',at:new Date().toISOString()}};
-  const html=render(s);assert.ok(!html.includes('family-meeting--sharing'));assert.match(html,/The Family Leader stopped screen sharing/);assert.match(html,/>Leave meeting</);assert.match(html,/>Microphone</);assert.match(html,/>Camera</);
+  const html=render(s);assert.ok(!html.includes('family-meeting--sharing'));assert.match(html,/The meeting host stopped screen sharing/);assert.match(html,/>Leave meeting</);assert.match(html,/>Microphone</);assert.match(html,/>Camera</);
 });
 test('pending device permission is explained and Leave remains available during an API failure',()=>{
   const s=state('member',true);s.error={message:'meeting_media_unavailable'};s.media={status:'connected',participants:[],devicePending:'microphone',canPlayAudio:true};

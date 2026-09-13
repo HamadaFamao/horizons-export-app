@@ -10,6 +10,7 @@ import FamilyHome from '@/components/family/FamilyHome';
 import { FamilyEvents } from '@/components/family/FamilyMeetingAnnouncements';
 import FamilyStudio from '@/components/family/FamilyStudio';
 import FamilyMeetingRoom from '@/components/family/FamilyMeetingRoom';
+import FamilyMeetingArchive from '@/components/family/FamilyMeetingArchive';
 import FamilyBadge, { FamilyLeaderBadge } from '@/components/family/FamilyBadge';
 import { FAMILY_HQ_PATH, headquartersFamily } from '@/lib/familyHeadquarters';
 import { profileWithFamily } from '@/lib/currentFamily';
@@ -61,6 +62,7 @@ export default function ProfilePage() {
   const showStudio = searchParams.get('space') === 'family-studio';
   const showFamilyEvents = searchParams.get('space') === 'family-events';
   const showMeeting = searchParams.get('space') === 'family-meeting';
+  const showArchive = searchParams.get('space') === 'family-archive';
   const { user: authUser, refreshUserProfile, family: currentFamily, familyLoading, familyError, refreshFamily } = useAuth();
   const { toast } = useToast();
   const { staffRole } = useAdminPermissions();
@@ -352,7 +354,7 @@ export default function ProfilePage() {
 
   // Both entrances use the same current ownership/membership as the Profile.
   const family = headquartersFamily(profile);
-  if (familyError && (showFamilyEvents || showMeeting || showStudio || showHeadquarters || showFamilyChat || showFamilyManagement)) return (
+  if (familyError && (showArchive || showFamilyEvents || showMeeting || showStudio || showHeadquarters || showFamilyChat || showFamilyManagement)) return (
     <div className="p-8 text-center"><p role="alert">{familyError}</p><Button onClick={refreshFamily}>Try again</Button></div>
   );
   if (showFamilyEvents) return <FamilyEvents family={family} />;
@@ -360,6 +362,7 @@ export default function ProfilePage() {
   if (showFamilyManagement || (!showHeadquarters && hash === '#owner-agency-tools')) return <Navigate to={`${FAMILY_HQ_PATH}#hq-family`} replace />;
   if (showStudio) return <FamilyStudio family={family} />;
   if (showMeeting) return <FamilyMeetingRoom family={family} />;
+  if (showArchive) return <FamilyMeetingArchive key={family?.id} family={family} />;
   if (showHeadquarters) return <FamilyHome family={family} profile={profile} onProfileUpdate={handleProfileUpdate} />;
 
   return (

@@ -78,5 +78,6 @@ export default function useFamilyMeeting(familyId, userId) {
     try {await screenActions.current?.(action,target,grantId);return true;}catch{return false;}
   };
   const acceptScreen=()=>{setScreenError(null);return sharing.current?.accept(screenView.current?.invitation,id=>screenActions.current('screen_accept',null,id,true));};
-  return { ...current,media,screenMedia,screenError,screenPending,screenAction,acceptScreen,run,refresh:()=>controller.current?.refresh(),device:(kind,enabled)=>transport.current?.device(kind,enabled),startAudio:()=>transport.current?.startAudio() };
+  const shareMyScreen=()=>{setScreenError(null);return sharing.current?.accept({id:crypto.randomUUID(),provisional:true},id=>screenActions.current('screen_start_self',null,id,true));};
+  return { ...current,media,screenMedia,screenError,screenPending,screenAction,acceptScreen,shareMyScreen,run,refresh:()=>controller.current?.refresh(),device:(kind,enabled)=>transport.current?.device(kind,enabled),background:value=>transport.current?.background(value),startAudio:()=>transport.current?.startAudio() };
 }

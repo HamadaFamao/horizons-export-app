@@ -1,6 +1,7 @@
-import { Room, RoomEvent, Track, DisconnectReason } from 'livekit-client';
+import { Room, RoomEvent, Track, DisconnectReason, createLocalVideoTrack } from 'livekit-client';
+import { MEETING_BACKGROUNDS, prepareMeetingBackground } from './familyMeetingBackground.js';
 
-export const emptyMedia = { status:'idle',participants:[],screens:[],error:null,devicePending:'',canPlayAudio:true,mutedByLeader:false };
+export const emptyMedia = { status:'idle',participants:[],screens:[],error:null,devicePending:'',canPlayAudio:true,mutedByLeader:false,background:'none' };
 export function mediaError(error, device) {
   if (['NotAllowedError','PermissionDeniedError','SecurityError'].includes(error?.name)) return `${device}_denied`;
   if (['NotFoundError','DevicesNotFoundError'].includes(error?.name)) return `${device}_missing`;
@@ -14,11 +15,13 @@ export function mediaMessage(code, ar = false) {
     camera_missing:['No camera was found. Connect one and try again.','مش لاقيين كاميرا. وصّلها وحاول تاني.'],
     microphone_failed:['The microphone could not start. Check whether another app is using it and try again.','الميكروفون مش قادر يشتغل. اتأكد إن مفيش تطبيق تاني بيستخدمه وحاول تاني.'],
     camera_failed:['The camera could not start. Check whether another app is using it and try again.','الكاميرا مش قادرة تشتغل. اتأكد إن مفيش تطبيق تاني بيستخدمها وحاول تاني.'],
+    background_unsupported:['Background effects are not supported by this browser. Your camera is off. Choose None to use it without an effect.','المتصفح لا يدعم الخلفيات. الكاميرا مقفولة. اختار بدون خلفية لتشغيلها.'],
+    background_failed:['The background could not load. Your camera stayed off. Try again or choose None.','الخلفية لم تتحمل. الكاميرا فضلت مقفولة. حاول تاني أو اختار بدون خلفية.'],
     connection_failed:['We couldn’t connect to the meeting. Check your connection and join again.','مش قادرين نتصل باللقاء. راجع الإنترنت وانضم من جديد.'],
     disconnected:['Your meeting connection ended. You can join again when you’re ready.','اتصالك باللقاء انتهى. تقدر تنضم من جديد لما تكون جاهز.'],
     duplicate:['This meeting was opened on another tab or device.','اللقاء اتفتح في تبويب أو جهاز تاني.'],
-    removed:['Your meeting access changed or the leader removed you.','صلاحية دخولك اتغيّرت أو القائد أخرجك من اللقاء.'],
-    ended:['The Family Leader ended this meeting.','قائد العيلة أنهى اللقاء.'],
+    removed:['Your meeting access changed or the meeting host removed you.','صلاحية دخولك اتغيّرت أو المسؤول عن اللقاء أخرجك.'],
+    ended:['The meeting host ended this meeting.','المسؤول عن اللقاء أنهى اللقاء.'],
     joining:['Connecting to your Family…','جاري الاتصال بعيلتك…'],
     reconnecting:['Connection interrupted. Reconnecting — your microphone and camera settings will be kept.','الاتصال اتقطع. بنحاول نرجّعه مع الاحتفاظ بإعدادات الميكروفون والكاميرا.'],
   };
@@ -26,9 +29,10 @@ export function mediaMessage(code, ar = false) {
 }
 
 // Owns every track/listener/audio element. Credentials stay in memory for this join.
-export function createMeetingMedia({ onState, onDisconnected = () => {}, createRoom = () => new Room({adaptiveStream:true,dynacast:true,videoCaptureDefaults:{resolution:{width:640,height:360,frameRate:24}},publishDefaults:{videoCodec:'vp8',simulcast:true}}), page = document }) {
+export function createMeetingMedia({ onState, onDisconnected = () => {}, createRoom = () => new Room({adaptiveStream:true,dynacast:true,videoCaptureDefaults:{resolution:{width:640,height:360,frameRate:24}},publishDefaults:{videoCodec:'vp8',simulcast:true}}), captureCamera=()=>createLocalVideoTrack({resolution:{width:640,height:360,frameRate:24}}),prepareBackground=prepareMeetingBackground, page = document }) {
   let room = null, epoch = 0, state = {...emptyMedia}, disposed = false;
   const audio = new Map();
+  const pendingCameras = new Set();
   const emit = patch => { state={...state,...patch}; if (!disposed) onState(state); };
   const snapshot = () => {
     if (!room) return;
@@ -42,7 +46,8 @@ export function createMeetingMedia({ onState, onDisconnected = () => {}, createR
   const clean = current => {
     current?.removeAllListeners();
     for(const track of audio.keys()) detach(track);
-    for(const publication of current?.localParticipant.trackPublications.values() || []) publication.track?.stop();
+    for(const publication of current?.localParticipant.trackPublications.values() || []) {publication.track?.stop();void publication.track?.stopProcessor?.().catch(()=>{});}
+    for(const track of pendingCameras){track.stop();void track.stopProcessor?.().catch(()=>{});}pendingCameras.clear();
   };
   async function leave(message = null) {
     ++epoch;
@@ -56,10 +61,38 @@ export function createMeetingMedia({ onState, onDisconnected = () => {}, createR
     emit({devicePending:kind,error:null});
     try {
       if(kind==='microphone') await current.localParticipant.setMicrophoneEnabled(enabled);
-      else await current.localParticipant.setCameraEnabled(enabled);
+      else if(enabled && state.background!=='none') {
+        const old=current.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
+        if(old){await current.localParticipant.unpublishTrack(old);old.stop();await old.stopProcessor?.();}
+        const track=await captureCamera();
+        pendingCameras.add(track);
+        try {
+          if(generation!==epoch){track.stop();return;}
+          try{await prepareBackground(track,state.background);}catch(error){throw new Error(error.message==='background_unsupported'?'background_unsupported':'background_failed');}
+          if(generation!==epoch){track.stop();await track.stopProcessor?.();return;}
+          await current.localParticipant.publishTrack(track,{source:Track.Source.Camera});
+        }catch(error){track.stop();await track.stopProcessor?.();throw error;}
+        finally{pendingCameras.delete(track);}
+      } else await current.localParticipant.setCameraEnabled(enabled);
       if(generation!==epoch){clean(current);await current.disconnect(true);return;}
       snapshot();
-    } catch(error) {if(generation===epoch)emit({error:mediaError(error,kind)});}
+    } catch(error) {if(generation===epoch)emit({error:['background_unsupported','background_failed'].includes(error?.message)?error.message:mediaError(error,kind)});}
+    finally {if(generation===epoch)emit({devicePending:''});}
+  }
+  async function background(value) {
+    if(!MEETING_BACKGROUNDS.includes(value)||state.devicePending)return false;
+    const current=room,generation=epoch;
+    if(!current||state.status!=='connected')return false;
+    emit({devicePending:'background',error:null});
+    const wasOn=current.localParticipant.isCameraEnabled;
+    try {
+      const track=current.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
+      if(track){await current.localParticipant.unpublishTrack(track);track.stop();await track.stopProcessor?.();}
+      if(generation!==epoch)return false;
+      emit({background:value,devicePending:''});snapshot();
+      if(wasOn)await device('camera',true);
+      return true;
+    }catch {if(generation===epoch)emit({error:'background_failed'});return false;}
     finally {if(generation===epoch)emit({devicePending:''});}
   }
   async function connect(getCredentials) {
@@ -103,5 +136,5 @@ export function createMeetingMedia({ onState, onDisconnected = () => {}, createR
       clean(current);await current.disconnect(true);return false;
     }
   }
-  return {connect,leave,device,async startAudio(){try{await room?.startAudio();snapshot();}catch{emit({canPlayAudio:false});}},setLeaderMuted(value){if(value!==state.mutedByLeader)emit({mutedByLeader:value});if(value && room?.localParticipant.isMicrophoneEnabled)void device('microphone',false);},dispose(){disposed=true;void leave();}};
+  return {connect,leave,device,background,async startAudio(){try{await room?.startAudio();snapshot();}catch{emit({canPlayAudio:false});}},setLeaderMuted(value){if(value!==state.mutedByLeader)emit({mutedByLeader:value});if(value && room?.localParticipant.isMicrophoneEnabled)void device('microphone',false);},dispose(){disposed=true;void leave();}};
 }

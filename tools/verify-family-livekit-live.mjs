@@ -148,6 +148,6 @@ try {
   for(const source of sources)await source.close().catch(()=>{});
   if(meetingId&&users[0])await api(users[0],'end').catch(()=>{});
   if(createdFamily){const removed=await admin.from('agencies').delete().eq('id',familyId).eq('name',`LiveKit regression ${runId}`);if(removed.error){process.exitCode=1;console.error('Family fixture cleanup requires follow-up using the saved fixture IDs:',removed.error.message);}}
-  for(const user of users){const deleted=await admin.auth.admin.deleteUser(user.id);if(deleted.error){process.exitCode=1;console.error('Auth fixture cleanup failed:',deleted.error.message);}else if(!process.exitCode){const removed=await admin.from('profiles').delete().eq('id',user.id);if(removed.error){process.exitCode=1;console.error('Profile fixture cleanup failed:',removed.error.message);}}}
+  for(const user of users){await user.client?.auth.signOut().catch(()=>{});const deleted=await admin.auth.admin.deleteUser(user.id);if(deleted.error){process.exitCode=1;console.error('Auth fixture cleanup failed:',deleted.error.message);}else if(!process.exitCode){const removed=await admin.from('profiles').delete().eq('id',user.id);if(removed.error){process.exitCode=1;console.error('Profile fixture cleanup failed:',removed.error.message);}}}
   await dispose();console.log(process.exitCode?'Fixture cleanup needs verification.':'Fixture cleanup finished.');
 }

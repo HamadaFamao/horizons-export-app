@@ -1,0 +1,14 @@
+Local background-processing assets
+
+MediaPipe Tasks Vision 0.10.14 (WASM and loader): Copyright Google LLC.
+Apache License 2.0. See LICENSE-MediaPipe-Apache-2.0.
+Source: https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.14
+
+MediaPipe Selfie Segmenter, float16, model version 1:
+https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite
+
+LiveKit track-processors 0.8.0: Apache License 2.0.
+See LICENSE-track-processors. https://github.com/livekit/track-processors-js
+
+The Office, Studio and Family Room SVG illustrations were created for Famo.
+Camera frames are processed locally; these assets are served from Famo.

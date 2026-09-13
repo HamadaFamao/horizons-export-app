@@ -9,7 +9,8 @@ export async function meetingRequest({ body, actor, db, live, sign, syncScreens 
   if (!uuid(actor)) throw new Error('authentication_required');
   const { familyId, action = 'read', meetingId = null, target = null, planId = null } = body;
   if (!uuid(familyId) || !allowed.has(action) || (meetingId !== null && !uuid(meetingId)) || (target !== null && !uuid(target)) || (planId !== null && (!uuid(planId) || action !== 'start'))) throw new Error('meeting_action_invalid');
-  const query = (op, extra = {}) => db({p_actor:actor,p_family_id:familyId,p_action:op,p_meeting_id:meetingId,p_target_user_id:target,...(op==='start' && planId ? {p_plan_id:planId} : {}),...extra});
+  let connected = null;
+  const query = (op, extra = {}) => db({p_actor:actor,p_family_id:familyId,p_action:op,p_meeting_id:meetingId,p_target_user_id:target,p_connected:connected,...(op==='start' && planId ? {p_plan_id:planId} : {}),...extra});
   let result = await query('read'); // Canonical membership before any LiveKit operation.
   async function deliver(jobs) {
     const ack = [];
@@ -34,8 +35,15 @@ export async function meetingRequest({ body, actor, db, live, sign, syncScreens 
   }
   let ack = await deliver(result.jobs);
   if (ack.length) result = await query('read',{p_ack:ack});
+  // No client presence claim can grant moderator authority. Resolve a fresh roster
+  // before a mutation; a disconnected moderator cannot manage an active room.
+  const before = result.state.meeting;
+  if(action!=='read'||!before){
+    connected = before ? ((await live('ListParticipants',{room:roomName(before.id)},true))?.participants || []).map(p=>p.identity).filter(uuid) : [];
+    result = await query('read');
+  }
   if (action !== 'read') {
-    if (action === 'start' && result.state.role !== 'leader') throw new Error('family_leader_required');
+    if (['start','end','mute','remove'].includes(action) && result.state.role !== 'leader' && (!result.state.can_manage || (before && !connected.includes(actor)))) throw new Error('family_leader_required');
     if (action === 'start') await live('ListRooms',{names:[]}); // Verify configuration before creating an active meeting.
     result = await query(action === 'connect' ? 'join' : action);
     ack = await deliver(result.jobs);
@@ -45,6 +53,7 @@ export async function meetingRequest({ body, actor, db, live, sign, syncScreens 
   if (state.meeting) {
     const room = roomName(state.meeting.id);
     const roster = (await live('ListParticipants',{room},true))?.participants || [];
+    connected = roster.map(p=>p.identity).filter(uuid);
     result = await query('sync',{p_meeting_id:state.meeting.id,p_connected:roster.map(p=>p.identity).filter(uuid)});
     state = result.state;
     if (!state.meeting || roomName(state.meeting.id) !== room) throw new Error('meeting_changed');
@@ -53,15 +62,15 @@ export async function meetingRequest({ body, actor, db, live, sign, syncScreens 
     const permitted = new Map(state.participants.map(p=>[p.user_id,p]));
     for (const person of roster) {
       const member = permitted.get(person.identity);
-      if (!member && person.identity !== state.screen?.active?.identity) await live('RemoveParticipant',{room,identity:person.identity,...(action==='leave'&&person.identity===actor?{}:{revokeTokenTs:Math.floor(Date.now()/1000)+30})},true);
+      if (!member && person.identity !== state.screen?.active?.identity && person.kind!==2 && person.kind!=='EGRESS') await live('RemoveParticipant',{room,identity:person.identity,...(action==='leave'&&person.identity===actor?{}:{revokeTokenTs:Math.floor(Date.now()/1000)+30})},true);
       else if (member?.muted_by_leader && (person.permission?.canPublishSources || []).some(s=>s === 2 || s === 'MICROPHONE')) {
         await live('UpdateParticipant',{room,identity:person.identity,permission:{canPublish:true,canSubscribe:true,canPublishData:false,canPublishSources:sources(true),canUpdateMetadata:false}},true);
         for (const track of person.tracks || []) if (track.source === 2 || track.source === 'MICROPHONE') await live('MutePublishedTrack',{room,identity:person.identity,trackSid:track.sid,muted:true},true);
       }
     }
     const joining = ['start','join','connect'].includes(action);
-    const connected = new Set(roster.map(p=>p.identity));
-    state = {...state,self:{...state.self,joined:state.self.joined && (connected.has(actor)||joining)},participants:state.participants.filter(p=>connected.has(p.user_id)||(joining&&p.user_id===actor)).map(p=>({...p,connection:connected.has(p.user_id)?'connected':'connecting'}))};
+    const connectedIds = new Set(roster.map(p=>p.identity));
+    state = {...state,self:{...state.self,joined:state.self.joined && (connectedIds.has(actor)||joining)},participants:state.participants.filter(p=>connectedIds.has(p.user_id)||(joining&&p.user_id===actor)).map(p=>({...p,connection:connectedIds.has(p.user_id)?'connected':'connecting'}))};
     if (action === 'connect') {
       const person = permitted.get(actor);
       if (!state.self.joined || !person) throw new Error('meeting_removed');
