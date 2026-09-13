@@ -43,7 +43,7 @@ export async function meetingRequest({ body, actor, db, live, sign, syncScreens 
     result = await query('read');
   }
   if (action !== 'read') {
-    if (['start','end','mute','remove'].includes(action) && result.state.role !== 'leader' && (!result.state.can_manage || (before && !connected.includes(actor)))) throw new Error('family_leader_required');
+    if (['start','end','mute','remove'].includes(action) && result.state.role !== 'leader' && (!( ['mute','remove'].includes(action) ? result.state.can_moderate : result.state.can_manage) || (before && !connected.includes(actor)))) throw new Error('family_leader_required');
     if (action === 'start') await live('ListRooms',{names:[]}); // Verify configuration before creating an active meeting.
     result = await query(action === 'connect' ? 'join' : action);
     ack = await deliver(result.jobs);

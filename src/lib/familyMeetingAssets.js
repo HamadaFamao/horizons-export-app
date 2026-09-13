@@ -5,17 +5,23 @@ export async function callMeetingAssets(client,body) {
   if(result.data?.error)throw Error(result.data.error);
   return result.data;
 }
-export async function uploadMeetingFile(client,{familyId,meetingId,file}) {
-  if(!file||file.size<1||file.size>26214400||file.name.length>180)throw Error('meeting_file_invalid');
-  const reserved=await callMeetingAssets(client,{familyId,meetingId,action:'reserve',name:file.name,size:file.size});
+export const MEETING_FILE_ACCEPT='.txt,.md,.rtf,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.csv,.jpg,.jpeg,.png,.gif,.webp,.avif,.bmp,.tif,.tiff,.heic,.svg,.zip';
+export async function uploadMeetingFile(client,{familyId,meetingId,file,uploadId=crypto.randomUUID()}) {
+  if(!file||file.size<1||file.size>26214400||file.name.length>180||!MEETING_FILE_ACCEPT.split(',').some(ext=>file.name.toLowerCase().endsWith(ext)))throw Error('meeting_file_invalid');
+  const reserved=await callMeetingAssets(client,{familyId,meetingId,action:'file_reserve',fileId:uploadId,name:file.name,size:file.size});
   // No public URLs, upserts or reusable upload tokens. Storage checks current membership.
   const {error}=await client.storage.from('family-meeting-files').upload(reserved.path,file,{contentType:'application/octet-stream',upsert:false,cacheControl:'0'});
-  if(error)throw Error('meeting_upload_failed');
-  return callMeetingAssets(client,{familyId,meetingId,action:'finalize',fileId:reserved.id});
+  // Retry finalization even after a lost upload response or an existing-object
+  // conflict. The same reservation/path is reused; bytes are never duplicated.
+  try{return await callMeetingAssets(client,{familyId,meetingId,action:'finalize',fileId:reserved.id});}
+  catch(finalizeError){if(error)throw Error('meeting_upload_failed');throw finalizeError;}
 }
 export function meetingAssetMessage(code,ar=false) {
   const messages={
-    meeting_file_invalid:['Choose a file between 1 byte and 25 MB, with a name shorter than 180 characters.','اختار ملف لحد 25 ميجابايت، واسمه أقل من 180 حرف.'],
+    meeting_editor_required:['Only the Family Leader and Moderators can edit meeting notes and manage files.','القائد والمشرفون فقط يقدروا يعدّلوا الملاحظات ويديروا الملفات.'],
+    meeting_notes_invalid:['Keep notes below 50,000 characters. Your draft has not been discarded.','الملاحظات بحد أقصى 50 ألف حرف. مسودتك ما اتحذفتش.'],
+    meeting_copy_failed:['Copy was blocked by your browser. Select the text and copy it manually.','المتصفح منع النسخ. حدّد النص وانسخه يدويًا.'],
+    meeting_file_invalid:['Choose a document, PDF, Office file, image or ZIP up to 25 MB. Keep the filename extension when renaming.','اختار مستند أو PDF أو ملف Office أو صورة أو ZIP لحد 25 ميجابايت. احتفظ بامتداد الملف عند تعديل الاسم.'],
     meeting_files_full:['This meeting has reached its limit of 100 files.','اللقاء وصل للحد الأقصى: 100 ملف.'],
     meeting_join_required:['Join the active meeting to share a file.','انضم للقاء الشغّال علشان تشارك ملف.'],
     meeting_upload_failed:['The upload did not finish. Check your connection, then try again.','رفع الملف ما اكتملش. راجع اتصالك وحاول تاني.'],

@@ -17,7 +17,7 @@ export function screenMessage(code,ar=false) {
     unsupported:['This browser cannot share its screen. Join from a supported desktop browser to present. You can still watch here.','المتصفح ده مش بيدعم مشاركة شاشته. استخدم متصفح كمبيوتر مدعوم للتقديم. تقدر تتفرج من هنا.'],
     failed:['Screen sharing could not start. Your meeting continues. Ask the leader for another invitation to try again.','مشاركة الشاشة مش قادرة تبدأ. اللقاء مستمر. اطلب دعوة جديدة من القائد وحاول تاني.'],
     meeting_media_unavailable:['We couldn’t reach the meeting service. Try again in a moment.','مش قادرين نوصل لخدمة اللقاء دلوقتي. حاول تاني بعد لحظات.'],
-    family_leader_required:['The Leader, or a Moderator while the Leader is away, can manage sharing invitations.','القائد، أو المشرف أثناء غياب القائد، يقدر يدير دعوات المشاركة.'],
+    family_leader_required:['The Leader and connected Moderators can manage sharing invitations.','القائد والمشرفون المتصلون يقدروا يديروا دعوات المشاركة.'],
     family_membership_required:['Your Family access changed. Return to Family Headquarters.','صلاحية دخولك للعيلة اتغيّرت. ارجع لمقر العيلة.'],
     meeting_changed:['This meeting ended or changed. Return to Studio.','اللقاء انتهى أو اتغيّر. ارجع للاستوديو.'],
     screen_invitation_changed:['This invitation expired or changed. Nothing new was shared.','الدعوة انتهت أو اتغيّرت. مفيش شاشة جديدة اتشاركت.'],

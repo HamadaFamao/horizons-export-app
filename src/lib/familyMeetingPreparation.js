@@ -40,7 +40,7 @@ export function invitationStatus(plan, now = Date.now(), ar = false, zone = loca
   const label = day.equals(today) ? t('Today','النهارده') : day.equals(today.add({days:1})) ? t('Tomorrow','بكرة') : t('Upcoming Meeting','لقاء قادم');
   const detail = minutes <= 60 ? t(`Meeting starts in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`, `اللقاء هيبدأ خلال ${minutes} دقيقة.`)
     : minutes < 1440 ? t(`Starts in ${Math.floor(minutes/60)}h ${minutes%60}m`, `يبدأ خلال ${Math.floor(minutes/60)} ساعة و${minutes%60} دقيقة`)
-    : t(`Starts in ${Math.ceil(minutes/1440)} ${Math.ceil(minutes/1440)===1?'day':'days'}`, `يبدأ خلال ${Math.ceil(minutes/1440)} يوم`);
+    : t(`Starts in ${Math.floor(minutes/1440)} ${Math.floor(minutes/1440)===1?'day':'days'}${Math.floor(minutes%1440/60)?` ${Math.floor(minutes%1440/60)}h`:''}`, `يبدأ خلال ${Math.floor(minutes/1440)} يوم و${Math.floor(minutes%1440/60)} ساعة`);
   return { label, detail, kind: 'upcoming' };
 }
 export function invitationDate(plan, ar = false, zone = plan.time_zone || 'UTC') {

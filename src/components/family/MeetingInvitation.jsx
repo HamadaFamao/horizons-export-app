@@ -1,8 +1,9 @@
-import React from 'react';
+import React,{useEffect,useState} from 'react';
 import { useFamilyActivity } from '@/context/FamilyActivityContext.js';
 import FamilyActivitySeen from '@/components/family/FamilyActivitySeen.jsx';
 import { Link } from 'react-router-dom';
 import { CalendarDays, Clock, Users, Video } from 'lucide-react';
+import { FAMILY_ARCHIVE_PATH } from '@/lib/familyMeetingAssets';
 import { FAMILY_MEETING_PATH } from '@/lib/familyMeeting';
 import { FAMILY_STUDIO_PATH } from '@/lib/familyStudio';
 import { invitationDate, invitationStatus, localTimeZone } from '@/lib/familyMeetingPreparation';
@@ -10,7 +11,9 @@ import './meeting-preparation.css';
 
 export default function MeetingInvitation({ plan, familyName, ar = false, now, leader = false, busy = false, compact = false, announcement = false, hasLive = false, onStart, onEdit, onCancel }) {
   const t = (en, arabic) => ar ? arabic : en;
-  const status = invitationStatus(plan, now, ar);
+  const [clock,setClock]=useState(now??Date.now());
+  useEffect(()=>{const base=now??Date.now(),start=Date.now();setClock(base);const timer=setInterval(()=>setClock(base+Date.now()-start),1000);return()=>clearInterval(timer);},[now]);
+  const status = invitationStatus(plan, clock, ar);
   const localZone = localTimeZone();
   const activity = useFamilyActivity();
   const observed = activity.plans?.find(p => p.id === plan.id && p.updated_at === plan.updated_at && p.status === plan.status);
@@ -24,7 +27,7 @@ export default function MeetingInvitation({ plan, familyName, ar = false, now, l
       <p className="meeting-invitation__date"><Clock size={13} aria-hidden="true" /><time dateTime={plan.starts_at}>{invitationDate(plan,ar)}</time><span dir="ltr">{plan.time_zone}</span></p>
       {localZone !== plan.time_zone && <p className="meeting-invitation__local">{t('Your time','بتوقيتك')}: {invitationDate(plan,ar,localZone)} <span dir="ltr">({localZone})</span></p>}
       {!compact && <p className="meeting-invitation__audience"><Users size={13} aria-hidden="true" />{t('Everyone in the Family','كل أفراد العيلة')}</p>}
-      <div className="meeting-invitation__actions">
+      <div className="meeting-invitation__actions">{status.kind==='finished'&&plan.meeting_id&&<Link className="preparation-button" to={FAMILY_ARCHIVE_PATH+'&meeting='+encodeURIComponent(plan.meeting_id)}>{t('Open meeting card','افتح بطاقة اللقاء')}</Link>}
         {status.kind === 'live' ? <Link className="preparation-button preparation-button--primary" to={`${FAMILY_MEETING_PATH}&meeting=${encodeURIComponent(plan.meeting_id)}`}>{t('Join meeting','انضم للقاء')}</Link>
           : status.kind === 'upcoming' && (leader && !compact ? <>
             <button className="preparation-button preparation-button--primary" disabled={busy || hasLive} onClick={() => onStart(plan)}>{t('Start meeting','ابدأ اللقاء')}</button>
