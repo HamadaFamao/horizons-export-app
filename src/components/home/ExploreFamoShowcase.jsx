@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Gamepad2, Mic, Radio, CalendarDays, Clapperboard, Trophy, Gift, HeartHandshake } from 'lucide-react';
+import { Gamepad2, Mic, Radio, CalendarDays, Clapperboard, Trophy, Gift, HeartHandshake, ArrowUpRight } from 'lucide-react';
 
 const districts = [
   ['games', Gamepad2, 'Games', 'ألعاب', 'A little friendly competition.', 'منافسة خفيفة تجمعكم.'],
@@ -25,8 +25,14 @@ export default function ExploreFamoShowcase({ arabic = false, live = false }) {
       {districts.map(([id, Icon, title, arTitle, copy, arCopy]) => {
         const className = `home-district home-district--${id}`;
         const identity = <><Icon size={27} aria-hidden="true" /><span className="home-district-title">{arabic ? arTitle : title}</span></>;
+        if (live && id === 'studio') return <Link key={id} className={`${className} home-creator-destination`} to={destinations[id]}>
+          <img className="home-creator-destination__photo" src="/creator-photos/podcast.webp" alt="" width="960" height="720" loading="lazy" decoding="async"/>
+          <span className="home-creator-destination__eyebrow"><Clapperboard size={15} aria-hidden="true"/>{arabic ? 'مساحتك لصناعة المحتوى' : 'YOUR CREATIVE WORKSPACE'}</span>
+          <span className="home-creator-destination__copy"><span className="home-district-title">Creator Studio</span><small>{arabic ? 'أفكارك، بأي شكل. اصنع وشارك محتواك.' : 'Your ideas, in every format. Create & share.'}</small></span>
+          <ArrowUpRight className="home-creator-destination__arrow" size={19} aria-hidden="true"/>
+        </Link>;
         if (live && destinations[id]) return <Link key={id} className={className} to={destinations[id]}>
-          {identity}<small>{id === 'studio' ? (arabic ? 'ابدأ فكرتك' : 'Start creating') : id === 'games' ? (arabic ? 'داخل الغرف' : 'Inside rooms') : id === 'families' ? (arabic ? 'أدوات عائلتك' : 'Your family tools') : (arabic ? 'ادخل واكتشف' : 'Find a conversation')}</small>
+          {identity}<small>{id === 'games' ? (arabic ? 'داخل الغرف' : 'Inside rooms') : id === 'families' ? (arabic ? 'أدوات عائلتك' : 'Your family tools') : (arabic ? 'ادخل واكتشف' : 'Find a conversation')}</small>
         </Link>;
         return <details key={id} className={className}>
           <summary>{identity}<small>{arabic ? 'نظرة للمستقبل' : 'Preview'}</small></summary>

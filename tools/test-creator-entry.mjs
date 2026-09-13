@@ -27,7 +27,7 @@ globalThis.creatorUser={id:'fixture'};
 const render=(Page,url,props={})=>renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:[url]},React.createElement(Page,props)));
 test('Home exposes an active Creator link and quick publishing is separate',()=>{
   const home=render(pages.Showcase,'/',{live:true});
-  assert.ok(home.includes('href="/creator"'));assert.ok(home.includes('Start creating'));
+  assert.ok(home.includes('href="/creator"'));assert.ok(home.includes('Your ideas, in every format. Create &amp; share.'));
   const quick=render(pages.Quick,'/new-post');assert.ok(quick.includes('data-initial-type="text"'));assert.ok(!quick.includes('Creative Worlds'));
 });
 test('all ten studio deep links open a workspace immediately without a wizard',()=>{

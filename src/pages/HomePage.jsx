@@ -10,7 +10,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Search,
-  Plus,
+  PenSquare,
   ArrowUpRight,
   Mic,
   Users,
@@ -252,7 +252,7 @@ function HomeExperience() {
             aria-label={arabic ? "بوست جديد" : "New Post"}
             onClick={() => navigate('/new-post')}
           >
-            <Plus size={19} />
+            <PenSquare size={19} aria-hidden="true" />
             <span>{arabic ? "بوست جديد" : "New Post"}</span>
           </button>
         </div>
