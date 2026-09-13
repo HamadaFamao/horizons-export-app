@@ -49,7 +49,7 @@ export function MeetingPreparationView({state,family,compact=false,room=false,ar
     setPending(true);setFailure(null);
     try {
       const previous=savedDraft.current || form.plan;
-      const data=await state.save({p_action:previous?'update':'create',p_plan_id:draftId.current,p_title:values.title,p_starts_at:values.starts_at,p_time_zone:values.time_zone,p_mode:values.mode,p_revision:previous?.updated_at || null});
+      const data=await state.save({p_action:previous?'update':'create',p_plan_id:draftId.current,p_audience:values.audience,p_selected_members:values.selected_members,p_title:values.title,p_starts_at:values.starts_at,p_time_zone:values.time_zone,p_mode:values.mode,p_revision:previous?.updated_at || null});
       if(!data)throw new Error('authentication_required');
       const plan=data.plans.find(p=>p.id===draftId.current);
       savedDraft.current=plan;
@@ -77,7 +77,7 @@ export function MeetingPreparationView({state,family,compact=false,room=false,ar
     <div className="meeting-preparation__cards">{shown.map(plan=><MeetingInvitation key={plan.id} plan={plan} familyName={family.name} ar={ar} now={state.now} leader={leader} compact={compact} hasLive={hasLive} busy={!actionable} onStart={p=>{setFailure(null);setConfirm({action:'start',plan:p});}} onEdit={openForm} onCancel={p=>{setFailure(null);setConfirm({action:'cancel',plan:p});}} />)}</div>
     {compact ? <Link className="preparation-studio-link" to={`${FAMILY_STUDIO_PATH}#studio-meetings`}>{t('All meetings in Studio','كل اللقاءات في الاستوديو')} →</Link> : plans.length>3 && <button className="preparation-button preparation-more" aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?t('Show less','عرض أقل'):t(`Show all ${plans.length} meetings`,`اعرض كل اللقاءات (${plans.length})`)}</button>}
     {leader && !compact && <>
-      <MeetingPreparationDialog open={!!form} onClose={closeForm} plan={form?.plan} ar={ar} busy={busy} hasLive={hasLive} now={state.now} onSubmit={save}/>
+      <MeetingPreparationDialog open={!!form} onClose={closeForm} plan={form?.plan} members={state.data?.members || []} ar={ar} busy={busy} hasLive={hasLive} now={state.now} onSubmit={save}/>
       <Dialog open={!!confirm} onOpenChange={open=>{if(!open&&!busy)setConfirm(null);}}><DialogContent className="meeting-preparation-dialog" dir={ar?'rtl':'ltr'}><DialogHeader><DialogTitle>{confirm?.action==='start'?t('Bring your Family together?','جاهزين تتجمعوا؟'):t('Cancel this meeting?','إلغاء اللقاء ده؟')}</DialogTitle><DialogDescription><span dir="auto">{confirm?.plan.title}</span><br/>{confirm?.action==='start'?t('The meeting will be live now, even if its scheduled time is later.','اللقاء هيبدأ دلوقتي، حتى لو موعده لسه جاي.'):t('The invitation will disappear from Studio and Family Chat.','الدعوة هتتشال من الاستوديو وشات العيلة.')}</DialogDescription></DialogHeader>{failure && <p className="preparation-error" role="alert">{preparationError(failure,ar)}</p>}<DialogFooter><button className="preparation-button" disabled={busy} onClick={()=>setConfirm(null)}>{t('Back','رجوع')}</button><button className="preparation-button preparation-button--primary" disabled={busy} onClick={confirmAction}>{busy?t('Updating…','بنحدّث…'):confirm?.action==='start'?t('Start meeting','ابدأ اللقاء'):t('Cancel meeting','إلغاء اللقاء')}</button></DialogFooter></DialogContent></Dialog>
     </>}
   </section>;

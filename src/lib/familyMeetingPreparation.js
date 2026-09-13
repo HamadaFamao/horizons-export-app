@@ -20,6 +20,7 @@ export function scheduleFields(instant, timeZone = localTimeZone()) {
 }
 export function preparationError(error, ar = false) {
   const messages = {
+    meeting_audience_invalid: ['Select at least one current Family member. Refresh if membership changed.','اختار عضو واحد على الأقل من العيلة. حدّث الصفحة لو العضوية اتغيّرت.'],
     meeting_plan_invalid: ['Add a title (up to 120 characters) and a valid date, time and timezone.', 'اكتب عنوان (لحد ١٢٠ حرف) وموعد ومنطقة زمنية صحيحين.'],
     meeting_schedule_invalid: ['Choose a valid time. This time may be skipped or repeated when clocks change; choose another time.', 'اختار وقت صحيح. الوقت ده ممكن يتكرر أو يتخطّى وقت تغيير الساعة؛ اختار وقت تاني.'],
     meeting_schedule_past: ['Choose a future date and time, or use Start Now.', 'اختار موعد جاي، أو اختار ابدأ دلوقتي.'],

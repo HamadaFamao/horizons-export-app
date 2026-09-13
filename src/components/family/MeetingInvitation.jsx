@@ -26,7 +26,7 @@ export default function MeetingInvitation({ plan, familyName, ar = false, now, l
       <p className="meeting-invitation__countdown">{status.detail}</p>
       <p className="meeting-invitation__date"><Clock size={13} aria-hidden="true" /><time dateTime={plan.starts_at}>{invitationDate(plan,ar)}</time><span dir="ltr">{plan.time_zone}</span></p>
       {localZone !== plan.time_zone && <p className="meeting-invitation__local">{t('Your time','بتوقيتك')}: {invitationDate(plan,ar,localZone)} <span dir="ltr">({localZone})</span></p>}
-      {!compact && <p className="meeting-invitation__audience"><Users size={13} aria-hidden="true" />{t('Everyone in the Family','كل أفراد العيلة')}</p>}
+      {!compact && <p className="meeting-invitation__audience"><Users size={13} aria-hidden="true" />{plan.audience==='selected'?t('Selected Members','أعضاء محددون'):plan.audience==='moderators'?t('Moderators Only','المشرفون فقط'):t('Everyone in the Family','كل أفراد العيلة')}</p>}
       <div className="meeting-invitation__actions">{status.kind==='finished'&&plan.meeting_id&&<Link className="preparation-button" to={FAMILY_ARCHIVE_PATH+'&meeting='+encodeURIComponent(plan.meeting_id)}>{t('Open meeting card','افتح بطاقة اللقاء')}</Link>}
         {status.kind === 'live' ? <Link className="preparation-button preparation-button--primary" to={`${FAMILY_MEETING_PATH}&meeting=${encodeURIComponent(plan.meeting_id)}`}>{t('Join meeting','انضم للقاء')}</Link>
           : status.kind === 'upcoming' && (leader && !compact ? <>

@@ -50,7 +50,7 @@ test('joined, removed and unavailable states render without guessing membership'
 });
 test('live controls expose sharing requests, background and recording controls in Arabic',()=>{
   const s=state('member',true);s.media={status:'connected',participants:[{user_id:'member',microphone:true,camera:false,speaking:true}],canPlayAudio:true};
-  const html=render(s);assert.match(html,/>Speaking</);assert.match(html,/>Microphone On</);assert.match(html,/>\s*Camera Off</);assert.match(html,/aria-pressed="true"/);assert.match(html,/>Request Screen Sharing</);assert.match(html,/>Record meeting</);
+  const html=render(s);assert.match(html,/>Speaking</);assert.match(html,/>Microphone On</);assert.match(html,/>\s*Camera Off</);assert.match(html,/aria-pressed="true"/);assert.match(html,/>Request Screen Sharing</);assert.ok(!html.includes('>Record meeting<'));assert.match(html,/This browser cannot share its screen/);
   assert.match(render(state('member'),true),/dir="rtl"/);
 });
 

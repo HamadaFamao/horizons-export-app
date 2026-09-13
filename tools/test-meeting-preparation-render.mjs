@@ -33,8 +33,12 @@ test('null Family and escaped titles remain safe in invitation rendering',()=>{
   assert.equal(render('member',[plan],{family:null}),'');
   const html=render('member',[{...plan,title:'<script>alert(1)</script>'}],{ar:true});assert.match(html,/dir="rtl"/);assert.ok(!html.includes('<script>'));assert.match(html,/&lt;script&gt;/);
 });
-test('schedule form exposes labeled date, time, timezone and explicitly future audience choices',()=>{
+test('schedule form exposes labeled date time timezone and enabled audience choices',()=>{
   const html=renderToStaticMarkup(React.createElement(Form,{plan,now,ar:false}));
   for(const id of ['preparation-title','preparation-date','preparation-time','preparation-zone'])assert.ok(html.includes('for="'+id+'"'));
-  assert.match(html,/Moderators Only · Later/);assert.match(html,/Selected Members · Later/);assert.match(html,/All Family members can join this meeting/);assert.match(html,/id="preparation-audience" disabled/);
+  assert.match(html,/Moderators Only/);assert.match(html,/Selected Members/);assert.ok(!html.includes('id="preparation-audience" disabled'));
+});
+test('selected audience renders current members with checkbox state and escapes names',()=>{
+ const html=renderToStaticMarkup(React.createElement(Form,{plan:{...plan,audience:'selected',selected_members:['m']},members:[{id:'m',name:'Maya <test>',role:'member'},{id:'l',name:'Joe',role:'leader'}],now}));
+ assert.match(html,/type="checkbox" checked=""/);assert.match(html,/Maya &lt;test&gt;/);assert.match(html,/1.*selected/);assert.ok(!html.includes('>Joe<'));
 });

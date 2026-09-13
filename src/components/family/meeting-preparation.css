@@ -67,3 +67,11 @@
 .family-meeting-pins .meeting-invitation__mark{width:36px;height:36px;border-radius:12px}
 .family-meeting-pins .meeting-invitation__content h3{font-size:18px}
 @media(max-width:600px){.family-meeting-pins{padding:12px}.family-meeting-pins .meeting-preparation__cards{max-height:48vh}}
+
+.preparation-audience .preparation-members{display:flex;flex-direction:column;gap:4px;max-height:230px;overflow:auto;border:1px solid #ffffff20;border-radius:10px;padding:8px;}
+.preparation-members label{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px;cursor:pointer;}
+.preparation-members input[type=checkbox]{width:20px;height:20px;flex:0 0 20px;accent-color:#c8b18d;}
+.preparation-members img{width:30px;height:30px;border-radius:50%;object-fit:cover;}
+.preparation-members small{margin-inline-start:auto;}
+.meeting-preparation-dialog{max-height:calc(100dvh - 32px);overflow-y:auto;}
+.preparation-button{min-height:44px;}

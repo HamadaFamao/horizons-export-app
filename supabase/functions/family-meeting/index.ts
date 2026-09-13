@@ -47,7 +47,7 @@ Deno.serve(async req => {
     return response({...result,...(result.token?{url}:{})});
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
-    const known = /^(family_membership_required|authentication_required|family_leader_required|meeting_changed|meeting_removed|meeting_target_invalid|meeting_action_invalid|meeting_plan_changed|meeting_already_active|screen_invitation_changed|screen_invitation_required|screen_already_sharing)$/;
+    const known = /^(meeting_audience_denied|family_membership_required|authentication_required|family_leader_required|meeting_changed|meeting_removed|meeting_target_invalid|meeting_action_invalid|meeting_plan_changed|meeting_already_active|screen_invitation_changed|screen_invitation_required|screen_already_sharing)$/;
     return response({error:known.test(message)?message:'meeting_media_unavailable'},known.test(message)?403:503);
   }
 });

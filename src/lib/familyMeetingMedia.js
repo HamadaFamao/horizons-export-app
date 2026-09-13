@@ -39,7 +39,7 @@ export function createMeetingMedia({ onState, onDisconnected = () => {}, createR
     const people = [room.localParticipant,...room.remoteParticipants.values()];
     emit({canPlayAudio:room.canPlaybackAudio,screens:people.filter(p=>p.identity?.startsWith('family-screen:')).map(p=>({identity:p.identity,track:p.getTrackPublication(Track.Source.ScreenShare)?.track || null})),participants:people.filter(p=>p.identity && !p.identity.startsWith('family-screen:')).map(p=>{
       let metadata={}; try {metadata=JSON.parse(p.metadata||'{}');} catch { /* An empty profile remains a valid participant. */ }
-      return {user_id:p.identity,name:p.name,role:metadata.role,avatar_url:metadata.avatar_url,microphone:p.isMicrophoneEnabled,camera:p.isCameraEnabled,speaking:p.isSpeaking && p.isMicrophoneEnabled,videoTrack:p.getTrackPublication(Track.Source.Camera)?.track || null};
+      return {user_id:p.identity,name:p.name,role:metadata.role,avatar_url:metadata.avatar_url,microphone:p.isMicrophoneEnabled,camera:p.isCameraEnabled,speaking:p.isSpeaking && p.isMicrophoneEnabled,audioTrack:p.getTrackPublication(Track.Source.Microphone)?.track || null,videoTrack:p.getTrackPublication(Track.Source.Camera)?.track || null};
     })});
   };
   const detach = track => { const el=audio.get(track); if(el){track.detach(el);el.remove();audio.delete(track);} };

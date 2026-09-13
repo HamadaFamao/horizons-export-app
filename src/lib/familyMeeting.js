@@ -2,6 +2,7 @@ export const FAMILY_MEETING_PATH = '/profile?space=family-meeting';
 export const canManageMeeting = state => state?.role === 'leader' || (state?.role === 'moderator' && state?.can_manage === true);
 export function meetingError(error, ar = false) {
   const messages = {
+    meeting_audience_denied: ['This meeting is for a different audience. Return to Studio for your invitations.','اللقاء مخصص لأعضاء آخرين. ارجع للاستوديو لدعواتك.'],
     family_membership_required: ['Your Family access has changed. Return to Headquarters.', 'عضويتك في العيلة اتغيّرت. ارجع لمقر العيلة.'],
     authentication_required: ['Please sign in again.', 'سجّل الدخول من جديد.'],
     family_leader_required: ['Meeting controls belong to the Leader, or a Moderator while the Leader is away.', 'إدارة اللقاء للقائد، أو للمشرف أثناء غياب القائد.'],
@@ -44,7 +45,7 @@ export function watchFamilyMeeting({ client, familyId, onState, page = document,
       return true;
     } catch (error) {
       if (active) {
-        if (['family_membership_required', 'authentication_required'].includes(error.message)) data = null;
+        if (['family_membership_required', 'authentication_required','meeting_audience_denied'].includes(error.message)) data = null;
         onState({ data, loading: false, pending: '', error });
       }
       return false;

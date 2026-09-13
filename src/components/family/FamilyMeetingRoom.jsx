@@ -5,7 +5,7 @@ import { Helmet } from 'react-helmet';
 import { ArrowLeft, Users, Mic, MicOff, Video, VideoOff, LogIn, LogOut, Circle, Coffee, Crown, Folder } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import useFamilyMeeting from '@/hooks/useFamilyMeeting';
-import useMeetingRecording from '@/hooks/useMeetingRecording';
+import useTemporaryMeetingRecording from '@/hooks/useTemporaryMeetingRecording';
 import { FAMILY_STUDIO_PATH } from '@/lib/familyStudio';
 import { canManageMeeting, meetingError } from '@/lib/familyMeeting';
 import { emptyMedia, mediaMessage } from '@/lib/familyMeetingMedia';
@@ -16,14 +16,14 @@ import MeetingBackgroundControl from './MeetingBackgroundControl.jsx';
 import MeetingFiles from './MeetingFiles.jsx';
 import MeetingNotes from './MeetingNotes.jsx';
 import {FAMILY_ARCHIVE_PATH} from '@/lib/familyMeetingAssets';
-import {MeetingRecordingControl,MeetingRecordingNotice} from './MeetingRecording.jsx';
+import {TemporaryRecordingControl,TemporaryRecordingNotice} from './TemporaryMeetingRecording.jsx';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import './family-meeting.css';
 
 export default function FamilyMeetingRoom({ family }) {
   const { user } = useAuth();
   const state = useFamilyMeeting(family?.id, user?.id);
-  const recording=useMeetingRecording(family?.id,state.data?.meeting?.id);
+  const recording=useTemporaryMeetingRecording(family?.id,user?.id,state);
   const { i18n } = useTranslation();
   const navigate = useNavigate();
   const [search] = useSearchParams();
@@ -88,7 +88,7 @@ export function FamilyMeetingView({ family, userId, state, recording, ar = false
         {joined && media.mutedByLeader && <p className="family-meeting__notice" role="status">{t('The meeting host muted your microphone for this meeting. You can still listen and use your camera.', 'المسؤول عن اللقاء كتم ميكروفونك. تقدر تسمع وتشغّل الكاميرا.')}</p>}
         {error && <div className="family-meeting__error" role="alert"><p>{meetingError(error, ar)}</p><button className="meeting-button" onClick={refresh} disabled={!!pending}>{t('Retry', 'حاول تاني')}</button></div>}
         <MeetingScreenStatus state={state} leader={moderator} ar={ar}/>
-        <MeetingRecordingNotice recording={recording} ar={ar}/>{finishedMeeting&&<Link className="meeting-button" to={FAMILY_ARCHIVE_PATH+'&meeting='+encodeURIComponent(finishedMeeting.id)}>{t('Open finished meeting card','افتح بطاقة اللقاء المنتهي')}</Link>}
+        <TemporaryRecordingNotice recording={recording} ar={ar}/>{finishedMeeting&&<Link className="meeting-button" to={FAMILY_ARCHIVE_PATH+'&meeting='+encodeURIComponent(finishedMeeting.id)}>{t('Open finished meeting card','افتح بطاقة اللقاء المنتهي')}</Link>}
         <div className={`family-meeting__body${showParticipants ? ' family-meeting__body--with-list' : ''}`}>
           <div className="family-meeting__stage" aria-busy={loading || !!pending}>
             {loading ? <p role="status">{t('Opening your meeting room…', 'بنفتح غرفة اللقاء…')}</p> : !data ? <div className="family-meeting__empty"><Coffee size={38} /><h2>{t('Let’s reconnect.', 'خلّينا نتصل من جديد.')}</h2><p>{t('Your meeting will appear when the connection is restored.', 'اللقاء هيظهر لما الاتصال يرجع.')}</p></div> : !meeting ? <div className="family-meeting__empty">
@@ -119,7 +119,7 @@ export function FamilyMeetingView({ family, userId, state, recording, ar = false
         <MeetingBackgroundControl state={state} ar={ar}/>
         <button className="meeting-button" disabled={!meeting||data?.self?.removed} onClick={()=>setShowFiles(true)}><Folder size={17}/>{t('Files','الملفات')}</button>
         <button className="meeting-button" disabled={!meeting||data?.self?.removed} onClick={()=>setShowNotes(true)}>{t('Notes','الملاحظات')}</button>
-        <MeetingRecordingControl recording={recording} host={leader} connected={media.status==='connected'} ar={ar}/>
+        <TemporaryRecordingControl recording={recording} host={leader} connected={media.status==='connected'} ar={ar}/>
       </footer>
     </div>
     <Dialog open={showNotes&&!!meeting} onOpenChange={setShowNotes}><DialogContent className="meeting-content-dialog" dir={ar?'rtl':'ltr'}><DialogHeader><DialogTitle>{t('Shared Notes','الملاحظات المشتركة')}</DialogTitle><DialogDescription>{t('Your notes stay with this meeting. Leaders and Moderators can edit.','ملاحظاتكم بتفضل مع اللقاء. القائد والمشرفون يقدروا يعدّلوا.')}</DialogDescription></DialogHeader>{meeting&&<MeetingNotes familyId={family.id} meetingId={meeting.id} ar={ar}/>}</DialogContent></Dialog>

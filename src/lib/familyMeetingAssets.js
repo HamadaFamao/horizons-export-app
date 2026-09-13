@@ -18,6 +18,10 @@ export async function uploadMeetingFile(client,{familyId,meetingId,file,uploadId
 }
 export function meetingAssetMessage(code,ar=false) {
   const messages={
+    meeting_archive_only:['Only finished meetings can be deleted. End the meeting first.','الحذف للقاءات المنتهية فقط. انهي اللقاء الأول.'],
+    meeting_delete_incomplete:['Deletion is not finished. Retry to finish removing the same items.','الحذف لم يكتمل. حاول تاني لإكمال حذف نفس العناصر.'],
+    family_leader_required:['Only the current Family Leader can delete archive items.','قائد العيلة الحالي فقط يقدر يحذف عناصر الأرشيف.'],
+    meeting_audience_denied:['This meeting is for a different audience. Return to Studio for your invitations.','اللقاء مخصص لأعضاء آخرين. ارجع للاستوديو لدعواتك.'],
     meeting_editor_required:['Only the Family Leader and Moderators can edit meeting notes and manage files.','القائد والمشرفون فقط يقدروا يعدّلوا الملاحظات ويديروا الملفات.'],
     meeting_notes_invalid:['Keep notes below 50,000 characters. Your draft has not been discarded.','الملاحظات بحد أقصى 50 ألف حرف. مسودتك ما اتحذفتش.'],
     meeting_copy_failed:['Copy was blocked by your browser. Select the text and copy it manually.','المتصفح منع النسخ. حدّد النص وانسخه يدويًا.'],
