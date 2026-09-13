@@ -25,14 +25,14 @@ export default function CreativeWorldsPage() {
     <header className="creative-topbar">
       <button className="creative-back" onClick={backHome}><ArrowLeft size={18}/><span>{arabic ? 'رجوع لـFamo' : 'Back to Famo'}</span></button>
       <Link to="/" aria-label="Famo home"><img src="/branding/logo-primary.png" alt="Famo" width="70" height="70"/></Link>
-      <span className="creative-topbar-note">{arabic ? 'مساحة لخيالك' : 'A space for your imagination'}</span>
+      <Link className="creative-back" to="/creator">{arabic ? 'Creator Studio' : 'Creator Studio'} <ArrowUpRight size={17}/></Link>
     </header>
     <main className="creative-main">
       <section className="creative-welcome" aria-labelledby="creative-title">
         <span className="creative-eyebrow"><Sparkles size={15} aria-hidden="true"/> FAMO CREATIVE WORLDS</span>
         <h1 id="creative-title">{arabic ? <>كل فكرة،<br/><em>وراها عالم.</em></> : <>Every spark.<br/><em>A whole new world.</em></>}</h1>
         <p>{arabic ? 'حكاية، صوت، ضحكة أو مغامرة. اختار العالم اللي يشبه خيالك.' : 'A story, a sound, a laugh, an adventure. Find the world that feels like you.'}</p>
-        <span className="creative-invitation">{arabic ? 'الرحلة بتبدأ بالفضول' : 'Let curiosity lead the way'} <span aria-hidden="true">✧</span></span>
+        <span className="creative-invitation">{arabic ? 'مساحة للإلهام. جاهز تنشر؟ ادخل Creator Studio.' : 'A space for inspiration. Ready to share? Head to Creator Studio.'} <span aria-hidden="true">✧</span></span>
       </section>
       <section className="creative-gateways" aria-label={arabic ? 'استكشف العوالم الإبداعية' : 'Explore creative worlds'}>
         {creativeWorlds.map((item, index) => <Link key={item.id} className={`creative-gateway creative-gateway--${item.id}`}

@@ -249,11 +249,11 @@ function HomeExperience() {
           </button>
           <button
             className="home-create"
-            aria-label={arabic ? "استكشف العوالم الإبداعية" : "Explore Creative Worlds"}
-            onClick={() => navigate('/create', {state:{fromHome:true}})}
+            aria-label={arabic ? "بوست جديد" : "New Post"}
+            onClick={() => navigate('/new-post')}
           >
             <Plus size={19} />
-            <span>{arabic ? "ابدع" : "Create"}</span>
+            <span>{arabic ? "بوست جديد" : "New Post"}</span>
           </button>
         </div>
       </div>

@@ -54,6 +54,8 @@ import AdminCoins from '@/pages/admin/AdminCoins';
 import AdminMessages from '@/pages/admin/AdminMessages';
 
 import WebsiteLayout from '@/components/WebsiteLayout';
+import CreatorStudioPage from '@/pages/CreatorStudioPage';
+import NewPostPage from '@/pages/NewPostPage';
 import AdminErrorBoundary from '@/components/AdminErrorBoundary';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import MiniRoomBar from '@/components/MiniRoomBar';
@@ -187,6 +189,8 @@ function AppContent() {
           {/* Public Routes */}
           <Route path="/" element={<HomePage />} />
           <Route path="/create" element={<CreativeWorldsPage />} />
+          <Route path="/creator" element={<CreatorStudioPage />} />
+          <Route path="/new-post" element={<NewPostPage />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
 

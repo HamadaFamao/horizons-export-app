@@ -5,10 +5,10 @@ import { Image, Video, X, Loader2, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
 
-export default function PostUploader({ onPostCreated, userId }) {
+export default function PostUploader({ onPostCreated, userId, initialType = 'photo' }) {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [type, setType] = useState('photo'); // 'photo' | 'video' | 'text'
+  const [type, setType] = useState(initialType); // 'photo' | 'video' | 'text'
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [caption, setCaption] = useState('');
@@ -176,6 +176,7 @@ export default function PostUploader({ onPostCreated, userId }) {
       {/* Type Toggle */}
       <div className="flex gap-2 mb-4">
         <button type="button"
+          aria-pressed={type === 'photo'}
           onClick={() => { setType('photo'); handleRemoveFile(); }}
           className={cn(
             'flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-medium transition',
@@ -188,6 +189,7 @@ export default function PostUploader({ onPostCreated, userId }) {
           Photo
         </button>
         <button type="button"
+          aria-pressed={type === 'video'}
           onClick={() => { setType('video'); handleRemoveFile(); }}
           className={cn(
             'flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-medium transition',
@@ -200,6 +202,7 @@ export default function PostUploader({ onPostCreated, userId }) {
           Video
         </button>
         <button type="button"
+          aria-pressed={type === 'text'}
           onClick={() => { setType('text'); handleRemoveFile(); }}
           className={cn(
             'flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-sm font-medium transition',
