@@ -58,6 +58,7 @@ import CreatorStudioPage from '@/pages/CreatorStudioPage';
 import NewPostPage from '@/pages/NewPostPage';
 import AdminErrorBoundary from '@/components/AdminErrorBoundary';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import { QualityGateProvider } from '@/contexts/QualityGateContext';
 import MiniRoomBar from '@/components/MiniRoomBar';
 import PwaInstallButton from '@/components/PwaInstallButton';
 
@@ -452,7 +453,7 @@ function App() {
           <LanguageProvider>
             <UnsavedChangesProvider>
               <AdminPermissionsProvider>
-                <AppContent />
+                <QualityGateProvider><AppContent /></QualityGateProvider>
               </AdminPermissionsProvider>
             </UnsavedChangesProvider>
           </LanguageProvider>

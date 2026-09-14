@@ -1,4 +1,5 @@
 import useSilentPreview from '@/hooks/useSilentPreview';
+import { useQualityGate } from '@/contexts/QualityGateContext';
 import { playbackState, readPlayback, savePlayback, restorePlayback } from '@/lib/mediaResume';
 import { createPortal } from 'react-dom';
 import FamoEmptyState from '@/components/FamoEmptyState';
@@ -20,6 +21,7 @@ import useSharedIdentities from '@/hooks/useSharedIdentities';
 import PostPrivacySettings from '@/components/profile/PostPrivacySettings';
 
 export default function PostCard({ post, currentUserId, onUpdate, onOpenMedia, mediaActionHost, silentPreview = false, previewBlocked = false }) {
+  const { requireQuality } = useQualityGate();
   const navigate = useNavigate();
   const [localActionHost, setLocalActionHost] = useState(null);
   const actionHost = mediaActionHost || localActionHost;
@@ -801,6 +803,7 @@ const { toast } = useToast();
               <button
                 onClick={async () => {
                   try {
+                    if (!requireQuality()) return;
                     const { error } = await supabase.from('posts').insert({
                       user_id: currentUserId,
                       type: post.type,

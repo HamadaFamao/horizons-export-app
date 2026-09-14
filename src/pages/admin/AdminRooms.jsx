@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Search, Ban, Lock, Unlock, MessageSquare, Mic, MicOff, Trash2, Shield, RefreshCw } from 'lucide-react';
+import RoomEditorDialog from '@/components/admin/RoomEditorDialog';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 
 const DEFAULT_AVATAR =
@@ -22,6 +23,9 @@ export default function AdminRooms() {
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [editor, setEditor] = useState(null);
+  const [filters, setFilters] = useState({});
+  const requestVersion = useRef(0);
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const PAGE_SIZE = 20;
@@ -40,62 +44,27 @@ export default function AdminRooms() {
   // FETCH ROOMS
   // ============================================
   const fetchRooms = async (currentPage = page) => {
+    const request = ++requestVersion.current;
     setLoading(true);
     try {
-      let query = supabase
-        .from('live_rooms')
-        .select('*', { count: 'exact' });
-
-      if (searchTerm) {
-        query = query.or(`title.ilike.%${searchTerm}%,public_room_id.eq.${parseInt(searchTerm) || 0}`);
-      }
-
-      const { data, error, count } = await query
-        .order('created_at', { ascending: false })
-        .range(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE - 1);
-
+      const { data, error } = await supabase.rpc('admin_rooms_directory', { p_search: searchTerm.trim(), p_filters: filters, p_page: currentPage });
       if (error) throw error;
-
-      // جيب بيانات الـ owners
-      const ownerIds = [...new Set((data || []).map(r => r.owner_user_id).filter(Boolean))];
-      let ownersMap = {};
-      if (ownerIds.length > 0) {
-        const { data: owners } = await supabase
-          .from('profiles')
-          .select('id, name, avatar_url, profile_id, staff_role, isadmin')
-          .in('id', ownerIds);
-        (owners || []).forEach(o => { ownersMap[o.id] = o; });
-      }
-
-      // Get participant counts
-      const roomIds = (data || []).map(r => r.id);
-      let participantMap = {};
-      if (roomIds.length > 0) {
-        const { data: seats } = await supabase
-          .from('live_room_mic_seats')
-          .select('room_id, user_id')
-          .in('room_id', roomIds)
-          .not('user_id', 'is', null);
-
-        (seats || []).forEach(s => {
-          participantMap[s.room_id] = (participantMap[s.room_id] || 0) + 1;
-        });
-      }
-
-      setRooms((data || []).map(r => ({
-        ...r,
-        owner: ownersMap[r.owner_user_id] || null,
-        participant_count: participantMap[r.id] || 0
-      })));
-      setTotalCount(count || 0);
+      if (request !== requestVersion.current) return;
+      setRooms(data?.rooms || []);
+      setTotalCount(data?.count || 0);
     } catch (e) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+      if (request === requestVersion.current) toast({ title: 'Error', description: e.message, variant: 'destructive' });
     } finally {
-      setLoading(false);
+      if (request === requestVersion.current) setLoading(false);
     }
   };
 
-  useEffect(() => { fetchRooms(); }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => { setPage(0); fetchRooms(0); }, 250);
+    return () => clearTimeout(timer);
+    // Search is submitted explicitly; filters reset pagination after a short typing delay.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters]);
 
   useEffect(() => {
     const channel = supabase
@@ -167,13 +136,11 @@ export default function AdminRooms() {
 
   // حظر غرفة
   const handleBanRoom = async (room) => {
-    if (!window.confirm(`Ban room "${room.title}"? This will deactivate it.`)) return;
+    if (!window.confirm(`Archive room "${room.title}"? All room data will be preserved.`)) return;
     const { error } = await supabase
-      .from('live_rooms')
-      .update({ is_active: false })
-      .eq('id', room.id);
+      .rpc('admin_manage_room', { p_action: 'update', p_room_id: room.id, p_values: { status: 'archived' }, p_expected_updated_at: room.updated_at });
     if (!error) {
-      toast({ title: '⛔ Room banned' });
+      toast({ title: '⛔ Room archived' });
       fetchRooms();
       const adminCh = supabase.channel(`lr_${room.id}`);
       await adminCh.send({ type: 'broadcast', event: 'admin_room_update', payload: { room_id: room.id, is_active: false, action: 'ban' } });
@@ -186,11 +153,9 @@ export default function AdminRooms() {
   // فك حظر غرفة
   const handleUnbanRoom = async (room) => {
     const { error } = await supabase
-      .from('live_rooms')
-      .update({ is_active: true })
-      .eq('id', room.id);
+      .rpc('admin_manage_room', { p_action: 'update', p_room_id: room.id, p_values: { status: 'active' }, p_expected_updated_at: room.updated_at });
     if (!error) {
-      toast({ title: '✅ Room unbanned' });
+      toast({ title: '✅ Room activated' });
       fetchRooms();
     } else {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
@@ -327,8 +292,9 @@ export default function AdminRooms() {
   // ============================================
   return (
     <div className="p-4 md:p-6">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <h1 className="text-2xl font-bold">Rooms Management</h1>
+        <Button onClick={() => setEditor({ mode: 'create', room: null })}>Create Room</Button>
         <Button variant="outline" size="sm" onClick={() => fetchRooms()}>
           <RefreshCw className="h-4 w-4 mr-1" /> Refresh
         </Button>
@@ -336,7 +302,7 @@ export default function AdminRooms() {
 
       <form onSubmit={handleSearch} className="flex gap-2 mb-6">
         <Input
-          placeholder="Search by title or room ID..."
+          placeholder="Room name, owner or ID…"
           value={searchTerm}
           onChange={e => setSearchTerm(e.target.value)}
         />
@@ -345,6 +311,16 @@ export default function AdminRooms() {
         </Button>
       </form>
 
+      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <Input aria-label="Filter category" placeholder="Category slug" value={filters.category || ''} onChange={e => setFilters(f => ({ ...f, category: e.target.value }))} />
+        <Input aria-label="Filter owner" placeholder="Owner name or profile ID" value={filters.owner || ''} onChange={e => setFilters(f => ({ ...f, owner: e.target.value }))} />
+        <select aria-label="Quality" className="h-10 min-w-0 rounded-md border bg-white px-3 text-sm" value={filters.quality || ''} onChange={e => setFilters(f => ({ ...f, quality: e.target.value }))}><option value="">All quality states</option><option value="profile">Missing Profile Photo</option><option value="cover">Missing Room Cover</option><option value="ready">Ready</option><option value="attention">Needs Attention</option></select>
+        {[['status', 'All states', [['active','Active'],['draft','Draft'],['archived','Archived']]], ['presence','Any activity',[['online','Online'],['offline','Offline']]], ['visibility','Any visibility',[['public','Public'],['hidden','Hidden']]], ['missing','All images',[['cover','Missing Image'],['background','Missing Background']]], ['sort','Newest',[['oldest','Oldest']]]].map(([key,label,options]) =>
+          <select key={key} aria-label={label} className="h-10 min-w-0 rounded-md border bg-white px-3 text-sm" value={filters[key] || ''} onChange={e => setFilters(f => ({ ...f, [key]: e.target.value }))}><option value="">{label}</option>{options.map(([value,text]) => <option key={value} value={value}>{text}</option>)}</select>
+        )}
+        <Button variant="outline" onClick={() => { setSearchTerm(''); setFilters({}); }}>Reset filters</Button>
+      </div>
+      <p className="mb-3 text-xs text-slate-500">Online counts participants seen in the last 2 minutes. Draft and Archived preserve all room data.</p>
       <div className="bg-white rounded-lg shadow-md overflow-x-auto">
         <Table>
           <TableHeader>
@@ -380,6 +356,7 @@ export default function AdminRooms() {
                     />
                     <div>
                       <p className="font-medium text-sm">{room.title || 'Untitled'}</p>
+                      {!room.avatar_url?.trim() && <span className="text-xs font-medium text-amber-700">Missing Cover</span>}
                       {room.is_locked && <span className="text-xs text-amber-600">🔒 Locked</span>}
                     </div>
                   </div>
@@ -398,7 +375,7 @@ export default function AdminRooms() {
                   {room.is_active ? (
                     <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full">Active</span>
                   ) : (
-                    <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded-full">Banned</span>
+                    <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2 py-1 rounded-full capitalize">{room.status || 'archived'}</span>
                   )}
                 </TableCell>
                 <TableCell>
@@ -413,6 +390,8 @@ export default function AdminRooms() {
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1 flex-wrap">
+                    <Button variant="outline" size="sm" onClick={() => setEditor({ mode: 'edit', room })}>Edit</Button>
+                    <Button variant="outline" size="sm" onClick={() => setEditor({ mode: 'transfer', room })}>Owner</Button>
                     {/* زر إدارة الغرفة */}
                     <Button
                       variant="outline" size="sm"
@@ -450,7 +429,7 @@ export default function AdminRooms() {
                         variant="outline" size="sm"
                         className="text-red-600 hover:bg-red-50"
                         onClick={() => handleBanRoom(room)}
-                        title="Ban Room"
+                        title="Archive Room"
                       >
                         <Ban className="h-4 w-4" />
                       </Button>
@@ -459,7 +438,7 @@ export default function AdminRooms() {
                         variant="outline" size="sm"
                         className="text-green-600 hover:bg-green-50"
                         onClick={() => handleUnbanRoom(room)}
-                        title="Unban Room"
+                        title="Activate Room"
                       >
                         <Unlock className="h-4 w-4" />
                       </Button>
@@ -476,6 +455,7 @@ export default function AdminRooms() {
       </div>
 
       {/* Pagination */}
+      {editor && <RoomEditorDialog key={editor.room?.id || 'new'} {...editor} onClose={() => setEditor(null)} onSaved={() => { setEditor(null); fetchRooms(); toast({ title: 'Room saved' }); }} />}
       <div className="flex items-center justify-between mt-4 px-2">
         <span className="text-sm text-slate-500">
           Showing {Math.min(page * PAGE_SIZE + 1, totalCount)}–{Math.min((page + 1) * PAGE_SIZE, totalCount)} of {totalCount} rooms

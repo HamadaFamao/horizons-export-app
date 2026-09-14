@@ -8700,6 +8700,7 @@ useEffect(() => {
            opacity: bgVisible ? 1 : 0
          }}>
       <style>{SPARKLE_CSS}</style>
+      <RoomCoverReminder room={room} userId={user?.id} onChoose={() => setShowSettings(true)} />
       {inRoomMsgNotif && (
         <div className="fixed top-16 left-2 right-2 z-[95] animate-in slide-in-from-top duration-300">
           <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-white/20 p-3 flex items-center gap-3 max-w-sm mx-auto">
@@ -11139,3 +11140,4 @@ useEffect(() => {
     </div>
   );
 }
+import RoomCoverReminder from '@/components/RoomCoverReminder';

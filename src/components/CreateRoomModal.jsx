@@ -1,6 +1,8 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/contexts/AuthContext";
+import { useQualityGate } from '@/contexts/QualityGateContext';
+import { qualityError, ROOM_COVER_MESSAGE } from '@/lib/qualityGate';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, X, Image as ImageIcon } from "lucide-react";
@@ -27,6 +29,7 @@ function getExt(file) {
 
 export default function CreateRoomModal({ open, onClose, onCreated }) {
   const { user: authUser } = useAuth();
+  const { requireQuality } = useQualityGate();
 
   const [title, setTitle] = useState("");
   const [avatarFile, setAvatarFile] = useState(null);
@@ -37,6 +40,7 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const creation = useRef({ id: crypto.randomUUID(), uploaded: null, busy: false });
 
   useEffect(() => {
     if (!avatarFile) {
@@ -58,6 +62,7 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
   }, [authUser?.id, title, isLocked, pin, maxMics]);
 
   const reset = () => {
+    creation.current = { id: crypto.randomUUID(), uploaded: null, busy: false };
     setTitle("");
     setAvatarFile(null);
     setAvatarPreview("");
@@ -91,8 +96,12 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
   };
 
   const createRoom = async () => {
+    if (!requireQuality()) return;
+    if (creation.current.busy) return;
+    creation.current.busy = true;
     try {
       setError("");
+      if (!avatarFile) { setError(ROOM_COVER_MESSAGE); return; }
       if (!authUser?.id) throw new Error("Not authenticated");
 
       const t = title.trim();
@@ -113,16 +122,22 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
 
       if (checkErr) throw checkErr;
       if (existingRooms && existingRooms.length > 0) {
+        if (existingRooms.some(r => r.id === creation.current.id)) { onCreated?.(creation.current.id); reset(); return; }
         throw new Error("You already have an active room. Please close it first.");
       }
 
-      // 1) create room first (without avatar)
+      // Upload first: a failed upload must never create a coverless room.
+      const roomId = creation.current.id;
+      if (creation.current.uploaded?.file !== avatarFile) creation.current.uploaded = { file: avatarFile, url: await uploadRoomAvatar(roomId, avatarFile) };
+      const avatarUrl = creation.current.uploaded.url;
+      if (!avatarUrl) throw new Error('room_cover_required');
       const { data: room, error: rErr } = await supabase
         .from("live_rooms")
         .insert({
+          id: roomId,
           owner_user_id: authUser.id,
           title: t,
-          avatar_url: null,
+          avatar_url: avatarUrl,
           is_locked: !!isLocked,
           pin_hash: isLocked ? pinHash : null,
           max_mics: mm,
@@ -133,21 +148,6 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
 
       if (rErr) throw rErr;
       if (!room?.id) throw new Error("Room was not created");
-
-      // 2) upload avatar if selected
-      let avatarUrl = null;
-      if (avatarFile) {
-        avatarUrl = await uploadRoomAvatar(room.id, avatarFile);
-
-        if (avatarUrl) {
-          const { error: uErr } = await supabase
-            .from("live_rooms")
-            .update({ avatar_url: avatarUrl })
-            .eq("id", room.id);
-
-          if (uErr) console.warn("[CreateRoomModal] avatar update failed:", uErr.message);
-        }
-      }
 
       // 3) create mic seats 1..max_mics
       const seats = Array.from({ length: room.max_mics || mm }, (_, i) => ({
@@ -165,8 +165,9 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
       onCreated?.(room.id);
       reset();
     } catch (e) {
-      setError(e?.message || "Failed to create room");
+      setError(qualityError(e, e?.message?.includes('active room') || e?.message?.includes('live_rooms_one_active_owner') ? 'You already have an active room. Open that room, or close it before creating another.' : 'Your room could not be saved yet. Please check your connection and try again.'));
     } finally {
+      creation.current.busy = false;
       setLoading(false);
     }
   };
@@ -210,7 +211,8 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
 
             {/* ✅ Upload Avatar */}
             <div className="space-y-2">
-              <div className="text-sm font-medium">Room Avatar (Upload)</div>
+              <div className="text-sm font-medium">Room Cover · Required</div>
+              <p className="text-xs text-gray-500">Adding a cover helps people recognize and join your room.</p>
 
               <div className="flex items-center gap-3">
                 <div className="w-14 h-14 rounded-full border bg-slate-50 overflow-hidden flex items-center justify-center">

@@ -1,12 +1,15 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
+import { useQualityGate } from '@/contexts/QualityGateContext';
+import { qualityError } from '@/lib/qualityGate';
 import { Image, Video, X, Loader2, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
 
 export default function PostUploader({ onPostCreated, userId, initialType = 'photo' }) {
   const { user } = useAuth();
+  const { requireQuality, status: qualityStatus } = useQualityGate();
   const { toast } = useToast();
   const [type, setType] = useState(initialType); // 'photo' | 'video' | 'text'
   const [file, setFile] = useState(null);
@@ -66,6 +69,7 @@ export default function PostUploader({ onPostCreated, userId, initialType = 'pho
   };
 
   const handleSubmit = async () => {
+    if (!requireQuality()) return;
     if (!targetUserId) { setSubmitError('Your session is still loading. Please try again.'); return; }
     if ((type !== 'text' && !file) || (type === 'text' && !caption.trim()) || submitting.current) return;
     submitting.current = true;
@@ -161,14 +165,17 @@ export default function PostUploader({ onPostCreated, userId, initialType = 'pho
 
     } catch (err) {
       console.error('[POST_ERROR]', err);
-      setSubmitError(err.message || 'Your post could not be shared. Your draft is still here.');
-      toast({ title: 'Error', description: err.message, variant: 'destructive' });
+      const message = qualityError(err, 'Your post could not be shared yet. Please try again.');
+      setSubmitError(message);
+      toast({ title: 'Before you share', description: message, variant: 'destructive' });
     } finally {
       submitting.current = false;
       setUploading(false);
       setUploadProgress(0);
     }
   };
+
+  if (qualityStatus?.enabled && !qualityStatus.complete) return <section className="rounded-2xl border border-rose-100 bg-rose-50 p-5 space-y-3"><h2 className="font-semibold text-slate-900">Before you share</h2><p className="text-sm text-slate-600">Add your photo and display name so people can recognize you.</p><button type="button" onClick={requireQuality} className="min-h-12 rounded-xl bg-rose-600 px-5 text-white">Complete profile</button></section>;
 
   return (
     <form aria-label="Create a post" onSubmit={event => { event.preventDefault(); return handleSubmit(); }} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
