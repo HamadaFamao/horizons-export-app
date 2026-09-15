@@ -56,6 +56,8 @@ import AdminMessages from '@/pages/admin/AdminMessages';
 import WebsiteLayout from '@/components/WebsiteLayout';
 import CreatorStudioPage from '@/pages/CreatorStudioPage';
 import CollaborationSession from '@/pages/CollaborationSession';
+import InvitationCenter, {InvitationPopup} from '@/components/collaboration/InvitationCenter';
+import {CollaborationInvitationProvider} from '@/hooks/useCollaborationInvitations';
 import CollaborationDiscover from '@/pages/CollaborationDiscover';
 import NewPostPage from '@/pages/NewPostPage';
 import AdminErrorBoundary from '@/components/AdminErrorBoundary';
@@ -193,6 +195,7 @@ function AppContent() {
           <Route path="/" element={<HomePage />} />
           <Route path="/create" element={<CreativeWorldsPage />} />
           <Route path="/creator" element={<CreatorStudioPage />} />
+          <Route path="/invitations" element={<ProtectedRoute><InvitationCenter /></ProtectedRoute>} />
           <Route path="/creator/session/:sessionId" element={<ProtectedRoute><CollaborationSession /></ProtectedRoute>} />
           <Route path="/discover/podcasts" element={<ProtectedRoute><CollaborationDiscover /></ProtectedRoute>} />
           <Route path="/new-post" element={<NewPostPage />} />
@@ -440,6 +443,7 @@ function AppContent() {
         </Route>
       </Routes>
 
+      <InvitationPopup />
       <Toaster />
     </div>
   );
@@ -457,7 +461,7 @@ function App() {
           <LanguageProvider>
             <UnsavedChangesProvider>
               <AdminPermissionsProvider>
-                <QualityGateProvider><AppContent /></QualityGateProvider>
+                <QualityGateProvider><CollaborationInvitationProvider><AppContent /></CollaborationInvitationProvider></QualityGateProvider>
               </AdminPermissionsProvider>
             </UnsavedChangesProvider>
           </LanguageProvider>

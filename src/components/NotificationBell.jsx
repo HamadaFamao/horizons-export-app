@@ -170,6 +170,7 @@ export default function NotificationBell({ className }) {
           {/* List */}
           <div className="flex-1 overflow-y-auto divide-y divide-gray-50">
             {collaborationInvites.error && <p className="p-3 text-sm" role="status">Podcast invitations are temporarily unavailable. <button onClick={collaborationInvites.refresh}>Retry</button></p>}
+            <button className="w-full text-left p-3 font-semibold" onClick={() => {setOpen(false); navigate('/invitations');}}>🎙 Invitation Center</button>
             <CollaborationInvitations items={collaborationInvites.items} refresh={collaborationInvites.refresh} onNavigate={() => setOpen(false)} />
             <FamilyActivityNotifications onNavigate={() => setOpen(false)} />
             {loading ? (

@@ -1,8 +1,29 @@
-import React,{useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {collaboration,collaborationMessage} from '@/lib/collaboration';
-export default function CollaborationInvitations({items,refresh,onNavigate=()=>{},ar=false}){
- const navigate=useNavigate(),[pending,setPending]=useState(''),[error,setError]=useState('');
- async function respond(item,action){if(pending)return;setPending(item.id);setError('');try{await collaboration(action,{sessionId:item.session_id,invitationId:item.id});refresh();if(action==='accept'){onNavigate();navigate(`/creator/session/${item.session_id}?join=1`);}}catch(e){setError(collaborationMessage(e,ar));}finally{setPending('');}}
- return <div className="collab-invitations">{error&&<p role="alert">{error}</p>}{items.map(item=><article key={item.id} className="p-4 border-b"><strong>{ar?'دعوة Podcast':'Podcast Invitation'}</strong><p>{item.name} · {item.title}</p><div className="flex gap-3 mt-2"><button disabled={!!pending} onClick={()=>respond(item,'accept')}>{ar?'قبول':'Accept'}</button><button disabled={!!pending} onClick={()=>respond(item,'decline')}>{ar?'رفض':'Decline'}</button></div></article>)}</div>;
+import {collaboration, collaborationMessage} from '@/lib/collaboration';
+import {invitationLabel, invitationTime} from '@/lib/collaborationInvitations';
+export default function CollaborationInvitations({items, refresh, onNavigate = () => {}, ar = false, popup = false, onLater}) {
+  const navigate = useNavigate(), lock = useRef(false);
+  const [pending, setPending] = useState(''), [error, setError] = useState('');
+  async function respond(item, action) {
+    if (lock.current) return;
+    lock.current = true; setPending(item.id); setError('');
+    try {
+      await collaboration(action, {sessionId: item.session_id, invitationId: item.id});
+      if (action === 'accept') { onNavigate(); navigate(`/creator/session/${item.session_id}?join=1`); }
+    } catch (e) { setError(collaborationMessage(e, ar)); }
+    finally { refresh(); lock.current = false; setPending(''); }
+  }
+  return <div className="collab-invitations" dir={ar ? 'rtl' : 'ltr'}>
+    {error && <p role="alert" className="collab-error">{error}</p>}
+    {items.map(item => <article key={item.id} className="collab-invitation">
+      <div className="collab-invitation-host"><img src={item.avatar_url || '/default-avatar.svg'} alt="" loading="lazy"/><div><strong>🎙 {ar ? 'دعوة Podcast' : 'Podcast Invitation'}</strong><p>{item.name} {ar ? 'بيدعوك للجلسة' : 'invited you'}</p></div></div>
+      <h3>{item.title}</h3><time dateTime={item.created_at}>{invitationTime(item.created_at, ar)}</time>
+      <span className="collab-invitation-status">{invitationLabel(item.status, ar)}</span>
+      {item.status === 'pending' && <div className="collab-actions"><button className="collab-primary" disabled={!!pending} onClick={() => respond(item, 'accept')}>{pending === item.id ? (ar ? 'لحظة…' : 'One moment…') : (ar ? 'انضم دلوقتي' : 'Join Now')}</button>
+        {popup ? <button disabled={!!pending} onClick={() => onLater(item.id)}>{ar ? 'لاحقًا' : 'Later'}</button> : <button disabled={!!pending} onClick={() => respond(item, 'decline')}>{ar ? 'رفض' : 'Decline'}</button>}
+      </div>}
+      {item.status === 'accepted' && !popup && <button onClick={() => {onNavigate(); navigate(`/creator/session/${item.session_id}?join=1`);}}>{ar ? 'افتح الاستوديو' : 'Open Studio'}</button>}
+    </article>)}
+  </div>;
 }

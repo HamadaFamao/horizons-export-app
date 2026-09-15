@@ -1,5 +1,5 @@
 import {deliverCollaborationJobs,collaborationRoom,collaborationSources} from './media.mjs';
-const actions=new Set(['creator','search','discover','invitations','mine','create','read','invite','decline','accept','join','start','mute','remove','leave','end','outcome']);
+const actions=new Set(['creator','search','discover','invitations','mine','create','read','invite','cancel','decline','accept','join','start','mute','remove','leave','end','outcome']);
 export async function collaborationRequest({actor,body,db,live,sign}) {
  const action=body?.action||'read';
  if(!actions.has(action))throw Error('collaboration_invalid_action');

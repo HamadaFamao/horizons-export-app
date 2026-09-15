@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
@@ -213,7 +213,16 @@ export default function ChatPage() {
   const [messages, setMessages] = useState([]);
   const [otherUser, setOtherUser] = useState(null);
   const [otherUserLastSeen, setOtherUserLastSeen] = useState(null);
+  const sharedLocation = useLocation();
+  const appliedShare = useRef(null);
   const [inputValue, setInputValue] = useState('');
+  useEffect(() => {
+    const share = sharedLocation.state?.studioShare;
+    if (!share || !/^[0-9a-f-]{36}$/i.test(share.id) || appliedShare.current === sharedLocation.key) return;
+    appliedShare.current = sharedLocation.key;
+    const text = `${String(share.title || 'Famo Podcast').slice(0,120)}\n${window.location.origin}/creator/session/${share.id}`;
+    setInputValue(previous => previous ? `${previous}\n${text}` : text);
+  }, [sharedLocation.key, sharedLocation.state]);
   const [isSending, setIsSending] = useState(false);
   const [isSendingGift, setIsSendingGift] = useState(false);
   const [showGiftModal, setShowGiftModal] = useState(false);
