@@ -10,3 +10,13 @@
 
 .famo-share-sheet{font-family:inherit}.famo-share-sheet button{font-family:inherit;border:0;background:transparent}.famo-share-sheet .famo-share-close{background:#f4f5f9}
 
+/* Use the measured visible viewport without resizing the underlying page. */
+@media(max-width:639px){
+ .famo-share-sheet{bottom:var(--share-visible-bottom,0px);max-height:var(--share-visible-height,calc(100dvh - 12px))}
+ .famo-share-sheet[data-keyboard]{height:var(--share-visible-height);display:flex;flex-direction:column;overflow:hidden}
+ .famo-share-sheet[data-keyboard] .famo-share-header,.famo-share-sheet[data-keyboard] .famo-share-handle,.famo-share-sheet[data-keyboard] .famo-share-search{flex-shrink:0}
+ .famo-share-sheet[data-keyboard] .famo-share-people{display:flex;flex-direction:column;flex:1;min-height:0}
+ .famo-share-sheet[data-keyboard] .famo-share-recipients{min-height:0;overflow-y:auto;flex-shrink:1}
+ .famo-share-sheet[data-keyboard] .famo-share-person{align-self:flex-start}
+ .famo-share-sheet[data-keyboard] .famo-share-actions,.famo-share-sheet[data-keyboard] .famo-share-privacy,.famo-share-sheet[data-keyboard] .famo-share-status{display:none}
+}

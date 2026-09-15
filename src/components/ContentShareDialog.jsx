@@ -5,15 +5,17 @@ import {X,Link as LinkIcon,Share2,MessageCircle,LockKeyhole} from 'lucide-react'
 import FriendsPicker from './FriendsPicker';
 import {shareText} from '@/lib/contentShare';
 import './famo-share-sheet.css';
+import useShareViewport from '@/hooks/useShareViewport';
 export default function ContentShareDialog({open,onOpenChange,content,ar=false,onShared,actions=[]}) {
  const navigate=useNavigate(),[notice,setNotice]=useState(''),searchRef=useRef(null);
+ const viewport=useShareViewport(open,searchRef);
  const t=(en,aa)=>ar?aa:en;
  const text=shareText(content,window.location.origin),url=text?.split('\n')[1];
  const close=value=>{if(!value)setNotice('');onOpenChange(value);};
  async function copy(){try{await navigator.clipboard.writeText(url);setNotice(t('Link copied.','الرابط اتنسخ.'));onShared?.();}catch{setNotice(t('Could not copy the link. Try again.','تعذر نسخ الرابط. حاول تاني.'));}}
  async function external(){if(!navigator.share)return copy();try{await navigator.share({text,url});onShared?.();}catch(e){if(e.name!=='AbortError')setNotice(t('Sharing did not finish. Try again.','المشاركة مكملتش. حاول تاني.'));}}
  const shareActions=[{id:'friends',label:t('Share inside Famo','داخل Famo'),icon:MessageCircle,onClick:()=>searchRef.current?.focus()},{id:'copy',label:t('Copy Link','نسخ الرابط'),icon:LinkIcon,onClick:copy},{id:'external',label:t('Share externally','مشاركة خارجية'),icon:Share2,onClick:external},...actions];
- return <Dialog.Root open={open} onOpenChange={close}><Dialog.Portal><Dialog.Overlay className="famo-share-backdrop"/><Dialog.Content className="famo-share-sheet" dir={ar?'rtl':'ltr'} onOpenAutoFocus={e=>{e.preventDefault();e.currentTarget?.focus?.();}}>
+ return <Dialog.Root open={open} onOpenChange={close}><Dialog.Portal><Dialog.Overlay className="famo-share-backdrop"/><Dialog.Content className="famo-share-sheet" data-keyboard={viewport.typing || undefined} style={viewport.style} dir={ar?'rtl':'ltr'} onOpenAutoFocus={e=>{e.preventDefault();e.currentTarget?.focus?.();}}>
  <div className="famo-share-handle" aria-hidden="true"/>
  <header className="famo-share-header"><Dialog.Title>{t('Share','مشاركة')}</Dialog.Title><Dialog.Close className="famo-share-close" aria-label={t('Close','إغلاق')}><X size={20}/></Dialog.Close></header>
  {!text?<p role="alert">{t('This content cannot be shared right now.','المحتوى ده مش متاح للمشاركة دلوقتي.')}</p>:<>
@@ -23,3 +25,4 @@ export default function ContentShareDialog({open,onOpenChange,content,ar=false,o
  <div className="famo-share-status" role="status" aria-live="polite">{notice}</div>
  </Dialog.Content></Dialog.Portal></Dialog.Root>;
 }
+
