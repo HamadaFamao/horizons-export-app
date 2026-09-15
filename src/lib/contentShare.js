@@ -1,0 +1,27 @@
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const number = /^[1-9][0-9]*$/;
+const routes = { post: 'post', room: 'rooms', studio: 'creator/session', profile: 'user' };
+const titles = { post: 'Famo post', room: 'Famo room', studio: 'Famo Podcast invitation', profile: 'Famo profile' };
+export function sharePath(content) {
+  const id=String(content?.id || '');
+  if (!routes[content?.kind] || !(number.test(id) || uuid.test(id)) || (content.kind==='studio'&&!uuid.test(id))) return null;
+  return `/${routes[content.kind]}/${id}`;
+}
+export function shareText(content, origin) {
+  const path=sharePath(content);
+  return path ? `${titles[content.kind]}\n${origin}${path}` : null;
+}
+export function internalSharePath(value, origin) {
+  try {
+    const url=new URL(value);
+    if (url.origin!==origin && url.origin!=='https://getfamo.com') return null;
+    if (url.username||url.password||url.search||url.hash) return null;
+    for (const [kind, route] of Object.entries(routes)) {
+      if(url.pathname.startsWith(`/${route}/`)) {
+        const content={kind,id:url.pathname.slice(route.length+2)};
+        if(sharePath(content)===url.pathname)return url.pathname;
+      }
+    }
+  } catch { /* ordinary message text */ }
+  return null;
+}

@@ -1,0 +1,25 @@
+import React,{useRef,useState} from 'react';
+import {useNavigate} from 'react-router-dom';
+import * as Dialog from '@radix-ui/react-dialog';
+import {X,Link as LinkIcon,Share2,MessageCircle,LockKeyhole} from 'lucide-react';
+import FriendsPicker from './FriendsPicker';
+import {shareText} from '@/lib/contentShare';
+import './famo-share-sheet.css';
+export default function ContentShareDialog({open,onOpenChange,content,ar=false,onShared,actions=[]}) {
+ const navigate=useNavigate(),[notice,setNotice]=useState(''),searchRef=useRef(null);
+ const t=(en,aa)=>ar?aa:en;
+ const text=shareText(content,window.location.origin),url=text?.split('\n')[1];
+ const close=value=>{if(!value)setNotice('');onOpenChange(value);};
+ async function copy(){try{await navigator.clipboard.writeText(url);setNotice(t('Link copied.','الرابط اتنسخ.'));onShared?.();}catch{setNotice(t('Could not copy the link. Try again.','تعذر نسخ الرابط. حاول تاني.'));}}
+ async function external(){if(!navigator.share)return copy();try{await navigator.share({text,url});onShared?.();}catch(e){if(e.name!=='AbortError')setNotice(t('Sharing did not finish. Try again.','المشاركة مكملتش. حاول تاني.'));}}
+ const shareActions=[{id:'friends',label:t('Share inside Famo','داخل Famo'),icon:MessageCircle,onClick:()=>searchRef.current?.focus()},{id:'copy',label:t('Copy Link','نسخ الرابط'),icon:LinkIcon,onClick:copy},{id:'external',label:t('Share externally','مشاركة خارجية'),icon:Share2,onClick:external},...actions];
+ return <Dialog.Root open={open} onOpenChange={close}><Dialog.Portal><Dialog.Overlay className="famo-share-backdrop"/><Dialog.Content className="famo-share-sheet" dir={ar?'rtl':'ltr'} onOpenAutoFocus={e=>{e.preventDefault();e.currentTarget?.focus?.();}}>
+ <div className="famo-share-handle" aria-hidden="true"/>
+ <header className="famo-share-header"><Dialog.Title>{t('Share','مشاركة')}</Dialog.Title><Dialog.Close className="famo-share-close" aria-label={t('Close','إغلاق')}><X size={20}/></Dialog.Close></header>
+ {!text?<p role="alert">{t('This content cannot be shared right now.','المحتوى ده مش متاح للمشاركة دلوقتي.')}</p>:<>
+ <FriendsPicker variant="share" searchRef={searchRef} ar={ar} actionLabel={t('Share with','شارك مع')} onSelect={person=>{close(false);navigate(`/messages/${person.id}`,{state:{contentShare:{kind:content.kind,id:String(content.id),recipient:person.id}}});}}/>
+ <div className="famo-share-actions" aria-label={t('Sharing actions','طرق المشاركة')}>{shareActions.map(({id,label,icon:Icon=Share2,onClick,disabled})=><button type="button" key={id} disabled={disabled} onClick={onClick}><span className={`famo-share-action-icon famo-share-action-${id}`}><Icon size={23} aria-hidden="true"/></span><span>{label}</span></button>)}</div></>}
+ <Dialog.Description className="famo-share-privacy"><LockKeyhole size={14} aria-hidden="true"/><span>{t('Access rules still apply. Opening chat leaves this page.','صلاحيات الدخول زي ما هي. فتح الشات هيخرجك من الصفحة دي.')}</span></Dialog.Description>
+ <div className="famo-share-status" role="status" aria-live="polite">{notice}</div>
+ </Dialog.Content></Dialog.Portal></Dialog.Root>;
+}

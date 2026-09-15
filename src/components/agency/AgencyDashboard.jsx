@@ -1,3 +1,4 @@
+import FriendsPicker from '@/components/FriendsPicker';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -580,6 +581,7 @@ export default function AgencyDashboard() {
           </DialogHeader>
 
           <div className="py-4">
+            <FriendsPicker disabled={inviteLoading} actionLabel="Choose friend" onSelect={person=>setInviteProfileId(String(person.profile_id))}/>
             <label className="text-sm font-medium text-gray-700 mb-1 block">User Profile ID</label>
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />

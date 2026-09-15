@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import SharedMessageText from '@/components/SharedMessageText';
+import {shareText} from '@/lib/contentShare';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
@@ -176,7 +178,7 @@ const MessageItem = ({ message, currentUser, userRole, onDelete, setContextMenu,
   return (
     <div className={`flex ${isOwn ? 'justify-end' : 'justify-start'} mb-3 group`}>
       <div className={`max-w-[80%] px-4 py-2 rounded-2xl relative shadow-sm ${isOwn ? 'bg-blue-500 text-white rounded-br-none' : 'bg-white text-gray-900 border border-gray-100 rounded-bl-none'}`}>
-        <p className="text-sm break-words whitespace-pre-wrap leading-relaxed">{message.body}</p>
+        <p className="text-sm break-words whitespace-pre-wrap leading-relaxed"><SharedMessageText text={message.body}/></p>
         <div className={`flex items-center justify-between mt-1 gap-2 ${isOwn ? 'text-blue-100' : 'text-gray-400'}`}>
           <p className="text-[10px]">{formatMessageTimestamp(message.created_at)}</p>
           {isOwn && message.seen_at && <span className="text-[10px]">✓ Seen</span>}
@@ -215,7 +217,17 @@ export default function ChatPage() {
   const [otherUserLastSeen, setOtherUserLastSeen] = useState(null);
   const sharedLocation = useLocation();
   const appliedShare = useRef(null);
+  const pendingContentShare = useRef(null);
   const [inputValue, setInputValue] = useState('');
+  useEffect(()=>{
+    const share=sharedLocation.state?.contentShare;
+    if(!share||share.recipient!==routeParamId||appliedShare.current===sharedLocation.key)return;
+    const text=shareText(share,window.location.origin);if(!text)return;
+    appliedShare.current=sharedLocation.key;pendingContentShare.current={...share,url:text.split('\n')[1]};
+    setInputValue(previous => previous ? `${previous}\n${text}` : text);
+    const {contentShare,...rest}=sharedLocation.state;
+    navigate(sharedLocation.pathname,{replace:true,state:rest});
+  },[sharedLocation.key,sharedLocation.state,sharedLocation.pathname,routeParamId,navigate]);
   useEffect(() => {
     const share = sharedLocation.state?.studioShare;
     if (!share || !/^[0-9a-f-]{36}$/i.test(share.id) || appliedShare.current === sharedLocation.key) return;
@@ -627,6 +639,8 @@ export default function ChatPage() {
         .insert({ thread_id: thread.id, sender_id: currentUser.id, body: trimmedInput, created_at: new Date().toISOString() })
         .select().single();
       if (error) { toast({ title: 'Error', description: 'Failed to send message', variant: 'destructive' }); return; }
+      const share=pendingContentShare.current;pendingContentShare.current=null;
+      if(share?.kind==='post'&&share.recipient===recipientId&&trimmedInput.includes(share.url))void supabase.rpc('add_post_share',{p_post_id:share.id}).catch(()=>{});
       setMessages((prev) => Array.isArray(prev) ? [...prev, data] : [data]);
       handleInputClear();
       setInputValue('');

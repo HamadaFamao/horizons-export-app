@@ -1,4 +1,5 @@
 import useSilentPreview from '@/hooks/useSilentPreview';
+import ContentShareDialog from '@/components/ContentShareDialog';
 import { useQualityGate } from '@/contexts/QualityGateContext';
 import { playbackState, readPlayback, savePlayback, restorePlayback } from '@/lib/mediaResume';
 import { createPortal } from 'react-dom';
@@ -23,6 +24,7 @@ import PostPrivacySettings from '@/components/profile/PostPrivacySettings';
 export default function PostCard({ post, currentUserId, onUpdate, onOpenMedia, mediaActionHost, silentPreview = false, previewBlocked = false }) {
   const { requireQuality } = useQualityGate();
   const navigate = useNavigate();
+  const [shareOpen,setShareOpen]=useState(false);
   const [localActionHost, setLocalActionHost] = useState(null);
   const actionHost = mediaActionHost || localActionHost;
   const openFromMedia = action => { actionHost?.dismiss(); requestAnimationFrame(action); };
@@ -182,15 +184,8 @@ const { toast } = useToast();
   };
 
   const handleShare = async () => {
-    try {
-    const url = `${window.location.origin}/post/${post.id}`;
-    if (navigator.share) {
-      await navigator.share({ url });
-    } else {
-      await navigator.clipboard.writeText(url);
-    }
-    await supabase.rpc('add_post_share', { p_post_id: post.id }).catch(() => {});
-    } catch(error) { if(error.name !== 'AbortError') toast({title:'Unable to share',description:'Please try again.',variant:'destructive'}); }
+    if(actionHost)openFromMedia(()=>setShareOpen(true));
+    else setShareOpen(true);
   };
 
   const recordVideoView = async () => {
@@ -278,6 +273,7 @@ const { toast } = useToast();
 
   return (
     <div ref={postElement} style={commentViewport.mediaStyle} className={cn("famo-post bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden", showComments && "famo-post--comments", commentViewport.typing && "famo-post--typing")}>
+      <ContentShareDialog open={shareOpen} onOpenChange={setShareOpen} content={{kind:'post',id:post.id}} onShared={()=>{void supabase.rpc('add_post_share',{p_post_id:post.id}).catch(()=>{});}}/>
       {actionHost?.node && createPortal(<div role="toolbar" aria-label="Post actions" className="famo-media-action-buttons">
         <button aria-label={liked ? "Unlike" : "Like"} aria-pressed={liked} onClick={handleLike}><Heart className={liked ? "fill-rose-500 text-rose-500" : ""}/><span>Like</span></button>
         <button aria-label="Comment" onClick={() => openFromMedia(handleToggleComments)}><MessageCircle/><span>Comment</span></button>

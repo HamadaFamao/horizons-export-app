@@ -1,3 +1,4 @@
+import ContentShareDialog from '@/components/ContentShareDialog';
 import React from "react";
 import PeopleInRoomModal from "@/components/room/PeopleInRoomModal";
 import MicRequestsModal from "@/components/room/MicRequestsModal";
@@ -186,6 +187,7 @@ export default function RoomModals({
   removeModerator,
   setSeatMenuOpen,
 }) {
+  const [shareOpen,setShareOpen]=React.useState(false);
   const showSuccessToast = toastSuccess || toast;
   const [lockPin, setLockPin] = React.useState("");
   const [moderatorsList, setModeratorsList] = React.useState([]);
@@ -369,6 +371,7 @@ export default function RoomModals({
 
   return (
     <>
+      <ContentShareDialog open={shareOpen} onOpenChange={setShareOpen} content={{kind:"room",id:roomId}}/>
       <PeopleInRoomModal
         isOpen={showPeople}
         onClose={() => setShowPeople(false)}
@@ -1399,19 +1402,7 @@ export default function RoomModals({
                 <button
                   type="button"
                   className="flex flex-1 flex-col items-center gap-1"
-                  onClick={async () => {
-                    try {
-                      if (navigator.share) {
-                        await navigator.share({
-                          title: room?.title || room?.name || "Live Room",
-                          text: "Join my live room",
-                          url: window.location.href,
-                        });
-                      } else {
-                        await navigator.clipboard.writeText(window.location.href);
-                      }
-                    } catch (_) { }
-                  }}
+                  onClick={() => {setLeaveRoomOpen(false);setShareOpen(true);}}
                 >
                   <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gray-100">
                     <Share2 className="h-6 w-6 text-slate-700" />
