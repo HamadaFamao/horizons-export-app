@@ -264,6 +264,7 @@ function HomeExperience() {
       <main className="home-layout">
         <div className="home-stream">
           <ExploreFamoShowcase arabic={arabic} live />
+          <Link to="/discover/podcasts" className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-amber-50 text-amber-900 text-sm font-semibold">🎙 {arabic ? "اكتشف جلسات Podcast" : "Discover Podcasts"}</Link>
           <div className="home-composer">
             <span className="home-composer__spark">
               <Sparkles size={21} />

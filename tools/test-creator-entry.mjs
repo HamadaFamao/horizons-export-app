@@ -13,6 +13,8 @@ await mkdir('.vercel',{recursive:true});
 const output=path.resolve('.vercel/creator-entry-test.mjs');
 await build({stdin:{contents:"export {default as Creator} from './src/pages/CreatorStudioPage.jsx';export {default as Quick} from './src/pages/NewPostPage.jsx';export {default as Showcase} from './src/components/home/ExploreFamoShowcase.jsx';",resolveDir:process.cwd(),loader:'jsx'},outfile:output,bundle:true,format:'esm',platform:'node',packages:'external',loader:{'.css':'empty'},logLevel:'silent',plugins:[{name:'presentation',setup(b){
   const mocks={
+    '@/hooks/useDisplayLocation':"export default key=>{const s=globalThis.creatorStudioFixtures.find(s=>key==='creator.hero.'+s.id);return {items:s?[{id:s.id,image_url:'/creator-photos/'+s.id+'.webp',title:s.headline,title_ar:s.arabicHeadline,description:s.hint,description_ar:s.arabicHint,cta:'Start',destination:''}]:[],loading:false};};",
+    '@/lib/collaboration':"export const collaboration=async()=>({sessions:[]});export const collaborationMessage=()=>'';",
     'react-i18next':"export const useTranslation=()=>({i18n:{language:globalThis.creatorLanguage||'en'}});",
     'react-helmet':'export const Helmet=()=>null;',
     '@/contexts/AuthContext':'export const useAuth=()=>({user:globalThis.creatorUser,loading:false});',
@@ -23,6 +25,7 @@ await build({stdin:{contents:"export {default as Creator} from './src/pages/Crea
   b.onResolve({filter:/^@\//},a=>({path:path.resolve('src',a.path.slice(2)+(path.extname(a.path)?'':a.path.includes('/lib/')?'.js':'.jsx'))}));
 }}]});
 const pages=await import(pathToFileURL(output));await unlink(output);
+globalThis.creatorStudioFixtures=creatorStudios;
 globalThis.creatorUser={id:'fixture'};
 const render=(Page,url,props={})=>renderToStaticMarkup(React.createElement(MemoryRouter,{initialEntries:[url]},React.createElement(Page,props)));
 test('Home exposes an active Creator link and quick publishing is separate',()=>{

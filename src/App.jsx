@@ -55,6 +55,8 @@ import AdminMessages from '@/pages/admin/AdminMessages';
 
 import WebsiteLayout from '@/components/WebsiteLayout';
 import CreatorStudioPage from '@/pages/CreatorStudioPage';
+import CollaborationSession from '@/pages/CollaborationSession';
+import CollaborationDiscover from '@/pages/CollaborationDiscover';
 import NewPostPage from '@/pages/NewPostPage';
 import AdminErrorBoundary from '@/components/AdminErrorBoundary';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -191,6 +193,8 @@ function AppContent() {
           <Route path="/" element={<HomePage />} />
           <Route path="/create" element={<CreativeWorldsPage />} />
           <Route path="/creator" element={<CreatorStudioPage />} />
+          <Route path="/creator/session/:sessionId" element={<ProtectedRoute><CollaborationSession /></ProtectedRoute>} />
+          <Route path="/discover/podcasts" element={<ProtectedRoute><CollaborationDiscover /></ProtectedRoute>} />
           <Route path="/new-post" element={<NewPostPage />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/auth/callback" element={<AuthCallback />} />

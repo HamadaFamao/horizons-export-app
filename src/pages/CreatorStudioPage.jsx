@@ -4,6 +4,7 @@ import {useTranslation} from 'react-i18next';
 import {Helmet} from 'react-helmet';
 import {ArrowLeft, ArrowUpRight, Compass, Plus, Check, ChevronLeft, ChevronRight, Mic, BookOpen, Gamepad2, Music, Radio, Utensils, Plane, Sun, Smile, Trophy} from 'lucide-react';
 import PostUploader from '@/components/PostUploader';
+import CreatorEnrollment from '@/components/collaboration/CreatorEnrollment';
 import {useAuth} from '@/contexts/AuthContext';
 import {creatorStudios, studioById} from '@/lib/creatorStudios';
 import './creator-studio.css';
@@ -47,6 +48,7 @@ export default function CreatorStudioPage(){
     <nav ref={tabsRef} className="creator-tabs" aria-label={ar?'الاستوديوهات':'Studios'}>
       {creatorStudios.map(s=>{const Icon=studioIcons[s.id];return <Link key={s.id} to={`/creator?studio=${s.id}`} aria-current={s.id===selected.id?'page':undefined} style={{'--studio-accent':s.color}}><Icon size={17} aria-hidden="true"/>{ar?s.ar:s.en}</Link>;})}
     </nav>
+    {user&&<CreatorEnrollment userId={user.id} showPodcast={selected.id==='podcast'} ar={ar}/>}
     {activeStudios.map(s=>{const Icon=studioIcons[s.id];return <section key={s.id} hidden={s.id!==selected.id} className="creator-workspace" aria-label={ar?s.ar:s.en} style={{'--studio-accent':s.color}}>
       <div className="creator-photo">
         <img src={`/creator-photos/${s.id}.webp`} alt={s.alt} width="960" height="720" decoding="async"/>

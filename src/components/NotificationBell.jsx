@@ -1,3 +1,5 @@
+import useCollaborationInvitations from '@/hooks/useCollaborationInvitations';
+import CollaborationInvitations from '@/components/collaboration/CollaborationInvitations';
 import { useFamilyActivity } from '@/context/FamilyActivityContext.js';
 import { unreadActivity } from '@/lib/familyActivity';
 import { FamilyActivityNotifications } from '@/components/family/FamilyActivityBadge';
@@ -37,6 +39,7 @@ const NOTIFICATION_MESSAGES = {
 
 export default function NotificationBell({ className }) {
   const { user } = useAuth();
+  const collaborationInvites = useCollaborationInvitations();
   const familyUnread = unreadActivity(useFamilyActivity()).length;
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -144,9 +147,9 @@ export default function NotificationBell({ className }) {
         className="relative p-2 hover:bg-gray-100 rounded-full transition"
       >
         <Bell className="w-6 h-6 text-gray-700" />
-        {unreadCount + familyUnread > 0 && (
+        {unreadCount + familyUnread + collaborationInvites.items.length > 0 && (
           <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
-            {unreadCount + familyUnread > 99 ? '99+' : unreadCount + familyUnread}
+            {unreadCount + familyUnread + collaborationInvites.items.length > 99 ? '99+' : unreadCount + familyUnread + collaborationInvites.items.length}
           </span>
         )}
       </button>
@@ -166,10 +169,12 @@ export default function NotificationBell({ className }) {
 
           {/* List */}
           <div className="flex-1 overflow-y-auto divide-y divide-gray-50">
+            {collaborationInvites.error && <p className="p-3 text-sm" role="status">Podcast invitations are temporarily unavailable. <button onClick={collaborationInvites.refresh}>Retry</button></p>}
+            <CollaborationInvitations items={collaborationInvites.items} refresh={collaborationInvites.refresh} onNavigate={() => setOpen(false)} />
             <FamilyActivityNotifications onNavigate={() => setOpen(false)} />
             {loading ? (
               <div className="py-8 text-center text-gray-400 text-sm">Loading...</div>
-            ) : notifications.length === 0 ? (familyUnread ? null : (
+            ) : notifications.length === 0 ? (familyUnread || collaborationInvites.items.length ? null : (
               <div className="py-8 text-center">
                 <Bell className="w-8 h-8 text-gray-300 mx-auto mb-2" />
                 <p className="text-gray-400 text-sm">No notifications yet</p>
