@@ -1,3 +1,5 @@
+import useConnectionStats from '@/hooks/useConnectionStats';
+import {setConnectionFollow,connectionCommand,connectionError} from '@/lib/connections';
 import VipBadge from '@/components/VipBadge';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -50,6 +52,8 @@ export default function UserProfilePage() {
   const [socialStats, setSocialStats] = useState(null);
   const [isFollowing, setIsFollowing] = useState(false);
   const [friendStatus, setFriendStatus] = useState('none');
+  const connection=useConnectionStats(profile?.profile_id);
+  useEffect(()=>{if(connection.stats){setSocialStats(connection.stats);setIsFollowing(connection.stats.is_following);setFriendStatus(connection.stats.friend_status);}},[connection.stats]);
   const [followLoading, setFollowLoading] = useState(false);
   const [friendLoading, setFriendLoading] = useState(false);
 
@@ -222,14 +226,13 @@ export default function UserProfilePage() {
     if (!currentUser?.id || !profile?.id) return;
     setFollowLoading(true);
     try {
-      const { data, error } = await supabase.rpc('toggle_follow', { p_target_id: profile.id });
-      if (error) throw error;
+      const data = await setConnectionFollow(profile.id,!isFollowing);
       if (!data?.success) throw new Error(data?.error || 'Could not update follow status');
       if (data?.success) {
         setIsFollowing(data.following);
         setSocialStats(prev => prev ? { ...prev, followers: data.follower_count } : prev);
       }
-    } catch (error) { toast({ title: 'Unable to follow', description: error.message, variant: 'destructive' }); }
+    } catch (error) { toast({ title: 'Unable to follow', description: connectionError(error), variant: 'destructive' }); }
     finally { setFollowLoading(false); }
   };
 
@@ -237,11 +240,7 @@ export default function UserProfilePage() {
     if (!currentUser?.id || !profile?.id) return;
     setFriendLoading(true);
     try {
-      const { data, error } = await supabase.rpc('handle_friend_request', {
-        p_target_id: profile.id,
-        p_action: action,
-      });
-      if (error) throw error;
+      const data = await connectionCommand('legacy',{target:profile.id,action});
       if (!data?.success) throw new Error(data?.error || 'Could not update friendship');
       setFriendStatus(friendState(data.status));
       if (socialApiEnabled) { const result = await getSocialProfile(profile.profile_id); setSocialStats(result.social); }
@@ -390,6 +389,7 @@ export default function UserProfilePage() {
                 <FamilyBadge name={displayedFamily.name} headquarters={!!displayedFamily.id && displayedFamily.id === currentFamily?.id} />
                 {displayedFamily.isLeader && <FamilyLeaderBadge />}
               </div>}
+              {connection.error&&<p role="alert" className="text-sm text-rose-600 mt-3">{connection.error} <button onClick={connection.refresh}>Retry connections</button></p>}
               {socialStats && <div className="flex items-center gap-2 mt-6 pt-5 border-t border-gray-100">
                 {['followers','following','friends'].filter(kind => sectionDisplay(sectionAccess,kind) !== 'hidden').map(kind => <button key={kind} onClick={() => navigate(`/user/${profile.profile_id}/connections/${kind}`)} className="flex-1 min-h-[44px] text-center">
                   <strong className="text-xl font-black text-slate-800 block">{socialStats[kind] == null ? 'Private' : Number(socialStats[kind]).toLocaleString()}</strong>
@@ -437,7 +437,7 @@ export default function UserProfilePage() {
                     {/* Follow */}
                     <button
                       onClick={handleFollow}
-                      disabled={followLoading}
+                      disabled={followLoading||!connection.stats}
                       className="visitor-action-primary flex flex-col items-center gap-1.5 group"
                     >
                       <div className={cn(
@@ -454,41 +454,9 @@ export default function UserProfilePage() {
                       </span>
                     </button>
 
-                    {/* Add Friend */}
-                    <button
-                      onClick={() => {
-                        if (friendStatus === 'none') handleFriendAction('send');
-                        else if (friendStatus === 'pending_sent') handleFriendAction('cancel');
-                        else if (friendStatus === 'pending_received') handleFriendAction('accept');
-                        else if (friendStatus === 'friends') handleFriendAction('unfriend');
-                      }}
-                      disabled={friendLoading}
-                      className="flex flex-col items-center gap-1.5 group"
-                    >
-                      <div className={cn(
-                        'w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-all duration-300',
-                        friendStatus === 'friends' ? 'bg-gradient-to-br from-emerald-400 to-green-500 shadow-green-200 group-hover:shadow-green-300 group-hover:scale-110' :
-                        friendStatus === 'pending_sent' ? 'bg-gray-100 shadow-inner group-hover:bg-gray-200' :
-                        friendStatus === 'pending_received' ? 'bg-gradient-to-br from-amber-400 to-orange-500 shadow-amber-200 group-hover:shadow-amber-300 group-hover:scale-110' :
-                        'bg-gradient-to-br from-teal-400 to-emerald-600 shadow-teal-200 group-hover:shadow-teal-300 group-hover:scale-110'
-                      )}>
-                        {friendLoading ? <Loader2 className={cn("w-6 h-6 animate-spin", friendStatus === 'pending_sent' ? "text-gray-500" : "text-white")} /> :
-                          friendStatus === 'friends' ? <UserCheck className="w-6 h-6 text-white" /> :
-                          friendStatus === 'pending_sent' ? <UserCheck className="w-6 h-6 text-gray-500" /> :
-                          <UserPlus className="w-6 h-6 text-white" />}
-                      </div>
-                      <span className={cn("text-[11px] font-bold transition-colors",
-                        friendStatus === 'friends' ? 'text-gray-500 group-hover:text-green-600' :
-                        friendStatus === 'pending_sent' ? 'text-gray-500' :
-                        friendStatus === 'pending_received' ? 'text-gray-500 group-hover:text-amber-600' :
-                        'text-gray-500 group-hover:text-teal-600'
-                      )}>
-                        {friendStatus === 'friends' ? 'Friends' :
-                         friendStatus === 'pending_sent' ? 'Pending' :
-                         friendStatus === 'pending_received' ? 'Accept' : 'Add'}
-                      </span>
-                    </button>
-
+                    {friendStatus==='friends'&&<div className="flex flex-col items-center gap-1.5"><div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center"><UserCheck/></div><span className="text-[11px] font-bold">Friends</span></div>}
+                    {friendStatus==='pending_received'&&<><button className="social-action" disabled={friendLoading} onClick={()=>handleFriendAction('accept')}>Accept existing request</button><button className="social-action" disabled={friendLoading} onClick={()=>handleFriendAction('reject')}>Decline</button></>}
+                    {friendStatus==='pending_sent'&&<button className="social-action" disabled={friendLoading} onClick={()=>handleFriendAction('cancel')}>Cancel existing request</button>}
                     {/* Room - ثابت دايماً، ينقل لروم المستخدم الخاص به */}
                     {userOwnRoomId && (
                       <button

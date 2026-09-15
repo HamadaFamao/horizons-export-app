@@ -13,9 +13,9 @@ async function loadApi(client, enabled = false, privacy = false) {
     return await import(`data:text/javascript;base64,${Buffer.from(result.outputFiles[0].text).toString('base64')}`);
   } finally { delete globalThis[slot]; }
 }
-test('disabled APIs never call Production and privacy draft is not a server write',async()=>{
-  const api=await loadApi({rpc(){throw Error('Unexpected RPC');}});
-  assert.equal((await api.getSocialConnections('123456','friends')).display,'unavailable');
+test('Connections is active independently while privacy remains a local draft',async()=>{
+  const api=await loadApi({rpc:async(name)=>{assert.equal(name,'connections_v1');return {data:{success:true,items:[],display:'full'}};}});
+  assert.equal((await api.getSocialConnections('123456','friends')).display,'full');
   assert.equal(await api.getPrivacy(),null);
   await assert.rejects(()=>api.savePrivacy({}),/awaiting activation/);
 });
@@ -23,7 +23,7 @@ test('RPC failure does not fall back to raw tables',async()=>{
   const calls=[];
   const api=await loadApi({rpc:async(name)=>{calls.push(name);return {error:new Error('permission denied')};},from(){throw Error('Unsafe fallback');}},true);
   await assert.rejects(()=>api.getSocialConnections('123456','friends'),/permission denied/);
-  assert.deepEqual(calls,['social_connections_v1']);
+  assert.deepEqual(calls,['connections_v1']);
 });
 test('invalid connection kind is rejected before making an RPC',async()=>{
   const api=await loadApi({rpc(){throw Error('Unexpected RPC');}},true);

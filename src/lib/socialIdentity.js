@@ -1,3 +1,4 @@
+import {connectionCommand} from './connections';
 import { supabase } from '@/lib/supabaseClient';
 import { SOCIAL_KINDS, PRIVACY_SECTIONS, normalizePrivacy } from './socialIdentityModel';
 
@@ -17,8 +18,7 @@ const requirePrivacy = data => {
 };
 export async function getSocialConnections(profileId, kind, offset = 0) {
   if (!SOCIAL_KINDS.includes(kind)) throw new Error('Unknown connection list');
-  if (!socialApiEnabled) return { available: false, items: [], display: 'unavailable' };
-  const data = requireResult(await supabase.rpc('social_connections_v1', { p_profile_id: String(profileId), p_kind: kind, p_offset: offset, p_limit: 24 }));
+  const data = await connectionCommand('list',{profileId:String(profileId),kind,offset,limit:24});
   if (!data || !Array.isArray(data.items)) throw new Error('Invalid connection response');
   return { ...data, available: true };
 }
