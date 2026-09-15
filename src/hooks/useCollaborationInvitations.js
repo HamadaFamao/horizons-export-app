@@ -3,6 +3,7 @@ import {useAuth} from '@/contexts/AuthContext';
 import {supabase} from '@/lib/supabaseClient';
 import {collaboration} from '@/lib/collaboration';
 import {invitationStatus} from '@/lib/collaborationInvitations';
+import {watchCollaborationSignals} from '@/lib/collaborationRealtime';
 const empty = {items: [], history: [], error: null, loading: false, refresh: () => {}};
 const Context = createContext(empty);
 function DeliveryProvider({userId, children}) {
@@ -10,11 +11,12 @@ function DeliveryProvider({userId, children}) {
   const [clock, setClock] = useState(Date.now());
   const refreshRef = useRef(() => {});
   useEffect(() => {
-    let active = true, busy = false, dirty = false, timer;
+    let active = true, busy = false, dirty = false, timer, connected = false, lastRefresh = 0;
     const refresh = async () => {
       if (!active || document.hidden) return;
       if (busy) { dirty = true; return; }
       busy = true;
+      lastRefresh = Date.now();
       try {
         const data = await collaboration('invitations', {history: true});
         if (active) setState({history: data.invitations || [], error: null, loading: false});
@@ -27,21 +29,21 @@ function DeliveryProvider({userId, children}) {
     };
     refreshRef.current = refresh;
     const invalidate = () => { void refresh(); window.dispatchEvent(new Event('famo:collaboration-state')); };
-    const channel = supabase.channel(`creator-invitations:${userId}`)
-      .on('postgres_changes', {event: '*', schema: 'public', table: 'creator_invitation_signals', filter: `user_id=eq.${userId}`}, invalidate)
-      .subscribe(status => { if (status === 'SUBSCRIBED') invalidate(); });
+    const stopSignals = watchCollaborationSignals(supabase, userId, invalidate, value => { connected = value; });
     void refresh();
-    const fallback = setInterval(refresh, 30000);
+    const fallback = setInterval(() => {if (!document.hidden && Date.now() - lastRefresh >= (connected ? 30000 : 5000)) invalidate();}, 1000);
     const tick = setInterval(() => setClock(Date.now()), 1000);
     document.addEventListener('visibilitychange', invalidate);
     window.addEventListener('famo:collaboration', invalidate);
     window.addEventListener('online', invalidate);
+    window.addEventListener('pageshow', invalidate);
     return () => {
       active = false; clearTimeout(timer); clearInterval(fallback); clearInterval(tick);
       document.removeEventListener('visibilitychange', invalidate);
       window.removeEventListener('famo:collaboration', invalidate);
       window.removeEventListener('online', invalidate);
-      supabase.removeChannel(channel);
+      window.removeEventListener('pageshow', invalidate);
+      stopSignals();
     };
   }, [userId]);
   const history = state.history.map(item => ({...item, status: invitationStatus(item, clock)}));
