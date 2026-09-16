@@ -3,6 +3,7 @@ import {Link, useSearchParams} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
 import {Helmet} from 'react-helmet';
 import {ArrowLeft, ArrowUpRight, Compass, Plus, Check, ChevronLeft, ChevronRight, Mic, BookOpen, Gamepad2, Music, Radio, Utensils, Plane, Sun, Smile, Trophy} from 'lucide-react';
+import ManagedCreatorHero from '@/components/visual/ManagedCreatorHero';
 import PostUploader from '@/components/PostUploader';
 import CreatorEnrollment from '@/components/collaboration/CreatorEnrollment';
 import {useAuth} from '@/contexts/AuthContext';
@@ -10,7 +11,6 @@ import {creatorStudios, studioById} from '@/lib/creatorStudios';
 import './creator-studio.css';
 
 const studioIcons={podcast:Mic,story:BookOpen,gaming:Gamepad2,music:Music,live:Radio,cooking:Utensils,travel:Plane,daily:Sun,funny:Smile,competitions:Trophy};
-const studioActions={podcast:['Start your podcast post','ابدأ بوست البودكاست'],story:['Create your story','ابدأ حكايتك'],gaming:['Share your gameplay','شارك لعبك'],music:['Share your music','شارك موسيقاك'],live:['Share a live highlight','شارك لقطة من اللايف'],cooking:['Create your recipe','شارك وصفتك'],travel:['Share your journey','شارك رحلتك'],daily:["Tell today’s story",'احكي حكاية النهارده'],funny:['Share a smile','شارك ضحكة'],competitions:['Share your challenge','شارك تحديك']};
 const suggestedFormats={text:['Text or photo','كلام أو صورة'],photo:['Photo · switch anytime','صورة · غيّر النوع وقت ما تحب'],video:['Video · switch anytime','فيديو · غيّر النوع وقت ما تحب']};
 
 export default function CreatorStudioPage(){
@@ -48,12 +48,10 @@ export default function CreatorStudioPage(){
     <nav ref={tabsRef} className="creator-tabs" aria-label={ar?'الاستوديوهات':'Studios'}>
       {creatorStudios.map(s=>{const Icon=studioIcons[s.id];return <Link key={s.id} to={`/creator?studio=${s.id}`} aria-current={s.id===selected.id?'page':undefined} style={{'--studio-accent':s.color}}><Icon size={17} aria-hidden="true"/>{ar?s.ar:s.en}</Link>;})}
     </nav>
-    {user&&<CreatorEnrollment userId={user.id} showPodcast={selected.id==='podcast'} ar={ar}/>}
+    {user&&<CreatorEnrollment userId={user.id} showPodcast={selected.id==='podcast'} ar={ar}/>} 
+    {user&&selected.id==='live'&&<Link className="creator-quick" to="/live">{ar?'افتح Famo Live':'Open Famo Live'}</Link>}
     {activeStudios.map(s=>{const Icon=studioIcons[s.id];return <section key={s.id} hidden={s.id!==selected.id} className="creator-workspace" aria-label={ar?s.ar:s.en} style={{'--studio-accent':s.color}}>
-      <div className="creator-photo">
-        <img src={`/creator-photos/${s.id}.webp`} alt={s.alt} width="960" height="720" decoding="async"/>
-        <div className="creator-photo-copy"><span><Icon size={18} aria-hidden="true"/>{ar?s.ar:s.en}</span><h2>{ar?s.arabicHeadline:s.headline}</h2><p>{ar?s.arabicHint:s.hint}</p><button type="button" className="creator-start" aria-controls={`workspace-${s.id}`} onClick={()=>startWriting(s.id)}>{studioActions[s.id][ar?1:0]}<ArrowUpRight size={17}/></button></div>
-      </div>
+      <ManagedCreatorHero studio={s} active={s.id===selected.id} arabic={ar} Icon={Icon} onStart={startWriting}/>
       <div className="creator-desk" id={`workspace-${s.id}`} tabIndex={-1}>
         <header><span className="creator-desk-label">{ar?'مساحتك الإبداعية':'YOUR WORKSPACE'}</span><h2>{ar?s.ar:s.en}</h2><p>{ar?'ابدأ بفكرة بسيطة. خلّي الباقي على إحساسك.':'Start with a small idea. Make it your own.'}</p><div className="creator-format-hint"><Icon size={15} aria-hidden="true"/><span>{ar?'مقترح: ':'Suggested: '}{suggestedFormats[s.type][ar?1:0]}</span>{s.id==='podcast'&&<span className="creator-coming-soon">{ar?'الصوت · قريبًا':'Voice · Coming Soon'}</span>}</div></header>
         {loading?<p role="status">{ar?'بنجهّز حسابك…':'Getting your account ready…'}</p>:user?<PostUploader initialType={s.type} onPostCreated={()=>setShared(s.id)}/>:<div className="creator-signin"><h3>{ar?'حكايتك ليها مكان هنا':'Your story belongs here'}</h3><p>{ar?'سجّل دخولك عشان تبدأ النشر.':'Sign in to start sharing.'}</p><Link to="/auth">{ar?'تسجيل الدخول':'Sign in'}<ArrowUpRight size={17}/></Link></div>}
@@ -64,3 +62,4 @@ export default function CreatorStudioPage(){
     <footer className="creator-inspiration"><Compass size={22}/><div><strong>{ar?'محتاج شرارة إلهام؟':'Looking for a little inspiration?'}</strong><p>{ar?'Creative Worlds مساحة للاستكشاف والخيال، وقت ما تحب.':'Creative Worlds is a place to explore and imagine, whenever you like.'}</p></div><Link to="/create">{ar?'استكشف العوالم':'Explore the worlds'}<ArrowUpRight size={17}/></Link></footer>
   </main>;
 }
+

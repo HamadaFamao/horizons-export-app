@@ -13,6 +13,7 @@ import HomePage from '@/pages/HomePage';
 import CreativeWorldsPage from '@/pages/CreativeWorldsPage';
 import MessagesPage from '@/pages/MessagesPage';
 import ChatPage from '@/pages/ChatPage';
+import SystemChatPage from '@/pages/SystemChatPage';
 import MatchesPage from '@/pages/MatchesPage';
 import SettingsPage from '@/pages/SettingsPage';
 import PlansPage from '@/pages/PlansPage';
@@ -39,6 +40,7 @@ import LiveRoomPage from '@/pages/LiveRoomPage';
 import AdminLayout from '@/pages/admin/AdminLayout';
 import AdminOverview from '@/pages/admin/AdminOverview';
 import AdminUsers from '@/pages/admin/AdminUsers';
+import AdminVisualContent from '@/pages/admin/AdminVisualContent';
 import AdminRooms from '@/pages/admin/AdminRooms';
 import AdminAgencies from '@/pages/admin/AdminAgencies';
 import AdminSeed from '@/pages/admin/AdminSeed';
@@ -59,6 +61,8 @@ import CollaborationSession from '@/pages/CollaborationSession';
 import InvitationCenter, {InvitationPopup} from '@/components/collaboration/InvitationCenter';
 import {CollaborationInvitationProvider} from '@/hooks/useCollaborationInvitations';
 import CollaborationDiscover from '@/pages/CollaborationDiscover';
+import BroadcastDirectory from '@/pages/BroadcastDirectory';
+import BroadcastPage from '@/pages/BroadcastPage';
 import NewPostPage from '@/pages/NewPostPage';
 import AdminErrorBoundary from '@/components/AdminErrorBoundary';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -198,6 +202,8 @@ function AppContent() {
           <Route path="/invitations" element={<ProtectedRoute><InvitationCenter /></ProtectedRoute>} />
           <Route path="/creator/session/:sessionId" element={<ProtectedRoute><CollaborationSession /></ProtectedRoute>} />
           <Route path="/discover/podcasts" element={<ProtectedRoute><CollaborationDiscover /></ProtectedRoute>} />
+          <Route path="/live" element={<ProtectedRoute><BroadcastDirectory /></ProtectedRoute>} />
+          <Route path="/live/:broadcastId" element={<ProtectedRoute><BroadcastPage /></ProtectedRoute>} />
           <Route path="/new-post" element={<NewPostPage />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
@@ -260,6 +266,10 @@ function AppContent() {
                 <MessagesPage />
               </ProtectedRoute>
             }
+          />
+          <Route
+            path="/messages/system"
+            element={<ProtectedRoute><SystemChatPage /></ProtectedRoute>}
           />
           <Route
             path="/messages/:threadId"
@@ -431,6 +441,7 @@ function AppContent() {
           <Route path="users/migration-history" element={<MigrationHistoryPage />} />
           <Route path="users/identity-manager" element={<IdentityManagerPage />} />
           <Route path="rooms" element={<AdminRooms />} />
+          <Route path="visual-content" element={<AdminVisualContent />} />
           <Route path="/admin/agencies" element={<AdminAgencies />} />
           <Route path="reports" element={<AdminReports />} />
           <Route path="seed" element={<AdminSeed />} />
@@ -472,3 +483,5 @@ function App() {
 }
 
 export default App;
+
+
