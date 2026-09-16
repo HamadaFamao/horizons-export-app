@@ -2,6 +2,7 @@ import React, {createContext, useContext, useEffect, useRef, useState} from 'rea
 import {useAuth} from '@/contexts/AuthContext';
 import {supabase} from '@/lib/supabaseClient';
 import {collaboration} from '@/lib/collaboration';
+import {broadcast} from '@/lib/broadcast';
 import {invitationStatus} from '@/lib/collaborationInvitations';
 import {watchCollaborationSignals} from '@/lib/collaborationRealtime';
 const empty = {items: [], history: [], error: null, loading: false, refresh: () => {}};
@@ -18,8 +19,8 @@ function DeliveryProvider({userId, children}) {
       busy = true;
       lastRefresh = Date.now();
       try {
-        const data = await collaboration('invitations', {history: true});
-        if (active) setState({history: data.invitations || [], error: null, loading: false});
+        const [podcast,live] = await Promise.allSettled([collaboration('invitations', {history: true}),broadcast('invitations')]);
+        if(active)setState(previous=>({history:[...(podcast.status==='fulfilled'?podcast.value.invitations||[]:previous.history.filter(x=>x.kind!=='live')),...(live.status==='fulfilled'?live.value.invitations||[]:previous.history.filter(x=>x.kind==='live'))].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)),error:podcast.status==='rejected'||live.status==='rejected'?Error('Some invitations could not refresh'):null,loading:false}));
       } catch (error) {
         if (active) setState(previous => ({...previous, error, loading: false}));
       } finally {

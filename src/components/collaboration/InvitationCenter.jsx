@@ -16,10 +16,10 @@ function UserPopup({userId}) {
   const key = `famo:podcast-later:${userId}`;
   const [later, setLater] = useState(() => {try { const saved = JSON.parse(sessionStorage.getItem(key) || '[]'); return Array.isArray(saved) ? saved : []; } catch { return []; }});
   const dismiss = id => setLater(previous => {const next = [...previous, id].slice(-100); try {sessionStorage.setItem(key, JSON.stringify(next));} catch { /* In-memory dismissal remains available. */ } return next;});
-  const item = delivery.items.find(invitation => !later.includes(invitation.id) && pathname !== `/creator/session/${invitation.session_id}`);
+  const item = delivery.items.find(invitation => !later.includes(invitation.id) && pathname !== (invitation.kind==='live'?`/live/${invitation.session_id}`:`/creator/session/${invitation.session_id}`));
   if (!item || pathname === '/invitations') return null;
-  return <aside className="collab-invitation-popup" aria-label={ar ? 'دعوة Podcast جديدة' : 'New Podcast invitation'}>
-    <div role="status" className="sr-only">{ar ? 'وصلتك دعوة Podcast من' : 'Podcast invitation from'} {item.name}</div>
+  return <aside className="collab-invitation-popup" aria-label={ar ? 'دعوة جديدة' : 'New invitation'}>
+    <div role="status" className="sr-only">{ar ? 'وصلتك دعوة من' : 'Invitation from'} {item.name}</div>
     <CollaborationInvitations items={[item]} refresh={delivery.refresh} ar={ar} popup onLater={dismiss} onNavigate={() => dismiss(item.id)}/>
     <Link to="/invitations">{ar ? 'كل الدعوات' : 'All invitations'}</Link>
   </aside>;

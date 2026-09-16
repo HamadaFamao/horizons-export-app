@@ -9,5 +9,5 @@ export function broadcastHandler(getRuntime){return async req=>{
   const raw=await req.text();if(raw.length>4096)return response({error:'broadcast_invalid'},400);
   const result=await broadcastRequest({...deps,actor:data.user.id,body:JSON.parse(raw)});
   return response({...result,...(result.token?{url:deps.url}:{})});
- }catch(error){const message=error instanceof Error?error.message:'';const safe=/^(broadcast_(auth_required|rate_limit|invalid|unavailable|disabled|creator_required|host_required|guest_unavailable|ended|not_started|changed|media_unavailable)|profile_quality_required)$/.test(message)?message:'broadcast_request_failed';return response({error:safe},safe==='broadcast_media_unavailable'?503:400);}
+ }catch(error){const message=error instanceof Error?error.message:'';const safe=/^(broadcast_(auth_required|rate_limit|invalid|unavailable|disabled|creator_required|host_required|guest_unavailable|join_required|chat_muted|host_disconnected|invitation_changed|full|ended|not_started|changed|media_unavailable)|profile_quality_required)$/.test(message)?message:'broadcast_request_failed';return response({error:safe},safe==='broadcast_media_unavailable'?503:400);}
 };}
