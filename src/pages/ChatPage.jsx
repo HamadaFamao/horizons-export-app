@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import SharedMessageText from '@/components/SharedMessageText';
-import {shareText} from '@/lib/contentShare';
+import SharedContentCard from '@/components/SharedContentCard';
+import { sharedContent, messageAttachment, mergeMessage, sharedLabel } from '@/lib/sharedContent';
+import { readShareAttempt, createShareAttempt, clearShareAttempt, deliverSharedMessage } from '@/lib/sharedMessageDelivery';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
@@ -55,13 +57,14 @@ const formatMessageTimestamp = (dateString) => {
 
 // ─── MessageItem ───────────────────────────────────────────────────────────
 const MessageItem = ({ message, currentUser, userRole, onDelete, setContextMenu, contextMenu, setEmojiBurst }) => {
+  const attachment = messageAttachment(message);
   const isOwn = message.sender_id === currentUser?.id;
   const isVoiceMessage = message.body?.startsWith('VOICE_MESSAGE:');
   const voiceUrl = isVoiceMessage ? message.body.replace('VOICE_MESSAGE:', '') : null;
-  const isGift =
+  const isGift = !attachment && (
     message.body?.startsWith('🎁') ||
     message.body?.includes('SENT_GIFT:') ||
-    message.body?.includes('SENT_GIFT_JSON:');
+    message.body?.includes('SENT_GIFT_JSON:'));
   const emoji = getEmojiFromMessage(message.body);
   const isEmojiMessage = emoji !== null;
   const messageRef = useRef(null);
@@ -178,7 +181,8 @@ const MessageItem = ({ message, currentUser, userRole, onDelete, setContextMenu,
   return (
     <div className={`flex ${isOwn ? 'justify-end' : 'justify-start'} mb-3 group`}>
       <div className={`max-w-[80%] px-4 py-2 rounded-2xl relative shadow-sm ${isOwn ? 'bg-blue-500 text-white rounded-br-none' : 'bg-white text-gray-900 border border-gray-100 rounded-bl-none'}`}>
-        <p className="text-sm break-words whitespace-pre-wrap leading-relaxed"><SharedMessageText text={message.body}/></p>
+        {attachment ? <><SharedContentCard content={attachment.content} />{attachment.text && <p className="mt-2 text-sm break-words whitespace-pre-wrap"><SharedMessageText text={attachment.text} /></p>}</>
+          : <p className="text-sm break-words whitespace-pre-wrap leading-relaxed"><SharedMessageText text={message.body}/></p>}
         <div className={`flex items-center justify-between mt-1 gap-2 ${isOwn ? 'text-blue-100' : 'text-gray-400'}`}>
           <p className="text-[10px]">{formatMessageTimestamp(message.created_at)}</p>
           {isOwn && message.seen_at && <span className="text-[10px]">✓ Seen</span>}
@@ -217,14 +221,18 @@ export default function ChatPage() {
   const [otherUserLastSeen, setOtherUserLastSeen] = useState(null);
   const sharedLocation = useLocation();
   const appliedShare = useRef(null);
-  const pendingContentShare = useRef(null);
+  const [pendingContentShare, setPendingContentShare] = useState(null);
+  const sendInFlight = useRef(false);
+  const [deliveryUncertain, setDeliveryUncertain] = useState(false);
+  const currentRoute = useRef(routeParamId);
+  currentRoute.current = routeParamId;
   const [inputValue, setInputValue] = useState('');
+  useEffect(() => { setPendingContentShare(null); setInputValue(''); setDeliveryUncertain(false); }, [routeParamId]);
   useEffect(()=>{
     const share=sharedLocation.state?.contentShare;
     if(!share||share.recipient!==routeParamId||appliedShare.current===sharedLocation.key)return;
-    const text=shareText(share,window.location.origin);if(!text)return;
-    appliedShare.current=sharedLocation.key;pendingContentShare.current={...share,url:text.split('\n')[1]};
-    setInputValue(previous => previous ? `${previous}\n${text}` : text);
+    const content=sharedContent(share);if(!content)return;
+    appliedShare.current=sharedLocation.key;setPendingContentShare(content);
     const {contentShare,...rest}=sharedLocation.state;
     navigate(sharedLocation.pathname,{replace:true,state:rest});
   },[sharedLocation.key,sharedLocation.state,sharedLocation.pathname,routeParamId,navigate]);
@@ -232,9 +240,17 @@ export default function ChatPage() {
     const share = sharedLocation.state?.studioShare;
     if (!share || !/^[0-9a-f-]{36}$/i.test(share.id) || appliedShare.current === sharedLocation.key) return;
     appliedShare.current = sharedLocation.key;
-    const text = `${String(share.title || 'Famo Podcast').slice(0,120)}\n${window.location.origin}/creator/session/${share.id}`;
-    setInputValue(previous => previous ? `${previous}\n${text}` : text);
+    setPendingContentShare(sharedContent({kind:'studio',id:share.id}));
   }, [sharedLocation.key, sharedLocation.state]);
+  useEffect(() => {
+    if (!thread?.id || !currentUser?.id) return;
+    const attempt = readShareAttempt(currentUser.id, thread.id);
+    if (attempt) {
+      setPendingContentShare(attempt.content);
+      setInputValue(attempt.text);
+      setDeliveryUncertain(true);
+    }
+  }, [thread?.id, currentUser?.id]);
   const [isSending, setIsSending] = useState(false);
   const [isSendingGift, setIsSendingGift] = useState(false);
   const [showGiftModal, setShowGiftModal] = useState(false);
@@ -533,12 +549,12 @@ export default function ChatPage() {
         (payload) => {
           const newMessage = payload.new;
           const isGiftMessage = newMessage?.body?.includes('SENT_GIFT_JSON:') || newMessage?.body?.includes('SENT_GIFT:') || newMessage?.body?.startsWith('🎁');
-          if (newMessage.sender_id === currentUser.id && !isGiftMessage) return;
+          if (newMessage.sender_id === currentUser.id && !isGiftMessage && !newMessage.shared_content) return;
           const deleteFlag = userRole === 'user_a' ? 'deleted_for_user_a' : 'deleted_for_user_b';
           if (newMessage[deleteFlag]) return;
           setMessages((prev) => {
             if (!Array.isArray(prev)) return [newMessage];
-            if (prev.some((msg) => msg.id === newMessage.id)) return prev;
+            if (prev.some((msg) => String(msg.id) === String(newMessage.id))) return prev;
             playNotificationSound();
             setOtherUserTyping(false);
             return [...prev, newMessage];
@@ -614,7 +630,7 @@ export default function ChatPage() {
 
   const handleSendMessage = async () => {
     const trimmedInput = inputValue.trim();
-    if (!trimmedInput || !thread?.id || !currentUser?.id) return;
+    if (sendInFlight.current || (!trimmedInput && !pendingContentShare) || !thread?.id || !currentUser?.id) return;
 
     if (isBlocked) {
       toast({ title: 'Cannot send', description: 'You have blocked this user.', variant: 'destructive' });
@@ -633,27 +649,39 @@ export default function ChatPage() {
       return;
     }
 
+    sendInFlight.current = true;
+    setIsSending(true);
+    const route = routeParamId;
+    let savedMessage;
     try {
-      setIsSending(true);
-      const { data, error } = await supabase.from('messages')
-        .insert({ thread_id: thread.id, sender_id: currentUser.id, body: trimmedInput, created_at: new Date().toISOString() })
-        .select().single();
-      if (error) { toast({ title: 'Error', description: 'Failed to send message', variant: 'destructive' }); return; }
-      const share=pendingContentShare.current;pendingContentShare.current=null;
-      if(share?.kind==='post'&&share.recipient===recipientId&&trimmedInput.includes(share.url))void supabase.rpc('add_post_share',{p_post_id:share.id}).catch(()=>{});
-      setMessages((prev) => Array.isArray(prev) ? [...prev, data] : [data]);
-      handleInputClear();
-      setInputValue('');
-      document.activeElement?.blur();
-      inputRef.current?.blur?.();
-      forceScrollToBottom('smooth');
-      setTimeout(() => forceScrollToBottom('auto'), 300);
-      setTimeout(() => forceScrollToBottom('auto'), 800);
-      setShowEmojiPicker(false);
+      if (pendingContentShare) {
+        const attempt = createShareAttempt(currentUser.id, thread.id, pendingContentShare, trimmedInput);
+        savedMessage = await deliverSharedMessage(supabase, currentUser.id, thread.id, attempt);
+        clearShareAttempt(currentUser.id, thread.id);
+      } else {
+        const { data, error } = await supabase.from('messages')
+          .insert({ thread_id: thread.id, sender_id: currentUser.id, body: trimmedInput, created_at: new Date().toISOString() })
+          .select().single();
+        if (error) throw error;
+        savedMessage = data;
+      }
     } catch (err) {
-      toast({ title: 'Error', description: 'Failed to send message', variant: 'destructive' });
+      if (pendingContentShare && !err.deliveryUncertain) clearShareAttempt(currentUser.id, thread.id);
+      setDeliveryUncertain(Boolean(pendingContentShare && err.deliveryUncertain));
+      toast({ title: pendingContentShare ? 'Share status' : 'Message status', description: pendingContentShare ? err.message : 'Delivery could not be confirmed. Check this chat before trying again.', variant: 'destructive' });
     } finally {
+      sendInFlight.current = false;
       setIsSending(false);
+    }
+    // Persistence has succeeded. UI/typing feedback must never report a send failure.
+    if (savedMessage && currentRoute.current === route) {
+      setMessages(prev => mergeMessage(prev, savedMessage));
+      setPendingContentShare(null);
+      setDeliveryUncertain(false);
+      setInputValue('');
+      setShowEmojiPicker(false);
+      try { handleInputClear(); inputRef.current?.blur?.(); forceScrollToBottom('smooth'); }
+      catch (error) { console.debug('Message saved; optional UI feedback unavailable', error); }
     }
   };
 
@@ -1028,6 +1056,11 @@ export default function ChatPage() {
         }}
       >
         {/* Status banners */}
+        {pendingContentShare && <div className="mb-2 flex items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50 p-2">
+          <div className="min-w-0 flex-1 text-sm text-indigo-900"><span className="font-semibold">{sharedLabel(pendingContentShare.kind)} attached</span>
+            {deliveryUncertain && <p role="status" className="mt-1 text-xs">Delivery not confirmed. Tap Send to retry safely.</p>}</div>
+          {!deliveryUncertain && <button type="button" disabled={isSending} onClick={() => setPendingContentShare(null)} className="rounded-lg p-2 text-sm text-indigo-700" aria-label="Remove shared content">Remove</button>}
+        </div>}
         {isBlocked && (
           <div className="px-4 py-2 bg-red-50 border border-red-100 rounded-xl mb-2 flex items-center justify-between">
             <span className="text-sm text-red-600 font-medium">🚫 You blocked {otherUser?.name}</span>
@@ -1109,7 +1142,7 @@ export default function ChatPage() {
               setTimeout(() => forceScrollToBottom('smooth'), 300);
               setTimeout(() => forceScrollToBottom('smooth'), 700);
             }}
-            disabled={isInputDisabled} placeholder={inputPlaceholder}
+            disabled={isInputDisabled || isSending || deliveryUncertain} placeholder={inputPlaceholder}
             className={`flex-1 px-4 py-3 border rounded-2xl resize-none focus:outline-none focus:ring-2 transition-all text-sm md:text-base min-h-[48px] max-h-[120px] ${!isInputDisabled ? 'bg-gray-50 border-gray-200 focus:ring-blue-100 focus:border-blue-300 focus:bg-white' : 'bg-gray-100 border-gray-200 text-gray-500 cursor-not-allowed placeholder:text-gray-400'}`}
             rows={1}
           />
@@ -1120,7 +1153,7 @@ export default function ChatPage() {
           </button>
 
           {/* Send button */}
-          <button onClick={handleSendMessage} disabled={!inputValue.trim() || isSending || isInputDisabled}
+          <button onClick={handleSendMessage} disabled={(!inputValue.trim() && !pendingContentShare) || isSending || isInputDisabled}
             className={`flex-shrink-0 w-12 h-12 flex items-center justify-center text-white rounded-xl font-bold transition-all shadow-sm ${isInputDisabled ? 'bg-gray-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400'}`}>
             {isSending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5 ml-0.5" />}
           </button>

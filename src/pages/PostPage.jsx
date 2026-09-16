@@ -15,33 +15,28 @@ export default function PostPage() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    let active = true;
     const fetchPost = async () => {
       if (!postId) return;
 
       setLoading(true);
       setError(null);
+      setPost(null);
 
-      const { data, error: fetchError } = await supabase
-        .from('posts')
-        .select(`
-          id, user_id, type, caption, media_url, thumbnail_url,
-          duration_seconds, visibility, is_active, is_pinned, created_at,
-          profiles!posts_user_id_fkey (name, avatar_url, profile_id)
-        `)
-        .eq('id', postId)
-        .maybeSingle();
+      const { data, error: fetchError } = await supabase.rpc('get_shared_content', { p_kind: 'post', p_id: postId });
+      if (!active) return;
 
       if (fetchError) {
-        setError(fetchError.message);
-      } else if (!data) {
-        setError('Post not found');
+        setError('This post could not be loaded. Please try again.');
+      } else if (!data?.available) {
+        setError('This post is unavailable or you do not have access.');
       } else {
         setPost({
           id: data.id,
           user_id: data.user_id,
-          user_name: data.profiles?.name || 'Unknown user',
-          user_avatar: data.profiles?.avatar_url,
-          user_profile_id: data.profiles?.profile_id,
+          user_name: data.user_name || 'Famo member',
+          user_avatar: data.user_avatar,
+          user_profile_id: data.user_profile_id,
           type: data.type,
           caption: data.caption,
           media_url: data.media_url,
@@ -66,8 +61,9 @@ export default function PostPage() {
       setLoading(false);
     };
 
-    fetchPost();
-  }, [postId]);
+    fetchPost().catch(() => { if (active) { setError('This post could not be loaded. Please try again.'); setLoading(false); } });
+    return () => { active = false; };
+  }, [postId, user?.id]);
 
   return (
     <Layout>

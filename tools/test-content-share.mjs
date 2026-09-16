@@ -23,5 +23,6 @@ test('chat share handoff is bound to the selected recipient, consumed once and n
  const start=source.indexOf('  useEffect(()=>{\n    const share=sharedLocation.state?.contentShare;');
  const end=source.indexOf('\n  useEffect(() => {',start+1);
  const block=source.slice(start,end);assert.ok(block.includes('share.recipient!==routeParamId'));assert.ok(block.includes('replace:true,state:rest'));assert.ok(!block.includes('.insert('));assert.ok(!block.includes('handleSendMessage'));
- assert.ok(source.indexOf('pendingContentShare.current=null',source.indexOf('const handleSendMessage'))>source.indexOf("if (error) { toast({ title: 'Error', description: 'Failed to send message'"));
+ assert.ok(source.includes('sendInFlight.current'));
+ assert.ok(source.indexOf('setPendingContentShare(null)',source.indexOf('if (savedMessage'))>source.indexOf('await deliverSharedMessage'));
 });
