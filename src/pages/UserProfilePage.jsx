@@ -1,3 +1,4 @@
+import { giftRequest } from '@/lib/giftRequest';
 import useConnectionStats from '@/hooks/useConnectionStats';
 import {setConnectionFollow,connectionCommand,connectionError} from '@/lib/connections';
 import VipBadge from '@/components/VipBadge';
@@ -199,7 +200,7 @@ export default function UserProfilePage() {
 
   const handleGiftSent = async (payload) => {
     try {
-      const { data, error } = await supabase.rpc('send_profile_gift', {
+      const { data, error } = await giftRequest(supabase, currentUser.id, 'send_profile_gift', {
         p_receiver_id: profile.id,
         p_gift_id: payload.gift_id,
         p_message: payload.message || null,

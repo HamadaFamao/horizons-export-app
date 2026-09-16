@@ -1,3 +1,4 @@
+import { giftRequest } from '@/lib/giftRequest';
 import { supabase } from '@/lib/supabaseClient';
 
 // v2: display_size support for gift effects
@@ -26,7 +27,7 @@ export async function sendLiveRoomGift({
     quantity
   });
 
-  const { data, error } = await supabase.rpc('frontend_send_live_room_gift', {
+  const { data, error } = await giftRequest(supabase, null, 'frontend_send_live_room_gift', {
     p_room_id: roomId,
     p_receiver_id: receiverId,
     p_gift_id: giftId,

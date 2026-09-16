@@ -1,14 +1,3 @@
-import { supabase } from '@/lib/supabaseClient';
-
-// Map plan IDs to VIP tier levels
-const TIER_MAPPING = {
-  'spark-week': 1,
-  'vip-silver': 2,
-  'vip-gold': 3,
-  'vip-platinum': 4,
-  'vip-diamond-elite': 4, // Map to highest tier for now
-};
-
 // Helper to calculate duration interval string for Postgres
 export const getDurationInterval = (planId, billingPeriod = 'monthly') => {
   if (planId === 'spark-week') return '7 days';
@@ -68,62 +57,7 @@ export const VIP_PLANS = {
   }
 };
 
-/**
- * Purchases a VIP plan for a user.
- * Simulates the backend logic by creating a subscription and activating VIP status.
- * 
- * @param {string} userId - The user's UUID
- * @param {string} planId - The plan ID (e.g. 'vip-gold')
- * @param {string} billingPeriod - 'monthly' or 'yearly' (ignored for spark-week)
- */
-export async function purchaseVipPlan(userId, planId, billingPeriod = 'monthly') {
-  try {
-    const vipNumber = TIER_MAPPING[planId];
-    if (!vipNumber) {
-      throw new Error(`Unknown plan ID: ${planId}`);
-    }
-
-    const durationInterval = getDurationInterval(planId, billingPeriod);
-    const planSlug = planId === 'spark-week' ? planId : `${planId}-${billingPeriod}`;
-
-    // 1. Create subscription record
-    const { data: subscription, error: subError } = await supabase
-      .from('subscriptions')
-      .insert({
-        user_id: userId,
-        plan_id: planId,
-        plan_slug: planSlug,
-        status: 'active',
-        created_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
-
-    if (subError) {
-      console.error('Subscription creation failed:', subError);
-      throw new Error(`Failed to create subscription: ${subError.message}`);
-    }
-
-    // 2. Activate VIP status via database function
-    const { error: vipError } = await supabase.rpc('set_vip_status', {
-      p_user_id: userId,
-      p_vip_number: vipNumber,
-      p_duration: durationInterval,
-    });
-
-    if (vipError) {
-      console.error('VIP activation failed:', vipError);
-      throw new Error(`Failed to activate VIP: ${vipError.message}`);
-    }
-
-    return {
-      success: true,
-      subscription,
-      vip_tier: vipNumber,
-      duration: durationInterval
-    };
-  } catch (error) {
-    console.error('Purchase error:', error);
-    throw error;
-  }
+/** Direct online activation remains unavailable until trusted payment confirmation exists. */
+export async function purchaseVipPlan() {
+  return { success: false, error: 'online_activation_unavailable' };
 }

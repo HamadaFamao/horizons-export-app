@@ -5,7 +5,7 @@ import CoinPacksSection from '@/components/CoinPacksSection';
 import AppHeader from '@/components/AppHeader';
 import { useAuth } from '@/contexts/AuthContext';
 import { Check, Shield, Star, Crown, Zap, Sparkles, Loader2 } from 'lucide-react';
-import { purchaseVipPlan } from '@/lib/subscription';
+
 import { useToast } from '@/components/ui/use-toast';
 
 export default function PlansPage() {
@@ -16,7 +16,7 @@ export default function PlansPage() {
   
   const [activeTab, setActiveTab] = useState('subscriptions');
   const [billingPeriod, setBillingPeriod] = useState('monthly');
-  const [processingPlanId, setProcessingPlanId] = useState(null);
+  const processingPlanId = null;
 
   // Read tab from URL query param on mount
   useEffect(() => {
@@ -34,47 +34,12 @@ export default function PlansPage() {
     navigate(`/plans?tab=${tab}`, { replace: true });
   };
 
-  const handlePurchase = async (planId, planName) => {
-    if (!user) {
-      navigate('/auth');
-      return;
-    }
-
-    if (processingPlanId) return;
-
-    try {
-      setProcessingPlanId(planId);
-      
-      // Simulate API delay for UX
-      await new Promise(resolve => setTimeout(resolve, 1500));
-
-      const result = await purchaseVipPlan(user.id, planId, billingPeriod);
-
-      if (result.success) {
-        toast({
-          title: "VIP Activated! 👑",
-          description: `You are now a ${planName} member!`,
-          duration: 5000,
-          className: "bg-green-50 border-green-200 text-green-900",
-        });
-        
-        // Refresh page or user state to show new status
-        // For now, redirect to profile to see the badge
-        setTimeout(() => {
-           navigate('/profile');
-           // Force reload to ensure context updates if not reactive enough
-           window.location.reload(); 
-        }, 1500);
-      }
-    } catch (error) {
-      toast({
-        title: "Purchase Failed",
-        description: error.message || "Something went wrong. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setProcessingPlanId(null);
-    }
+  const handlePurchase = () => {
+    if (!user) { navigate('/auth'); return; }
+    toast({
+      title: 'Online activation temporarily unavailable',
+      description: 'Direct VIP purchases will return when secure payment confirmation is available. Your current subscription is unchanged.',
+    });
   };
 
   // New VIP plans structure

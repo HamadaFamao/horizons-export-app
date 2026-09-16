@@ -1,3 +1,4 @@
+import { giftRequest } from '@/lib/giftRequest';
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
@@ -48,7 +49,7 @@ export default function PostGiftPanel({ postId, postRecipientId, postType, onClo
     if (!user?.id) return;
     setSending(gift.id);
     try {
-      const { data, error } = await supabase.rpc('send_post_gift', {
+      const { data, error } = await giftRequest(supabase, user.id, 'send_post_gift', {
         p_post_id: postId,
         p_gift_id: gift.id,
       });

@@ -1,3 +1,6 @@
+import { giftRequest } from '@/lib/giftRequest';
+import { communityMessageRequest, communityMessageError } from '@/lib/communityGlobalMessage';
+import { roomLockRequest, roomLockError } from '@/lib/roomLockRequest';
 import VipBadge from '@/components/VipBadge';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
@@ -8,6 +11,7 @@ import { useMiniRoom } from "@/contexts/MiniRoomContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import GiftPanel from "@/components/room/GiftPanel";
+import { roomGiftErrorMessage } from '@/lib/roomGiftErrors';
 import { getLevelFromXp } from "@/lib/xpLevelUtils";
 import PeopleInRoomButton from "@/components/room/PeopleInRoomButton";
 import PeopleInRoomModal from "@/components/room/PeopleInRoomModal";
@@ -38,7 +42,7 @@ import {
   Heart
 } from "lucide-react";
 
-import { GLOBAL_MESSAGE_TEMPLATES, GLOBAL_MESSAGE_COST } from "@/lib/globalMessageTemplates";
+import { GLOBAL_MESSAGE_TEMPLATES } from "@/lib/globalMessageTemplates";
 import LeaderboardModal from "@/components/LeaderboardModal";
 import RoomHeader from "@/components/room/RoomHeader";
 import RoomSeats from "@/components/room/RoomSeats";
@@ -431,6 +435,10 @@ export default function LiveRoomPage() {
   const [activeGlobalMsg, setActiveGlobalMsg] = useState(null);
   const [showRoomJoinConfirm, setShowRoomJoinConfirm] = useState(false);
   const [globalMsgCooldown, setGlobalMsgCooldown] = useState(false);
+  const globalRequestRef = useRef(null);
+  const globalSendingRef = useRef(false);
+  const globalCooldownTimerRef = useRef(null);
+  useEffect(() => () => clearTimeout(globalCooldownTimerRef.current), []);
 
   useEffect(() => {
     console.log('[MINI_CHAT_STATE_CHANGE]', {
@@ -1460,63 +1468,42 @@ useEffect(() => {
   };
 
   const sendGlobalMessage = async () => {
-    if (!globalMsgText.trim() || !user?.id || !roomId) return;
-    if (globalMsgText.trim().length > 100) {
-      toast('Message too long. Max 100 characters', 1400);
-      return;
-    }
-    if (globalMsgCooldown) {
-      toast('Please wait before sending another global message', 1400);
-      return;
-    }
-
+    const text = globalMsgText.trim();
+    if (!text || !user?.id || !roomId || globalSendingRef.current) return;
+    if ([...text].length > 100) { toast('Message too long. Max 100 characters', 1400); return; }
+    globalSendingRef.current = true;
     setSendingGlobalMsg(true);
     try {
-      const { data: wallet } = await supabase
-        .from('wallets')
-        .select('coins')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (!wallet || wallet.coins < GLOBAL_MESSAGE_COST) {
-        toast('Not enough coins. Need 100 coins.', 1400);
-        return;
+      let storage;
+      try { storage = window.sessionStorage; } catch { /* in-memory retry remains available */ }
+      const previous = globalRequestRef.current;
+      const request = previous?.userId === user.id && previous?.roomId === roomId && previous?.message === text
+        ? previous : { ...communityMessageRequest(storage, user.id, roomId, text), userId: user.id };
+      globalRequestRef.current = request;
+      const { data, error } = await supabase.rpc('send_community_global_message', {
+        p_room_id: roomId, p_message: text, p_request_id: request.requestId,
+      });
+      if (error) throw error;
+      if (data?.next_allowed_at) {
+        const delay = Math.max(0, new Date(data.next_allowed_at).getTime() - Date.now());
+        clearTimeout(globalCooldownTimerRef.current);
+        setGlobalMsgCooldown(delay > 0);
+        globalCooldownTimerRef.current = setTimeout(() => setGlobalMsgCooldown(false), delay);
       }
-
-      const { error: deductError } = await supabase
-        .from('wallets')
-        .update({ coins: wallet.coins - GLOBAL_MESSAGE_COST })
-        .eq('user_id', user.id);
-
-      if (deductError) throw deductError;
-
-      const { error: insertError } = await supabase
-        .from('global_messages')
-        .insert({
-          user_id: user.id,
-          room_id: roomId,
-          message: globalMsgText.trim(),
-          coins_spent: GLOBAL_MESSAGE_COST,
-        });
-
-      if (insertError) throw insertError;
-
+      if (!data?.success) throw data || new Error('unconfirmed');
+      globalRequestRef.current = null;
+      try { storage?.removeItem('famo:community-message:' + user.id); } catch { /* no storage */ }
       setGlobalMsgText('');
       setIsGlobalMsgMode(false);
       setShowTemplates(false);
       toastSuccess('🌍 Global message sent!', 1400);
-
-      setGlobalMsgCooldown(true);
-      setTimeout(() => setGlobalMsgCooldown(false), 60 * 1000);
-
-    } catch (err) {
-      toast(err.message || 'Failed to send global message', 1400);
+    } catch (error) {
+      toast(communityMessageError(error), 2500);
     } finally {
+      globalSendingRef.current = false;
       setSendingGlobalMsg(false);
     }
   };
-
-
   // Removed all legacy emoji animation references; Lottie handles all animation now.
   const showEmojiEffect = (userId, emojiSrc, isOnSeat, emojiFlip) => {
     const effectId = `emoji_${Date.now()}_${Math.random()}`;
@@ -2011,11 +1998,9 @@ useEffect(() => {
 
           if (pkAddedCoins > 0) {
             const { data: pkScoreRes, error: pkScoreErr } = await supabase.rpc(
-              "increment_live_room_pk_score",
+              "get_live_room_pk_score",
               {
                 p_pk_session_id: currentPkSession.id,
-                p_side: participant.side,
-                p_amount: pkAddedCoins,
               }
             );
 
@@ -2429,7 +2414,7 @@ useEffect(() => {
 
     } catch (err) {
       console.error("ROOM_GIFT_EXCEPTION", err);
-      toast(err?.message || "Failed to send gift", 1400);
+      toast(roomGiftErrorMessage(err), 3500);
     }
   };
 
@@ -2586,7 +2571,7 @@ useEffect(() => {
       }
     } catch (err) {
       console.error("ROOM_GIFT_REPEAT_EXCEPTION", err);
-      toast(err?.message || "Failed to repeat gift", 1400);
+      toast(roomGiftErrorMessage(err), 3500);
     } finally {
       setRepeatSending(false);
     }
@@ -3050,12 +3035,9 @@ useEffect(() => {
         const lockExpiresAtMs = new Date(data.lock_expires_at).getTime();
         if (Number.isFinite(lockExpiresAtMs) && lockExpiresAtMs <= Date.now()) {
           try {
-            const { error: unlockErr } = await supabase
-              .from("live_rooms")
-              .update({ is_locked: false, lock_expires_at: null, lock_pin: null })
-              .eq("id", roomId);
+            const { data: expired, error: unlockErr } = await supabase.rpc('expire_room_lock', { p_room_id: roomId });
 
-            if (!unlockErr) {
+            if (!unlockErr && expired) {
               data.is_locked = false;
               data.lock_expires_at = null;
               data.lock_pin = null;
@@ -5143,7 +5125,7 @@ if (!confirmed) return;
     }
   };
 
-  const handleLockRoom = async (durationHours, coinsCost, lockPin) => {
+  const handleLockRoom = async (durationHours, _coinsCost, lockPin) => {
     try {
       if (!user?.id || !roomId) return;
 
@@ -5152,79 +5134,46 @@ if (!confirmed) return;
         return;
       }
 
-      const cost = Number(coinsCost || 0);
-      if (cost > 0) {
-        const { data: walletData, error: walletError } = await fetchUserWallet(user.id);
-        if (walletError) throw new Error(walletError);
-
-        const currentCoins = Number(walletData?.coins || 0);
-        if (currentCoins < cost) {
-          toast("❌ Not enough coins", 1400);
-          return;
-        }
-
-        const { error: walletUpdateError } = await supabase
-          .from("wallets")
-          .update({ coins: currentCoins - cost })
-          .eq("user_id", user.id);
-        if (walletUpdateError) throw walletUpdateError;
-      }
       const duration = Number(durationHours || 0);
-      const lockExpiresAt = duration > 0
-        ? new Date(Date.now() + duration * 60 * 60 * 1000).toISOString()
-        : null;
-
-      const roomLockUpdatePayload = duration > 0
-        ? { is_locked: true, lock_expires_at: lockExpiresAt, lock_pin: String(lockPin) }
-        : { is_locked: true, lock_pin: String(lockPin) };
-
-      const { error: roomUpdateError } = await supabase
-        .from("live_rooms")
-        .update(roomLockUpdatePayload)
-        .eq("id", roomId);
-
-      if (roomUpdateError) throw roomUpdateError;
-
-      let nextLockExpiresAtForBroadcast = room?.lock_expires_at ?? null;
-      setRoom((prev) => {
-        const nextLockExpiresAt = duration > 0 ? lockExpiresAt : prev?.lock_expires_at ?? null;
-        nextLockExpiresAtForBroadcast = nextLockExpiresAt;
-        return {
-          ...prev,
-          is_locked: true,
-          lock_pin: String(lockPin),
-          lock_expires_at: nextLockExpiresAt,
-        };
+      const request = await roomLockRequest(user.id, roomId, true, duration, String(lockPin));
+      const { data: result, error } = await supabase.rpc('set_room_lock_secure', {
+        p_room_id: roomId, p_locked: true, p_duration_hours: duration,
+        p_pin: String(lockPin), p_request_id: request.id,
       });
+      if (error || !result?.success) throw error || new Error('lock_not_confirmed');
+      request.confirm();
+      const cost = Number(result.coins_spent || 0);
+      const nextLockExpiresAtForBroadcast = result.lock_expires_at;
+      setRoom(prev => ({ ...prev, is_locked: result.is_locked, lock_pin: String(lockPin), lock_expires_at: result.lock_expires_at }));
 
       if (channelRef.current) {
-  await channelRef.current.send({
+  await Promise.resolve().then(() => channelRef.current.send({
     type: "broadcast",
     event: "room_locked",
     payload: {
       room_id: roomId,
-      is_locked: true,
+      is_locked: result.is_locked,
       lock_expires_at: nextLockExpiresAtForBroadcast,
       ts: Date.now(),
     },
-  });
+  })).catch(() => { /* The authoritative lock already succeeded; a broadcast is best effort. */ });
 }
 
 // broadcast global for lobby
 const globalChannel = supabase.channel('rooms_lobby_lock_rt');
-await globalChannel.send({
+await Promise.resolve().then(() => globalChannel.send({
   type: "broadcast",
   event: "room_locked",
-  payload: { room_id: roomId, is_locked: true },
-});
-supabase.removeChannel(globalChannel);
+  payload: { room_id: roomId, is_locked: result.is_locked },
+})).catch(() => { /* Do not present a completed charge as a failed operation. */ });
+supabase.removeChannel(globalChannel).catch(() => { });
 
       if (cost > 0) {
         fetchUserWallet(user.id).catch(() => { });
       }
-      toastSuccess("🔒 Room locked successfully", 1400);
+      toastSuccess(result.is_locked ? "🔒 Room locked successfully" : "Room lock request confirmed", 1400);
     } catch (err) {
-      toast(err?.message || "❌ Failed to lock room", 1400);
+      toast(roomLockError(err), 2500);
     }
   };
 
@@ -5232,12 +5181,12 @@ supabase.removeChannel(globalChannel);
     try {
       if (!roomId) return;
 
-      const { error } = await supabase
-  .from("live_rooms")
-  .update({ is_locked: false })
-  .eq("id", roomId);
-
-      if (error) throw error;
+      const request = await roomLockRequest(user.id, roomId, false, 0, null);
+      const { data: result, error } = await supabase.rpc('set_room_lock_secure', {
+        p_room_id: roomId, p_locked: false, p_duration_hours: 0, p_pin: null, p_request_id: request.id,
+      });
+      if (error || !result?.success) throw error || new Error('unlock_not_confirmed');
+      request.confirm();
 
       let preservedLockExpiresAt = room?.lock_expires_at ?? null;
       setRoom((prev) => {
@@ -10301,7 +10250,7 @@ useEffect(() => {
                 }
 
                 for (const targetId of targets) {
-                  const { data, error } = await supabase.rpc(
+                  const { data, error } = await giftRequest(supabase, user.id, 
                     'frontend_send_live_room_gift',
                     {
                       p_room_id: room?.id,

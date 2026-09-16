@@ -6,7 +6,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Wallet, AlertCircle, Loader2 } from 'lucide-react';
 import PricingPackages from '@/components/recharge/PricingPackages';
-import { calculatePackageDetails, formatUSD, formatCoins } from '@/lib/pricingUtils';
+import { formatCoins } from '@/lib/pricingUtils';
 
 export default function RechargeAgentPage() {
   const navigate = useNavigate();
@@ -16,7 +16,7 @@ export default function RechargeAgentPage() {
   const [loading, setLoading] = useState(true);
   const [packages, setPackages] = useState([]);
   const [agentBalance, setAgentBalance] = useState(0);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const isProcessing = false;
   const [error, setError] = useState(null);
 
   // Initial Fetch
@@ -68,47 +68,11 @@ export default function RechargeAgentPage() {
     setAgentBalance(data || 0);
   };
 
-  const handlePurchase = async (pkg) => {
-    if (isProcessing) return;
-    setIsProcessing(true);
-
-    try {
-        // In a real app, this would trigger a Payment Gateway (Stripe/PayPal) first.
-        // For this implementation as per instructions, we simulate success and call RPC.
-        
-        console.log(`Processing purchase for ${pkg.name} ($${pkg.price_usd})`);
-        
-        const { data, error } = await supabase.rpc('purchase_recharge_package', {
-            p_package_id: pkg.id
-        });
-
-        if (error) throw error;
-
-        if (data && data.success) {
-            const { bonusCoins, totalCoins } = calculatePackageDetails(pkg.base_coins, pkg.bonus_percentage);
-            
-            toast({
-                title: "Purchase Successful! 🎉",
-                description: `You purchased ${pkg.name} and received ${formatCoins(data.total_coins)} coins (+${formatCoins(data.bonus_coins)} bonus).`,
-                className: "bg-green-50 border-green-200 text-green-800"
-            });
-            
-            // Refresh balance
-            await fetchBalance();
-        } else {
-            throw new Error(data?.error || "Transaction failed");
-        }
-
-    } catch (err) {
-        console.error("Purchase error:", err);
-        toast({
-            title: "Purchase Failed",
-            description: err.message || "Could not complete purchase. Please try again.",
-            variant: "destructive"
-        });
-    } finally {
-        setIsProcessing(false);
-    }
+  const handlePurchase = () => {
+    toast({
+      title: 'Online purchase temporarily unavailable',
+      description: 'Package purchases will return when secure payment confirmation is available. Contact Famo administration for an authorized recharge. Your existing recharge balance and client transfers remain available.',
+    });
   };
 
   if (loading) {
@@ -177,8 +141,8 @@ export default function RechargeAgentPage() {
             <h3 className="text-lg font-bold text-blue-900 mb-2">How it works</h3>
             <p className="text-blue-700/80">
                 1. Select a package above. <br/>
-                2. Complete payment (Demonstration Mode). <br/>
-                3. Coins + Bonus are instantly added to your Agent Recharge Balance. <br/>
+                2. Online package purchase is temporarily unavailable. Contact Famo administration for an authorized recharge. <br/>
+                3. Confirmed recharge appears in your Agent Recharge Balance. <br/>
                 4. Use your balance to send coins to clients via the Recharge Panel.
             </p>
         </div>

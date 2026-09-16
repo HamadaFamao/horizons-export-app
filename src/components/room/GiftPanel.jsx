@@ -1,8 +1,10 @@
+import { giftRequest, giftRequestBatch } from '@/lib/giftRequest';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { GIFT_CATEGORIES } from '@/lib/giftCategories';
 import { Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { HOST_UNAVAILABLE_MESSAGE, isGiftRecipientUnavailable, roomGiftErrorMessage } from '@/lib/roomGiftErrors';
 
 const QUANTITY_PRESETS = [5, 10, 15, 20, 50, 100, 150, 250, 500, 1000];
 
@@ -169,7 +171,7 @@ export default function GiftPanel({
       }
       setSendingBagGift(true);
       try {
-        const { data, error } = await supabase.rpc('use_bag_gift', {
+        const { data, error } = await giftRequest(supabase, user.id, 'use_bag_gift', {
           p_user_id: user.id,
           p_gift_id: selectedGift.id,
           p_receiver_id: recipientId,
@@ -197,7 +199,7 @@ export default function GiftPanel({
         setSelectedGift(null);
         onClose();
       } catch (err) {
-        alert(err.message || 'Failed to send bag gift');
+        alert(roomGiftErrorMessage(err));
       } finally {
         setSendingBagGift(false);
       }
@@ -213,38 +215,29 @@ export default function GiftPanel({
             String(p.user_id) !== String(user?.id));
         
         if (!targets.length) {
-          alert('No users in room');
+          alert(HOST_UNAVAILABLE_MESSAGE);
           return;
         }
 
         const totalCost = selectedGift.cost * quantity * targets.length;
-        if (userCoins < totalCost) {
-          alert(`Not enough coins. Need ${totalCost} coins.`);
-          return;
-        }
-
-        for (const p of targets) {
-          const { data, error } = await supabase.rpc(
-            'frontend_send_live_room_gift',
-            {
+        await giftRequestBatch(supabase, user.id, 'frontend_send_live_room_gift',
+          targets.map(p => ({
               p_room_id: room?.id,
               p_receiver_id: p.user_id,
               p_gift_id: selectedGift.id,
               p_message: null,
               p_quantity: quantity,
-            }
-          );
-          if (!error && data?.success) {
-            onGiftSent?.({
+          })), {
+            balance: userCoins,
+            totalCost,
+            onDelivered: (payload, data) => onGiftSent?.({
               gift: selectedGift,
               quantity,
-              recipientId: p.user_id,
+              recipientId: payload.p_receiver_id,
               recipientMode: 'all',
               result: data,
-            });
-          }
-        }
-
+            }),
+          });
         setSelectedGift(null);
         setQuantity(1);
         setShowQuantityPicker(false);
@@ -264,33 +257,24 @@ export default function GiftPanel({
         }
 
         const totalCost = selectedGift.cost * quantity * targets.length;
-        if (userCoins < totalCost) {
-          alert(`Not enough coins. Need ${totalCost} coins.`);
-          return;
-        }
-
-        for (const su of targets) {
-          const { data, error } = await supabase.rpc(
-            'frontend_send_live_room_gift',
-            {
+        await giftRequestBatch(supabase, user.id, 'frontend_send_live_room_gift',
+          targets.map(su => ({
               p_room_id: room?.id,
               p_receiver_id: su.user_id,
               p_gift_id: selectedGift.id,
               p_message: null,
               p_quantity: quantity,
-            }
-          );
-          if (!error && data?.success) {
-            onGiftSent?.({
+          })), {
+            balance: userCoins,
+            totalCost,
+            onDelivered: (payload, data) => onGiftSent?.({
               gift: selectedGift,
               quantity,
-              recipientId: su.user_id,
+              recipientId: payload.p_receiver_id,
               recipientMode: 'mic',
               result: data,
-            });
-          }
-        }
-
+            }),
+          });
         setSelectedGift(null);
         setQuantity(1);
         setShowQuantityPicker(false);
@@ -314,7 +298,7 @@ export default function GiftPanel({
         return;
       }
 
-      const { data, error } = await supabase.rpc(
+      const { data, error } = await giftRequest(supabase, user.id,
         'frontend_send_live_room_gift',
         {
           p_room_id: room?.id,
@@ -327,7 +311,7 @@ export default function GiftPanel({
 
       if (error) throw error;
       if (!data?.success) {
-        alert(data?.error || 'Failed to send gift');
+        alert(roomGiftErrorMessage(data));
         return;
       }
 
@@ -346,7 +330,7 @@ export default function GiftPanel({
 
     } catch (err) {
       console.error('[GIFT_SEND_ERROR]', err);
-      alert(err.message || 'Failed to send gift');
+      alert(roomGiftErrorMessage(err));
     } finally {
       setSending(false);
     }

@@ -1,3 +1,4 @@
+import { giftRequest } from '@/lib/giftRequest';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
@@ -123,7 +124,7 @@ export default function ChatGiftModal({
       }
 
       // 1. Call RPC directly with standard error handling
-      const { data, error } = await supabase.rpc('send_gift_secure', {
+      const { data, error } = await giftRequest(supabase, user.id, 'send_gift_secure', {
         p_gift_id: selectedGift.id,
         p_recipient_id: recipientId,
         p_sender_id: user.id

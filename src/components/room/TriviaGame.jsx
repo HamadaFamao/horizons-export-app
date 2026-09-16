@@ -332,7 +332,7 @@ export default function TriviaGame({
     if (!sessionId) return [];
     const { data } = await supabase
       .from('room_trivia_players')
-      .select('*')
+      .select('id,session_id,user_id,seat_number,score,joined_at,refunded_at,total_time_ms,team_id')
       .eq('session_id', sessionId)
       .is('refunded_at', null)
       .order('score', { ascending: false });
@@ -359,11 +359,7 @@ export default function TriviaGame({
   };
 
   const loadQuestions = async (sessionId) => {
-    const { data } = await supabase
-      .from('room_trivia_questions')
-      .select('*')
-      .eq('session_id', sessionId)
-      .order('question_order', { ascending: true });
+    const { data } = await supabase.rpc('get_trivia_questions', { p_session_id: sessionId });
     const qs = data || [];
     setQuestions(qs);
     questionsRef.current = qs;
@@ -464,45 +460,14 @@ export default function TriviaGame({
 
     setCreating(true);
     try {
-      const { data: session, error } = await supabase
-        .from('room_trivia_sessions')
-        .insert({
-          room_id: roomId,
-          created_by: user.id,
-          entry_cost: entryCost,
-          time_per_question: timePerQ,
-          points_per_question: pointsPerQ,
-          total_questions: validQs.length,
-          mode: gameMode,
-          status: 'waiting',
-        })
-        .select()
-        .single();
-      if (error) throw error;
-
-      await supabase.from('room_trivia_questions').insert(
-        validQs.map((q, i) => ({
-          session_id: session.id,
-          question_order: i + 1,
-          ...q,
-        }))
-      );
-
-      // Create teams if team mode
-      let createdTeams = [];
-      if (gameMode === 'team') {
-        const { data: teamsData } = await supabase
-          .from('room_trivia_teams')
-          .insert(newTeams.filter(t => t.name.trim()).map(t => ({
-            session_id: session.id,
-            name: t.name,
-            color: t.color,
-            max_members: t.max_members,
-          })))
-          .select();
-        createdTeams = teamsData || [];
-        setTeams(createdTeams);
-      }
+      const { data, error } = await supabase.rpc('create_trivia_session', {
+        p_room_id: roomId, p_entry_cost: entryCost, p_time_per_question: timePerQ,
+        p_points_per_question: pointsPerQ, p_mode: gameMode, p_questions: validQs,
+        p_teams: newTeams.filter(t => t.name.trim()),
+      });
+      if (error || !data?.success) throw new Error('The game could not be created. Please check the questions and try again.');
+      const session = data.session;
+      const createdTeams = gameMode === 'team' ? await loadTeams(session.id) : [];
 
       setCurrentSession(session);
       setPlayers([]);
@@ -617,10 +582,8 @@ export default function TriviaGame({
       return;
     }
 
-    await supabase
-      .from('room_trivia_sessions')
-      .update({ status: 'active', current_question: 1, question_started_at: new Date().toISOString() })
-      .eq('id', currentSession.id);
+    const { data: started, error: startError } = await supabase.rpc('advance_trivia_question', { p_session_id: currentSession.id, p_question_order: 1 });
+    if (startError || !started?.success) { window.alert('The game could not be started. Please try again.'); return; }
 
     // Broadcast first question (hide correct answer)
     const firstQ = qs[0];
@@ -664,9 +627,14 @@ export default function TriviaGame({
 
     if (nextIdx > currentSession.total_questions) {
       // Finish game
-      const { data } = await supabase.rpc('finish_trivia_session', {
+      const { data, error } = await supabase.rpc('finish_trivia_session', {
         p_session_id: currentSession.id,
       });
+
+      if (error || !data?.success) {
+        window.alert('The result could not be confirmed. Please retry; a completed payout will not be paid twice.');
+        return;
+      }
 
       channelRef?.current?.send({
         type: 'broadcast',
@@ -686,10 +654,8 @@ export default function TriviaGame({
       return;
     }
 
-    await supabase
-      .from('room_trivia_sessions')
-      .update({ current_question: nextIdx, question_started_at: new Date().toISOString() })
-      .eq('id', currentSession.id);
+    const { data: advanced, error: advanceError } = await supabase.rpc('advance_trivia_question', { p_session_id: currentSession.id, p_question_order: nextIdx });
+    if (advanceError || !advanced?.success) { window.alert('The next question could not be opened. Please try again.'); return; }
 
     const questionPayload = {
       room_id: roomId,
@@ -767,33 +733,12 @@ export default function TriviaGame({
     if (!currentSession?.id || !canModerate) return;
     if (!window.confirm(`Cancel ${TRIVIA_BRAND_NAME}? All players will be refunded.`)) return;
 
-    await supabase
-      .from('room_trivia_sessions')
-      .update({ status: 'finished' })
-      .eq('id', currentSession.id);
-
-    // Refund all
-    const { data: ps } = await supabase
-      .from('room_trivia_players')
-      .select('user_id')
-      .eq('session_id', currentSession.id)
-      .is('refunded_at', null);
-
-    if (ps?.length && currentSession.entry_cost > 0) {
-      for (const p of ps) {
-        const { data: wallet } = await supabase
-          .from('wallets')
-          .select('coins')
-          .eq('user_id', p.user_id)
-          .maybeSingle();
-
-        if (wallet) {
-          await supabase
-            .from('wallets')
-            .update({ coins: (wallet.coins || 0) + currentSession.entry_cost })
-            .eq('user_id', p.user_id);
-        }
-      }
+    const { data, error } = await supabase.rpc('cancel_trivia_session', {
+      p_session_id: currentSession.id,
+    });
+    if (error || !data?.success) {
+      window.alert('This game could not be cancelled. It may already be settled. No refund was made.');
+      return;
     }
 
     setCurrentSession(null);

@@ -3,7 +3,7 @@ import { Loader2, Check } from 'lucide-react';
 
 export default function CoinPacksSection() {
   const [selectedPack, setSelectedPack] = useState(null);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const isProcessing = false;
 
   // Coin pack options
   const coinPacks = [
@@ -37,25 +37,8 @@ export default function CoinPacksSection() {
     },
   ];
 
-  const handleBuyPack = async (pack) => {
+  const handleBuyPack = (pack) => {
     setSelectedPack(pack.id);
-    setIsProcessing(true);
-
-    try {
-      console.log('🪙 Selected coin pack:', pack);
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // TODO: Implement real payment flow (Stripe, PayPal, etc.)
-      console.log('💳 Payment flow would be initiated here');
-      
-      // Show success message or redirect to payment provider
-    } catch (error) {
-      console.error('Error processing coin purchase:', error);
-    } finally {
-      setIsProcessing(false);
-      setSelectedPack(null);
-    }
   };
 
   return (
@@ -67,6 +50,11 @@ export default function CoinPacksSection() {
           Purchase coins to send gifts, unlock messages, and boost your profile visibility.
         </p>
       </div>
+
+      <p role="status" className="text-center text-sm text-gray-600 max-w-2xl mx-auto">
+        Direct online purchases are temporarily unavailable until secure payment confirmation is ready.
+        You can still recharge through an authorized Famo Recharge Agent.
+      </p>
 
       {/* Coin packs grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">

@@ -1686,30 +1686,13 @@ autoPlayVersionRef.current += 1;
   setEmojiPickerFor(null);
 };
 
-  const forceAdvanceTurnFromLeft = async (leftUserId, sessionArg = currentSession, playersList = players) => {
+  const forceAdvanceTurnFromLeft = async (leftUserId, sessionArg = currentSession) => {
     if (!sessionArg?.id || !leftUserId) return false;
 
-    const sorted = [...(playersList || [])].sort((a, b) => a.seat_number - b.seat_number);
-    const currentPlayer = sorted.find(p => String(p.user_id) === String(leftUserId));
-    if (!currentPlayer) return false;
-
-    const candidates = isTeamMode(sessionArg)
-      ? sorted.filter(p => String(p.user_id) !== String(leftUserId))
-      : sorted.filter(p => !isPlayerLeft(p));
-    if (candidates.length === 0) return false;
-
-    const nextPlayer =
-      candidates.find(p => p.seat_number > currentPlayer.seat_number) || candidates[0];
-    if (!nextPlayer?.user_id) return false;
-
-    const { error } = await supabase
-      .from('room_ludo_sessions')
-      .update({ current_turn_user_id: nextPlayer.user_id, last_roll: 0, display_roll: null, display_roll_user_id: null })
-      .eq('id', sessionArg.id)
-      .eq('status', 'playing')
-      .eq('current_turn_user_id', leftUserId);
-
-    return !error;
+    const { data, error } = await supabase.rpc('advance_resigned_ludo_turn', {
+      p_session_id: sessionArg.id, p_user_id: leftUserId,
+    });
+    return !error && data === true;
   };
 
   const autoPlayLeftTurn = async (leftPlayer, sessionArg = currentSession) => {
@@ -1792,55 +1775,6 @@ autoPlayVersionRef.current += 1;
     players,
     user?.id,
   ]);
-
-  const passTurnToNextPlayer = async () => {
-    if (!currentSession?.id) { await refreshSession(); return; }
-
-    const totalPlayers = Number(currentSession?.max_players || 4);
-
-    // Clockwise seat order per player count
-    const clockwiseSeats =
-      totalPlayers === 4 ? [1, 4, 3, 2] :
-      totalPlayers === 3 ? [1, 3, 2] :
-                           [1, 3];
-
-    const activeSorted = isTeamMode()
-      ? [...players].filter(p => !p.refunded_at)
-      : [...players].filter(p => !p.refunded_at && !isPlayerLeft(p));
-
-    if (activeSorted.length < 2) { await refreshSession(); return; }
-
-    const currentTurnUserId = currentSession.current_turn_user_id || user?.id;
-    const currentPlayer = activeSorted.find(p => String(p.user_id) === String(currentTurnUserId));
-    const currentSeat = currentPlayer?.seat_number || 1;
-
-    // Find current seat's index in clockwise order
-    const currentIdx = clockwiseSeats.indexOf(currentSeat);
-    const startIdx = currentIdx >= 0 ? currentIdx : 0;
-
-    // Walk clockwise to find the next active player
-    let nextPlayer = null;
-    for (let i = 1; i <= clockwiseSeats.length; i++) {
-      const nextSeat = clockwiseSeats[(startIdx + i) % clockwiseSeats.length];
-      nextPlayer = activeSorted.find(p => p.seat_number === nextSeat);
-      if (nextPlayer) break;
-    }
-
-    if (!nextPlayer?.user_id) { await refreshSession(); return; }
-    if (String(nextPlayer.user_id) === String(currentTurnUserId)) { await refreshSession(); return; }
-
-    const { error } = await supabase
-      .from('room_ludo_sessions')
-      .update({ current_turn_user_id: nextPlayer.user_id })
-      .eq('id', currentSession.id)
-      .eq('status', 'playing')
-      .eq('current_turn_user_id', currentTurnUserId);
-
-    if (error) { await refreshSession(); return; }
-
-    setCurrentSession(prev => prev ? { ...prev, current_turn_user_id: nextPlayer.user_id } : prev);
-    await refreshSession();
-  };
 
   // ─── Move piece ───────────────────────────────
   const movePiece = async (pieceNumber) => {
@@ -2123,20 +2057,16 @@ autoPlayVersionRef.current += 1;
       if (!firstPlayerForTeam?.user_id) return;
       // Reset cycle counter at game start
       teamTurnCycleRef.current = 0;
-      await supabase
-        .from('room_ludo_sessions')
-        .update({ status: 'playing', started_at: new Date().toISOString(), current_turn_user_id: firstPlayerForTeam.user_id })
-        .eq('id', currentSession.id);
+      const { error } = await supabase.rpc('start_board_game_session', { p_game: 'ludo', p_session_id: currentSession.id });
+      if (error) alert(error.message || 'Failed to start game');
       return;
     } else {
       if (getActivePlayersList(players).length < 2) { alert('Need at least 2 players'); return; }
     }
 
     const firstPlayer = getActivePlayersList(players)[0];
-    await supabase
-      .from('room_ludo_sessions')
-      .update({ status: 'playing', started_at: new Date().toISOString(), current_turn_user_id: firstPlayer.user_id })
-      .eq('id', currentSession.id);
+    const { error } = await supabase.rpc('start_board_game_session', { p_game: 'ludo', p_session_id: currentSession.id });
+    if (error) alert(error.message || 'Failed to start game');
   };
 
   const cancelSession = async () => {
@@ -2202,8 +2132,10 @@ autoPlayVersionRef.current += 1;
     if (!canModerate || !roomId || !user?.id) return;
     setCreating(true);
     try {
-      const payload = { room_id: roomId, created_by: user.id, max_players: maxPlayers, entry_cost: entryCost, status: 'waiting', team_mode: maxPlayers === 4 && teamMode };
-      const { data, error } = await supabase.from('room_ludo_sessions').insert(payload).select().single();
+      const { data, error } = await supabase.rpc('create_board_game_session', {
+        p_game: 'ludo', p_room_id: roomId, p_max_players: maxPlayers,
+        p_entry_cost: entryCost, p_team_mode: maxPlayers === 4 && teamMode,
+      });
       if (error) throw error;
       setCurrentSession(data);
       setPlayers([]);
@@ -2484,17 +2416,11 @@ useEffect(() => {
     setSavingTeams(true);
     savingTeamsRef.current = true;
     try {
-      for (const player of players) {
-        const intendedSeat = getEffectiveSeat(player);
-        const { error } = await supabase.from('room_ludo_players').update({ seat_number: 100 + intendedSeat }).eq('id', player.id);
-        if (error) throw error;
-      }
-      for (const player of players) {
-        const intendedSeat = getEffectiveSeat(player);
-        const intendedTeam = intendedSeat === 1 || intendedSeat === 3 ? 'A' : 'B';
-        const { error } = await supabase.from('room_ludo_players').update({ seat_number: intendedSeat, team_key: intendedTeam }).eq('id', player.id);
-        if (error) throw error;
-      }
+      const { error } = await supabase.rpc('set_board_game_teams', {
+        p_game: 'ludo', p_session_id: currentSession.id,
+        p_assignments: players.map(player => ({ id: player.id, seat: getEffectiveSeat(player) })),
+      });
+      if (error) throw error;
       await loadPlayers(currentSession.id);
       setSeatOverrides({});
       setTeamsDirty(false);

@@ -214,7 +214,7 @@ export default function SpinGame({
       const twoMinsAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
       const { data: staleSessions } = await supabase
         .from('room_spin_sessions')
-        .select('id, winner_id')
+        .select('id, winner_id, selected_winner_id')
         .eq('room_id', roomId)
         .eq('status', 'spinning')
         .lt('started_at', twoMinsAgo);
@@ -223,13 +223,13 @@ export default function SpinGame({
 
       for (const session of staleSessions) {
         // Try to finish via RPC if there's a winner, otherwise cancel
-        if (session.winner_id) {
+        if (session.selected_winner_id || session.winner_id) {
           // Find winner's seat number to finish properly
           const { data: winnerPlayer } = await supabase
             .from('room_spin_players')
             .select('seat_number')
             .eq('session_id', session.id)
-            .eq('user_id', session.winner_id)
+            .eq('user_id', session.selected_winner_id || session.winner_id)
             .maybeSingle();
 
           if (winnerPlayer?.seat_number) {
@@ -607,17 +607,11 @@ export default function SpinGame({
     if (!canModerate || !roomId || !user?.id) return;
     setCreating(true);
     try {
-      const { data, error } = await supabase
-        .from('room_spin_sessions')
-        .insert({
-          room_id: roomId,
-          created_by: user.id,
-          max_players: maxPlayers,
-          entry_cost: entryCost,
-          status: 'waiting',
-        })
-        .select()
-        .single();
+      const { data, error } = await supabase.rpc('create_spin_session', {
+        p_room_id: roomId,
+        p_max_players: maxPlayers,
+        p_entry_cost: entryCost,
+      });
 
       if (error) throw error;
       setCurrentSession(data);
@@ -681,45 +675,10 @@ export default function SpinGame({
         p_user_id: user.id,
       });
 
-      // If RPC fails (e.g. spinning status not allowed), force-reset in DB directly
       if (error || !data?.success) {
-        const { error: forceError } = await supabase
-          .from('room_spin_sessions')
-          .update({ status: 'finished' })
-          .eq('id', currentSession.id);
-
-        if (forceError) throw forceError;
-
-        // Refund all players manually
-        const { data: playersToRefund } = await supabase
-          .from('room_spin_players')
-          .select('user_id')
-          .eq('session_id', currentSession.id)
-          .is('refunded_at', null);
-
-        const entryCost = currentSession.entry_cost || 0;
-        if (entryCost > 0 && playersToRefund?.length) {
-          for (const p of playersToRefund) {
-            const { data: wallet } = await supabase
-              .from('wallets')
-              .select('coins')
-              .eq('user_id', p.user_id)
-              .maybeSingle();
-
-            if (wallet) {
-              await supabase
-                .from('wallets')
-                .update({ coins: (wallet.coins || 0) + entryCost })
-                .eq('user_id', p.user_id);
-
-              await supabase
-                .from('room_spin_players')
-                .update({ refunded_at: new Date().toISOString() })
-                .eq('session_id', currentSession.id)
-                .eq('user_id', p.user_id);
-            }
-          }
-        }
+        throw new Error(data?.error === 'Cannot cancel after start'
+          ? 'This game has started and cannot be cancelled or refunded.'
+          : 'Cancellation could not be confirmed. Please refresh the game before retrying.');
       }
 
       onCoinsUpdated?.();
@@ -743,20 +702,23 @@ export default function SpinGame({
     }
 
     await ensureAudioContext();
+    const { data: started, error: startError } = await supabase.rpc('start_spin_session', {
+      p_session_id: currentSession.id,
+    });
+    if (startError || !started?.success) {
+      alert('The spin could not be started. Please refresh the game and try again.');
+      return;
+    }
+    const winnerPlayer = players.find(player => String(player.user_id) === String(started.winner_id));
+    if (!winnerPlayer) {
+      await loadPlayers(currentSession.id);
+      alert('The game changed. Please reopen it to continue.');
+      return;
+    }
     startSpinSound();
     setSpinning(true);
     setShowResult(false);
     setWinner(null);
-
-    // Update status to spinning
-    await supabase
-      .from('room_spin_sessions')
-      .update({ status: 'spinning', started_at: new Date().toISOString() })
-      .eq('id', currentSession.id);
-
-    // Pick random winner
-    const winnerIdx = Math.floor(Math.random() * players.length);
-    const winnerPlayer = players[winnerIdx];
     const slots = currentSession.max_players;
     const anglePerSlice = (2 * Math.PI) / slots;
 
@@ -793,10 +755,14 @@ export default function SpinGame({
 
     runSpinAnimation(targetRotation, duration, () => {
       finishTimeoutRef.current = setTimeout(async () => {
-        await supabase.rpc('finish_spin_session', {
+        const { data: settled, error: settleError } = await supabase.rpc('finish_spin_session', {
           p_session_id: currentSession.id,
           p_winner_seat: winnerPlayer.seat_number,
         });
+        if (settleError || !settled?.success) {
+          alert('The result could not be confirmed yet. Reopen the game to recover the same result.');
+          return;
+        }
         onCoinsUpdated?.();
       }, 500);
     });

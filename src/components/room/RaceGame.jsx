@@ -544,14 +544,10 @@ export default function RaceGame({
     if (!canModerate || !roomId || !user?.id) return;
     setCreating(true);
     try {
-      const { data, error } = await supabase
-        .from('room_race_sessions')
-        .insert({
-          room_id: roomId, created_by: user.id, max_players: maxPlayers,
-          entry_cost: entryCost, track_length: TRACK_LENGTH, status: 'waiting',
-          team_mode: maxPlayers === 4 && teamMode,
-        })
-        .select().single();
+      const { data, error } = await supabase.rpc('create_board_game_session', {
+        p_game: 'race', p_room_id: roomId, p_max_players: maxPlayers,
+        p_entry_cost: entryCost, p_team_mode: maxPlayers === 4 && teamMode,
+      });
       if (error) throw error;
       setCurrentSession(data); setPlayers([]);
     } catch (err) { alert(err.message || 'Failed to create game'); }
@@ -608,11 +604,10 @@ export default function RaceGame({
       alert(`Team ${teamKey} is full`);
       return;
     }
-    const { error } = await supabase
-      .from('room_race_players')
-      .update({ team_key: teamKey })
-      .eq('id', playerId)
-      .eq('session_id', currentSession.id);
+    const { error } = await supabase.rpc('set_board_game_teams', {
+      p_game: 'race', p_session_id: currentSession.id,
+      p_assignments: players.map(player => ({ id: player.id, team: player.id === playerId ? teamKey : player.team_key })),
+    });
     if (error) {
       alert(error.message || 'Failed to assign team');
       return;
@@ -623,9 +618,7 @@ export default function RaceGame({
   const startGame = async () => {
     if (!currentSession?.id || !canModerate) return;
     if (players.length < 2) { alert('Need at least 2 players'); return; }
-    const { error } = await supabase.from('room_race_sessions')
-      .update({ status: 'playing', started_at: new Date().toISOString(), current_turn_user_id: players[0].user_id })
-      .eq('id', currentSession.id);
+    const { error } = await supabase.rpc('start_board_game_session', { p_game: 'race', p_session_id: currentSession.id });
     if (error) alert(error.message);
   };
 
@@ -1190,10 +1183,11 @@ useEffect(() => {
                   </div>
                   <button onClick={async () => {
                     const shuffled = [...players].sort(() => Math.random() - 0.5);
-                    for (let i = 0; i < shuffled.length; i++) {
-                      const team = i < 2 ? 'A' : 'B';
-                      await supabase.from('room_race_players').update({ team_key: team }).eq('id', shuffled[i].id);
-                    }
+                    const { error } = await supabase.rpc('set_board_game_teams', {
+                      p_game: 'race', p_session_id: currentSession.id,
+                      p_assignments: shuffled.map((player, index) => ({ id: player.id, team: index < 2 ? 'A' : 'B' })),
+                    });
+                    if (error) { alert(error.message || 'Failed to save teams'); return; }
                     await loadPlayers(currentSession.id);
                   }} className="w-full py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs active:scale-95 transition">
                     🔀 Random Teams

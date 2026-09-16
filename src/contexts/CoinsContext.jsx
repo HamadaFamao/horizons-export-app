@@ -1,3 +1,4 @@
+import { giftRequest } from '@/lib/giftRequest';
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient'; // Corrected import path
@@ -59,25 +60,13 @@ export const CoinsProvider = ({ children }) => {
         fetchWalletData();
     }, [fetchWalletData]);
 
-    const purchaseCoins = async (amount) => {
+    const purchaseCoins = async () => {
         if (!user) return;
-        
-        const newBalance = balance + amount;
-        
-        const { error } = await supabase
-            .from('wallets')
-            .upsert({ user_id: user.id, coins: newBalance }, { onConflict: 'user_id' });
-
-        if (error) {
-            toast({ title: 'Purchase Failed', description: error.message, variant: 'destructive' });
-            return;
-        }
-
-        setBalance(newBalance);
         toast({
-            title: 'Purchase Successful! 💎',
-            description: `You've added ${amount} coins to your wallet.`,
+            title: 'Online purchase temporarily unavailable',
+            description: 'Direct online purchases will return when secure payment confirmation is available. You can still recharge through an authorized Famo Recharge Agent.',
         });
+        return false;
     };
 
     const sendGift = async (gift) => {
@@ -92,7 +81,7 @@ export const CoinsProvider = ({ children }) => {
             return false;
         }
         
-        const { error } = await supabase.rpc('send_gift', {
+        const { error } = await giftRequest(supabase, user.id, 'send_gift', {
             p_sender_id: user.id,
             p_receiver_id: gift.receiverId,
             p_gift_type: gift.name,

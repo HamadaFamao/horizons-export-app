@@ -1,0 +1,884 @@
+{
+  "releasedAt": "2026-09-16T02:07:28.329Z",
+  "project": "wymywyrdahtahkfxxkkt",
+  "deployment": "dpl_AyRH21ydzrvi7bfVRSrHn9DwYvGf",
+  "production": "https://getfamo.com",
+  "phase": "A",
+  "status": "deployed-verified-defined-scope",
+  "cutoverSha256": "32d6869bfada6f7ac73aa6b8abc1fe8778895803b8f111f7b808ef85e6e74b07",
+  "migrations": [
+    {
+      "file": "20260915181443_phase_a_community_message_security.sql",
+      "sha256": "7e730d95179ba87eb120bd631575174f2d16214c082369afe13d329fd980936c"
+    },
+    {
+      "file": "20260915181737_phase_a_purchase_and_spin_guards.sql",
+      "sha256": "b4623b61327e050d7a034895d8ec90b3bdf74977a536838090a94e87cfe472ac"
+    },
+    {
+      "file": "20260915182306_phase_a_pk_score_provenance.sql",
+      "sha256": "7841c78466c027c3c6bc4788eaa253806e3034fafc5def8bfb5ac074708bc237"
+    },
+    {
+      "file": "20260915182456_phase_a_privileged_helpers.sql",
+      "sha256": "b9284b5b61e31397390dc25d62b5a36934ccd89825fa0932fabee0f4162dffeb"
+    },
+    {
+      "file": "20260915183057_phase_a_spin_settlement.sql",
+      "sha256": "17d49129d1942641e1c1db4a466ec8102dfba3b6a8fce1b715786c98caf78aca"
+    },
+    {
+      "file": "20260915185127_phase_a_trivia_financial_finality.sql",
+      "sha256": "e549b499c3f544254fd6fd1bb451523c24cd0a496b74bf5e9aa74fe1646bf1f1"
+    },
+    {
+      "file": "20260915185137_phase_a_vip_activation_guard.sql",
+      "sha256": "198f0d4af8c8fdde8ffa4ee109a1438fc7e600365cc03e52713de09f5e1c116c"
+    },
+    {
+      "file": "20260915185833_phase_a_daily_rewards.sql",
+      "sha256": "5b9ddd65018e5f5fd95756ee057d6da3bed3012f7a5519f8f13c2ed2b1abe50d"
+    },
+    {
+      "file": "20260915190151_phase_a_trivia_state_authority.sql",
+      "sha256": "09d6ae6b92903c2a4fc5ca46224e7f200706b5c5fae0a5bf080710fa5da3db78"
+    },
+    {
+      "file": "20260915190927_phase_a_recharge_serialization.sql",
+      "sha256": "0acc0c9abf9a1f9f0165094611168d68299fe76f0c8e48b9d475a4842a7c8b68"
+    },
+    {
+      "file": "20260915191550_phase_a_gift_ingress.sql",
+      "sha256": "46d00374b5759cedf829686268372e20aadc5436d07bd18d85a7a695c0338680"
+    },
+    {
+      "file": "20260915193930_phase_a_slots_crack_authority.sql",
+      "sha256": "b8471936cdebb4dc8dfb97d4e0566a42435a0708290fd87a48329a10c7b77e63"
+    },
+    {
+      "file": "20260915195144_phase_a_ludo_team_resignation.sql",
+      "sha256": "dbb21460ff8d0357956ae7b17c145279ebe0c1bc7aa70485ebc4c0289bdafc1e"
+    },
+    {
+      "file": "20260915201512_phase_a_room_lock_atomic_charge.sql",
+      "sha256": "0807f1982e1084993708b7ea189b17fdad3aa465454efe0d6e0a89771f8d649c"
+    },
+    {
+      "file": "20260915202204_phase_a_withdrawal_funding_provenance.sql",
+      "sha256": "0d6c3ca2ff2592849d2c5807984161929a5b3ed723ac8f51025af47f260eff29"
+    },
+    {
+      "file": "20260915202759_phase_a_legacy_race_manual_review.sql",
+      "sha256": "f44d23711af41750edd5bc5940cc42097a98ab74ad2a52f2ef957cecf99a2b67"
+    },
+    {
+      "file": "20260915202826_phase_a_board_game_authority.sql",
+      "sha256": "e1b0bfe5b1019197f12c381bc7b6448da49f90845615ee1af242e127f9363072"
+    },
+    {
+      "file": "20260915203248_phase_a_board_game_state_cutover.sql",
+      "sha256": "24def2b1a0b8eb27f9eef6d4860a30f541fc7928173b535b741d60cc98527b4d"
+    },
+    {
+      "file": "20260915204436_phase_a_withdrawal_settlement_finality.sql",
+      "sha256": "e2dd2680d1de4468968b97c7516e85966d645554bda93c4c3b984f965d84cb00"
+    },
+    {
+      "file": "20260915204922_phase_a_withdrawal_entry_serialization.sql",
+      "sha256": "e3dfd60206928e32ab8818c9c3daffbe5a6fad5bf5870700674174e2914899e3"
+    },
+    {
+      "file": "20260915205839_phase_a_staff_permission_sources.sql",
+      "sha256": "46ba37e9d95a6735fc013f0be294ed23613566742b49df3ba0abcddead049ad7"
+    },
+    {
+      "file": "20260915210200_phase_a_gift_request_idempotency.sql",
+      "sha256": "2d331a91f0866f7c7a85067071381013301e6fa077df49cd75fe072f4e824086"
+    },
+    {
+      "file": "20260915211007_phase_a_agency_gift_funding_sources.sql",
+      "sha256": "175f047c7a65fc8f69aae35758c18fbeec44027c95c9ab60c61fa64c7f09548f"
+    },
+    {
+      "file": "20260915212003_phase_a_wallet_and_funding_cutover.sql",
+      "sha256": "4108f674c67bfaf8f73b6543c3568d0f05d1cf71871d43c34bad5e796046a0b4"
+    },
+    {
+      "file": "20260915212749_phase_a_cycle_open_authority.sql",
+      "sha256": "4046753237fef671bf13e5dcff82b30070fdbe84fd45f9285fa930957485269d"
+    },
+    {
+      "file": "20260915213106_phase_a_legacy_withdrawal_authorization.sql",
+      "sha256": "0b0b8cb6d38a6c89c494792f40e67265c6583de2d61670cb17ac57ec585da60b"
+    },
+    {
+      "file": "20260915220437_phase_a_remaining_economic_entrypoints.sql",
+      "sha256": "dff410b2ee4d3aae6a13ac6ecf32007a9632e45695840987ce40e91b5af412e3"
+    },
+    {
+      "file": "20260915233642_phase_a_account_migration_pending_finance.sql",
+      "sha256": "dbed4972fdd77adc25cb8368ba18c1db0863675e88a558961758f5cb6f05ac3f"
+    },
+    {
+      "file": "20260916002324_phase_a_recharge_catalog_authority.sql",
+      "sha256": "6938e15087c68e926fff143cc9014a950a539eba9d4fa53a5751dd4bf020ce5b"
+    },
+    {
+      "file": "20260916002559_phase_a_financial_audit_destructive_privileges.sql",
+      "sha256": "676b6b65335a44d3513edb53dbbb17a811a025b7b16fcb200d34f3f5ec6900f9"
+    },
+    {
+      "file": "20260916004723_phase_a_partial_withdrawal_index.sql",
+      "sha256": "82bc3bd22544f7423bc0ea2b0c36fd5171a82775c4b94e6512d917629906a7d9"
+    },
+    {
+      "file": "20260916010303_phase_a_referral_actor_authority.sql",
+      "sha256": "294f8895e7f5cb2e744e59777208b854cb23f3351cfaa30660c382335f744fb4"
+    }
+  ],
+  "frontend": [
+    {
+      "file": "src/components/ChatGiftModal.jsx",
+      "baselineSha256": "88a57afeedefd757cfa8444791d6e5a8414973666822c27ec4263a6d174f25ab",
+      "sha256": "b9839494ffeeb9b6eefd15c549a0941f136a4d318141d30e9b81d671bacb2a54"
+    },
+    {
+      "file": "src/components/CoinPacksSection.jsx",
+      "baselineSha256": "08b3142e8c9c2c28bb7a87660bff5ef399dafc0836e23bd1bc81fbd9a6471b55",
+      "sha256": "93471722e9965aa00a9de21f87780b51068a466f7e3fa1db48de525f962fdfb1"
+    },
+    {
+      "file": "src/components/PostGiftPanel.jsx",
+      "baselineSha256": "882f6d2e4de90427239b91be05ddec910120bf8a96ebf33a343f3728cd213a35",
+      "sha256": "adfab0380307d6de375a1f3eea2c7fe880abe09d695606002d513b21ab8c1e46"
+    },
+    {
+      "file": "src/components/room/GiftPanel.jsx",
+      "baselineSha256": "667f3760c6d30039913654dd4287a4825cb80014dd5f6228336fb086d3ad489c",
+      "sha256": "0aa7f88a438a6e40566db275f5a8ee933616fc2e8aa1a324a28e9e8d4d090dcd"
+    },
+    {
+      "file": "src/components/room/LudoGame.jsx",
+      "baselineSha256": "22ada55a5d825687e7107f106809470b1c29a83f217caac7ba28d89493debc59",
+      "sha256": "c86019f10f05351be04695e986546c4563b14151df3ca96e0c58687df0ed42c9"
+    },
+    {
+      "file": "src/components/room/RaceGame.jsx",
+      "baselineSha256": "2132ce2753738b2afb1a9298607ea4d53fa61af6f3140a8af7a0ea5692fe4440",
+      "sha256": "5b757a18fd2aeafc1c8d926d27855dea266c0c932de54703c73ce055f83a2c19"
+    },
+    {
+      "file": "src/components/room/SpinGame.jsx",
+      "baselineSha256": "62b3d18c2df15289bbcc3d8a38c81b08d71a8e70f9df014f63df72f0016fbffb",
+      "sha256": "3397ffdd8cae566e2bfa39da5072d46433da64ad4351d38d249ba7294f846e03"
+    },
+    {
+      "file": "src/components/room/TriviaGame.jsx",
+      "baselineSha256": "6d2de0f6d3bf2324c45cbbe358983835e4a4e1e31025d892137e17fffc8ab47e",
+      "sha256": "5467a6808452641ac3b8bf1fbaa082010383f0aa01024a12a1107a8c0b229bf4"
+    },
+    {
+      "file": "src/contexts/CoinsContext.jsx",
+      "baselineSha256": "4a9cc3bfc5f4b5a5ea0a75faa84c34023f2aa800b142baa14059a3b5da2467c3",
+      "sha256": "4fc551415160f6085a2d521af1930289a883ad2a190a8ccfb92ef8f9d2091c8d"
+    },
+    {
+      "file": "src/lib/communityGlobalMessage.js",
+      "baselineSha256": null,
+      "sha256": "ebb98b98362187cca4764a8ec0f0425864d514350d0ae310c17b787e7d03e8da"
+    },
+    {
+      "file": "src/lib/giftRequest.js",
+      "baselineSha256": null,
+      "sha256": "94849f27af0f46533c675e0592e308655bf5e4b8f97d723bc1b369974141565f"
+    },
+    {
+      "file": "src/lib/liveRoomGiftService.js",
+      "baselineSha256": "b93f33b7cdabc9c096ae52ad96c1ffacf8a6cd4e03058b853f038bab0369b34e",
+      "sha256": "5d41bc73c2d67b68db31eef2da464fdc0b4b45b93e943fe2dab24f70b6485367"
+    },
+    {
+      "file": "src/lib/roomLockRequest.js",
+      "baselineSha256": null,
+      "sha256": "1b9c59e88e631bccf68fe7e97440e46fa7938112fe6900f708c1ff474817159f"
+    },
+    {
+      "file": "src/lib/sendGiftSecure.js",
+      "baselineSha256": "efcdd51163ea1dfef54f1bf68be061d19f8790a29b510e25e7f8c3374aa79807",
+      "sha256": "f86146a84420b0d3e07a3ff1945a2fc5df0fa33da802ec35142231c691ecdbfc"
+    },
+    {
+      "file": "src/lib/subscription.js",
+      "baselineSha256": "cbd2d34ed6268643e2c677d6a778a061133400f8ec710c4291873fda15c2d3ad",
+      "sha256": "76481e58e397466dd25a1559703805a3989ac8e35bb866e930a3c38660f6196f"
+    },
+    {
+      "file": "src/pages/LiveRoomPage.jsx",
+      "baselineSha256": "99f4b3a6e365cb89f9d287bd63d3c741cf2b2f31889709aba88c92f7e008852e",
+      "sha256": "13a4db7359dc11da26dd3b510ca1a32e841a371c52095d1256644e3ad7cda679"
+    },
+    {
+      "file": "src/pages/PlansPage.jsx",
+      "baselineSha256": "58b06e84b42fb55132d114dbc48b6d58665e7a1229873ccb1a66bbdc7839e6c5",
+      "sha256": "095f13a4f903967b97a1465a0f7a523b938398e6843eca998ee0af9fa8df1455"
+    },
+    {
+      "file": "src/pages/recharge/RechargeAgentPage.jsx",
+      "baselineSha256": "9637fa90dce358de47b9f5f881e40f7181d3f826f3fce28c042705b176a201a0",
+      "sha256": "5c87311dde00750e23422643148af1201d325f1141408c81a6c0c8feb4ae3187"
+    },
+    {
+      "file": "src/pages/UserProfilePage.jsx",
+      "baselineSha256": "446fc64254fa22779677439802f6510564a6f93b375851f2f2698c3bc038ebdf",
+      "sha256": "7607bc4abe2bee501bc5fe26f286e678b2dc705e2193b44bfcee7293b349e7bf"
+    }
+  ],
+  "assets": [
+    {
+      "path": ".htaccess",
+      "bytes": 508,
+      "sha256": "aeba1fd25154427d497c2e759dc1835e7ba063cf924c8aaad93e615390f22f40"
+    },
+    {
+      "path": "apple-touch-icon.png",
+      "bytes": 7840,
+      "sha256": "1b6fd16106f38b6626797b57c57dbf7c784f1bf93d8988a71e31e6719b4177d9"
+    },
+    {
+      "path": "assets/index-71755210.css",
+      "bytes": 401366,
+      "sha256": "717552108312666b8f22acc841d125c4a6c74ef6c1a5a05d720a906441668f30"
+    },
+    {
+      "path": "assets/index-b63a1e90.js",
+      "bytes": 4161375,
+      "sha256": "cabf548114a008d49f3d60fc9895bf6577486054ed1a6ebd5a96ca2beb04d706"
+    },
+    {
+      "path": "assets/index-deb4dbd0.js",
+      "bytes": 156021,
+      "sha256": "77c60c6e8ca42b507a98d89660ba57cbc02d982f36321e638c277073196d69a4"
+    },
+    {
+      "path": "assets/krombo-logo-64a37e3b.svg",
+      "bytes": 798640,
+      "sha256": "64a37e3b157433fc5153e61d4133ed54158ebaa67cf541f5af3b9a3b17d26494"
+    },
+    {
+      "path": "branding/logo-mark.png",
+      "bytes": 521593,
+      "sha256": "991b8494db6c0cd54994ea504de3da69ca82ea7ba605a573ab2e8aabe21eb965"
+    },
+    {
+      "path": "branding/logo-primary.png",
+      "bytes": 358666,
+      "sha256": "a2748d9b02013cc345c88b3685acf945dbb2d8623ed419cda1af2f1081c45dd4"
+    },
+    {
+      "path": "branding/logo-wordmark.png",
+      "bytes": 201724,
+      "sha256": "359bbf000dd5f54555dceaeaa9bbe90fd277088b956b5953ccf9b351c2b580e5"
+    },
+    {
+      "path": "creator-photos/competitions.webp",
+      "bytes": 74592,
+      "sha256": "2a5a1a6722634f2cf47bee21bb88068ced8c142ad39cea8037b25aa0b476cdd3"
+    },
+    {
+      "path": "creator-photos/cooking.webp",
+      "bytes": 75622,
+      "sha256": "844a14ef496dd8c0b9e8e909a19f332ac2248a67d3d58a79b4f8bf7c1fa4b5e0"
+    },
+    {
+      "path": "creator-photos/daily.webp",
+      "bytes": 78948,
+      "sha256": "43876c92dd6edf2ea920ca289ac54974fdb504bf4fcf354501ce8f53a0addba0"
+    },
+    {
+      "path": "creator-photos/funny.webp",
+      "bytes": 91464,
+      "sha256": "11c0558661e7e83fc5d1cca4849e40795ee2b1f2cc0f6a86a0da33b18b4b1968"
+    },
+    {
+      "path": "creator-photos/gaming.webp",
+      "bytes": 73902,
+      "sha256": "464e2d490becea742476d9ff8f8e05fc7cc349e86f064bfe961962319925b36e"
+    },
+    {
+      "path": "creator-photos/live.webp",
+      "bytes": 57960,
+      "sha256": "a6c7150f04ef27599c661a0759034345c5c395f1177399feed97b24ac20c0edc"
+    },
+    {
+      "path": "creator-photos/music.webp",
+      "bytes": 113674,
+      "sha256": "bf7c65016a9868de6474a1618ac530e3131c7a6f05cdb8bea0e4f2d6d745c380"
+    },
+    {
+      "path": "creator-photos/podcast.webp",
+      "bytes": 68366,
+      "sha256": "83b9624564aca25fda555f9704c5a78a3039154dbe957dd33213200bdbbbc9a4"
+    },
+    {
+      "path": "creator-photos/story.webp",
+      "bytes": 48324,
+      "sha256": "26b29efb15efb06688484f09b8dc4616fba35d54e576b40f191abd0f18f14c81"
+    },
+    {
+      "path": "creator-photos/travel.webp",
+      "bytes": 129918,
+      "sha256": "e27b813308cab5df3f9a68483fc0664a6c82eaf9f1ba5a8843c3fc2b974a2c23"
+    },
+    {
+      "path": "default-avatar.svg",
+      "bytes": 387,
+      "sha256": "fab245c439eabace9d8391acf48c3886ac66d522d29ee63dee445553c9599419"
+    },
+    {
+      "path": "emojis/lottie ( Fist).lottie",
+      "bytes": 4537,
+      "sha256": "9e36f66b0d9d622d836898a242083edcb9b8940f43849ccbfd8972c261dc881e"
+    },
+    {
+      "path": "emojis/lottie ( Imp-smile).lottie",
+      "bytes": 7115,
+      "sha256": "44e73e8b60f52774d0071b82f47246d220bfa3f7ac46a04dc513ac27cf2e19a3"
+    },
+    {
+      "path": "emojis/lottie ( Kissing-cl).lottie",
+      "bytes": 3746,
+      "sha256": "a38ebda2dc524052213a5a7791f5bd522480ee36cc87d7c724b899cca3673a49"
+    },
+    {
+      "path": "emojis/lottie ( Kissing-he).lottie",
+      "bytes": 11014,
+      "sha256": "afca1497201bab1d107fb0c1ca90b7033a6a41ec6dfc4bbf25f502a5ad218fbc"
+    },
+    {
+      "path": "emojis/lottie (Biting-lip).lottie",
+      "bytes": 3447,
+      "sha256": "971f1104e39a46f0a469290a8925b8c63c15f2674b66256ab959e45bc13bbfa2"
+    },
+    {
+      "path": "emojis/lottie (Blush).lottie",
+      "bytes": 4452,
+      "sha256": "cbf86b15b8945bc1a05ffa8e2e3a37834a823550396cf9e28e98bb78df2e0512"
+    },
+    {
+      "path": "emojis/lottie (Clap).lottie",
+      "bytes": 37046,
+      "sha256": "b763126750132d9c41ae4a1f532ae651905eab9bc62610ecef3cc8baa3ad26e0"
+    },
+    {
+      "path": "emojis/lottie (Dancer).lottie",
+      "bytes": 79816,
+      "sha256": "d0212328fd1038d0aec3fb03890df7b11c5fae3a6c068d39aac3920a6aa93b17"
+    },
+    {
+      "path": "emojis/lottie (Donkey).lottie",
+      "bytes": 18099,
+      "sha256": "bc49cd495bc394cc0fcea76c7ad6889ecfc69e5dbbda291184be9617f5daa15f"
+    },
+    {
+      "path": "emojis/lottie (Grin-sweat).lottie",
+      "bytes": 9434,
+      "sha256": "bbb0d81458ee83530f33e144b6c28eb77059e1a87fae85c8eea79df3b62ea5e1"
+    },
+    {
+      "path": "emojis/lottie (Grinning).lottie",
+      "bytes": 8325,
+      "sha256": "443e9cd36ed8d90c836f6603da0621b97145db472f1e4a82203e2ac021633384"
+    },
+    {
+      "path": "emojis/lottie (Happy-cry).lottie",
+      "bytes": 5605,
+      "sha256": "11f1ea3ffc67adb5b276c471a7ffb1f915eb6d37a9daa184961579b3d9beeb3a"
+    },
+    {
+      "path": "emojis/lottie (Heart-eye).lottie",
+      "bytes": 7063,
+      "sha256": "7d86b7d917b54b3adaed8b9ff063a52392d7eb5295c181cec2084aa26ac10d6f"
+    },
+    {
+      "path": "emojis/lottie (Heart-eyes).lottie",
+      "bytes": 5025,
+      "sha256": "0e6c265d314ce0429c330c531d746f5793ee9e775292d64e8ba2570d757c8b9e"
+    },
+    {
+      "path": "emojis/lottie (Heart-face).lottie",
+      "bytes": 5535,
+      "sha256": "31dcd443829a417babed81d272552ffedef2b5935cda72a20c41c43b4a091c40"
+    },
+    {
+      "path": "emojis/lottie (Heart-hand).lottie",
+      "bytes": 5683,
+      "sha256": "81887b4c80e2d6189fa5827dc7daabf9d0e7200b4ec9d85425aae4f8e946e2d2"
+    },
+    {
+      "path": "emojis/lottie (Joy).lottie",
+      "bytes": 5369,
+      "sha256": "d48b9600cbb4be03667f147dea998640263120e428eadf83b33795131bc9d805"
+    },
+    {
+      "path": "emojis/lottie (Kiss).lottie",
+      "bytes": 4231,
+      "sha256": "dd7279ae632e81fadfd144cc8ca5d8f06fb1793ce25a7d7e44ef5425f32fa3fb"
+    },
+    {
+      "path": "emojis/lottie (Kissing).lottie",
+      "bytes": 3869,
+      "sha256": "ea6b81ad9951df69a63b98d0d5c59e8353cebd6ab9db997e1cfc8b3067326450"
+    },
+    {
+      "path": "emojis/lottie (Laughing).lottie",
+      "bytes": 3762,
+      "sha256": "a7a0c8dc657b5c2e2e385c12b71f87527285378924f08ead25860790a931115b"
+    },
+    {
+      "path": "emojis/lottie (Loudly).lottie",
+      "bytes": 17009,
+      "sha256": "4681c642d83d678960bcf6ae76cf1df429fe95269428d64092e4e1a6f48a2318"
+    },
+    {
+      "path": "emojis/lottie (Money-face).lottie",
+      "bytes": 8061,
+      "sha256": "56c2093f70fb51a99a15e306f4e2a6dc4650100397ec4aeec94228b93be2191d"
+    },
+    {
+      "path": "emojis/lottie (Partying-fa).lottie",
+      "bytes": 10814,
+      "sha256": "4a81d49bcf5abd5b37ce36c4ab1d87fba6616be0e37aca68a9d07e7d4f79f25c"
+    },
+    {
+      "path": "emojis/lottie (Peeking).lottie",
+      "bytes": 29112,
+      "sha256": "115aba8e52e2e9a71f7718bc6942ccfc00e9a3a948eefb13e479e9d52dabc04a"
+    },
+    {
+      "path": "emojis/lottie (Pensive).lottie",
+      "bytes": 3460,
+      "sha256": "20e2b70b4f02efcf8d3a934de90ff1ee17b011d44cc1ab539dfde59c35d7fcd8"
+    },
+    {
+      "path": "emojis/lottie (Rage).lottie",
+      "bytes": 8324,
+      "sha256": "80e6fd7c169074df6b5c98e4b1e40dbd3c64b242653a7e2fb287b20621d20125"
+    },
+    {
+      "path": "emojis/lottie (Rofl).lottie",
+      "bytes": 14941,
+      "sha256": "920910beef5d3154688f7f413d069bab12a6cb233a18e0937c46a5ccd7901ebd"
+    },
+    {
+      "path": "emojis/lottie (Rose).lottie",
+      "bytes": 10881,
+      "sha256": "5e2b9b38b0142d4002f974742739357bcfa868e889b1e06c10b4ee2821ab1815"
+    },
+    {
+      "path": "emojis/lottie (Salute).lottie",
+      "bytes": 6537,
+      "sha256": "fac568422173a8757c95d217cca510e6038a35f2b22f6d99516273fbc1e8a848"
+    },
+    {
+      "path": "emojis/lottie (See-no-e).lottie",
+      "bytes": 10785,
+      "sha256": "c2e0a3acfc9cebd5cf7865108544a7f9ebda580d15a2beaa66d5a9f5fd824db9"
+    },
+    {
+      "path": "emojis/lottie (Shushing).lottie",
+      "bytes": 7353,
+      "sha256": "b4198a84180142b04a38b8a48f8d0df2e7219c4a34a28b80ebe61b1d7cd73c94"
+    },
+    {
+      "path": "emojis/lottie (Sleep).lottie",
+      "bytes": 3926,
+      "sha256": "10609014e03b1cbda8e20df943d88e7143e321cfe1edf59e7027f750b5c7370e"
+    },
+    {
+      "path": "emojis/lottie (Smile).lottie",
+      "bytes": 4816,
+      "sha256": "2461a15a9bc7cdd631b87558bb87ef12f40ebc4bbe4f0a018d7caca6734c97ea"
+    },
+    {
+      "path": "emojis/lottie (Sneeze).lottie",
+      "bytes": 12739,
+      "sha256": "f7e9e43bbd609cc34ae82552cac9dac3739fb4c88ec3a94eed08ef49070b4148"
+    },
+    {
+      "path": "emojis/lottie (Star-struck).lottie",
+      "bytes": 6041,
+      "sha256": "9756abc6f1a82c6c65a001d4a00a72dd1899c6ab762c300afc1d4ed260a76ce4"
+    },
+    {
+      "path": "emojis/lottie (Sunglass).lottie",
+      "bytes": 4364,
+      "sha256": "16c65b26edc712750db4c042cf8b7214f51c19f06e6e15930258e1e8b8b92a80"
+    },
+    {
+      "path": "emojis/lottie (Thermom).lottie",
+      "bytes": 4432,
+      "sha256": "74e0db2f8bb493feed3ba49adf962aadc28ee9f55e0ab2f8c11e20a69702f0ae"
+    },
+    {
+      "path": "emojis/lottie (Thinking).lottie",
+      "bytes": 8005,
+      "sha256": "53945693edefc8ed8cc835ab1c3a6e86c11bf2b533869ebafca87896346ef0f9"
+    },
+    {
+      "path": "emojis/lottie (u1f49e · Revolving).lottie",
+      "bytes": 5406,
+      "sha256": "3c154902d715b93746581f8a54c38a874e5658df9619a88e947cf40392af66ee"
+    },
+    {
+      "path": "emojis/lottie (Wink).lottie",
+      "bytes": 4589,
+      "sha256": "9a7c5667197b47a715e835a2c54ad8eaf03fcaac3937bc5af0f692267c21e1bf"
+    },
+    {
+      "path": "emojis/lottie (Yawn).lottie",
+      "bytes": 6050,
+      "sha256": "4692d1c602a6b63aea55bc0131dca58bb2462b973cfa0cd4e205f6a410062f08"
+    },
+    {
+      "path": "emojis/lottie (Yum).lottie",
+      "bytes": 5245,
+      "sha256": "68b0cd41d035f4520829c92c14d72acbf984f2d6cab655955f6547491a3c4200"
+    },
+    {
+      "path": "emojis/lottie (Zany-face).lottie",
+      "bytes": 8644,
+      "sha256": "48485b8a4f885df69d6c52386e0c87ae95ee7e534056ebedc07b08a5feee047c"
+    },
+    {
+      "path": "emojis/lottie (Zipper-face).lottie",
+      "bytes": 7246,
+      "sha256": "e3c9f0b6e12eeefc727a3d44d187cd1dc628e487102bf2b1af531f6334d06b4e"
+    },
+    {
+      "path": "emojis/lottie Clinking-.lottie",
+      "bytes": 11840,
+      "sha256": "3985f3cfdb2115320780745397d7153812bb74858f6341653fe864529a7d2f7b"
+    },
+    {
+      "path": "emojis/lottie Running.lottie",
+      "bytes": 31053,
+      "sha256": "59b7a4f3d3477cba7f373620fab8970c5b89ef5067b8e83639b46517c1dd4aa6"
+    },
+    {
+      "path": "emojis/lottie,Alarm-clockjson.lottie",
+      "bytes": 3430,
+      "sha256": "21e878b029f5e3efca9f222edbaad4473a0cc5638616fc167cb64d60d064e8f3"
+    },
+    {
+      "path": "emojis/lottieBomb.lottie",
+      "bytes": 21715,
+      "sha256": "bb6a49a817780af6f2060d6c3f4ce8d3bfa4646df6ab07692683196571f579e4"
+    },
+    {
+      "path": "emojis/lottieBottle.lottie",
+      "bytes": 6880,
+      "sha256": "b0c1b28fc5fa6099d50fb20079957bf22a131abd9c2f1cc23afb93570d28c949"
+    },
+    {
+      "path": "emojis/lottieClinking.lottie",
+      "bytes": 15521,
+      "sha256": "3c352e7a7d9feca0706dfdf83467bc479a13ea46b78bde8f4d249d14ccca44ab"
+    },
+    {
+      "path": "favicon-96x96.png",
+      "bytes": 4959,
+      "sha256": "1c09bfd6316f89095a3da16723daddf320789723bbe3c64bdada2d3f447427c0"
+    },
+    {
+      "path": "favicon.ico",
+      "bytes": 2138,
+      "sha256": "5b8f812192fd90980b7ebc0591b9c74134aa90050e91f3c7fb566bad0da1b48f"
+    },
+    {
+      "path": "favicon.svg",
+      "bytes": 69328,
+      "sha256": "42f1e21e50c6b446e37109f4b01d593727b09abf5b0d48410b3390e4ba3596c0"
+    },
+    {
+      "path": "index.html",
+      "bytes": 7391,
+      "sha256": "87c4a82c45e1fbacc0d007cd1853dc21e47defdb3545d39d32d8d10585e08a8a"
+    },
+    {
+      "path": "llms.txt",
+      "bytes": 1638,
+      "sha256": "0a492b8a1a10d62ea571fa1e8d9704f454fb6278a161627c31112262cce6b047"
+    },
+    {
+      "path": "locales/ar/auth.json",
+      "bytes": 227,
+      "sha256": "7723bcdca36da8209f283b9adef157179cbe82966afe77ed696621527d2470ab"
+    },
+    {
+      "path": "locales/ar/common.json",
+      "bytes": 1415,
+      "sha256": "39235c681c1e2d20547f58e4a767186afefbd65e3a001c0449ca469166c550e6"
+    },
+    {
+      "path": "locales/ar/profile.json",
+      "bytes": 1186,
+      "sha256": "7fd87b680fe3df72061305b0f86c4aad9200c8de3b9e6ec8ca17e093fdf02893"
+    },
+    {
+      "path": "locales/en/auth.json",
+      "bytes": 150,
+      "sha256": "98305b52ad8a5a88c902d1fd7827c00b8986a851155573b020a294ad402e0693"
+    },
+    {
+      "path": "locales/en/common.json",
+      "bytes": 280,
+      "sha256": "beb79bce4c775f8d2df3568258a3a76cfaaab5e5d3704d57e31613aded99e3c6"
+    },
+    {
+      "path": "locales/en/profile.json",
+      "bytes": 950,
+      "sha256": "75505e2df7b09c1aa7d3b56b60c42a0afc796be95bede4dcc350fab2ffa6b76d"
+    },
+    {
+      "path": "manifest.webmanifest",
+      "bytes": 825,
+      "sha256": "cd9db4e7534f3896c2f13a8ec70a3c6af7167bd9430ffcef39f737f92cb29854"
+    },
+    {
+      "path": "meeting-backgrounds/family-room.svg",
+      "bytes": 1319,
+      "sha256": "7fdc1b243493710a608ec4fc39b98c1a77fbecae9e26e46f5354474c9f029fac"
+    },
+    {
+      "path": "meeting-backgrounds/LICENSE-MediaPipe-Apache-2.0",
+      "bytes": 10142,
+      "sha256": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b"
+    },
+    {
+      "path": "meeting-backgrounds/LICENSE-track-processors",
+      "bytes": 10142,
+      "sha256": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b"
+    },
+    {
+      "path": "meeting-backgrounds/NOTICE.txt",
+      "bytes": 683,
+      "sha256": "abfcc941deda43cf72e83a1f807a3ee394208fd724b42a64b2805f75b339792a"
+    },
+    {
+      "path": "meeting-backgrounds/office.svg",
+      "bytes": 1345,
+      "sha256": "50333621c548a2461cea076956521f0f3f12c6492cb916f9c15a0f1ca91ce3eb"
+    },
+    {
+      "path": "meeting-backgrounds/selfie_segmenter.tflite",
+      "bytes": 249537,
+      "sha256": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b"
+    },
+    {
+      "path": "meeting-backgrounds/studio.svg",
+      "bytes": 1286,
+      "sha256": "195f6cecd2b56f35231d6d10c9eff504ce90d9ab7d646bcc3a0bb94709f69172"
+    },
+    {
+      "path": "meeting-backgrounds/wasm/vision_wasm_internal.js",
+      "bytes": 209826,
+      "sha256": "9440cf0cc0cea21800e31581ec32aeedcc5fbf9df4509796bbc7d3f99e52ab9c"
+    },
+    {
+      "path": "meeting-backgrounds/wasm/vision_wasm_internal.wasm",
+      "bytes": 9423986,
+      "sha256": "f82a8e6c05e08a44cc9f9e7ec5f845935bcbb1b1500ebe8c2f4812fb4e2917dc"
+    },
+    {
+      "path": "meeting-backgrounds/wasm/vision_wasm_nosimd_internal.js",
+      "bytes": 209735,
+      "sha256": "abe9b6fbeaf86fcb53a5edce3926c82ccb0619e18fed4d9d9ce561ee7f55e054"
+    },
+    {
+      "path": "meeting-backgrounds/wasm/vision_wasm_nosimd_internal.wasm",
+      "bytes": 9294247,
+      "sha256": "38b61feab2fd7934e05cbe9f68baa308978a5e3b7f85c1913bb8ae89b8ef8b97"
+    },
+    {
+      "path": "registerSW.js",
+      "bytes": 134,
+      "sha256": "9742073ef7fc795e7673d98f272992843298426a0ffd8cb3507784df5143608b"
+    },
+    {
+      "path": "robots.txt",
+      "bytes": 64,
+      "sha256": "7245c29d9855f06997932b94bca5d70c46ac7715b34ba94b6dde85275981ac1f"
+    },
+    {
+      "path": "room-backgrounds/abstract.webp",
+      "bytes": 15550,
+      "sha256": "3e8f8072f694a5d3602513692e33740b3b3792a87094a9d06f05b25ef4ca9acc"
+    },
+    {
+      "path": "room-backgrounds/ai-generated-1775940518146.webp",
+      "bytes": 8656,
+      "sha256": "9c6da3bc02a3dfd33a785d2438b4a45f794249a59bb6606dbde8cdd4915e5eab"
+    },
+    {
+      "path": "room-backgrounds/dark.webp",
+      "bytes": 6988,
+      "sha256": "5a60e569dea86f740cf912292a4b9c812c0ab3fb7dedf6f56ae9cf638c15a473"
+    },
+    {
+      "path": "room-backgrounds/luxury.mp4",
+      "bytes": 5123604,
+      "sha256": "58c9aedfbdbae3ae0739aa35b6e44bec2ca518740e046f73c9eb8370ebda6a6e"
+    },
+    {
+      "path": "room-backgrounds/nature.webp",
+      "bytes": 8798,
+      "sha256": "e02b4cb61e34747a3f79fe167476436085bb311dce4a174e1fb393854d09a9d7"
+    },
+    {
+      "path": "room-backgrounds/neon.mp4",
+      "bytes": 4694504,
+      "sha256": "d9f773398c2308583ee425a1cc6391dfdba2e2648a642ae8b62fcccc8a33c91e"
+    },
+    {
+      "path": "room-backgrounds/placeholder.webp",
+      "bytes": 46,
+      "sha256": "05d3010ac1117dad75abd1617997d5d223ec88142422f6f8f123ed899cd434dc"
+    },
+    {
+      "path": "room-backgrounds/README.md",
+      "bytes": 413,
+      "sha256": "c7b91c5845b2e90c4111967b01160aa643a0dd3ea4ea261f0551ce17c50098f0"
+    },
+    {
+      "path": "room-backgrounds/romantic.mp4",
+      "bytes": 2250322,
+      "sha256": "d90df39ed02e8a1fe1e85fa5799660b088bdc532ef565145f2e89a1041db001c"
+    },
+    {
+      "path": "room-backgrounds/soft.webp",
+      "bytes": 5808,
+      "sha256": "97a00265a5436eb257a8ec585c77b78ebccf792636eda9a197e3f00ca70c1958"
+    },
+    {
+      "path": "room-backgrounds/softpink.webp",
+      "bytes": 4468,
+      "sha256": "00cf1e4ab590ee61e44131dd87bc56a3e5109486a3a0cb4040df13c3d9f9d443"
+    },
+    {
+      "path": "room-backgrounds/stars.webp",
+      "bytes": 6982,
+      "sha256": "5efe9d19ac173ddf8737f8f94c58f51a8aba371fef814105ea13572fd8fb21a6"
+    },
+    {
+      "path": "room-backgrounds/vip.mp4",
+      "bytes": 1821188,
+      "sha256": "cd6659440faea484e1814e9dd465f975df16afa155f56e8b69469d5bbb4e17e7"
+    },
+    {
+      "path": "room-backgrounds/xnature.webp",
+      "bytes": 23222,
+      "sha256": "92c54e689176dec37017148e3b7a8009a032580781d2f2096bfe56c7d78120e6"
+    },
+    {
+      "path": "room-backgrounds/xxnature.webp",
+      "bytes": 6698,
+      "sha256": "4b698dbd883d0e75197b1480fad66429c7cf1e44bbd9ffc50f817aaa62244be3"
+    },
+    {
+      "path": "site.webmanifest",
+      "bytes": 600,
+      "sha256": "abd890e23607c3cb728a3f2c66e0efc5b3f8e904fdacccd1c1c6ba5d13fb849e"
+    },
+    {
+      "path": "sitemap.xml",
+      "bytes": 1046,
+      "sha256": "c8484cc8971ccc72005b86d8e545494c9e3d129b80c3b6bf412b912fabacd595"
+    },
+    {
+      "path": "sounds/pk-audio/countdown.mp3",
+      "bytes": 240794,
+      "sha256": "7dd11e692d6f99823edc40308357ce160c137a1ceb94c06f446ee75ffa2c72e0"
+    },
+    {
+      "path": "sounds/pk-audio/crowd.mp3",
+      "bytes": 240794,
+      "sha256": "50290871a9737ad991a0d28907935430f4a56483cb4e8c8c250bc482dd0a7fc9"
+    },
+    {
+      "path": "sounds/pk-audio/last-seconds.mp3",
+      "bytes": 240794,
+      "sha256": "7ee483ab266479023ece6f0a5a0a7ec555313ad193f2a83bdf9953f572f973ad"
+    },
+    {
+      "path": "sw.js",
+      "bytes": 3949,
+      "sha256": "8d07356105f7a6670b313614a7871c738867b0b3edde108a24e1f036a7e26b70"
+    },
+    {
+      "path": "web-app-manifest-192x192.png",
+      "bytes": 45620,
+      "sha256": "a40fb3e689656e5201a07b1c997e37a5ed0b42df6c657df6b353fd2470838ab1"
+    },
+    {
+      "path": "web-app-manifest-512x512.png",
+      "bytes": 245815,
+      "sha256": "c9f504b604ed76e73c7d2012f1219188faf4c5cf748c27f56b4ccee930c0d776"
+    },
+    {
+      "path": "workbox-080c8b91.js",
+      "bytes": 22287,
+      "sha256": "38d9d58e3b8d1482163d0eb5887e6935b23fda6416cfcc8b1f053415530bcd2e"
+    }
+  ],
+  "assetVerification": [
+    {
+      "path": "assets/index-71755210.css",
+      "status": 200,
+      "match": true,
+      "cache": "HIT",
+      "cacheControl": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "assets/index-b63a1e90.js",
+      "status": 200,
+      "match": true,
+      "cache": "HIT",
+      "cacheControl": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "assets/index-deb4dbd0.js",
+      "status": 200,
+      "match": true,
+      "cache": "HIT",
+      "cacheControl": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "index.html",
+      "status": 200,
+      "match": true,
+      "cache": "HIT",
+      "cacheControl": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "manifest.webmanifest",
+      "status": 200,
+      "match": true,
+      "cache": "MISS",
+      "cacheControl": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "sw.js",
+      "status": 200,
+      "match": true,
+      "cache": "HIT",
+      "cacheControl": "public, max-age=0, must-revalidate"
+    }
+  ],
+  "productionTests": {
+    "security": 20,
+    "flows": 13,
+    "method": "API roles in Production; all positive monetary effects rolled back"
+  },
+  "race": "legacy_manual_review; historical outcome undetermined; no balance or participant changes",
+  "broadcastCoreStarted": false
+}
