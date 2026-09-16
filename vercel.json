@@ -1,8 +1,29 @@
 {
-  "functions": { "api/social-preview.mjs": { "includeFiles": "dist/index.html", "maxDuration": 10 } },
+  "functions": {
+    "api/social-preview.mjs": {
+      "includeFiles": "dist/index.html",
+      "maxDuration": 10
+    },
+    "api/social-image.mjs": {
+      "includeFiles": "public/branding/logo-primary.png",
+      "maxDuration": 10
+    }
+  },
   "routes": [
-    { "src": "/post/([1-9][0-9]{0,17})/?", "dest": "/api/social-preview?postId=$1" },
-    { "handle": "filesystem" },
-    { "src": "/(.*)", "dest": "/index.html" }
+    {
+      "src": "/share-image/post/([1-9][0-9]{0,17})/([a-f0-9]{16})",
+      "dest": "/api/social-image?postId=$1"
+    },
+    {
+      "src": "/post/([1-9][0-9]{0,17})/?",
+      "dest": "/api/social-preview?postId=$1"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/index.html"
+    }
   ]
 }

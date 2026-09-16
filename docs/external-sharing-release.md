@@ -1,5 +1,7 @@
 # External Sharing release
 
+Historical release: subsequent Android testing rejected its visual previews. See [the actual-image/poster follow-up](external-sharing-posters-release.md) for current evidence, changes and acceptance status. The original report below is retained as release history.
+
 ## Scope and cause
 Internal native cards and Phase A are unchanged. External Share previously sent `shareText` (which contains the URL) plus the URL separately. All canonical post requests were rewritten to the same static index.html, whose Open Graph tags were generic; its `/og-image.png` fallback was absent from the public assets.
 

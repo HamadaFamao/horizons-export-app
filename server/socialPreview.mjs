@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readImageResponse } from './socialImage.mjs';
 // Read-only, anonymous social metadata. Never accept a browser token or cookie.
 export const ORIGIN = 'https://getfamo.com';
 export const FALLBACK_IMAGE = Object.freeze({
@@ -37,16 +39,39 @@ export function safeImageUrl(value, apiOrigin) {
   } catch { return null; }
 }
 
-async function previewImage(value, apiOrigin, fetcher) {
-  const url = safeImageUrl(value, apiOrigin);
-  if (!url) return FALLBACK_IMAGE;
+export async function fetchPublicPost(id, config, fetcher = fetch) {
+  if (!POST_ID.test(id || '')) return null;
+  const { url, key } = anonymousConfig(config);
+  const headers = { apikey: key, 'Content-Type': 'application/json' };
+  if (!key.startsWith('sb_publishable_')) headers.Authorization = `Bearer ${key}`;
+  const response = await fetcher(`${url}/rest/v1/rpc/get_shared_content`, {
+    method: 'POST', headers, body: JSON.stringify({ p_kind: 'post', p_id: id }),
+    cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(4000),
+  });
+  if (!response.ok) return null;
+  const post = await response.json();
+  if (post?.available !== true || post.kind !== 'post' || String(post.id) !== id || post.is_active !== true || (post.visibility != null && post.visibility !== 'public')) return null;
+  return { post, apiOrigin: url };
+}
+
+export function publicPostImageSource(post, apiOrigin) {
+  return safeImageUrl(post.type === 'photo' ? post.media_url : post.thumbnail_url, apiOrigin);
+}
+
+export async function readPublicImage(url, fetcher = fetch, prefix = false) {
+  const response = await fetcher(url, { method: 'GET', ...(prefix ? { headers: { Range: 'bytes=0-65535' } } : {}), redirect: 'error', signal: AbortSignal.timeout(4000) });
+  return readImageResponse(response, { prefix });
+}
+
+async function previewImage(post, apiOrigin, fetcher) {
+  const source = publicPostImageSource(post, apiOrigin);
+  if (!source) return FALLBACK_IMAGE;
   try {
-    // HEAD checks availability/type without downloading a photo or any video.
-    const response = await fetcher(url, { method: 'HEAD', redirect: 'error', signal: AbortSignal.timeout(2000) });
-    const type = response.headers.get('content-type')?.split(';')[0].toLowerCase();
-    const bytes = Number(response.headers.get('content-length'));
-    if (!response.ok || !['image/jpeg','image/png','image/webp','image/gif'].includes(type) || bytes > 8 * 1024 * 1024) return FALLBACK_IMAGE;
-    return { url, type }; // Do not invent dimensions absent from authoritative metadata.
+    const {type,width,height} = await readPublicImage(source, fetcher, true);
+    // Same-origin image gateway reauthorizes on EVERY image fetch. Its immutable
+    // source fingerprint refreshes image caches when a saved poster is replaced.
+    const version = createHash('sha256').update(source).digest('hex').slice(0,16);
+    return { url: `${ORIGIN}/share-image/post/${post.id}/${version}`, type, width, height };
   } catch { return FALLBACK_IMAGE; }
 }
 
@@ -56,20 +81,13 @@ export async function resolvePostPreview(id, config, fetcher = fetch) {
   const generic = { title: 'Famo', description: 'Open Famo to view this post. Access rules apply.', canonical: `${ORIGIN}${POST_ID.test(id || '') ? `/post/${id}` : ''}`, image: FALLBACK_IMAGE, public: false };
   if (!POST_ID.test(id || '')) return generic;
   try {
-    const { url, key } = anonymousConfig(config);
-    const headers = { apikey: key, 'Content-Type': 'application/json' };
-    if (!key.startsWith('sb_publishable_')) headers.Authorization = `Bearer ${key}`;
-    const response = await fetcher(`${url}/rest/v1/rpc/get_shared_content`, {
-      method: 'POST', headers, body: JSON.stringify({ p_kind: 'post', p_id: id }),
-      cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(4000),
-    });
-    if (!response.ok) return generic;
-    const post = await response.json();
-    if (post?.available !== true || post.kind !== 'post' || String(post.id) !== id || post.is_active !== true || (post.visibility != null && post.visibility !== 'public')) return generic;
+    const resolved = await fetchPublicPost(id, config, fetcher);
+    if (!resolved) return generic;
+    const {post,apiOrigin} = resolved;
     const creator = short(post.user_name, 60) || 'A Famo creator';
     const caption = short(post.caption, 180);
     const label = post.type === 'video' ? 'Video' : post.type === 'photo' ? 'Photo' : 'Post';
-    const image = await previewImage(post.type === 'photo' ? post.media_url : post.thumbnail_url, url, fetcher);
+    const image = await previewImage(post, apiOrigin, fetcher);
     return { ...generic, public: true, title: `${creator} · ${label} on Famo${caption ? ` — ${short(caption, 70)}` : ''}`, description: caption || `${label} by ${creator}. Discover their moments on Famo.`, image };
   } catch { return generic; }
 }
@@ -91,8 +109,9 @@ export function renderPreviewHtml(shell, preview) {
     ...(!preview.public ? [meta('robots', 'noindex, noarchive', true)] : []),
   ].join('\n');
   // Replace only head metadata. Keep the exact built application/scripts/routes.
-  return shell.replace(/<head>([\s\S]*?)<\/head>/i, (_, head) => `<head>${head
+  return shell.replace(/<head>([\s\S]*?)<\/head>/i, (_, head) => `<head><meta charset="UTF-8" />\n${tags}\n${head
+    .replace(/<meta\b[^>]*charset\s*=[^>]*>/gi, '')
     .replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, '')
     .replace(/<meta\b(?=[^>]*(?:name|property)\s*=\s*["'](?:description|robots|og:[^"']*|twitter:[^"']*)["'])[^>]*>/gi, '')
-    .replace(/<link\b(?=[^>]*rel\s*=\s*["']canonical["'])[^>]*>/gi, '')}\n${tags}\n</head>`);
+    .replace(/<link\b(?=[^>]*rel\s*=\s*["']canonical["'])[^>]*>/gi, '')}\n</head>`);
 }

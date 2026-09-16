@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQualityGate } from '@/contexts/QualityGateContext';
 import { qualityError } from '@/lib/qualityGate';
+import { generateVideoPoster } from '@/lib/videoPoster';
 import { Image, Video, X, Loader2, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
@@ -79,6 +80,11 @@ export default function PostUploader({ onPostCreated, userId, initialType = 'pho
 
     try {
       let mediaUrl = null;
+      let thumbnailUrl = null;
+      // Prepare the frame BEFORE uploading anything. A failed public-video
+      // preview leaves the existing draft editable and does not publish a post.
+      const poster = type === 'video' && visibility === 'public'
+        ? await generateVideoPoster(file) : null;
 
       if (type !== 'text') {
         const ext = file.name.split('.').pop();
@@ -100,6 +106,13 @@ export default function PostUploader({ onPostCreated, userId, initialType = 'pho
           .getPublicUrl(fileName);
 
         mediaUrl = urlData.publicUrl;
+        if (poster) {
+          const posterName = `${targetUserId}/posters/${crypto.randomUUID()}.jpg`;
+          const { error: posterError } = await supabase.storage.from('posts')
+            .upload(posterName, poster, { contentType: 'image/jpeg', upsert: false });
+          if (posterError) throw new Error('Your video preview could not be uploaded. Your post has not been published. Please try again.');
+          thumbnailUrl = supabase.storage.from('posts').getPublicUrl(posterName).data.publicUrl;
+        }
       }
 
       const postData = {
@@ -107,6 +120,7 @@ export default function PostUploader({ onPostCreated, userId, initialType = 'pho
         type,
         caption: caption.trim() || null,
         media_url: mediaUrl,
+        ...(thumbnailUrl ? { thumbnail_url: thumbnailUrl } : {}),
         visibility,
         is_public: true,
       };

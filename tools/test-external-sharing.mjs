@@ -8,8 +8,9 @@ const anon='x.'+Buffer.from(JSON.stringify({role:'anon'})).toString('base64url')
 const env={VITE_SUPABASE_URL:api,VITE_SUPABASE_ANON_KEY:anon};
 const photo=api+'/storage/v1/object/public/posts/photo.jpg';
 const post={available:true,kind:'post',id:'60',type:'video',is_active:true,visibility:'public',user_name:'Laila',caption:'A lovely day',media_url:api+'/storage/v1/object/public/posts/video.mp4',thumbnail_url:photo};
-function fake(data=post, imageResponse=new Response(null,{headers:{'content-type':'image/jpeg'}})) {
- const calls=[]; const fetcher=async(url,options)=>{calls.push({url,options});return options.method==='HEAD'?imageResponse:new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}});};
+const imageBytes=fs.readFileSync('public/branding/logo-primary.png');
+function fake(data=post, imageResponse=new Response(imageBytes,{headers:{'content-type':'image/png'}})) {
+ const calls=[]; const fetcher=async(url,options)=>{calls.push({url,options});return options.method==='GET'?imageResponse:new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}});};
  return {calls,fetcher};
 }
 test('external native payload contains canonical URL exactly once and no private caption',()=>{
@@ -30,12 +31,12 @@ test('privileged API key is rejected before any lookup',async()=>{
 });
 test('public video resolves current poster and identity using anon only, never downloads video',async()=>{
  const f=fake();const p=await resolvePostPreview('60',env,f.fetcher);
- assert.ok(p.public);assert.match(p.title,/Laila.*Video on Famo/);assert.equal(p.description,post.caption);assert.equal(p.image.url,photo);assert.equal(p.image.type,'image/jpeg');assert.equal(p.image.width,undefined);
- assert.equal(f.calls.length,2);assert.equal(f.calls[0].options.headers.Authorization,'Bearer '+anon);assert.equal(f.calls[0].options.headers.Cookie,undefined);assert.equal(f.calls[0].options.cache,'no-store');assert.equal(f.calls[1].options.method,'HEAD');
+ assert.ok(p.public);assert.match(p.title,/Laila.*Video on Famo/);assert.equal(p.description,post.caption);assert.match(p.image.url,/^https:\/\/getfamo.com\/share-image\/post\/60\/[a-f0-9]{16}$/);assert.equal(p.image.type,'image/png');assert.equal(p.image.width,1024);assert.equal(p.image.height,1024);
+ assert.equal(f.calls.length,2);assert.equal(f.calls[0].options.headers.Authorization,'Bearer '+anon);assert.equal(f.calls[0].options.headers.Cookie,undefined);assert.equal(f.calls[0].options.cache,'no-store');assert.equal(f.calls[1].options.method,'GET');assert.equal(f.calls[1].options.headers.Range,'bytes=0-65535');
 });
 test('photo uses original image rather than an unrelated thumbnail',async()=>{
  const f=fake({...post,type:'photo',media_url:photo,thumbnail_url:api+'/storage/v1/object/public/posts/other.jpg'});
- assert.equal((await resolvePostPreview('60',env,f.fetcher)).image.url,photo);
+ await resolvePostPreview('60',env,f.fetcher);assert.equal(f.calls[1].url,photo);
 });
 test('missing video poster is branded fallback, never the video file',async()=>{
  const f=fake({...post,thumbnail_url:null});const p=await resolvePostPreview('60',env,f.fetcher);assert.deepEqual(p.image,FALLBACK_IMAGE);assert.equal(f.calls.length,1);assert.ok(p.public);
@@ -61,11 +62,11 @@ test('broken/redirected/nonimage/oversized poster falls back safely',async()=>{
  for(const response of [new Response(null,{status:404}),new Response(null,{status:302}),new Response(null,{headers:{'content-type':'video/mp4'}}),new Response(null,{headers:{'content-type':'image/jpeg','content-length':'99999999'}})]){
  const f=fake(post,response);assert.deepEqual((await resolvePostPreview('60',env,f.fetcher)).image,FALLBACK_IMAGE);assert.equal(f.calls[1].options.redirect,'error');
  }
- const f=fake();const fetcher=async(...args)=>args[1].method==='HEAD'?Promise.reject(Error('timeout')):f.fetcher(...args);assert.deepEqual((await resolvePostPreview('60',env,fetcher)).image,FALLBACK_IMAGE);
+ const f=fake();const fetcher=async(...args)=>args[1].method==='GET'?Promise.reject(Error('timeout')):f.fetcher(...args);assert.deepEqual((await resolvePostPreview('60',env,fetcher)).image,FALLBACK_IMAGE);
 });
 test('rendered HTML has one crawler-readable metadata set and unchanged application body',async()=>{
  const shell=fs.readFileSync('index.html','utf8');const f=fake();const p=await resolvePostPreview('60',env,f.fetcher);const html=renderPreviewHtml(shell,p);
- assert.equal((html.match(/property="og:title"/g)||[]).length,1);assert.equal((html.match(/<title>/g)||[]).length,1);assert.equal((html.match(/name="description"/g)||[]).length,1);assert.ok(!html.includes('/og-image.png'));assert.match(html,/rel="canonical" href="https:\/\/getfamo.com\/post\/60"/);assert.equal(html.split('<body>')[1],shell.split('<body>')[1]);assert.ok(html.includes('twitter:card'));assert.ok(!html.includes('og:video'));
+ assert.equal((html.match(/property="og:title"/g)||[]).length,1);assert.equal((html.match(/<title>/g)||[]).length,1);assert.equal((html.match(/name="description"/g)||[]).length,1);assert.ok(!html.includes('/og-image.png'));assert.match(html,/rel="canonical" href="https:\/\/getfamo.com\/post\/60"/);assert.equal(html.split('<body>')[1],shell.split('<body>')[1]);assert.ok(html.indexOf('property="og:image"')<2000);assert.ok(html.indexOf('property="og:image"')<html.indexOf('<script'));assert.ok(html.includes('twitter:card'));assert.ok(!html.includes('og:video'));
 });
 test('untrusted captions/names cannot inject scripts or metadata',async()=>{
  const f=fake({...post,user_name:'"><script>alert(1)</script>',caption:'</title><meta property="og:title" content="fake">'});const p=await resolvePostPreview('60',env,f.fetcher);const html=renderPreviewHtml('<head></head><body></body>',p);
@@ -78,6 +79,6 @@ test('generic previews do not expose existence, caption, author or protected med
  const f=fake({available:false});const html=renderPreviewHtml('<head></head><body></body>',await resolvePostPreview('60',env,f.fetcher));assert.match(html,/noindex, noarchive/);assert.ok(!html.includes('Laila'));assert.ok(!html.includes(post.media_url));assert.ok(html.includes(FALLBACK_IMAGE.url));
 });
 test('deployment routes intercept canonical posts before the SPA without changing other routes',()=>{
- const c=JSON.parse(fs.readFileSync('vercel.json'));assert.match(c.routes[0].src,/post/);assert.equal(c.routes[1].handle,'filesystem');assert.equal(c.routes[2].dest,'/index.html');
+ const c=JSON.parse(fs.readFileSync('vercel.json'));assert.match(c.routes[0].src,/share-image/);assert.match(c.routes[1].src,/post/);assert.equal(c.routes[2].handle,'filesystem');assert.equal(c.routes[3].dest,'/index.html');
  const handler=fs.readFileSync('api/social-preview.mjs','utf8');assert.ok(handler.includes('private, no-store'));assert.ok(!handler.includes('req.headers'));assert.ok(!handler.includes('service_role'));
 });
