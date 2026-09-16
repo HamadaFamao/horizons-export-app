@@ -11,6 +11,11 @@ export function shareText(content, origin) {
   const path=sharePath(content);
   return path ? `${titles[content.kind]}\n${origin}${path}` : null;
 }
+// Native share targets combine text and url themselves. Never embed the URL twice.
+export function externalSharePayload(content, origin) {
+  const path = sharePath(content);
+  return path ? { text: titles[content.kind], url: `${origin}${path}` } : null;
+}
 export function internalSharePath(value, origin) {
   try {
     const url=new URL(value);
