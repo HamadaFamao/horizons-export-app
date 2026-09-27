@@ -5,6 +5,7 @@ import LiveWelcomeEditor from './LiveWelcomeEditor';
 import {readBroadcastDiagnostics} from '@/lib/broadcastDiagnostics';
 export default function ClassicStudioTools({state,userId,media,isHost,publisher,connected,busy,deviceBusy,preLive,setPanel,setAudienceView,onCamera,onMic,onSwitch,onAway,onEnd,onAppearance,sessionCover,setSessionCover,pkDiagnostics}){
  const b=state.broadcast;
+ const diagnostic=import.meta.env.DEV||new URLSearchParams(location.search).get('liveDiagnostics')==='1';
  const exportTrace=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,samples:readBroadcastDiagnostics(),pk:pkDiagnostics?.()||[]},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='famo-live-lifecycle.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  return <section className="classic-studio-tools">
  <div className="classic-studio-status"><Radio size={15}/><span>{media.status==='connected'?'Connected':'Connecting'} · {media.status==='connected'?media.quality||'Live':media.status}</span></div>
@@ -24,7 +25,7 @@ export default function ClassicStudioTools({state,userId,media,isHost,publisher,
  <h3>People & controls</h3><div className="classic-control-grid">
   <button onClick={()=>setPanel('audience')}><Users/><span>Audience & moderation</span></button>
   {isHost&&<button onClick={()=>setPanel('moderators')}><Shield/><span>Channel Moderators</span></button>}
-  <button onClick={exportTrace}><Download/><span>QA lifecycle trace</span></button>
+  {diagnostic&&<button onClick={exportTrace}><Download/><span>QA lifecycle trace</span></button>}
  </div>
  {isHost&&<div className="classic-session-actions">
   {!preLive&&!b.host_away&&<button className="classic-away-action" disabled={busy} onClick={onAway}><Moon/><span>Step away<small>Camera & microphone off</small></span></button>}

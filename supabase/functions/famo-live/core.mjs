@@ -55,11 +55,29 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
  actions.push('invite_group_preview','invite_group_send','live_notifications','channel_moderators','moderator_guest_join','host_away','host_return','guest_suspend','guest_resume','channel_follow','channel_collections','channel_bans','channel_ban','channel_unban');
  actions.push('chat_react','host_navigation_start','host_navigation_end');
  actions.push('enter','preview_join','preview_read','preview_leave','presentation_save','welcome_save','emoji_send');
- actions.push('context_read','context_switch','context_finish');
+ actions.push('context_read','context_switch','context_finish','viewer_resume');
  if(!actions.includes(body?.action))throw Error('broadcast_invalid');
+ if(body.action==='viewer_resume'){
+  const input={broadcastId:body.broadcastId,contextGeneration:body.contextGeneration,identity:body.identity};
+  const validate=s=>{if(s.context?.phase!=='active'||s.context.broadcastId!==input.broadcastId||s.context.generation!==input.contextGeneration||s.self?.role!=='viewer'||!s.self.admitted||!s.self.joined_at||s.self.identity!==input.identity||s.broadcast?.state!=='live')throw Error('broadcast_context_changed');return s;};
+  let state=await db(actor,'viewer_resume',input);
+  if(state.previewState==='retiring'){await drainBroadcastJobs({worker,live});state=await db(actor,'viewer_resume',input);}
+  if(state.previewState==='retiring')throw Error('broadcast_media_unavailable');
+  validate(state);
+  await reconcileBroadcast({id:input.broadcastId,worker,live,force:true});
+  validate(await db(actor,'viewer_resume',input));
+  const token=await sign({identity:input.identity,name:'Viewer',grant:broadcastGrant(broadcastRoom(input.broadcastId),'viewer')});
+  const fresh=validate(await db(actor,'viewer_resume',input));
+  return {...fresh,token};
+ }
  if(['context_switch','context_finish'].includes(body.action)){
+
   const input={broadcastId:body.broadcastId,operationId:body.operationId,generation:body.generation,intent:body.intent,...(body.abandonReservation===true?{abandonReservation:true}:{})};
   let result=await db(actor,body.action,input);
+  if(result.previewState==='retiring'){
+   await drainBroadcastJobs({worker,live});result=await db(actor,body.action,input);
+   if(result.previewState==='retiring')throw Error('broadcast_media_unavailable');
+  }
   if(result.switchState==='retiring'){
    await drainBroadcastJobs({worker,live});
    result=await db(actor,'context_finish',input);
@@ -70,6 +88,7 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
  const input={audience:body.audience,permanent:body.permanent,channelId:body.channelId,layout:body.layout,order:body.order,...(body.action==='stage_layout'&&body.presentation?{presentation:body.presentation}:{}),category:body.category,cameraFacing:body.cameraFacing,moderatorIds:body.moderatorIds,broadcastId:body.broadcastId,title:body.title,visibility:body.visibility,requestId:body.requestId,userId:body.userId,invitationId:body.invitationId,enabled:body.enabled,text:body.text,before:body.before,offset:body.offset,messageId:body.messageId,...(body.action==='leave'?{identity:body.identity}:{})};
  if(['leave','host_away','host_return','guest_suspend','guest_resume'].includes(body.action))input.identity=body.identity;
  if(['join','enter','preview_join'].includes(body.action))input.contextGeneration=body.contextGeneration;
+ if(body.action==='preview_join')Object.assign(input,{surface:body.surface,sourceBroadcastId:body.sourceBroadcastId,sourceGeneration:body.sourceGeneration,sourceIdentity:body.sourceIdentity});
  if(['preview_read','preview_leave'].includes(body.action))Object.assign(input,{previewGeneration:body.previewGeneration,identity:body.identity});
  if(body.action==='channel_ban')Object.assign(input,{scope:body.scope,durationSeconds:body.durationSeconds,reason:body.reason});
  if(body.action==='channel_unban')input.banId=body.banId;
@@ -90,6 +109,14 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
   }
   await reconcileBroadcast({id:input.broadcastId,worker,live,force:true});
  }
+ // Validate the actor/source before querying provider state; no fixture or token yet.
+ if(body.action==='preview_join'){
+  const checked=await db(actor,'preview_check',input);
+  if(checked.sourceBroadcastId){
+   const roster=await live('ListParticipants',{room:broadcastRoom(checked.sourceBroadcastId)});
+   if(!roster?.participants?.some(p=>p.identity===input.sourceIdentity&&actualActive(p)))throw Error('broadcast_preview_unavailable');
+  }
+ }
  let state=await db(actor,body.action,input);
  // Bounded continuation of the same operation, never a new admission intent.
  if(state.previewState==='retiring'){
@@ -98,6 +125,11 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
   if(state.previewState==='retiring')throw Error('broadcast_media_unavailable');
  }
  if(['preview_join','preview_read','preview_leave'].includes(body.action)){
+  if(body.action==='preview_read'&&state.preview?.sourceBroadcastId){
+   const roster=await live('ListParticipants',{room:broadcastRoom(state.preview.sourceBroadcastId)});
+   if(!roster?.participants?.some(p=>p.identity===state.preview.sourceIdentity&&actualActive(p)))throw Error('broadcast_preview_unavailable');
+   return db(actor,'preview_read',input);
+  }
   if(body.action!=='preview_join')return state;
   const id=state.broadcast?.id,p=state.preview;
   if(!id||!p?.identity||!p.generation)throw Error('broadcast_preview_unavailable');

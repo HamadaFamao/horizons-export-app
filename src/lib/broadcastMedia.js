@@ -83,7 +83,10 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
   await Promise.allSettled([r.localParticipant.setCameraEnabled(false),r.localParticipant.setMicrophoneEnabled(false),notification]);
   if(room===r){snapshot();emit({mic:false,camera:false,suspended:true,suspendReason:reason});}
  };
- const visibility=()=>{trace(document.hidden?'visibility_hidden':'visibility_visible');if(document.hidden){if(returning&&navigation===returning)cancelNavigation(false);beginNavigation(false);if(navigation&&Date.now()<navigation.until)sleep();else void suspend('background');}else if(viewing)void returnNavigation();trace('visibility_result');};
+ // Returning to Home keeps the Viewer transport, but its detached presentation is
+ // navigation again, not an ongoing background suspension. Never resume publishers.
+ const restoreRetainedViewer=()=>{if(!host&&!viewing&&room&&transportConnected&&!document.hidden)emit({suspended:true,suspendReason:'navigation',tracks:[]});};
+ const visibility=()=>{trace(document.hidden?'visibility_hidden':'visibility_visible');if(document.hidden){if(returning&&navigation===returning)cancelNavigation(false);beginNavigation(false);if(navigation&&Date.now()<navigation.until)sleep();else void suspend('background');}else if(viewing)void returnNavigation();else restoreRetainedViewer();trace('visibility_result');};
  const pagehide=()=>{trace('pagehide');if(returning&&navigation===returning)cancelNavigation(false);beginNavigation(false);if(navigation&&Date.now()<navigation.until)sleep();else void suspend('pagehide');trace('pagehide_result');};
  document.addEventListener?.('visibilitychange',visibility);
  document.defaultView?.addEventListener('pagehide',pagehide);
@@ -101,7 +104,7 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
   r.on(RoomEvent.TrackUnsubscribed,track=>{const el=audio.get(track);if(el){track.detach(el);el.remove();audio.delete(track);}if(current())snapshot();});
   r.on(RoomEvent.Reconnecting,()=>{if(current()){transportConnected=false;emit({status:'reconnecting'});}});
   if(RoomEvent.ConnectionQualityChanged)r.on(RoomEvent.ConnectionQualityChanged,(quality,participant)=>{if(current()){recordBroadcastDiagnostic('media_quality',String(quality));if(participant===r.localParticipant)emit({quality:String(quality)});}});
-  r.on(RoomEvent.Reconnected,()=>{if(current()){transportConnected=true;emit({status:'connected'});snapshot();if(!document.hidden&&viewing)void returnNavigation();}});
+  r.on(RoomEvent.Reconnected,()=>{if(current()){transportConnected=true;emit({status:'connected'});snapshot();if(!document.hidden&&viewing)void returnNavigation();else restoreRetainedViewer();}});
   r.on(RoomEvent.Disconnected,reason=>{if(current()){const name=DisconnectReason[reason];recordBroadcastDiagnostic('transport_disconnect',typeof name==='string'?name.toLowerCase():'unknown_reason');trace('transport_disconnected');const next=generation+1;void disconnect(!!navigation).then(()=>{if(generation===next&&!room)emit({status:'disconnected'});});}});
   try{await r.connect(credential.url,credential.token);if(!current()){await r.disconnect(true);return false;}transportConnected=true;emit({status:'connected'});snapshot();if(preserved&&!document.hidden&&viewing)await returnNavigation();return true;}
   catch{if(current()){await disconnect();emit({status:'disconnected',error:'Could not connect. Rejoin to try again.'});}return false;}
@@ -214,7 +217,7 @@ export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onS
   return room===r?{hostSid:r.localParticipant.sid,tracks:tracks.slice(0,3)}:null;
  };
 
- return {sourceProgress,connect,disconnect,device,background,switchCamera,setVideoFilter,effect,playMusic,stopMusic,musicControl,musicStatus,suspend,stopPublishing,beginNavigation,setNavigationRecoveryEnabled:value=>{navigationRecoveryEnabled=!!value;},setPresentationActive:active=>{viewing=active;presentationActive=active;if(!active)void suspend('navigation');else void returnNavigation();},startAudio:async()=>{try{await room?.startAudio();snapshot();}catch{emit({error:'Tap Enable sound to allow audio playback.'});}},dispose:()=>{document.removeEventListener?.('visibilitychange',visibility);document.defaultView?.removeEventListener('pagehide',pagehide);disposed=true;void disconnect().finally(()=>musicPlayer.cleanup());}};
+ return {sourceProgress,connect,disconnect,device,background,switchCamera,setVideoFilter,effect,playMusic,stopMusic,musicControl,musicStatus,suspend,stopPublishing,beginNavigation,setNavigationRecoveryEnabled:value=>{navigationRecoveryEnabled=!!value;},setPresentationActive:active=>{viewing=active;presentationActive=active;if(!active)void suspend('navigation');else if(!host&&room&&transportConnected&&!document.hidden){snapshot();emit({suspended:false,suspendReason:null});}else void returnNavigation();},startAudio:async()=>{try{await room?.startAudio();snapshot();}catch{emit({error:'Tap Enable sound to allow audio playback.'});}},dispose:()=>{document.removeEventListener?.('visibilitychange',visibility);document.defaultView?.removeEventListener('pagehide',pagehide);disposed=true;void disconnect().finally(()=>musicPlayer.cleanup());}};
 }
 
 

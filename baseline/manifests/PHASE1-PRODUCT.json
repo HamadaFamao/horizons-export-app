@@ -1,0 +1,99 @@
+{
+  "baseline": "fdd86e43cf013c14804b0c9601f38a59e71babee",
+  "branch": "codex/phase1-preview-coexistence",
+  "accepted": "2026-09-27",
+  "deployment": "dpl_Lwemteg33mFzr4Yrh1hBCTFWTrZ4",
+  "backend": 28,
+  "files": [
+    {
+      "file": "src/components/broadcast/ActiveBroadcastReturn.jsx",
+      "sha256": "fb66005b09a187f497fb316266c0abe9d00a626d11e24618dabe7ffe9ea0284f"
+    },
+    {
+      "file": "src/components/broadcast/ClassicStudioTools.jsx",
+      "sha256": "8b7c8a9d4b998708b76d3e85a215e18bc25449e30fc69f6bd46d8164960efa1e"
+    },
+    {
+      "file": "src/components/broadcast/HomeLivePreviews.jsx",
+      "sha256": "c370f87abfe80d2e9693de32b3ba880b1a07a4e176883caf787bd3ba5e965742"
+    },
+    {
+      "file": "src/components/broadcast/LiveEndedScreen.jsx",
+      "sha256": "bef9921a53965ca77063f1faaacb0576c09e2623fafdebb3e34d5026e3e43932"
+    },
+    {
+      "file": "src/components/broadcast/LivePreviewCard.jsx",
+      "sha256": "945602eca3b5373df49c9d40ecbc4c552d06093632190273907dd82f2b548d4a"
+    },
+    {
+      "file": "src/components/broadcast/live-ended.css",
+      "sha256": "26f5ff75d462eedaf6453ca30fc70b050f10faff3719993d1015e0c6dc8c9e51"
+    },
+    {
+      "file": "src/hooks/useLiveViewerFeed.js",
+      "sha256": "90426dfbfd27061b649244f4d284f8d29831633fd9539d0d63c373b965a0d30e"
+    },
+    {
+      "file": "src/lib/broadcast.js",
+      "sha256": "7fa334e1539a8e5c8d9e2bd203dd710565d3e9d91d8ae0901b26dd094b0c5d25"
+    },
+    {
+      "file": "src/lib/broadcastMedia.js",
+      "sha256": "27780ff1d50f951201c4b07a3f37594b558450802d2a67cb3041f2bc0ae272d3"
+    },
+    {
+      "file": "src/lib/broadcastMediaSessionStore.js",
+      "sha256": "06fe45ab84de58255faba9eadc1d7198d98beec2c9a313afd216db6946a58a51"
+    },
+    {
+      "file": "src/lib/liveViewerFeed.js",
+      "sha256": "c94d5e886abf6f1de182f25aca89fc489e4a053d57c229dac0c6baaf717ef4ed"
+    },
+    {
+      "file": "src/lib/retainedViewerRestore.js",
+      "sha256": "1da1ee261e20bbe4c553457ec8db8ac368b47cd2a31ff99f55b4c0af02874af0"
+    },
+    {
+      "file": "src/pages/BroadcastPage.jsx",
+      "sha256": "e44fce6001d57bd6cbd5627013e4a03b0b8f1cebd71bebec3f25787249b59024"
+    },
+    {
+      "file": "src/pages/LiveChannelPage.jsx",
+      "sha256": "73bae680ed0e960f902526b778a2277b7e2e1986613cf34a8b99726e6dfc8f5d"
+    },
+    {
+      "file": "src/pages/broadcast.css",
+      "sha256": "df3facea3508d17e59bbe5dc0a58e622e1945c474c35e7f24ca4bfba830dd2a1"
+    },
+    {
+      "file": "supabase/functions/famo-live/core.mjs",
+      "sha256": "794d45244e7cadd45eabc5bfdd7edca7fa9af9a1ff12952d4eb31cbc0b5c2ea4"
+    },
+    {
+      "file": "supabase/migrations/20260927155738_broadcast_retained_viewer_silent_preview.sql",
+      "sha256": "3d16d1017060d8cb34192c231c300b7a4d790984fd8ca70a327e49b481804be5"
+    },
+    {
+      "file": "supabase/migrations/20260927185845_broadcast_viewer_context_resume.sql",
+      "sha256": "6f97558ae7fc8f7fc11249dbc8c8f34d30903cc74001df0f6d743b169f60b2c6"
+    }
+  ],
+  "migrations": [
+    {
+      "file": "20260927155738_broadcast_retained_viewer_silent_preview.sql",
+      "cloud": "20260927161151",
+      "exact": true,
+      "localHash": "3d16d1017060d8cb34192c231c300b7a4d790984fd8ca70a327e49b481804be5",
+      "cloudHash": "3d16d1017060d8cb34192c231c300b7a4d790984fd8ca70a327e49b481804be5",
+      "statements": 1
+    },
+    {
+      "file": "20260927185845_broadcast_viewer_context_resume.sql",
+      "cloud": "20260927190626",
+      "exact": true,
+      "localHash": "6f97558ae7fc8f7fc11249dbc8c8f34d30903cc74001df0f6d743b169f60b2c6",
+      "cloudHash": "9c38a6300eabf6830963ebb86a9b88fefc0b0721ad47b5b596dc42365705c363",
+      "statements": 1
+    }
+  ]
+}

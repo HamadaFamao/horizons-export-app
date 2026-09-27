@@ -4,9 +4,12 @@ import {confirmLiveSwitch} from './liveContext';
 export async function broadcast(action,body={}){
  if(['join','enter','preview_join','guest_accept','guest_request','moderator_guest_join'].includes(action)){
   const {context}=await broadcast('context_read');
-  if(action==='preview_join'&&context?.broadcastId)throw Error('broadcast_context_conflict');
+  if(action==='preview_join'&&context?.broadcastId){
+   if(body.surface!=='home'||context.phase!=='active'||context.role!=='viewer'||body.sourceBroadcastId!==context.broadcastId||!body.sourceIdentity)throw Error('broadcast_context_conflict');
+   body={...body,sourceGeneration:context.generation};
+  }
   if(context?.phase==='switching'&&context.destinationId!==body.broadcastId)throw Error('broadcast_switch_pending');
-  if(context&&(context.phase==='switching'||context.broadcastId&&context.broadcastId!==body.broadcastId)){
+  if(action!=='preview_join'&&context&&(context.phase==='switching'||context.broadcastId&&context.broadcastId!==body.broadcastId)){
    if(action==='preview_join')throw Error('broadcast_context_conflict');
    const next=await confirmLiveSwitch(context,body.broadcastId);
    if(!next)throw Error('broadcast_switch_cancelled');

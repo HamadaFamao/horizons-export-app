@@ -79,3 +79,8 @@
 .live-feed-neutral>div {display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:360px;}
 .live-feed-neutral button,.live-feed-neutral a {padding:10px;border:1px solid #767887;border-radius:12px;}
 .live-feed-message {position:fixed;bottom:100px;left:20px;right:20px;z-index:85;background:#101723e8;padding:12px;border-radius:12px;pointer-events:none;}
+
+/* Presentation-only handoff: no destination media or admission is prefetched. */
+.live-experience[data-live-feed] .broadcast-stage{transform:translateY(var(--live-feed-drag,0px));transition:transform 160ms ease-out}.live-experience[data-live-dragging] .broadcast-stage{transition:none}
+.live-feed-destination{position:absolute;inset:0;z-index:80;pointer-events:none;overflow:hidden;background:#101723}.live-feed-destination>img{width:100%;height:100%;object-fit:cover;opacity:.7}.live-feed-destination>div{position:absolute;left:20px;right:20px;bottom:110px;display:flex;align-items:center;justify-content:space-between;color:white}.live-feed-destination small{padding:7px 12px;border-radius:20px;background:#101723c0;font-size:12px}
+@media(prefers-reduced-motion:reduce){.live-experience[data-live-feed] .broadcast-stage{transition:none}}

@@ -8,3 +8,6 @@ dev-dist/
 *.trace
 *.pem
 *.key
+
+# Supabase CLI cache is not product source.
+supabase/.temp/

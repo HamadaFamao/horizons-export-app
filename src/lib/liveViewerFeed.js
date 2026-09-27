@@ -6,14 +6,16 @@ export function feedDirection(dx,dy,duration){
  return dy<0?1:-1;
 }
 export function feedTarget(items,current,direction){
- const index=items.findIndex(x=>x.id===current);
- return items[index<0?(direction>0?0:items.length-1):index+direction]||null;
+ const eligible=items.filter((x,i,a)=>x?.id&&(!x.state||x.state==='live')&&a.findIndex(y=>y.id===x.id)===i).sort((a,b)=>a.id.localeCompare(b.id));
+ if(!direction||!eligible.some(x=>x.id!==current))return null;
+ const index=eligible.findIndex(x=>x.id===current),step=direction>0?1:-1;
+ return eligible[index<0?(step>0?0:eligible.length-1):(index+step+eligible.length)%eligible.length]||null;
 }
 export function feedGestureSurface(target,root){
  if(!target?.closest||target.closest(FEED_INTERACTIVE))return false;
  // Restrict initiation to the video/placeholder surface, never general page,
  // chat, sheets, gift overlays or another independently scrolling container.
- if(!target.closest('.broadcast-stage,.pk-rival-video,.live-feed-neutral'))return false;
+ if(!target.closest('.broadcast-stage,.pk-rival-video,.live-feed-neutral,.live-ended-screen'))return false;
  for(let el=target;el&&el!==root;el=el.parentElement){
   const style=getComputedStyle(el);
   if(/auto|scroll/.test(style.overflowY)&&el.scrollHeight>el.clientHeight+2)return false;
