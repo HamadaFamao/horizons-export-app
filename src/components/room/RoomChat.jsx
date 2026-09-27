@@ -1,3 +1,6 @@
+import VoiceEffectsPanel from './VoiceEffectsPanel';
+import GlobalMessageComposer from './GlobalMessageComposer';
+import useRoomEmojiInteraction from '@/hooks/useRoomEmojiInteraction';
 import VipBadge from '@/components/VipBadge';
 import React from "react";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
@@ -6,8 +9,6 @@ import { Button } from "@/components/ui/button";
 import Lottie from "lottie-react";
 import { Loader2, Send, Mic, MicOff, Gift } from "lucide-react";
 import { ROOM_EMOJIS } from "@/lib/roomEmojis";
-import { VOICE_FILTERS } from "@/lib/voiceFilters";
-import { GLOBAL_MESSAGE_TEMPLATES } from "@/lib/globalMessageTemplates";
 
 export function RoomEmojiAsset({
   src,
@@ -184,13 +185,12 @@ export default function RoomChat({
   const [emojiTab, setEmojiTab] = React.useState('all');
   const [visibleCount, setVisibleCount] = React.useState(18);
   const loadMoreRef = React.useRef(null);
-  const [lastUsedEmoji, setLastUsedEmoji] = React.useState(null);
-  const [showRepeatBtn, setShowRepeatBtn] = React.useState(false);
-  const repeatPressTimer = React.useRef(null);
-  const repeatIntervalRef = React.useRef(null);
-  const repeatHideTimerRef = React.useRef(null);
-  const repeatLongPressActiveRef = React.useRef(false);
-  const [isAutoRepeating, setIsAutoRepeating] = React.useState(false);
+
+
+
+
+
+
 
   const handleScroll = () => {
     if (!chatScrollRef.current) return;
@@ -269,60 +269,8 @@ export default function RoomChat({
     });
   }, []);
 
-  const restartRepeatHideTimer = React.useCallback(() => {
-    setShowRepeatBtn(true);
-    if (repeatHideTimerRef.current) {
-      clearTimeout(repeatHideTimerRef.current);
-    }
-    repeatHideTimerRef.current = setTimeout(() => {
-      setShowRepeatBtn(false);
-    }, 2000);
-  }, []);
-
-  const handleEmojiSend = React.useCallback((emoji) => {
-    sendRoomEmoji(emoji);
-    updateRecentEmojis(emoji.id);
-    setLastUsedEmoji(emoji);
-    restartRepeatHideTimer();
-  }, [sendRoomEmoji, updateRecentEmojis, restartRepeatHideTimer]);
-
-  const startRepeat = () => {
-    if (!lastUsedEmoji) return;
-
-    clearTimeout(repeatPressTimer.current);
-    clearInterval(repeatIntervalRef.current);
-    repeatLongPressActiveRef.current = false;
-
-    repeatPressTimer.current = setTimeout(() => {
-      repeatLongPressActiveRef.current = true;
-      setIsAutoRepeating(true);
-
-      repeatIntervalRef.current = setInterval(() => {
-        if (lastUsedEmoji) {
-          handleEmojiSend(lastUsedEmoji);
-          restartRepeatHideTimer();
-        }
-      }, 800);
-    }, 500);
-  };
-
-  const stopRepeat = () => {
-    clearTimeout(repeatPressTimer.current);
-    clearInterval(repeatIntervalRef.current);
-    setIsAutoRepeating(false);
-  };
-
-  const handleRepeatClick = () => {
-    if (!lastUsedEmoji) return;
-
-    // Prevent extra single-send when a long press already triggered auto-repeat.
-    if (repeatLongPressActiveRef.current) {
-      repeatLongPressActiveRef.current = false;
-      return;
-    }
-
-    handleEmojiSend(lastUsedEmoji);
-  };
+  const sendEmojiWithRecent = React.useCallback(emoji=>{updateRecentEmojis(emoji.id);return sendRoomEmoji(emoji);},[sendRoomEmoji,updateRecentEmojis]);
+  const {lastEmoji:lastUsedEmoji,visible:showRepeatBtn,sendEmoji:handleEmojiSend,isAutoRepeating,startRepeat,stopRepeat,handleRepeatClick}=useRoomEmojiInteraction(sendEmojiWithRecent);
 
   // Preload only recent emojis when panel opens
   React.useEffect(() => {
@@ -358,9 +306,9 @@ export default function RoomChat({
 
   React.useEffect(() => {
     return () => {
-      clearTimeout(repeatPressTimer.current);
-      clearInterval(repeatIntervalRef.current);
-      clearTimeout(repeatHideTimerRef.current);
+
+
+
     };
   }, []);
 
@@ -395,23 +343,7 @@ export default function RoomChat({
         className="relative flex-1 overflow-y-auto min-h-0"
         style={{ paddingBottom: `calc(${footerHeight + 8}px + env(safe-area-inset-bottom, 0px) + env(keyboard-inset-height, 0px))` }}
       >
-          {chatEmojiEffects.length > 0 ? (
-            <div className="fixed bottom-[80px] right-4 pointer-events-none z-[60] flex flex-col-reverse items-end gap-2">
-              {chatEmojiEffects.map((effect) => (
-                <div key={effect.id}>
-                  <RoomEmojiAsset
-                    src={effect.src}
-                    alt="reaction"
-                    className="w-14 h-14 object-contain drop-shadow-lg select-none"
-                    style={{
-                      animation: "chatEmojiRise 2.8s ease-out forwards",
-                      transform: effect.flip ? "scaleX(-1)" : undefined,
-                    }}
-                  />
-                </div>
-              ))}
-            </div>
-          ) : null}
+          <RoomEmojiEffects effects={chatEmojiEffects}/>
 
            <div className="p-3 mb-3 text-center">
   <div 
@@ -870,34 +802,7 @@ export default function RoomChat({
           </div>
         ) : null}
 
-        {showFilterPanel && isOnSeat ? (
-          <div
-            className="absolute bottom-[70px] left-2 right-2 z-50 bg-black/85 backdrop-blur-md rounded-2xl border border-white/10 shadow-2xl p-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="text-xs text-white/50 font-bold mb-2">🎙️ Voice Filters</div>
-            <div className="grid grid-cols-3 gap-2">
-              {VOICE_FILTERS.map((filter) => (
-                <button
-                  key={filter.id}
-                  type="button"
-                  onClick={() => changeVoiceFilter(filter.id)}
-                  className={`flex flex-col items-center gap-1 p-2 rounded-xl transition active:scale-95 ${
-                    activeFilter === filter.id
-                      ? 'bg-purple-500/80 border border-purple-400'
-                      : 'bg-white/10 hover:bg-white/20 border border-white/10'
-                  }`}
-                  title={filter.label}
-                >
-                  <span className="text-2xl">{filter.emoji}</span>
-                  <span className="text-[10px] font-bold text-white/80 text-center break-words">{filter.label}</span>
-                  {activeFilter === filter.id && (
-                    <span className="text-[9px] text-purple-300 font-bold">Active</span>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
+        {showFilterPanel && isOnSeat ? (<VoiceEffectsPanel {...{activeFilter,changeVoiceFilter}}/>
         ) : null}
 
         {room?.chat_disabled && !canModerate ? (
@@ -911,106 +816,7 @@ export default function RoomChat({
             🔇 You are muted by room moderation.
           </div>
         ) : null}
-          {isGlobalMsgMode ? (
-            <div className="relative">
-              {showTemplates && (
-                <div className="absolute bottom-full left-0 right-0 mb-2 z-50
-                  bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl
-                  border border-amber-500/20 overflow-hidden">
-                  <div className="px-3 py-2 border-b border-white/10">
-                    <span className="text-xs text-amber-400 font-bold">
-                      💡 Quick Templates
-                    </span>
-                  </div>
-                  <div className="p-2 space-y-1 max-h-[200px] overflow-y-auto">
-                    {GLOBAL_MESSAGE_TEMPLATES.map(template => (
-                      <button
-                        key={template.id}
-                        type="button"
-                        onClick={() => {
-                          setGlobalMsgText(template.text);
-                          setShowTemplates(false);
-                        }}
-                        className="w-full text-left px-3 py-2 rounded-xl
-                          hover:bg-white/10 transition text-sm text-white/80"
-                      >
-                        {template.text}
-                        <span className="text-white/40 text-xs ml-1">
-                          {template.hint}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex items-center gap-2 px-3 py-2
-                bg-amber-500/10 border border-amber-500/30 rounded-2xl">
-
-                <div className="shrink-0 flex items-center gap-0.5
-                  bg-amber-500/20 rounded-full px-1.5 py-0.5">
-                  <span className="text-[10px] font-bold text-amber-300">
-                    🪙100
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowTemplates(prev => !prev)}
-                  className="shrink-0 text-amber-400 text-base"
-                  title="Templates"
-                >
-                  📝
-                </button>
-
-                <input
-                  type="text"
-                  value={globalMsgText}
-                  onChange={e => {
-                    if (e.target.value.length <= 100)
-                      setGlobalMsgText(e.target.value);
-                  }}
-                  placeholder="Global message (max 100 chars)..."
-                  className="flex-1 bg-transparent text-white text-sm
-                    outline-none placeholder:text-amber-300/50"
-                  maxLength={100}
-                />
-
-                <button
-                  type="button"
-                  onClick={sendGlobalMessage}
-                  disabled={!globalMsgText.trim() || sendingGlobalMsg || globalMsgCooldown}
-                  className="shrink-0 w-7 h-7 rounded-full bg-amber-500
-                    text-white flex items-center justify-center
-                    disabled:opacity-40 transition active:scale-95
-                    hover:bg-amber-400"
-                >
-                  {sendingGlobalMsg
-                    ? <Loader2 className="w-3 h-3 animate-spin" />
-                    : '→'
-                  }
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsGlobalMsgMode(false);
-                    setGlobalMsgText('');
-                    setShowTemplates(false);
-                  }}
-                  className="shrink-0 text-white/50 hover:text-white/80
-                    text-xs font-bold px-1"
-                >
-                  ✕
-                </button>
-              </div>
-
-              {globalMsgCooldown && (
-                <p className="text-[10px] text-amber-400/60 text-center mt-1">
-                  ⏳ Please wait until current message expires before sending again
-                </p>
-              )}
-            </div>
+          {isGlobalMsgMode ? (<GlobalMessageComposer {...{globalMsgText,setGlobalMsgText,sendingGlobalMsg,sendGlobalMessage,showTemplates,setShowTemplates,globalMsgCooldown,setIsGlobalMsgMode}}/>
           ) : (
           <div className="flex items-center gap-2">
             {((effectiveSeats || []).some((s) => s.user_id && String(s.user_id) === String(user?.id))) ? (
@@ -1069,12 +875,12 @@ export default function RoomChat({
               <button
                 type="button"
                 onClick={handleRepeatClick}
-                onMouseDown={startRepeat}
-                onMouseUp={stopRepeat}
-                onMouseLeave={stopRepeat}
-                onTouchStart={startRepeat}
-                onTouchEnd={stopRepeat}
-                onTouchCancel={stopRepeat}
+                onPointerDown={startRepeat}
+                onPointerUp={stopRepeat}
+                onLostPointerCapture={stopRepeat}
+                
+                
+                onPointerCancel={stopRepeat}
                 className={`shrink-0 relative w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center hover:bg-white/20 transition active:scale-90 ${
                   isAutoRepeating ? "animate-pulse ring-2 ring-white/40" : ""
                 }`}
@@ -1158,3 +964,5 @@ export default function RoomChat({
 
   );
 }
+
+export function RoomEmojiEffects({effects=[],className=''}){return effects.length?<div className={'fixed bottom-[80px] right-4 pointer-events-none z-[60] flex flex-col-reverse items-end gap-2 '+className}><style>{'@keyframes famoEmojiRise {0%{transform:translateY(0) scale(.5);opacity:0}15%{transform:translateY(-15px) scale(1.1);opacity:1}70%{transform:translateY(-30px) scale(1);opacity:1}100%{transform:translateY(-50px) scale(.9);opacity:0}}'}</style>{effects.slice(-20).map(effect=><div key={effect.id} style={{animation:'famoEmojiRise 2.8s ease-out forwards'}}><RoomEmojiAsset src={effect.src} alt="reaction" className="w-14 h-14 object-contain drop-shadow-lg select-none" style={{transform:effect.flip?'scaleX(-1)':undefined}}/></div>)}</div>:null;}

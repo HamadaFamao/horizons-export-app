@@ -1,3 +1,6 @@
+import {getGiftTier} from '@/lib/roomGiftTier';
+import {showRoomGiftEffect} from '@/lib/roomGiftEffect';
+import RoomMusicPanel from '@/components/room/RoomMusicPanel';
 import { giftRequest } from '@/lib/giftRequest';
 import { communityMessageRequest, communityMessageError } from '@/lib/communityGlobalMessage';
 import { roomLockRequest, roomLockError } from '@/lib/roomLockRequest';
@@ -187,15 +190,7 @@ const normalizeGiftHistoryForRoomMessages = (events) => {
 
 const getMicGiftTotalsStorageKey = (roomId) => `live_room_mic_gift_totals:${roomId}`;
 
-const getGiftTier = (coins) => {
-  const c = Number(coins || 0);
-  if (c < 1) return 'none';
-  if (c <= 99) return 'tiny';
-  if (c <= 999) return 'small';
-  if (c <= 4999) return 'medium';
-  if (c <= 49999) return 'large';
-  return 'global';
-};
+
 
 const KICK_OPTIONS = [
   { label: "5 minutes", minutes: 5 },
@@ -592,6 +587,7 @@ export default function LiveRoomPage() {
   }, [addToGlobalMsgQueue]);
 
   const globalGiftChannelRef = useRef(null);
+  const globalGiftSeenRef = useRef(new Set());
   useEffect(() => {
     const globalGiftChannel = supabase
       .channel('global_large_gifts')
@@ -600,74 +596,16 @@ export default function LiveRoomPage() {
         { event: 'large_gift_banner' },
         ({ payload }) => {
           if (!payload) return;
+          if (payload.event_id) {
+            if (globalGiftSeenRef.current.has(payload.event_id)) return;
+            globalGiftSeenRef.current.add(payload.event_id);
+            while (globalGiftSeenRef.current.size > 200) globalGiftSeenRef.current.delete(globalGiftSeenRef.current.values().next().value);
+          }
 
           const isGlobal = payload.is_global || false;
           const animUrl = payload.animation_url || '';
 
-          // Show fullscreen animation only if there's a real animation URL
-          if (animUrl && animUrl.match(/\.(gif|mp4|webm|png|jpg|jpeg|webp)(\?|#|$)/i)) {
-            const isVideo = /\.(mp4|webm)(\?|#|$)/i.test(animUrl);
-            const overlay = document.createElement('div');
-            overlay.style.cssText = `
-              position: fixed;
-              inset: 0;
-              z-index: 10000;
-              pointer-events: none;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              background: rgba(0,0,0,${isGlobal ? '0.5' : '0.3'});
-              backdrop-filter: blur(${isGlobal ? '4px' : '2px'});
-              opacity: 0;
-              transition: opacity 0.4s ease;
-            `;
-
-            if (isVideo) {
-              const vid = document.createElement('video');
-              vid.src = animUrl;
-              vid.autoplay = true;
-              vid.loop = false;
-              vid.muted = true;
-              vid.playsInline = true;
-              vid.style.cssText = `
-                max-width: 90vw;
-                max-height: 80vh;
-                object-fit: contain;
-                border-radius: 16px;
-              `;
-              overlay.appendChild(vid);
-            } else {
-              const img = document.createElement('img');
-              img.src = animUrl;
-              img.style.cssText = `
-                max-width: 90vw;
-                max-height: 80vh;
-                object-fit: contain;
-                border-radius: 16px;
-                filter: drop-shadow(0 0 ${isGlobal ? '60px' : '40px'} rgba(245,158,11,0.9));
-              `;
-              overlay.appendChild(img);
-            }
-
-            document.body.appendChild(overlay);
-            requestAnimationFrame(() => {
-              overlay.style.opacity = '1';
-            });
-
-            // Show confetti in other rooms for global tier
-            if (isGlobal && mountedRef.current) {
-              showConfetti();
-            }
-
-            setTimeout(() => {
-              overlay.style.opacity = '0';
-              setTimeout(() => {
-                if (document.body.contains(overlay)) {
-                  document.body.removeChild(overlay);
-                }
-              }, 400);
-            }, isGlobal ? 5000 : 4000);
-          }
+          showRoomGiftEffect({url:animUrl,isGlobal,onConfetti:showConfetti});
 
           // Show banner
           if (largeGiftBannerTimerRef.current) {
@@ -1157,6 +1095,7 @@ useEffect(() => {
   const [pkDuration, setPkDuration] = useState(5);
   const [pkScores, setPkScores] = useState({ A: 0, B: 0 });
   const [pkResultOpen, setPkResultOpen] = useState(false);
+  const pkShownResultRef = useRef(null);
   const [pkResultData, setPkResultData] = useState(null);
 
   const [pkMode, setPkMode] = useState("1v1");
@@ -3551,7 +3490,7 @@ console.log("MODERATORS MAP:", nextMap);
         .from("live_room_pk_sessions")
         .select("*")
         .eq("room_id", roomId)
-        .in("status", ["pending", "live"])
+        .in("status", ["pending", "live", "finished", "cancelled"])
         .order("created_at", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -3564,8 +3503,19 @@ console.log("MODERATORS MAP:", nextMap);
         scoreB: Number(data?.score_b || 0),
       });
 
+      if (data?.status === 'finished' && pkShownResultRef.current !== data.id &&
+          (pkSessionRef.current?.id === data.id || Date.now() - new Date(data.ends_at).getTime() < 30000)) {
+        pkShownResultRef.current = data.id;
+        const players = await loadPkParticipants(data.id);
+        if (mountedRef.current) {
+          setPkResultData({ winnerSide: data.winner_side, scoreA: Number(data.score_a), scoreB: Number(data.score_b),
+            session: data, sideAPlayers: players.filter(p => p.side === 'A'), sideBPlayers: players.filter(p => p.side === 'B') });
+          setPkResultOpen(true);
+        }
+      }
+      const active = data && ['pending', 'live'].includes(data.status) ? data : null;
       if (mountedRef.current) {
-        setPkSession(data || null);
+        setPkSession(active);
         if (!data) {
           setPkDisplaySides({ A: [], B: [] });
           setPkScores({ A: 0, B: 0 });
@@ -3577,7 +3527,7 @@ console.log("MODERATORS MAP:", nextMap);
         }
       }
 
-      return data || null;
+      return active;
     } catch (err) {
       console.error("[PK_LOAD_SESSION_ERROR]", err);
       if (mountedRef.current) {
@@ -3620,7 +3570,10 @@ console.log("MODERATORS MAP:", nextMap);
       const ids = rows.map((r) => r.user_id).filter(Boolean);
 
       try {
-        profilesMap = await fetchProfilesMap(ids);
+        const { data: identities, error: identityError } = await supabase
+          .from('profiles').select('id,name,avatar_url').in('id', ids);
+        if (identityError) throw identityError;
+        profilesMap = new Map((identities || []).map(profile => [profile.id, profile]));
       } catch (err) {
         console.warn("[PK_FETCH_PROFILES_MAP_FAILED]", err);
         profilesMap = new Map();
@@ -3632,8 +3585,7 @@ console.log("MODERATORS MAP:", nextMap);
         const matchingSeat = (effectiveSeats || []).find(
           (s) =>
             String(s.user_id) === String(r.user_id) ||
-            String(s.occupant?.user_id) === String(r.user_id) ||
-            String(s.seat_no) === String(r.seat_no)
+            String(s.occupant?.user_id) === String(r.user_id)
         );
 
         const seatOccupant = matchingSeat?.occupant || null;
@@ -5306,6 +5258,7 @@ toastSuccess("✅ Room unlocked", 1400);
   };
 
   const handleCreatePk = async () => {
+    if (pkBusy || !canModerate) return;
     const requiredCount = getRequiredPkTeamSize(pkMode);
 
     const selectedSeatsA =
@@ -5348,48 +5301,18 @@ toastSuccess("✅ Room unlocked", 1400);
     setPkBusy(true);
 
     try {
-     const endsAt = new Date(Date.now() + serverOffsetMsRef.current + pkDuration * 60000).toISOString();
-      const dbMode = pkMode === "1v1" ? "1v1" : "team";
-
-      const { data: session, error: sessionError } = await supabase
-        .from("live_room_pk_sessions")
-        .insert({
-          room_id: roomId,
-          mode: dbMode,
-          status: "live",
-          created_by: user.id,
-          title: `${pkMode} PK Battle`,
-          started_at: new Date().toISOString(),
-          ends_at: endsAt,
-
-          seat_a: Number(selectedSeatsA?.[0] || pkSeatA || null),
-          seat_b: Number(selectedSeatsB?.[0] || pkSeatB || null),
-        })
-        .select()
-        .single();
-
-      if (sessionError) throw sessionError;
-      if (!session) throw new Error("Failed to create session");
-      const participantsToInsert = [
-        ...selectedA.map((s) => ({
-          pk_session_id: session.id,
-          user_id: s.user_id,
-          side: "A",
-          seat_no: Number(s.seat_no),
-        })),
-        ...selectedB.map((s) => ({
-          pk_session_id: session.id,
-          user_id: s.user_id,
-          side: "B",
-          seat_no: Number(s.seat_no),
-        })),
-      ];
-
-      const { error: participantsError } = await supabase
-        .from("live_room_pk_participants")
-        .insert(participantsToInsert);
-
-      if (participantsError) throw participantsError;
+      const { data, error } = await supabase.rpc('create_and_start_live_room_pk', {
+        p_room_id: roomId,
+        p_mode: pkMode,
+        p_duration_seconds: Number(pkDuration) * 60,
+        p_participants: [
+          ...selectedA.map(s => ({ user_id: s.user_id, side: 'A', seat_no: Number(s.seat_no) })),
+          ...selectedB.map(s => ({ user_id: s.user_id, side: 'B', seat_no: Number(s.seat_no) })),
+        ],
+      });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || 'Failed to start PK');
+      const session = { id: data.pk_session_id };
 
       const nextDisplaySides = {
         A: selectedA.map((s) => ({
@@ -5739,8 +5662,7 @@ useEffect(() => {
       const matchingSeat = (effectiveSeats || []).find(
         (s) =>
           String(s.user_id) === String(p.user_id) ||
-          String(s.occupant?.user_id) === String(p.user_id) ||
-          String(s.seat_no) === String(p.seat_no)
+          String(s.occupant?.user_id) === String(p.user_id)
       );
 
       const occ = matchingSeat?.occupant || null;
@@ -5816,27 +5738,6 @@ useEffect(() => {
     pkDisplaySidesRef.current = pkDisplaySides || { A: [], B: [] };
   }, [pkDisplaySides]);
 
-  useEffect(() => {
-    if (!pkSession?.seat_a && !pkSession?.seat_b) return;
-    if (!effectiveSeats.length) return;
-
-    const sides = buildPkDisplaySidesFromSeats(
-      pkSession.seat_a,
-      pkSession.seat_b,
-      effectiveSeats
-    );
-
-    const hasAnySide =
-      (sides?.A?.length || 0) > 0 ||
-      (sides?.B?.length || 0) > 0;
-
-    if (!hasAnySide) return;
-
-    setPkDisplaySides(sides);
-    pkDisplaySidesRef.current = sides;
-
-    console.log("[PK_REBUILT_FROM_EFFECTIVE_SEATS]", sides);
-  }, [effectiveSeats, pkSession?.id, pkSession?.seat_a, pkSession?.seat_b]);
 
   useEffect(() => {
     roomGiftMessagesRef.current = roomGiftMessages || [];
@@ -6192,122 +6093,25 @@ useEffect(() => {
 }, [pkSession?.id, pkSession?.status, pkResultData]);
 
  useEffect(() => {
-  if (!pkSession?.id) return;
-  if (pkSession.status !== "live") return;
-  if (pkFinishTriggeredRef.current) return;
-
-  // تأكد إن الوقت خلص فعلاً من خلال ends_at مباشرةً
-  if (pkSession?.ends_at) {
-    const endsMs = new Date(pkSession.ends_at).getTime();
-    const now = Date.now() + (serverOffsetMsRef.current || 0);
-    if (endsMs > now) return; // الجولة لسه شغالة
-  } else {
-    if (pkRemainingMs > 0) return;
-  }
-
-  const finishPk = async () => {
-    let winnerSide = "draw";
-    if (pkScores.A > pkScores.B) winnerSide = "A";
-    else if (pkScores.B > pkScores.A) winnerSide = "B";
-
-    let winnerUserId = null;
-    if (winnerSide !== "draw") {
-      const participants =
-        (pkParticipants || []).length > 0
-          ? pkParticipants
-          : (pkDisplaySides?.[winnerSide] || []);
-
-      const winner = participants.find((p) => p.side === winnerSide);
-      if (winner) {
-        winnerUserId = winner.user_id || winner.id;
-      }
-    }
-
-    console.log("[PK_FINISH_RESULT]", {
-      pkSessionId: pkSession.id,
-      winnerSide,
-      scoreA: Number(pkScores?.A || 0),
-      scoreB: Number(pkScores?.B || 0),
-      winnerUserId: winnerUserId || null,
-    });
-
-    const finalResult = {
-      winnerSide,
-      scoreA: Number(pkScores?.A || 0),
-      scoreB: Number(pkScores?.B || 0),
-      session: pkSession,
-      sideAPlayers: (pkSideA || []).map((p) => ({
-        user_id: p.user_id || p.id,
-        display_name: p.display_name || p.name || "User",
-        avatar_url: p.avatar_url || FALLBACK_AVATAR,
-        seat_no: p.seat_no,
-        side: "A",
-      })),
-      sideBPlayers: (pkSideB || []).map((p) => ({
-        user_id: p.user_id || p.id,
-        display_name: p.display_name || p.name || "User",
-        avatar_url: p.avatar_url || FALLBACK_AVATAR,
-        seat_no: p.seat_no,
-        side: "B",
-      })),
-    };
-
-    try {
-      const { error } = await supabase.rpc("finish_live_room_pk_session", {
-        p_pk_session_id: pkSession.id,
-        p_winner_side: winnerSide,
-        p_winner_user_id: winnerUserId,
-      });
-
-      if (error) throw error;
-
-      if (channelRef.current) {
-        await channelRef.current.send({
-          type: "broadcast",
-          event: "pk_updated",
-          payload: {
-            room_id: roomId,
-            pk_session_id: pkSession.id,
-            ts: Date.now(),
-          },
-        });
-
-        await channelRef.current.send({
-          type: "broadcast",
-          event: "pk_result",
-          payload: {
-            room_id: roomId,
-            pk_session_id: pkSession.id,
-            result: finalResult,
-            ts: Date.now(),
-          },
-        });
-      }
-
-      setTimeout(() => {
-        loadPkState();
-      }, 300);
-    } catch (err) {
-      console.error("[PK_FINISH_ERROR]", err);
-    }
-  };
-
-  // ✅ بعد تعريف finishPk
+  if (!pkSession?.id || pkSession.status !== 'live' || !canModerate || pkFinishTriggeredRef.current) return;
+  if (Date.parse(pkSession.ends_at) > Date.now() + (serverOffsetMsRef.current || 0)) return;
   pkFinishTriggeredRef.current = true;
-  finishPk();
+  supabase.rpc('finish_live_room_pk_session', { p_pk_session_id: pkSession.id, p_winner_side: null, p_winner_user_id: null })
+    .then(({ error }) => { if (error) console.warn('[PK_FINISH_ERROR]', error); return loadPkState(); })
+    .catch(error => console.warn('[PK_FINISH_ERROR]', error));
+}, [pkSession?.id, pkSession?.status, pkSession?.ends_at, pkRemainingMs, canModerate]);
 
-}, [
-  pkSession?.id,
-  pkSession?.status,
-  pkSession?.ends_at,
-  pkRemainingMs,
-  pkScores,
-  pkParticipants,
-  pkDisplaySides,
-  pkSideA,
-  pkSideB,
-  roomId,
-]);
+  useEffect(() => {
+    if (!roomId) return;
+    // Reconcile authoritative cron/manual results even when the initiating client has left.
+    let busy = false;
+    const timer = setInterval(async () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      try { await loadPkState(); } finally { busy = false; }
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [roomId]);
 
   useEffect(() => {
     if (!roomId) return;
@@ -7686,26 +7490,7 @@ useEffect(() => {
       });
 
       ch.on("broadcast", { event: "pk_result" }, async ({ payload }) => {
-        try {
-          console.log("[PK_RESULT_BROADCAST_RECEIVED]", {
-            roomId,
-            payloadRoomId: payload?.room_id || null,
-            winnerSide: payload?.result?.winnerSide || null,
-            scoreA: payload?.result?.scoreA || 0,
-            scoreB: payload?.result?.scoreB || 0,
-            sideACount: (payload?.result?.sideAPlayers || []).length,
-            sideBCount: (payload?.result?.sideBPlayers || []).length,
-          });
-
-          if (payload?.room_id && String(payload.room_id) === String(roomId)) {
-            if (payload?.result) {
-              setPkResultData(payload.result);
-              setPkResultOpen(true);
-            }
-          }
-        } catch (err) {
-          console.error("[PK_RESULT_BROADCAST_ERROR]", err);
-        }
+        if (String(payload?.room_id) === String(roomId)) await loadPkState();
       });
 
       ch.on(
@@ -9253,227 +9038,7 @@ useEffect(() => {
         onGlobalMsgClick={() => setShowRoomJoinConfirm(true)}
       />
 
-      {showMusicPanel && canModerate && (
-        <div className="fixed inset-0 z-[85]" onClick={() => setShowMusicPanel(false)}>
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-          <div
-            className="absolute inset-x-0 bottom-0 bg-slate-900 rounded-t-3xl shadow-2xl max-h-[75vh] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-center pt-2 pb-1">
-              <div className="w-10 h-1 rounded-full bg-white/20" />
-            </div>
-
-            <div className="px-4 py-3 flex items-center justify-between border-b border-white/10">
-              <div className="flex items-center gap-2">
-                <span className="text-xl">🎵</span>
-                <span className="font-bold text-white">Room Playlist</span>
-                <span className="text-xs text-white/40">{playlist.length} songs</span>
-              </div>
-              <button
-                onClick={() => setShowMusicPanel(false)}
-                className="text-white/50 hover:text-white text-sm"
-              >
-                Close
-              </button>
-            </div>
-
-            {musicPlaying && currentSongIndex !== null && (
-              <div className="px-4 py-3 bg-emerald-900/40 border-b border-emerald-500/20">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs text-emerald-400 font-bold">🎵 Now Playing</div>
-                    <div className="text-sm text-white font-semibold truncate">
-                      {playlist[currentSongIndex]?.title}
-                    </div>
-                  </div>
-                  {canModerate && (
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                          onClick={() => {
-                            const prevIndex = (currentSongIndex ?? 0) - 1;
-                            if (prevIndex >= 0) playSong(prevIndex);
-                          }}
-                        disabled={!currentSongIndex || currentSongIndex === 0}
-                        className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white disabled:opacity-30 transition"
-                        title="Previous"
-                      >
-                        ⏮
-                      </button>
-                        <button
-                          onClick={() => {
-                            const nextIndex = (currentSongIndex ?? 0) + 1;
-                            if (nextIndex < playlist.length) playSong(nextIndex);
-                          }}
-                        disabled={currentSongIndex === null || currentSongIndex >= playlist.length - 1}
-                        className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white disabled:opacity-30 transition"
-                        title="Next"
-                      >
-                        ⏭
-                      </button>
-                      <button
-                        onClick={stopMusic}
-                        className="w-8 h-8 rounded-full bg-red-500/80 text-white flex items-center justify-center hover:bg-red-500 transition"
-                      >
-                        ⏹
-                      </button>
-                    </div>
-                  )}
-                </div>
-                {/* Progress bar - draggable */}
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="0.1"
-                  value={musicProgress}
-                  onChange={(e) => {
-                    const percent = Number(e.target.value) / 100;
-                    const duration = roomMusicPlayer.getDuration();
-                    if (duration > 0) {
-                      roomMusicPlayer.seekTo(percent * duration);
-                    }
-                  }}
-                  className="mt-2 w-full accent-emerald-400 cursor-pointer"
-                  style={{ height: '4px' }}
-                />
-              </div>
-            )}
-
-            {canModerate && (
-              <div className="px-4 py-2 flex items-center gap-3 border-b border-white/10">
-                <span className="text-sm">🔈</span>
-                <input
-                  type="range"
-                  min="0"
-                  max="1"
-                  step="0.05"
-                  value={musicVolume}
-                  onChange={(e) => changeMusicVolume(Number(e.target.value))}
-                  className="flex-1 accent-emerald-400"
-                />
-                <span className="text-sm">🔊</span>
-              </div>
-            )}
-
-            {canModerate && (
-              <div className="px-4 py-2 border-b border-white/10">
-                <label className="flex items-center justify-center gap-2 w-full py-2 rounded-xl border border-dashed border-white/20 text-white/60 hover:border-white/40 hover:text-white/80 transition cursor-pointer">
-                  <input
-                    ref={songInputRef}
-                    type="file"
-                    accept="audio/mpeg,audio/mp3,audio/wav,audio/ogg"
-                    onChange={handleSongUpload}
-                    disabled={uploadingSong}
-                    className="hidden"
-                  />
-                  {uploadingSong ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span className="text-sm">Uploading...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>🎵</span>
-                      <span className="text-sm font-medium">
-                        Upload Song (MP3/WAV/OGG, max 50MB)
-                      </span>
-                    </>
-                  )}
-                </label>
-              </div>
-            )}
-
-            <div className="flex-1 overflow-y-auto">
-              {playlist.length === 0 ? (
-                <div className="text-center py-10 text-white/30 text-sm">
-                  No songs yet.
-                  {canModerate ? ' Upload your first song!' : ''}
-                </div>
-              ) : (
-                <div className="p-2 space-y-1">
-                  {playlist.map((song, index) => (
-                    <div
-                      key={song.id}
-                      className={`flex items-center gap-3 p-3 rounded-xl transition ${
-                        currentSongIndex === index
-                          ? 'bg-emerald-900/40 border border-emerald-500/30'
-                          : 'hover:bg-white/5'
-                      }`}
-                    >
-                      <div className="shrink-0 w-6 text-center">
-                        {currentSongIndex === index && musicPlaying ? (
-                          <span className="text-emerald-400 animate-pulse">♪</span>
-                        ) : (
-                          <span className="text-white/30 text-xs">{index + 1}</span>
-                        )}
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-                        <div className={`text-sm font-medium truncate ${
-                          currentSongIndex === index
-                            ? 'text-emerald-300'
-                            : 'text-white/80'
-                        }`}>
-                          {song.title}
-                        </div>
-                      </div>
-
-                      {canModerate && (
-                        <div className="shrink-0 flex items-center gap-1">
-                          <button
-                            onClick={() => {
-                              if (currentSongIndex === index && musicPlaying) {
-                                // Pause
-                                roomMusicPlayer.pause();
-                                setMusicPlaying(false);
-                              } else if (currentSongIndex === index && !musicPlaying) {
-                                // Resume same song
-                                roomMusicPlayer.resume();
-                                setMusicPlaying(true);
-                              } else {
-                                // Play new song
-                                playSong(index);
-                              }
-                            }}
-                            className="w-8 h-8 rounded-full flex items-center justify-center text-sm transition bg-white/10 hover:bg-emerald-500/80 text-white cursor-pointer"
-                          >
-                            {currentSongIndex === index && musicPlaying ? '⏸' : '▶'}
-                          </button>
-
-                          {index > 0 && (
-                            <button
-                              onClick={() => moveSong(index, 'up')}
-                              className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/20 flex items-center justify-center text-xs text-white/50 hover:text-white transition"
-                            >
-                              ↑
-                            </button>
-                          )}
-
-                          {index < playlist.length - 1 && (
-                            <button
-                              onClick={() => moveSong(index, 'down')}
-                              className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/20 flex items-center justify-center text-xs text-white/50 hover:text-white transition"
-                            >
-                              ↓
-                            </button>
-                          )}
-
-                          <button
-                            onClick={() => deleteSong(song.id)}
-                            className="w-7 h-7 rounded-full bg-white/5 hover:bg-red-500/80 flex items-center justify-center text-xs text-white/30 hover:text-white transition"
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
+      {showMusicPanel && canModerate && (<RoomMusicPanel {...{setShowMusicPanel,playlist,musicPlaying,currentSongIndex,canModerate,playSong,stopMusic,musicProgress,roomMusicPlayer,musicVolume,changeMusicVolume,songInputRef,handleSongUpload,uploadingSong,setMusicPlaying,moveSong,deleteSong}}/>
       )}
 
       <div

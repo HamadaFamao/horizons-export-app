@@ -8,6 +8,7 @@ import { fetchUserThreads, formatMessageTime } from '@/lib/messagingUtils';
 import { ArrowLeft, MessageCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AppHeader from '@/components/AppHeader';
+import FamoInboxEntry from '@/components/FamoInboxEntry';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import FamilyChatEntry from '@/components/family/FamilyChatEntry';
 import { useUnread } from '@/context/UnreadContext';
@@ -141,6 +142,7 @@ export default function MessagesPage() {
 
             {/* Threads List */}
             <div className="flex-1 overflow-y-auto">
+              <FamoInboxEntry />
               <FamilyChatEntry />
               {error ? (
                 <div className="flex items-center justify-center h-full text-red-500">{error}</div>

@@ -2,12 +2,24 @@ export const BROADCAST_PREFIX = 'famo-live-';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function broadcastRoom(id){if(!uuid.test(id||''))throw Error('broadcast_invalid');return BROADCAST_PREFIX+id;}
 export function broadcastId(room){const id=String(room||'').slice(BROADCAST_PREFIX.length);return String(room).startsWith(BROADCAST_PREFIX)&&uuid.test(id)?id:null;}
-export function broadcastGrant(room,role,micBlocked=false){
+export function broadcastGrant(room,role,micBlocked=false,mediaSuspended=false,musicAllowed=false){
  if(!broadcastId(room)||!['host','viewer','guest'].includes(role))throw Error('broadcast_invalid');
- return {room,roomJoin:true,canSubscribe:true,canPublish:role==='host'||role==='guest',canPublishSources:role==='host'||role==='guest'?(micBlocked?[1]:[1,2]):[],canPublishData:false,canUpdateOwnMetadata:false};
+ if(mediaSuspended)return {room,roomJoin:true,canSubscribe:true,canPublish:false,canPublishSources:[],canPublishData:false,canUpdateOwnMetadata:false};
+ return {room,roomJoin:true,canSubscribe:true,canPublish:role==='host'||role==='guest',canPublishSources:role==='host'||role==='guest'?(micBlocked?[1]:musicAllowed===true?[0,1,2]:[1,2]):[],canPublishData:false,canUpdateOwnMetadata:false};
 }
-const permissions=(role,micBlocked=false)=>({canSubscribe:true,canPublish:role==='host'||role==='guest',canPublishSources:role==='host'||role==='guest'?(micBlocked?[1]:[1,2]):[],canPublishData:false,canUpdateMetadata:false});
+const permissions=(role,micBlocked=false,musicAllowed=false)=>({canSubscribe:true,canPublish:role==='host'||role==='guest',canPublishSources:role==='host'||role==='guest'?(micBlocked?[1]:musicAllowed===true?[0,1,2]:[1,2]):[],canPublishData:false,canUpdateMetadata:false});
 const actualActive=p=>p.state===2||p.state==='ACTIVE';
+// Cloud's raw Twirp JSON uses snake_case and named protobuf enums. SDK objects
+// use camelCase and numeric enums. Compare the same effective grant, not wire form.
+const sourceIds={UNKNOWN:0,CAMERA:1,MICROPHONE:2,SCREEN_SHARE:3,SCREEN_SHARE_AUDIO:4};
+const sources=value=>[...new Set((value||[]).map(x=>typeof x==='string'&&Object.hasOwn(sourceIds,x)?sourceIds[x]:x))].sort((a,b)=>String(a).localeCompare(String(b)));
+export function broadcastPermissionsMatch(current,desired){
+ const field=(camel,snake)=>current[camel]??current[snake];
+ return field('canPublish','can_publish')===desired.canPublish&&field('canSubscribe','can_subscribe')===desired.canSubscribe&&
+  (field('canPublishData','can_publish_data')??false)===desired.canPublishData&&
+  (field('canUpdateMetadata','can_update_metadata')??false)===desired.canUpdateMetadata&&
+  JSON.stringify(sources(field('canPublishSources','can_publish_sources')))===JSON.stringify(sources(desired.canPublishSources));
+}
 export async function reconcileBroadcast({id,worker,live,force=false}){
  const room=broadcastRoom(id),claim=await worker('claim',{broadcastId:id,force});
  if(claim.busy||claim.missing)return;
@@ -21,8 +33,8 @@ export async function reconcileBroadcast({id,worker,live,force=false}){
  // Correct accidental SDK/provider grant drift as well as denying forged roles.
  for(const person of roster){
   const member=result.permissions?.find(m=>m.identity===person.identity);if(!member)continue;
-  const desired=permissions(member.role,member.micBlocked),current=person.permission||{};
-  if(current.canPublish!==desired.canPublish||current.canSubscribe!==true||current.canPublishData===true||current.canUpdateMetadata===true||JSON.stringify(current.canPublishSources||[])!==JSON.stringify(desired.canPublishSources)){
+  const desired=permissions(member.mediaSuspended?'viewer':member.role,member.micBlocked,member.musicAllowed),current=person.permission||{};
+  if(!broadcastPermissionsMatch(current,desired)){
    await live('UpdateParticipant',{room,identity:person.identity,permission:desired});
   }
  }
@@ -39,36 +51,89 @@ export async function drainBroadcastJobs({worker,live}){
 }
 export async function broadcastRequest({actor,body,db,worker,live,sign}){
  if(!actor)throw Error('broadcast_auth_required');
- const actions=['mine','discover','create','read','join','start','end','leave','allow','revoke','join_audience','leave_audience','chat_read','chat_send','guest_request','guest_invite','guest_accept','guest_decline','guest_cancel','guest_leave','guest_remove','guest_mute','guest_allow_mic','moderator_set','chat_delete','chat_mute','audience_kick','audience_ban','stage_delegate','stage_reclaim','invitations','audience'];
+ const actions=['live_resolve','live_summary','channel_read','channel_favorite','channel_moderator','stage_layout','setup_read','setup_save','mine','discover','create','read','join','start','end','leave','allow','revoke','join_audience','leave_audience','chat_read','chat_send','guest_request','guest_invite','guest_accept','guest_decline','guest_cancel','guest_leave','guest_remove','guest_mute','guest_allow_mic','moderator_set','chat_delete','chat_mute','audience_kick','audience_ban','stage_delegate','stage_reclaim','invitations','audience'];
+ actions.push('invite_group_preview','invite_group_send','live_notifications','channel_moderators','moderator_guest_join','host_away','host_return','guest_suspend','guest_resume','channel_follow','channel_collections','channel_bans','channel_ban','channel_unban');
+ actions.push('chat_react','host_navigation_start','host_navigation_end');
+ actions.push('enter','preview_join','preview_read','preview_leave','presentation_save','welcome_save','emoji_send');
+ actions.push('context_read','context_switch','context_finish');
  if(!actions.includes(body?.action))throw Error('broadcast_invalid');
+ if(['context_switch','context_finish'].includes(body.action)){
+  const input={broadcastId:body.broadcastId,operationId:body.operationId,generation:body.generation,intent:body.intent,...(body.abandonReservation===true?{abandonReservation:true}:{})};
+  let result=await db(actor,body.action,input);
+  if(result.switchState==='retiring'){
+   await drainBroadcastJobs({worker,live});
+   result=await db(actor,'context_finish',input);
+  }
+  return result;
+ }
  // Allowlist input, never pass trusted worker/identity/count/role fields through.
- const input={broadcastId:body.broadcastId,title:body.title,visibility:body.visibility,requestId:body.requestId,userId:body.userId,invitationId:body.invitationId,enabled:body.enabled,text:body.text,before:body.before,offset:body.offset,messageId:body.messageId};
- if(['stage_delegate','stage_reclaim','guest_accept','guest_invite'].includes(body.action)){
+ const input={audience:body.audience,permanent:body.permanent,channelId:body.channelId,layout:body.layout,order:body.order,...(body.action==='stage_layout'&&body.presentation?{presentation:body.presentation}:{}),category:body.category,cameraFacing:body.cameraFacing,moderatorIds:body.moderatorIds,broadcastId:body.broadcastId,title:body.title,visibility:body.visibility,requestId:body.requestId,userId:body.userId,invitationId:body.invitationId,enabled:body.enabled,text:body.text,before:body.before,offset:body.offset,messageId:body.messageId,...(body.action==='leave'?{identity:body.identity}:{})};
+ if(['leave','host_away','host_return','guest_suspend','guest_resume'].includes(body.action))input.identity=body.identity;
+ if(['join','enter','preview_join'].includes(body.action))input.contextGeneration=body.contextGeneration;
+ if(['preview_read','preview_leave'].includes(body.action))Object.assign(input,{previewGeneration:body.previewGeneration,identity:body.identity});
+ if(body.action==='channel_ban')Object.assign(input,{scope:body.scope,durationSeconds:body.durationSeconds,reason:body.reason});
+ if(body.action==='channel_unban')input.banId=body.banId;
+ if(body.action==='chat_send')Object.assign(input,{replyTo:body.replyTo,mentions:body.mentions});
+ if(['chat_react','emoji_send'].includes(body.action))input.emoji=body.emoji;
+ if(body.action==='chat_read')input.history=body.history===true;
+ if(['host_navigation_start','host_navigation_end'].includes(body.action))input.identity=body.identity;
+ if(body.action==='presentation_save')Object.assign(input,{scope:body.scope,background:body.background,...(Object.hasOwn(body,'coverUrl')?{coverUrl:body.coverUrl}:{})});
+ if(['stage_layout','stage_delegate','stage_reclaim','guest_accept','guest_invite','host_navigation_end'].includes(body.action)){
   // Verify API access before provider observation, then refresh Host connectivity.
   const current=await db(actor,'read',{broadcastId:input.broadcastId});
   const host=current.broadcast.host_id===actor;
-  if(body.action!=='guest_accept'&&!host)throw Error('broadcast_host_required');
+  const moderator=current.self?.admitted&&current.self?.joined_at&&current.self?.moderator;
+  if(body.action!=='guest_accept'&&!host&&!(body.action==='guest_invite'&&moderator))throw Error('broadcast_host_required');
   if(body.action==='guest_accept'){
    const invitation=current.requests?.find(r=>r.id===input.invitationId);
-   const moderator=current.self?.admitted&&current.self?.joined_at&&current.self?.moderator;
    if(!invitation||!(invitation.kind==='invite'&&invitation.user_id===actor||invitation.kind==='request'&&(host||moderator)))throw Error('broadcast_host_required');
   }
   await reconcileBroadcast({id:input.broadcastId,worker,live,force:true});
  }
  let state=await db(actor,body.action,input);
- if(!state.broadcast)return state;
+ // Bounded continuation of the same operation, never a new admission intent.
+ if(state.previewState==='retiring'){
+  await drainBroadcastJobs({worker,live});
+  state=await db(actor,body.action,input);
+  if(state.previewState==='retiring')throw Error('broadcast_media_unavailable');
+ }
+ if(['preview_join','preview_read','preview_leave'].includes(body.action)){
+  if(body.action!=='preview_join')return state;
+  const id=state.broadcast?.id,p=state.preview;
+  if(!id||!p?.identity||!p.generation)throw Error('broadcast_preview_unavailable');
+  await reconcileBroadcast({id,worker,live});
+  const check={broadcastId:id,identity:p.identity,previewGeneration:p.generation};
+  await db(actor,'preview_read',check);
+  const token=await sign({identity:p.identity,name:'Preview',grant:broadcastGrant(broadcastRoom(id),'viewer')});
+  const fresh=await db(actor,'preview_read',check);
+  if(fresh.preview?.identity!==p.identity||fresh.preview?.generation!==p.generation)throw Error('broadcast_preview_unavailable');
+  return {...fresh,token};
+ }
+ if(!state.broadcast){
+  if(body.action==='channel_ban')await drainBroadcastJobs({worker,live});
+  return state;
+ }
  const id=state.broadcast.id;
+ // These transactions do not change media rights. Their committed snapshot is
+ // already authoritative; unrelated provider cleanup must not delay feedback.
+ if(['chat_mute','chat_delete','join_audience','guest_request','guest_invite','guest_decline','guest_cancel','stage_layout','stage_delegate','stage_reclaim','allow'].includes(body.action))return state;
  const pendingCleanup=await drainBroadcastJobs({worker,live});
- if(body.action==='join'&&pendingCleanup)throw Error('broadcast_media_unavailable');
- if(['start','read','join'].includes(body.action))await reconcileBroadcast({id,worker,live,force:body.action==='start'});
+ if(['join','enter','preview_join'].includes(body.action)&&pendingCleanup)throw Error('broadcast_media_unavailable');
+ if(['start','read','join','enter','preview_join','moderator_set'].includes(body.action))await reconcileBroadcast({id,worker,live,force:body.action==='start'||body.action==='moderator_set'});
  state=await db(actor,'read',{broadcastId:id});
- if(body.action==='join'){
+ if(['join','enter','preview_join'].includes(body.action)){
   if(state.broadcast.state==='ended'||!state.self?.admitted)throw Error('broadcast_ended');
   const role=state.self.role,identity=state.self.identity;
+  if(body.action==='preview_join'&&(role!=='viewer'||state.self.joined_at||state.broadcast.visibility!=='public'))throw Error('broadcast_preview_unavailable');
   if(role==='host'&&state.broadcast.host_id!==actor)throw Error('broadcast_host_required');
-  const token=await sign({identity,name:role==='host'?state.host.name:role==='guest'?'Guest':'Viewer',grant:broadcastGrant(broadcastRoom(id),role,state.self.mic_blocked)});
+  const authorizedBeforeSigning=broadcastGrant(broadcastRoom(id),role,state.self.mic_blocked,state.self.media_suspended,state.self.music_allowed);
+  // The pinned signing SDK supports only named camera/microphone sources.
+  // Music is granted after connection by authoritative UpdateParticipant reconciliation.
+  const token=await sign({identity,name:role==='host'?state.host.name:role==='guest'?'Guest':'Viewer',grant:broadcastGrant(broadcastRoom(id),role,state.self.mic_blocked,state.self.media_suspended)});
   const fresh=await db(actor,'read',{broadcastId:id});
   if(fresh.broadcast.state==='ended'||!fresh.self?.admitted||fresh.self.identity!==identity||fresh.self.role!==role)throw Error('broadcast_changed');
+  if(state.context&&(fresh.context?.phase!=='active'||fresh.context?.broadcastId!==id||fresh.context?.generation!==state.context.generation))throw Error('broadcast_context_changed');
+  if(JSON.stringify(broadcastGrant(broadcastRoom(id),role,fresh.self.mic_blocked,fresh.self.media_suspended,fresh.self.music_allowed))!==JSON.stringify(authorizedBeforeSigning))throw Error('broadcast_changed');
   return {...fresh,token};
  }
  return state;

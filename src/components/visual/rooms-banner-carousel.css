@@ -1,0 +1,10 @@
+.rooms-banner-carousel{min-width:0;max-width:100%;margin-bottom:16px}
+.rooms-banner-window{position:relative;overflow:hidden;border-radius:20px;touch-action:pan-y pinch-zoom}
+.rooms-banner-slide{width:100%;min-width:0}
+.rooms-banner-slide .visual-card{width:100%;max-width:none;min-height:clamp(180px,28vw,340px);user-select:none}
+.rooms-banner-slide img{-webkit-user-drag:none;pointer-events:none}
+.rooms-banner-dots{display:flex;justify-content:center;gap:2px}
+.rooms-banner-dots button{display:grid;place-items:center;width:32px;height:36px;border:0;background:transparent;border-radius:8px}
+.rooms-banner-dots button span{width:6px;height:6px;border-radius:99px;background:#94a3b8}
+.rooms-banner-dots button[aria-current=true] span{width:20px;background:#7c3aed}
+.rooms-banner-dots button:focus-visible{outline:2px solid #7c3aed;outline-offset:1px}

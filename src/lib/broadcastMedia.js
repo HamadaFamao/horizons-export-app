@@ -1,33 +1,220 @@
 // Isolated adapter using the existing LiveKit transport and permission philosophy.
 // Constructor injection permits media/reconnect tests without real devices.
-export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange}){
- let room=null,generation=0,host=false,micBlocked=false,disposed=false,facing='user';const audio=new Map();
- const emit=patch=>{if(!disposed)onChange(patch);};
- const snapshot=()=>{if(!room)return;const people=[room.localParticipant,...room.remoteParticipants.values()];emit({mic:room.localParticipant.isMicrophoneEnabled,camera:room.localParticipant.isCameraEnabled,audio:room.canPlaybackAudio,tracks:people.map(p=>({identity:p.identity,local:p===room.localParticipant,track:p.getTrackPublication(Track.Source.Camera)?.track}))});};
- const disconnect=async()=>{const epoch=++generation;const previous=room;room=null;previous?.removeAllListeners();for(const [track,el]of audio){track.detach(el);el.remove();}audio.clear();for(const publication of previous?.localParticipant.trackPublications.values()||[])publication.track?.stop();await previous?.disconnect(true);if(epoch===generation)emit({status:'idle',tracks:[],mic:false,camera:false});};
+import {recordBroadcastDiagnostic} from './broadcastDiagnostics.js';
+import {DisconnectReason} from 'livekit-client';
+import {HOST_NAVIGATION_GRACE_MS} from './liveUx.js';
+import {MEETING_BACKGROUNDS} from './familyMeetingBackground.js';
+import {prepareLiveBackground} from './liveBackground.js';
+import {VOICE_FILTERS} from './voiceFilters.js';
+import {createStageAudioProcessor} from './stageAudioProcessor.js';
+import {RoomMusicPlayer} from './roomMusic.js';
+import {normalizeVideoFilter,originalVideoFilter} from './liveVideoFilter.js';
+import {createVideoFilterBinding} from './liveVideoFilterBinding.js';
+export function createBroadcastMedia({Room,RoomEvent,Track,document,onChange,onSuspend,onNavigation,preferences={},musicPlayer=new RoomMusicPlayer(),prepareBackground=prepareLiveBackground,captureCamera=async options=>(await import('livekit-client')).createLocalVideoTrack(options)}){
+ let room=null,generation=0,privacyEpoch=0,captureEpoch=0,presentationActive=true,host=false,micBlocked=false,disposed=false,facing=preferences.facing||'user',facingInitialized=!!preferences.facing,intendedCamera=!!preferences.intendedCamera,intendedMic=!!preferences.intendedMic;const audio=new Map();
+ const emit=patch=>{if(!disposed){if(patch.status)recordBroadcastDiagnostic('media',patch.status);onChange(patch);}};
+ let navigation=null,sleepingStop=Promise.resolve(),owner=false,viewing=true,navigationAllowed=false,navigationRecoveryEnabled=false;
+ let credentialIdentity=null,transportConnected=false,returning=false;
+ let classic=false,backgroundValue='none';const pendingCameras=new Set();
+ let videoFilter=originalVideoFilter();
+ const filters=createVideoFilterBinding({current:()=>!disposed&&classic&&host&&!!room&&presentationActive&&!document.hidden,onChange:patch=>{videoFilter=patch.videoFilter;emit(patch);snapshot();},onSample:sample=>emit({videoFilterSample:sample})});
+ const setVideoFilter=async value=>{
+  if(!classic||!host||!room||disposed||document.hidden||!presentationActive)return false;
+  videoFilter=normalizeVideoFilter(value);emit({videoFilter});
+  const track=room.localParticipant.isCameraEnabled?room.localParticipant.getTrackPublication(Track.Source.Camera)?.track:null;
+  return filters.apply(track,videoFilter);
+ };
+ let audioEffect='none',audioProcessor=null,musicEpoch=0,musicAllowed=false;
+ const stopMusic=()=>{++musicEpoch;audioProcessor?.attachMusic(null);void musicPlayer.stop();emit({musicTitle:null,musicPlaying:false,musicSongId:null});};
+ const trace=status=>recordBroadcastDiagnostic('lifecycle',status,0,{hidden:!!document.hidden,sleeping:!!navigation,camera:!!room?.localParticipant.isCameraEnabled,mic:!!room?.localParticipant.isMicrophoneEnabled,intendedCamera,intendedMic,owner,background:backgroundValue!=='none',navigationAllowed,cameraEnded:room?.localParticipant.getTrackPublication(Track.Source.Camera)?.track?.mediaStreamTrack?.readyState==='ended',micEnded:room?.localParticipant.getTrackPublication(Track.Source.Microphone)?.track?.mediaStreamTrack?.readyState==='ended',standalone:!!document.defaultView?.matchMedia?.('(display-mode: standalone)').matches});
+ const cancelNavigation=(notify=true)=>{if(navigation&&notify)Promise.resolve(onNavigation?.('end',navigation.requestId)).catch(()=>trace('navigation_end_failed'));navigation=null;emit({sleeping:false});};
+ const sleep=()=>{++privacyEpoch;const r=room;stopTracks(r);emit({camera:false,mic:false,sleeping:true,tracks:[]});sleepingStop=r?Promise.allSettled([r.localParticipant.setCameraEnabled(false),r.localParticipant.setMicrophoneEnabled(false)]):Promise.resolve();};
+ const beginNavigation=(internal=true)=>{if(!navigationRecoveryEnabled||!owner||!room||navigation||!navigationAllowed)return;if(internal)viewing=false;navigation={requestId:crypto.randomUUID(),room,until:Date.now()+HOST_NAVIGATION_GRACE_MS,camera:intendedCamera,mic:intendedMic};navigation.confirmed=Promise.resolve(onNavigation?.('start',navigation.requestId)).then(()=>{trace('navigation_start_confirmed');return true;},()=>{trace('navigation_start_failed');emit({error:'Could not confirm Sleeping. Reconnect to check your Live status.'});return false;});emit({sleeping:true});if(internal)sleep();};
+ const returnNavigation=async()=>{
+  trace('return_attempt');
+  const intent=navigation;if(!intent||returning||!transportConnected)return;await sleepingStop;
+  if(navigation!==intent||room!==intent.room||disposed)return;
+  if(Date.now()>=intent.until){cancelNavigation(false);await suspend('navigation-expired');return;}
+  if(document.hidden||!viewing)return;
+  const returnRoom=room,returnGeneration=generation;
+  returning=intent;
+  try{
+  await intent.confirmed;
+  if(navigation!==intent||document.hidden||!viewing||!transportConnected||room!==returnRoom||generation!==returnGeneration)return;
+  try{await onNavigation?.('end',intent.requestId);trace('navigation_end_confirmed');}catch{trace('navigation_end_failed');emit({error:'Return could not be confirmed. Retry your connection before resuming media.'});return;}
+  // Android may lose LiveKit while the authoritative end request is in flight.
+  // Keep the intent for the replacement transport; never consume it on a dead room.
+  if(navigation!==intent||document.hidden||!viewing||!transportConnected||room!==returnRoom||generation!==returnGeneration)return;
+  const restoreEpoch=privacyEpoch;cancelNavigation(false);
+  for(const [kind,wanted,name] of [['camera',intent.camera,'camera'],['mic',intent.mic,'microphone']]){
+   if(!wanted||room!==intent.room||document.hidden)continue;
+   const enabled=kind==='camera'?room.localParticipant.isCameraEnabled:room.localParticipant.isMicrophoneEnabled;
+   const track=room.localParticipant.getTrackPublication(kind==='camera'?Track.Source.Camera:Track.Source.Microphone)?.track;
+   const endedTrack=track?.mediaStreamTrack?.readyState==='ended';
+   if(enabled&&!endedTrack)continue;
+   let permission='unknown';try{permission=(await document.defaultView?.navigator?.permissions?.query({name}))?.state||'unknown';}catch{/* Query support alone does not establish a capture restriction. */}
+   trace(kind+'_permission_'+(['granted','prompt','denied'].includes(permission)?permission:'unknown'));
+   if(room!==intent.room||privacyEpoch!==restoreEpoch||document.hidden)break;
+   if(permission==='granted'||permission==='unknown'){
+    if(endedTrack)try{await intent.room.localParticipant.unpublishTrack(track,true);}catch{emit({error:'Media could not resume. Tap Camera or Mic to retry.'});continue;}
+    if(room===intent.room&&privacyEpoch===restoreEpoch&&!document.hidden)await device(kind,true);
+   }
+   else emit({error:'Welcome back. Tap Camera or Mic to resume; permission requires confirmation.'});
+  }
+  trace('return_result');
+  }finally{returning=false;if(navigation&&transportConnected&&(navigation!==intent||room!==returnRoom||generation!==returnGeneration)&&!document.hidden&&viewing)void returnNavigation();}
+ };
+ const snapshot=()=>{if(!room)return;const people=[room.localParticipant,...room.remoteParticipants.values()];emit({mic:room.localParticipant.isMicrophoneEnabled,camera:room.localParticipant.isCameraEnabled,audio:room.canPlaybackAudio,facing,intendedCamera,intendedMic,tracks:people.map(p=>{const publication=p.getTrackPublication(Track.Source.Camera),track=publication?.track;return {identity:p.identity,local:p===room.localParticipant,camera:!!p.isCameraEnabled,mic:!!p.isMicrophoneEnabled,track:publication?.isMuted||track?.isMuted||track?.mediaStreamTrack?.readyState==='ended'?null:track};})});};
+ // Stop capture synchronously before any network operation. Invalidate in-flight
+ // getUserMedia/restart requests too; their late tracks must never resume capture.
+ const stopTracks=r=>{void filters.stop();stopMusic();for(const track of pendingCameras)track.stop();for(const p of r?.localParticipant.trackPublications.values()||[]){if(p.track?.mediaStreamTrack)p.track.mediaStreamTrack.enabled=false;p.track?.stop();}};
+ const stopPublishing=async()=>{
+  navigationAllowed=false;cancelNavigation();
+  ++privacyEpoch;const r=room;intendedCamera=false;intendedMic=false;stopTracks(r);
+  emit({mic:false,camera:false,intendedCamera:false,intendedMic:false});
+  if(r)await Promise.allSettled([r.localParticipant.setCameraEnabled(false),r.localParticipant.setMicrophoneEnabled(false)]);
+  if(room===r&&r)snapshot();
+ };
+ const suspend=async(reason='context-left')=>{
+  navigationAllowed=false;cancelNavigation(!reason.startsWith('navigation'));
+  ++privacyEpoch;const r=room;stopTracks(r);emit({mic:false,camera:false,suspended:true,suspendReason:reason,tracks:[]});
+  if(!r||!host)return;
+  const notification=onSuspend?.(reason);
+  await Promise.allSettled([r.localParticipant.setCameraEnabled(false),r.localParticipant.setMicrophoneEnabled(false),notification]);
+  if(room===r){snapshot();emit({mic:false,camera:false,suspended:true,suspendReason:reason});}
+ };
+ const visibility=()=>{trace(document.hidden?'visibility_hidden':'visibility_visible');if(document.hidden){if(returning&&navigation===returning)cancelNavigation(false);beginNavigation(false);if(navigation&&Date.now()<navigation.until)sleep();else void suspend('background');}else if(viewing)void returnNavigation();trace('visibility_result');};
+ const pagehide=()=>{trace('pagehide');if(returning&&navigation===returning)cancelNavigation(false);beginNavigation(false);if(navigation&&Date.now()<navigation.until)sleep();else void suspend('pagehide');trace('pagehide_result');};
+ document.addEventListener?.('visibilitychange',visibility);
+ document.defaultView?.addEventListener('pagehide',pagehide);
+ const disconnect=async(preserveSleeping=false)=>{if(!preserveSleeping){navigationAllowed=false;cancelNavigation();}transportConnected=false;const epoch=++generation;const previous=room;stopTracks(previous);room=null;previous?.removeAllListeners();for(const [track,el]of audio){track.detach(el);el.remove();}audio.clear();await previous?.disconnect(true);if(epoch===generation)emit({status:'idle',tracks:[],mic:false,camera:false});};
  const connect=async credential=>{
-  const epoch=generation+1;await disconnect();if(disposed||generation!==epoch)return false;host=['host','guest'].includes(credential.self?.role);micBlocked=!!credential.self?.mic_blocked;facing='user';
-  const r=new Room({adaptiveStream:true,dynacast:true,videoCaptureDefaults:{resolution:{width:1280,height:720,frameRate:24},facingMode:'user'}});room=r;emit({status:'connecting',error:''});
+  const preserved=navigation&&credentialIdentity===credential.self?.identity?navigation:null;
+  const epoch=generation+1;await disconnect(!!preserved);if(disposed||generation!==epoch)return false;classic=credential.broadcast?.stage_presentation?.mode==='classic';backgroundValue=classic?'none':credential.background||credential.setup?.background||'none';emit({background:backgroundValue});credentialIdentity=credential.self?.identity;owner=credential.self?.role==='host';navigationAllowed=owner&&!credential.broadcast?.host_away&&!credential.self?.media_suspended;host=['host','guest'].includes(credential.self?.role);micBlocked=!!credential.self?.mic_blocked;if(!facingInitialized){facing=credential.setup?.camera_facing||facing;facingInitialized=true;}
+  musicAllowed=credential.self?.music_allowed===true;
+  const r=new Room({adaptiveStream:true,dynacast:true,videoCaptureDefaults:{resolution:{width:1280,height:720,frameRate:24},facingMode:facing}});room=r;if(preserved)preserved.room=r;emit({status:'connecting',quality:'unknown',error:''});
   const current=()=>room===r&&generation===epoch&&!disposed;
-  for(const event of [RoomEvent.ParticipantConnected,RoomEvent.ParticipantDisconnected,RoomEvent.LocalTrackPublished,RoomEvent.LocalTrackUnpublished,RoomEvent.TrackMuted,RoomEvent.TrackUnmuted,RoomEvent.AudioPlaybackStatusChanged])r.on(event,()=>{if(current())snapshot();});
+  for(const event of [RoomEvent.ParticipantConnected,RoomEvent.ParticipantDisconnected,RoomEvent.TrackPublished,RoomEvent.TrackUnpublished,RoomEvent.LocalTrackUnpublished,RoomEvent.TrackMuted,RoomEvent.TrackUnmuted,RoomEvent.AudioPlaybackStatusChanged])r.on(event,()=>{if(current())snapshot();});
+  if(RoomEvent.ParticipantPermissionsChanged)r.on(RoomEvent.ParticipantPermissionsChanged,(_previous,participant)=>{if(!current()||participant!==r.localParticipant)return;const p=participant.permissions;musicAllowed=!!p?.canPublish&&p.canPublishSources?.includes(0)===true;if(!musicAllowed)stopMusic();});
+  r.on(RoomEvent.LocalTrackPublished,()=>{if(!current())return;if(!presentationActive||document.hidden||captureEpoch!==privacyEpoch)stopTracks(r);snapshot();});
   r.on(RoomEvent.TrackSubscribed,(track)=>{if(!current())return;if(track.kind===Track.Kind.Audio){const el=track.attach();el.autoplay=true;document.body.appendChild(el);audio.set(track,el);}snapshot();});
   r.on(RoomEvent.TrackUnsubscribed,track=>{const el=audio.get(track);if(el){track.detach(el);el.remove();audio.delete(track);}if(current())snapshot();});
-  r.on(RoomEvent.Reconnecting,()=>{if(current())emit({status:'reconnecting'});});
-  r.on(RoomEvent.Reconnected,()=>{if(current()){emit({status:'connected'});snapshot();}});
-  r.on(RoomEvent.Disconnected,()=>{if(current()){const next=generation+1;void disconnect().then(()=>{if(generation===next&&!room)emit({status:'disconnected'});});}});
-  try{await r.connect(credential.url,credential.token);if(!current()){await r.disconnect(true);return false;}emit({status:'connected'});snapshot();return true;}
+  r.on(RoomEvent.Reconnecting,()=>{if(current()){transportConnected=false;emit({status:'reconnecting'});}});
+  if(RoomEvent.ConnectionQualityChanged)r.on(RoomEvent.ConnectionQualityChanged,(quality,participant)=>{if(current()){recordBroadcastDiagnostic('media_quality',String(quality));if(participant===r.localParticipant)emit({quality:String(quality)});}});
+  r.on(RoomEvent.Reconnected,()=>{if(current()){transportConnected=true;emit({status:'connected'});snapshot();if(!document.hidden&&viewing)void returnNavigation();}});
+  r.on(RoomEvent.Disconnected,reason=>{if(current()){const name=DisconnectReason[reason];recordBroadcastDiagnostic('transport_disconnect',typeof name==='string'?name.toLowerCase():'unknown_reason');trace('transport_disconnected');const next=generation+1;void disconnect(!!navigation).then(()=>{if(generation===next&&!room)emit({status:'disconnected'});});}});
+  try{await r.connect(credential.url,credential.token);if(!current()){await r.disconnect(true);return false;}transportConnected=true;emit({status:'connected'});snapshot();if(preserved&&!document.hidden&&viewing)await returnNavigation();return true;}
   catch{if(current()){await disconnect();emit({status:'disconnected',error:'Could not connect. Rejoin to try again.'});}return false;}
  };
  const device=async(kind,enabled)=>{
-  const r=room;if(!r||!host||(kind==='mic'&&enabled&&micBlocked))return false;
-  try{if(kind==='mic')await r.localParticipant.setMicrophoneEnabled(enabled);else if(kind==='camera')await r.localParticipant.setCameraEnabled(enabled);else return false;
-   if(room!==r||disposed){for(const p of r.localParticipant.trackPublications.values())p.track?.stop();return false;}snapshot();emit({error:''});return true;
-  }catch{if(room===r)emit({error:kind==='mic'?'Microphone unavailable. Check permission, then try again.':'Camera unavailable. Check permission, then try again.'});return false;}
+  if(!enabled)++privacyEpoch;
+  const r=room,ticket=privacyEpoch;if(!r||!host||(enabled&&(!presentationActive||document.hidden))||(kind==='mic'&&enabled&&micBlocked))return false;
+  if(enabled)captureEpoch=ticket;
+  let backgroundWarning='';
+  try{if(kind==='mic'){
+   // A manual microphone mute does not mute the independent music publication.
+   audioProcessor=enabled&&audioEffect!=='none'?createStageAudioProcessor(audioEffect):null;
+   await r.localParticipant.setMicrophoneEnabled(enabled,audioProcessor?{processor:audioProcessor}:undefined);
+  }else if(kind==='camera'){
+   if(!enabled)await filters.stop();
+   if(enabled&&backgroundValue!=='none'){
+    const old=r.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
+    if(old){await r.localParticipant.unpublishTrack(old);old.stop();await old.stopProcessor?.();}
+    const track=await captureCamera({facingMode:facing,resolution:{width:640,height:360,frameRate:24}});pendingCameras.add(track);
+    try{
+     if(room!==r||ticket!==privacyEpoch||document.hidden){track.stop();return false;}
+     try{await prepareBackground(track,backgroundValue,{current:()=>room===r&&ticket===privacyEpoch&&!document.hidden,onSample:fps=>recordBroadcastDiagnostic('background','sample',Math.round(fps*1000)),onFailure:()=>{recordBroadcastDiagnostic('background','fallback_failed');emit({error:'Background could not stop safely. Camera paused; tap Camera to retry.'});snapshot();},onFallback:fps=>{recordBroadcastDiagnostic('background','slow_fallback',Math.round(fps*1000));emit({error:'Background is too slow on this device. Your original camera is continuing.'});snapshot();}});}catch{await track.stopProcessor?.();backgroundWarning='Background unavailable on this device. Using your original camera.';}
+     if(room!==r||ticket!==privacyEpoch||document.hidden){track.stop();await track.stopProcessor?.();return false;}
+     await r.localParticipant.publishTrack(track,{source:Track.Source.Camera});
+    }catch(error){track.stop();await track.stopProcessor?.();throw error;}finally{pendingCameras.delete(track);}
+   }else if(enabled&&classic&&videoFilter.id!=='original'){
+    const old=r.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
+    if(old){await r.localParticipant.setCameraEnabled(true,{facingMode:facing});await filters.apply(old,videoFilter);}
+    else {
+     const track=await captureCamera({facingMode:facing,resolution:{width:1280,height:720,frameRate:24}});pendingCameras.add(track);
+     try{
+      if(room!==r||ticket!==privacyEpoch||disposed||document.hidden||!presentationActive){track.stop();return false;}
+      await filters.apply(track,videoFilter);
+      if(room!==r||ticket!==privacyEpoch||disposed||document.hidden||!presentationActive){track.stop();await filters.stop();return false;}
+      await r.localParticipant.publishTrack(track,{source:Track.Source.Camera});
+     }catch(error){track.stop();await filters.stop();throw error;}finally{pendingCameras.delete(track);}
+    }
+   }else await r.localParticipant.setCameraEnabled(enabled,enabled?{facingMode:facing}:undefined);
+  }else return false;
+   if(room!==r||disposed||ticket!==privacyEpoch||!presentationActive||document.hidden){stopTracks(r);await Promise.allSettled([r.localParticipant.setCameraEnabled(false),r.localParticipant.setMicrophoneEnabled(false)]);return false;}if(kind==='camera')intendedCamera=enabled;else intendedMic=enabled;if(enabled)navigationAllowed=true;snapshot();emit({error:backgroundWarning,...(enabled?{suspended:false}: {})});return true;
+  }catch(error){trace(kind+'_'+({NotAllowedError:'permission_denied',NotReadableError:'device_unavailable',AbortError:'aborted'}[error?.name]||'capture_failed'));if(room===r)emit({error:kind==='mic'?'Microphone unavailable. Check permission, then try again.':'Camera unavailable. Check permission, then try again.'});return false;}
  };
  const switchCamera=async()=>{
-  if(!room||!host||!room.localParticipant.isCameraEnabled)return;const r=room;
+  if(!room||!host||!presentationActive||document.hidden||!room.localParticipant.isCameraEnabled)return;const r=room,ticket=privacyEpoch;
   const track=r.localParticipant.getTrackPublication(Track.Source.Camera)?.track;if(!track?.restartTrack)return;
-  const next=facing==='user'?'environment':'user';try{await track.restartTrack({facingMode:next});if(room!==r||disposed){track.stop();return;}facing=next;snapshot();emit({error:''});}catch{emit({error:'Camera switching is not available on this device. Your current camera is unchanged.'});}
+  // LiveKit replaces, rather than merges, restart options. Keep the current
+  // Classic capture quality while releasing the previous camera's device ID.
+  const next=facing==='user'?'environment':'user';
+  const options=classic?{...track.constraints,deviceId:undefined,facingMode:next}:{facingMode:next};
+  try{await track.restartTrack(options);if(room!==r||disposed||ticket!==privacyEpoch||!presentationActive||document.hidden){track.stop();return;}facing=next;snapshot();emit({error:''});}catch{emit({error:'Camera switching is not available on this device. Your current camera is unchanged.'});}
  };
- return {connect,disconnect,device,switchCamera,startAudio:async()=>{try{await room?.startAudio();snapshot();}catch{emit({error:'Tap Enable sound to allow audio playback.'});}},dispose:()=>{disposed=true;void disconnect();}};
+ const background=async value=>{
+  if(!MEETING_BACKGROUNDS.includes(value)||(classic&&value!=='none')||!host||!room)return false;
+  const r=room,wasOn=r.localParticipant.isCameraEnabled;
+  const old=r.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
+  ++privacyEpoch;if(old){await r.localParticipant.unpublishTrack(old);old.stop();await old.stopProcessor?.();}
+  backgroundValue=value;emit({background:value});
+  if(wasOn&&room===r&&!document.hidden&&presentationActive)return device('camera',true);
+  snapshot();return true;
+ };
+ const effect=async value=>{
+  if(!host||micBlocked||!VOICE_FILTERS.some(f=>f.id===value))return false;
+  audioEffect=value;emit({audioEffect:value});
+  const r=room,ticket=privacyEpoch,track=r?.localParticipant.getTrackPublication(Track.Source.Microphone)?.track;
+  if(!r?.localParticipant.isMicrophoneEnabled||!track)return true;
+  if(document.hidden||!presentationActive)return false;
+  try{audioProcessor=createStageAudioProcessor(value);await track.setProcessor(audioProcessor);
+   if(room!==r||ticket!==privacyEpoch||document.hidden){await track.stopProcessor();return false;}return true;
+  }catch{emit({error:'Audio effect unavailable. Your microphone controls are unchanged.'});return false;}
+ };
+ const canPlay=()=>room&&host&&musicAllowed&&!micBlocked&&!document.hidden&&presentationActive&&!disposed;
+ const playMusic=async(song,playlist=[])=>{
+  if(!canPlay()||!song?.file_url)return false;
+  stopMusic();const r=room,attempt=musicEpoch;captureEpoch=privacyEpoch;
+  if(!await musicPlayer.playSong(song.file_url,r))return false;
+  if(room!==r||attempt!==musicEpoch||!canPlay()){stopMusic();return false;}
+  musicPlayer.onEnded=()=>{const next=playlist.findIndex(s=>s.id===song.id)+1;if(next>0&&next<playlist.length&&canPlay())void playMusic(playlist[next],playlist);else stopMusic();};emit({musicTitle:song.title,musicSongId:song.id,musicPlaying:true});return true;
+ };
+ const musicControl=async(action,value)=>{
+  if(action==='stop'){stopMusic();return true;}
+  if(!canPlay())return false;
+  if(action==='pause')musicPlayer.pause();
+  else if(action==='resume'){await musicPlayer.resume();if(!canPlay()){stopMusic();return false;}}
+  else if(action==='seek')musicPlayer.seekTo(Math.max(0,Math.min(Number(value)||0,musicPlayer.getDuration())));
+  else if(action==='volume')musicPlayer.setVolume(Math.max(0,Math.min(1,Number(value)||0)));
+  else return false;
+  emit({musicPlaying:musicPlayer.isPlaying});return true;
+ };
+ const musicStatus=()=>({currentTime:musicPlayer.getCurrentTime(),duration:musicPlayer.getDuration(),playing:musicPlayer.isPlaying});
+ // Read-only, publication-bound telemetry. Does not change capture/encoding or expose the Room.
+ const progressEpochs=new Map();let progressSequence=0;
+ const sourceProgress=async()=>{
+  const r=room;if(!r||r.state!=='connected'||document.hidden)return null;
+  const tracks=[];
+  for(const publication of r.localParticipant.trackPublications.values()){
+   if(publication.isMuted||!publication.track)continue;
+   const report=await publication.track.getRTCStatsReport?.();
+   const samples=[];report?.forEach(s=>{if(s.type==='outbound-rtp'&&!s.isRemote&&typeof s.mid==='string'&&Number.isSafeInteger(s.packetsSent))samples.push(s);});
+   // The provider publication MID is checked again by the authenticated server gateway.
+   const sample=samples.sort((a,b)=>(b.packetsSent||0)-(a.packetsSent||0))[0];
+   if(sample){
+    const key=JSON.stringify([r.localParticipant.sid,publication.trackSid,sample.mid,sample.id,sample.ssrc]);
+    let previous=progressEpochs.get(publication.trackSid);
+    if(!previous||previous.key!==key||sample.packetsSent<previous.packets)previous={key,epoch:crypto.randomUUID()};
+    previous.packets=sample.packetsSent;progressEpochs.set(publication.trackSid,previous);
+    tracks.push({sid:publication.trackSid,mid:sample.mid,packets:sample.packetsSent,senderEpoch:previous.epoch,sequence:++progressSequence});
+   }
+  }
+  const current=new Set(tracks.map(t=>t.sid));for(const sid of progressEpochs.keys())if(!current.has(sid))progressEpochs.delete(sid);
+  return room===r?{hostSid:r.localParticipant.sid,tracks:tracks.slice(0,3)}:null;
+ };
+
+ return {sourceProgress,connect,disconnect,device,background,switchCamera,setVideoFilter,effect,playMusic,stopMusic,musicControl,musicStatus,suspend,stopPublishing,beginNavigation,setNavigationRecoveryEnabled:value=>{navigationRecoveryEnabled=!!value;},setPresentationActive:active=>{viewing=active;presentationActive=active;if(!active)void suspend('navigation');else void returnNavigation();},startAudio:async()=>{try{await room?.startAudio();snapshot();}catch{emit({error:'Tap Enable sound to allow audio playback.'});}},dispose:()=>{document.removeEventListener?.('visibilitychange',visibility);document.defaultView?.removeEventListener('pagehide',pagehide);disposed=true;void disconnect().finally(()=>musicPlayer.cleanup());}};
 }
+
+

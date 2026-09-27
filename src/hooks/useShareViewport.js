@@ -19,7 +19,7 @@ export function observeShareViewport(searchRef,onChange) {
    const typing=(focused||engaged)&&(viewport?.scale||1)===1&&(available<baseline-1||rect?.height>0);
    engaged=Boolean(typing);
    if(!focused&&!engaged)baseline=height;
-   onChange({typing:engaged,style:{'--share-visible-height':`${available}px`,'--share-visible-bottom':`${Math.max(0,window.innerHeight-top-available)}px`}});
+   onChange({typing:engaged,metrics:{visibleTop:top,visibleHeight:available,layoutHeight:window.innerHeight,viewportScale:viewport?.scale||1,keyboardHeight:rect?.height||0},style:{'--share-visible-top':`${top}px`,'--share-visible-height':`${available}px`,'--share-visible-bottom':`${Math.max(0,window.innerHeight-top-available)}px`}});
   });
  };
  const events=[[viewport,'resize'],[viewport,'scroll'],[keyboard,'geometrychange'],[window,'resize'],[document,'focusin'],[document,'focusout']];

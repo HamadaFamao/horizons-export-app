@@ -900,6 +900,13 @@ const AdminGiftsPage = () => {
 
       <div className="space-y-2">
         <h4 className="font-semibold text-sm">Feature Flags</h4>
+        <div className="flex items-center gap-2">
+          <input type="checkbox" id="bag_only" checked={!!form.bag_only} onChange={e=>setForm({...form,bag_only:e.target.checked})}/>
+          <Label htmlFor="bag_only">Bag only — excluded from the purchasable General catalog</Label>
+        </div>
+        <p role="status" className="text-sm text-slate-600">
+          {form.is_active===false?'Inactive: hidden from the active catalog.':form.is_room_gift_enabled===false?'Room/Live catalog disabled.':form.bag_only?'Available through owned Bag inventory, not General.':form.is_exclusive?'Exclusive eligibility applies.':form.is_lucky?'Appears in Lucky.':form.is_vip_only?'Appears in VIP.':form.category==='general'?'Appears in General Gifts.':'Catalog category: '+form.category}
+        </p>
         <div className="flex items-center space-x-2">
           <Checkbox
             id="show_in_room_overlay"

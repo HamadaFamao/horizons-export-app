@@ -1,0 +1,18 @@
+[
+  {
+    "file": "src/components/home/ExploreFamoShowcase.jsx",
+    "preservedAt": "C:\\Users\\Yousef\\Desktop\\Famo webs\\Singles app\\My app\\horizons-export-app\\src\\components\\home\\ExploreFamoShowcase.jsx",
+    "sha256": "2936415cc54fec6c878f83a51d6fe019357953793e419c40e4995577469e8334",
+    "historicalSource": ".vercel/broadcast-entry/source",
+    "evidence": "docs/broadcast-entry-discovery-release.md: explicitly rolled back 2026-09-17",
+    "candidateUses": "current deployed snapshot variant, not dirty-tree variant"
+  },
+  {
+    "file": "src/pages/CreatorStudioPage.jsx",
+    "preservedAt": "C:\\Users\\Yousef\\Desktop\\Famo webs\\Singles app\\My app\\horizons-export-app\\src\\pages\\CreatorStudioPage.jsx",
+    "sha256": "52f5499c292f80bbb6c871ffa583160778f7c3a25e34dd3fe4c206785c998e2d",
+    "historicalSource": ".vercel/broadcast-entry/source",
+    "evidence": "docs/broadcast-entry-discovery-release.md: explicitly rolled back 2026-09-17",
+    "candidateUses": "current deployed snapshot variant, not dirty-tree variant"
+  }
+]

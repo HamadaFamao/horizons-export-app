@@ -1,0 +1,44 @@
+[
+  {
+    "file": "src/components/visual/VisualAreaWorkspace.jsx",
+    "preservedAt": "C:\\Users\\Yousef\\Desktop\\Famo webs\\Singles app\\My app\\horizons-export-app\\src\\components\\visual\\VisualAreaWorkspace.jsx",
+    "sha256": "d3a5120d4df1da697c68479511193ac24c8fea1148fbbf6450d5e53e307f102e",
+    "status": "unpublished Visual Area candidate; not merged",
+    "evidence": "docs/visual-authoritative-save-review.md"
+  },
+  {
+    "file": "src/lib/visualAreaApi.js",
+    "preservedAt": "C:\\Users\\Yousef\\Desktop\\Famo webs\\Singles app\\My app\\horizons-export-app\\src\\lib\\visualAreaApi.js",
+    "sha256": "ad8acaf35c443a382e66310570fd99537cccf83403dfa11bd9ef27e8c56eef71",
+    "status": "unpublished Visual Area candidate; not merged",
+    "evidence": "docs/visual-authoritative-save-review.md"
+  },
+  {
+    "file": "src/lib/visualAreaDraft.js",
+    "preservedAt": "C:\\Users\\Yousef\\Desktop\\Famo webs\\Singles app\\My app\\horizons-export-app\\src\\lib\\visualAreaDraft.js",
+    "sha256": "32aade31dae72d9d57557a5897a8c1ad35126e11880a8c76746fe6c4f6a1fe30",
+    "status": "unpublished Visual Area candidate; not merged",
+    "evidence": "docs/visual-authoritative-save-review.md"
+  },
+  {
+    "file": "src/lib/visualUploadQueue.js",
+    "preservedAt": "C:\\Users\\Yousef\\Desktop\\Famo webs\\Singles app\\My app\\horizons-export-app\\src\\lib\\visualUploadQueue.js",
+    "sha256": "4a99cf9580d928374419d1851e6bf0be88f4448dcfd1a07f50dc3377e0e31add",
+    "status": "unpublished Visual Area candidate; not merged",
+    "evidence": "docs/visual-authoritative-save-review.md"
+  },
+  {
+    "file": "supabase/migrations/20260915005045_visual_area_authoritative_save.sql",
+    "preservedAt": "C:\\Users\\Yousef\\Desktop\\Famo webs\\Singles app\\My app\\horizons-export-app\\supabase\\migrations\\20260915005045_visual_area_authoritative_save.sql",
+    "sha256": "5852c06ef1437d02645a5b69ba633518b0735d88eef7fab2fbc2e34f31313784",
+    "status": "unpublished Visual Area candidate; not merged",
+    "evidence": "docs/visual-authoritative-save-review.md"
+  },
+  {
+    "file": "public/creator-photos/showcase-rewards.webp",
+    "preservedAt": "C:\\Users\\Yousef\\Desktop\\Famo webs\\Singles app\\My app\\horizons-export-app\\public\\creator-photos\\showcase-rewards.webp",
+    "sha256": "600b0fc6d81d8c83ff50aeeaddb54ee4e95f6bc87784a688075ea3729945d023",
+    "status": "historical asset absent from current snapshot; review",
+    "evidence": "Home review work"
+  }
+]

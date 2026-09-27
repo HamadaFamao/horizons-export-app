@@ -20,3 +20,5 @@
  .famo-share-sheet[data-keyboard] .famo-share-person{align-self:flex-start}
  .famo-share-sheet[data-keyboard] .famo-share-actions,.famo-share-sheet[data-keyboard] .famo-share-privacy,.famo-share-sheet[data-keyboard] .famo-share-status{display:none}
 }
+.famo-share-send{display:block;width:100%;min-height:48px;border:0;border-radius:14px;padding:12px 18px;margin:10px 0;background:#086cab;color:#fff;font-size:16px;font-weight:650;text-align:center;overflow-wrap:anywhere;cursor:pointer}.famo-share-send:disabled{cursor:default;background:#31556b}.famo-share-send:focus-visible{outline:3px solid #38bdf8;outline-offset:3px}
+.famo-share-person[aria-pressed="true"] img{outline:3px solid #8562df;outline-offset:3px}.famo-share-person[aria-pressed="true"] span{font-weight:700;color:#5a399b}.famo-share-sheet .famo-share-send{display:block;flex-shrink:0;min-height:48px;width:100%;padding:12px 16px;border-radius:14px;background:#6541bb;color:white;font-weight:700;text-align:center;border:0}.famo-share-send:disabled{opacity:.7}

@@ -1,0 +1,34 @@
+import React from 'react';
+import {Camera,Mic,RefreshCw,Eye,Users,LayoutGrid,Shield,Image,MessageCircle,Download,Moon,Power,Radio} from 'lucide-react';
+import LiveAppearance from './LiveAppearance';
+import LiveWelcomeEditor from './LiveWelcomeEditor';
+import {readBroadcastDiagnostics} from '@/lib/broadcastDiagnostics';
+export default function ClassicStudioTools({state,userId,media,isHost,publisher,connected,busy,deviceBusy,preLive,setPanel,setAudienceView,onCamera,onMic,onSwitch,onAway,onEnd,onAppearance,sessionCover,setSessionCover,pkDiagnostics}){
+ const b=state.broadcast;
+ const exportTrace=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,samples:readBroadcastDiagnostics(),pk:pkDiagnostics?.()||[]},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='famo-live-lifecycle.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ return <section className="classic-studio-tools">
+ <div className="classic-studio-status"><Radio size={15}/><span>{media.status==='connected'?'Connected':'Connecting'} · {media.status==='connected'?media.quality||'Live':media.status}</span></div>
+ {publisher&&<div className="classic-control-grid" aria-label="Camera and microphone">
+  <button disabled={!connected||!!deviceBusy||!!b.host_away} aria-pressed={media.camera} onClick={onCamera}><Camera/><span>Camera <small>{media.camera?'On':'Off'}</small></span></button>
+  <button disabled={!connected||!!deviceBusy||!!b.host_away||!!state.self?.mic_blocked} aria-pressed={media.mic} onClick={onMic}><Mic/><span>Microphone <small>{media.mic?'On':'Off'}</small></span></button>
+  <button disabled={!connected||!!deviceBusy||!media.camera} onClick={onSwitch}><RefreshCw/><span>Flip camera</span></button>
+  <button disabled={!connected||!!b.host_away} onClick={()=>setPanel('audio')}><Radio/><span>Audio & Music</span></button>
+ </div>}
+ <h3>Presentation</h3>
+ <details><summary><MessageCircle/>Welcome message</summary><LiveWelcomeEditor id={b.id}/></details>
+ {isHost&&<details><summary><Image/>Channel / Live cover</summary><LiveAppearance userId={userId} cover={(sessionCover?b.cover_url:state.channelCover)||state.host.avatar_url} busy={busy||!!deviceBusy} sessionScope={sessionCover} onScope={setSessionCover} onChange={onAppearance}/></details>}
+ <div className="classic-control-grid">
+  <button onClick={()=>{setPanel(null);setAudienceView(true);}}><Eye/><span>Audience view</span></button>
+  {isHost&&<button onClick={()=>setPanel('layout')}><LayoutGrid/><span>Stage Composer</span></button>}
+ </div>
+ <h3>People & controls</h3><div className="classic-control-grid">
+  <button onClick={()=>setPanel('audience')}><Users/><span>Audience & moderation</span></button>
+  {isHost&&<button onClick={()=>setPanel('moderators')}><Shield/><span>Channel Moderators</span></button>}
+  <button onClick={exportTrace}><Download/><span>QA lifecycle trace</span></button>
+ </div>
+ {isHost&&<div className="classic-session-actions">
+  {!preLive&&!b.host_away&&<button className="classic-away-action" disabled={busy} onClick={onAway}><Moon/><span>Step away<small>Camera & microphone off</small></span></button>}
+  <button className="classic-end-action" onClick={onEnd}><Power/><span>End Live</span></button>
+ </div>}
+ </section>;
+}

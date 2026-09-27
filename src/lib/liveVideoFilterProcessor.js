@@ -1,0 +1,61 @@
+import {createVideoFilterRenderer} from './liveVideoFilterRenderer.js';
+import {getVideoFilterEligibility} from './liveVideoFilterEligibility.js';
+const resources={processors:0,readers:0,contexts:0,outputs:0,loops:0,listeners:0,timers:0};
+export const videoFilterResources=()=>({...resources});
+const samples=[];export const readVideoFilterSamples=()=>samples.map(s=>({...s}));
+// Only the binding owns attachment; LiveKit/Practice owns the unmodified raw camera.
+// Native capture avoids generated RGBX frames at the Android encoder input.
+export function createFrameVideoFilter(initial,{document=globalThis.document,runtime=globalThis,onFailure=()=>{},onSample=()=>{},onProfile=()=>{},normalize=value=>value}={}){
+ let selection=normalize(initial),cleanup=null,closing=Promise.resolve(),ownedResources=null;
+ const processor={name:'famo-video-filter-native-v1',processedTrack:undefined,metrics:null,
+  update(value){selection=normalize(value);},
+  getResources(){return {...(ownedResources||Object.fromEntries(Object.keys(resources).map(k=>[k,0])))};},
+  async init({track}){
+   await processor.destroy();if(selection.id==='original')return;
+   if(!(await getVideoFilterEligibility(runtime)).eligible)throw Error('filter_runtime_unsupported');
+   if(!runtime.MediaStreamTrackProcessor)throw Error('filter_unsupported');
+   const canvas=document.createElement('canvas');
+   if(typeof canvas.captureStream!=='function')throw Error('filter_native_capture_unsupported');
+   const settings=track.getSettings();canvas.width=settings.width;canvas.height=settings.height;
+   let renderer,reader,stream,output,task,watchdog,closed=false,failed=false,stopping;
+   const owned=ownedResources=Object.fromEntries(Object.keys(resources).map(k=>[k,0]));
+   const count=(key,n=1)=>{resources[key]+=n;owned[key]+=n;};
+   const release=()=>{
+    if(stopping)return stopping;closed=true;runtime.clearInterval(watchdog);
+    track.removeEventListener?.('ended',ended);output?.removeEventListener('ended',fail);canvas.removeEventListener('webglcontextlost',lost);
+    stream?.getTracks().forEach(t=>t.stop());
+    stopping=(async()=>{await Promise.allSettled([reader?.cancel()]);await task;
+     try{reader?.releaseLock();}catch{/* Already released. */}
+     try{renderer?.destroy();}finally{canvas.remove();for(const key of Object.keys(owned)){resources[key]-=owned[key];owned[key]=0;}}
+    })();return stopping;
+   };
+   const fail=()=>{if(closed||failed)return;failed=true;void release().then(()=>onFailure(),()=>onFailure());};
+   const ended=()=>{void release();};const lost=e=>{e.preventDefault();fail();};cleanup=release;
+   try{
+    count('processors');renderer=createVideoFilterRenderer(canvas);count('contexts');
+    canvas.addEventListener('webglcontextlost',lost);track.addEventListener?.('ended',ended,{once:true});count('listeners',2);
+    stream=canvas.captureStream(0);output=stream.getVideoTracks()[0];
+    if(!output||output.readyState!=='live'||typeof output.requestFrame!=='function')throw Error('filter_native_capture_unsupported');
+    output.addEventListener('ended',fail,{once:true});count('listeners');processor.processedTrack=output;count('outputs');
+    reader=new runtime.MediaStreamTrackProcessor({track,maxBufferSize:1}).readable.getReader();count('readers');count('loops');
+    const metrics=processor.metrics={read:0,written:0,backpressure:0};let frames=0,cost=0,maxCost=0,lastFrame=runtime.performance.now(),windowStart=lastFrame;
+    task=(async()=>{try{while(!closed){let frame;try{
+     const result=await reader.read();if(result.done){if(!closed)queueMicrotask(track.readyState==='ended'?ended:fail);break;}
+     frame=result.value;if(closed)break;metrics.read++;const start=runtime.performance.now();
+     if(output.readyState!=='live')throw Error('filter_capture_ended');
+     renderer.draw(frame,selection,frame.displayWidth,frame.displayHeight);output.requestFrame();metrics.written++;
+     const ms=runtime.performance.now()-start;frames++;cost+=ms;maxCost=Math.max(maxCost,ms);lastFrame=runtime.performance.now();onProfile({totalMs:ms});
+    }catch{if(!closed)queueMicrotask(fail);break;}finally{frame?.close();}}}finally{if(owned.loops)count('loops',-1);}})();
+    watchdog=runtime.setInterval(()=>{
+     if(closed)return;
+     // MediaStreamTrack.stop() does not emit ended. Check capture separately.
+     if(output.readyState!=='live'){fail();return;}
+     if(document.hidden)return;const now=runtime.performance.now();
+     if(!track.muted&&track.readyState==='live'&&now-lastFrame>3000){fail();return;}
+     if(now-windowStart>=5000){const sample={at:Date.now(),fps:frames*1000/(now-windowStart),meanSubmitMs:frames?cost/frames:0,maxSubmitMs:maxCost,width:canvas.width,height:canvas.height};samples.push(sample);if(samples.length>64)samples.shift();onSample(sample);frames=cost=maxCost=0;windowStart=now;}
+    },500);count('timers');
+   }catch(error){await release();processor.processedTrack=undefined;throw error;}
+  },async restart(options){await processor.init(options);},async destroy(){const release=cleanup;cleanup=null;processor.processedTrack=undefined;if(release)closing=release();await closing;},
+ };return processor;
+}
+

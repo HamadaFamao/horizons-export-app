@@ -1,6 +1,9 @@
 import React, { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import useCurrentFamily from '@/hooks/useCurrentFamily';
+import ServiceRecovery from '@/components/ServiceRecovery';
+import { backendDeadline, isTransientBackendError } from '@/lib/backendDeadline';
+import { refreshedIdentity } from '@/lib/refreshedIdentity';
 
 const AuthContext = createContext({});
 export const useAuth = () => useContext(AuthContext);
@@ -10,6 +13,8 @@ export const AuthProvider = ({ children }) => {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isHydrating, setIsHydrating] = useState(true);
+  const [bootstrapError, setBootstrapError] = useState(false);
+  const authEpoch = useRef(0);
   const familyAccess = useCurrentFamily(user?.id);
 
   const initialFetchDone = useRef(false);
@@ -23,6 +28,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const isAuthTokenError = (err) => {
+    if (isTransientBackendError(err)) return false;
     const msg = (err?.message || '').toLowerCase();
     const code = err?.code || err?.error_code;
     const status = err?.status;
@@ -52,6 +58,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   const hardLogout = useCallback(async (reason = '') => {
+    authEpoch.current++;
+    setBootstrapError(false);
     console.warn('[AuthContext] Logging out (forced).', reason);
 
     clearSupabaseStorage();
@@ -70,15 +78,18 @@ export const AuthProvider = ({ children }) => {
 
   const refreshUserProfile = useCallback(async (userId) => {
     if (!userId) return;
+    const epoch = authEpoch.current;
 
     try {
       // Check ban first
-      const { data: banData } = await supabase
+      const { data: banData, error: banError } = await backendDeadline(signal => supabase
         .from('user_bans')
         .select('banned_until, is_active')
         .eq('user_id', userId)
         .eq('is_active', true)
-        .maybeSingle();
+        .maybeSingle().abortSignal(signal));
+      if (epoch !== authEpoch.current) return;
+      if (banError) throw banError;
 
       if (banData) {
         const isPermanent = !banData.banned_until;
@@ -98,24 +109,27 @@ export const AuthProvider = ({ children }) => {
           await hardLogout('[refreshUserProfile] user is banned');
           return;
         } else {
-          await supabase.from('user_bans').update({ is_active: false }).eq('user_id', userId);
+          await backendDeadline(signal => supabase.from('user_bans').update({ is_active: false }).eq('user_id', userId).abortSignal(signal));
+          if (epoch !== authEpoch.current) return;
           localStorage.removeItem('ban_info');
         }
       } else {
         localStorage.removeItem('ban_info');
       }
 
-      const { data: profileData, error } = await supabase
+      const { data: profileData, error } = await backendDeadline(signal => supabase
         .from('v_user_profile_with_wallet')
         .select('*')
         .eq('id', userId)
-        .single();
+        .maybeSingle().abortSignal(signal));
+      if (epoch !== authEpoch.current) return;
 
       if (error) {
         if (isAuthTokenError(error)) {
           await hardLogout('[refreshUserProfile] auth token error');
+          return;
         }
-        return;
+        throw error;
       }
 
       if (profileData) {
@@ -139,8 +153,11 @@ export const AuthProvider = ({ children }) => {
           canSeeAdminPanel: isAdminOrManager,
         }));
       }
+      return true;
     } catch (err) {
       console.error('[AuthContext] Error refreshing user profile:', err);
+      if (epoch === authEpoch.current) setBootstrapError(true);
+      return false;
     }
   }, [hardLogout]);
 
@@ -151,13 +168,17 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     let mounted = true;
+    let validationPending = false;
+    const callbackTimers = new Set();
 
     const validateAndSetSession = async (candidateSession, sourceTag = '') => {
       if (!mounted) return;
+      const epoch = authEpoch.current;
 
       // Horizons Preview (iframe) غالبًا بيكسر OAuth/storage
       // فهنا نخليها Logged out عمدًا علشان صفحة اللوجين تظهر بدل redirect وهمي.
       if (isInIframe()) {
+        setBootstrapError(false);
         setSession(null);
         setUser(null);
         setLoading(false);
@@ -166,6 +187,7 @@ export const AuthProvider = ({ children }) => {
       }
 
       if (!candidateSession?.access_token || !candidateSession?.user?.id) {
+        setBootstrapError(false);
         setSession(null);
         setUser(null);
         setLoading(false);
@@ -174,38 +196,41 @@ export const AuthProvider = ({ children }) => {
       }
 
       // ✅ Validate against server
-      const { data: userRes, error: userError } = await supabase.auth.getUser();
+      const { data: userRes, error: userError } = await backendDeadline(() => supabase.auth.getUser());
+      if (!mounted || epoch !== authEpoch.current) return;
       if (userError) {
         if (isAuthTokenError(userError)) {
           await hardLogout(`[validateAndSetSession:${sourceTag}] bad token`);
           return;
         }
-        // unknown error: treat as logged out
-        setSession(null);
-        setUser(null);
-        setLoading(false);
-        setTimeout(() => mounted && setIsHydrating(false), 50);
-        return;
+        // A network/server failure is not evidence that the session was revoked.
+        throw userError;
       }
 
       const safeUser = userRes?.user ?? candidateSession.user;
       setSession(candidateSession);
-      setUser(safeUser);
+      setUser(previous => refreshedIdentity(previous, safeUser));
 
       if (!initialFetchDone.current) {
+        const ready = await refreshUserProfile(safeUser?.id);
+        if (!mounted || epoch !== authEpoch.current || !ready) return;
         initialFetchDone.current = true;
-        refreshUserProfile(safeUser?.id);
       }
 
+      setBootstrapError(false);
       setLoading(false);
       setTimeout(() => mounted && setIsHydrating(false), 50);
     };
 
     const initAuth = async () => {
+      if (validationPending) return;
+      validationPending = true;
+      const epoch = authEpoch.current;
       try {
-        setIsHydrating(true);
+        if (!initialFetchDone.current) setIsHydrating(true);
 
-        const { data: sessionRes, error: sessionError } = await supabase.auth.getSession();
+        const { data: sessionRes, error: sessionError } = await backendDeadline(() => supabase.auth.getSession());
+        if (!mounted || epoch !== authEpoch.current) return;
 
         if (sessionError) {
           if (isAuthTokenError(sessionError)) {
@@ -218,23 +243,31 @@ export const AuthProvider = ({ children }) => {
         await validateAndSetSession(sessionRes?.session ?? null, 'init');
       } catch (err) {
         console.error('[AuthContext] initAuth error:', err);
-        await hardLogout('[initAuth] catch');
+        if (mounted && epoch === authEpoch.current) setBootstrapError(true);
+      } finally {
+        validationPending = false;
       }
     };
 
     initAuth();
 
     // Check ban every 60 seconds
+    let banCheckPending = false;
     const banCheckInterval = setInterval(async () => {
-      const currentSession = (await supabase.auth.getSession())?.data?.session;
+      if (banCheckPending || validationPending) return;
+      banCheckPending = true;
+      const epoch = authEpoch.current;
+      try {
+      const currentSession = (await backendDeadline(() => supabase.auth.getSession()))?.data?.session;
       if (!currentSession?.user?.id) return;
 
-      const { data: banData } = await supabase
+      const { data: banData } = await backendDeadline(signal => supabase
         .from('user_bans')
         .select('banned_until, is_active')
         .eq('user_id', currentSession.user.id)
         .eq('is_active', true)
-        .maybeSingle();
+        .maybeSingle().abortSignal(signal));
+      if (!mounted || epoch !== authEpoch.current) return;
 
       if (banData) {
         const isPermanent = !banData.banned_until;
@@ -244,12 +277,19 @@ export const AuthProvider = ({ children }) => {
           await hardLogout('[banCheck] user is banned');
         }
       }
+      } catch {
+        // A failed background check cannot be interpreted as a ban or sign-out.
+      } finally {
+        banCheckPending = false;
+      }
     }, 60000);
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, currentSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
       if (!mounted) return;
 
       if (event === 'SIGNED_OUT') {
+        authEpoch.current++;
+        setBootstrapError(false);
         setSession(null);
         setUser(null);
         initialFetchDone.current = false;
@@ -259,13 +299,22 @@ export const AuthProvider = ({ children }) => {
         return;
       }
 
-      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED' || event === 'INITIAL_SESSION') {
-        await validateAndSetSession(currentSession ?? null, event);
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
+        // Never await another Auth call inside the SDK's auth-state callback.
+        const timer = setTimeout(() => {
+          callbackTimers.delete(timer);
+          if (mounted) void initAuth();
+        }, 0);
+        callbackTimers.add(timer);
       }
     });
 
     return () => {
       mounted = false;
+      // This is a generation counter, not a DOM ref; invalidate pending requests.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      authEpoch.current++;
+      callbackTimers.forEach(clearTimeout);
       clearInterval(banCheckInterval);
       if (subscription) subscription.unsubscribe();
     };
@@ -281,5 +330,5 @@ export const AuthProvider = ({ children }) => {
     signOut,
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{bootstrapError || loading || isHydrating ? <ServiceRecovery failed={bootstrapError} /> : children}</AuthContext.Provider>;
 };

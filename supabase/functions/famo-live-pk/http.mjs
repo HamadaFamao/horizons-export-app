@@ -1,0 +1,46 @@
+const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json','Cache-Control':'no-store'};
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const commands={read:[],discover:[],preference:['enabled'],invite:['rivalId','duration'],accept:['pkId'],decline:['pkId'],cancel:['pkId'],duration:['pkId','duration'],ready:['pkId','revision'],quick:['duration'],quick_cancel:[]};
+const media={admit:['pkId','primaryId'],heartbeat:['pkId','observerId'],detach:['pkId','observerId'],recover:['pkId','observerId','trackSid','mid','generation','hostSid','operationId','senderEpoch','receiverEpoch'],source:['pkId','hostSid','tracks']};
+export function validate(body){
+ if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string')throw Error('pk_invalid');
+ const isMedia=Object.hasOwn(media,body.action),fields=isMedia?media[body.action]:commands[body.action];
+ if(!fields)throw Error('pk_invalid');
+ const allowed=new Set(['action',...fields,...(isMedia?[]:['broadcastId','requestId'])]);
+ if(Object.keys(body).some(k=>!allowed.has(k)))throw Error('pk_invalid');
+ for(const [key,value] of Object.entries(body))if((key.endsWith('Id')||key==='requestId')&&!uuid.test(value))throw Error('pk_invalid');
+ for(const key of fields)if(body[key]===undefined)throw Error('pk_invalid');
+ if(!isMedia&&!uuid.test(body.broadcastId))throw Error('pk_invalid');
+ if(!isMedia&&!['read','discover'].includes(body.action)&&!uuid.test(body.requestId))throw Error('pk_invalid');
+ if(body.duration!==undefined&&![60,180,300].includes(body.duration)||body.enabled!==undefined&&typeof body.enabled!=='boolean'||body.revision!==undefined&&(!Number.isSafeInteger(body.revision)||body.revision<0))throw Error('pk_invalid');
+ if(body.trackSid!==undefined&&!/^TR_[A-Za-z0-9_-]{1,128}$/.test(body.trackSid))throw Error('pk_invalid');
+ if(body.action==='recover'){
+  if(!Number.isSafeInteger(body.generation)||body.generation<1||!/^PA_[A-Za-z0-9_-]{1,128}$/.test(body.hostSid)||typeof body.mid!=='string'||body.mid.length>32||typeof body.receiverEpoch!=='string'||body.receiverEpoch.length>512||(body.senderEpoch!==null&&!uuid.test(body.senderEpoch)))throw Error('pk_invalid');
+ }
+ if(body.action==='source'){
+  if(!/^PA_[A-Za-z0-9_-]{1,128}$/.test(body.hostSid)||!Array.isArray(body.tracks)||body.tracks.length>3)throw Error('pk_invalid');
+  for(const t of body.tracks)if(!t||Object.keys(t).some(k=>!['sid','mid','packets','senderEpoch','sequence'].includes(k))||!/^TR_[A-Za-z0-9_-]{1,128}$/.test(t.sid)||typeof t.mid!=='string'||t.mid.length>32||!Number.isSafeInteger(t.packets)||t.packets<0||!uuid.test(t.senderEpoch)||!Number.isSafeInteger(t.sequence)||t.sequence<1)throw Error('pk_invalid');
+ }
+ const {action,...payload}=body;return {action,payload,isMedia};
+}
+export function pkHandler(runtime){return async req=>{
+ const response=(b,status=200)=>new Response(JSON.stringify(b),{status,headers});
+ if(req.method==='OPTIONS')return new Response('ok',{headers});if(req.method!=='POST')return response({error:'pk_invalid'},405);
+ let deps;
+ try{
+  const raw=await req.text();if(raw.length>4096)return response({error:'pk_invalid'},413);
+  deps=runtime();
+  if(req.headers.has('x-pk-worker')){
+   if(!await deps.workerAuthorized(req.headers.get('x-pk-worker')))return response({error:'pk_auth_required'},401);
+   return response(await deps.media.sweep());
+  }
+  const jwt=req.headers.get('Authorization')?.match(/^Bearer (.+)$/i)?.[1];if(!jwt)return response({error:'pk_auth_required'},401);
+  const actor=await deps.authenticate(jwt);if(!actor)return response({error:'pk_auth_required'},401);
+  const {action,payload,isMedia}=validate(JSON.parse(raw));
+  return response(isMedia?await deps.media.request(actor,action,payload):await deps.command(actor,action,payload));
+ }catch(error){
+  const safe=/^pk_[a-z_]{1,60}$/.test(error.message)?error.message:'pk_service_unverified';
+  deps?.event({event:'live_pk_request_failed',classification:error.classification||safe,status:error.status||null});
+  return response({error:safe},safe==='pk_service_unverified'?503:400);
+ }
+};}

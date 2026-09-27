@@ -1,0 +1,101 @@
+[
+  {
+    "file": "supabase/functions/famo-live/index.ts",
+    "version": 26,
+    "bundleSha256": "1706659f7d9ec1658bab903e0fafedeea5a8a61d4895ddd855d94a3f42af99b6",
+    "cloudSha256": "c3eaaa796c3698837db4ececeeb24f8b6a9a307a26ff7cacd480f98f52dbdca6",
+    "candidateSha256": "c3eaaa796c3698837db4ececeeb24f8b6a9a307a26ff7cacd480f98f52dbdca6",
+    "byteExact": true,
+    "normalizedExact": true
+  },
+  {
+    "file": "supabase/functions/famo-live/runtime.ts",
+    "version": 26,
+    "bundleSha256": "1706659f7d9ec1658bab903e0fafedeea5a8a61d4895ddd855d94a3f42af99b6",
+    "cloudSha256": "96e9fc5ed78dd2a508913532e8e52f67e841a6afb942268ee8743fae665ba40e",
+    "candidateSha256": "96e9fc5ed78dd2a508913532e8e52f67e841a6afb942268ee8743fae665ba40e",
+    "byteExact": true,
+    "normalizedExact": true
+  },
+  {
+    "file": "supabase/functions/famo-live/http.mjs",
+    "version": 26,
+    "bundleSha256": "1706659f7d9ec1658bab903e0fafedeea5a8a61d4895ddd855d94a3f42af99b6",
+    "cloudSha256": "f18ebe6d29bb0153834ee67a289514df152fd745ef50fbc2adacdb0ac24aaa2c",
+    "candidateSha256": "f18ebe6d29bb0153834ee67a289514df152fd745ef50fbc2adacdb0ac24aaa2c",
+    "byteExact": true,
+    "normalizedExact": true
+  },
+  {
+    "file": "supabase/functions/famo-live/core.mjs",
+    "version": 26,
+    "bundleSha256": "1706659f7d9ec1658bab903e0fafedeea5a8a61d4895ddd855d94a3f42af99b6",
+    "cloudSha256": "6fb933da22d8258d21fb67fe7e888ffe4b033d9afe4ffe6d2da3c3ff86f4ccce",
+    "candidateSha256": "6fb933da22d8258d21fb67fe7e888ffe4b033d9afe4ffe6d2da3c3ff86f4ccce",
+    "byteExact": true,
+    "normalizedExact": true
+  },
+  {
+    "file": "supabase/functions/famo-live-pk/index.ts",
+    "version": 13,
+    "bundleSha256": "09edaf13c5a54b1382a7134bf19864a38f5145d9d0fef4bc40463fc16e21d461",
+    "cloudSha256": "8b7d6f63a37eb8fa5e45fa9612a993c9326891842115bca28abe47e5822929e8",
+    "candidateSha256": "8b7d6f63a37eb8fa5e45fa9612a993c9326891842115bca28abe47e5822929e8",
+    "byteExact": true,
+    "normalizedExact": true
+  },
+  {
+    "file": "supabase/functions/famo-live-pk/runtime.ts",
+    "version": 13,
+    "bundleSha256": "09edaf13c5a54b1382a7134bf19864a38f5145d9d0fef4bc40463fc16e21d461",
+    "cloudSha256": "ebc596d562c80ca793718d97a3c2fb16e1cd57ac3cb7eba374196acdeb6338eb",
+    "candidateSha256": "ebc596d562c80ca793718d97a3c2fb16e1cd57ac3cb7eba374196acdeb6338eb",
+    "byteExact": true,
+    "normalizedExact": true
+  },
+  {
+    "file": "supabase/functions/famo-live/runtime.ts",
+    "version": 13,
+    "bundleSha256": "09edaf13c5a54b1382a7134bf19864a38f5145d9d0fef4bc40463fc16e21d461",
+    "cloudSha256": "96e9fc5ed78dd2a508913532e8e52f67e841a6afb942268ee8743fae665ba40e",
+    "candidateSha256": "96e9fc5ed78dd2a508913532e8e52f67e841a6afb942268ee8743fae665ba40e",
+    "byteExact": true,
+    "normalizedExact": true
+  },
+  {
+    "file": "supabase/functions/famo-live-pk/media.mjs",
+    "version": 13,
+    "bundleSha256": "09edaf13c5a54b1382a7134bf19864a38f5145d9d0fef4bc40463fc16e21d461",
+    "cloudSha256": "a91dfc4287dba2758e24144068ca09c118e87c4828a4199a64ecc6d427cac877",
+    "candidateSha256": "a91dfc4287dba2758e24144068ca09c118e87c4828a4199a64ecc6d427cac877",
+    "byteExact": true,
+    "normalizedExact": true
+  },
+  {
+    "file": "supabase/functions/famo-live-pk/diagnostics.mjs",
+    "version": 13,
+    "bundleSha256": "09edaf13c5a54b1382a7134bf19864a38f5145d9d0fef4bc40463fc16e21d461",
+    "cloudSha256": "f5b924dbb685a9283d85f966b0b48b6b058bec60948b3de70ad472adecef0067",
+    "candidateSha256": "f5b924dbb685a9283d85f966b0b48b6b058bec60948b3de70ad472adecef0067",
+    "byteExact": true,
+    "normalizedExact": true
+  },
+  {
+    "file": "supabase/functions/famo-live-pk/http.mjs",
+    "version": 13,
+    "bundleSha256": "09edaf13c5a54b1382a7134bf19864a38f5145d9d0fef4bc40463fc16e21d461",
+    "cloudSha256": "302a9c5445b84e84476b0aa2e9f212d61382950436c9f7b849531aeb2bd5f3eb",
+    "candidateSha256": "302a9c5445b84e84476b0aa2e9f212d61382950436c9f7b849531aeb2bd5f3eb",
+    "byteExact": true,
+    "normalizedExact": true
+  },
+  {
+    "file": "supabase/functions/livekit-token/index.ts",
+    "version": 17,
+    "bundleSha256": "8fb6b6d8913152eaa3e7fbe9b769d0ec32031eba1b8be8eb181972f7f1e2e42d",
+    "cloudSha256": "95889d63c254c71f55b7827eb4ed85c285116a1dee55853385598799271742e3",
+    "candidateSha256": "95889d63c254c71f55b7827eb4ed85c285116a1dee55853385598799271742e3",
+    "byteExact": true,
+    "normalizedExact": true
+  }
+]

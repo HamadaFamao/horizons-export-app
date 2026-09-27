@@ -1,0 +1,118 @@
+{
+  "status": "SOURCE BASELINE COMPLETE",
+  "date": "2026-09-27",
+  "sourceFiles": 804,
+  "migrations": 106,
+  "appliedProvenanceGaps": 0,
+  "build": {
+    "exitCode": 0,
+    "durationMs": 80937,
+    "node": "v24.14.1",
+    "command": "node node_modules/vite/bin/vite.js build",
+    "note": "Exact Vite build phase; historical npm wrapper references missing generate-llms.js with optional || true. No source/package changes.",
+    "publicEnvNames": [
+      "VITE_SUPABASE_URL",
+      "VITE_SUPABASE_ANON_KEY",
+      "VITE_LIVEKIT_URL"
+    ],
+    "packageLockSha256": "dc6e477b23009f7d3abcee40bf923a266f0f21054c7de73c9e3bc902acf32577"
+  },
+  "assets": {
+    "at": "2026-09-27T14:41:47.152Z",
+    "savedReleaseMatches": 123,
+    "savedReleaseDifferences": [],
+    "live": [
+      {
+        "file": "index.html",
+        "status": 200,
+        "liveSha256": "c74fe54c0ba27dcbc249d731fe2c8826e12730a8f2134640f7a4458ce820dfba",
+        "candidateSha256": "c74fe54c0ba27dcbc249d731fe2c8826e12730a8f2134640f7a4458ce820dfba",
+        "match": true
+      },
+      {
+        "file": "assets/index-757cc622.js",
+        "status": 200,
+        "liveSha256": "9599f94ac32bde1bd56d688833d167b7101936b00559b404cc094f3552a97006",
+        "candidateSha256": "9599f94ac32bde1bd56d688833d167b7101936b00559b404cc094f3552a97006",
+        "match": true
+      },
+      {
+        "file": "assets/index-212baca7.css",
+        "status": 200,
+        "liveSha256": "212baca75b48641a5b6510ce0b60e02f9dcc848752e3979457e4eb6f28fbf061",
+        "candidateSha256": "212baca75b48641a5b6510ce0b60e02f9dcc848752e3979457e4eb6f28fbf061",
+        "match": true
+      },
+      {
+        "file": "sw.js",
+        "status": 200,
+        "liveSha256": "ed41a92ae374bca4fb0d265cbfd523b0304149a5e2dba3858d430ea3c084f661",
+        "candidateSha256": "ed41a92ae374bca4fb0d265cbfd523b0304149a5e2dba3858d430ea3c084f661",
+        "match": true
+      },
+      {
+        "file": "manifest.webmanifest",
+        "status": 200,
+        "liveSha256": "cd9db4e7534f3896c2f13a8ec70a3c6af7167bd9430ffcef39f737f92cb29854",
+        "candidateSha256": "cd9db4e7534f3896c2f13a8ec70a3c6af7167bd9430ffcef39f737f92cb29854",
+        "match": true
+      }
+    ],
+    "scope": "All generated files compared to saved release; current HTTP bodies compared for HTML, primary JS/CSS, SW and manifest. No claim that external runtime secrets/services/database are recreated."
+  },
+  "dependencies": {
+    "node": "v24.14.1",
+    "npm": "11.11.0",
+    "lockfileVersion": 3,
+    "versions": [
+      {
+        "name": "vite",
+        "candidate": "4.5.14",
+        "oldWorkspace": "4.5.14"
+      },
+      {
+        "name": "rollup",
+        "candidate": "3.29.5",
+        "oldWorkspace": "3.29.5"
+      },
+      {
+        "name": "esbuild",
+        "candidate": "0.18.20",
+        "oldWorkspace": "0.18.20"
+      },
+      {
+        "name": "livekit-client",
+        "candidate": "2.17.2",
+        "oldWorkspace": "2.17.2"
+      },
+      {
+        "name": "@supabase/supabase-js",
+        "candidate": "2.30.0",
+        "oldWorkspace": "2.30.0"
+      },
+      {
+        "name": "react",
+        "candidate": "18.3.1",
+        "oldWorkspace": "18.3.1"
+      },
+      {
+        "name": "vite-plugin-pwa",
+        "candidate": "1.3.0",
+        "oldWorkspace": "1.3.0"
+      }
+    ],
+    "note": "Clean npm ci --ignore-scripts; no existing node_modules junction reused. No dependency upgrade."
+  },
+  "offlineTests": {
+    "passed": 37,
+    "failed": 0
+  },
+  "lint": {
+    "errors": 0,
+    "hookWarnings": 4,
+    "cssIgnoredWarnings": 1
+  },
+  "backend": "All 10 unique files byte-exact to saved Cloud v26/v13/v17 source; no deployment",
+  "qaState": "PK 1v1 QA-functionally accepted; Gate 2 CONDITIONAL; public release blocked",
+  "note": "No physical/Cloud media acceptance repeated. Final assembly adds only proven SQL and metadata."
+}

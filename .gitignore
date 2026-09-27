@@ -1,6 +1,10 @@
-node_modules
-dist
-dev-dist
+node_modules/
+dist/
+dev-dist/
+.vercel/
 .env
 .env.*
-!.env.example
+*.log
+*.trace
+*.pem
+*.key

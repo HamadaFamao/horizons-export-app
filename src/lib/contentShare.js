@@ -1,10 +1,10 @@
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const number = /^[1-9][0-9]*$/;
-const routes = { post: 'post', room: 'rooms', studio: 'creator/session', profile: 'user' };
-const titles = { post: 'Famo post', room: 'Famo room', studio: 'Famo Podcast invitation', profile: 'Famo profile' };
+const routes = { post: 'post', room: 'rooms', studio: 'creator/session', profile: 'user', live: 'live' };
+const titles = { post: 'Famo post', room: 'Famo room', studio: 'Famo Podcast invitation', profile: 'Famo profile', live: 'Famo Live' };
 export function sharePath(content) {
   const id=String(content?.id || '');
-  if (!routes[content?.kind] || !(number.test(id) || uuid.test(id)) || (content.kind==='studio'&&!uuid.test(id))) return null;
+  if (!routes[content?.kind] || !(number.test(id) || uuid.test(id)) || (['studio','live'].includes(content.kind)&&!uuid.test(id))) return null;
   return `/${routes[content.kind]}/${id}`;
 }
 export function shareText(content, origin) {

@@ -1,3 +1,4 @@
+import {loadStageGiftCatalog} from '@/lib/stageGiftCatalog';
 import { giftRequest, giftRequestBatch } from '@/lib/giftRequest';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
@@ -11,7 +12,7 @@ const QUANTITY_PRESETS = [5, 10, 15, 20, 50, 100, 150, 250, 500, 1000];
 const isVideoAsset = (url) => 
   /\.(mp4|webm)(\?|#|$)/i.test(String(url || ''));
 
-const GiftAsset = ({ url, alt, className }) => {
+export const GiftAsset = ({ url, alt, className }) => {
   if (!url) return <span className="text-3xl">🎁</span>;
   
   if (isVideoAsset(url)) {
@@ -51,6 +52,7 @@ export default function GiftPanel({
   allParticipants,
   initialRecipientId = null,
   initialRecipientMode = 'all',
+  deliveryAdapter = null,
 }) {
   const [activeCategory, setActiveCategory] = useState('general');
   const navigate = useNavigate();
@@ -63,6 +65,9 @@ export default function GiftPanel({
   const [loadingBag, setLoadingBag] = useState(false);
   const [sendingBagGift, setSendingBagGift] = useState(false);
   const scrollRef = useRef(null);
+  const deliveryLock=useRef(false);
+  const [deliveryError,setDeliveryError]=useState(''),[lastDelivery,setLastDelivery]=useState(null);
+  const deliverAdapted=async(repeat=null)=>{const gift=repeat?.gift||selectedGift;if(deliveryLock.current||!gift)return;deliveryLock.current=true;setSending(true);setDeliveryError('');try{const recipientId=repeat?.recipientId||specificRecipient||targetUserId||roomOwnerId,sendQuantity=repeat?.quantity||quantity;await deliveryAdapter.send({gift,recipientId,quantity:sendQuantity});setLastDelivery({gift,recipientId,quantity:sendQuantity});}catch(e){setDeliveryError(e.message||'Gift delivery could not be confirmed. Retry safely.');}finally{deliveryLock.current=false;setSending(false);}};
 
   // Recipient — seeded from props when opening for a specific user
   const [recipientMode, setRecipientMode] = useState(
@@ -110,12 +115,7 @@ export default function GiftPanel({
     const fetchGifts = async () => {
       setLoading(true);
       try {
-        const { data } = await supabase
-          .from('gift_catalog')
-          .select('*')
-          .eq('is_room_gift_enabled', true)
-          .or('is_active.eq.true,is_exclusive.eq.true')
-          .order('sort_order', { ascending: true });
+        const { data } = await loadStageGiftCatalog(supabase);
 
         const grouped = {
           general: (data || []).filter(g =>
@@ -151,6 +151,7 @@ export default function GiftPanel({
 
   const handleSend = async () => {
     if (!selectedGift || !user?.id || sending) return;
+    if(deliveryAdapter){await deliverAdapted();return;}
 
     if (selectedGift.is_vip_only && !isVIP) {
       alert('This gift is for VIP members only');
@@ -338,8 +339,8 @@ export default function GiftPanel({
 
   return (
     <div
-      className="flex flex-col bg-black/90 backdrop-blur-md rounded-t-3xl overflow-hidden"
-      style={{ maxHeight: '55vh' }}
+      className="famo-gift-panel flex flex-col bg-black/90 backdrop-blur-md rounded-t-3xl overflow-hidden"
+      style={{height:deliveryAdapter?'100%':undefined,maxHeight: deliveryAdapter?'100%':'55vh'}}
     >
       {/* Header: coins + drag handle + close */}
       <div className="flex items-center justify-between px-4 pt-3 pb-2 shrink-0">
@@ -389,7 +390,7 @@ export default function GiftPanel({
             { id: 'all',      label: '👥 All' },
             { id: 'mic',      label: '🎤 All On Mic' },
             { id: 'specific', label: '👤 Specific' },
-          ].map(mode => (
+          ].filter(mode=>!deliveryAdapter||mode.id==='specific').map(mode => (
             <button
               key={mode.id}
               onClick={() => setRecipientMode(mode.id)}
@@ -425,13 +426,15 @@ export default function GiftPanel({
 
       {/* Specific — show all participants */}
       {recipientMode === 'specific' && (
-        <div className="flex gap-2 px-3 pb-2 overflow-x-auto scrollbar-none shrink-0">
+        <div className={deliveryAdapter?.pk?'pk-gift-selector px-3 pb-2':'flex gap-2 px-3 pb-2 overflow-x-auto scrollbar-none shrink-0'}>
           {(allParticipants || seatedUsers || []).length === 0 ? (
             <p className="text-[10px] text-white/30 py-2">No users found</p>
           ) : (
             (allParticipants || seatedUsers || []).map(su => (
               <button
                 key={su.user_id}
+                disabled={!!deliveryAdapter&&sending}
+                aria-pressed={specificRecipient===su.user_id}
                 onClick={() => setSpecificRecipient(su.user_id)}
                 className={`shrink-0 flex flex-col items-center gap-1 p-1.5 rounded-xl transition ${
                   specificRecipient === su.user_id
@@ -445,7 +448,7 @@ export default function GiftPanel({
                   className="w-8 h-8 rounded-full object-cover"
                 />
                 <span className="text-[9px] text-white/70 truncate w-12 text-center">
-                  {su.name}
+                  {deliveryAdapter?.pk&&su.side?su.side+' · ':''}{su.name}
                 </span>
               </button>
             ))
@@ -454,7 +457,8 @@ export default function GiftPanel({
       )}
 
       {/* Gift Grid */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 pb-2">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
+        {deliveryAdapter&&activeCategory==='bag'&&<p className="text-white/60 text-xs">Bag inventory is shown here. Bag sending is currently available in Voice Rooms.</p>}
         {loading ? (
           <div className="flex items-center justify-center h-32">
             <Loader2 className="w-6 h-6 animate-spin text-amber-400" />
@@ -559,7 +563,9 @@ export default function GiftPanel({
 
       {/* Footer — always visible */}
       <div className="shrink-0 px-3 py-3 border-t border-white/10
-        bg-black/40 min-h-[64px]">
+        bg-black/40 min-h-[64px]" style={{paddingBottom:'max(12px, env(safe-area-inset-bottom))'}}>
+        {deliveryError&&<p role="alert" className="text-rose-200 text-xs">{deliveryError}</p>}
+        {deliveryAdapter&&lastDelivery&&<button type="button" disabled={sending||!deliveryAdapter.eligible(lastDelivery.recipientId)} onClick={()=>deliverAdapted(lastDelivery)} className="text-amber-300 text-sm">↻ Repeat {lastDelivery.gift.name_en} ×{lastDelivery.quantity} → {(allParticipants||[]).find(p=>(p.user_id||p.id)===lastDelivery.recipientId)?.name||'recipient'}</button>}
 
         {/* Gift selected — show gift info + quantity + send */}
         {selectedGift && (
@@ -573,6 +579,7 @@ export default function GiftPanel({
               />
               <div className="min-w-0 flex-1">
                 <p className="text-white text-xs font-bold truncate">{selectedGift.name_en}</p>
+                {deliveryAdapter?.pk&&<p className="text-white text-xs truncate">To: {(allParticipants||[]).find(p=>p.user_id===specificRecipient)?.name||'Choose a creator'}</p>}
                 <p className="text-yellow-400 text-xs">
                   🪙 {(selectedGift.cost * quantity).toLocaleString()}
                 </p>
@@ -582,7 +589,7 @@ export default function GiftPanel({
             {/* Quantity + Send */}
             <div className="flex items-center gap-2 shrink-0">
               {/* Quantity selector with preset popup */}
-              <div className="relative flex items-center gap-1">
+              {<div className="relative flex items-center gap-1">
                 <button
                   onClick={() => setQuantity(q => Math.max(1, q - 1))}
                   className="w-7 h-7 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20"
@@ -645,10 +652,11 @@ export default function GiftPanel({
                 )}
               </div>
 
+              }
               {/* Send button */}
               <button
                 onClick={handleSend}
-                disabled={sending || userCoins < selectedGift.cost * quantity}
+                disabled={sending || userCoins < selectedGift.cost * quantity || !!deliveryAdapter&&(selectedGift.is_bag_gift||!deliveryAdapter.eligible(specificRecipient||targetUserId||roomOwnerId))}
                 className="shrink-0 px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-white font-black text-sm shadow-lg disabled:opacity-40 transition active:scale-95 hover:shadow-[0_0_15px_rgba(245,158,11,0.5)]"
               >
                 {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send 🎁'}

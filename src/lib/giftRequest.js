@@ -10,6 +10,8 @@ const operationFor = (name, payload) => ({
   send_post_gift: 'post',
   frontend_send_live_room_gift: 'room',
   send_live_room_gift: 'room',
+  send_broadcast_gift: 'broadcast',
+  send_live_pk_gift: 'live_pk',
   use_bag_gift: 'bag',
   send_gift: payload.p_gift_type !== undefined ? 'legacy' : 'legacy_id',
 })[name];

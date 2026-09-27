@@ -8,6 +8,10 @@ export class RoomMusicPlayer {
     this.isPlaying = false;
     this.volume = 0.8;
     this.onEnded = null;
+    this.publication = null;
+    this.participant = null;
+    this.epoch = 0;
+    this.starting = false;
   }
 
   getContext() {
@@ -18,11 +22,15 @@ export class RoomMusicPlayer {
   }
 
   async playSong(fileUrl, lkRoom) {
+    if (this.starting) return false;
+    this.starting = true;
+    const epoch = this.epoch + 1;
+    await this.stop();
     try {
-      await this.stop();
-
+      if (epoch !== this.epoch) return false;
       const ctx = this.getContext();
       if (ctx.state === 'suspended') await ctx.resume();
+      if (epoch !== this.epoch) return false;
 
       this.currentAudio = new Audio();
       this.currentAudio.src = fileUrl;
@@ -41,14 +49,21 @@ export class RoomMusicPlayer {
       if (lkRoom?.localParticipant) {
         const audioTrack = this.destination.stream.getAudioTracks()[0];
         if (audioTrack) {
-          await lkRoom.localParticipant.publishTrack(audioTrack, {
+          this.participant = lkRoom.localParticipant;
+          const publication = await lkRoom.localParticipant.publishTrack(audioTrack, {
             name: 'music',
-            source: 'music',
+            source: 'unknown',
           });
+          if (epoch !== this.epoch) {
+            await lkRoom.localParticipant.unpublishTrack(publication.track || audioTrack, true);
+            return false;
+          }
+          this.publication = publication;
         }
       }
 
       await this.currentAudio.play();
+      if (epoch !== this.epoch) return false;
       this.isPlaying = true;
 
       this.currentAudio.onended = () => {
@@ -58,12 +73,18 @@ export class RoomMusicPlayer {
 
       return true;
     } catch (err) {
+      if (epoch === this.epoch) await this.stop();
       console.error('[ROOM_MUSIC_PLAY_ERROR]', err);
       return false;
+    } finally {
+      this.starting = false;
     }
   }
 
   async stop() {
+    ++this.epoch;
+    const publication = this.publication, participant = this.participant;
+    this.publication = this.participant = null;
     try {
       if (this.currentAudio) {
         this.currentAudio.pause();
@@ -83,6 +104,7 @@ export class RoomMusicPlayer {
       }
       this.destination = null;
       this.isPlaying = false;
+      if (publication?.track && participant) await participant.unpublishTrack(publication.track, true);
     } catch (err) {
       console.error('[ROOM_MUSIC_STOP_ERROR]', err);
     }
@@ -102,11 +124,14 @@ export class RoomMusicPlayer {
     }
   }
 
-  resume() {
+  async resume() {
     if (this.currentAudio && !this.isPlaying) {
-      this.currentAudio.play();
+      const audio = this.currentAudio, epoch = this.epoch;
+      await audio.play();
+      if (epoch !== this.epoch || audio !== this.currentAudio) { audio.pause(); return false; }
       this.isPlaying = true;
     }
+    return this.isPlaying;
   }
 
   getCurrentTime() {

@@ -1,0 +1,45 @@
+/* Composition is geometry only. All participants stay in one keyed DOM list. */
+.live-experience .live-composed-stage{display:grid;position:relative;gap:6px;height:clamp(350px,65dvh,760px);min-height:0;isolation:isolate;overflow:hidden;border-radius:20px;background:#0d1118}
+.live-experience .live-composed-stage>article{position:relative;inset:auto;width:auto;height:auto;min-height:0;min-width:0;aspect-ratio:auto;border:0;border-radius:12px;overflow:hidden;background:#121821}
+.live-composed-stage .broadcast-video{width:100%;height:100%;object-fit:cover}
+.live-composed-solo{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(112px,24%)}
+.live-composed-solo>article:first-child{grid-column:1/-1;grid-row:1/-1}
+.live-composed-solo>article:not(:first-child){grid-row:2;z-index:1;margin:4px 2px 42px;box-shadow:0 0 0 1px #ffffff40}
+.live-composed-solo>article:nth-child(2){grid-column:1}
+.live-composed-solo>article:nth-child(3){grid-column:2}
+.live-composed-solo>article:nth-child(4){grid-column:3}
+.live-composed-solo>article:nth-child(5){grid-column:4}
+.live-composed-solo[data-count="1"]{grid-template-rows:1fr}
+.live-composed-overlay{grid-template-columns:minmax(0,1fr) minmax(105px,28%);grid-template-rows:repeat(4,minmax(0,1fr))}
+.live-composed-overlay>article:first-child{grid-column:1;grid-row:1/-1}
+.live-composed-overlay>article:not(:first-child){grid-column:2}
+.live-composed-duo{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(112px,28%)}
+.live-composed-duo>article:first-child{grid-column:1/-1}
+.live-composed-duo[data-count="2"]{grid-template-columns:1fr}
+.live-composed-duo[data-count="3"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.live-composed-duo[data-count="4"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+.live-composed-split{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+.live-composed-split[data-count="2"]{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr))}
+.live-composed-trio{grid-template-columns:3fr 2fr;grid-template-rows:repeat(4,minmax(0,1fr))}
+.live-composed-trio>article:first-child{grid-row:1/-1}
+.live-composed-trio>article:not(:first-child){grid-column:2}
+.live-composed-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)}
+.live-composed-grid[data-count="2"]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr}
+.live-composed-stage .live-participant-label{font-size:11px;min-height:34px;bottom:4px;left:4px;right:4px;width:calc(100% - 8px);background:#0d131ce8}
+.live-composed-stage .live-tile-devices{top:4px;right:4px;gap:2px}
+.live-composed-stage .live-camera-placeholder>div{padding:8px 8px 40px;font-size:12px}
+.live-composed-stage article:not(:first-child) .live-camera-placeholder small{display:none}
+.live-composition-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-block:16px}
+.live-composition-picker>button{display:grid;gap:8px;min-width:0;min-height:90px;padding:10px!important;background:#18202c!important;color:#f8fafc!important;border:1px solid #44505f!important;border-radius:14px;font-size:12px}
+.live-composition-picker>button[aria-pressed="true"]{border-color:#38bdf8!important;box-shadow:inset 0 0 0 1px #38bdf8}
+.live-composition-thumbnail{display:grid;grid-template-columns:repeat(2,1fr);gap:3px;height:46px}
+.live-composition-thumbnail i{border-radius:3px;background:#64748b}
+.live-composition-thumbnail i:first-child{background:#52b5de}
+.live-composition-thumbnail-solo,.live-composition-thumbnail-duo{grid-template-columns:repeat(3,1fr);grid-template-rows:2fr 1fr}
+.live-composition-thumbnail-solo i:first-child,.live-composition-thumbnail-duo i:first-child{grid-column:1/-1}
+.live-composition-thumbnail-overlay,.live-composition-thumbnail-trio{grid-template-columns:2fr 1fr;grid-template-rows:repeat(3,1fr)}
+.live-composition-thumbnail-overlay i:first-child,.live-composition-thumbnail-trio i:first-child{grid-row:1/-1}
+.live-composition-thumbnail-split{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+.live-composition-thumbnail-split i:nth-child(n+3){display:none}
+@media(max-width:360px){.live-composition-picker{grid-template-columns:repeat(2,minmax(0,1fr))}.live-composed-stage .live-participant-label img{display:none}.live-experience .live-composed-stage{gap:4px}.live-composed-solo,.live-composed-duo{grid-template-rows:minmax(0,1fr) 150px}.live-composed-stage .live-tile-devices{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.live-composed-stage *{transition:none!important}}

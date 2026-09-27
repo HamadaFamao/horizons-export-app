@@ -160,7 +160,7 @@ export default function PwaInstallButton() {
   }, [deferredPrompt]);
 
   // Keep the meeting toolbar clear; installation remains available elsewhere.
-  if (isHidden || (location.pathname === '/profile' && new URLSearchParams(location.search).get('space') === 'family-meeting')) return null;
+  if (isHidden || location.pathname.startsWith('/live/') || (location.pathname === '/live' && new URLSearchParams(location.search).has('create')) || (location.pathname === '/profile' && new URLSearchParams(location.search).get('space') === 'family-meeting')) return null;
 
   const instructions = INSTRUCTIONS[platform] ?? INSTRUCTIONS.generic;
 

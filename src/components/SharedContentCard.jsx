@@ -1,15 +1,19 @@
+import LiveSharedCard from './LiveSharedCard';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Play, Lock, Radio, User, Mic, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { sharePath, sharedLabel } from '@/lib/sharedContent';
 
-export default function SharedContentCard({ content, compact = false }) {
+export default function SharedContentCard(props) {
+ return props.content.kind==='live'?<LiveSharedCard id={props.content.id} senderId={props.senderId} senderName={props.senderName}/>:<OrdinarySharedContentCard {...props}/>;
+}
+function OrdinarySharedContentCard({ content, compact = false }) {
   const { kind, id } = content;
   const [result, setResult] = useState(null);
   const [failed, setFailed] = useState(false);
   const [mediaFailed, setMediaFailed] = useState(false);
-  const identityOnly = kind === 'studio' || kind === 'profile';
+  const identityOnly = kind === 'studio' || kind === 'profile' || kind === 'live';
   useEffect(() => {
     let active = true;
     let revision = 0;

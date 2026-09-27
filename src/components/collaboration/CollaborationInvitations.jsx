@@ -22,7 +22,7 @@ export default function CollaborationInvitations({items, refresh, onNavigate = (
     {error && <p role="alert" className="collab-error">{error}</p>}
     {items.map(item => <article key={item.id} className="collab-invitation">
       <div className="collab-invitation-host"><img src={item.avatar_url || '/default-avatar.svg'} alt="" loading="lazy"/><div><strong>🎙 {item.kind==='live'?(ar?'دعوة ضيف Live':'Live Guest Invitation'):(ar ? 'دعوة Podcast' : 'Podcast Invitation')}</strong><p>{item.name} {ar ? 'بيدعوك للجلسة' : 'invited you'}</p></div></div>
-      <h3>{item.title}</h3><time dateTime={item.created_at}>{invitationTime(item.created_at, ar)}</time>
+      {item.kind==='live'&&<p>Host · {item.name} · {item.live_state==='live'?'LIVE':item.live_state==='reconnecting'?'Reconnecting':item.live_state==='ended'?'OFFLINE':'Preparing'}</p>}<h3>{item.title}</h3><time dateTime={item.created_at}>{invitationTime(item.created_at, ar)}</time>
       <span className="collab-invitation-status">{invitationLabel(item.status, ar)}</span>
       {item.status === 'pending' && <div className="collab-actions"><button className="collab-primary" disabled={!!pending} onClick={() => respond(item, 'accept')}>{pending === item.id ? (ar ? 'لحظة…' : 'One moment…') : (ar ? 'انضم دلوقتي' : 'Join Now')}</button>
         {popup ? <button disabled={!!pending} onClick={() => onLater(item.id)}>{ar ? 'لاحقًا' : 'Later'}</button> : <button disabled={!!pending} onClick={() => respond(item, 'decline')}>{ar ? 'رفض' : 'Decline'}</button>}

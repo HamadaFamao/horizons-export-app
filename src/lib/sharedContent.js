@@ -2,9 +2,9 @@ import { sharePath, shareText } from './contentShare.js';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function sharedContent(value) {
-  if (!value || !['post', 'room', 'studio', 'profile'].includes(value.kind)) return null;
+  if (!value || !['post', 'room', 'studio', 'profile', 'live'].includes(value.kind)) return null;
   const id = String(value.id ?? '');
-  if (!(value.kind === 'room' || value.kind === 'studio' ? uuid : /^[1-9][0-9]{0,17}$/).test(id)) return null;
+  if (!(value.kind === 'room' || value.kind === 'studio' || value.kind === 'live' ? uuid : /^[1-9][0-9]{0,17}$/).test(id)) return null;
   return { version: 1, kind: value.kind, id };
 }
 
@@ -23,7 +23,7 @@ export function messageAttachment(message) {
 }
 
 export { sharePath };
-export const sharedLabel = kind => ({ post: 'Post', room: 'Voice Room', studio: 'Podcast', profile: 'Profile' }[kind] || 'Famo content');
+export const sharedLabel = kind => ({ post: 'Post', room: 'Voice Room', studio: 'Podcast', profile: 'Profile', live: 'Live' }[kind] || 'Famo content');
 export function mergeMessage(messages, message) {
   const list = Array.isArray(messages) ? messages : [];
   return list.some(item => String(item.id) === String(message.id)) ? list : [...list, message];

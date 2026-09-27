@@ -1,0 +1,12 @@
+.managed-destination-photo{isolation:isolate}.managed-destination-photo picture{position:absolute;inset:0;z-index:-1}.managed-destination-photo picture img{width:100%;height:100%;object-fit:cover}.managed-destination-photo::after{pointer-events:none}
+
+.home-explore-showcase--live .home-creator-destination{flex-basis:262px;min-height:172px;padding:17px;display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;background:#263640;border:1px solid #8bb5be80;box-shadow:0 7px 20px #193b4920;color:#fff}
+.home-creator-destination__photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 43%;z-index:-2}
+.home-creator-destination:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#152731a8 0%,#13232b30 34%,#101e2cf2 100%)}
+.home-creator-destination__eyebrow{display:flex;align-items:center;gap:7px;font-size:9px;font-weight:650;letter-spacing:.08em;line-height:1.5;color:#f3f8fa}
+.home-creator-destination__eyebrow svg{flex-shrink:0}
+.home-creator-destination__copy{display:block;padding-inline-end:22px;margin-top:26px}
+.home-explore-showcase--live .home-creator-destination .home-district-title{font-size:21px;font-weight:700;letter-spacing:-.5px;margin:0 0 5px;color:white}
+.home-explore-showcase--live .home-creator-destination small{font-size:11px;line-height:1.5;color:#edf4f7;max-width:180px}
+.home-explore-showcase--live .home-creator-destination>.home-creator-destination__arrow{position:absolute;inset-inline-end:15px;bottom:19px;color:#fff;width:28px;height:28px;padding:5px;border-radius:50%;background:#ffffff20;box-sizing:border-box}
+.home-creator-destination:focus-visible{outline:3px solid #267187;outline-offset:3px}

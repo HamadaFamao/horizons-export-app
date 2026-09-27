@@ -1,6 +1,6 @@
 import {broadcastRequest} from './core.mjs';
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json','Cache-Control':'no-store'};
-const response=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
+const response=(body,status=200,timings={})=>new Response(JSON.stringify(body),{status,headers:{...headers,'Server-Timing':Object.entries(timings).filter(([key])=>['database','worker','livekit'].includes(key)).map(([key,ms])=>`${key};dur=${Math.round(ms)}`).join(', ')}});
 export function broadcastHandler(getRuntime){return async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers});if(req.method!=='POST')return response({error:'broadcast_invalid'},405);
  try{
@@ -8,6 +8,6 @@ export function broadcastHandler(getRuntime){return async req=>{
   const deps=getRuntime();const {data,error}=await deps.admin.auth.getUser(jwt);if(error||!data.user||data.user.is_anonymous===true)return response({error:'broadcast_auth_required'},401);
   const raw=await req.text();if(raw.length>4096)return response({error:'broadcast_invalid'},400);
   const result=await broadcastRequest({...deps,actor:data.user.id,body:JSON.parse(raw)});
-  return response({...result,...(result.token?{url:deps.url}:{})});
- }catch(error){const message=error instanceof Error?error.message:'';const safe=/^(broadcast_(auth_required|rate_limit|invalid|unavailable|disabled|creator_required|host_required|guest_unavailable|join_required|chat_muted|host_disconnected|invitation_changed|full|ended|not_started|changed|media_unavailable)|profile_quality_required)$/.test(message)?message:'broadcast_request_failed';return response({error:safe},safe==='broadcast_media_unavailable'?503:400);}
+  return response({...result,...(result.token?{url:deps.url}:{})},200,deps.timings);
+ }catch(error){const message=error instanceof Error?error.message:'';const safe=/^(broadcast_(preview_unavailable|viewer_required|context_conflict|context_changed|switch_pending|switch_conflict|pk_guests_unavailable|auth_required|rate_limit|invalid|unavailable|disabled|creator_required|host_required|guest_unavailable|join_required|chat_muted|host_disconnected|invitation_changed|invitation_batch_limit|full|ended|not_started|changed|media_unavailable)|profile_quality_required)$/.test(message)?message:'broadcast_request_failed';return response({error:safe},safe==='broadcast_media_unavailable'?503:400);}
 };}

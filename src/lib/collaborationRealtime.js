@@ -1,12 +1,16 @@
 // Recreate failed channels; keep the last good data while the socket recovers.
 export function watchCollaborationSignals(client, userId, invalidate, connectivity = () => {}, scope = {}) {
-  let active = true, channel, retry, failures = 0;
+  let active = true, channel, retry, failures = 0, lastRevision;
   const connect = () => {
     if (!active) return;
-    const current = client.channel(`${scope.table || 'creator-invitations'}:${userId}`);
+    const current = client.channel(`${scope.table || 'creator-invitations'}:${userId}${scope.channelSuffix?':'+scope.channelSuffix:''}`);
     channel = current;
-    current.on('postgres_changes', {event: '*', schema: 'public', table: scope.table || 'creator_invitation_signals', filter: `${scope.key || 'user_id'}=eq.${userId}`}, () => {
-      if (active && channel === current) invalidate();
+    current.on('postgres_changes', {event: '*', schema: 'public', table: scope.table || 'creator_invitation_signals', filter: `${scope.key || 'user_id'}=eq.${userId}`}, payload => {
+      if (active && channel === current) {
+        const revision=scope.revisionKey&&payload?.new?.[scope.revisionKey];
+        if(revision&&revision===lastRevision)return;
+        lastRevision=revision;invalidate();
+      }
     }).subscribe(status => {
       if (!active || channel !== current) return;
       if (status === 'SUBSCRIBED') {

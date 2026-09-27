@@ -1,6 +1,6 @@
 import React from 'react';
 
-const POPULAR_EMOJIS = [
+export const POPULAR_EMOJIS = [
   '😀', '😂', '😍', '😘', '😭', '😱', '😴', '😴',
   '🤔', '😎', '🤗', '😏', '😌', '😔', '😢', '😡',
   '❤️', '💔', '💕', '💖', '💗', '💘', '💝', '💞',

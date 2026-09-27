@@ -1,3 +1,4 @@
+import {broadcast,broadcastMessage} from '@/lib/broadcast';
 import useCollaborationInvitations from '@/hooks/useCollaborationInvitations';
 import CollaborationInvitations from '@/components/collaboration/CollaborationInvitations';
 import { useFamilyActivity } from '@/context/FamilyActivityContext.js';
@@ -10,8 +11,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Bell, UserPlus, Heart, MessageCircle, Bookmark, Gift, Users, UserCheck, Share2 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { loadAdminNotifications, FAMO_SYSTEM_LOGO, FAMO_READ_EVENT, markFamoMessagesRead } from '@/lib/adminMessages';
+import { useToast } from '@/components/ui/use-toast';
 
 const NOTIFICATION_ICONS = {
+  admin_system: { icon: Bell, color: 'text-blue-500', bg: 'bg-blue-50' },
   friend_request: { icon: UserPlus, color: 'text-blue-500', bg: 'bg-blue-50' },
   friend_accepted: { icon: UserCheck, color: 'text-green-500', bg: 'bg-green-50' },
   follow: { icon: Users, color: 'text-purple-500', bg: 'bg-purple-50' },
@@ -41,14 +45,48 @@ export default function NotificationBell({ className }) {
   const { user } = useAuth();
   const collaborationInvites = useCollaborationInvitations();
   const familyUnread = unreadActivity(useFamilyActivity()).length;
+  const { toast } = useToast();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
+  const [liveInvites,setLiveInvites]=useState({});
   const [unreadCount, setUnreadCount] = useState(0);
+  const [adminUnreadCount, setAdminUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [friendRequests, setFriendRequests] = useState([]);
   const [handledNotifs, setHandledNotifs] = useState(new Set());
   const panelRef = useRef(null);
+  const refreshOpenRef=useRef(null);
+  const currentUserRef = useRef(user?.id);
+  currentUserRef.current = user?.id;
+
+  useEffect(() => {
+    setAdminUnreadCount(0);
+    setNotifications([]);
+    setOpen(false);
+    if (!user?.id) return;
+    let active = true;
+    const refresh = async () => {
+      const { data, error } = await supabase.rpc('get_my_admin_system_messages', { p_count_only: true });
+      if (active && !error) setAdminUnreadCount(data?.unread || 0);
+    };
+    refresh();
+    // Polling also discovers scheduled deliveries and catches reconnect gaps.
+    const timer = setInterval(refresh, 30000);
+    const channel = supabase.channel(`admin-messages:${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_recipients', filter: `user_id=eq.${user.id}` }, refresh)
+      .subscribe();
+    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener(FAMO_READ_EVENT, refresh);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener(FAMO_READ_EVENT, refresh);
+      supabase.removeChannel(channel);
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -64,6 +102,7 @@ export default function NotificationBell({ className }) {
         filter: `user_id=eq.${user.id}`,
       }, () => {
         fetchUnreadCount();
+        refreshOpenRef.current?.();
       })
       .subscribe();
 
@@ -99,13 +138,35 @@ export default function NotificationBell({ className }) {
   };
 
   const fetchNotifications = async () => {
+    const viewerId = user?.id;
+    if (!viewerId) return;
     setLoading(true);
     try {
       const { data } = await supabase.rpc('get_notifications', {
         p_limit: 30,
         p_offset: 0,
       });
-      setNotifications(data || []);
+      let adminRows = [];
+      if((data||[]).some(n=>n.type==='live_invitation')){try{const r=await broadcast('live_notifications');if(currentUserRef.current===viewerId)setLiveInvites(Object.fromEntries(r.items.map(i=>[i.id,i])));}catch{if(currentUserRef.current===viewerId){setLiveInvites({});toast({title:'Live invitations could not load. Reopen Notifications to retry.',variant:'destructive'});}}}
+
+      try {
+        const admin = await loadAdminNotifications(supabase);
+        adminRows = admin.rows;
+        setAdminUnreadCount(admin.unread);
+      } catch (error) {
+        console.error('[ADMIN_MESSAGES_LOAD_ERROR]', error);
+        if (currentUserRef.current === viewerId) toast({ title: 'تعذر تحميل رسائل النظام. اقفل الإشعارات وافتحها لإعادة المحاولة.', variant: 'destructive' });
+      }
+      if (currentUserRef.current !== viewerId) return;
+      setNotifications([...(data || []), ...adminRows].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)));
+      const unreadIds = adminRows.filter(row => !row.is_read).map(row => row.recipient_id);
+      if (unreadIds.length) {
+        await markFamoMessagesRead(supabase, viewerId, unreadIds);
+        {
+          const countResult = await supabase.rpc('get_my_admin_system_messages', { p_count_only: true });
+          if (!countResult.error && currentUserRef.current === viewerId) setAdminUnreadCount(countResult.data?.unread || 0);
+        }
+      }
       // Mark all as read
       await supabase.rpc('mark_notifications_read');
       setUnreadCount(0);
@@ -114,12 +175,21 @@ export default function NotificationBell({ className }) {
     }
   };
 
+  refreshOpenRef.current=open?fetchNotifications:null;
+
   const handleOpen = () => {
     setOpen(!open);
     if (!open) fetchNotifications();
   };
 
-  const handleNotificationClick = (notif) => {
+  const handleNotificationClick = async (notif) => {
+    if(notif.type==='live_invitation'){const invite=liveInvites[notif.entity_id];if(!invite)return;try{await broadcast('channel_read',{channelId:invite.channel_id});setOpen(false);navigate('/live/channel/'+invite.channel_id);}catch(e){toast({title:broadcastMessage(e),variant:'destructive'});}return;}
+
+    if (notif.type === 'admin_system') {
+      setOpen(false);
+      navigate(`/messages/system?recipient=${encodeURIComponent(notif.recipient_id)}`);
+      return;
+    }
     setOpen(false);
     // لو الإشعار عنده actor، نروح لبروفايله
     if (notif.actor_profile_id) {
@@ -147,9 +217,9 @@ export default function NotificationBell({ className }) {
         className="relative p-2 hover:bg-gray-100 rounded-full transition"
       >
         <Bell className="w-6 h-6 text-gray-700" />
-        {unreadCount + familyUnread + collaborationInvites.items.length > 0 && (
+        {unreadCount + adminUnreadCount + familyUnread + collaborationInvites.items.length > 0 && (
           <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
-            {unreadCount + familyUnread + collaborationInvites.items.length > 99 ? '99+' : unreadCount + familyUnread + collaborationInvites.items.length}
+            {unreadCount + adminUnreadCount + familyUnread + collaborationInvites.items.length > 99 ? '99+' : unreadCount + adminUnreadCount + familyUnread + collaborationInvites.items.length}
           </span>
         )}
       </button>
@@ -184,7 +254,10 @@ export default function NotificationBell({ className }) {
               notifications.map(notif => {
                 const config = NOTIFICATION_ICONS[notif.type] || NOTIFICATION_ICONS.follow;
                 const Icon = config.icon;
-                const message = NOTIFICATION_MESSAGES[notif.type]?.(notif.actor_name || 'Someone') || 'New notification';
+                const liveInvite=notif.type==='live_invitation'?liveInvites[notif.entity_id]:null;
+                const message = notif.type==='live_invitation' ? (liveInvite?liveInvite.sender_name+' invited you to watch '+(liveInvite.sender_is_host?'their':liveInvite.host_name+"’s")+' Live: '+liveInvite.live_title:'Live invitation is no longer available to this account.') : notif.type === 'admin_system'
+                  ? [notif.title, notif.content].filter(Boolean).join(' — ')
+                  : NOTIFICATION_MESSAGES[notif.type]?.(notif.actor_name || 'Someone') || 'New notification';
 
                 return (
                   <div
@@ -198,9 +271,9 @@ export default function NotificationBell({ className }) {
                     {/* Avatar */}
                     <div className="relative shrink-0">
                       <img
-                        src={notif.actor_avatar || '/default-avatar.svg'}
+                        src={notif.type === 'admin_system' ? FAMO_SYSTEM_LOGO : liveInvite?.avatar_url || notif.actor_avatar || '/default-avatar.svg'}
                         className="w-10 h-10 rounded-full object-cover"
-                        onError={(e) => { e.currentTarget.src = '/default-avatar.svg'; }}
+                        onError={(e) => { if (notif.type !== 'admin_system') e.currentTarget.src = '/default-avatar.svg'; }}
                       />
                       <div className={cn('absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center', config.bg)}>
                         <Icon className={cn('w-3 h-3', config.color)} />
@@ -209,7 +282,13 @@ export default function NotificationBell({ className }) {
 
                     {/* Content */}
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm text-gray-800 leading-snug">{message}</p>
+                      <p className="text-sm text-gray-800 leading-snug">{message}</p>{liveInvite&&<><small>{liveInvite.channel_title} · {liveInvite.state==='ended'?'Ended · Open Channel':'LIVE · Watch'}</small>{liveInvite.cover_url&&<img src={liveInvite.cover_url} alt="" loading="lazy" className="w-full max-h-28 object-cover rounded-lg"/>}</>}
+                      {notif.type === 'admin_system' && notif.mediaUrl && (
+                        /\.(mp4|webm|mov)$/i.test(notif.media_path)
+                          ? <video src={notif.mediaUrl} controls preload="metadata" playsInline onClick={event => event.stopPropagation()} />
+                          : <img src={notif.mediaUrl} alt={notif.title || 'مرفق رسالة النظام'} loading="lazy" />
+                      )}
+                      {notif.type === 'admin_system' && notif.mediaError && <p role="alert">تعذر تحميل المرفق. اقفل الإشعارات وافتحها لإعادة المحاولة.</p>}
                       <p className="text-xs text-gray-400 mt-0.5">
                         {formatDistanceToNow(new Date(notif.created_at), { addSuffix: true })}
                       </p>
@@ -240,3 +319,5 @@ export default function NotificationBell({ className }) {
     </div>
   );
 }
+
+

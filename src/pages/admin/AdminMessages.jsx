@@ -4,11 +4,14 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { Send, X, Loader2, Upload, Clock, Zap, Bell, MessageSquare, Image as ImageIcon, Video, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { submitAdminMessage, validateAdminAttachment } from '@/lib/adminMessages';
 
 const AdminMessagesPage = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const fileInputRef = useRef(null);
+  const sendingRef = useRef(false);
+  const attemptRef = useRef(null);
 
   // Permission Check
   const [hasPermission, setHasPermission] = useState(null);
@@ -47,18 +50,14 @@ const AdminMessagesPage = () => {
   // Check Permission on Mount
   useEffect(() => {
     const checkPermission = async () => {
+      setPermissionLoading(true);
       try {
         if (!user?.id) {
           setHasPermission(false);
           return;
         }
 
-        // Get user permission from staff_user_permissions table
-        const { data, error } = await supabase
-          .from('staff_user_permissions')
-          .select('can_manage_notifications, can_send_notifications')
-          .eq('user_id', user.id)
-          .single();
+        const { data, error } = await supabase.rpc('can_send_admin_system_message');
 
         if (error) {
           console.error('[PERMISSION_CHECK_ERROR]', error);
@@ -66,7 +65,7 @@ const AdminMessagesPage = () => {
           return;
         }
 
-        setHasPermission(Boolean(data?.can_manage_notifications || data?.can_send_notifications));
+        setHasPermission(Boolean(data));
       } catch (err) {
         console.error('[PERMISSION_ERROR]', err);
         setHasPermission(false);
@@ -132,21 +131,13 @@ const AdminMessagesPage = () => {
     if (!file) return;
 
     const isImage = file.type.startsWith('image/');
-    const isVideo = file.type.startsWith('video/');
-
-    if (!isImage && !isVideo) {
-      toast({ title: 'اختر صورة أو فيديو فقط', variant: 'destructive' });
+    try {
+      validateAdminAttachment(file);
+    } catch (error) {
+      toast({ title: error.message, variant: 'destructive' });
       return;
     }
-
-    const maxSize = isVideo ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
-    if (file.size > maxSize) {
-      toast({
-        title: isVideo ? 'الحد الأقصى للفيديو 100MB' : 'الحد الأقصى للصورة 10MB',
-        variant: 'destructive'
-      });
-      return;
-    }
+    if (mediaPreview) URL.revokeObjectURL(mediaPreview);
 
     setMediaFile(file);
     setMediaType(isImage ? 'image' : 'video');
@@ -154,6 +145,7 @@ const AdminMessagesPage = () => {
   };
 
   const handleRemoveMedia = () => {
+    if (mediaPreview) URL.revokeObjectURL(mediaPreview);
     setMediaFile(null);
     setMediaPreview(null);
     setMediaType(null);
@@ -194,8 +186,8 @@ const AdminMessagesPage = () => {
       toast({ title: 'اكتب محتوى الرسالة', variant: 'destructive' });
       return false;
     }
-    if (sendType === 'scheduled' && !scheduledDateTime) {
-      toast({ title: 'اختر التاريخ والوقت للرسالة المجدولة', variant: 'destructive' });
+    if (sendType === 'scheduled' && (!scheduledDateTime || !Number.isFinite(new Date(scheduledDateTime).getTime()) || new Date(scheduledDateTime).getTime() <= Date.now())) {
+      toast({ title: 'اختر تاريخ ووقت في المستقبل للرسالة المجدولة', variant: 'destructive' });
       return false;
     }
 
@@ -204,74 +196,25 @@ const AdminMessagesPage = () => {
 
   // Handle Submit
   const handleSubmit = async () => {
-    if (!isValid()) return;
-    if (!user?.id) return;
-
+    if (sendingRef.current || !isValid() || !user?.id) return;
+    sendingRef.current = true;
     setSending(true);
-
     try {
-      let mediaUrl = null;
-
-      // Upload media if exists
-      if (mediaFile) {
-        const ext = mediaFile.name.split('.').pop();
-        const fileName = `admin-messages/${user.id}/${Date.now()}.${ext}`;
-
-        const { error: uploadError } = await supabase.storage
-          .from('admin-content')
-          .upload(fileName, mediaFile, { upsert: false });
-
-        if (uploadError) throw uploadError;
-
-        const { data: urlData } = supabase.storage
-          .from('admin-content')
-          .getPublicUrl(fileName);
-
-        mediaUrl = urlData.publicUrl;
-      }
-
-      // Prepare message data
-      const messageData = {
-        created_by: user.id,
-        title: title.trim() || null,
-        content: content.trim(),
-        media_url: mediaUrl,
-        message_type: [
-          messageTypes.chat && 'chat',
-          messageTypes.notification && 'notification'
-        ].filter(Boolean),
-        delivery_method: [
-          deliveryMethods.in_app && 'in_app',
-          deliveryMethods.push && 'push'
-        ].filter(Boolean),
-        send_type: sendType,
-        status: sendType === 'immediate' ? 'sent' : 'scheduled',
-        scheduled_at: sendType === 'scheduled' ? new Date(scheduledDateTime).toISOString() : null,
-        total_recipients: selectedSegments.size,
+      const payload = {
+        title: title.trim(), content: content.trim(),
+        messageTypes: Object.keys(messageTypes).filter(key => messageTypes[key]),
+        deliveryMethods: Object.keys(deliveryMethods).filter(key => deliveryMethods[key]),
+        segments: Array.from(selectedSegments).sort(),
+        scheduledAt: sendType === 'scheduled' ? new Date(scheduledDateTime).toISOString() : null,
       };
-
-      // Insert message
-      const { data: messageResult, error: messageError } = await supabase
-        .from('admin_messages')
-        .insert([messageData])
-        .select()
-        .single();
-
-      if (messageError) throw messageError;
-
-      // Call API to send/schedule message
-      const response = await fetch('/api/admin/send-message', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messageId: messageResult.id,
-          segments: Array.from(selectedSegments),
-          sendType: sendType,
-          scheduledAt: messageData.scheduled_at,
-        }),
+      const fingerprint = JSON.stringify(payload);
+      if (!attemptRef.current || attemptRef.current.fingerprint !== fingerprint || attemptRef.current.file !== mediaFile) {
+        attemptRef.current = { requestId: crypto.randomUUID(), fingerprint, file: mediaFile };
+      }
+      const result = await submitAdminMessage(supabase, {
+        ...payload, requestId: attemptRef.current.requestId, userId: user.id, file: mediaFile,
       });
-
-      if (!response.ok) throw new Error('Failed to send message');
+      attemptRef.current = null;
 
       // Reset form
       setTitle('');
@@ -285,6 +228,7 @@ const AdminMessagesPage = () => {
 
       toast({
         title: sendType === 'immediate' ? '✅ تم إرسال الرسالة!' : '✅ تم جدولة الرسالة!',
+        description: result.warning || `عدد المستلمين: ${result.recipientCount}`,
         className: 'bg-green-50 border-green-200 text-green-800',
       });
     } catch (err) {
@@ -295,6 +239,7 @@ const AdminMessagesPage = () => {
         variant: 'destructive'
       });
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };

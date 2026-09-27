@@ -8,21 +8,23 @@ export const VOICE_FILTERS = [
   { id: "radio",      label: "Radio",      emoji: "📻" },
 ];
 
+// Each media session owns its graph; Room and Live cannot tear down each other.
+export function createVoiceFilterEngine() {
 let audioContext = null;
 let sourceNode = null;
 let filterChain = [];
 let currentStream = null;
 let processedStream = null;
-export let masterGainNode = null;
+let masterGainNode = null;
 
-export const getAudioContext = () => {
+const getAudioContext = () => {
   if (!audioContext || audioContext.state === 'closed') {
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
   }
   return audioContext;
 };
 
-export const applyVoiceFilter = async (filterId, micStream) => {
+const applyVoiceFilter = async (filterId, micStream) => {
   // Clean up previous filter
   cleanupFilters();
 
@@ -176,7 +178,7 @@ export const applyVoiceFilter = async (filterId, micStream) => {
   }
 };
 
-export const cleanupFilters = () => {
+const cleanupFilters = () => {
   try {
     filterChain.forEach(node => {
       try { node.disconnect(); } catch {}
@@ -193,8 +195,16 @@ export const cleanupFilters = () => {
   masterGainNode = null;
 };
 
-export const setFilterMuted = (muted) => {
+const setFilterMuted = (muted) => {
   if (masterGainNode) {
     masterGainNode.gain.value = muted ? 0 : 1;
   }
 };
+
+return {applyVoiceFilter,cleanupFilters,setFilterMuted,getAudioContext,dispose:async()=>{cleanupFilters();await audioContext?.close();audioContext=null;}};
+}
+const roomEngine=createVoiceFilterEngine();
+export const applyVoiceFilter=(...args)=>roomEngine.applyVoiceFilter(...args);
+export const cleanupFilters=()=>roomEngine.cleanupFilters();
+export const setFilterMuted=value=>roomEngine.setFilterMuted(value);
+export const getAudioContext=()=>roomEngine.getAudioContext();

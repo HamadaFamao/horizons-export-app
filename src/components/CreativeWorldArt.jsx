@@ -1,8 +1,45 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
+import './creative-world-life.css';
 
 // Original lightweight vector scenes. Each world has its own illustrated subject.
 export default function CreativeWorldArt({ world }) {
   const uid = useId().replace(/:/g, '');
+  const art = useRef(null);
+  useEffect(() => {
+    const node = art.current;
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let observer;
+    const stop = () => { observer?.disconnect(); node.removeAttribute('data-alive'); };
+    const watch = () => {
+      stop();
+      if (preference.matches || document.hidden || !window.IntersectionObserver) return;
+      observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= .5)) {
+          node.setAttribute('data-alive', 'true');
+          observer.disconnect();
+        }
+      }, {threshold:.5});
+      observer.observe(node);
+    };
+    // A single living moment per mount; changing visibility cancels it, never replays it.
+    const cancel = () => { if (document.hidden || preference.matches) stop(); };
+    watch();
+    preference.addEventListener('change', cancel);
+    document.addEventListener('visibilitychange', cancel);
+    return () => { stop(); preference.removeEventListener('change', cancel); document.removeEventListener('visibilitychange', cancel); };
+  }, [world.id]);
+  const moments = {
+    story:<><path className="world-page" d="M160 139Q208 109 255 139L246 185Q200 164 160 187Z" fill="#fffaf0" stroke="#ded0eb" strokeWidth="1"/><path className="world-glint" d="M215 85L218 94L227 97L218 100L215 109L212 100L203 97L212 94Z" fill="#fff9d4"/></>,
+    podcast:<g className="world-sound" fill="none" stroke="#fff6e8" strokeWidth="3" strokeLinecap="round"><path d="M119 87Q106 105 119 124M201 87Q214 105 201 124"/><path d="M108 80Q87 106 108 133M212 80Q233 106 212 133"/></g>,
+    gaming:<g className="world-glint" fill="#fff7cf"><circle cx="216" cy="118" r="7"/><circle cx="232" cy="134" r="7"/></g>,
+    live:<path className="world-light" d="M131 65L97 166H223L189 65Z" fill="#fff7e3"/>,
+    cooking:<path className="world-steam" d="M130 59Q116 43 131 29M160 56Q145 37 161 20M190 59Q204 42 190 27" fill="none" stroke="#fffaf1" strokeWidth="4" strokeLinecap="round"/>,
+    music:<g className="world-note" fill="#fff8e7"><path d="M244 96V71L261 67V91" fill="none" stroke="#fff8e7" strokeWidth="3"/><ellipse cx="240" cy="97" rx="5" ry="4"/><ellipse cx="257" cy="92" rx="5" ry="4"/></g>,
+    travel:<><path className="world-cloud" d="M145 58Q136 44 151 43Q155 27 169 38Q185 33 187 46Q202 46 195 58Z" fill="#fffdf2"/><path className="world-bird" d="M164 77Q169 70 176 77Q182 70 188 77" fill="none" stroke={world.color} strokeWidth="2" strokeLinecap="round"/></>,
+    daily:<g className="world-light" fill="#fff2bd"><rect x="120" y="94" width="25" height="24" rx="4"/><rect x="177" y="94" width="25" height="24" rx="4"/></g>,
+    funny:<g className="world-note" fill="#fff9db"><path d="M225 78L228 86L236 89L228 92L225 100L222 92L214 89L222 86Z"/><circle cx="79" cy="78" r="3"/></g>,
+    competitions:<path className="world-shine" d="M125 61L142 61L177 131L165 138Z" fill="#fffdf0"/>,
+  };
   const scenes = {
     story: <><path d="M65 139Q111 109 160 138Q208 109 255 139L246 185Q200 164 160 187Q116 164 74 185Z" fill="#fffaf0"/><path d="M160 139V184M76 150Q117 129 146 149M176 149Q209 132 243 150" fill="none" stroke={world.color} strokeWidth="3"/><path d="M123 121L123 67L145 67L145 51L163 34L181 51L181 67L199 67V121Z" fill={world.color}/><path d="M116 68L134 43L152 68M173 68L191 43L209 68" fill="#b08bd1"/><path d="M151 122V98Q161 85 171 98V122" fill="#ffedac"/><circle cx="236" cy="55" r="18" fill="#fff4bb"/></>,
     podcast: <><path d="M89 120V95Q89 34 160 34Q231 34 231 95V120" fill="none" stroke={world.color} strokeWidth="13"/><rect x="77" y="89" width="29" height="57" rx="14" fill="#fff4e6"/><rect x="214" y="89" width="29" height="57" rx="14" fill="#fff4e6"/><rect x="140" y="68" width="40" height="73" rx="20" fill={world.color}/><path d="M128 114V123Q128 153 160 153Q192 153 192 123V114M160 154V179M139 180H181" fill="none" stroke={world.color} strokeWidth="6" strokeLinecap="round"/><path d="M152 82H168M152 93H168M152 104H168" stroke="#f8d8ac" strokeWidth="3"/></>,
@@ -15,11 +52,12 @@ export default function CreativeWorldArt({ world }) {
     funny: <><circle cx="157" cy="113" r="70" fill="#ffda6f"/><path d="M119 101Q130 83 141 101M174 101Q185 83 196 101" fill="none" stroke={world.color} strokeWidth="6" strokeLinecap="round"/><path d="M119 124Q158 142 196 124Q190 170 158 170Q127 170 119 124Z" fill={world.color}/><path d="M133 132H183L177 144H139Z" fill="#fffaf0"/><path d="M62 72L53 48M240 87L262 74M234 41L244 22" stroke="#fff" strokeWidth="6" strokeLinecap="round"/><circle cx="66" cy="134" r="11" fill="#e6a99b"/><path d="M217 170L231 158L242 177Z" fill="#95bcb2"/></>,
     competitions: <><path d="M112 54H208L197 112Q185 145 160 145Q134 145 123 112Z" fill="#fff1bf"/><path d="M112 66H86Q80 106 124 113M208 66H234Q240 106 196 113" fill="none" stroke="#fff1bf" strokeWidth="10"/><path d="M160 144V165M132 181H188L181 165H139Z" fill={world.color} stroke={world.color} strokeWidth="7" strokeLinejoin="round"/><path d="M160 69L167 83L183 85L171 96L174 112L160 104L146 112L149 96L137 85L153 83Z" fill={world.color}/><path d="M72 40L79 55M250 36L242 51M49 111L63 109" stroke="#fff" strokeWidth="4" strokeLinecap="round"/></>,
   };
-  return <svg className="creative-world-art" viewBox="0 0 320 210" aria-hidden="true" focusable="false">
+  return <svg ref={art} className="creative-world-art" data-world={world.id} viewBox="0 0 320 210" aria-hidden="true" focusable="false">
     <defs><linearGradient id={uid} x2="0" y2="1"><stop stopColor={world.sky}/><stop offset="1" stopColor={world.wash}/></linearGradient></defs>
     <path d="M41 185V98A119 89 0 0 1 279 98V185Z" fill={`url(#${uid})`}/>
     <circle cx="66" cy="85" r="5" fill="#fff" opacity=".8"/><circle cx="254" cy="127" r="4" fill="#fff" opacity=".75"/>
     <ellipse cx="160" cy="186" rx="112" ry="10" fill={world.color} opacity=".09"/>
     <g className="creative-world-scene">{scenes[world.id]}</g>
+    <g className="world-living-details">{moments[world.id]}</g>
   </svg>;
 }

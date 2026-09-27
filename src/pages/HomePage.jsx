@@ -40,7 +40,8 @@ import {
 } from "@/components/home/HomeDiscovery";
 import "./home-experience.css";
 import HomeStories from "@/components/home/HomeStories";
-import ExploreFamoShowcase from "@/components/home/ExploreFamoShowcase";
+import HomeLivePreviews from '@/components/broadcast/HomeLivePreviews';
+import ExploreFamoShowcase from "@/components/home/ManagedHomeShowcase";
 import { readPlayback } from '@/lib/mediaResume';
 
 // Memory only, scoped to the account. Return navigation keeps the same loaded posts.
@@ -264,6 +265,7 @@ function HomeExperience() {
       <main className="home-layout">
         <div className="home-stream">
           <ExploreFamoShowcase arabic={arabic} live />
+          <HomeLivePreviews/>
           <Link to="/discover/podcasts" className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-amber-50 text-amber-900 text-sm font-semibold">🎙 {arabic ? "اكتشف جلسات Podcast" : "Discover Podcasts"}</Link>
           <div className="home-composer">
             <span className="home-composer__spark">
@@ -452,3 +454,4 @@ function HomeExperience() {
     </div>
   );
 }
+

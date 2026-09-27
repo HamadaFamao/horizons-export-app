@@ -1,0 +1,30 @@
+/* Subject-level motion. Details are quiet by default, including reduced motion.
+   One viewport-triggered moment, no timers, perpetual loops or moving labels. */
+.world-living-details { pointer-events:none; }
+.world-living-details>* { opacity:0; }
+@media(prefers-reduced-motion:no-preference) {
+  .creative-world-art[data-alive] .world-living-details>* {
+    animation-duration:4.8s;
+    animation-delay:.7s;
+    animation-timing-function:cubic-bezier(.4,0,.2,1);
+    animation-iteration-count:1;
+  }
+  .creative-world-art[data-alive] .world-page { transform-origin:160px 160px; animation-name:world-page-turn; }
+  .creative-world-art[data-alive] .world-glint { animation-name:world-glimmer; animation-delay:1.8s; }
+  .creative-world-art[data-alive] .world-sound { transform-origin:160px 108px; animation-name:world-sound-out; animation-delay:1.4s; }
+  .creative-world-art[data-alive] .world-steam { animation-name:world-steam-rise; }
+  .creative-world-art[data-alive] .world-note { animation-name:world-note-rise; animation-delay:1.6s; }
+  .creative-world-art[data-alive] .world-cloud { animation-name:world-cloud-drift; animation-duration:6s; }
+  .creative-world-art[data-alive] .world-bird { animation-name:world-bird-pass; animation-delay:2s; }
+  .creative-world-art[data-alive] .world-shine { animation-name:world-reflection; animation-delay:1.3s; }
+  .creative-world-art[data-alive] .world-light { animation-name:world-warmth; animation-delay:1.9s; }
+  @keyframes world-page-turn { 0%,100%{opacity:0;transform:scaleX(1)} 18%{opacity:1;transform:scaleX(1)} 60%{opacity:.85;transform:scaleX(-.82)} 85%{opacity:0;transform:scaleX(-1)} }
+  @keyframes world-glimmer { 0%,100%{opacity:0} 45%{opacity:.65} }
+  @keyframes world-sound-out { 0%{opacity:0;transform:scale(.95)} 40%{opacity:.65} 100%{opacity:0;transform:scale(1.08)} }
+  @keyframes world-steam-rise { 0%{opacity:0;transform:translateY(7px)} 35%{opacity:.8} 100%{opacity:0;transform:translateY(-13px)} }
+  @keyframes world-note-rise { 0%{opacity:0;transform:translateY(6px)} 35%{opacity:.8} 100%{opacity:0;transform:translateY(-14px)} }
+  @keyframes world-cloud-drift { 0%{opacity:0;transform:translateX(-7px)} 35%,65%{opacity:.65} 100%{opacity:0;transform:translateX(9px)} }
+  @keyframes world-bird-pass { 0%{opacity:0;transform:translateX(-16px)} 30%,65%{opacity:.55} 100%{opacity:0;transform:translateX(20px)} }
+  @keyframes world-reflection { 0%{opacity:0;transform:translateX(-5px)} 45%{opacity:.7} 100%{opacity:0;transform:translateX(13px)} }
+  @keyframes world-warmth { 0%,100%{opacity:0} 50%{opacity:.35} }
+}

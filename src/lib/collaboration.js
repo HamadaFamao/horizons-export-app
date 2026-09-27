@@ -21,3 +21,4 @@ export function collaborationMessage(error,ar=false){
  };
  return (messages[error?.message]||['That did not finish. Check your connection and try again.','العملية مكملتش. راجع اتصالك وحاول تاني.'])[ar?1:0];
 }
+

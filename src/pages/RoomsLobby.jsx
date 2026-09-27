@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Loader2, Mic, Lock, Unlock, Plus, Sparkles, Crown, RefreshCw, Heart, Users } from 'lucide-react';
+import DisplayLocation from '@/components/visual/DisplayLocation';
 import CreateRoomModal from '@/components/CreateRoomModal';
 
 export default function RoomsLobby() {
@@ -11,8 +12,6 @@ export default function RoomsLobby() {
   const { user } = useAuth();
 
   const [rooms, setRooms] = useState([]);
-  const [banners, setBanners] = useState([]);
-  const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
   const [recentRoomIds, setRecentRoomIds] = useState([]);
   const [followedRoomIds, setFollowedRoomIds] = useState(new Set());
   const [activeTab, setActiveTab] = useState('popular');
@@ -84,7 +83,6 @@ export default function RoomsLobby() {
   useEffect(() => {
     window.history.replaceState(null, '', '/rooms');
     fetchRooms();
-    fetchBanners();
     fetchUserFollows();
   }, []);
 
@@ -116,13 +114,6 @@ export default function RoomsLobby() {
   };
 }, []);
 
-  useEffect(() => {
-    if (!banners.length) return undefined;
-    const interval = window.setInterval(() => {
-      setCurrentBannerIndex((prevIndex) => (prevIndex + 1) % banners.length);
-    }, 4000);
-    return () => window.clearInterval(interval);
-  }, [banners.length]);
 
   useEffect(() => {
     try {
@@ -154,63 +145,6 @@ export default function RoomsLobby() {
     }
     fetchUserFollows();
   }, [user?.id]);
-
-  const fetchBanners = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('room_lobby_banners')
-        .select('id,image_url,link_url,title')
-        .eq('is_active', true)
-        .order('sort_order', { ascending: true });
-
-      if (error) throw error;
-      const validBanners = Array.isArray(data) ? data.filter((banner) => banner?.image_url) : [];
-      
-      // Use demo banners if DB is empty
-      if (validBanners.length === 0) {
-        const demoBanners = [
-          {
-            id: 'demo-1',
-            title: '🏆 Weekly Tournament',
-            subtitle: 'Join now and win prizes!',
-            gradient: 'from-purple-600 to-pink-600',
-            isDemo: true
-          },
-          {
-            id: 'demo-2',
-            title: '🎤 Voice Rooms',
-            subtitle: 'Discover amazing rooms',
-            gradient: 'from-blue-600 to-cyan-600',
-            isDemo: true
-          }
-        ];
-        setBanners(demoBanners);
-      } else {
-        setBanners(validBanners);
-      }
-    } catch (fetchError) {
-      console.warn('[RoomsLobby] fetch banners failed', fetchError);
-      
-      // Fall back to demo banners on error
-      const demoBanners = [
-        {
-          id: 'demo-1',
-          title: '🏆 Weekly Tournament',
-          subtitle: 'Join now and win prizes!',
-          gradient: 'from-purple-600 to-pink-600',
-          isDemo: true
-        },
-        {
-          id: 'demo-2',
-          title: '🎤 Voice Rooms',
-          subtitle: 'Discover amazing rooms',
-          gradient: 'from-blue-600 to-cyan-600',
-          isDemo: true
-        }
-      ];
-      setBanners(demoBanners);
-    }
-  };
 
   const saveRecentRoomIds = (ids) => {
     try {
@@ -276,19 +210,6 @@ export default function RoomsLobby() {
           : r
       ));
     }
-  };
-
-  const openBannerLink = (linkUrl) => {
-    if (!linkUrl) return;
-    if (linkUrl.startsWith('/')) {
-      navigate(linkUrl);
-      return;
-    }
-    if (/^https?:\/\//.test(linkUrl)) {
-      window.location.href = linkUrl;
-      return;
-    }
-    navigate(linkUrl);
   };
 
   const handleOpenRoom = (roomId) => {
@@ -435,7 +356,6 @@ export default function RoomsLobby() {
     [rooms, user?.id]
   );
 
-  const activeBanner = banners.length ? banners[currentBannerIndex % banners.length] : null;
 
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto">
@@ -477,51 +397,7 @@ export default function RoomsLobby() {
         </div>
       </div>
 
-      {activeBanner ? (
-        <div className="mb-6">
-          {activeBanner.isDemo ? (
-            <div className={`relative overflow-hidden rounded-xl bg-gradient-to-r ${activeBanner.gradient} shadow-xl flex items-center justify-center min-h-[140px] px-6 py-8`}>
-              <div className="text-center text-white">
-                <h2 className="text-3xl sm:text-4xl font-bold mb-2">{activeBanner.title}</h2>
-                <p className="text-sm sm:text-base opacity-90 font-medium">{activeBanner.subtitle}</p>
-              </div>
-            </div>
-          ) : (
-            <div className="relative overflow-hidden rounded-xl aspect-[2/1] shadow-[0_20px_60px_rgba(99,102,241,0.18)] bg-slate-900">
-              <button
-                type="button"
-                onClick={() => openBannerLink(activeBanner.link_url)}
-                className="absolute inset-0"
-                aria-label={activeBanner.title || 'Banner'}
-              >
-                <img
-                  src={activeBanner.image_url}
-                  alt={activeBanner.title || 'Banner image'}
-                  className="h-full w-full object-cover"
-                  loading="lazy"
-                />
-              </button>
-              <div className="absolute inset-0 bg-gradient-to-r from-violet-700/30 via-fuchsia-500/10 to-pink-700/30" />
-              {activeBanner.title ? (
-                <div className="absolute bottom-4 left-4 right-4 rounded-3xl border border-white/20 bg-slate-950/70 px-4 py-3 text-sm font-semibold text-white shadow-lg backdrop-blur-sm">
-                  {activeBanner.title}
-                </div>
-              ) : null}
-            </div>
-          )}
-          <div className="mt-3 flex items-center justify-center gap-2">
-            {banners.map((banner, index) => (
-              <button
-                key={banner.id}
-                type="button"
-                onClick={() => setCurrentBannerIndex(index)}
-                className={`h-2.5 w-2.5 rounded-full transition ${index === currentBannerIndex ? 'bg-white' : 'bg-slate-300'}`}
-                aria-label={`Go to banner ${index + 1}`}
-              />
-            ))}
-          </div>
-        </div>
-      ) : null}
+      <DisplayLocation locationKey="rooms.lobby.banner"/>
 
       <div className="mb-6 flex flex-wrap items-center gap-2 border border-slate-200 rounded-full bg-white p-1 shadow-sm">
         {[

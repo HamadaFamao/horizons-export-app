@@ -62,7 +62,8 @@ import InvitationCenter, {InvitationPopup} from '@/components/collaboration/Invi
 import {CollaborationInvitationProvider} from '@/hooks/useCollaborationInvitations';
 import CollaborationDiscover from '@/pages/CollaborationDiscover';
 import BroadcastDirectory from '@/pages/BroadcastDirectory';
-import BroadcastPage from '@/pages/BroadcastPage';
+import LiveRoute from '@/pages/LiveRoute';
+import LiveChannelPage from '@/pages/LiveChannelPage';
 import NewPostPage from '@/pages/NewPostPage';
 import AdminErrorBoundary from '@/components/AdminErrorBoundary';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -71,6 +72,7 @@ import MiniRoomBar from '@/components/MiniRoomBar';
 import PwaInstallButton from '@/components/PwaInstallButton';
 
 import { supabase } from '@/lib/supabaseClient';
+import ActiveBroadcastReturn from '@/components/broadcast/ActiveBroadcastReturn';
 import { useAuth } from '@/contexts/AuthContext';
 import { CoinsProvider } from '@/contexts/CoinsContext';
 import { RewardsProvider } from '@/contexts/RewardsContext';
@@ -203,7 +205,8 @@ function AppContent() {
           <Route path="/creator/session/:sessionId" element={<ProtectedRoute><CollaborationSession /></ProtectedRoute>} />
           <Route path="/discover/podcasts" element={<ProtectedRoute><CollaborationDiscover /></ProtectedRoute>} />
           <Route path="/live" element={<ProtectedRoute><BroadcastDirectory /></ProtectedRoute>} />
-          <Route path="/live/:broadcastId" element={<ProtectedRoute><BroadcastPage /></ProtectedRoute>} />
+          <Route path="/live/channel/:channelId" element={<ProtectedRoute><LiveChannelPage /></ProtectedRoute>} />
+<Route path="/live/:broadcastId" element={<ProtectedRoute><LiveRoute /></ProtectedRoute>} />
           <Route path="/new-post" element={<NewPostPage />} />
           <Route path="/auth" element={<AuthPage />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
@@ -452,7 +455,7 @@ function AppContent() {
           <Route path="gifts" element={<AdminGiftsPage />} />  {/* ✅ ADDED */}
           <Route path="messages" element={<AdminMessages />} />
         </Route>
-      </Routes>
+      </Routes><ActiveBroadcastReturn/>
 
       <InvitationPopup />
       <Toaster />

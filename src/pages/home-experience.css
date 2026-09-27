@@ -1165,17 +1165,6 @@ body:has([role=dialog]) .home-continue {display:none;}
 @media(max-width:740px) { .famo-home .home-brand-entrance h1 { font-size:25px; max-width:230px; letter-spacing:-.7px; }.home-brand-copy {font-size:11px;}.home-brand-entrance .home-create {padding:0;min-width:44px;}.home-brand-entrance .home-toolbar__actions{align-self:center;}.home-explore-showcase--live{margin-top:15px;}.home-explore-showcase--live header p{font-size:10px;} }
 @media(max-width:360px) { .famo-home .home-brand-entrance h1{font-size:22px;}.home-brand-copy{max-width:185px;}.home-brand-kicker{font-size:8px;letter-spacing:.1em;} }
 
-/* Home Creator entry: one photographic destination, separate from quick publishing. */
-.home-explore-showcase--live .home-creator-destination{flex-basis:262px;min-height:172px;padding:17px;display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;background:#263640;border:1px solid #8bb5be80;box-shadow:0 7px 20px #193b4920;color:#fff}
-.home-creator-destination__photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 43%;z-index:-2}
-.home-creator-destination:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#152731a8 0%,#13232b30 34%,#101e2cf2 100%)}
-.home-creator-destination__eyebrow{display:flex;align-items:center;gap:7px;font-size:9px;font-weight:650;letter-spacing:.08em;line-height:1.5;color:#f3f8fa}
-.home-creator-destination__eyebrow svg{flex-shrink:0}
-.home-creator-destination__copy{display:block;padding-inline-end:22px;margin-top:26px}
-.home-explore-showcase--live .home-creator-destination .home-district-title{font-size:21px;font-weight:700;letter-spacing:-.5px;margin:0 0 5px;color:white}
-.home-explore-showcase--live .home-creator-destination small{font-size:11px;line-height:1.5;color:#edf4f7;max-width:180px}
-.home-explore-showcase--live .home-creator-destination>.home-creator-destination__arrow{position:absolute;inset-inline-end:15px;bottom:19px;color:#fff;width:28px;height:28px;padding:5px;border-radius:50%;background:#ffffff20;box-sizing:border-box}
-.home-creator-destination:focus-visible{outline:3px solid #267187;outline-offset:3px}
 .famo-home .home-brand-entrance .home-create{border-radius:14px;min-height:48px;justify-content:center;flex-shrink:0;border:1px solid #ffffff40;background:linear-gradient(145deg,#245968,#354c70);box-shadow:0 3px 9px #244d681a}
 .home-brand-entrance .home-create svg{flex-shrink:0}
 .home-brand-entrance .home-create:focus-visible{outline:3px solid #397b8b;outline-offset:3px}
@@ -1186,8 +1175,32 @@ body:has([role=dialog]) .home-continue {display:none;}
   .famo-home .home-brand-entrance .home-create span{display:block;font-size:10px;line-height:1.3;white-space:nowrap}
 }
 @media(prefers-reduced-motion:no-preference){
-  .home-creator-destination{transition:box-shadow 160ms ease-out,transform 160ms ease-out}
-  .home-creator-destination:hover{box-shadow:0 8px 24px #193b4928}
   .home-brand-entrance .home-create{transition:filter 160ms ease-out}
   .home-brand-entrance .home-create:active{filter:brightness(.92)}
 }
+
+/* One photographic card system for every Explore destination. */
+.home-explore-showcase .home-showcase-card{padding:0;border:1px solid #36515b24;border-radius:20px;background:#172b35;box-shadow:0 5px 14px #193b4914;overflow:hidden;color:white;min-width:0}
+.home-explore-showcase--live .home-showcase-card{flex:0 0 224px;min-height:0;align-self:start;scroll-snap-align:start}
+.home-showcase-face{display:flex;flex-direction:column;position:relative;isolation:isolate;min-height:194px;padding:17px;text-align:start;cursor:pointer}
+.home-showcase-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.home-showcase-face:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#101d2c99 0%,#101d2c0d 30%,#101d2ce8 76%,#101d2cfa 100%)}
+.home-showcase-category{display:flex;align-items:center;gap:7px;font-size:10px;line-height:1.5;font-weight:600;color:var(--showcase-accent);text-shadow:0 1px 6px #0008}
+.home-showcase-category svg{flex-shrink:0}
+.home-showcase-copy{display:block;margin-top:auto;padding-top:30px}
+.home-explore-showcase .home-showcase-card .home-district-title{font-size:20px;font-weight:700;line-height:1.25;letter-spacing:-.4px;margin:0 0 6px;color:white}
+.home-showcase-subtitle{display:block;font-size:11px;line-height:1.5;min-height:33px;color:#edf4f7}
+.home-showcase-footer{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:12px;color:var(--showcase-accent)}
+.home-explore-showcase .home-showcase-footer small{font-size:10px;font-weight:600;color:inherit;line-height:1.5}
+.home-showcase-footer svg{flex-shrink:0}
+.home-explore-showcase .home-showcase-preview-note{margin:0;padding:14px 17px;border-top:1px solid #ffffff25;color:#e6eef2;font-size:12px;line-height:1.6}
+.home-showcase-card[open] .home-showcase-footer svg{transform:rotate(180deg)}
+.home-explore-showcase--live .home-explore-districts{gap:12px;padding:4px 2px 13px;scroll-padding-inline:2px;align-items:start}
+.home-showcase-card:focus-visible,.home-showcase-face:focus-visible{outline:3px solid #79b3c4;outline-offset:-3px}
+.home-district--events .home-showcase-photo{object-position:65% center}
+.home-district--rooms .home-showcase-photo{object-position:50% 35%}
+.home-district--championships .home-showcase-photo{object-position:60% center}
+.home-explore-showcase[dir=rtl] .home-district-title{letter-spacing:0}
+@media(max-width:740px){.home-explore-showcase--live .home-showcase-card{flex-basis:min(224px,78%)}.home-showcase-face{min-height:194px;padding:16px}.home-explore-showcase--live .home-explore-districts{gap:11px}}
+@media(prefers-reduced-motion:no-preference){.home-showcase-card{transition:box-shadow 160ms ease-out,border-color 160ms ease-out}.home-showcase-photo{transition:transform 200ms ease-out}}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.home-showcase-card:hover{box-shadow:0 8px 20px #193b4926;border-color:#8fbac4}.home-showcase-card:hover .home-showcase-photo{transform:scale(1.025)}}

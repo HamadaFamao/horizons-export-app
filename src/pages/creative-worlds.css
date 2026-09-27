@@ -44,11 +44,24 @@
 .creative-preview p[id] { color:#756e7b; font-size:13px; line-height:1.7; }
 .creative-preview-return { display:block; width:100%; min-height:48px; margin-top:24px; border-radius:16px; background:var(--world-color); color:white; font-size:13px; font-weight:600; }
 @media(prefers-reduced-motion:no-preference) {
-  .creative-gateway { transition:transform 180ms ease,box-shadow 180ms ease; }
-  .creative-world-scene { transform-origin:center; transition:transform 220ms ease; }
-  @media(hover:hover) { .creative-gateway:hover { transform:translateY(-4px); box-shadow:0 12px 30px #463b5b12; }.creative-gateway:hover .creative-world-scene { transform:translateY(-3px) rotate(-1deg); } }
-  .creative-gateway:active { transform:scale(.985); transition-duration:100ms; }
-  .creative-preview[data-state=open],.creative-preview-overlay[data-state=open] { animation:creative-reveal 200ms ease-out; }
+  .creative-main { animation:creative-arrive 260ms cubic-bezier(.2,.8,.2,1); }
+  .creative-gateway { transition:transform 200ms cubic-bezier(.2,.8,.2,1),box-shadow 200ms ease-out; }
+  .creative-world-scene { transform-origin:center; transform-box:fill-box; transition:transform 220ms cubic-bezier(.2,.8,.2,1); }
+  /* Keep interface feedback quieter than the illustrated subjects. */
+
+  @media(hover:hover) {
+    .creative-gateway:hover { transform:translateY(-2px); box-shadow:0 10px 28px #463b5b12,0 0 24px var(--world-wash); }
+
+  }
+  .creative-gateway:focus-visible { box-shadow:0 8px 24px #463b5b12,0 0 24px var(--world-wash); }
+  .creative-gateway:active { transform:scale(.99); box-shadow:0 3px 14px #463b5b0c,0 0 20px var(--world-wash); transition-duration:100ms; }
+  .creative-preview[data-state=open] { animation:creative-preview-arrive 240ms cubic-bezier(.2,.8,.2,1); }
+  .creative-preview-overlay[data-state=open] { animation:creative-reveal 200ms ease-out; }
+  .creative-preview-return,.creative-preview-close,.creative-back { transition:background-color 160ms ease-out,transform 100ms ease-out; }
+  .creative-preview-return:active,.creative-preview-close:active,.creative-back:active { transform:scale(.98); }
+
+  @keyframes creative-arrive { from {opacity:0;transform:translateY(6px);} to {opacity:1;transform:translateY(0);} }
+  @keyframes creative-preview-arrive { from {opacity:0;transform:translate(-50%,-48%);} to {opacity:1;transform:translate(-50%,-50%);} }
   @keyframes creative-reveal { from {opacity:0;} to {opacity:1;} }
 }
 @media(max-width:760px) {

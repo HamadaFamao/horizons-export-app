@@ -44,6 +44,7 @@ const AdminLayout = () => {
     { name: 'Account Migration', href: 'users/migration',        icon: ArrowLeftRight,  iconEmoji: '🔄', permission: 'can_manage_tools' },
     { name: 'Identity Manager',  href: 'users/identity-manager', icon: Shield,          iconEmoji: '🪪', permission: 'can_manage_tools' },
     { name: 'Migration History', href: 'users/migration-history',icon: History,         iconEmoji: '📜', permission: 'can_manage_tools' },
+    { name: 'Visual Content', href: 'visual-content', icon: Video, iconEmoji: '🖼️', permission: 'can_manage_banners' },
     { name: 'Rooms',             href: 'rooms',                  icon: Video,           iconEmoji: '🎙️', permission: 'can_manage_rooms' },
     { name: 'Agencies',          href: '/admin/agencies',        icon: Building,        iconEmoji: '🏢', permission: 'can_manage_agencies' },
     { name: 'Staff',             href: 'staff',                  icon: Users,           iconEmoji: '👤', permission: 'can_manage_staff' },
