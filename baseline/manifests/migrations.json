@@ -1360,5 +1360,16 @@
     "localSha256": "aed09ecd3e44d24cad793f88fd570003868111f3906670112db05fe244f8bfa3",
     "requiredByCurrentRelease": "QA-only Unified PK Lobby, same-session 1v1 handoff and Team pre-media formation",
     "actionBeforeFutureDbPush": "BLOCK: applied under a different Cloud version; reconcile history; do not reapply"
+  },
+  {
+    "canonicalSourceFile": "supabase/migrations/20260928124459_live_pk_team_scoring_contract.sql",
+    "localFilename": "20260928124459_live_pk_team_scoring_contract.sql",
+    "localVersion": "20260928124459",
+    "cloudAppliedVersion": "20260928125843",
+    "name": "live_pk_team_scoring_contract",
+    "contentVerification": "Exact ledger after LF/outer-whitespace normalization; 11 installed function bodies exact",
+    "localSha256": "b9b01059e5642920fd467f6fe0984bdb1206f7127574adc767c86463336c3b81",
+    "requiredByCurrentRelease": "Sealed inert Stage C Team scoring contract; Team state constraint/activation remain unchanged",
+    "actionBeforeFutureDbPush": "BLOCK: already applied under different Cloud version; reconcile history; NO BLIND db push"
   }
 ]

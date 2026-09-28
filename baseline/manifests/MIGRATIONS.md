@@ -135,3 +135,11 @@ Unified Lobby: `20260928114711_live_pk_unified_lobby.sql` maps to Cloud
 `aed09ecd3e44d24cad793f88fd570003868111f3906670112db05fe244f8bfa3`.
 Exact after LF/outer-whitespace comparison. Already applied under a different
 version; do not reapply, rename, or use blind `db push`.
+
+Stage C inert scoring contract: `20260928124459_live_pk_team_scoring_contract.sql`
+maps to Cloud `20260928125843`. SHA-256
+`b9b01059e5642920fd467f6fe0984bdb1206f7127574adc767c86463336c3b81`.
+Ledger SQL matches after LF/outer-whitespace normalization; all eleven installed
+function bodies match. Team `battle` remains disallowed by the unchanged state
+constraint. Already applied under a different version: **NO BLIND db push**;
+reconcile history before future automated migrations, never reapply blindly.
