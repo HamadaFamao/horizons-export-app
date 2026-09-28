@@ -1,0 +1,106 @@
+import {spawn} from 'node:child_process';import path from 'node:path';import fs from 'node:fs';import assert from 'node:assert/strict';
+const executable=process.env.PSQL_PATH;if(!executable)throw Error('PSQL_PATH required');
+const database='live_context_'+Date.now(),uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+function run(query,db=database){const child=spawn(executable,['-X','-q','-t','-A','-v','ON_ERROR_STOP=1','-h','127.0.0.1','-p','54337','-U','broadcast_test','-d',db],{windowsHide:true,stdio:['pipe','pipe','pipe']});let output='',error='',ready;const barrier=new Promise(r=>{ready=r;});const done=new Promise((resolve,reject)=>{child.on('error',reject);child.stdout.on('data',b=>{output+=b;if(output.includes('LOCK_READY'))ready();});child.stderr.on('data',b=>{error+=b;});child.on('close',code=>code?reject(Error(error)):resolve(output.trim()));});child.stdin.end(query);return {done,barrier};}
+const sql=q=>run(q).done;
+await run('create database '+database+';','postgres').done;
+try{
+await sql(`do $$begin if not exists(select 1 from pg_roles where rolname='anon') then create role anon;create role authenticated;create role service_role bypassrls;end if;end$$;
+create schema famo_private;create table profiles(id uuid primary key,profile_id bigint,name text,avatar_url text,verified boolean,is_blocked boolean,last_seen timestamptz,last_seen_at timestamptz);create table blocks(blocker uuid,blocked uuid);
+create function famo_private.quality_complete(u uuid) returns boolean language sql as $$select exists(select 1 from public.profiles where id=u and avatar_url is not null and name is not null)$$;`);
+await sql(fs.readFileSync('supabase/migrations/20260915092403_creator_collaboration_foundation.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260916053051_broadcast_core_foundation.sql','utf8'));
+await sql(`create table public.wallets(user_id uuid primary key,level int);create schema auth;create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;create publication supabase_realtime;create table public.creator_invitation_signals(user_id uuid primary key,revision uuid default gen_random_uuid(),updated_at timestamptz default now());`);
+await sql(fs.readFileSync('supabase/migrations/20260916175316_broadcast_social_stage_foundation.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260916201947_broadcast_presence_stabilization.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260917190000_broadcast_qa_only_creation.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260917191000_broadcast_observation_signal_filter.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260917202842_broadcast_session_completion.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260917204751_broadcast_session_gateway_service_execute.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260917222334_broadcast_channel_foundation.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260918200153_broadcast_channel_community_away.sql','utf8'));
+await sql(`alter table public.profiles add column do_not_disturb boolean default false;create table public.user_follows(follower_id uuid,following_id uuid,primary key(follower_id,following_id));create table public.notifications(id bigint generated always as identity,user_id uuid,actor_id uuid,type text check(type in ('room_invite','follow')),entity_type text,entity_id bigint);create function famo_private.connections_allowed(a uuid,b uuid) returns boolean language sql as $$select famo_private.collaboration_allowed(a,b)$$;create function famo_private.connections_mutual(a uuid,b uuid) returns boolean language sql as $$select exists(select 1 from public.user_follows where follower_id=a and following_id=b) and exists(select 1 from public.user_follows where follower_id=b and following_id=a)$$;`);
+await sql("create table auth.users(id uuid primary key,deleted_at timestamptz,banned_until timestamptz,is_anonymous boolean default false);create function public.qa_auth_user() returns trigger language plpgsql as $$begin insert into auth.users(id) values(new.id);return new;end$$;create trigger qa_auth after insert on profiles for each row execute function public.qa_auth_user();");
+await sql(fs.readFileSync('supabase/migrations/20260919172511_broadcast_functional_stage_invitations.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260919200912_broadcast_stage_navigation_stability.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260919235153_broadcast_studio_presentation.sql','utf8'));
+
+
+await sql(`create table public.sent_gifts(id bigint primary key,sender_id uuid,recipient_id uuid,broadcast_id uuid,coins_spent bigint);create schema cron;create table cron.job(jobname text primary key,schedule text,command text);create function cron.schedule(text,text,text) returns bigint language sql as $$insert into cron.job values($1,$2,$3) on conflict(jobname) do update set schedule=excluded.schedule returning 1::bigint$$;`);
+// Read-only gift presentation dependencies; no financial ingress is exercised.
+await sql(`alter table public.sent_gifts add column gift_id bigint;
+create table public.gift_catalog(id bigint primary key,name_en text,icon_url text,animation_asset_url text,effect_level int,animation_type text);
+create table famo_private.broadcast_gift_events(id bigint,broadcast_id uuid,recipient_id uuid,sender_id uuid,created_at timestamptz,sent_gift_id bigint);`);
+for(const m of ['20260920151010_broadcast_chat_interactions.sql','20260920183246_broadcast_classic_completion.sql','20260920211203_broadcast_sleeping_lifecycle.sql','20260920211806_broadcast_conversation_parity.sql','20260920215432_broadcast_sleeping_return_consistency.sql','20260921130908_broadcast_closure_invitations.sql','20260921175828_broadcast_emoji_repeat_parity.sql','20260921175847_broadcast_qa_music_source_parity.sql','20260922205743_live_pk_foundation.sql','20260922205759_live_pk_commands.sql','20260922205834_live_pk_media.sql','20260922214702_live_pk_verified_host_session_recovery.sql','20260922215254_live_pk_host_recovery_grace.sql','20260923213619_live_pk_transient_absence_polish.sql','20260926120000_live_pk_liveness_scope.sql'])await sql(fs.readFileSync('supabase/migrations/'+m,'utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260926201704_live_context_switch_pk_topology.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260926224406_broadcast_preview_lease_viewer_feed.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260926230704_broadcast_preview_context_generation.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260927155738_broadcast_retained_viewer_silent_preview.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260927202837_live_pk_shared_ownership_primitives.sql','utf8'));
+await sql(`insert into public.profiles(id,profile_id,name,avatar_url,is_blocked) select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,n,'QA '||n,'photo',false from generate_series(1,7)n;
+insert into famo_private.creator_profiles(user_id) select id from profiles;
+update famo_private.broadcast_config set creation_enabled=true,phase_b_qa_enabled=true,worker_seen_at=clock_timestamp(),webhook_seen_at=clock_timestamp();
+insert into famo_private.broadcast_qa_accounts select id,'infinity'::timestamptz from profiles;`);
+const call=async(n,a,b={})=>JSON.parse(await sql(`select public.broadcast_gateway('${uid(n)}','${a}','${JSON.stringify(b)}')`));
+const bids=[];for(let n=1;n<=4;n++){const r=await call(n,'create',{title:'Local test',visibility:'public',requestId:uid(100+n)});bids.push(r.broadcast.id);}
+await sql("update famo_private.broadcasts set state='live',host_connected=true,observed_at=clock_timestamp(),started_at=clock_timestamp()");
+for(let n=5;n<=7;n++){const r=await call(n,'context_read');await call(n,'enter',{broadcastId:bids[0],contextGeneration:r.context.generation});}
+const ctl=(a,b)=>sql(`select public.pk_shared_control('${a}','${JSON.stringify(b)}')`).then(JSON.parse);
+const e=await ctl('register',{pkId:uid(900),rosterRevision:1,broadcasts:bids});
+const scope={exportId:e.id,pkId:e.pk_id,generation:e.generation,rosterRevision:e.roster_revision};
+const snap=()=>ctl('snapshot',scope);
+const prep=(s,kind,id)=>{const chain={...scope,room:e.room_name,slot:s.slot,epoch:s.source_epoch,broadcastId:s.broadcast_id,hostId:s.host_id,identity:s.host_identity,hostSid:kind==='FORWARD'?'PA_'+s.slot:s.host_sid,publications:kind==='FORWARD'?[{sid:'TR_'+s.slot,type:'VIDEO',source:'CAMERA'}]:s.publications};return {...scope,slot:s.slot,epoch:s.source_epoch,operationId:id,kind,hostSid:chain.hostSid,publications:chain.publications,chain};};
+for(const s of (await snap()).sources){const b=prep(s,'FORWARD',uid(1000+s.slot));await ctl('prepare',b);const d=await ctl('dispatch',b);await ctl('result',{...b,dispatchKey:d.dispatchKey,terminal:'provider_ack',result:{localTest:true}});}
+const before=await snap(),a=before.sources[0],op=prep(a,'REMOVE',uid(1100));
+const duplicates=await Promise.all(Array.from({length:8},()=>ctl('prepare',op)));assert.equal(new Set(duplicates.map(x=>x.id)).size,1);
+const dispatched=await Promise.allSettled(Array.from({length:8},()=>ctl('dispatch',op)));assert.equal(dispatched.filter(x=>x.status==='fulfilled').length,1);
+const d=dispatched.find(x=>x.status==='fulfilled').value;await ctl('unknown',{...op,dispatchKey:d.dispatchKey});
+await sql("update famo_private.pk_shared_operations set created_at=clock_timestamp()-interval '100 years',dispatched_at=clock_timestamp()-interval '100 years' where state='UNKNOWN'");
+await assert.rejects(ctl('authorize_source',{...scope,slot:1}),/shared_source_unavailable/);
+await assert.rejects(ctl('prepare',{...op,operationId:uid(1101)}),/shared_source_fenced/);
+await assert.rejects(ctl('result',{...op,dispatchKey:d.dispatchKey,terminal:'not_found'}),/shared_unverified_result/);
+assert.deepEqual((await snap()).sources.slice(1),before.sources.slice(1));
+for(let slot=2;slot<=4;slot++)await ctl('authorize_source',{...scope,slot});
+console.log('PASS duplicate prepare, one dispatch, crash/age fence, unknown result denial and independent B/C/D');
+await ctl('result',{...op,dispatchKey:d.dispatchKey,terminal:'provider_ack',result:{originalRequestCompleted:true}});
+const newA=(await snap()).sources[0],newOp=prep(newA,'FORWARD',uid(1200));await ctl('prepare',newOp);const nd=await ctl('dispatch',newOp);await ctl('result',{...newOp,dispatchKey:nd.dispatchKey,terminal:'provider_ack'});
+const newState=await snap();await ctl('result',{...op,dispatchKey:d.dispatchKey,terminal:'provider_ack'});assert.deepEqual(await snap(),newState);
+await assert.rejects(ctl('prepare',{...op,operationId:uid(1201)}),/shared_source_fenced/);
+await assert.rejects(ctl('prepare',{...op,operationId:uid(1202),slot:2}),/shared_chain_mismatch/);
+console.log('PASS original terminal result releases exact operation; stale completion cannot replace newer epoch');
+const context=n=>sql(`select generation from famo_private.broadcast_contexts where actor_id='${uid(n)}'`).then(Number);
+const reserve=async n=>ctl('reserve',{...scope,actorId:uid(n),contextGeneration:await context(n)});
+const results=await Promise.all(Array.from({length:12},()=>reserve(1)));assert.equal(new Set(results.map(x=>x.id)).size,1);
+await Promise.all([reserve(2),reserve(3),reserve(4)]);
+const viewers=await Promise.allSettled([reserve(5),reserve(6),reserve(7)]);assert.equal(viewers.filter(x=>x.status==='fulfilled').length,2);
+assert.equal((await snap()).observers.length,6);
+const lease=results[0],ret={...scope,actorId:lease.actor_id,leaseId:lease.id,operationId:uid(1300)};
+await ctl('retire_observer',ret);assert.equal((await snap()).observers.length,6);await assert.rejects(reserve(1),/shared_retirement_pending/);
+await assert.rejects(ctl('observer_closed',{...ret,terminal:'not_found'}),/shared_cleanup_unverified/);
+await ctl('observer_closed',{...ret,terminal:'remove_ack'});assert.equal((await snap()).observers.length,5);assert.notEqual((await reserve(1)).id,lease.id);
+console.log('PASS concurrent six-total/two-viewer capacity, same-actor uniqueness, retirement ACK barrier');
+await sql(`insert into public.blocks values('${uid(1)}','${uid(2)}')`);await assert.rejects(ctl('authorize_source',{...scope,slot:1}),/shared_source_unavailable/);await sql('delete from public.blocks');
+await sql(`update famo_private.broadcast_qa_accounts set expires_at=clock_timestamp()-interval '1 second' where user_id='${uid(1)}'`);await assert.rejects(reserve(1),/shared_access_denied/);await sql(`update famo_private.broadcast_qa_accounts set expires_at='infinity' where user_id='${uid(1)}'`);
+for(const role of ['anon','authenticated'])await assert.rejects(sql(`set role ${role};select public.pk_shared_control('snapshot','${JSON.stringify(scope)}')`),/permission denied/);
+assert.equal(await sql("select bool_and(relrowsecurity) from pg_class where relnamespace='famo_private'::regnamespace and relname in('pk_shared_exports','pk_shared_sources','pk_shared_operations','pk_shared_observers')"),'t');
+console.log('PASS real Famo block/QA authorization, client gateway rejection and RLS');
+const pending=prep((await snap()).sources[1],'REMOVE',uid(1400));await ctl('prepare',pending);const pd=await ctl('dispatch',pending);await ctl('unknown',{...pending,dispatchKey:pd.dispatchKey});
+await ctl('closing',scope);await ctl('closed',{...scope,confirmedRoom:e.room_name,terminal:'delete_ack'});
+assert.equal((await snap()).observers.length,0);assert.equal(await sql("select count(*) from famo_private.pk_shared_operations where state in('RESERVED','DISPATCHED','UNKNOWN')"),'0');
+assert.equal(await sql("select count(*) from famo_private.broadcasts where state='live'"),'4');
+await assert.rejects(ctl('result',{...pending,dispatchKey:pd.dispatchKey,terminal:'provider_ack'}),/shared_stale_operation/);
+console.log('PASS exact export retirement preserves original Lives and permanent operation tombstones');
+const e2=await ctl('register',{pkId:uid(901),rosterRevision:1,broadcasts:bids});
+const scope2={exportId:e2.id,pkId:e2.pk_id,generation:e2.generation,rosterRevision:e2.roster_revision};
+assert.notEqual(e.room_name,e2.room_name);
+await assert.rejects(ctl('snapshot',{...scope2,generation:e.generation}),/shared_stale_export/);
+const s2=(await ctl('snapshot',scope2)).sources[0];
+const c2={...scope2,room:e2.room_name,slot:1,epoch:s2.source_epoch,broadcastId:s2.broadcast_id,hostId:s2.host_id,identity:s2.host_identity,hostSid:'PA_NEW',publications:[]};
+const b2={...scope2,slot:1,epoch:s2.source_epoch,kind:'FORWARD',operationId:uid(1500),hostSid:c2.hostSid,publications:[],chain:c2};
+await ctl('prepare',b2);const d2=await ctl('dispatch',b2);await ctl('unknown',{...b2,dispatchKey:d2.dispatchKey});
+await assert.rejects(ctl('closing',scope2),/shared_forward_outcome_unknown/);
+await ctl('result',{...b2,dispatchKey:d2.dispatchKey,terminal:'provider_ack'});
+await ctl('closing',scope2);await ctl('closed',{...scope2,confirmedRoom:e2.room_name,terminal:'delete_ack'});
+console.log('PASS unique generation/room, stale generation rejection, unresolved forward prevents unsafe closure');
+console.log('ALL SHARED OWNERSHIP DATABASE TESTS PASS');
+}finally{await run('drop database '+database+' with (force);','postgres').done;}

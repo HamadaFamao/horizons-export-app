@@ -111,3 +111,7 @@ SOURCE BASELINE COMPLETE is a source provenance statement, not permission to rea
 |supabase/migrations/20260926201704_live_context_switch_pk_topology.sql|20260926201704_live_context_switch_pk_topology.sql|20260926204425|LF/outer-whitespace exact|BLOCK: reconcile local/Cloud version mapping; do not rename/apply without approval|
 |supabase/migrations/20260926224406_broadcast_preview_lease_viewer_feed.sql|20260926224406_broadcast_preview_lease_viewer_feed.sql|20260926225911|byte-exact|BLOCK: reconcile local/Cloud version mapping; do not rename/apply without approval|
 |supabase/migrations/20260926230704_broadcast_preview_context_generation.sql|20260926230704_broadcast_preview_context_generation.sql|20260926230928|LF/outer-whitespace exact|BLOCK: reconcile local/Cloud version mapping; do not rename/apply without approval|
+
+|supabase/migrations/20260927202837_live_pk_shared_ownership_primitives.sql|20260927202837_live_pk_shared_ownership_primitives.sql|20260927203629|Exact SQL; two trailing Cloud newlines|BLOCK: already applied; reconcile history; no blind db push|
+
+Cloud-only relative to this Stage 1A checkpoint: diagnostic migration `20260927212624`, local `20260927212359_live_pk_three_source_qa_diagnostic.sql`, SHA-256 `e34a26d0530d5180799f1b53e9ff113e29885dab91a298b94e3e1a8b6591f2d2`. Preserved outside this checkpoint; do not reapply or omit it when reconciling current Cloud history.

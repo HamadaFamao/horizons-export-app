@@ -1,0 +1,29 @@
+{
+  "base": "521001b60e498a028924c879bcb533b514e277c7",
+  "scope": "Stage 1A only",
+  "cloudMigration": "20260927203629",
+  "excludedCloudDiagnosticVersion": "20260927212624",
+  "physicalGate": "FOUR-HOST STAGE 2 UNVERIFIED",
+  "files": [
+    {
+      "file": "baseline/TEAM-SHARED-PRIMITIVES.md",
+      "sha256": "9a5e4825b1ba9571915ef3bc47e35110712bf08568a5d03ce68f4596db553ccc"
+    },
+    {
+      "file": "supabase/functions/_shared/pk-shared-control.mjs",
+      "sha256": "d32f3d578bf1fe104dc287974793903676c46b47766924f2d47e724130a6aa22"
+    },
+    {
+      "file": "supabase/migrations/20260927202837_live_pk_shared_ownership_primitives.sql",
+      "sha256": "3ec405901da3c847e4e34285cbb1924757130c9bca7e16f9d7a2e756b8729add"
+    },
+    {
+      "file": "tests/shared-control/controller.mjs",
+      "sha256": "1c3fd1345df348bbaee5be2713af8abd9da9ec145fdd9f282fe055b8792c6524"
+    },
+    {
+      "file": "tests/shared-control/database.mjs",
+      "sha256": "17f25cfb25d6c6b5268eb4af0d4745831b0c215ff44ca6ea9ff5f649b34bf299"
+    }
+  ]
+}

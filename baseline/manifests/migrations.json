@@ -1303,5 +1303,17 @@
     "cloudStatementsSha256": "c155230f494d936c3be6a935692f4ea12dcdfa538a1bf87f589fb5d5cf9bf728",
     "requiredByCurrentRelease": "direct Live/PK or media dependency; preserve applied history",
     "actionBeforeFutureDbPush": "BLOCK: reconcile local/Cloud version mapping; do not rename/apply without approval"
+  },
+  {
+    "canonicalSourceFile": "supabase/migrations/20260927202837_live_pk_shared_ownership_primitives.sql",
+    "localFilename": "20260927202837_live_pk_shared_ownership_primitives.sql",
+    "localVersion": "20260927202837",
+    "cloudAppliedVersion": "20260927203629",
+    "name": "live_pk_shared_ownership_primitives",
+    "contentVerification": "Exact executable SQL; Cloud ledger has two additional trailing newlines",
+    "localSha256": "3ec405901da3c847e4e34285cbb1924757130c9bca7e16f9d7a2e756b8729add",
+    "cloudStatementsSha256": "d01f1ede8ce3cc7d657e45772cb30b890f5d542e2326a393797b5f6ea0ccd90d",
+    "requiredByCurrentRelease": "Accepted Stage 1A shared source ownership/capacity primitives only",
+    "actionBeforeFutureDbPush": "BLOCK: already applied under a different Cloud version; reconcile history; do not reapply. Later Cloud diagnostic version 20260927212624 is outside this checkpoint."
   }
 ]
