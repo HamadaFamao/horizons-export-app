@@ -129,3 +129,9 @@ as `20260928102014`. Content matches after LF/outer-whitespace comparison.
 It preserves the first migration and makes older provider observations no-ops;
 they cannot overwrite a newer source SID/context or satisfy a stale Ready.
 Do not reapply or rename either migration to reconcile history automatically.
+
+Unified Lobby: `20260928114711_live_pk_unified_lobby.sql` maps to Cloud
+`20260928115851` (`live_pk_unified_lobby`). Local SHA-256
+`aed09ecd3e44d24cad793f88fd570003868111f3906670112db05fe244f8bfa3`.
+Exact after LF/outer-whitespace comparison. Already applied under a different
+version; do not reapply, rename, or use blind `db push`.

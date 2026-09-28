@@ -1,0 +1,66 @@
+{
+  "base": "d54b101e8eb8999d20bee8df3deafef64bb12d26",
+  "branch": "codex/pk-unified-lobby",
+  "scope": "QA-only unified pre-media PK lobby; no Team media",
+  "cloudMigrationVersion": "20260928115851",
+  "backendVersion": 16,
+  "frontendDeployment": "dpl_FrRBZiCsEeo6VytdGFjGHBuYq937",
+  "blindDbPushSafe": false,
+  "files": [
+    {
+      "file": "src/components/broadcast/LivePkArena.jsx",
+      "sha256": "2f34404523c3dacf928a59cb3ba02176bbe6ffae795da200593808866355743b",
+      "kind": "frontend"
+    },
+    {
+      "file": "src/components/broadcast/TeamPkAssembly.jsx",
+      "sha256": "8d7730358f90d4dc4e1448336661aea5566fa70911a259df069f5ecc03e27d98",
+      "kind": "frontend"
+    },
+    {
+      "file": "src/components/broadcast/team-pk-assembly.css",
+      "sha256": "d635a510fa85d085b50e01488b7a87be94d28384dca427f87e0de37eb90f7339",
+      "kind": "frontend"
+    },
+    {
+      "file": "supabase/functions/famo-live-pk/http.mjs",
+      "sha256": "5308397feb63451a515d3b8e649a491f18daaa73e03511c3b0382056a652331a",
+      "kind": "backend"
+    },
+    {
+      "file": "supabase/migrations/20260928114711_live_pk_unified_lobby.sql",
+      "sha256": "aed09ecd3e44d24cad793f88fd570003868111f3906670112db05fe244f8bfa3",
+      "kind": "migration"
+    },
+    {
+      "file": "tests/team-assembly/http.mjs",
+      "sha256": "841e9253d515c34525f50c8f9d99854a067965d58a76001459277be0ec21aab3",
+      "kind": "regression-test"
+    },
+    {
+      "file": "tests/team-assembly/pre-media-database.mjs",
+      "sha256": "c2e8d3282d7a6102b273b7478839dec6947824bfba6bef15336230f96e37b326",
+      "kind": "regression-test"
+    },
+    {
+      "file": "tests/team-assembly/unified-database-cases.mjs",
+      "sha256": "2fcfa81e3bb38b8760418ba82df2ea0d80244e97be1f66ad3431614f113d6bf2",
+      "kind": "regression-test"
+    },
+    {
+      "file": "baseline/PK-UNIFIED-LOBBY.md",
+      "sha256": "5613ee0eccdea96b9a88da5a14c90f0b758610fa54c9cd98a90cc1963f8f9518",
+      "kind": "provenance"
+    },
+    {
+      "file": "baseline/manifests/migrations.json",
+      "sha256": "b9a3e0758086ef34ec122f7605bc846c5d0616c991fda1e7be4ce8627f59606c",
+      "kind": "provenance"
+    },
+    {
+      "file": "baseline/manifests/MIGRATIONS.md",
+      "sha256": "3d22c0b6b915f463eccb421d5e38de93ce49aba2925a036ea3e3efbac1bd36c8",
+      "kind": "provenance"
+    }
+  ]
+}

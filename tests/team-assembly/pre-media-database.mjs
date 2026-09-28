@@ -1,3 +1,4 @@
+import {unifiedCases} from './unified-database-cases.mjs';
 import {spawn} from 'node:child_process';import path from 'node:path';import fs from 'node:fs';import assert from 'node:assert/strict';
 const executable=process.env.PSQL_PATH;if(!executable)throw Error('PSQL_PATH required');
 const database='live_context_'+Date.now(),uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
@@ -40,6 +41,7 @@ await sql(fs.readFileSync('supabase/migrations/20260927202837_live_pk_shared_own
 await sql(fs.readFileSync('supabase/migrations/20260928064532_live_pk_team_assembly.sql','utf8'));
 await sql(fs.readFileSync('supabase/migrations/20260928095719_live_pk_team_pre_media.sql','utf8'));
 await sql(fs.readFileSync('supabase/migrations/20260928101736_live_pk_team_observation_order.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260928114711_live_pk_unified_lobby.sql','utf8'));
 await sql(`insert into public.profiles(id,profile_id,name,avatar_url,is_blocked) select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,n,'QA '||n,'photo',false from generate_series(1,7)n;
 insert into famo_private.creator_profiles(user_id) select id from profiles;
 update famo_private.broadcast_config set creation_enabled=true,phase_b_qa_enabled=true,worker_seen_at=clock_timestamp(),webhook_seen_at=clock_timestamp();
@@ -115,6 +117,7 @@ p=await assembled();await sql(`update famo_private.broadcasts set main_stage_use
 const staleProbe=await rawCmd(1,'team_probe');await assert.rejects(rawCmd(1,'team_read',{authority:{at:new Date(Date.now()-10000).toISOString(),sources:staleProbe.sources}}),/pk_source_unverified/);
 await assert.rejects(rawCmd(1,'team_read',{authority:{at:new Date().toISOString(),sources:staleProbe.sources.map(x=>({...x,contextGeneration:x.contextGeneration-1,hostSid:'PA_old'}))}}),/pk_source_changed/);
 console.log('PASS separate-device fourth-Ready race, cancellation, countdown Host end, Guest conflict and stale provider/context observations');
+await unifiedCases({cmd,sql,read,uid,bids,refresh,readyBody});
 const ordinary=await cmd(1,'invite',{rivalId:bids[1],duration:60});assert.equal(ordinary.session.mode,'1v1');await cmd(2,'decline',{pkId:ordinary.session.id});
 console.log('PASS session invalidation, disconnect abort, pairwise revocation, setup TTL, sealed authority, original survival and ordinary 1v1');
 }finally{await run('drop database '+database+' with (force);','postgres').done;}

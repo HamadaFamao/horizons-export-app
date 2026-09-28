@@ -1349,5 +1349,16 @@
     "localSha256": "2e0c74787aba1b90dcdaad0fedd43c852c7281ee8cc1a5a0f5235e57076eaae3",
     "requiredByCurrentRelease": "Stage B concurrent observation monotonicity correction",
     "actionBeforeFutureDbPush": "BLOCK: already applied under different Cloud version; reconcile history; do not reapply"
+  },
+  {
+    "canonicalSourceFile": "supabase/migrations/20260928114711_live_pk_unified_lobby.sql",
+    "localFilename": "20260928114711_live_pk_unified_lobby.sql",
+    "localVersion": "20260928114711",
+    "cloudAppliedVersion": "20260928115851",
+    "name": "live_pk_unified_lobby",
+    "contentVerification": "Exact after LF/outer-whitespace comparison",
+    "localSha256": "aed09ecd3e44d24cad793f88fd570003868111f3906670112db05fe244f8bfa3",
+    "requiredByCurrentRelease": "QA-only Unified PK Lobby, same-session 1v1 handoff and Team pre-media formation",
+    "actionBeforeFutureDbPush": "BLOCK: applied under a different Cloud version; reconcile history; do not reapply"
   }
 ]

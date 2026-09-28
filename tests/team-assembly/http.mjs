@@ -17,3 +17,10 @@ test('Actor always comes from authenticated session, never request payload',asyn
  assert.equal((await handler(request({action:'team_read',broadcastId:id},'valid'))).status,200);
  assert.equal(calls,1);
 });
+
+test('Unified lobby envelope rejects client authority and invalid 2+2 mapping',()=>{
+ const body={action:'lobby_assign',broadcastId:id,pkId:id,requestId:id,revision:2,teamA:[id,'00000000-0000-4000-8000-000000000002']};
+ assert.equal(validate(body).isMedia,false);
+ for(const patch of [{teamA:[id,id]},{teamA:[id]},{teamA:['invalid',id]},{authority:{}},{mode:'team2v2'},{revision:undefined}])assert.throws(()=>validate({...body,...patch}),/pk_invalid/);
+ assert.equal(validate({action:'lobby_discover',broadcastId:id}).action,'lobby_discover');
+});
