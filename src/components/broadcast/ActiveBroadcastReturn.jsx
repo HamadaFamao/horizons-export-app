@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {useAuth} from '@/contexts/AuthContext';
+import {liveQaPresentation} from '@/lib/liveQaPresentation';
 import {broadcastMediaSessions as sessions} from '@/lib/broadcastMediaSessions';
 import {broadcast,broadcastMessage} from '@/lib/broadcast';
 import {registerLiveSwitchPrompt} from '@/lib/liveContext';
@@ -16,7 +17,7 @@ export default function ActiveBroadcastReturn(){
  const restoreAttempt=useRef(null),latest=useRef(null);
  latest.current={actor:user?.id,context,path:location.pathname};
  useEffect(()=>{
-  if(![200152,200150,200164,200154,110966,200521].includes(Number(user?.profile_id))||location.pathname!=='/'||context?.phase!=='active'||context.role!=='viewer'||context.state!=='live')return;
+  if(!liveQaPresentation(user?.profile_id)||location.pathname!=='/'||context?.phase!=='active'||context.role!=='viewer'||context.state!=='live')return;
   const source=latest.current.context,key=user.id+':'+source.broadcastId+':'+source.generation;let controller=new AbortController();
   const current=()=>!lock.current&&!document.hidden&&latest.current.actor===user.id&&latest.current.path==='/'&&latest.current.context?.phase==='active'&&latest.current.context?.role==='viewer'&&latest.current.context?.broadcastId===source.broadcastId&&latest.current.context?.generation===source.generation;
   const restore=()=>{if(!current()||sessions.retained(user.id)||restoreAttempt.current===key)return;restoreAttempt.current=key;

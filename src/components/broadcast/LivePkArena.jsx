@@ -6,6 +6,7 @@ import {livePk,pkMessage} from '@/lib/livePk';
 import BroadcastVideo from './BroadcastVideo';
 import {GiftAsset} from '@/components/room/GiftPanel';
 import FriendsPicker from '@/components/FriendsPicker';
+import TeamPkAssembly from './TeamPkAssembly';
 import './live-pk.css';
 const EMPTY_SIDES=[];
 export default function LivePkArena({pk,broadcastId,user,isHost}){
@@ -38,6 +39,7 @@ export default function LivePkArena({pk,broadcastId,user,isHost}){
  const watch=async()=>{try{await livePk('read',{broadcastId:rival.broadcast_id});navigate('/live/'+rival.broadcast_id);setDetail(null);}catch(e){setLocalError(pkMessage(e));}};
  const camera=pk.rival.tracks.find(t=>t.kind==='video'&&!t.muted);
  return <>
+  <TeamPkAssembly broadcastId={broadcastId} user={user} isHost={isHost} enabled={state?.enabled}/>
   {isHost&&!active&&<button className="pk-entry" onClick={()=>setOpen(true)}>⚔ PK{state.queue_until?' · Finding rival':''}</button>}
   {s?.state==='invited'&&<section className="pk-invite" aria-label="PK invitation"><strong>{s.invited_by===user.id?'Challenge sent':'PK challenge received'}</strong><span>{rival?.name} · {s.duration_seconds/60} min · {Math.max(0,Math.ceil((Date.parse(s.invite_until)-now)/1000))}s</span>{isHost&&(s.invited_by===user.id?<button disabled={pk.busy} onClick={()=>send('cancel')}>Cancel</button>:<><button disabled={pk.busy} onClick={()=>send('accept')}>Accept</button><button disabled={pk.busy} onClick={()=>send('decline')}>Decline</button></>)}</section>}
   {active&&<section className="pk-arena" aria-label="PK Arena">

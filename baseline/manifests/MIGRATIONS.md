@@ -115,3 +115,5 @@ SOURCE BASELINE COMPLETE is a source provenance statement, not permission to rea
 |supabase/migrations/20260927202837_live_pk_shared_ownership_primitives.sql|20260927202837_live_pk_shared_ownership_primitives.sql|20260927203629|Exact SQL; two trailing Cloud newlines|BLOCK: already applied; reconcile history; no blind db push|
 
 Cloud-only relative to this Stage 1A checkpoint: diagnostic migration `20260927212624`, local `20260927212359_live_pk_three_source_qa_diagnostic.sql`, SHA-256 `e34a26d0530d5180799f1b53e9ff113e29885dab91a298b94e3e1a8b6591f2d2`. Preserved outside this checkpoint; do not reapply or omit it when reconciling current Cloud history.
+
+Stage A: `20260928064532_live_pk_team_assembly.sql` maps to Cloud `20260928065700` (`live_pk_team_assembly`). Local SHA-256 `67ac96b6f3fb40f3b2ebf70785242ecb717aa0bc0de91f27c8c56cd256a97b1e`; Cloud statements SHA-256 `900f91dd56ba44afb939049c74d3cd4cbde72472b86f31734d192ddc255409b1`. SQL is exact after LF/outer-whitespace normalization. Already applied: do not reapply or run blind `db push`.

@@ -1315,5 +1315,17 @@
     "cloudStatementsSha256": "d01f1ede8ce3cc7d657e45772cb30b890f5d542e2326a393797b5f6ea0ccd90d",
     "requiredByCurrentRelease": "Accepted Stage 1A shared source ownership/capacity primitives only",
     "actionBeforeFutureDbPush": "BLOCK: already applied under a different Cloud version; reconcile history; do not reapply. Later Cloud diagnostic version 20260927212624 is outside this checkpoint."
+  },
+  {
+    "canonicalSourceFile": "supabase/migrations/20260928064532_live_pk_team_assembly.sql",
+    "localFilename": "20260928064532_live_pk_team_assembly.sql",
+    "localVersion": "20260928064532",
+    "cloudAppliedVersion": "20260928065700",
+    "name": "live_pk_team_assembly",
+    "contentVerification": "Exact after LF/outer-whitespace normalization",
+    "localSha256": "67ac96b6f3fb40f3b2ebf70785242ecb717aa0bc0de91f27c8c56cd256a97b1e",
+    "cloudStatementsSha256": "900f91dd56ba44afb939049c74d3cd4cbde72472b86f31734d192ddc255409b1",
+    "requiredByCurrentRelease": "QA-only Stage A assembly and invitations; no Team media or battle",
+    "actionBeforeFutureDbPush": "BLOCK: already applied under different Cloud version; reconcile history; do not reapply"
   }
 ]

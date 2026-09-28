@@ -11,6 +11,7 @@ import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Link,useParams,useNavigate,useLocation} from 'react-router-dom';
 import {Camera,CameraOff,Mic,MicOff,RefreshCw,Users,MessageCircle,UserPlus,Share2,PhoneOff,ArrowLeft,Eye,Settings2,LayoutGrid} from 'lucide-react';
 import {useAuth} from '@/contexts/AuthContext';
+import {liveQaPresentation} from '@/lib/liveQaPresentation';
 import useBroadcast from '@/hooks/useBroadcast';
 import useBroadcastMedia from '@/hooks/useBroadcastMedia';
 import ChannelModerators from '@/components/broadcast/ChannelModerators';
@@ -42,7 +43,7 @@ import ContentShareDialog from '@/components/ContentShareDialog';
 import BroadcastPageLegacy from './BroadcastPageLegacy';
 export default function BroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRelationship}){
  const {user}=useAuth(),route=useParams();
- return [200152,200150,200164,200154,110966,200521].includes(Number(user?.profile_id))?<QABroadcastPage key={sessionId||route.broadcastId} sessionId={sessionId} onEnded={onEnded} channel={channel} relationshipBusy={relationshipBusy} onRelationship={onRelationship}/>:<BroadcastPageLegacy/>;
+ return liveQaPresentation(user?.profile_id)?<QABroadcastPage key={sessionId||route.broadcastId} sessionId={sessionId} onEnded={onEnded} channel={channel} relationshipBusy={relationshipBusy} onRelationship={onRelationship}/>:<BroadcastPageLegacy/>;
 }
 function QABroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRelationship}){
  const params=useParams(),broadcastId=sessionId||params.broadcastId,navigate=useNavigate(),{user}=useAuth(),{state,error,syncError,realtime,busy,actionState,act,refresh}=useBroadcast(broadcastId,user.id),media=useBroadcastMedia(user.id+':'+broadcastId,state?.broadcast?.stage_presentation?.mode==='classic');

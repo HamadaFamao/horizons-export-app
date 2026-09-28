@@ -2,6 +2,7 @@ import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Link,useNavigate,useSearchParams} from 'react-router-dom';
 import {ArrowLeft,ArrowUpRight,Radio,Video,Users} from 'lucide-react';
 import {useAuth} from '@/contexts/AuthContext';
+import {liveQaPresentation} from '@/lib/liveQaPresentation';
 import {broadcast,broadcastMessage} from '@/lib/broadcast';
 import {collaboration,collaborationMessage} from '@/lib/collaboration';
 import CollaborationUserSearch from '@/components/collaboration/CollaborationUserSearch';
@@ -16,7 +17,7 @@ import LivePreviewCard from '@/components/broadcast/LivePreviewCard';
 export default function BroadcastDirectory(){
  const {user}=useAuth();
  // Presentation rollout only. Backend QA allowlist is the authorization boundary.
- return [200152,200150,200164,200154,110966,200521].includes(Number(user?.profile_id))?<QABroadcastDirectory/>:<BroadcastDirectoryLegacy/>;
+ return liveQaPresentation(user?.profile_id)?<QABroadcastDirectory/>:<BroadcastDirectoryLegacy/>;
 }
 function QABroadcastDirectory(){
  const {user}=useAuth(),navigate=useNavigate(),[params,setParams]=useSearchParams();
