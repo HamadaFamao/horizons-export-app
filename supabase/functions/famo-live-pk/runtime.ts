@@ -2,6 +2,7 @@ import {runtime as broadcastRuntime} from '../famo-live/runtime.ts';
 import {AccessToken} from 'npm:livekit-server-sdk@2.19.0';
 import {pkMedia,providerGrant} from './media.mjs';
 import {rpcDiagnostic,rpcErrorDiagnostic} from './diagnostics.mjs';
+import {teamCommand} from './team.mjs';
 
 export function runtime(){
  const base=broadcastRuntime(),supabase=Deno.env.get('SUPABASE_URL')!,service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -43,5 +44,6 @@ export function runtime(){
   const expected=Deno.env.get('LIVE_BROADCAST_WORKER_SECRET');if(!expected||!value)return false;
   const hash=async(v:string)=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));const [a,b]=await Promise.all([hash(value),hash(expected)]);let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];return diff===0;
  };
- return {event,authenticate,workerAuthorized,command:(actor:string,action:string,body:unknown)=>rpc('live_pk_gateway',{p_actor:actor,p_action:action,p_body:body}),media:pkMedia({db,provider,sign,url:base.url,event})};
+ const command=(actor:string,action:string,body:unknown)=>rpc('live_pk_gateway',{p_actor:actor,p_action:action,p_body:body});
+ return {event,authenticate,workerAuthorized,command:teamCommand({command,participant:(room:string,identity:string)=>provider('GetParticipant',{room,identity},true)}),media:pkMedia({db,provider,sign,url:base.url,event})};
 }

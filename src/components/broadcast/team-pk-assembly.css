@@ -8,3 +8,4 @@
 .broadcast-page .team-pk-panel{background:#141e30;padding:16px;margin-block:0;border:1px solid #52637b;border-radius:18px;max-height:calc(100vh - 200px);max-height:calc(100dvh - 200px)}
 .broadcast-page .team-pk-invitation{background:#172238;padding:10px;margin-block:0;border:1px solid #62758f;border-radius:14px}
 .broadcast-page .team-pk-invitation-inline{position:relative;inset:auto;z-index:auto;margin-block:12px}
+.team-pk-config{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.team-pk-config button[aria-pressed=true]{background:#465877;border-color:#aabbe0}.team-pk-panel input{width:100%;max-width:100%;background:#172238;color:#fff;border:1px solid #62758f;border-radius:10px;padding:9px;margin-block:7px}

@@ -1327,5 +1327,27 @@
     "cloudStatementsSha256": "900f91dd56ba44afb939049c74d3cd4cbde72472b86f31734d192ddc255409b1",
     "requiredByCurrentRelease": "QA-only Stage A assembly and invitations; no Team media or battle",
     "actionBeforeFutureDbPush": "BLOCK: already applied under different Cloud version; reconcile history; do not reapply"
+  },
+  {
+    "canonicalSourceFile": "supabase/migrations/20260928095719_live_pk_team_pre_media.sql",
+    "localFilename": "20260928095719_live_pk_team_pre_media.sql",
+    "localVersion": "20260928095719",
+    "cloudAppliedVersion": "20260928100824",
+    "name": "live_pk_team_pre_media",
+    "contentVerification": "Exact after LF/outer-whitespace comparison",
+    "localSha256": "4e66582d0336e9abc727868540e66d75cc41c6218179fa3521deb980e9ea93b8",
+    "requiredByCurrentRelease": "QA-only Team Stage B discovery/Ready/countdown stopping at media_pending",
+    "actionBeforeFutureDbPush": "BLOCK: already applied under different Cloud version; reconcile history; do not reapply"
+  },
+  {
+    "canonicalSourceFile": "supabase/migrations/20260928101736_live_pk_team_observation_order.sql",
+    "localFilename": "20260928101736_live_pk_team_observation_order.sql",
+    "localVersion": "20260928101736",
+    "cloudAppliedVersion": "20260928102014",
+    "name": "live_pk_team_observation_order",
+    "contentVerification": "Exact after LF/outer-whitespace comparison",
+    "localSha256": "2e0c74787aba1b90dcdaad0fedd43c852c7281ee8cc1a5a0f5235e57076eaae3",
+    "requiredByCurrentRelease": "Stage B concurrent observation monotonicity correction",
+    "actionBeforeFutureDbPush": "BLOCK: already applied under different Cloud version; reconcile history; do not reapply"
   }
 ]
