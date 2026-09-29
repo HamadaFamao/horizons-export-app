@@ -1,0 +1,90 @@
+{
+  "phase": "Security Correction Phase 1",
+  "status": "LOCAL CANDIDATE READY FOR CLOUD APPROVAL",
+  "parent": "cbfacf96538a52c9b2a5dd9838f276ca9e318f61",
+  "migration": "20260929221423_security_phase1_admin_internal.sql",
+  "cloudVersion": null,
+  "noBlindDbPush": true,
+  "scope": [
+    "public.v_users_admin",
+    "public._profiles_orphans_backup",
+    "public.trigger_debug_logs",
+    "new famo_private.require_user_management_access()"
+  ],
+  "counters": "DEFERRED",
+  "predecessorAdditionalConditions": [
+    "no foreign-key dependencies",
+    "no custom rules"
+  ],
+  "productFiles": [
+    {
+      "path": "supabase/migrations/20260929221423_security_phase1_admin_internal.sql",
+      "sha256": "16545180d41e5a67b524fb1382f27bd116c41550c27542180da501a6c9f9347a"
+    },
+    {
+      "path": "tests/security-phase1/predecessors.json",
+      "sha256": "b396612e08b48eb16ea39c50807bb88e8678ecc3578bd15b879dfe8ea5e823c4"
+    },
+    {
+      "path": "tests/security-phase1/gift-predecessors.json",
+      "sha256": "65411acb98bb5eddc958b4dde4823226d720281a6e1d3213ab1da692e84fad2e"
+    },
+    {
+      "path": "tests/security-phase1/database.mjs",
+      "sha256": "be8686576d2608e131335810f3c67376f4fdc3cf1fe37cb1cb0ca2e31fe1dea9"
+    },
+    {
+      "path": "tests/security-phase1/fixture.sql",
+      "sha256": "a8f738ec0c8f5b26c9595b3d07a25c866936bac9fa4df6065df32fe9138430a8"
+    },
+    {
+      "path": "tests/security-phase1/fixture-grants.sql",
+      "sha256": "17dac317af5b751af0f1c18cc4eb623b09c0024f1e6e74e70c56c28cefaef9de"
+    },
+    {
+      "path": "baseline/FAMO-SECURITY-CORRECTION-PHASE1.md",
+      "sha256": "3b0f74faf1320e7fad622e267aabf35736ce5df0648b9f4a72edef8aebdc03c9"
+    }
+  ],
+  "unchangedConsumerSources": [
+    {
+      "path": "src/pages/admin/AdminUsers.jsx",
+      "sha256": "b698b6c4b965bab6db25e6c58ed5fe9def57472714a33ad2b988c54c32e44a68"
+    },
+    {
+      "path": "src/pages/admin/AdminLayout.jsx",
+      "sha256": "a766a5c6010e62dc3f58c90f0d8bb7c6b74b4292581057595e9d2928e0a3456b"
+    },
+    {
+      "path": "src/contexts/AdminPermissionsContext.jsx",
+      "sha256": "d52feaf2fd8812b4d562003a22dfc7d0b5114c49da8c96412754420cadabd69f"
+    },
+    {
+      "path": "src/components/ProtectedRoute.jsx",
+      "sha256": "5091e1a9ea98bff3e784408c76d250dc3ca7045bcd5c2012c600dfa186716c1d"
+    }
+  ],
+  "tests": {
+    "failed": 0,
+    "passed": 61,
+    "nodeSyntax": "PASS",
+    "diffCheck": "PASS",
+    "kind": "disposable local PostgreSQL 17"
+  },
+  "expectedAdvisor": {
+    "rlsDisabledAfterExpected": 9,
+    "adminStaticLint": "May remain for intentional guarded owner-rights projection; authorization tested",
+    "productionChanged": false,
+    "rlsDisabledBefore": 11
+  },
+  "cleanup": {
+    "cloudResourcesCreated": 0,
+    "testDatabases": 0,
+    "dedicatedClusterRemoved": true,
+    "listeningPort54338": 0
+  },
+  "cloudWrites": 0,
+  "deployments": 0,
+  "frontendChanged": false,
+  "backendChanged": false
+}
