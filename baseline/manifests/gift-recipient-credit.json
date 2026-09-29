@@ -1,0 +1,79 @@
+{
+  "status": "LOCAL ONLY - NOT APPLIED",
+  "parent": "723fb21dccf9a0856273b7bc8974083e11e0d479",
+  "migration": "20260929212841_gift_chat_bag_recipient_gems.sql",
+  "cloudVersion": null,
+  "predecessors": [
+    {
+      "signature": "public.send_gift_secure(bigint,uuid,uuid)",
+      "definitionSha256": "a5eacf3def954fb084a37ea7a6437a2e0f079e1fcf3662f6a3833c6ef4e2d849",
+      "normalizedDefinitionSha256": "f96fce833060d17cde6bcfa2d34ac628be803fc61ebf9b6c12c7f2088584dfb1"
+    },
+    {
+      "signature": "public.use_bag_gift(uuid,bigint,uuid,uuid)",
+      "definitionSha256": "09c206494a989e5fc6e84968687f349132c03004b0275c63e32d4bd4c2933830",
+      "normalizedDefinitionSha256": "09c206494a989e5fc6e84968687f349132c03004b0275c63e32d4bd4c2933830"
+    },
+    {
+      "signature": "famo_private.assert_gift_ingress(uuid,uuid,bigint,uuid,boolean)",
+      "definitionSha256": "5007ab3d18c8962cf8dfed6d9844f5b791dd422ba5fc286eba1fae17fbd52955",
+      "normalizedDefinitionSha256": "5007ab3d18c8962cf8dfed6d9844f5b791dd422ba5fc286eba1fae17fbd52955"
+    },
+    {
+      "signature": "famo_private.legacy_gift_request(uuid,text,jsonb)",
+      "definitionSha256": "e61434917bc9382e57c81f8498a83a1d54f63a449530ce5a92c7e20fecf8bb60",
+      "normalizedDefinitionSha256": "e61434917bc9382e57c81f8498a83a1d54f63a449530ce5a92c7e20fecf8bb60"
+    },
+    {
+      "signature": "public.ensure_wallet(uuid)",
+      "definitionSha256": "ccc22f6a91625a9912cf92c0e9629eaec20a1be559f067d1b961be9056c30b72",
+      "normalizedDefinitionSha256": "ccc22f6a91625a9912cf92c0e9629eaec20a1be559f067d1b961be9056c30b72"
+    }
+  ],
+  "historicalCompensation": false,
+  "scope": [
+    "public.send_gift_secure(bigint,uuid,uuid)",
+    "public.use_bag_gift(uuid,bigint,uuid,uuid)"
+  ],
+  "cloudInspectionDate": "2026-09-29",
+  "tests": {
+    "passed": 49,
+    "failed": 0,
+    "kind": "disposable local PostgreSQL synthetic financial/security/concurrency regression",
+    "nodeSyntax": "PASS",
+    "stagedDiffCheck": "PASS"
+  },
+  "noBlindDbPush": true,
+  "cloudMutations": 0,
+  "cleanup": {
+    "testDatabases": "independently verified zero gift_credit_* databases",
+    "server": "stopped; loopback port 54337 closed",
+    "cloudResourcesCreated": 0
+  },
+  "tag": "famo-gift-recipient-credit-local-2026-09-29",
+  "files": {
+    "supabase/migrations/20260929212841_gift_chat_bag_recipient_gems.sql": {
+      "sha256": "9125cd9e5b3ffd72639ef7c582fc12b2af32612995724df06ffcfed707dc7dc7"
+    },
+    "tests/gift-recipient-credit/database.mjs": {
+      "sha256": "1e81181d6db77173f520642f60b16fcdd21b4680f084edcada08c3ab528b2306"
+    },
+    "tests/gift-recipient-credit/cases.mjs": {
+      "sha256": "7fbe57f5336b69782aa0fd61064866d267171e272b1f003a42bedfc3c1dc38dd"
+    },
+    "tests/gift-recipient-credit/predecessors.json": {
+      "sha256": "bad68081821b3689ab8cd8c0b35440c3875c95144cd230278730a3e2c216550f"
+    },
+    "baseline/GIFT-RECIPIENT-CREDIT-CORRECTION.md": {
+      "sha256": "1a035389abc129b1fac21bf2876e0234a74c27de1fda375a5679c6454abd32fe"
+    }
+  },
+  "readOnlyCloud": {
+    "predecessorsMatch": true,
+    "catalogCount": 21,
+    "redBeastBagOnly": true,
+    "leafAnonymousAuthenticatedExecute": false,
+    "clientWalletBagWrites": false
+  },
+  "hashEncoding": "SHA-256 of UTF-8 source with CRLF normalized to LF (Git canonical content)"
+}
