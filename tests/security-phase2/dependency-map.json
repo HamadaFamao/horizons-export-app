@@ -1,0 +1,215 @@
+{
+  "scope": [
+    "get_wallet_activity",
+    "get_recharge_agent_balance",
+    "get_recharge_agent_available_balance",
+    "debug_recharge_agent_balance",
+    "debug_agent_client_earnings",
+    "v_agent_client_earnings",
+    "v_agency_member_dashboard",
+    "agency_gift_events",
+    "gem_to_coin_conversions",
+    "withdrawal_history",
+    "log_withdrawal_request_audit"
+  ],
+  "functionCallers": [
+    {
+      "name": "admin_deduct_coins_from_recharge_agent(bigint,integer,text)",
+      "hash": "1f0502a0572d5e2ba05a6621f090303bf3465c0abcfd02406913d57e5153f575",
+      "references": [
+        "get_recharge_agent_available_balance"
+      ]
+    },
+    {
+      "name": "admin_get_wallet_info(bigint)",
+      "hash": "61d3c816e4a85aafd0a7303a41e896eda4ef95dd00847a7661102e1ed23aad5b",
+      "references": [
+        "get_recharge_agent_available_balance"
+      ]
+    },
+    {
+      "name": "convert_gems_to_coins(integer)",
+      "hash": "6be64c749b9e3861c52d6322a34d602687495e28bb3547ca96d676904a320519",
+      "references": [
+        "gem_to_coin_conversions"
+      ]
+    },
+    {
+      "name": "convert_gems_to_coins_test(uuid,integer)",
+      "hash": "b0bc9b3e027fa2c4bf5fee7a0275a2068447ac4382f7c9debb878a6b7e603fa8",
+      "references": [
+        "gem_to_coin_conversions"
+      ]
+    },
+    {
+      "name": "debug_agent_client_earnings(uuid)",
+      "hash": "7178eb6984f5ef04c99c702c51a16b3df4a244bd66b81959d74ed6216c15889f",
+      "references": [
+        "debug_agent_client_earnings",
+        "agency_gift_events"
+      ]
+    },
+    {
+      "name": "debug_recharge_agent_balance(uuid)",
+      "hash": "83029f32059d45d5795bbd129eb4da464ec51bee312104b743cf2f5a4f1ea0b2",
+      "references": [
+        "debug_recharge_agent_balance"
+      ]
+    },
+    {
+      "name": "get_agent_client_balances()",
+      "hash": "7ce52507a12d6f7bfe8f8bbdb88bf7a3797f06a51c19d482fc6509d753b1fee7",
+      "references": [
+        "v_agent_client_earnings"
+      ]
+    },
+    {
+      "name": "get_agent_client_earnings()",
+      "hash": "d4dc94c8fcb45b8e7e8028687ec958077eb593c7506ea90d387fa66b6619d552",
+      "references": [
+        "debug_agent_client_earnings"
+      ]
+    },
+    {
+      "name": "get_agent_gem_totals()",
+      "hash": "7b85300c522cd2f7af219feb847121ebec98726c75e7305a245a4005dffc9ca2",
+      "references": [
+        "v_agent_client_earnings"
+      ]
+    },
+    {
+      "name": "get_recharge_agent_available_balance(uuid)",
+      "hash": "0f8392022ef78c1d1709e974c4f222afdd4b31f6bdc5d6a5f39420d44dfe5b52",
+      "references": [
+        "get_recharge_agent_available_balance"
+      ]
+    },
+    {
+      "name": "get_recharge_agent_balance(uuid)",
+      "hash": "2c3fd1d547cc5833c7f77cdf8da5a33fe6ba3781a4997b75aafb1440d4498cb7",
+      "references": [
+        "get_recharge_agent_balance"
+      ]
+    },
+    {
+      "name": "get_recharge_agent_balance_for_current_user()",
+      "hash": "ed16fb2d02393b3776888300f466bdf66353e8d322c9d8c1e154673886539d35",
+      "references": [
+        "get_recharge_agent_balance",
+        "get_recharge_agent_available_balance"
+      ]
+    },
+    {
+      "name": "get_wallet_activity(uuid)",
+      "hash": "ea1d3a66298e6067538bf39bc7dc4064f26632cef9a872ee228591a7604b2074",
+      "references": [
+        "get_wallet_activity",
+        "gem_to_coin_conversions"
+      ]
+    },
+    {
+      "name": "log_withdrawal_request_audit(bigint,text)",
+      "hash": "b850337d2c19dd778897549cbb85d3c3b371397cffc0ad31e7eb2fda253fa436",
+      "references": [
+        "withdrawal_history",
+        "log_withdrawal_request_audit"
+      ]
+    },
+    {
+      "name": "recharge_agent_send_coins(bigint,integer,text)",
+      "hash": "7cd934c78b510d40e85d86bdef8b6406c240213d4dfedf6c342a0bce0b7d0e5f",
+      "references": [
+        "get_recharge_agent_available_balance"
+      ]
+    }
+  ],
+  "viewDependencies": [
+    {
+      "name": "v_agency_member_dashboard",
+      "definition": " WITH active_members AS (\n         SELECT am.agency_id,\n            am.user_id,\n            am.joined_at,\n            am.left_at\n           FROM agency_memberships am\n          WHERE am.left_at IS NULL\n        ), gifts AS (\n         SELECT m_1.agency_id,\n            m_1.user_id,\n            COALESCE(sum(age.display_gems), 0::bigint) AS gifts_total,\n            COALESCE(sum(\n                CASE\n                    WHEN age.created_at >= date_trunc('month'::text, now()) AND age.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval) THEN age.display_gems\n                    ELSE 0\n                END), 0::bigint) AS gifts_this_month,\n            max(age.created_at) AS last_gift_at\n           FROM active_members m_1\n             LEFT JOIN agency_gift_events age ON age.agency_id = m_1.agency_id AND age.client_user_id = m_1.user_id AND age.created_at >= m_1.joined_at\n          GROUP BY m_1.agency_id, m_1.user_id\n        ), conversions AS (\n         SELECT m_1.agency_id,\n            m_1.user_id,\n            COALESCE(sum(gc.gems_converted), 0::bigint) AS converted_total,\n            COALESCE(sum(\n                CASE\n                    WHEN gc.created_at >= date_trunc('month'::text, now()) AND gc.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval) THEN gc.gems_converted\n                    ELSE 0\n                END), 0::bigint) AS converted_this_month,\n            count(gc.id) AS conversions_total,\n            count(gc.id) FILTER (WHERE gc.created_at >= date_trunc('month'::text, now()) AND gc.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval)) AS conversions_this_month,\n            max(gc.created_at) AS last_conversion_at\n           FROM active_members m_1\n             LEFT JOIN gem_to_coin_conversions gc ON gc.user_id = m_1.user_id AND gc.created_at >= m_1.joined_at\n          GROUP BY m_1.agency_id, m_1.user_id\n        )\n SELECT m.agency_id,\n    m.user_id,\n    m.joined_at,\n    p.profile_id,\n    p.name AS display_name,\n    p.avatar_url,\n    GREATEST(g.gifts_this_month - c.converted_this_month, 0::bigint) AS gems_this_month,\n    c.conversions_this_month,\n    GREATEST(g.gifts_total - c.converted_total, 0::bigint) AS gems_total,\n    c.conversions_total,\n    GREATEST(COALESCE(g.last_gift_at, '1970-01-01 00:00:00+00'::timestamp with time zone), COALESCE(c.last_conversion_at, '1970-01-01 00:00:00+00'::timestamp with time zone), m.joined_at) AS last_activity_at,\n    c.last_conversion_at\n   FROM active_members m\n     LEFT JOIN profiles p ON p.id = m.user_id\n     LEFT JOIN gifts g ON g.agency_id = m.agency_id AND g.user_id = m.user_id\n     LEFT JOIN conversions c ON c.agency_id = m.agency_id AND c.user_id = m.user_id\n  ORDER BY (GREATEST(g.gifts_this_month - c.converted_this_month, 0::bigint)) DESC, m.joined_at DESC;"
+    }
+  ],
+  "foreignKeys": [
+    {
+      "name": "agency_gift_events_agency_id_fkey",
+      "table": "agency_gift_events",
+      "definition": "FOREIGN KEY (agency_id) REFERENCES agencies(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "agency_gift_events_client_user_id_fkey",
+      "table": "agency_gift_events",
+      "definition": "FOREIGN KEY (client_user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "agency_gift_events_gift_id_fkey",
+      "table": "agency_gift_events",
+      "definition": "FOREIGN KEY (gift_id) REFERENCES gift_catalog(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "agency_gift_events_sent_gift_id_fkey",
+      "table": "agency_gift_events",
+      "definition": "FOREIGN KEY (sent_gift_id) REFERENCES sent_gifts(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "gem_to_coin_conversions_user_fk",
+      "table": "gem_to_coin_conversions",
+      "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "withdrawal_history_agency_user_id_fkey",
+      "table": "withdrawal_history",
+      "definition": "FOREIGN KEY (agency_user_id) REFERENCES profiles(id)"
+    }
+  ],
+  "triggers": [
+    {
+      "table": "gem_to_coin_conversions",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER trg_gems_conversion_update_agency AFTER INSERT ON public.gem_to_coin_conversions FOR EACH ROW EXECUTE FUNCTION trg_update_members_gems_on_conversion()"
+    }
+  ],
+  "sourceConsumers": [
+    {
+      "file": "src/pages/WalletActivityPage.jsx",
+      "contract": "get_wallet_activity(user.id)"
+    },
+    {
+      "file": "src/pages/RechargeAgentPanel.jsx",
+      "contract": "get_recharge_agent_balance_for_current_user()"
+    },
+    {
+      "file": "src/pages/recharge-agent/RechargeAgentActivityPage.jsx",
+      "contract": "get_recharge_agent_balance_for_current_user()"
+    },
+    {
+      "file": "src/pages/recharge/RechargeAgentPage.jsx",
+      "contract": "get_recharge_agent_balance_for_current_user()"
+    },
+    {
+      "file": "src/pages/admin/AdminCoins.jsx",
+      "contract": "admin_get_wallet_info(profile_id), existing server authorization"
+    },
+    {
+      "file": "src/pages/AgencyEarningsPage.jsx",
+      "contract": "get_agent_client_earnings(), get_agent_gem_totals(); history from gem_withdrawal_requests"
+    },
+    {
+      "file": "src/components/agency/AgencyDashboard.jsx",
+      "contract": "separate list_agency_members_for_dashboard; not v_agency_member_dashboard"
+    }
+  ],
+  "directSourceConsumersAbsent": [
+    "get_recharge_agent_balance(uuid)",
+    "get_recharge_agent_available_balance(uuid)",
+    "debug_recharge_agent_balance(uuid)",
+    "debug_agent_client_earnings(uuid)",
+    "v_agent_client_earnings",
+    "v_agency_member_dashboard",
+    "agency_gift_events",
+    "gem_to_coin_conversions",
+    "withdrawal_history",
+    "log_withdrawal_request_audit"
+  ],
+  "pairedConsumerChanges": [],
+  "limitations": "Catalog/source scan cannot prove absence of external scripts; private trusted access retained."
+}

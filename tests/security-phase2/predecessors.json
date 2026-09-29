@@ -1,0 +1,970 @@
+{
+  "snapshot": {
+    "fks": [
+      {
+        "name": "agency_gift_events_agency_id_fkey",
+        "table": "agency_gift_events",
+        "definition": "FOREIGN KEY (agency_id) REFERENCES agencies(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "agency_gift_events_client_user_id_fkey",
+        "table": "agency_gift_events",
+        "definition": "FOREIGN KEY (client_user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "agency_gift_events_gift_id_fkey",
+        "table": "agency_gift_events",
+        "definition": "FOREIGN KEY (gift_id) REFERENCES gift_catalog(id) ON DELETE RESTRICT"
+      },
+      {
+        "name": "agency_gift_events_sent_gift_id_fkey",
+        "table": "agency_gift_events",
+        "definition": "FOREIGN KEY (sent_gift_id) REFERENCES sent_gifts(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "gem_to_coin_conversions_user_fk",
+        "table": "gem_to_coin_conversions",
+        "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "withdrawal_history_agency_user_id_fkey",
+        "table": "withdrawal_history",
+        "definition": "FOREIGN KEY (agency_user_id) REFERENCES profiles(id)"
+      }
+    ],
+    "rules": null,
+    "policies": null,
+    "triggers": [
+      {
+        "table": "gem_to_coin_conversions",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER trg_gems_conversion_update_agency AFTER INSERT ON public.gem_to_coin_conversions FOR EACH ROW EXECUTE FUNCTION trg_update_members_gems_on_conversion()"
+      }
+    ],
+    "functions": [
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "famo_private.require_user_management_access()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION famo_private.require_user_management_access()\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n -- No caller-supplied actor/role/capability. Match current AdminLayout + v_staff_users.\n if auth.uid() is null or not exists (\n   select 1 from public.profiles p\n   join auth.users a on a.id=p.id\n   left join public.staff_user_permissions s on s.user_id=p.id\n   left join public.admin_role_permissions r on r.role=p.staff_role\n   where p.id=auth.uid()\n     and not coalesce(p.is_blocked,false)\n     and (a.banned_until is null or a.banned_until<=now())\n     and not exists(select 1 from public.user_bans b where b.user_id=p.id\n       and b.is_active and (b.banned_until is null or b.banned_until>now()))\n     and (p.isadmin=true or p.staff_role='manager'\n       or (p.staff_role is not null and coalesce(s.can_manage_users,r.can_manage_users,false)))\n ) then raise exception 'user_management_not_authorized' using errcode='42501'; end if;\n return true;\nend $function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.admin_deduct_coins_from_recharge_agent(p_profile_id bigint, p_amount integer, p_reason text)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.admin_deduct_coins_from_recharge_agent(p_profile_id bigint, p_amount integer, p_reason text DEFAULT NULL::text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\nDECLARE\r\n  v_user_id uuid;\r\n  v_current_balance integer;\r\nBEGIN\n  IF auth.uid() IS NULL OR NOT coalesce(public.is_admin(auth.uid()) OR public.is_staff_member(),false) THEN\n    RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501';\n  END IF;\r\n  IF NOT (public.is_admin(auth.uid()) OR public.is_staff_member()) THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'not_authorized');\r\n  END IF;\r\n\r\n  IF p_amount IS NULL OR p_amount <= 0 THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'amount_must_be_positive');\r\n  END IF;\r\n\r\n  SELECT ra.user_id INTO v_user_id\r\n  FROM recharge_agents ra\r\n  JOIN profiles p ON p.id = ra.user_id\r\n  WHERE p.profile_id = p_profile_id AND ra.is_active = true\r\n  LIMIT 1;\r\n\r\n  IF v_user_id IS NULL THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'recharge_agent_not_found');\r\n  END IF;\r\n\r\n  PERFORM 1 FROM public.recharge_agents WHERE user_id=v_user_id FOR UPDATE;\n  v_current_balance := public.get_recharge_agent_available_balance(v_user_id);\r\n  IF v_current_balance < p_amount THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'insufficient_balance',\r\n      'current_balance', v_current_balance);\r\n  END IF;\r\n\r\n  -- خصم بـ topup سالب\r\n  INSERT INTO recharge_agent_topups(agent_user_id, agent_profile_id, amount, reason)\r\n  VALUES (v_user_id, p_profile_id, -p_amount,\r\n    COALESCE(p_reason, 'Admin manual deduction'));\r\n\r\n  INSERT INTO wallet_events(user_id, event_type, coins_delta, description, meta)\r\n  VALUES (\r\n    v_user_id, 'admin_recharge_agent_deduct', -p_amount,\r\n    COALESCE(p_reason, 'Admin manual recharge agent deduction'),\r\n    jsonb_build_object('admin_id', auth.uid(), 'profile_id', p_profile_id)\r\n  );\r\n\r\n  RETURN jsonb_build_object('success', true, 'amount', -p_amount,\r\n    'new_balance', v_current_balance - p_amount);\r\nEND;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.admin_get_wallet_info(p_profile_id bigint)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.admin_get_wallet_info(p_profile_id bigint)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE\r\n  v_user_id uuid;\r\n  v_wallet record;\r\n  v_agent_balance integer := 0;\r\n  v_agent_name text;\r\n  v_country_code text;\r\n  v_is_agent boolean := false;\r\nBEGIN\r\n  IF NOT (public.is_admin(auth.uid()) OR public.is_staff_member()) THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'not_authorized');\r\n  END IF;\r\n\r\n  SELECT id INTO v_user_id FROM profiles WHERE profile_id = p_profile_id;\r\n  IF v_user_id IS NULL THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'profile_not_found');\r\n  END IF;\r\n\r\n  SELECT * INTO v_wallet FROM wallets WHERE user_id = v_user_id;\r\n\r\n  SELECT ra.name, ra.country_code INTO v_agent_name, v_country_code\r\n  FROM recharge_agents ra\r\n  WHERE ra.user_id = v_user_id AND ra.is_active = true\r\n  LIMIT 1;\r\n\r\n  IF v_agent_name IS NOT NULL THEN\r\n    v_is_agent := true;\r\n    -- نستخدم نفس المنطق الصح\r\n    v_agent_balance := public.get_recharge_agent_available_balance(v_user_id);\r\n  END IF;\r\n\r\n  RETURN jsonb_build_object(\r\n    'success', true,\r\n    'user_id', v_user_id,\r\n    'coins', COALESCE(v_wallet.coins, 0),\r\n    'gems', COALESCE(v_wallet.gems, 0),\r\n    'is_agent', v_is_agent,\r\n    'agent_name', v_agent_name,\r\n    'agent_country', v_country_code,\r\n    'agent_balance', GREATEST(v_agent_balance, 0)\r\n  );\r\nEND;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.convert_gems_to_coins(p_gems_to_convert integer)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.convert_gems_to_coins(p_gems_to_convert integer)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE\r\n    v_user_id uuid;\r\n    v_wallet public.wallets%ROWTYPE;\r\n    v_coins_to_add integer;\r\n    v_rate numeric := 0.1; -- 10 gems = 1 coin, so 1 gem = 0.1 coin\r\nBEGIN\r\n    -- 1. Authentication check\r\n    v_user_id := auth.uid();\r\n    IF v_user_id IS NULL THEN\r\n        RETURN jsonb_build_object('success', false, 'error', 'Not authenticated');\r\n    END IF;\r\n\r\n    -- 2. Validate input\r\n    IF p_gems_to_convert IS NULL OR p_gems_to_convert <= 0 THEN\r\n        RETURN jsonb_build_object('success', false, 'error', 'Amount must be positive');\r\n    END IF;\r\n\r\n    IF p_gems_to_convert < 1000 THEN\r\n        RETURN jsonb_build_object('success', false, 'error', 'Minimum conversion is 1000 gems');\r\n    END IF;\r\n\r\n    IF p_gems_to_convert % 10 <> 0 THEN\r\n        RETURN jsonb_build_object('success', false, 'error', 'Gems must be a multiple of 10');\r\n    END IF;\r\n\r\n    -- 3. Lock wallet row for update\r\n    SELECT *\r\n    INTO v_wallet\r\n    FROM public.wallets\r\n    WHERE user_id = v_user_id\r\n    FOR UPDATE;\r\n\r\n    IF v_wallet IS NULL THEN\r\n        RETURN jsonb_build_object('success', false, 'error', 'Wallet not found');\r\n    END IF;\r\n\r\n    -- 4. Check sufficient balance\r\n    IF v_wallet.gems < p_gems_to_convert THEN\r\n        RETURN jsonb_build_object('success', false, 'error', 'Insufficient gems');\r\n    END IF;\r\n\r\n    -- 5. Calculate coins to add\r\n    v_coins_to_add := p_gems_to_convert / 10;\r\n\r\n    -- 6. Update wallet\r\n    UPDATE public.wallets\r\n    SET \r\n        gems = gems - p_gems_to_convert,\r\n        coins = coins + v_coins_to_add,\r\n        updated_at = now()\r\n    WHERE user_id = v_user_id;\r\n\r\n    -- 7. Log conversion (قبل/بعد)\r\n    INSERT INTO public.gem_to_coin_conversions (\r\n        user_id,\r\n        gems_before,\r\n        gems_converted,\r\n        gems_after,\r\n        coins_before,\r\n        coins_added,\r\n        coins_after,\r\n        rate,\r\n        created_at\r\n    )\r\n    VALUES (\r\n        v_user_id,\r\n        v_wallet.gems,\r\n        p_gems_to_convert,\r\n        v_wallet.gems - p_gems_to_convert,\r\n        v_wallet.coins,\r\n        v_coins_to_add,\r\n        v_wallet.coins + v_coins_to_add,\r\n        v_rate,\r\n        now()\r\n    );\r\n\r\n    -- 8. Return success\r\n    RETURN jsonb_build_object(\r\n        'success', true, \r\n        'gems_spent', p_gems_to_convert, \r\n        'coins_added', v_coins_to_add\r\n    );\r\n\r\nEXCEPTION WHEN OTHERS THEN\r\n    RETURN jsonb_build_object('success', false, 'error', SQLERRM);\r\nEND;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "name": "public.convert_gems_to_coins_test(p_user_id uuid, p_gems_to_convert integer)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.convert_gems_to_coins_test(p_user_id uuid, p_gems_to_convert integer)\n RETURNS jsonb\n LANGUAGE plpgsql\nAS $function$\r\nDECLARE\r\n    v_wallet public.wallets%ROWTYPE;\r\n    v_coins_to_add integer;\r\n    v_rate numeric := 0.1;\r\nBEGIN\r\n    IF p_gems_to_convert < 1000 THEN\r\n        RETURN jsonb_build_object('success', false, 'error', 'Minimum conversion is 1000 gems');\r\n    END IF;\r\n\r\n    SELECT * INTO v_wallet\r\n    FROM public.wallets\r\n    WHERE user_id = p_user_id\r\n    FOR UPDATE;\r\n\r\n    IF v_wallet IS NULL THEN\r\n        RETURN jsonb_build_object('success', false, 'error', 'Wallet not found');\r\n    END IF;\r\n\r\n    IF v_wallet.gems < p_gems_to_convert THEN\r\n        RETURN jsonb_build_object('success', false, 'error', 'Insufficient gems');\r\n    END IF;\r\n\r\n    v_coins_to_add := p_gems_to_convert / 10;\r\n\r\n    UPDATE public.wallets\r\n    SET \r\n        gems = gems - p_gems_to_convert,\r\n        coins = coins + v_coins_to_add,\r\n        updated_at = now()\r\n    WHERE user_id = p_user_id;\r\n\r\n    INSERT INTO public.gem_to_coin_conversions (\r\n        user_id, gems_before, gems_converted, gems_after,\r\n        coins_before, coins_added, coins_after, rate, created_at\r\n    )\r\n    VALUES (\r\n        p_user_id,\r\n        v_wallet.gems,\r\n        p_gems_to_convert,\r\n        v_wallet.gems - p_gems_to_convert,\r\n        v_wallet.coins,\r\n        v_coins_to_add,\r\n        v_wallet.coins + v_coins_to_add,\r\n        v_rate,\r\n        now()\r\n    );\r\n\r\n    RETURN jsonb_build_object(\r\n        'success', true,\r\n        'gems_spent', p_gems_to_convert,\r\n        'coins_added', v_coins_to_add\r\n    );\r\nEND;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.debug_agent_client_earnings(p_agent_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.debug_agent_client_earnings(p_agent_id uuid)\n RETURNS TABLE(client_id uuid, client_profile_id bigint, client_name text, client_avatar_url text, client_agent_gems integer, last_earning_at timestamp with time zone)\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  WITH my_agency AS (\r\n    SELECT id\r\n    FROM public.agencies\r\n    WHERE owner_user_id = p_agent_id\r\n    LIMIT 1\r\n  )\r\n  SELECT\r\n    p.id AS client_id,\r\n    p.profile_id AS client_profile_id,\r\n    p.name AS client_name,\r\n    p.avatar_url AS client_avatar_url,\r\n    COALESCE(SUM(e.display_gems), 0)::int AS client_agent_gems,\r\n    MAX(e.created_at) AS last_earning_at\r\n  FROM public.agency_memberships m\r\n  JOIN my_agency a ON a.id = m.agency_id\r\n  JOIN public.profiles p ON p.id = m.user_id\r\n  LEFT JOIN public.agency_gift_events e\r\n    ON e.agency_id = m.agency_id\r\n   AND e.client_user_id = m.user_id\r\n  WHERE m.left_at IS NULL\r\n  GROUP BY p.id, p.profile_id, p.name, p.avatar_url\r\n  ORDER BY last_earning_at DESC NULLS LAST, client_name;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.debug_recharge_agent_balance(p_user_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.debug_recharge_agent_balance(p_user_id uuid)\n RETURNS TABLE(agent_user_id uuid, total_topups bigint, total_transfers bigint, available_balance bigint)\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select\r\n    p_user_id as agent_user_id,\r\n    coalesce((select sum(t.amount)::bigint from public.recharge_agent_topups t where t.agent_user_id = p_user_id), 0) as total_topups,\r\n    coalesce((select sum(x.amount)::bigint from public.recharge_agent_transfers x where x.agent_user_id = p_user_id), 0) as total_transfers,\r\n    (\r\n      coalesce((select sum(t.amount)::bigint from public.recharge_agent_topups t where t.agent_user_id = p_user_id), 0)\r\n      -\r\n      coalesce((select sum(x.amount)::bigint from public.recharge_agent_transfers x where x.agent_user_id = p_user_id), 0)\r\n    ) as available_balance;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "name": "public.ensure_wallet(p_user_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.ensure_wallet(p_user_id uuid)\n RETURNS wallets\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare\n  v_wallet public.wallets%rowtype;\nbegin\n  select * into v_wallet\n  from public.wallets\n  where user_id = p_user_id;\n\n  if not found then\n    insert into public.wallets (\n      user_id, \n      coins, \n      gems, \n      gems_on_hold, \n      level, \n      xp, \n      created_at, \n      updated_at\n    )\n    values (\n      p_user_id, \n      0, \n      0, \n      0, -- Initialize gems_on_hold\n      1, \n      0, \n      now(), \n      now()\n    )\n    returning * into v_wallet;\n  end if;\n\n  return v_wallet;\nend;\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.get_agent_client_balances()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.get_agent_client_balances()\n RETURNS TABLE(client_id uuid, client_profile_id bigint, client_name text, client_avatar_url text, client_gem_balance integer, client_agent_gems integer, last_earning_at timestamp with time zone)\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  with agent as (\r\n    select id, profile_id\r\n    from public.profiles\r\n    where id = auth.uid()\r\n  )\r\n  select\r\n    cp.id as client_id,\r\n    c.client_profile_id,\r\n    cp.name as client_name,\r\n    cp.avatar_url as client_avatar_url,\r\n    coalesce(w.gems, 0) as client_gem_balance,\r\n    coalesce(c.total_gems_from_client, 0)::integer as client_agent_gems,\r\n    c.last_earning_at\r\n  from public.v_agent_client_earnings c\r\n  join agent a\r\n    on a.profile_id = c.agent_profile_id\r\n  join public.profiles cp\r\n    on cp.profile_id = c.client_profile_id\r\n  left join public.wallets w\r\n    on w.user_id = cp.id\r\n  order by client_gem_balance desc;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.get_agent_client_earnings()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.get_agent_client_earnings()\n RETURNS TABLE(client_id uuid, client_profile_id bigint, client_name text, client_avatar_url text, client_agent_gems integer, last_earning_at timestamp with time zone)\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select *\r\n  from public.debug_agent_client_earnings(auth.uid());\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.get_agent_gem_totals()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.get_agent_gem_totals()\n RETURNS TABLE(total_client_gems integer, agent_wallet_gems integer, total_available_gems integer)\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  with agent as (\r\n    select id, profile_id\r\n    from public.profiles\r\n    where id = auth.uid()\r\n  ),\r\n  client_rows as (\r\n    select\r\n      sum(coalesce(w.gems, 0))::integer as total_client_gems\r\n    from public.v_agent_client_earnings c\r\n    join agent a\r\n      on a.profile_id = c.agent_profile_id\r\n    join public.profiles cp\r\n      on cp.profile_id = c.client_profile_id\r\n    left join public.wallets w\r\n      on w.user_id = cp.id\r\n  ),\r\n  agent_wallet as (\r\n    select\r\n      coalesce(w.gems, 0)::integer as agent_wallet_gems\r\n    from agent a\r\n    left join public.wallets w\r\n      on w.user_id = a.id\r\n  )\r\n  select\r\n    c.total_client_gems,\r\n    a.agent_wallet_gems,\r\n    c.total_client_gems + a.agent_wallet_gems as total_available_gems\r\n  from client_rows c, agent_wallet a;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.get_recharge_agent_available_balance(p_user_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.get_recharge_agent_available_balance(p_user_id uuid)\n RETURNS integer\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select\r\n      coalesce((\r\n        select sum(t.amount)\r\n        from public.recharge_agent_topups t\r\n        where t.agent_user_id = p_user_id\r\n      ), 0)\r\n    -\r\n      coalesce((\r\n        select sum(tr.amount)\r\n        from public.recharge_agent_transfers tr\r\n        where tr.agent_user_id = p_user_id\r\n      ), 0);\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.get_recharge_agent_balance(p_user_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.get_recharge_agent_balance(p_user_id uuid)\n RETURNS integer\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select coalesce(sum(amount), 0)::integer\r\n  from public.recharge_agent_topups\r\n  where agent_user_id = p_user_id;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.get_recharge_agent_balance_for_current_user()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.get_recharge_agent_balance_for_current_user()\n RETURNS integer\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select public.get_recharge_agent_available_balance(auth.uid());\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.get_user_agency_id_at(p_user_id uuid, p_time timestamp with time zone)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.get_user_agency_id_at(p_user_id uuid, p_time timestamp with time zone)\n RETURNS uuid\n LANGUAGE sql\n STABLE\nAS $function$\r\n  select m.agency_id\r\n  from public.agency_memberships m\r\n  where m.user_id = p_user_id\r\n    and m.joined_at <= p_time\r\n    and (m.left_at is null or m.left_at > p_time)\r\n  order by m.joined_at desc\r\n  limit 1;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.get_wallet_activity(p_user_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.get_wallet_activity(p_user_id uuid)\n RETURNS TABLE(activity_type text, coins_change integer, gems_change integer, description text, created_at timestamp with time zone)\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\n  (\n    -- Wallet Events (Generic)\n    select\n      we.event_type as activity_type,\n      we.coins_delta as coins_change,\n      we.gems_delta as gems_change,\n      coalesce(we.description, we.event_type) as description,\n      we.created_at\n    from public.wallet_events we\n    where we.user_id = p_user_id\n  )\n  union all\n  (\n    -- Gems -> Coins\n    select\n      'gems_to_coins'::text,\n      c.coins_added,\n      -c.gems_converted,\n      ('Converted ' || c.gems_converted || ' gems to ' || c.coins_added || ' coins')::text,\n      c.created_at\n    from public.gem_to_coin_conversions c\n    where c.user_id = p_user_id\n  )\n  union all\n  (\n    -- Withdrawal Requests (Requester view)\n    select\n      'withdrawal'::text,\n      0,\n      -w.gems_requested,\n      case \n        when w.status = 'paid' then 'Withdrawal Paid #' || w.id\n        when w.status = 'rejected' then 'Withdrawal Rejected #' || w.id\n        else 'Withdrawal Request #' || w.id || ' (' || w.status || ')'\n      end as description,\n      w.created_at\n    from public.gem_withdrawal_requests w\n    where w.user_id = p_user_id\n  )\n  union all\n  (\n    -- Recharge Agent Topups (Compensation specifically)\n    select\n      'agent_compensation'::text,\n      t.amount as coins_change,\n      0 as gems_change,\n      t.reason as description,\n      t.created_at\n    from public.recharge_agent_topups t\n    where t.agent_user_id = p_user_id \n      and t.reason LIKE 'Compensation for withdrawal request #%'\n  )\n  order by created_at desc;\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.is_admin(p_user_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.is_admin(p_user_id uuid DEFAULT auth.uid())\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\nDECLARE\r\n  v_is_admin boolean;\r\n  v_admin_role text;\r\n  v_staff_role text;\r\nBEGIN\r\n  IF p_user_id IS NULL THEN\r\n    RETURN false;\r\n  END IF;\r\n\r\n  SELECT isadmin, admin_role, staff_role\r\n  INTO v_is_admin, v_admin_role, v_staff_role\r\n  FROM public.profiles WHERE id = p_user_id;\r\n\r\n  IF COALESCE(v_is_admin, false) THEN\r\n    RETURN true;\r\n  END IF;\r\n\r\n  IF v_admin_role IN ('admin', 'manager') THEN\r\n    RETURN true;\r\n  END IF;\r\n\r\n  IF v_staff_role IN ('admin', 'manager') THEN\r\n    RETURN true;\r\n  END IF;\r\n\r\n  RETURN false;\r\nEND;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.is_staff_member()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.is_staff_member()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\nAS $function$\r\n  SELECT EXISTS (\r\n    SELECT 1 FROM profiles\r\n    WHERE profiles.id = auth.uid()\r\n    AND (\r\n      profiles.staff_role IN ('moderator', 'manager', 'admin')\r\n      OR profiles.isadmin = true\r\n    )\r\n  );\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.log_withdrawal_request_audit(p_request_id bigint, p_reason text)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.log_withdrawal_request_audit(p_request_id bigint, p_reason text)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nDECLARE\n    v_req public.gem_withdrawal_requests%ROWTYPE;\nBEGIN\n    SELECT * INTO v_req FROM public.gem_withdrawal_requests WHERE id = p_request_id;\n    IF FOUND THEN\n        -- Insert into history archive (Rule 1 & 3)\n        INSERT INTO public.withdrawal_history (\n            request_id, agency_user_id, cycle_id, gems_requested, status, created_at\n        ) VALUES (\n            v_req.id, v_req.user_id, v_req.cycle_id, v_req.gems_requested, v_req.status, now()\n        );\n        \n        -- Insert into generic audit\n        INSERT INTO public.audit_log (\n            entity_type, entity_id, action, new_value, changed_by, reason\n        ) VALUES (\n            'gem_withdrawal_request',\n            p_request_id::text,\n            'CREATE',\n            to_jsonb(v_req),\n            auth.uid(),\n            p_reason\n        );\n    END IF;\nEND;\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.next_profile_id()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.next_profile_id()\n RETURNS bigint\n LANGUAGE plpgsql\nAS $function$\r\ndeclare v bigint;\r\nbegin\r\n  -- لو المفتاح مش موجود ننشئه عند 200000\r\n  insert into public.counters(key, value)\r\n  values ('profile_id', 200000)\r\n  on conflict (key) do nothing;\r\n\r\n  update public.counters\r\n  set value = value + 1\r\n  where key = 'profile_id'\r\n  returning value into v;\r\n\r\n  return v;\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.recharge_agent_send_coins(p_client_profile_id bigint, p_amount integer, p_note text)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.recharge_agent_send_coins(p_client_profile_id bigint, p_amount integer, p_note text)\n RETURNS json\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare\r\n  v_agent_user_id     uuid := auth.uid();\r\n  v_agent_profile_id  bigint;\r\n  v_client_user_id    uuid;\r\n  v_available_balance integer;\r\n  -- referral\r\n  v_referral          record;\r\n  v_commission_coins  integer;\r\nbegin\r\n  if v_agent_user_id is null then\r\n    return json_build_object('success', false, 'error', 'not_authenticated');\r\n  end if;\r\n\r\n  if p_amount IS NULL OR p_amount <= 0 then\r\n    return json_build_object('success', false, 'error', 'amount_must_be_positive');\r\n  end if;\r\n\r\n  select profile_id\r\n    into v_agent_profile_id\r\n  from public.recharge_agents\r\n  where user_id = v_agent_user_id\r\n    and is_active = true FOR UPDATE;\r\n\r\n  if v_agent_profile_id is null then\r\n    return json_build_object('success', false, 'error', 'not_a_recharge_agent');\r\n  end if;\r\n\r\n  select id\r\n    into v_client_user_id\r\n  from public.profiles\r\n  where profile_id = p_client_profile_id;\r\n\r\n  if v_client_user_id is null then\r\n    return json_build_object('success', false, 'error', 'client_not_found');\r\n  end if;\r\n\r\n  v_available_balance := public.get_recharge_agent_available_balance(v_agent_user_id);\r\n\r\n  if v_available_balance < p_amount then\r\n    return json_build_object('success', false, 'error', 'insufficient_recharge_balance');\r\n  end if;\r\n\r\n  perform public.ensure_wallet(v_client_user_id);\r\n\r\n  -- إضافة الكوينز للعميل\r\n  update public.wallets\r\n  set coins = coins + p_amount,\r\n      updated_at = now()\r\n  where user_id = v_client_user_id;\r\n\r\n  insert into public.recharge_agent_transfers(\r\n    agent_user_id,\r\n    agent_profile_id,\r\n    client_user_id,\r\n    client_profile_id,\r\n    amount,\r\n    note\r\n  )\r\n  values (\r\n    v_agent_user_id,\r\n    v_agent_profile_id,\r\n    v_client_user_id,\r\n    p_client_profile_id,\r\n    p_amount,\r\n    coalesce(p_note, '')\r\n  );\r\n\r\n  -- Ledger للعميل\r\n  insert into public.wallet_events(user_id, event_type, coins_delta, description, meta)\r\n  values (\r\n    v_client_user_id,\r\n    'recharge_agent_transfer_in',\r\n    p_amount,\r\n    'Recharge from shipping agent',\r\n    jsonb_build_object(\r\n      'agent_user_id', v_agent_user_id,\r\n      'agent_profile_id', v_agent_profile_id,\r\n      'amount', p_amount,\r\n      'note', coalesce(p_note,'')\r\n    )\r\n  );\r\n\r\n  -- Ledger للوكيل\r\n  insert into public.wallet_events(user_id, event_type, coins_delta, description, meta)\r\n  values (\r\n    v_agent_user_id,\r\n    'recharge_agent_transfer_out',\r\n    -p_amount,\r\n    'Sent coins to client',\r\n    jsonb_build_object(\r\n      'client_user_id', v_client_user_id,\r\n      'client_profile_id', p_client_profile_id,\r\n      'amount', p_amount,\r\n      'note', coalesce(p_note,'')\r\n    )\r\n  );\r\n\r\n  -- ✅ Referral Commission\r\n  -- دور على وكيل عائلة عنده referral نشط لهذا العميل\r\n  SELECT ar.* INTO v_referral\r\n  FROM public.agency_referrals ar\r\n  WHERE ar.referred_user_id = v_client_user_id\r\n    AND ar.is_active = true\r\n    AND ar.expires_at > NOW()\r\n  LIMIT 1;\r\n\r\n  IF FOUND THEN\r\n    -- احسب الكوينز\r\n    v_commission_coins := FLOOR(p_amount * v_referral.commission_rate / 100);\r\n\r\n    IF v_commission_coins > 0 THEN\r\n      -- أضف الكوينز لوكيل العائلة\r\n      UPDATE public.wallets\r\n      SET coins = coins + v_commission_coins,\r\n          updated_at = NOW()\r\n      WHERE user_id = v_referral.agent_user_id;\n      IF NOT FOUND THEN RAISE EXCEPTION 'commission_wallet_missing'; END IF;\r\n\r\n      -- سجّل الكسب\r\n      INSERT INTO public.agency_referral_earnings (\r\n        agent_user_id,\r\n        referred_user_id,\r\n        recharge_amount_coins,\r\n        commission_coins,\r\n        commission_rate\r\n      )\r\n      VALUES (\r\n        v_referral.agent_user_id,\r\n        v_client_user_id,\r\n        p_amount,\r\n        v_commission_coins,\r\n        v_referral.commission_rate\r\n      );\r\n\r\n      -- Ledger لوكيل العائلة\r\n      INSERT INTO public.wallet_events(\r\n        user_id, event_type, coins_delta, description, meta\r\n      )\r\n      VALUES (\r\n        v_referral.agent_user_id,\r\n        'referral_commission',\r\n        v_commission_coins,\r\n        'Referral commission from recharge',\r\n        jsonb_build_object(\r\n          'referred_user_id', v_client_user_id,\r\n          'recharge_amount', p_amount,\r\n          'commission_rate', v_referral.commission_rate\r\n        )\r\n      );\r\n    END IF;\r\n  END IF;\r\n\r\n  return json_build_object('success', true);\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "name": "public.send_gift_secure(p_gift_id bigint, p_recipient_id uuid, p_sender_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.send_gift_secure(p_gift_id bigint, p_recipient_id uuid, p_sender_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare\r\n  v_coins_spent         integer;\r\n  v_gems_awarded        integer;\r\n  v_sender_wallet       record;\r\n  v_new_xp              integer;\r\n  v_new_level           integer;\r\nBEGIN\n  PERFORM famo_private.assert_gift_ingress(p_sender_id,p_recipient_id,p_gift_id,NULL,true);\r\n  -- 1) Get gift details\r\n  select cost, gems_awarded\r\n  into v_coins_spent, v_gems_awarded\r\n  from public.gift_catalog\r\n  where id = p_gift_id;\r\n\r\n  if not found then\r\n    raise exception 'Gift not found';\r\n  end if;\r\n\r\n  -- 2) Lock sender wallet\r\n  select *\r\n  into v_sender_wallet\r\n  from public.wallets\r\n  where user_id = p_sender_id\r\n  for update;\r\n\r\n  if v_sender_wallet is null then\r\n    raise exception 'Sender wallet not found';\r\n  end if;\r\n\r\n  if v_sender_wallet.coins < v_coins_spent then\r\n    raise exception 'Insufficient coins';\r\n  end if;\r\n\r\n  -- 3) Update coins + xp/level\r\n  v_new_xp := coalesce(v_sender_wallet.xp, 0) + v_coins_spent;\r\n  v_new_level := public.calculate_level_from_exp(v_new_xp);\r\n\r\n  update public.wallets\r\n  set\r\n    coins = coins - v_coins_spent,\r\n    xp = v_new_xp,\r\n    level = v_new_level,\r\n    updated_at = now()\r\n  where user_id = p_sender_id;\r\n\r\n  -- Recipient credit is part of this same transaction; receipt replay stays upstream.\n  IF coalesce(v_gems_awarded, 0) > 0 THEN\n    PERFORM public.ensure_wallet(p_recipient_id);\n    UPDATE public.wallets\n    SET gems = gems + v_gems_awarded, updated_at = now()\n    WHERE user_id = p_recipient_id;\n  END IF;\n\n  -- 4) Insert sent_gifts (preserves Gift message and agency commission triggers)\r\n  insert into public.sent_gifts (\r\n    sender_id,\r\n    recipient_id,\r\n    gift_id,\r\n    coins_spent,\r\n    gems_awarded,\r\n    cost,\r\n    exp_added,\r\n    created_at\r\n  ) values (\r\n    p_sender_id,\r\n    p_recipient_id,\r\n    p_gift_id,\r\n    v_coins_spent,\r\n    v_gems_awarded,\r\n    v_coins_spent,\r\n    v_coins_spent,\r\n    now()\r\n  );\r\n\r\n  -- 5) Return\r\n  return jsonb_build_object(\r\n    'success', true,\r\n    'coins_spent', v_coins_spent,\r\n    'gems_awarded', v_gems_awarded\r\n  );\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "name": "public.sent_gifts_agent_commission()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.sent_gifts_agent_commission()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\nAS $function$\r\ndeclare\r\n  v_recipient_profile public.profiles%rowtype;\r\n  v_agent_id uuid;\r\n  v_total_gems numeric;\r\n  v_agent_gems integer;\r\nbegin\r\n  -- لو مفيش جواهر فى الهدية يبقى مفيش عمولة\r\n  if NEW.gems_awarded is null or NEW.gems_awarded <= 0 then\r\n    return NEW;\r\n  end if;\r\n\r\n  -- نجيب بروفايل المستقبل\r\n  select *\r\n  into v_recipient_profile\r\n  from public.profiles\r\n  where id = NEW.recipient_id;\r\n\r\n  -- لو معندوش بروفايل أو مش منتسب لوكالة نرجع من غير حاجة\r\n  if not found or v_recipient_profile.referred_by is null then\r\n    return NEW;\r\n  end if;\r\n\r\n  -- نجيب الوكيل عن طريق referral_code المخزّن فى referred_by\r\n  select id\r\n  into v_agent_id\r\n  from public.profiles\r\n  where referral_code = v_recipient_profile.referred_by\r\n    and is_agent = true\r\n  limit 1;\r\n\r\n  -- لو ملقيناش وكيل مطابق نرجع من غير حاجة\r\n  if not found then\r\n    return NEW;\r\n  end if;\r\n\r\n  -- حساب الجواهر الكلية والعمولة:\r\n  -- المستقبل بياخد 50% من إجمالى الجواهر\r\n  v_total_gems := round(NEW.gems_awarded::numeric / 0.5);\r\n  -- الوكيل 30% من الإجمالى\r\n  v_agent_gems := round(v_total_gems * 0.3);\r\n\r\n  if v_agent_gems <= 0 then\r\n    return NEW;\r\n  end if;\r\n\r\n  -- نحدّث محفظة الوكيل\r\n  update public.wallets\r\n  set gems = coalesce(gems, 0) + v_agent_gems,\r\n      updated_at = now()\r\n  where user_id = v_agent_id;\r\n\r\n  -- لو الوكيل معندوش محفظة، نعمله واحدة جديدة\r\n  if not found then\r\n    insert into public.wallets (\r\n      user_id,\r\n      coins,\r\n      gems,\r\n      level,\r\n      xp,\r\n      exp,\r\n      created_at,\r\n      updated_at,\r\n      is_vip\r\n    ) values (\r\n      v_agent_id,\r\n      0,\r\n      v_agent_gems,\r\n      1,\r\n      0,\r\n      0,\r\n      now(),\r\n      now(),\r\n      false\r\n    );\r\n  end if;\r\n\r\n  return NEW;\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "name": "public.trg_update_members_gems_on_conversion()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.trg_update_members_gems_on_conversion()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\ndeclare\r\n  v_agency_id uuid;\r\n  v_agency_user_id uuid;\r\n  v_cycle_month date;\r\n  v_gems_converted integer;\r\nbegin\r\n  -- جيب كام gems اتحولت\r\n  v_gems_converted := NEW.gems_converted;\r\n  if v_gems_converted <= 0 then\r\n    return new;\r\n  end if;\r\n\r\n  -- إيجاد الوكالة\r\n  v_agency_id := public.get_user_agency_id_at(\r\n    NEW.user_id,\r\n    now()\r\n  );\r\n  if v_agency_id is null then\r\n    return new;\r\n  end if;\r\n\r\n  -- إيجاد owner الوكالة\r\n  select owner_user_id into v_agency_user_id\r\n  from public.agencies\r\n  where id = v_agency_id;\r\n\r\n  if v_agency_user_id is null then\r\n    return new;\r\n  end if;\r\n\r\n  -- تحقق إن العضو via agent\r\n  if not exists (\r\n    select 1 from public.agency_memberships\r\n    where user_id = NEW.user_id\r\n      and agency_id = v_agency_id\r\n      and left_at is null\r\n      and coalesce(withdrawal_method, 'agent') = 'agent'\r\n  ) then\r\n    return new;\r\n  end if;\r\n\r\n  v_cycle_month := date_trunc('month', now())::date;\r\n\r\n  -- نقص من members_gems\r\n  update public.agency_withdrawal_cycles\r\n  set members_gems = GREATEST(0, members_gems - v_gems_converted)\r\n  where agency_user_id = v_agency_user_id\r\n    and cycle_month = v_cycle_month\r\n    and status = 'open';\r\n\r\n  return new;\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "name": "public.use_bag_gift(p_user_id uuid, p_gift_id bigint, p_receiver_id uuid, p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.use_bag_gift(p_user_id uuid, p_gift_id bigint, p_receiver_id uuid, p_room_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nDECLARE\n  v_quantity integer;\n  v_gift record;\nBEGIN\n  PERFORM famo_private.assert_gift_ingress(p_user_id,p_receiver_id,p_gift_id,p_room_id,false);\n\n  -- A profile-only or deleted recipient cannot receive a gift. Lock the real\n  -- account until this transaction ends so concurrent deletion cannot race delivery.\n  PERFORM 1 FROM auth.users WHERE id = p_receiver_id FOR KEY SHARE;\n  IF NOT FOUND THEN\n    RETURN jsonb_build_object('success', false, 'error', 'gift_recipient_unavailable',\n      'error_code', 'gift_recipient_unavailable');\n  END IF;\n  -- تحقق من وجود الهدية في الـ Bag\n  SELECT quantity INTO v_quantity\n  FROM user_bag_items\n  WHERE user_id = p_user_id AND gift_id = p_gift_id\n  FOR UPDATE;\n\n  IF v_quantity IS NULL OR v_quantity < 1 THEN\n    RETURN jsonb_build_object('success', false, 'error', 'Gift not in bag or out of stock');\n  END IF;\n\n  -- قلل الكمية\n  UPDATE user_bag_items\n  SET quantity = quantity - 1\n  WHERE user_id = p_user_id AND gift_id = p_gift_id;\n\n  -- جيب بيانات الهدية\n  SELECT * INTO v_gift FROM gift_catalog WHERE id = p_gift_id;\n\n  -- Bag changes acquisition/payment, not the recipient's catalog Gems value.\n  IF coalesce(v_gift.gems_awarded, 0) > 0 THEN\n    PERFORM public.ensure_wallet(p_receiver_id);\n    UPDATE public.wallets\n    SET gems = gems + v_gift.gems_awarded, updated_at = now()\n    WHERE user_id = p_receiver_id;\n  END IF;\n\n  -- سجل حدث الإرسال (زي هدية عادية)\n  INSERT INTO live_room_gift_events (\n    room_id, sender_id, receiver_id, gift_id,\n    coins_spent, gems_awarded, quantity\n  ) VALUES (\n    p_room_id, p_user_id, p_receiver_id, p_gift_id,\n    0, v_gift.gems_awarded, 1\n  );\n\n  RETURN jsonb_build_object(\n    'success', true,\n    'remaining_quantity', v_quantity - 1\n  );\nEND;\n$function$\n"
+      }
+    ],
+    "relations": [
+      {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": true,
+        "kind": "r",
+        "name": "_profiles_orphans_backup",
+        "view": null,
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "uuid",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "profile_id",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "name",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gender",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "age",
+            "type": "integer",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "from",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "bio",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "interests",
+            "type": "text[]",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "plan",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "verified",
+            "type": "boolean",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "last_seen",
+            "type": "timestamp with time zone",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "settings",
+            "type": "jsonb",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "referral_code",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "referred_by",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "avatar_url",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "isadmin",
+            "type": "boolean",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "occupation",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "lookingfor",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "living_in",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "country",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "search_tsv",
+            "type": "tsvector",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "marital_status",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "from_country_code",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "living_in_country_code",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "living_in_code",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "from_code",
+            "type": "text",
+            "identity": ""
+          }
+        ],
+        "options": null
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=rm/postgres,authenticated=rm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": false,
+        "kind": "r",
+        "name": "agency_gift_events",
+        "view": null,
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "agency_id",
+            "type": "uuid",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "client_user_id",
+            "type": "uuid",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "sent_gift_id",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gift_id",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "coins_spent",
+            "type": "integer",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "display_gems",
+            "type": "integer",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "economic_usd",
+            "type": "numeric(18,6)",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "net_usd",
+            "type": "numeric(18,6)",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "agency_usd",
+            "type": "numeric(18,6)",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "identity": ""
+          }
+        ],
+        "options": null
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": false,
+        "kind": "r",
+        "name": "counters",
+        "view": null,
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "key",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "value",
+            "type": "bigint",
+            "identity": ""
+          }
+        ],
+        "options": null
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=rm/postgres,authenticated=rm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": false,
+        "kind": "r",
+        "name": "gem_to_coin_conversions",
+        "view": null,
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "user_id",
+            "type": "uuid",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gems_before",
+            "type": "integer",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gems_converted",
+            "type": "integer",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gems_after",
+            "type": "integer",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "coins_before",
+            "type": "integer",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "coins_added",
+            "type": "integer",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "coins_after",
+            "type": "integer",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "rate",
+            "type": "numeric(10,4)",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "identity": ""
+          }
+        ],
+        "options": null
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": true,
+        "kind": "r",
+        "name": "trigger_debug_logs",
+        "view": null,
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "event_type",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "user_id",
+            "type": "uuid",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "details",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "error_message",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "identity": ""
+          }
+        ],
+        "options": null
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": false,
+        "kind": "v",
+        "name": "v_agency_member_dashboard",
+        "view": " WITH active_members AS (\n         SELECT am.agency_id,\n            am.user_id,\n            am.joined_at,\n            am.left_at\n           FROM agency_memberships am\n          WHERE am.left_at IS NULL\n        ), gifts AS (\n         SELECT m_1.agency_id,\n            m_1.user_id,\n            COALESCE(sum(age.display_gems), 0::bigint) AS gifts_total,\n            COALESCE(sum(\n                CASE\n                    WHEN age.created_at >= date_trunc('month'::text, now()) AND age.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval) THEN age.display_gems\n                    ELSE 0\n                END), 0::bigint) AS gifts_this_month,\n            max(age.created_at) AS last_gift_at\n           FROM active_members m_1\n             LEFT JOIN agency_gift_events age ON age.agency_id = m_1.agency_id AND age.client_user_id = m_1.user_id AND age.created_at >= m_1.joined_at\n          GROUP BY m_1.agency_id, m_1.user_id\n        ), conversions AS (\n         SELECT m_1.agency_id,\n            m_1.user_id,\n            COALESCE(sum(gc.gems_converted), 0::bigint) AS converted_total,\n            COALESCE(sum(\n                CASE\n                    WHEN gc.created_at >= date_trunc('month'::text, now()) AND gc.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval) THEN gc.gems_converted\n                    ELSE 0\n                END), 0::bigint) AS converted_this_month,\n            count(gc.id) AS conversions_total,\n            count(gc.id) FILTER (WHERE gc.created_at >= date_trunc('month'::text, now()) AND gc.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval)) AS conversions_this_month,\n            max(gc.created_at) AS last_conversion_at\n           FROM active_members m_1\n             LEFT JOIN gem_to_coin_conversions gc ON gc.user_id = m_1.user_id AND gc.created_at >= m_1.joined_at\n          GROUP BY m_1.agency_id, m_1.user_id\n        )\n SELECT m.agency_id,\n    m.user_id,\n    m.joined_at,\n    p.profile_id,\n    p.name AS display_name,\n    p.avatar_url,\n    GREATEST(g.gifts_this_month - c.converted_this_month, 0::bigint) AS gems_this_month,\n    c.conversions_this_month,\n    GREATEST(g.gifts_total - c.converted_total, 0::bigint) AS gems_total,\n    c.conversions_total,\n    GREATEST(COALESCE(g.last_gift_at, '1970-01-01 00:00:00+00'::timestamp with time zone), COALESCE(c.last_conversion_at, '1970-01-01 00:00:00+00'::timestamp with time zone), m.joined_at) AS last_activity_at,\n    c.last_conversion_at\n   FROM active_members m\n     LEFT JOIN profiles p ON p.id = m.user_id\n     LEFT JOIN gifts g ON g.agency_id = m.agency_id AND g.user_id = m.user_id\n     LEFT JOIN conversions c ON c.agency_id = m.agency_id AND c.user_id = m.user_id\n  ORDER BY (GREATEST(g.gifts_this_month - c.converted_this_month, 0::bigint)) DESC, m.joined_at DESC;",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "agency_id",
+            "type": "uuid",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "user_id",
+            "type": "uuid",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "joined_at",
+            "type": "timestamp with time zone",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "profile_id",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "display_name",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "avatar_url",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gems_this_month",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "conversions_this_month",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gems_total",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "conversions_total",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "last_activity_at",
+            "type": "timestamp with time zone",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "last_conversion_at",
+            "type": "timestamp with time zone",
+            "identity": ""
+          }
+        ],
+        "options": null
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": false,
+        "kind": "v",
+        "name": "v_agent_client_earnings",
+        "view": " SELECT ar.agent_profile_id,\n    ar.client_profile_id,\n    ar.client_name,\n    COALESCE(sum(rh.gems_delta), 0::bigint) AS total_gems_from_client,\n    max(rh.created_at) AS last_earning_at\n   FROM v_agent_referrals ar\n     LEFT JOIN reward_history rh ON rh.user_profile_id = ar.agent_profile_id AND rh.source_profile_id = ar.client_profile_id AND rh.type = 'gift_agent_share'::text\n  GROUP BY ar.agent_profile_id, ar.client_profile_id, ar.client_name\n  ORDER BY ar.agent_profile_id, (COALESCE(sum(rh.gems_delta), 0::bigint)) DESC;",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "agent_profile_id",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "client_profile_id",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "client_name",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "total_gems_from_client",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "last_earning_at",
+            "type": "timestamp with time zone",
+            "identity": ""
+          }
+        ],
+        "options": null
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,service_role=arwdDxtm/postgres,authenticated=r/postgres}",
+        "rls": false,
+        "kind": "v",
+        "name": "v_users_admin",
+        "view": " SELECT p.id AS user_uuid,\n    au.email,\n    p.profile_id,\n    p.name,\n    p.gender,\n    p.age,\n    p.bio,\n    p.occupation,\n    p.avatar_url,\n    p.marital_status,\n    p.lookingfor,\n    p.interests,\n    p.staff_role,\n    p.from_code,\n    p.living_in_code,\n    p.is_vip,\n    p.vip_number,\n    p.plan,\n    p.verified,\n    p.isadmin,\n    cf.name_en AS from_country,\n    cl.name_en AS living_in_country,\n    p.created_at AS profile_created_at,\n    ( SELECT count(*) AS count\n           FROM photos ph\n          WHERE ph.user_id = p.id) AS photos_count,\n    COALESCE(( SELECT json_agg(json_build_object('id', ph.id, 'url', ph.url, 'is_primary', ph.is_primary, 'is_public', ph.is_public, 'caption', ph.caption, 'created_at', ph.created_at)) AS json_agg\n           FROM ( SELECT photos.id,\n                    photos.user_id,\n                    photos.profile_id,\n                    photos.url,\n                    photos.caption,\n                    photos.is_primary,\n                    photos.is_public,\n                    photos.created_at\n                   FROM photos\n                  WHERE photos.user_id = p.id\n                  ORDER BY photos.is_primary DESC, photos.created_at) ph), '[]'::json) AS photos\n   FROM profiles p\n     LEFT JOIN auth.users au ON au.id = p.id\n     LEFT JOIN countries cf ON cf.code = p.from_code\n     LEFT JOIN countries cl ON cl.code = p.living_in_code\n  WHERE ( SELECT famo_private.require_user_management_access() AS require_user_management_access);",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "user_uuid",
+            "type": "uuid",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "email",
+            "type": "character varying(255)",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "profile_id",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "name",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gender",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "age",
+            "type": "integer",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "bio",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "occupation",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "avatar_url",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "marital_status",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "lookingfor",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "interests",
+            "type": "text[]",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "staff_role",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "from_code",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "living_in_code",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "is_vip",
+            "type": "boolean",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "vip_number",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "plan",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "verified",
+            "type": "boolean",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "isadmin",
+            "type": "boolean",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "from_country",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "living_in_country",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "profile_created_at",
+            "type": "timestamp with time zone",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "photos_count",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "photos",
+            "type": "json",
+            "identity": ""
+          }
+        ],
+        "options": [
+          "security_barrier=true"
+        ]
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdm/postgres,authenticated=arwdm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": false,
+        "kind": "r",
+        "name": "withdrawal_history",
+        "view": null,
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "identity": "d"
+          },
+          {
+            "acl": null,
+            "name": "request_id",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "agency_user_id",
+            "type": "uuid",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "cycle_id",
+            "type": "bigint",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gems_requested",
+            "type": "integer",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gems_approved",
+            "type": "integer",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gems_paid",
+            "type": "integer",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "status",
+            "type": "text",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "archived_at",
+            "type": "timestamp with time zone",
+            "identity": ""
+          }
+        ],
+        "options": null
+      }
+    ],
+    "dependent_views": [
+      {
+        "name": "v_agency_member_dashboard",
+        "definition": " WITH active_members AS (\n         SELECT am.agency_id,\n            am.user_id,\n            am.joined_at,\n            am.left_at\n           FROM agency_memberships am\n          WHERE am.left_at IS NULL\n        ), gifts AS (\n         SELECT m_1.agency_id,\n            m_1.user_id,\n            COALESCE(sum(age.display_gems), 0::bigint) AS gifts_total,\n            COALESCE(sum(\n                CASE\n                    WHEN age.created_at >= date_trunc('month'::text, now()) AND age.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval) THEN age.display_gems\n                    ELSE 0\n                END), 0::bigint) AS gifts_this_month,\n            max(age.created_at) AS last_gift_at\n           FROM active_members m_1\n             LEFT JOIN agency_gift_events age ON age.agency_id = m_1.agency_id AND age.client_user_id = m_1.user_id AND age.created_at >= m_1.joined_at\n          GROUP BY m_1.agency_id, m_1.user_id\n        ), conversions AS (\n         SELECT m_1.agency_id,\n            m_1.user_id,\n            COALESCE(sum(gc.gems_converted), 0::bigint) AS converted_total,\n            COALESCE(sum(\n                CASE\n                    WHEN gc.created_at >= date_trunc('month'::text, now()) AND gc.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval) THEN gc.gems_converted\n                    ELSE 0\n                END), 0::bigint) AS converted_this_month,\n            count(gc.id) AS conversions_total,\n            count(gc.id) FILTER (WHERE gc.created_at >= date_trunc('month'::text, now()) AND gc.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval)) AS conversions_this_month,\n            max(gc.created_at) AS last_conversion_at\n           FROM active_members m_1\n             LEFT JOIN gem_to_coin_conversions gc ON gc.user_id = m_1.user_id AND gc.created_at >= m_1.joined_at\n          GROUP BY m_1.agency_id, m_1.user_id\n        )\n SELECT m.agency_id,\n    m.user_id,\n    m.joined_at,\n    p.profile_id,\n    p.name AS display_name,\n    p.avatar_url,\n    GREATEST(g.gifts_this_month - c.converted_this_month, 0::bigint) AS gems_this_month,\n    c.conversions_this_month,\n    GREATEST(g.gifts_total - c.converted_total, 0::bigint) AS gems_total,\n    c.conversions_total,\n    GREATEST(COALESCE(g.last_gift_at, '1970-01-01 00:00:00+00'::timestamp with time zone), COALESCE(c.last_conversion_at, '1970-01-01 00:00:00+00'::timestamp with time zone), m.joined_at) AS last_activity_at,\n    c.last_conversion_at\n   FROM active_members m\n     LEFT JOIN profiles p ON p.id = m.user_id\n     LEFT JOIN gifts g ON g.agency_id = m.agency_id AND g.user_id = m.user_id\n     LEFT JOIN conversions c ON c.agency_id = m.agency_id AND c.user_id = m.user_id\n  ORDER BY (GREATEST(g.gifts_this_month - c.converted_this_month, 0::bigint)) DESC, m.joined_at DESC;"
+      }
+    ]
+  },
+  "snapshotSQL": "select jsonb_build_object(\n'functions',(select jsonb_agg(jsonb_build_object('name',n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||')','definition',pg_get_functiondef(p.oid),'acl',p.proacl::text,'owner',pg_get_userbyid(p.proowner)) order by n.nspname collate \"C\",p.proname collate \"C\",pg_get_function_identity_arguments(p.oid) collate \"C\") from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','famo_private') and p.prokind='f' and (p.proname in ('admin_deduct_coins_from_recharge_agent','admin_get_wallet_info','convert_gems_to_coins','convert_gems_to_coins_test','debug_agent_client_earnings','debug_recharge_agent_balance','get_agent_client_balances','get_agent_client_earnings','get_agent_gem_totals','get_recharge_agent_available_balance','get_recharge_agent_balance','get_recharge_agent_balance_for_current_user','get_wallet_activity','log_withdrawal_request_audit','recharge_agent_send_coins','is_admin','is_staff_member','get_user_agency_id_at','trg_update_members_gems_on_conversion','send_gift_secure','use_bag_gift','next_profile_id','require_user_management_access','ensure_wallet','sent_gifts_agent_commission') or pg_get_functiondef(p.oid) ~ 'get_wallet_activity|get_recharge_agent_balance|get_recharge_agent_available_balance|debug_recharge_agent_balance|debug_agent_client_earnings|v_agent_client_earnings|v_agency_member_dashboard|agency_gift_events|gem_to_coin_conversions|withdrawal_history|log_withdrawal_request_audit')),\n'relations',(select jsonb_agg(jsonb_build_object('name',c.relname,'owner',pg_get_userbyid(c.relowner),'kind',c.relkind,'acl',c.relacl::text,'rls',c.relrowsecurity,'force',c.relforcerowsecurity,'options',c.reloptions,'view',case when c.relkind='v' then pg_get_viewdef(c.oid,true) end,'columns',(select jsonb_agg(jsonb_build_object('name',a.attname,'type',format_type(a.atttypid,a.atttypmod),'identity',a.attidentity,'acl',a.attacl::text) order by a.attnum) from pg_attribute a where a.attrelid=c.oid and a.attnum>0 and not a.attisdropped)) order by c.relname collate \"C\") from pg_class c where c.relnamespace='public'::regnamespace and c.relname in ('v_agent_client_earnings','v_agency_member_dashboard','agency_gift_events','gem_to_coin_conversions','withdrawal_history','v_users_admin','_profiles_orphans_backup','trigger_debug_logs','counters')),\n'policies',(select jsonb_agg(to_jsonb(p) order by tablename collate \"C\",policyname collate \"C\") from pg_policies p where schemaname='public' and tablename in ('v_agent_client_earnings','v_agency_member_dashboard','agency_gift_events','gem_to_coin_conversions','withdrawal_history','v_users_admin','_profiles_orphans_backup','trigger_debug_logs','counters')),\n'triggers',(select jsonb_agg(jsonb_build_object('table',c.relname,'definition',pg_get_triggerdef(t.oid),'enabled',t.tgenabled) order by c.relname collate \"C\",t.tgname collate \"C\") from pg_trigger t join pg_class c on c.oid=t.tgrelid where not t.tgisinternal and c.relnamespace='public'::regnamespace and c.relname in ('v_agent_client_earnings','v_agency_member_dashboard','agency_gift_events','gem_to_coin_conversions','withdrawal_history','v_users_admin','_profiles_orphans_backup','trigger_debug_logs','counters')),\n'fks',(select jsonb_agg(jsonb_build_object('table',c.conrelid::regclass::text,'name',c.conname,'definition',pg_get_constraintdef(c.oid)) order by c.conrelid::regclass::text collate \"C\",c.conname collate \"C\") from pg_constraint c where c.contype='f' and (c.conrelid in(select oid from pg_class where relnamespace='public'::regnamespace and relname in ('v_agent_client_earnings','v_agency_member_dashboard','agency_gift_events','gem_to_coin_conversions','withdrawal_history','v_users_admin','_profiles_orphans_backup','trigger_debug_logs','counters')) or c.confrelid in(select oid from pg_class where relnamespace='public'::regnamespace and relname in ('v_agent_client_earnings','v_agency_member_dashboard','agency_gift_events','gem_to_coin_conversions','withdrawal_history','v_users_admin','_profiles_orphans_backup','trigger_debug_logs','counters')))),\n'dependent_views',(select jsonb_agg(jsonb_build_object('name',c.relname,'definition',pg_get_viewdef(c.oid,true)) order by c.relname collate \"C\") from pg_class c where c.relnamespace='public'::regnamespace and c.relkind='v' and pg_get_viewdef(c.oid,true) ~ 'get_wallet_activity|get_recharge_agent_balance|get_recharge_agent_available_balance|debug_recharge_agent_balance|debug_agent_client_earnings|v_agent_client_earnings|v_agency_member_dashboard|agency_gift_events|gem_to_coin_conversions|withdrawal_history|log_withdrawal_request_audit'),\n'rules',(select jsonb_agg(jsonb_build_object('name',r.rulename,'definition',pg_get_ruledef(r.oid)) order by r.rulename collate \"C\") from pg_rewrite r join pg_class c on c.oid=r.ev_class where c.relnamespace='public'::regnamespace and c.relname in('v_agent_client_earnings','v_agency_member_dashboard','agency_gift_events','gem_to_coin_conversions','withdrawal_history','v_users_admin','_profiles_orphans_backup','trigger_debug_logs','counters') and r.rulename<>'_RETURN')) as snapshot"
+}

@@ -1,0 +1,235 @@
+{
+  "phase": "Security Correction Phase 2",
+  "status": "LOCAL CANDIDATE READY FOR CLOUD APPROVAL",
+  "parent": "1439a6eb4ebf90acab79c5fda9f0329d06871906",
+  "branch": "codex/security-phase2",
+  "migration": "20260929223945_security_phase2_financial_read_authority.sql",
+  "cloudVersion": null,
+  "noBlindDbPush": true,
+  "cloudReconciliation": {
+    "readOnly": true,
+    "acceptedInvestigationTargetFunctionsMatched": 6,
+    "acceptedInvestigationRelationsMatched": 5,
+    "phase1HelperHash": "1e7e6f0308fef83fd2d76ceef1f5d8b686a55308f2973e62c55c8d1f10dd5e8a",
+    "phase1CloudVersion": "20260929222758",
+    "finalGuardExact": true
+  },
+  "guardCoverage": {
+    "functions": 25,
+    "relations": 9,
+    "foreignKeys": 6,
+    "triggers": 1,
+    "policies": true,
+    "dependentViews": true,
+    "customRules": true
+  },
+  "economyDefinitionsChanged": 0,
+  "authorizationFunctionBodyChanged": [
+    "public.get_wallet_activity(uuid)"
+  ],
+  "formulaChange": false,
+  "preservedFunctionHashes": [
+    {
+      "name": "admin_deduct_coins_from_recharge_agent(bigint,integer,text)",
+      "sha256": "1f0502a0572d5e2ba05a6621f090303bf3465c0abcfd02406913d57e5153f575"
+    },
+    {
+      "name": "admin_get_wallet_info(bigint)",
+      "sha256": "61d3c816e4a85aafd0a7303a41e896eda4ef95dd00847a7661102e1ed23aad5b"
+    },
+    {
+      "name": "convert_gems_to_coins(integer)",
+      "sha256": "6be64c749b9e3861c52d6322a34d602687495e28bb3547ca96d676904a320519"
+    },
+    {
+      "name": "convert_gems_to_coins_test(uuid,integer)",
+      "sha256": "b0bc9b3e027fa2c4bf5fee7a0275a2068447ac4382f7c9debb878a6b7e603fa8"
+    },
+    {
+      "name": "debug_agent_client_earnings(uuid)",
+      "sha256": "7178eb6984f5ef04c99c702c51a16b3df4a244bd66b81959d74ed6216c15889f"
+    },
+    {
+      "name": "debug_recharge_agent_balance(uuid)",
+      "sha256": "83029f32059d45d5795bbd129eb4da464ec51bee312104b743cf2f5a4f1ea0b2"
+    },
+    {
+      "name": "ensure_wallet(uuid)",
+      "sha256": "ccc22f6a91625a9912cf92c0e9629eaec20a1be559f067d1b961be9056c30b72"
+    },
+    {
+      "name": "get_agent_client_balances()",
+      "sha256": "7ce52507a12d6f7bfe8f8bbdb88bf7a3797f06a51c19d482fc6509d753b1fee7"
+    },
+    {
+      "name": "get_agent_client_earnings()",
+      "sha256": "d4dc94c8fcb45b8e7e8028687ec958077eb593c7506ea90d387fa66b6619d552"
+    },
+    {
+      "name": "get_agent_gem_totals()",
+      "sha256": "7b85300c522cd2f7af219feb847121ebec98726c75e7305a245a4005dffc9ca2"
+    },
+    {
+      "name": "get_recharge_agent_available_balance(uuid)",
+      "sha256": "0f8392022ef78c1d1709e974c4f222afdd4b31f6bdc5d6a5f39420d44dfe5b52"
+    },
+    {
+      "name": "get_recharge_agent_balance(uuid)",
+      "sha256": "2c3fd1d547cc5833c7f77cdf8da5a33fe6ba3781a4997b75aafb1440d4498cb7"
+    },
+    {
+      "name": "get_recharge_agent_balance_for_current_user()",
+      "sha256": "ed16fb2d02393b3776888300f466bdf66353e8d322c9d8c1e154673886539d35"
+    },
+    {
+      "name": "get_user_agency_id_at(uuid,timestamp with time zone)",
+      "sha256": "133b9249d847022ba8926141b69bc6b5aeebbdfc1d1881c7683238d23124183e"
+    },
+    {
+      "name": "is_admin(uuid)",
+      "sha256": "223c7eddf0cf4bfb9b860871a603076c107837584018866ff14c3a3b4030b4f0"
+    },
+    {
+      "name": "is_staff_member()",
+      "sha256": "5bf52306babdb8fe577030403004bd18698342cfc955e27566e7db0d5aa31225"
+    },
+    {
+      "name": "log_withdrawal_request_audit(bigint,text)",
+      "sha256": "b850337d2c19dd778897549cbb85d3c3b371397cffc0ad31e7eb2fda253fa436"
+    },
+    {
+      "name": "next_profile_id()",
+      "sha256": "fc301ccd067f2787f3bf62f348dfaf880accf2c165375d62ebc309f7c692e923"
+    },
+    {
+      "name": "recharge_agent_send_coins(bigint,integer,text)",
+      "sha256": "7cd934c78b510d40e85d86bdef8b6406c240213d4dfedf6c342a0bce0b7d0e5f"
+    },
+    {
+      "name": "send_gift_secure(bigint,uuid,uuid)",
+      "sha256": "1db40d557931a4ee1d4c25cbb1249d0b1a7c51560906bb42d6b9751f2e94add9"
+    },
+    {
+      "name": "sent_gifts_agent_commission()",
+      "sha256": "674c1f63653b95d32a36b3f1842467fb7898cc23013b25f9a19cf0c25c97a4ff"
+    },
+    {
+      "name": "trg_update_members_gems_on_conversion()",
+      "sha256": "ca584a8d03453715bf86d1972b735553d10bfe58e924f9a9b86ecc0396b8a0bc"
+    },
+    {
+      "name": "use_bag_gift(uuid,bigint,uuid,uuid)",
+      "sha256": "1d6f99454f4812caf67df8cb527fee766fb08f9df405481943f30ed28b3382ab"
+    }
+  ],
+  "pairedConsumerChanges": [],
+  "frontendChanges": 0,
+  "edgeChanges": 0,
+  "cloudMutations": 0,
+  "push": false,
+  "expectedAdvisor": {
+    "baseline": "Phase 1 post-deployment; predictions only",
+    "rlsDisabled": [
+      9,
+      6
+    ],
+    "rlsNoPolicy": [
+      100,
+      102
+    ],
+    "definerViews": [
+      30,
+      28
+    ],
+    "anonDefinerExecutable": [
+      181,
+      175
+    ],
+    "authenticatedDefinerExecutable": [
+      274,
+      269
+    ],
+    "remainingStaticWarnings": "Do not modify to clear counts."
+  },
+  "tests": {
+    "passed": 92,
+    "failed": 0,
+    "kind": "disposable local PostgreSQL 17.11, synthetic only",
+    "economyBaselineResultsAssertSuccess": true,
+    "exactFixtureGuard": true,
+    "nodeSyntax": "PASS",
+    "diffCheck": "PASS"
+  },
+  "cleanup": {
+    "testDatabases": 0,
+    "clusterStopped": true,
+    "clusterRemoved": true,
+    "cloudResourcesCreated": 0
+  },
+  "counters": "DEFERRED",
+  "giftCorrection": "PRESERVED",
+  "giftRuntimeR1": "NOT STARTED",
+  "deferredObjects": [],
+  "limits": [
+    "Scope is listed financial read/audit objects, not a whole-application security certification.",
+    "Current nested reader authority retained; no new admin/finance/member contract invented.",
+    "Exact guarded Cloud metadata replay; supporting fixture tables simplified where outside guarded contract.",
+    "No physical/UI or real financial operations."
+  ],
+  "productFiles": [
+    {
+      "path": "baseline/FAMO-SECURITY-CORRECTION-PHASE2.md",
+      "sha256": "70880dab226a3713e0fa0dd0a3161b1b816fbff478d5c38b654bc94cccaa0916"
+    },
+    {
+      "path": "supabase/migrations/20260929223945_security_phase2_financial_read_authority.sql",
+      "sha256": "d7bc7c22464fbc3e48b3ddeef958e04d199605e84956b37d3bf623e3607b4c3b"
+    },
+    {
+      "path": "tests/security-phase2/database.mjs",
+      "sha256": "52079ae9c81f233c19e25b874997c7ad39a5569830b9f7a30121c5e94d55af1a"
+    },
+    {
+      "path": "tests/security-phase2/fixture.sql",
+      "sha256": "360144cd85071c67009acce2d6519c7619e7457625c4138328599d7f14e3497e"
+    },
+    {
+      "path": "tests/security-phase2/predecessors.json",
+      "sha256": "14144f0b2d96a076d8992d2e368e2759e695c2ef0906373815bf9e98b6fb0577"
+    },
+    {
+      "path": "tests/security-phase2/dependency-map.json",
+      "sha256": "eec7b2c5a12e84054ec857b1d0eb862d236d67554a0d19e4ee735de77eb97b0a"
+    }
+  ],
+  "consumerHashes": [
+    {
+      "path": "src/pages/WalletActivityPage.jsx",
+      "sha256": "7a9e8d0e4349b8925cb7aa8b85fc1a824aaef491d80f6f681a1bd7c8ef15f2e3"
+    },
+    {
+      "path": "src/pages/RechargeAgentPanel.jsx",
+      "sha256": "286ccdb16b90334a7bb41a20633c6b82f1b2d7cb4555140d4947802dba568710"
+    },
+    {
+      "path": "src/pages/recharge-agent/RechargeAgentActivityPage.jsx",
+      "sha256": "c64c679b8c9d7438b37009d9089e253aa985a594e3b14bc45a805da2c3bb58bd"
+    },
+    {
+      "path": "src/pages/recharge/RechargeAgentPage.jsx",
+      "sha256": "1c1f2b246e3f47be1ea5fce68cc2cc97ad9ae56bc169a8da0399d7b8f57ab34a"
+    },
+    {
+      "path": "src/pages/admin/AdminCoins.jsx",
+      "sha256": "e94dd9890053db174f67234818a448e1630d4212e039f183e893dd7f68ec67ac"
+    },
+    {
+      "path": "src/pages/AgencyEarningsPage.jsx",
+      "sha256": "d5c906149e3e3c6827132889e03c459319305a1661445069d607f1f659a59e1d"
+    },
+    {
+      "path": "src/components/agency/AgencyDashboard.jsx",
+      "sha256": "70c61e7a5a9714b97009a33c0e94370a68c3ccf73919aa1d59aa54c68cc2e7ae"
+    }
+  ]
+}
