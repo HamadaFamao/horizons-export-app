@@ -2,22 +2,23 @@ import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Link,useNavigate,useSearchParams} from 'react-router-dom';
 import {ArrowLeft,ArrowUpRight,Radio,Video,Users} from 'lucide-react';
 import {useAuth} from '@/contexts/AuthContext';
-import {liveQaPresentation} from '@/lib/liveQaPresentation';
+import useClassicLiveEligibility from '@/hooks/useClassicLiveEligibility';
 import {broadcast,broadcastMessage} from '@/lib/broadcast';
 import {collaboration,collaborationMessage} from '@/lib/collaboration';
 import CollaborationUserSearch from '@/components/collaboration/CollaborationUserSearch';
 import {liveArtwork} from '@/lib/broadcastEntry';
 import './broadcast.css';
-import BroadcastDirectoryLegacy from './BroadcastDirectoryLegacy';
 import ChannelCollections from '@/components/broadcast/ChannelCollections';
 import LivePreparation from '@/components/broadcast/LivePreparation';
 import LiveAppearance from '@/components/broadcast/LiveAppearance';
 import LivePreviewCard from '@/components/broadcast/LivePreviewCard';
 
 export default function BroadcastDirectory(){
- const {user}=useAuth();
- // Presentation rollout only. Backend QA allowlist is the authorization boundary.
- return liveQaPresentation(user?.profile_id)?<QABroadcastDirectory/>:<BroadcastDirectoryLegacy/>;
+ const {loading,classicEligible,retirementBroadcastId,error,retry}=useClassicLiveEligibility();
+ if(loading)return <main className="broadcast-page" role="status">Checking Live access…</main>;
+ if(error)return <main className="broadcast-page"><p>Live access could not be checked. Check your connection and retry.</p><button onClick={retry}>Retry</button><Link to="/">Back to Home</Link></main>;
+ if(!classicEligible)return <main className="broadcast-page"><p>Live Beta isn’t available for this account yet.</p>{retirementBroadcastId&&<Link to={'/live/'+retirementBroadcastId}>Finish your current Live</Link>}<Link to="/">Back to Home</Link></main>;
+ return <QABroadcastDirectory/>;
 }
 function QABroadcastDirectory(){
  const {user}=useAuth(),navigate=useNavigate(),[params,setParams]=useSearchParams();

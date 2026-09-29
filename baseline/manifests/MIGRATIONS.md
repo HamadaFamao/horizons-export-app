@@ -143,3 +143,7 @@ Ledger SQL matches after LF/outer-whitespace normalization; all eleven installed
 function bodies match. Team `battle` remains disallowed by the unchanged state
 constraint. Already applied under a different version: **NO BLIND db push**;
 reconcile history before future automated migrations, never reapply blindly.
+
+Friends Beta Gate 0/1: local 20260928160000_broadcast_friends_beta.sql maps to Cloud 20260928170701. Original SHA-256 571ebcb1e1341e622713a0fccb416d688ddfc7dd230f8b8171ec43443c51b9a8; ledger SHA-256 2bf593cdf1097f929f53780f9f9d51783c00e9f5d7363909e4e350fba5963ec1. Outer whitespace only; all 21 installed function bodies match. Already applied: NO BLIND db push; do not reapply or repair historical versions.
+
+Team shared registration correction: local `20260928184145_live_pk_team_shared_registration.sql` maps to Cloud `20260928185101` (`live_pk_team_shared_registration`). Local/ledger SHA-256 `250d81a86e6a8a09909a624ad3ba546cd435d062bfe073cd80607ff2b33cd43e`. Exact SQL and installed registration-only gateway/helper parity. No frontend/Edge deployment or media fixtures. Already applied explicitly: **NO BLIND db push**; do not reapply/rename/repair historical migrations. See `baseline/TEAM-SHARED-REGISTRATION.md`.

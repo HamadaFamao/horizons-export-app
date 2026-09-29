@@ -1,3 +1,4 @@
+import {prepareTeam,registrationCases} from './team-registration.mjs';
 import {spawn} from 'node:child_process';import path from 'node:path';import fs from 'node:fs';import assert from 'node:assert/strict';
 const executable=process.env.PSQL_PATH;if(!executable)throw Error('PSQL_PATH required');
 const database='live_context_'+Date.now(),uid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
@@ -37,6 +38,9 @@ await sql(fs.readFileSync('supabase/migrations/20260926224406_broadcast_preview_
 await sql(fs.readFileSync('supabase/migrations/20260926230704_broadcast_preview_context_generation.sql','utf8'));
 await sql(fs.readFileSync('supabase/migrations/20260927155738_broadcast_retained_viewer_silent_preview.sql','utf8'));
 await sql(fs.readFileSync('supabase/migrations/20260927202837_live_pk_shared_ownership_primitives.sql','utf8'));
+for(const m of ['20260928064532_live_pk_team_assembly.sql','20260928095719_live_pk_team_pre_media.sql','20260928101736_live_pk_team_observation_order.sql','20260928114711_live_pk_unified_lobby.sql'])await sql(fs.readFileSync('supabase/migrations/'+m,'utf8'));
+if(process.env.SHARED_DIAGNOSTIC_MIGRATION)await sql(fs.readFileSync(process.env.SHARED_DIAGNOSTIC_MIGRATION,'utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260928184145_live_pk_team_shared_registration.sql','utf8'));
 await sql(`insert into public.profiles(id,profile_id,name,avatar_url,is_blocked) select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,n,'QA '||n,'photo',false from generate_series(1,7)n;
 insert into famo_private.creator_profiles(user_id) select id from profiles;
 update famo_private.broadcast_config set creation_enabled=true,phase_b_qa_enabled=true,worker_seen_at=clock_timestamp(),webhook_seen_at=clock_timestamp();
@@ -46,7 +50,8 @@ const bids=[];for(let n=1;n<=4;n++){const r=await call(n,'create',{title:'Local 
 await sql("update famo_private.broadcasts set state='live',host_connected=true,observed_at=clock_timestamp(),started_at=clock_timestamp()");
 for(let n=5;n<=7;n++){const r=await call(n,'context_read');await call(n,'enter',{broadcastId:bids[0],contextGeneration:r.context.generation});}
 const ctl=(a,b)=>sql(`select public.pk_shared_control('${a}','${JSON.stringify(b)}')`).then(JSON.parse);
-const e=await ctl('register',{pkId:uid(900),rosterRevision:1,broadcasts:bids});
+await registrationCases({sql,run,ctl,bids,uid});
+const e=await ctl('register',await prepareTeam(sql,bids,uid,uid(900)));
 const scope={exportId:e.id,pkId:e.pk_id,generation:e.generation,rosterRevision:e.roster_revision};
 const snap=()=>ctl('snapshot',scope);
 const prep=(s,kind,id)=>{const chain={...scope,room:e.room_name,slot:s.slot,epoch:s.source_epoch,broadcastId:s.broadcast_id,hostId:s.host_id,identity:s.host_identity,hostSid:kind==='FORWARD'?'PA_'+s.slot:s.host_sid,publications:kind==='FORWARD'?[{sid:'TR_'+s.slot,type:'VIDEO',source:'CAMERA'}]:s.publications};return {...scope,slot:s.slot,epoch:s.source_epoch,operationId:id,kind,hostSid:chain.hostSid,publications:chain.publications,chain};};
@@ -90,7 +95,7 @@ assert.equal((await snap()).observers.length,0);assert.equal(await sql("select c
 assert.equal(await sql("select count(*) from famo_private.broadcasts where state='live'"),'4');
 await assert.rejects(ctl('result',{...pending,dispatchKey:pd.dispatchKey,terminal:'provider_ack'}),/shared_stale_operation/);
 console.log('PASS exact export retirement preserves original Lives and permanent operation tombstones');
-const e2=await ctl('register',{pkId:uid(901),rosterRevision:1,broadcasts:bids});
+const e2=await ctl('register',await prepareTeam(sql,bids,uid,uid(901)));
 const scope2={exportId:e2.id,pkId:e2.pk_id,generation:e2.generation,rosterRevision:e2.roster_revision};
 assert.notEqual(e.room_name,e2.room_name);
 await assert.rejects(ctl('snapshot',{...scope2,generation:e.generation}),/shared_stale_export/);

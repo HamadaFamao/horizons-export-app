@@ -1,6 +1,5 @@
-import {useAuth} from '@/contexts/AuthContext';
 import {homeLiveDestination} from '@/lib/broadcastEntry';
-import {liveQaPresentation} from '@/lib/liveQaPresentation';
+import useClassicLiveEligibility from '@/hooks/useClassicLiveEligibility';
 import {layoutClass,layoutItems} from '@/lib/visualLayout';
 import '@/components/visual/visual-layout.css';
 import React,{useEffect,useRef} from 'react';
@@ -11,8 +10,7 @@ import {visualDestination,visualText} from '@/lib/visualContent';
 import './managed-showcase.css';
 const icons={games:Gamepad2,rooms:Mic,live:Radio,events:CalendarDays,studio:Clapperboard,championships:Trophy,rewards:Gift,families:HeartHandshake};
 export default function ManagedHomeShowcase({arabic=false}){
- const {user}=useAuth();
- const qaLive=liveQaPresentation(user?.profile_id);
+ const {classicEligible:qaLive}=useClassicLiveEligibility();
  const {items}=useDisplayLocation('home.explore');
  return <HomeShowcaseView items={items} arabic={arabic} qaLive={qaLive}/>;
 }

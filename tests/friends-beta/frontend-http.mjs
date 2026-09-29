@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {classicLiveCapabilities} from '../../src/lib/classicLiveCapabilities.js';
+import {broadcastRequest} from '../../supabase/functions/famo-live/core.mjs';
+import {broadcastHandler} from '../../supabase/functions/famo-live/http.mjs';
+assert.equal(classicLiveCapabilities('beta',{actorId:'beta',classicEligible:true,pkEligible:false,musicEligible:false}).classicEligible,true);
+assert.equal(classicLiveCapabilities('ordinary',{actorId:'beta',classicEligible:true}).classicEligible,false);
+assert.equal(classicLiveCapabilities('beta',null).classicEligible,false);
+assert.equal(classicLiveCapabilities('beta',{actorId:'beta',classicEligible:'yes'}).classicEligible,false);
+assert.equal(classicLiveCapabilities('qa',{actorId:'qa',classicEligible:true,pkEligible:true}).pkEligible,true);
+let provider=0,signed=0;
+const deps={actor:'beta',db:async(_actor,action)=>action==='capabilities'?{classicEligible:true,pkEligible:false,musicEligible:false}:{broadcast:{id:'00000000-0000-4000-8000-000000000008',state:'ended'},retirementOnly:true},worker:async()=>({jobs:[]}),live:async()=>{provider++;},sign:async()=>{signed++;}};
+assert.equal((await broadcastRequest({...deps,body:{action:'capabilities'}})).classicEligible,true);
+await broadcastRequest({...deps,body:{action:'end',broadcastId:'00000000-0000-4000-8000-000000000008'}});
+assert.equal(signed,0);assert.equal(provider,0);
+await assert.rejects(broadcastRequest({...deps,body:{action:'join',broadcastId:'00000000-0000-4000-8000-000000000008'}}),/broadcast_unavailable/);
+const handler=broadcastHandler(()=>({admin:{auth:{getUser:async()=>({data:{user:{id:'beta'}},error:null})}},db:async()=>{throw Error('broadcast_beta_unavailable');}}));
+const response=await handler(new Request('http://localhost/',{method:'POST',headers:{Authorization:'Bearer local-not-a-real-token'},body:JSON.stringify({action:'create'})}));
+assert.equal((await response.json()).error,'broadcast_beta_unavailable');
+console.log('PASS capability identity/unknown/QA-Beta separation, termination without tokens, safe HTTP errors');
+

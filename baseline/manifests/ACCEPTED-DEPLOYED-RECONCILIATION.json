@@ -1,0 +1,139 @@
+{
+  "base": "f7899e846e67635e8444fced6aaa0ac1cf3b524e",
+  "sourceCheckout": "C:/Users/Yousef/.codex/worktrees/pk-unified-lobby/horizons-export-app",
+  "scope": "Explicit accepted/deployed Friends Beta Gate 0/1 and registration correction only; no historical dirty-tree copy",
+  "evidence": [
+    "baseline/FRIENDS-BETA.md",
+    "baseline/TEAM-SHARED-REGISTRATION.md"
+  ],
+  "sourceParity": "21 explicit copies match preserved accepted checkout exactly; one accepted deletion",
+  "cloudVerification": "Prior accepted deployment evidence reused; no new Cloud queries or mutations in this task",
+  "backend": "famo-live v29; famo-live-pk v16 unchanged at reconciled base",
+  "frontend": "index-5cc65cfc.js; prior documented 122/123 HTTP parity with legacy Unicode asset exception",
+  "migrationMappings": {
+    "20260928160000": "20260928170701",
+    "20260928184145": "20260928185101"
+  },
+  "warning": "NO BLIND db push; already-applied migrations must not be reapplied or history repaired",
+  "files": [
+    {
+      "file": "baseline/manifests/MIGRATIONS.md",
+      "workspaceSha256": "ea21737942262985badc1b4f6c0c85d1140dc3797f64cfbbf21d46d1af97ac4b",
+      "lfSha256": "1b82adc00b0ec07eae827fb9c6dfe1a9f9d0720d8c7b422ffb9d5186fd508597"
+    },
+    {
+      "file": "baseline/manifests/migrations.json",
+      "workspaceSha256": "57f0038bcf255a279001b64cd87648acbd388144e827fbb00376dce35927dcd5",
+      "lfSha256": "57f0038bcf255a279001b64cd87648acbd388144e827fbb00376dce35927dcd5"
+    },
+    {
+      "file": "src/components/broadcast/ActiveBroadcastReturn.jsx",
+      "workspaceSha256": "fd3cccd1ce2195cf886d6d63b048e0304d09be5ac2e2280b9b20edc1a8d28ec2",
+      "lfSha256": "fd3cccd1ce2195cf886d6d63b048e0304d09be5ac2e2280b9b20edc1a8d28ec2"
+    },
+    {
+      "file": "src/components/broadcast/HomeLivePreviews.jsx",
+      "workspaceSha256": "b54dcf4947daa3974d15b3afc1703f4e090876ab3617905a7af2ec761b392d8f",
+      "lfSha256": "b54dcf4947daa3974d15b3afc1703f4e090876ab3617905a7af2ec761b392d8f"
+    },
+    {
+      "file": "src/components/home/ManagedHomeShowcase.jsx",
+      "workspaceSha256": "a3e2783ff0f4c6a3128bbc55e4bf686fb500147e9a36e71f57d2cb2254bc7b13",
+      "lfSha256": "a3e2783ff0f4c6a3128bbc55e4bf686fb500147e9a36e71f57d2cb2254bc7b13"
+    },
+    {
+      "file": "src/lib/broadcast.js",
+      "workspaceSha256": "fb81112ec08ef03b3a5ce11c2ea79bf16694d497ec1a2453bd5f90eeb53d9bf6",
+      "lfSha256": "fb81112ec08ef03b3a5ce11c2ea79bf16694d497ec1a2453bd5f90eeb53d9bf6"
+    },
+    {
+      "file": "src/pages/BroadcastDirectory.jsx",
+      "workspaceSha256": "adb0cef6c30d847f4899defefa3e87c8b590101d0fb3ff46ff6eb1ee35247fb2",
+      "lfSha256": "adb0cef6c30d847f4899defefa3e87c8b590101d0fb3ff46ff6eb1ee35247fb2"
+    },
+    {
+      "file": "src/pages/BroadcastPage.jsx",
+      "workspaceSha256": "a6489dc7f0af90d25c61f21ee6ea91df32ee6784c267dcaefe7a1dc84c88a127",
+      "lfSha256": "a6489dc7f0af90d25c61f21ee6ea91df32ee6784c267dcaefe7a1dc84c88a127"
+    },
+    {
+      "file": "supabase/functions/famo-live/core.mjs",
+      "workspaceSha256": "2dfe5c2d7b70abacf0716e2c44e331a6bf63355d28a2f4a307bfc552d1ab812a",
+      "lfSha256": "2dfe5c2d7b70abacf0716e2c44e331a6bf63355d28a2f4a307bfc552d1ab812a"
+    },
+    {
+      "file": "supabase/functions/famo-live/http.mjs",
+      "workspaceSha256": "30162591ff865bf44f7967739b1f03ccb9a330f430c5c1e7b9beaebb3e33e8b0",
+      "lfSha256": "30162591ff865bf44f7967739b1f03ccb9a330f430c5c1e7b9beaebb3e33e8b0"
+    },
+    {
+      "file": "tests/shared-control/database.mjs",
+      "workspaceSha256": "e33b01a909e5d948c8b1c812c1dfdcba890867fb5435211919defda6a3d01590",
+      "lfSha256": "20088bfaeaffacb28ce2aae8a4f23bd46ec731522677739e71e4a3686f3ec453"
+    },
+    {
+      "file": "tests/team-scoring/database.mjs",
+      "workspaceSha256": "ae36a7d3b7e7677f8c3ae496ef74e6a638b920a615e263a311eed1bffe2eebd9",
+      "lfSha256": "ae36a7d3b7e7677f8c3ae496ef74e6a638b920a615e263a311eed1bffe2eebd9"
+    },
+    {
+      "file": "baseline/FRIENDS-BETA.md",
+      "workspaceSha256": "b643c04df8ac2380315b8ea5ddf765e39b5133851edec50fd310193132a93f3e",
+      "lfSha256": "b643c04df8ac2380315b8ea5ddf765e39b5133851edec50fd310193132a93f3e"
+    },
+    {
+      "file": "baseline/TEAM-SHARED-REGISTRATION.md",
+      "workspaceSha256": "0eb0885e051efc22315c4c4049b5558eba6939fd3b9ae5c137af63c09a692d7a",
+      "lfSha256": "0eb0885e051efc22315c4c4049b5558eba6939fd3b9ae5c137af63c09a692d7a"
+    },
+    {
+      "file": "src/hooks/useClassicLiveEligibility.js",
+      "workspaceSha256": "10ad39b994a06f31fa180f695c88d717477bff7ba4eb485e715a2cd75e5e70b9",
+      "lfSha256": "10ad39b994a06f31fa180f695c88d717477bff7ba4eb485e715a2cd75e5e70b9"
+    },
+    {
+      "file": "src/lib/classicLiveCapabilities.js",
+      "workspaceSha256": "c20be20f313fd0cfc051d3ac45a75551bff5e1c1fc424cbf71fea38e385933b8",
+      "lfSha256": "c20be20f313fd0cfc051d3ac45a75551bff5e1c1fc424cbf71fea38e385933b8"
+    },
+    {
+      "file": "supabase/migrations/20260928160000_broadcast_friends_beta.sql",
+      "workspaceSha256": "571ebcb1e1341e622713a0fccb416d688ddfc7dd230f8b8171ec43443c51b9a8",
+      "lfSha256": "571ebcb1e1341e622713a0fccb416d688ddfc7dd230f8b8171ec43443c51b9a8"
+    },
+    {
+      "file": "supabase/migrations/20260928184145_live_pk_team_shared_registration.sql",
+      "workspaceSha256": "250d81a86e6a8a09909a624ad3ba546cd435d062bfe073cd80607ff2b33cd43e",
+      "lfSha256": "250d81a86e6a8a09909a624ad3ba546cd435d062bfe073cd80607ff2b33cd43e"
+    },
+    {
+      "file": "tests/shared-control/team-registration.mjs",
+      "workspaceSha256": "a5b9879feff36ae61dceea764b34445762d8fa842285cf2bac24b13a568d4562",
+      "lfSha256": "a5b9879feff36ae61dceea764b34445762d8fa842285cf2bac24b13a568d4562"
+    },
+    {
+      "file": "tests/friends-beta/cases.mjs",
+      "workspaceSha256": "bef6b7517d398d559cccc002626f6c0615e1d45d762d652bb909e6434ef3f497",
+      "lfSha256": "bef6b7517d398d559cccc002626f6c0615e1d45d762d652bb909e6434ef3f497"
+    },
+    {
+      "file": "tests/friends-beta/frontend-http.mjs",
+      "workspaceSha256": "25d4ddab9a981dc7b110943f89e6a790f44b48cfe2c46d72078e439510d984e8",
+      "lfSha256": "25d4ddab9a981dc7b110943f89e6a790f44b48cfe2c46d72078e439510d984e8"
+    }
+  ],
+  "deletions": [
+    "src/lib/liveQaPresentation.js"
+  ],
+  "preservedWhitespaceException": {
+    "reason": "Exact already-accepted deployed-source hashes preserved; historical executable SQL not normalized",
+    "files": [
+      "src/hooks/useClassicLiveEligibility.js",
+      "src/lib/classicLiveCapabilities.js",
+      "supabase/migrations/20260928160000_broadcast_friends_beta.sql",
+      "tests/friends-beta/cases.mjs",
+      "tests/friends-beta/frontend-http.mjs"
+    ],
+    "check": "git diff --cached --check reports inherited trailing whitespace/blank EOF only; no semantic/source correction made"
+  }
+}

@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {useAuth} from '@/contexts/AuthContext';
-import {liveQaPresentation} from '@/lib/liveQaPresentation';
+import useClassicLiveEligibility from '@/hooks/useClassicLiveEligibility';
 import {broadcastMediaSessions as sessions} from '@/lib/broadcastMediaSessions';
 import {broadcast,broadcastMessage} from '@/lib/broadcast';
 import {registerLiveSwitchPrompt} from '@/lib/liveContext';
@@ -12,12 +12,13 @@ import {restoreRetainedViewer} from '@/lib/retainedViewerRestore';
 import './live-context.css';
 export default function ActiveBroadcastReturn(){
  const {user}=useAuth(),location=useLocation(),navigate=useNavigate();
+ const {classicEligible}=useClassicLiveEligibility();
  const [context,setContext]=useState(null),[dialog,setDialog]=useState(null),[intent,setIntent]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[,render]=useState(0);
  const pending=useRef(null),mounted=useRef(true),lock=useRef(false),updates=useRef(0);
  const restoreAttempt=useRef(null),latest=useRef(null);
  latest.current={actor:user?.id,context,path:location.pathname};
  useEffect(()=>{
-  if(!liveQaPresentation(user?.profile_id)||location.pathname!=='/'||context?.phase!=='active'||context.role!=='viewer'||context.state!=='live')return;
+  if(!classicEligible||location.pathname!=='/'||context?.phase!=='active'||context.role!=='viewer'||context.state!=='live')return;
   const source=latest.current.context,key=user.id+':'+source.broadcastId+':'+source.generation;let controller=new AbortController();
   const current=()=>!lock.current&&!document.hidden&&latest.current.actor===user.id&&latest.current.path==='/'&&latest.current.context?.phase==='active'&&latest.current.context?.role==='viewer'&&latest.current.context?.broadcastId===source.broadcastId&&latest.current.context?.generation===source.generation;
   const restore=()=>{if(!current()||sessions.retained(user.id)||restoreAttempt.current===key)return;restoreAttempt.current=key;
@@ -26,11 +27,11 @@ export default function ActiveBroadcastReturn(){
   const visibility=()=>{if(document.hidden)controller.abort();else{if(controller.signal.aborted)controller=new AbortController();restore();}};
   restore();document.addEventListener('visibilitychange',visibility);
   return()=>{controller.abort();document.removeEventListener('visibilitychange',visibility);};
- },[user?.id,user?.profile_id,context?.broadcastId,context?.generation,context?.phase,context?.role,context?.state,location.pathname]);
+ },[classicEligible,user?.id,context?.broadcastId,context?.generation,context?.phase,context?.role,context?.state,location.pathname]);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;pending.current?.resolve(null);};},[]);
  useEffect(()=>sessions.subscribe(()=>render(n=>n+1)),[]);
  useEffect(()=>{sessions.clearExcept(user?.id);setContext(null);let active=true;
-  const refresh=async()=>{if(!user?.id||document.hidden||lock.current)return;const ticket=updates.current;try{const r=await broadcast('context_read');if(active&&ticket===updates.current&&!lock.current)setContext(r.context);}catch{/* Unknown is never an admission grant. */}};
+  const refresh=async()=>{if(!user?.id||document.hidden||lock.current)return;const ticket=updates.current;try{const r=await broadcast('context_read');if(active&&ticket===updates.current&&!lock.current){if(r.retirementOnly&&r.context?.broadcastId)await sessions.retire(user.id,r.context.broadcastId);setContext(r.context);}}catch{/* Unknown is never an admission grant. */}};
   void refresh();const timer=setInterval(refresh,5000);document.addEventListener('visibilitychange',refresh);
   return()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
  },[user?.id,location.pathname]);
@@ -52,7 +53,7 @@ export default function ActiveBroadcastReturn(){
     if(fresh.broadcastId!==intent?.broadcastId||fresh.generation!==intent.generation||fresh.role!==intent.role)throw Error('broadcast_context_changed');
     const id=fresh.broadcastId;
     if(fresh.role==='host'){const ended=await broadcast('end',{broadcastId:id});if(ended.broadcast?.state!=='ended')throw Error('broadcast_context_changed');}
-    else{if(fresh.role==='guest')await broadcast('guest_leave',{broadcastId:id});const state=await broadcast('read',{broadcastId:id});await broadcast('leave',{broadcastId:id,identity:state.self?.identity});}
+    else{const before=await broadcast('read',{broadcastId:id});if(fresh.role==='guest'&&!before.retirementOnly)await broadcast('guest_leave',{broadcastId:id});const state=before.retirementOnly?before:await broadcast('read',{broadcastId:id});await broadcast('leave',{broadcastId:id,identity:state.retirementIdentity||state.self?.identity});}
     await sessions.retire(user.id,id);setContext((await broadcast('context_read')).context);setDialog(null);
    }
   }catch(e){if(mounted.current)setError(broadcastMessage(e));}finally{lock.current=false;if(mounted.current)setBusy(false);}

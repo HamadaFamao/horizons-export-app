@@ -1371,5 +1371,29 @@
     "localSha256": "b9b01059e5642920fd467f6fe0984bdb1206f7127574adc767c86463336c3b81",
     "requiredByCurrentRelease": "Sealed inert Stage C Team scoring contract; Team state constraint/activation remain unchanged",
     "actionBeforeFutureDbPush": "BLOCK: already applied under different Cloud version; reconcile history; NO BLIND db push"
+  },
+  {
+    "canonicalSourceFile": "supabase/migrations/20260928160000_broadcast_friends_beta.sql",
+    "localFilename": "20260928160000_broadcast_friends_beta.sql",
+    "localVersion": "20260928160000",
+    "cloudAppliedVersion": "20260928170701",
+    "name": "broadcast_friends_beta",
+    "contentVerification": "Exact after outer-whitespace normalization only; all 21 installed function bodies exact",
+    "localSha256": "571ebcb1e1341e622713a0fccb416d688ddfc7dd230f8b8171ec43443c51b9a8",
+    "cloudLedgerSha256": "2bf593cdf1097f929f53780f9f9d51783c00e9f5d7363909e4e350fba5963ec1",
+    "requiredByCurrentRelease": "Classic Friends Beta Gate 0/1 capability, zero enrolled accounts; QA/PK/Music remain separate",
+    "actionBeforeFutureDbPush": "BLOCK: already applied under a different Cloud version; reconcile history before automation; NO BLIND db push; do not reapply"
+  },
+  {
+    "canonicalSourceFile": "supabase/migrations/20260928184145_live_pk_team_shared_registration.sql",
+    "localFilename": "20260928184145_live_pk_team_shared_registration.sql",
+    "localVersion": "20260928184145",
+    "cloudAppliedVersion": "20260928185101",
+    "name": "live_pk_team_shared_registration",
+    "contentVerification": "Exact ledger bytes; installed gateway registration-only replacements and sealed helper body exact; non-registration suffix unchanged",
+    "localSha256": "250d81a86e6a8a09909a624ad3ba546cd435d062bfe073cd80607ff2b33cd43e",
+    "cloudLedgerSha256": "250d81a86e6a8a09909a624ad3ba546cd435d062bfe073cd80607ff2b33cd43e",
+    "requiredByCurrentRelease": "Bounded authoritative QA team2v2 registration at media_pending only; no Team media/Battle activation",
+    "actionBeforeFutureDbPush": "BLOCK: applied explicitly under a different Cloud version; NO BLIND db push; do not reapply or repair historical history"
   }
 ]

@@ -55,7 +55,7 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
  actions.push('invite_group_preview','invite_group_send','live_notifications','channel_moderators','moderator_guest_join','host_away','host_return','guest_suspend','guest_resume','channel_follow','channel_collections','channel_bans','channel_ban','channel_unban');
  actions.push('chat_react','host_navigation_start','host_navigation_end');
  actions.push('enter','preview_join','preview_read','preview_leave','presentation_save','welcome_save','emoji_send');
- actions.push('context_read','context_switch','context_finish','viewer_resume');
+ actions.push('context_read','context_switch','context_finish','viewer_resume','capabilities');
  if(!actions.includes(body?.action))throw Error('broadcast_invalid');
  if(body.action==='viewer_resume'){
   const input={broadcastId:body.broadcastId,contextGeneration:body.contextGeneration,identity:body.identity};
@@ -146,6 +146,11 @@ export async function broadcastRequest({actor,body,db,worker,live,sign}){
   return state;
  }
  const id=state.broadcast.id;
+ if(state.retirementOnly){
+  if(!['end','leave','read'].includes(body.action))throw Error('broadcast_unavailable');
+  const pending=await drainBroadcastJobs({worker,live});
+  return {...state,mediaCleanupPending:pending>0};
+ }
  // These transactions do not change media rights. Their committed snapshot is
  // already authoritative; unrelated provider cleanup must not delay feedback.
  if(['chat_mute','chat_delete','join_audience','guest_request','guest_invite','guest_decline','guest_cancel','stage_layout','stage_delegate','stage_reclaim','allow'].includes(body.action))return state;

@@ -74,5 +74,7 @@ await sql(fs.readFileSync('supabase/migrations/20260922213450_live_pk_all_broadc
 await sql('revoke all on function public.send_gift_request(uuid,text,jsonb) from public,anon,service_role;grant execute on function public.send_gift_request(uuid,text,jsonb) to authenticated;');
 await sql(fs.readFileSync('supabase/migrations/20260928124459_live_pk_team_scoring_contract.sql','utf8'));
 const {scoringCases}=await import('./cases.mjs');
-await scoringCases({sql,run,uid,bids,assembled,cmd,read,readyBody});
+if(process.env.FRIENDS_BETA_TEST)await sql(fs.readFileSync('supabase/migrations/20260928160000_broadcast_friends_beta.sql','utf8'));
+if(!process.env.FRIENDS_BETA_ONLY)await scoringCases({sql,run,uid,bids,assembled,cmd,read,readyBody});
+if(process.env.FRIENDS_BETA_TEST){const {betaCases}=await import('../friends-beta/cases.mjs');await betaCases({sql,run,uid});}
 }finally{await run('drop database '+database+' with (force);','postgres').done;}
