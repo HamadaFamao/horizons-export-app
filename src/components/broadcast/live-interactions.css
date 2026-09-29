@@ -1,0 +1,65 @@
+/* UI-1.1: the same interaction dock for Host and Viewer. */
+main.invisible-live[data-ui1][data-ui11][data-classic]{--dock:calc(236px + env(safe-area-inset-bottom,0px));--hud:calc(104px + env(safe-area-inset-top,0px))}
+main.invisible-live[data-ui1][data-ui11] .live-topline{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));height:44px}
+main.invisible-live[data-ui1][data-ui11] .live-topline>span{display:none}
+main.invisible-live[data-ui1][data-ui11] .live-identity{left:56px;right:10px;top:calc(8px + env(safe-area-inset-top,0px));height:44px;padding:0;max-width:650px;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;gap:6px}
+main.invisible-live[data-ui1][data-ui11] .live-identity>button{flex:1;min-width:0;margin:0;gap:7px;background:none;border:0;padding:0;min-height:44px;text-align:start}
+main.invisible-live[data-ui1][data-ui11] .live-identity>button>span{flex:1;min-width:0}
+main.invisible-live[data-ui1][data-ui11] .live-identity strong{font-size:12px;max-width:none;text-shadow:0 1px 5px #000}
+main.invisible-live[data-ui1][data-ui11] .live-identity .live-creator-brand{display:block;font-size:8px;letter-spacing:.12em;text-transform:uppercase;color:#c3c9d3;max-width:none}
+main.invisible-live[data-ui1][data-ui11] .live-label{display:flex;flex-direction:column;gap:3px;border-radius:10px;padding:5px 7px;min-width:45px;max-width:80px;font-size:8px;line-height:1.1}
+main.invisible-live[data-ui1][data-ui11] .live-label small{font-size:10px}
+.live-header-relationships{display:flex;flex:none;gap:2px}
+main.invisible-live[data-ui1][data-ui11] .live-header-relationships button{display:grid;place-items:center;padding:0;width:32px;height:40px;min-width:32px;min-height:40px;border:0;border-radius:12px;background:#0c132980;color:#e6e8ef}
+main.invisible-live[data-ui1][data-ui11] .live-header-relationships button[aria-pressed=true]{color:#ffc2d4;background:#612b455c}
+.live-header-relationships button[aria-pressed=true] svg{fill:currentColor;fill-opacity:.25}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-composer{position:absolute;display:block;left:10px;right:10px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;max-width:none;min-height:0;margin:0;padding:4px 6px 6px;border:1px solid #ffffff14;border-radius:22px;background:linear-gradient(180deg,#101923bc,#0a111deb);backdrop-filter:blur(16px);z-index:25;box-shadow:none}
+main.invisible-live[data-ui1][data-ui11] .live-social-actions{display:flex;align-items:center;justify-content:space-around;gap:2px;margin:0 0 4px;padding:0}
+main.invisible-live[data-ui1][data-ui11] .live-social-actions>button{display:flex;align-items:center;justify-content:center;gap:5px;flex:1;min-width:0;min-height:38px;padding:5px 2px;border:0;border-radius:12px;background:none;color:#d7dee9;font-size:10px;white-space:nowrap}
+.live-social-actions b{font-size:9px;background:#794463;border-radius:10px;padding:1px 4px}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form{display:flex;gap:5px;padding:0;margin:0;align-items:center;background:none}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>button{flex:none;display:grid;place-items:center;min-width:38px;width:38px;height:42px;min-height:42px;padding:0;border-radius:13px}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>input,main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>.classic-chat-join{flex:1;width:0;min-width:0;max-width:none;height:42px;border-radius:14px;border:1px solid #ffffff20;background:#ffffff06;padding:8px 10px;font-size:14px;color:#edf0f7;text-align:start}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>.live-emoji-entry{color:#cad5e4;border:0;background:transparent}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>.live-gift-entry{color:#f6d491;border:1px solid #c2995559;background:linear-gradient(135deg,#564027,#32293c);border-radius:12px}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>.live-send-entry{color:#c6e9f3;border:1px solid #497d9266;background:#204353;border-radius:50%}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-stream{left:14px;right:14px;top:auto;bottom:calc(116px + env(safe-area-inset-bottom,0px));height:auto;max-height:110px;width:auto;max-width:none;padding:0;border:0;background:none;backdrop-filter:none}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-messages{max-height:110px;overflow-y:auto}
+main.invisible-live[data-ui1][data-ui11] .classic-emoji-picker{position:absolute;inset:auto 0 calc(100% + 6px);width:auto;max-width:none;max-height:min(38dvh,290px);overflow:auto;margin:0;padding:12px;border:1px solid #ffffff20;border-radius:20px 20px 12px 12px;background:#131e2bf5;box-shadow:0 -14px 36px #0004;z-index:2}
+main.invisible-live[data-ui1][data-ui11] .classic-emoji-options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;max-height:190px;overflow:auto}
+main.invisible-live[data-ui1][data-ui11] .classic-emoji-options button{min-width:0;width:100%;height:42px;padding:5px;background:#ffffff04;border:0}
+main.invisible-live[data-ui1][data-ui11] .classic-emoji-options img{width:28px;height:28px;object-fit:contain}
+main.invisible-live[data-ui1][data-ui11] .classic-emoji-picker-heading{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+main.invisible-live[data-ui1][data-ui11] .classic-emoji-picker-heading>button:last-child{margin-left:auto}
+main.invisible-live[data-ui1][data-ui11][data-keyboard] .classic-chat-composer{bottom:calc(var(--share-visible-bottom,0px) + 6px)}
+main.invisible-live[data-ui1][data-ui11][data-keyboard] .live-social-actions{display:none}
+main.invisible-live[data-ui1][data-ui11][data-tool-open] .classic-chat-composer{visibility:hidden;pointer-events:none}
+.live-more-pk:empty{display:none}
+.live-more-pk .pk-entry{position:static!important;inset:auto!important;display:flex;width:100%;min-height:46px;margin:10px 0;padding:12px;border-radius:14px;background:#ffffff07;border:1px solid #ffffff14;font-size:13px;box-shadow:none}
+.live-tools-sheet[data-panel=more] .classic-control-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.live-tools-sheet[data-panel=more] .classic-control-grid button{min-width:0}
+main.invisible-live[data-ui1][data-ui11] .live-primary-controls:empty{display:none}
+/* Only composed grids reserve space below the people, for conversation and the dock. */
+main.invisible-live[data-ui1][data-ui11][data-stage-guests] :is(.live-composed-grid,.live-composed-trio,.live-composed-split,.live-composed-duo){top:var(--hud);bottom:calc(236px + env(safe-area-inset-bottom,0px));height:calc(100% - var(--hud) - 236px - env(safe-area-inset-bottom,0px));--dock:8px}
+main.invisible-live[data-ui1][data-ui11][data-stage-guests] :is(.live-composed-grid,.live-composed-trio,.live-composed-split,.live-composed-duo) .live-participant-label{bottom:6px}
+@media(min-width:1000px){
+ main.invisible-live[data-ui1][data-ui11] .live-identity{left:72px;right:24px}
+ main.invisible-live[data-ui1][data-ui11] .live-topline{left:24px;right:24px}
+ main.invisible-live[data-ui1][data-ui11] .classic-chat-composer{left:24px;right:auto;bottom:16px;width:min(520px,46vw)}
+ main.invisible-live[data-ui1][data-ui11] .classic-chat-stream{left:32px;right:auto;width:min(504px,45vw);bottom:124px;max-height:110px}
+ main.invisible-live[data-ui1][data-ui11][data-tool-open] .live-identity{right:442px}
+ main.invisible-live[data-ui1][data-ui11] .classic-emoji-picker{max-height:320px}
+}
+@media(max-width:359px){
+ main.invisible-live[data-ui1][data-ui11] .live-identity{left:50px;right:7px;gap:3px}
+ main.invisible-live[data-ui1][data-ui11] .live-identity img{width:24px;height:24px}
+ main.invisible-live[data-ui1][data-ui11] .live-identity strong{font-size:11px}
+ main.invisible-live[data-ui1][data-ui11] .classic-chat-composer{left:6px;right:6px;padding-inline:5px}
+ main.invisible-live[data-ui1][data-ui11] .live-social-actions>button{font-size:9px;gap:3px}
+}
+
+main.invisible-live[data-ui1][data-ui11] .live-topline{pointer-events:none}
+main.invisible-live[data-ui1][data-ui11] .live-topline>a,main.invisible-live[data-ui1][data-ui11] .live-topline>button{pointer-events:auto}
+main.invisible-live[data-ui1][data-ui11] .live-header-relationships button{pointer-events:auto}
+
+main.invisible-live[data-ui1][data-ui11] .live-composed-stage{--dock:calc(236px + env(safe-area-inset-bottom,0px))}

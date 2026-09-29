@@ -1,9 +1,10 @@
+import {createPortal} from 'react-dom';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {livePk,pkMessage} from '@/lib/livePk';
 import './team-pk-assembly.css';
 import TeamArenaPreparation from './TeamArenaPreparation';
 // Lobby owns no media. Start 1v1 hands the same session to the existing PK engine.
-export default function TeamPkAssembly({broadcastId,user,isHost,enabled,sourceProgress,pk,active}){
+export default function TeamPkAssembly({broadcastId,user,isHost,enabled,sourceProgress,pk,active,entryTarget,onEntryOpen}){
  const [snapshot,setSnapshot]=useState(null),[open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[readError,setReadError]=useState(''),[slot,setSlot]=useState(null),[candidates,setCandidates]=useState([]),[pool,setPool]=useState('rivals'),[query,setQuery]=useState(''),[now,setNow]=useState(Date.now()),[teamA,setTeamA]=useState([]),[duration,setDuration]=useState(60);
  const [arenaOpen,setArenaOpen]=useState(false);
  const mounted=useRef(false),pending=useRef(new Map()),mutation=useRef(false),generation=useRef(0),lastTime=useRef(0),offset=useRef(0);
@@ -36,9 +37,10 @@ export default function TeamPkAssembly({broadcastId,user,isHost,enabled,sourcePr
  const random=()=>send(own?'team_random':'lobby_random',own?{...payload(own),slot}:{duration});
  const invitationCards=incoming.map(s=>{const q=s.slots.find(x=>x.host_id===user.id&&x.status==='pending');return <section className={'team-pk-invitation'+(open?' team-pk-invitation-inline':'')} key={s.id} aria-label="PK lobby invitation"><strong>Join the PK lobby</strong><span>{s.slots.find(x=>x.slot==='A1')?.name} · {s.slots.filter(x=>x.status==='accepted').length} Hosts accepted</span><button disabled={busy} onClick={()=>send('team_accept',{...payload(s),slot:q.slot,invitationId:q.invitation_id})}>Accept</button><button disabled={busy} onClick={()=>send('team_decline',{...payload(s),slot:q.slot,invitationId:q.invitation_id})}>Decline</button></section>;});
  const row=q=><article key={q.slot}><img src={q.avatar_url||'/default-avatar.svg'} alt=""/><span><strong>{q.name||'Invite a Host'}</strong><small>{q.host_id?`Level ${q.level} · ${q.viewer_count} watching`:'Add another player'}</small></span><small>{q.status==='accepted'&&awaiting?(q.ready_contract?'Ready':'Waiting'):q.status}</small>{controller&&forming&&['empty','declined','expired'].includes(q.status)&&<button disabled={busy} onClick={()=>choose(q.slot)}>{q.status==='empty'?'Invite':'Reinvite'}</button>}</article>;
+ const entry=<button className="pk-entry" onClick={()=>{setArenaOpen(false);setOpen(true);if(!own)void discover();onEntryOpen?.();}}>⚔ PK{own?' · Lobby':''}</button>;
  return <>
   {arenaOpen&&own?.state==='media_pending'&&<TeamArenaPreparation key={[broadcastId,own.id,own.revision,own.team_config_revision].join(':')} broadcastId={broadcastId} session={own} onClose={()=>{setArenaOpen(false);setOpen(true);}}/>}
-  {!active&&<button className="pk-entry" onClick={()=>{setArenaOpen(false);setOpen(true);if(!own)void discover();}}>⚔ PK{own?' · Lobby':''}</button>}
+  {!active&&(entryTarget===undefined?entry:entryTarget?createPortal(entry,entryTarget):null)}
   {!open&&invitationCards}
   {open&&<section className="team-pk-panel pk-lobby-panel" role="dialog" aria-modal="true" aria-label="PK lobby"><header className="pk-lobby-header"><h2>PK Lobby</h2><button aria-label="Close PK lobby" onClick={()=>setOpen(false)}>×</button></header>
    {invitationCards}

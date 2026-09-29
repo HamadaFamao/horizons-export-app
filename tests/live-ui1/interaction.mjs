@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const compiled=await build({stdin:{contents:"export {default as Header} from './src/components/broadcast/LiveShellHeader.jsx';export {default as Social} from './src/components/broadcast/LiveSocialActions.jsx';",resolveDir:root},bundle:true,write:false,format:'esm',platform:'node',define:{'process.env.NODE_ENV':'"production"'}});
+const {Header,Social}=await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'));
+const nodes=element=>[element,...[element?.props?.children].flat(Infinity).filter(x=>x&&typeof x==='object').flatMap(nodes)];
+const buttons=element=>nodes(element).filter(x=>x.type==='button');
+const header=(more={})=>Header({compact:true,b:{host_id:'host',state:'live'},state:{host:{name:'A very long creator name'}},media:{status:'connected'},clock:{text:'12:34'},channel:{following:false,favorite:false},onRelationship:()=>{},...more});
+test('Viewer relationship icons preserve separate follow and save callbacks',()=>{const calls=[],b=buttons(header({onRelationship:v=>calls.push(v)}));b.find(x=>x.props['aria-label']==='Follow creator').props.onClick();b.find(x=>x.props['aria-label']==='Save Live').props.onClick();assert.deepEqual(calls,[true,false]);});
+test('Follow and Save expose active state and preserve busy disabling',()=>{const b=buttons(header({channel:{following:true,favorite:true},relationshipBusy:true}));for(const label of ['Unfollow creator','Unsave Live']){const p=b.find(x=>x.props['aria-label']===label).props;assert.equal(p['aria-pressed'],true);assert.equal(p.disabled,true);}});
+test('Host compact header does not offer viewer relationship actions or floating Studio',()=>{const b=buttons(header({isHost:true}));assert.equal(b.length,1);});
+test('Social actions call only the existing supplied action; Global retains its disabled gate',()=>{const calls=[],action=n=>()=>calls.push(n),b=buttons(Social({onGlobalMessage:action('global'),globalDisabled:true,onGuests:action('guests'),onShare:action('share'),onMore:action('more')}));assert.equal(b.length,4);assert.equal(b[0].props.disabled,true);for(const button of b.slice(1))button.props.onClick();assert.deepEqual(calls,['guests','share','more']);assert.match(b[0].props['aria-label'],/100 Coins/);});
+test('Unavailable action callbacks do not fabricate controls',()=>assert.equal(buttons(Social({onMore:()=>{}})).length,1));
