@@ -1,7 +1,7 @@
 # Live UI-1.1 - local visual candidate
 
 Baseline: `b22228f08fa7704c1a6bc8a17a24a7ea2843cd3c` (accepted deployed UI-1).
-Status: LOCAL VISUAL CANDIDATE. NOT DEPLOYED. Awaiting user visual approval.
+Status: LOCAL VISUAL CANDIDATE. NOT DEPLOYED. Final visual review requested.
 
 ## Presentation scope
 
@@ -32,3 +32,14 @@ No backend, SQL, migration, Cloud flag, API, authorization, lifecycle, Guest acc
 Classic Live remains public under its existing deployed authority. Music and filter compatibility remain as previously deployed. Team PK remains frozen / QA only; Four-Host Stage 2 remains deferred / unverified. No UI-2 work.
 
 Historical migration mappings and the NO BLIND db push warning remain in force. This task does not apply or reconcile migrations.
+
+## Final visual polish checkpoint
+
+- Tightened the existing shared bottom interaction zone and clarified the Global Message label, retaining a compact accessible label at 320px.
+- Added a subtle Host welcome chip in the existing chat flow; message lifecycle is unchanged. Refined chat text, avatars, spacing, and composer controls without adding a permanent chat panel.
+- Rebalanced Studio tool density and reduced the PK entry's visual emphasis. Follow/Save behavior and accessible names are unchanged.
+- Reorganized only the Global Message editor presentation to show the existing 100-Coin cost and 100-character count clearly; send, clear, template, cooldown, authority, and economy callbacks remain unchanged.
+- Refined one Guest tile's mobile proportion and prevented measured Desktop conversation overlap with a Guest in duo/grid layouts.
+- Final local review produced exactly six requested screenshots outside product source under `ui11-final-polish`; responsive collision checks covered 30 role/layout/width combinations at 320/360/390/768/1366px with no horizontal overflow or tested overlap, and no page errors. This is mock-only evidence, not physical acceptance.
+- Final scoped tests: 11/11 passed. Scoped ESLint passed. `node baseline/build.mjs` passed. `git diff --check` passed.
+- No backend, SQL, Cloud, deployment, device, media, Gift, authority, or lifecycle changes. This checkpoint remains local and awaits final visual approval.

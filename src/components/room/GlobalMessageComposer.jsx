@@ -34,66 +34,29 @@ export default function GlobalMessageComposer({globalMsgText,setGlobalMsgText,se
                 </div>
               )}
 
-              <div className="flex items-center gap-2 px-3 py-2
-                bg-amber-500/10 border border-amber-500/30 rounded-2xl">
-
-                <div className="shrink-0 flex items-center gap-0.5
-                  bg-amber-500/20 rounded-full px-1.5 py-0.5">
-                  <span className="text-[10px] font-bold text-amber-300">
-                    🪙100
-                  </span>
+              <div className="global-message-row">
+                <div className="global-message-editor">
+                  <input className="global-message-input" type="text" value={globalMsgText} maxLength={100}
+                    onChange={e => {
+                      if ([...e.target.value].length <= 100) setGlobalMsgText(e.target.value);
+                    }}
+                    placeholder="Global message (max 100 chars)..." aria-label="Global message" />
+                  <small className="global-message-count" aria-live="polite">{[...globalMsgText].length}/100</small>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowTemplates(prev => !prev)}
-                  className="shrink-0 text-amber-400 text-base"
-                  title="Templates"
-                >
-                  📝
-                </button>
-
-                <input
-                  type="text"
-                  value={globalMsgText}
-                  onChange={e => {
-                    if ([...e.target.value].length <= 100)
-                      setGlobalMsgText(e.target.value);
-                  }}
-                  placeholder="Global message (max 100 chars)..."
-                  className="flex-1 bg-transparent text-white text-sm
-                    outline-none placeholder:text-amber-300/50"
-                  aria-label="Global message"
-                />
-
-                <button
-                  type="button"
-                  onClick={sendGlobalMessage}
-                  aria-label="Send Global Message"
+                <div className="global-message-cost" aria-label="Cost 100 Coins">🪙 100 Coins</div>
+                <button type="button" onClick={() => setShowTemplates(prev => !prev)}
+                  className="global-message-templates" title="Templates" aria-label="Choose a message template">📝 Templates</button>
+                <button type="button" onClick={sendGlobalMessage} aria-label="Send Global Message"
                   disabled={!globalMsgText.trim() || sendingGlobalMsg || globalMsgCooldown}
-                  className="shrink-0 w-7 h-7 rounded-full bg-amber-500
-                    text-white flex items-center justify-center
-                    disabled:opacity-40 transition active:scale-95
-                    hover:bg-amber-400"
-                >
-                  {sendingGlobalMsg
-                    ? <Loader2 className="w-3 h-3 animate-spin" />
-                    : '→'
-                  }
-                </button>
-
-                <button
-                  type="button"
+                  className="global-message-send">{sendingGlobalMsg
+                    ? <Loader2 className="w-3 h-3 animate-spin" /> : '→'}</button>
+                <button type="button" aria-label="Clear and close Global Message"
                   onClick={() => {
                     setIsGlobalMsgMode(false);
                     setGlobalMsgText('');
                     setShowTemplates(false);
                   }}
-                  className="shrink-0 text-white/50 hover:text-white/80
-                    text-xs font-bold px-1"
-                >
-                  ✕
-                </button>
+                  className="global-message-clear">✕</button>
               </div>
 
               {globalMsgCooldown && (

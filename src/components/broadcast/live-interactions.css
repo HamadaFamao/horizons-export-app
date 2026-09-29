@@ -63,3 +63,132 @@ main.invisible-live[data-ui1][data-ui11] .live-topline>a,main.invisible-live[dat
 main.invisible-live[data-ui1][data-ui11] .live-header-relationships button{pointer-events:auto}
 
 main.invisible-live[data-ui1][data-ui11] .live-composed-stage{--dock:calc(236px + env(safe-area-inset-bottom,0px))}
+
+
+/* UI-1.1 final visual polish: preserve the accepted controls and placement. */
+main.invisible-live[data-ui1][data-ui11] .classic-chat-composer{
+  padding:3px 5px 5px;border-color:#ffffff18;border-radius:20px;
+  background:linear-gradient(180deg,#101923c9,#0a111df0);box-shadow:0 8px 26px #0003
+}
+main.invisible-live[data-ui1][data-ui11] .live-social-actions{gap:1px;margin-bottom:2px}
+main.invisible-live[data-ui1][data-ui11] .live-social-actions>button{
+  min-height:38px;font-size:10px;letter-spacing:.01em;color:#dce4ed;border-radius:11px
+}
+main.invisible-live[data-ui1][data-ui11] .live-social-actions>button:hover{background:#ffffff0a}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form{gap:4px}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>button{
+  min-width:40px;width:40px;height:42px;border-radius:13px
+}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>.live-gift-entry{
+  color:#f5d89d;border-color:#c2995538;background:linear-gradient(145deg,#443623,#302a36)
+}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>.live-send-entry{
+  color:#d3f0f6;border-color:#68b9ce50;background:#20566a
+}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-stream{
+  text-shadow:0 1px 3px #020711,0 0 12px #02071175
+}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-message{
+  padding:4px 30px 5px 0;font-size:13px;line-height:1.45
+}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-person{
+  gap:6px;min-height:30px!important;font-size:12px!important;font-weight:650;color:#d5ecf7
+}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-person img{width:25px;height:25px}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-message p{font-size:13px;line-height:1.45}
+main.invisible-live[data-ui1][data-ui11] .classic-message-actions{top:2px;right:0;width:28px;height:28px}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-welcome:not(:empty){
+  display:flex;align-items:center;gap:7px;width:max-content;max-width:100%;
+  margin:4px 0 9px;padding:5px 9px;border:1px solid #8ecfdf27;border-radius:12px;
+  background:linear-gradient(100deg,#243747a8,#17253391);
+  color:#edf8fb;font-size:12px;line-height:1.4;font-weight:600;
+  box-shadow:0 3px 12px #02071120;text-shadow:0 1px 3px #020711a8
+}
+main.invisible-live[data-ui1][data-ui11] .classic-chat-welcome:not(:empty)::before{
+  content:"✦ Host welcome";flex:none;color:#b7dce8;font-size:9px;font-weight:700;letter-spacing:.025em
+}
+main.invisible-live[data-ui1][data-ui11] .live-label{
+  min-width:52px;border:1px solid #ff91a53d;background:linear-gradient(145deg,#a52e49,#76263d);
+  box-shadow:0 3px 14px #17070d55
+}
+main.invisible-live[data-ui1][data-ui11] .live-identity .broadcast-avatar{
+  width:30px;height:30px;border:1px solid #ffffff42;box-shadow:0 2px 9px #0003
+}
+main.invisible-live[data-ui1][data-ui11] .live-identity strong{font-size:12px;font-weight:650;letter-spacing:.005em}
+main.invisible-live[data-ui1][data-ui11] .live-identity .live-creator-brand{font-size:8px;letter-spacing:.14em}
+main.invisible-live[data-ui1][data-ui11] .live-header-relationships button{
+  width:34px;min-width:34px;height:38px;min-height:38px;border:1px solid #ffffff0c;
+  background:#1017226b;color:#d9e2ec
+}
+main.invisible-live[data-ui1][data-ui11] .live-header-relationships button[aria-pressed=true]{
+  color:#f1c5d4;background:#ffffff0e;border-color:#e8b6c322
+}
+main.invisible-live[data-ui1][data-ui11] .live-header-relationships button[aria-pressed=true] svg{
+  fill:currentColor;fill-opacity:.18
+}
+.live-tools-sheet[data-classic-management] .classic-studio-tools .classic-control-grid{gap:7px}
+.live-tools-sheet[data-classic-management] .classic-studio-tools .classic-control-grid button{
+  min-height:54px;padding:9px 10px;border-radius:14px;background:linear-gradient(145deg,#1a2938,#172331)
+}
+.live-tools-sheet[data-classic-management] .classic-studio-tools h3{margin-block:16px 7px}
+.live-tools-sheet[data-classic-management] .classic-studio-status{margin-bottom:10px}
+.live-tools-sheet[data-classic-management] .live-more-pk .pk-entry{
+  min-height:48px!important;margin-block:6px;padding:9px 12px;border:1px solid #ffffff18!important;
+  background:linear-gradient(145deg,#1c2939,#172230)!important;color:#dce6f0!important;font-size:12px;
+  box-shadow:none
+}
+.live-tools-sheet[data-classic-management] .live-global-message{min-height:0;padding-top:0}
+.live-tools-sheet[data-classic-management] .live-global-message>.relative>.global-message-row{
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;
+  grid-template-areas:"input send clear" "cost templates templates";
+  align-items:center;gap:7px 9px;padding:10px;border:1px solid #c2995533;
+  border-radius:17px;background:linear-gradient(150deg,#322c27,#1a2029 62%)
+}
+.live-tools-sheet[data-classic-management] .global-message-editor{
+  grid-area:input;display:flex;align-items:center;gap:7px;min-width:0;
+  border:1px solid #ffffff18;border-radius:12px;background:#0c131dcc;padding:0 9px
+}
+.live-tools-sheet[data-classic-management] .global-message-editor input{
+  flex:1;min-width:0;width:0;height:42px;padding:0;border:0;background:transparent;
+  color:#f3f4f6;font-size:14px
+}
+.live-tools-sheet[data-classic-management] .global-message-count{
+  flex:none;color:#aab6c4;font-size:10px;font-variant-numeric:tabular-nums
+}
+.live-tools-sheet[data-classic-management] .global-message-cost{
+  grid-area:cost;justify-self:start;margin:0;border:1px solid #c69b4933;background:#3a3023;
+  color:#e8ca89;padding:4px 9px;border-radius:999px;font-size:11px
+}
+.live-tools-sheet[data-classic-management] .global-message-templates{grid-area:templates;justify-self:end}
+.live-tools-sheet[data-classic-management] .global-message-send{grid-area:send;width:42px;height:42px;color:#d7f2f7;background:#245469;border:1px solid #68b5ca55!important}
+.live-tools-sheet[data-classic-management] .global-message-clear{grid-area:clear;width:42px;height:42px;color:#c4ccd6;background:#ffffff08;border:1px solid #ffffff12!important}
+.live-tools-sheet[data-classic-management] .live-global-message>small{
+  margin-top:10px;padding:0 3px;color:#b5a77f;font-size:11px;line-height:1.5
+}
+.live-tools-sheet[data-classic-management] .global-message-cooldown{color:#d8bc77}
+@media(min-width:1000px){
+ main.invisible-live[data-ui1][data-ui11] .classic-chat-composer{width:min(560px,48vw);padding:5px 8px 7px}
+ main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>button{width:42px;min-width:42px;height:44px}
+ main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>input{height:44px;font-size:15px}
+ main.invisible-live[data-ui1][data-ui11] .live-social-actions>button{min-height:40px;font-size:11px}
+ main.invisible-live[data-ui1][data-ui11] .classic-chat-stream{
+   width:min(430px,33vw);max-width:430px;max-height:220px;padding:8px 10px
+ }
+}
+@media(max-width:599px){
+ main.invisible-live[data-ui1][data-ui11][data-layout=solo] .live-composed-solo[data-count="2"]>article:not(:first-child){
+   width:29%;height:25%;max-height:220px;border-radius:15px
+ }
+}
+@media(max-width:359px){
+ main.invisible-live[data-ui1][data-ui11] .live-social-actions>button:first-child svg{display:none}
+ main.invisible-live[data-ui1][data-ui11] .live-global-label-full{display:none}
+ main.invisible-live[data-ui1][data-ui11] .live-global-label-compact{display:inline;font-size:9px}
+ main.invisible-live[data-ui1][data-ui11] .live-header-relationships{gap:0}
+ main.invisible-live[data-ui1][data-ui11] .live-header-relationships button{width:30px;min-width:30px}
+}
+
+.live-global-label-compact{display:none}
+
+@media(min-width:1000px){main.invisible-live[data-ui1][data-ui11]:not([data-layout=duo]):not([data-layout=grid]) .classic-chat-stream{bottom:136px}}
+@media(min-width:1000px){main.invisible-live[data-ui1][data-ui11]:is([data-layout=duo],[data-layout=grid]) .classic-chat-stream{bottom:120px;height:116px;min-height:0;max-height:116px;overflow:hidden}main.invisible-live[data-ui1][data-ui11]:is([data-layout=duo],[data-layout=grid]) .classic-chat-messages{max-height:90px}}
