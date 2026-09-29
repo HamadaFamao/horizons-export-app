@@ -1,0 +1,136 @@
+{
+  "scope": "LOCAL normal Classic candidate; no Cloud/flag/deployment/public enablement",
+  "base": "3a5ea430e1ad2cf0d2d83f73e6e257dfb4e6e7bc",
+  "branch": "codex/classic-public-release",
+  "checkpointTag": "famo-classic-public-release-local-2026-09-29",
+  "productFiles": 4,
+  "testFiles": 3,
+  "documentationFiles": 5,
+  "totalCheckpointFiles": 12,
+  "migration": {
+    "file": "supabase/migrations/20260929075814_broadcast_classic_public_release.sql",
+    "localVersion": "20260929075814",
+    "cloudAppliedVersion": null,
+    "lfSha256": "9243ae08e96412fdd4cadf51890d676ba575e9027aa88c6fa9f738a9aada5a05",
+    "publicFlagDefault": false,
+    "status": "NOT APPLIED"
+  },
+  "deployedBase": {
+    "famoLiveVersion": 31,
+    "backendFileParity": "4/4 exact bytes; no Edge change required",
+    "frontendMain": "index-f15f60de.js",
+    "frontendMainSha256": "0d3960182aeb470379e0ed05638b759e6ff1717deca0073d745ff236a71d3536",
+    "cssSha256": "f77418832191d7f390e8e5f92acd84cd30e3d0a7791109fec634ed93fd982c8c"
+  },
+  "candidateAssets": [
+    {
+      "file": "index-5b3640dd.js",
+      "sha256": "9fd999f129988655d55b45445608b4f6cd5644c31ae0d5d8a118dbf2d5aedfc6"
+    },
+    {
+      "file": "index-b0ee02fd.js",
+      "sha256": "857fa46a06af1eeab9943c0ddb990ea8bb1eaebc05bacc01f1a36dacf892a6fc"
+    },
+    {
+      "file": "index-f7741883.css",
+      "sha256": "f77418832191d7f390e8e5f92acd84cd30e3d0a7791109fec634ed93fd982c8c"
+    }
+  ],
+  "verification": {
+    "classicDatabase": "91/91 PASS",
+    "migrationDriftGuard": "PASS",
+    "otherFunctionAclTableRlsPreservation": "PASS",
+    "normalHttp": "PASS",
+    "existingCapabilityRetirementHttp": "PASS",
+    "economyAgencyIdempotency1v1": "PASS with candidate installed",
+    "eslint": "0 errors; 4 inherited hook warnings",
+    "canonicalBuild": "PASS; 123 files; CSS unchanged",
+    "d0Excluded": true,
+    "secretSessionProfileEvidenceExclusions": "PASS explicit file inventory",
+    "physicalTests": "Not run; prior accepted Classic evidence reused; deployed normal-user journey remains a future gate"
+  },
+  "cloudMutations": 0,
+  "deployments": 0,
+  "flagsChanged": 0,
+  "betaEnrollment": 0,
+  "qaChanges": 0,
+  "realGifts": 0,
+  "remotePushes": 0,
+  "cleanup": {
+    "disposableDatabases": 0,
+    "temporaryPostgres": "STOPPED",
+    "cloudFixturesCreated": 0,
+    "openCloudBroadcasts": 0,
+    "nonIdleContexts": 0,
+    "openPreviewLeases": 0,
+    "pendingMediaJobs": 0
+  },
+  "preserve": [
+    "TEAM PK = FROZEN / QA ONLY",
+    "FOUR-HOST STAGE 2 = DEFERRED / UNVERIFIED",
+    "FRIENDS BETA ENABLED ACCOUNTS = 0"
+  ],
+  "warning": "NO BLIND db push; historical local/Cloud versions differ; no history repair; separate approval required for explicit migration/frontend deployment and public flag activation",
+  "files": [
+    {
+      "file": "src/lib/broadcast.js",
+      "category": "product",
+      "lfSha256": "f20ba5f4b817b8f5c7d5faeac02319174471f6402afb080a666b6320d950025b"
+    },
+    {
+      "file": "src/pages/BroadcastDirectory.jsx",
+      "category": "product",
+      "lfSha256": "45ae1f984ec795751e4b9afa75c8f9362b052211a80e886719b6d9aebee0fa62"
+    },
+    {
+      "file": "src/pages/BroadcastPage.jsx",
+      "category": "product",
+      "lfSha256": "3efc0728b766adb59223ed732004e3c50e981ade7e2f8fafbe214728f2c2a444"
+    },
+    {
+      "file": "supabase/migrations/20260929075814_broadcast_classic_public_release.sql",
+      "category": "product",
+      "lfSha256": "9243ae08e96412fdd4cadf51890d676ba575e9027aa88c6fa9f738a9aada5a05"
+    },
+    {
+      "file": "tests/classic-public/cases.mjs",
+      "category": "test",
+      "lfSha256": "b811c270826e253a23244b46d492230943c3508c98ff2583fb5d6d2f9b6a6e06"
+    },
+    {
+      "file": "tests/classic-public/http.mjs",
+      "category": "test",
+      "lfSha256": "f0c5a49c4c29d7407ae1c55d98959e829c604fe59eafba4b87cca8f02cc49e89"
+    },
+    {
+      "file": "tests/team-scoring/database.mjs",
+      "category": "test",
+      "lfSha256": "e297d63ce8f27297a2018f6c5069a0d8f1f509a40179e063c3baa035977bd28d"
+    },
+    {
+      "file": "baseline/CLASSIC-PUBLIC-RELEASE.md",
+      "category": "documentation",
+      "lfSha256": "cd30e01303262c1d82ff8cf10081b3d447517e1e2514db3997494f8ebbcb7c6c"
+    },
+    {
+      "file": "baseline/FRIENDS-BETA.md",
+      "category": "documentation",
+      "lfSha256": "1e4e07a2cde521c5a5d30993068ad861c1a7c37d126f43dc59b3a4660bcf2390"
+    },
+    {
+      "file": "baseline/manifests/MIGRATIONS.md",
+      "category": "documentation",
+      "lfSha256": "cafca74a28f8f7da20828f35888a09ef3b367788f350493c0191cd79056e6b1e"
+    },
+    {
+      "file": "baseline/manifests/migrations.json",
+      "category": "documentation",
+      "lfSha256": "985287353a0edc7beaeecf75ab5beb490439d3f467613034945be59952eafdaa"
+    },
+    {
+      "file": "baseline/manifests/CLASSIC-PUBLIC-RELEASE.json",
+      "category": "documentation",
+      "selfManifest": true
+    }
+  ]
+}

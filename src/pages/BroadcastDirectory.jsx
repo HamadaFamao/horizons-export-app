@@ -17,10 +17,10 @@ export default function BroadcastDirectory(){
  const {loading,classicEligible,retirementBroadcastId,error,retry}=useClassicLiveEligibility();
  if(loading)return <main className="broadcast-page" role="status">Checking Live access…</main>;
  if(error)return <main className="broadcast-page"><p>Live access could not be checked. Check your connection and retry.</p><button onClick={retry}>Retry</button><Link to="/">Back to Home</Link></main>;
- if(!classicEligible)return <main className="broadcast-page"><p>Live Beta isn’t available for this account yet.</p>{retirementBroadcastId&&<Link to={'/live/'+retirementBroadcastId}>Finish your current Live</Link>}<Link to="/">Back to Home</Link></main>;
- return <QABroadcastDirectory/>;
+ if(!classicEligible)return <main className="broadcast-page"><p>Live isn’t available for this account.</p>{retirementBroadcastId&&<Link to={'/live/'+retirementBroadcastId}>Finish your current Live</Link>}<Link to="/">Back to Home</Link></main>;
+ return <ClassicBroadcastDirectory/>;
 }
-function QABroadcastDirectory(){
+function ClassicBroadcastDirectory(){
  const {user}=useAuth(),navigate=useNavigate(),[params,setParams]=useSearchParams();
  const creating=params.get('create')==='1';
  const [mine,setMine]=useState([]),[publicLive,setPublic]=useState([]),[title,setTitle]=useState(''),[visibility,setVisibility]=useState('public');

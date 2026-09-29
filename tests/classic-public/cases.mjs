@@ -1,0 +1,132 @@
+import assert from 'node:assert/strict';
+// Disposable database only. No provider, browser, Cloud account or real money.
+export async function classicCases({sql,uid}) {
+ let checks=0,seq=950000;const request=()=>uid(seq++),eq=(a,b)=>{assert.deepEqual(a,b);checks++;};
+ const deny=async(fn,rx=/broadcast_unavailable/)=>{await assert.rejects(fn,rx);checks++;};
+ const call=async(n,action,body={})=>{
+  if(['enter','join'].includes(action)){const c=await call(n,'context_read');body={...body,contextGeneration:c.context?.generation};}
+  return sql("select public.broadcast_gateway('"+uid(n)+"','"+action+"','"+JSON.stringify(body)+"')").then(JSON.parse).catch(e=>{throw new Error(action+": "+e.message,{cause:e});});
+ };
+ const create=n=>call(n,'create',{title:'Normal Classic local test',visibility:'public',requestId:request()});
+ const live=id=>sql("update famo_private.broadcasts set state='live',host_connected=true,started_at=clock_timestamp(),observed_at=clock_timestamp() where id='"+id+"'");
+ const refresh=()=>sql("update famo_private.broadcast_config set worker_seen_at=clock_timestamp();update famo_private.broadcasts set observed_at=clock_timestamp() where state='live'");
+ const ack=()=>sql("update famo_private.broadcast_media_jobs set done_at=clock_timestamp() where done_at is null");
+ await sql("insert into public.profiles(id,profile_id,name,avatar_url,is_blocked) select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,n,'Normal '||n::text,'photo',false from generate_series(8,15)n;insert into famo_private.creator_profiles(user_id) select id from profiles where profile_id in(8,9,12,13,14);insert into wallets(user_id,level) select id,1 from profiles where profile_id>=8;update profiles set avatar_url=null where profile_id=13");
+ eq(await sql('select classic_public_enabled from famo_private.broadcast_config'),'f');
+ eq((await call(8,'capabilities')).classicEligible,false);eq((await call(1,'capabilities')).classicEligible,true);
+ eq(Number(await sql('select count(*) from famo_private.broadcast_beta_accounts')),0);
+ await deny(()=>create(8),/broadcast_unavailable/);
+ await sql('update famo_private.broadcast_config set classic_public_enabled=true');
+ eq((await call(8,'capabilities')).classicEligible,true);
+ await deny(()=>create(8),/broadcast_disabled/); // creation-only QA switch is still authoritative
+ await sql('update famo_private.broadcast_config set qa_creation_only=false');
+ await deny(()=>create(10),/broadcast_creator_required/);
+ await deny(()=>create(13),/profile_quality_required/);
+ await sql("update profiles set avatar_url='   ' where id='"+uid(13)+"'");await deny(()=>create(13),/profile_quality_required/);
+ await sql("update profiles set avatar_url='photo',name='   ' where id='"+uid(13)+"'");await deny(()=>create(13),/profile_quality_required/);
+ for(const change of ["is_anonymous=true","deleted_at=clock_timestamp()","banned_until=clock_timestamp()+interval '1 day'"]){
+  await sql("update auth.users set "+change+" where id='"+uid(15)+"'");
+  eq((await call(15,'capabilities')).classicEligible,false);await deny(()=>call(15,'setup_read'));
+  await sql("update auth.users set is_anonymous=false,deleted_at=null,banned_until=null where id='"+uid(15)+"'");
+ }
+ await sql("update profiles set is_blocked=true where id='"+uid(15)+"'");
+ eq((await call(15,'capabilities')).classicEligible,false);
+ await sql("update profiles set is_blocked=false where id='"+uid(15)+"'");
+ eq((await call(15,'capabilities')).classicEligible,true);
+ eq((await call(999,'capabilities')).classicEligible,false);
+ for(const role of ['anon','authenticated','service_role']){
+  eq(await sql("select has_function_privilege('"+role+"','famo_private.broadcast_normal_allowed(uuid)','EXECUTE')"),'f');
+  if(role!=='service_role')eq(await sql("select has_table_privilege('"+role+"','famo_private.broadcast_config','UPDATE')"),'f');
+ }
+ await deny(()=>sql("set role authenticated;select famo_private.broadcast_normal_allowed('"+uid(8)+"')"),/permission denied/);
+ await call(8,'setup_save',{title:'Normal Classic',visibility:'public',cameraFacing:'user'});
+ const rid=request(),pair=await Promise.all([call(8,'create',{title:'Normal Classic',visibility:'public',requestId:rid}),call(8,'create',{title:'Normal Classic',visibility:'public',requestId:rid})]);
+ const b=pair[0].broadcast.id;eq(pair[1].broadcast.id,b);eq(pair[0].broadcast.qa_test,false);eq(pair[0].broadcast.rollout_scope,'classic');
+ await live(b);
+ eq((await call(10,'discover')).broadcasts.some(x=>x.id===b),true);
+ eq((await call(10,'discover')).broadcasts.some(x=>x.id===pair[0].broadcast.id&&x.qa_test),false);
+ const qa=await sql("select id from famo_private.broadcasts where qa_test limit 1");
+ await deny(()=>call(10,'read',{broadcastId:qa}));
+ await sql("insert into blocks values('"+uid(10)+"','"+uid(8)+"')");
+ await deny(()=>call(10,'enter',{broadcastId:b}));
+ await sql("delete from blocks where blocker='"+uid(10)+"';insert into famo_private.broadcast_bans(broadcast_id,user_id,actor_id) values('"+b+"','"+uid(10)+"','"+uid(8)+"')");
+ await deny(()=>call(10,'enter',{broadcastId:b}));await sql("delete from famo_private.broadcast_bans where broadcast_id='"+b+"'");
+ await sql("update famo_private.broadcasts set visibility='private' where id='"+b+"'");
+ await deny(()=>call(10,'enter',{broadcastId:b}));
+ await call(8,'allow',{broadcastId:b,userId:uid(10)});
+ const viewer=await call(10,'enter',{broadcastId:b});eq(viewer.self.role,'viewer');eq(viewer.self.moderator,false);eq(await sql("select seat is null from famo_private.broadcast_members where broadcast_id='"+b+"' and user_id='"+uid(10)+"'"),'t');
+ await call(10,'join_audience',{broadcastId:b});
+ await call(10,'chat_send',{broadcastId:b,text:'Normal Classic chat',requestId:request()});
+ await sql("insert into famo_private.broadcast_presence(broadcast_id,user_id,connected,last_seen_at) values('"+b+"','"+uid(10)+"',true,clock_timestamp()) on conflict(broadcast_id,user_id) do update set connected=true,last_seen_at=clock_timestamp()");
+ await deny(()=>call(10,'moderator_set',{broadcastId:b,userId:uid(11),enabled:true}),/broadcast_host_required/);
+ await call(8,'moderator_set',{broadcastId:b,userId:uid(10),enabled:true});
+ eq((await call(10,'read',{broadcastId:b})).self.moderator,true);
+ await call(8,'moderator_set',{broadcastId:b,userId:uid(10),enabled:false});
+ await call(10,'guest_request',{broadcastId:b});
+ let pending=(await call(8,'read',{broadcastId:b})).requests.find(x=>x.user_id===uid(10)&&x.status==='pending');
+ eq(!!pending,true);eq((await call(10,'read',{broadcastId:b})).self.role,'viewer');
+ await call(8,'guest_accept',{broadcastId:b,invitationId:pending.id});
+ eq((await call(10,'read',{broadcastId:b})).self.role,'guest');
+ await call(10,'guest_leave',{broadcastId:b});await ack();
+ let current=await call(10,'read',{broadcastId:b});
+ eq(current.self.role,'viewer');eq(current.self.moderator,false);
+ await sql("update famo_private.broadcasts set visibility='unlisted' where id='"+b+"'");
+ eq((await call(11,'discover')).broadcasts.some(x=>x.id===b),false);
+ await call(11,'enter',{broadcastId:b});await call(11,'join_audience',{broadcastId:b});
+ const payload={p_broadcast_id:b,p_receiver_id:uid(8),p_gift_id:1,p_quantity:1},giftId=request();
+ const gift=(n,id=giftId,p=payload)=>sql("set request.jwt.claim.sub='"+uid(n)+"';select public.send_gift_request('"+id+"','broadcast','"+JSON.stringify(p)+"')").then(JSON.parse);
+ const coins=Number(await sql("select coins from wallets where user_id='"+uid(11)+"'")),gems=Number(await sql("select gems from wallets where user_id='"+uid(8)+"'"));
+ eq((await gift(11)).result.success,true);eq((await gift(11)).replayed,true);
+ eq(Number(await sql("select coins from wallets where user_id='"+uid(11)+"'")),coins-10);
+ eq(Number(await sql("select gems from wallets where user_id='"+uid(8)+"'")),gems+5);
+ await deny(()=>gift(15,request()),/broadcast_join_required/);
+ await deny(()=>gift(11,request(),{...payload,p_receiver_id:uid(15)}),/gift_recipient_unavailable/);
+ for(const action of ['read','team_create','team_discover','team_ready','team_battle_contract','team_media_prepare'])
+  await deny(()=>sql("select public.live_pk_gateway('"+uid(8)+"','"+action+"','"+JSON.stringify({broadcastId:b,requestId:request()})+"')"),/pk_unavailable|pk_invalid/);
+ eq((await call(8,'capabilities')).pkEligible,false);eq((await call(8,'capabilities')).musicEligible,false);
+ eq(await sql("select famo_private.broadcast_music_allowed('"+b+"','"+uid(8)+"')"),'f');
+ const second=(await create(12)).broadcast.id;await live(second);
+ await sql("update famo_private.broadcasts set visibility='public' where id='"+b+"'");await refresh();await ack();
+ await sql("insert into famo_private.broadcast_presence(broadcast_id,user_id,connected,last_seen_at) values('"+b+"','"+uid(11)+"',true,clock_timestamp()) on conflict(broadcast_id,user_id) do update set connected=true,last_seen_at=clock_timestamp()");current=await call(11,'read',{broadcastId:b});const ctx=(await call(11,'context_read')).context;
+ const preview=await call(11,'preview_join',{broadcastId:second,requestId:request(),surface:'home',sourceBroadcastId:b,sourceGeneration:ctx.generation,sourceIdentity:current.self.identity});
+ eq(preview.preview.silent,true);eq(preview.self,undefined);
+ eq(Number(await sql("select count(*) from famo_private.broadcast_members where user_id='"+uid(11)+"' and admitted")),1);
+ eq(Number(await sql("select count(*) from famo_private.broadcast_preview_leases where actor_id='"+uid(11)+"' and state='active'")),1);
+ eq(Number(await sql("select count(*) from famo_private.broadcast_members where user_id='"+uid(11)+"' and broadcast_id='"+second+"'")),0);
+ await deny(()=>call(11,'preview_read',{broadcastId:second,identity:preview.preview.identity,previewGeneration:request()}),/broadcast_preview_unavailable/);
+ await call(11,'preview_leave',{broadcastId:second,identity:preview.preview.identity,previewGeneration:preview.preview.generation});await ack();
+ await call(11,'preview_leave',{broadcastId:second,identity:preview.preview.identity,previewGeneration:preview.preview.generation});
+ eq(Number(await sql("select count(*) from famo_private.broadcast_preview_leases where actor_id='"+uid(11)+"' and state<>'closed'")),0);
+ await deny(()=>call(11,'enter',{broadcastId:second}),/broadcast_context_conflict/);
+ const host=(await call(8,'read',{broadcastId:b})).hostIdentity;
+ await call(8,'host_away',{broadcastId:b,identity:host,requestId:request()});
+ eq((await call(8,'read',{broadcastId:b})).broadcast.host_away,true);
+ const away=await call(8,'read',{broadcastId:b});
+ await call(8,'host_return',{broadcastId:b,identity:away.self.identity,requestId:request()});
+ const returning=await call(8,'read',{broadcastId:b});
+ const claim=JSON.parse(await sql("select public.broadcast_worker_gateway('claim','"+JSON.stringify({broadcastId:b,force:true})+"')"));
+ await sql("select public.broadcast_worker_gateway('sync','"+JSON.stringify({broadcastId:b,lease:claim.lease,participants:[{identity:returning.self.identity,active:true,media:true},{identity:current.self.identity,active:true}]})+"')");
+ eq((await call(8,'read',{broadcastId:b})).broadcast.host_away,false);
+ await sql('update famo_private.broadcast_config set creation_enabled=false');await refresh();
+ eq((await create(8)).broadcast.id,b);await deny(()=>create(9),/broadcast_disabled/);
+ eq((await call(10,'read',{broadcastId:b})).retirementOnly,undefined);
+ await call(11,'leave',{broadcastId:b,identity:(await call(11,'read',{broadcastId:b})).self.identity});await ack();
+ eq((await call(12,'end',{broadcastId:second})).broadcast.state,'ended');await ack();
+ // Account revocation denies admission; exact owned End and member Leave remain safe.
+ await sql("update auth.users set banned_until=clock_timestamp()+interval '1 day' where id='"+uid(8)+"'");
+ await deny(()=>call(15,'enter',{broadcastId:b}));
+ eq((await call(8,'read',{broadcastId:b})).retirementOnly,true);
+ await deny(()=>gift(11,request()),/broadcast_unavailable/);
+ await sql("update auth.users set banned_until=null where id='"+uid(8)+"';update famo_private.broadcast_config set classic_public_enabled=false");
+ eq((await call(8,'capabilities')).classicEligible,false);eq((await call(1,'capabilities')).classicEligible,true);
+ await deny(()=>call(10,'join',{broadcastId:b}));
+ const retirement=await call(10,'read',{broadcastId:b});eq(retirement.retirementOnly,true);
+ eq(retirement.self,undefined);eq(retirement.chat,undefined);
+ await call(10,'leave',{broadcastId:b,identity:retirement.retirementIdentity});
+ eq((await call(8,'end',{broadcastId:b})).broadcast.state,'ended');
+ await ack();eq((await call(8,'context_read')).context.phase,'idle');eq((await call(10,'context_read')).context.phase,'idle');
+ eq((await gift(11)).replayed,true);eq(Number(await sql("select coins from wallets where user_id='"+uid(11)+"'")),coins-10);
+ eq(Number(await sql('select count(*) from famo_private.broadcast_beta_accounts')),0);
+ eq(Number(await sql('select count(*) from famo_private.live_pk_team_gifts')),0);
+ console.log('PASS '+checks+' normal Classic authority/privacy/roles/Gifts/Preview/cleanup/isolation checks (disposable PostgreSQL only)');
+}

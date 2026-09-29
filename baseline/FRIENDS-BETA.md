@@ -47,3 +47,7 @@ Fresh read-only checks: registry total/enabled/audit rows = 0; eight QA accounts
 Local Vercel packaging used canonical build command via ignored temporary config and child-process PATH normalization to resolve Windows-only tooling issues; product/Vercel project settings were not changed. Lockfile unchanged. Temporary downloaded environment file and local build config removed after verification; evidence preserved outside product source. No commit/push.
 
 NO BLIND db push. Friends Beta Gate 0/1 deployed with 0 accounts enabled. STOP for Gate 2 approval.
+
+## Product direction — 2026-09-29
+
+Friends Beta Gate 2 CANCELLED. Enabled accounts remain 0; no enrollment or physical Gate 2 occurred. Normal Classic release now follows the separate local candidate in CLASSIC-PUBLIC-RELEASE.md. Historical deployment evidence above is preserved unchanged.

@@ -76,7 +76,22 @@ await sql(fs.readFileSync('supabase/migrations/20260928124459_live_pk_team_scori
 await sql(fs.readFileSync('supabase/migrations/20260928184145_live_pk_team_shared_registration.sql','utf8'));
 await sql(fs.readFileSync('supabase/migrations/20260929002512_live_pk_team_media_preparation.sql','utf8'));
 const {scoringCases}=await import('./cases.mjs');
-if(process.env.FRIENDS_BETA_TEST)await sql(fs.readFileSync('supabase/migrations/20260928160000_broadcast_friends_beta.sql','utf8'));
-if(!process.env.FRIENDS_BETA_ONLY)await scoringCases({sql,run,uid,bids,assembled,cmd,read,readyBody});
+if(process.env.FRIENDS_BETA_TEST||process.env.CLASSIC_PUBLIC_TEST)await sql(fs.readFileSync('supabase/migrations/20260928160000_broadcast_friends_beta.sql','utf8'));
+if(!process.env.FRIENDS_BETA_ONLY&&!process.env.CLASSIC_PUBLIC_ONLY&&!process.env.CLASSIC_PUBLIC_TEST)await scoringCases({sql,run,uid,bids,assembled,cmd,read,readyBody});
+if(process.env.CLASSIC_PUBLIC_TEST){
+ // Match the current deployed hosting-quality predicate; ordinary Viewers need no Creator enrollment.
+ await sql("create or replace function famo_private.quality_complete(u uuid) returns boolean language sql stable security definer set search_path='' as $quality$select exists(select 1 from public.profiles p where p.id=u and nullif(btrim(p.name),'') is not null and nullif(btrim(p.avatar_url),'') is not null);$quality$");
+ const fingerprint="select md5(string_agg(pg_get_functiondef(p.oid)||coalesce(p.proacl::text,''),'' order by p.oid)) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in('famo_private','public') and p.prokind='f' and p.proname not in('broadcast_classic_allowed','broadcast_classic_scope','broadcast_allowed','broadcast_core_api','broadcast_normal_allowed')";
+ const tables="select md5(string_agg(c.relrowsecurity::text||c.relforcerowsecurity::text||coalesce(c.relacl::text,''),'' order by c.oid)) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in('public','famo_private') and c.relkind='r'";
+ const preserved=await sql(fingerprint),tableSecurity=await sql(tables);
+ const migration=fs.readFileSync('supabase/migrations/20260929075814_broadcast_classic_public_release.sql','utf8');
+ await assert.rejects(()=>sql(migration.replace('ebf6c42c31691a6f175355f61d42ab3f','00000000000000000000000000000000')),/classic_release_provenance_mismatch/);
+ await sql(migration);
+ assert.equal(await sql(fingerprint),preserved);assert.equal(await sql(tables),tableSecurity);
+ if(process.env.CLASSIC_PUBLIC_REGRESSION_ONLY)await scoringCases({sql,run,uid,bids,assembled,cmd,read,readyBody});
+ else {const {classicCases}=await import('../classic-public/cases.mjs');await classicCases({sql,run,uid});}
+ if(!process.env.CLASSIC_PUBLIC_REGRESSION_ONLY){assert.equal(await sql(fingerprint),preserved);assert.equal(await sql(tables),tableSecurity);}
+ console.log('PASS migration drift guard; migration preserves all other function definitions/ACLs and all table RLS/grants, including PK/Music/Gifts/context/worker');
+}
 if(process.env.FRIENDS_BETA_TEST){const {betaCases}=await import('../friends-beta/cases.mjs');await betaCases({sql,run,uid});}
 }finally{await run('drop database '+database+' with (force);','postgres').done;}
