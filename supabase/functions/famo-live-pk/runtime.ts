@@ -3,6 +3,7 @@ import {AccessToken} from 'npm:livekit-server-sdk@2.19.0';
 import {pkMedia,providerGrant} from './media.mjs';
 import {rpcDiagnostic,rpcErrorDiagnostic} from './diagnostics.mjs';
 import {teamCommand} from './team.mjs';
+import {teamArenaCommand} from './arena.mjs';
 
 export function runtime(){
  const base=broadcastRuntime(),supabase=Deno.env.get('SUPABASE_URL')!,service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -45,5 +46,5 @@ export function runtime(){
   const hash=async(v:string)=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));const [a,b]=await Promise.all([hash(value),hash(expected)]);let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];return diff===0;
  };
  const command=(actor:string,action:string,body:unknown)=>rpc('live_pk_gateway',{p_actor:actor,p_action:action,p_body:body});
- return {event,authenticate,workerAuthorized,command:teamCommand({command,participant:(room:string,identity:string)=>provider('GetParticipant',{room,identity},true)}),media:pkMedia({db,provider,sign,url:base.url,event})};
+ return {event,authenticate,workerAuthorized,command:teamArenaCommand({command:teamCommand({command,participant:(room:string,identity:string)=>provider('GetParticipant',{room,identity},true)}),enabled:()=>Deno.env.get('TEAM_PK_ARENA_PREPARATION')==='qa-presentation'}),media:pkMedia({db,provider,sign,url:base.url,event})};
 }

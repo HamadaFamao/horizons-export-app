@@ -1,3 +1,4 @@
+import {arenaCases} from '../team-arena/database-cases.mjs';
 import {unifiedCases} from './unified-database-cases.mjs';
 import {spawn} from 'node:child_process';import path from 'node:path';import fs from 'node:fs';import assert from 'node:assert/strict';
 const executable=process.env.PSQL_PATH;if(!executable)throw Error('PSQL_PATH required');
@@ -118,6 +119,7 @@ const staleProbe=await rawCmd(1,'team_probe');await assert.rejects(rawCmd(1,'tea
 await assert.rejects(rawCmd(1,'team_read',{authority:{at:new Date().toISOString(),sources:staleProbe.sources.map(x=>({...x,contextGeneration:x.contextGeneration-1,hostSid:'PA_old'}))}}),/pk_source_changed/);
 console.log('PASS separate-device fourth-Ready race, cancellation, countdown Host end, Guest conflict and stale provider/context observations');
 await unifiedCases({cmd,sql,read,uid,bids,refresh,readyBody});
+await arenaCases({sql,cmd,uid,bids,assembled,readyBody,read,refresh,cancel,versions});
 const ordinary=await cmd(1,'invite',{rivalId:bids[1],duration:60});assert.equal(ordinary.session.mode,'1v1');await cmd(2,'decline',{pkId:ordinary.session.id});
 console.log('PASS session invalidation, disconnect abort, pairwise revocation, setup TTL, sealed authority, original survival and ordinary 1v1');
 }finally{await run('drop database '+database+' with (force);','postgres').done;}

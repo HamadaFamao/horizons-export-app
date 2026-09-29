@@ -1,0 +1,86 @@
+{
+  "stage": "D1 authoritative Arena preparation — LOCAL ONLY",
+  "base": "0583caead4f7ae2db5714985cc08f46c4ffd1ae9",
+  "serverGate": "TEAM_PK_ARENA_PREPARATION=qa-presentation; default OFF; existing QA authority still required",
+  "media": "disabled",
+  "battle": "not_started",
+  "scoring": "inactive",
+  "migrations": [],
+  "cloudMutations": 0,
+  "physicalTesting": false,
+  "physicalGate": "FOUR-HOST STAGE 2 = DEFERRED / UNVERIFIED",
+  "files": [
+    {
+      "file": "src/components/broadcast/TeamArenaPreparation.jsx",
+      "lfSha256": "77474733fb5634936f9e84f15869843c34f913489d08d5738059223acc2866cf"
+    },
+    {
+      "file": "src/components/broadcast/team-arena-preparation.css",
+      "lfSha256": "0863615c31de9eed2e67bf0cf940486735c670588bbe3fb23b62c7c00226fd71"
+    },
+    {
+      "file": "src/components/broadcast/TeamPkAssembly.jsx",
+      "lfSha256": "1f0c4ad70ec71beb420d55ec38950c1964ee96fba2b4f7eeba35ae7cd9edb95f"
+    },
+    {
+      "file": "src/lib/teamArenaPreparation.mjs",
+      "lfSha256": "be29c2a0643341be6326be0a6725d1a8215ab6a3578020822280919c93173df1"
+    },
+    {
+      "file": "supabase/functions/famo-live-pk/arena.mjs",
+      "lfSha256": "2980f2e1b5b50f9b61afeafd1e17900c902653c4d036ca40211609cc5af94492"
+    },
+    {
+      "file": "supabase/functions/famo-live-pk/http.mjs",
+      "lfSha256": "acddd95ef53503121414291e4ca74a8af2644439730fddeb5136055709c8714d"
+    },
+    {
+      "file": "supabase/functions/famo-live-pk/runtime.ts",
+      "lfSha256": "0d4fb54fffcda834ccceb69d35a3636e5c8b2463459e84886e94377a0c0ec881"
+    },
+    {
+      "file": "tests/team-arena/contract.mjs",
+      "lfSha256": "ef2c4ef4a94e4a8fc5d0438538d748418c19f374231e2dffabf36c8e5f40c015"
+    },
+    {
+      "file": "tests/team-arena/reader.mjs",
+      "lfSha256": "3b971d936465e164b7eb72bacdc6a68f8fc48e621587eb6b8c1e3753f7ffa76d"
+    },
+    {
+      "file": "tests/team-arena/presentation.mjs",
+      "lfSha256": "1fec14640174d9ca355735b31d822e236e61fbcf8b754ae0272fcd565318dc9a"
+    },
+    {
+      "file": "tests/team-arena/database-cases.mjs",
+      "lfSha256": "c2674e2d12dd5c537caa2168bf8f5771578852e7698d1aef541451955bed6b37"
+    },
+    {
+      "file": "tests/team-assembly/pre-media-database.mjs",
+      "lfSha256": "952b6680fb9d4ae1b020b5ed7168cf6044f455195f71123d12af71da75f4b67d"
+    },
+    {
+      "file": "baseline/TEAM-ARENA-PREPARATION.md",
+      "lfSha256": "a82b6d20a3d4e2a161d74f089e712d92f7162344df0f2b589eba6e9efb0ddb08"
+    }
+  ],
+  "manifestPath": "baseline/manifests/TEAM-ARENA-PREPARATION.json",
+  "excluded": [
+    "dist",
+    "node_modules",
+    ".vercel generated outputs",
+    "external diagnostic scripts/evidence",
+    "browser sessions/credentials",
+    "D0 fixture runtime imports"
+  ],
+  "verificationBoundary": "Local contract/database/concurrency/SSR/CSS structural tests only; no browser pixel/physical or Cloud verification",
+  "verification": {
+    "scopedTests": "19/19 PASS",
+    "stageBAndD1Database": "PASS",
+    "stage1AAndRegistration": "PASS",
+    "stageCAnd1v1Economy": "PASS",
+    "lintSyntaxBuild": "PASS",
+    "disposableDatabasesRemaining": 0,
+    "localPostgres": "STOPPED",
+    "deployed": false
+  }
+}
