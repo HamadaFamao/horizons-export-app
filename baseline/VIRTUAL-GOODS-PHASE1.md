@@ -50,6 +50,26 @@ Family, presentation (static/animated/fullscreen), interaction (single/combo/int
 
 public.virtual_bag_read(): authenticated own-user only, no arbitrary user argument. Returns current positive quantities and original acquired_at/acquired_from with optional item mapping/status. LEFT JOIN retains unmapped/retired/inactive Gifts. No sendability claim, grant history, expiry, permanence or equip state is fabricated. Existing get_user_bag/use_bag_gift/Slots grants are untouched. Legacy get_user_bag has a caller-supplied user argument; the new API deliberately does not inherit that access shape.
 
+## Bag Gift economic semantics — product clarification, 2026-09-29
+
+Bag is an acquisition/inventory source for consumable units of a normal-value Famo Gift, not a separate Gift family or economy. Games, competitions and other authorized reward sources may grant quantities. Phase 1 creates no new grant path and changes no existing Slots/reward grants.
+
+|Concept|Authority and meaning|
+|---|---|
+|Gift definition/value|Existing gift_catalog identity, Coin valuation and designed gems_awarded remain authoritative; Bag never substitutes a zero-value Gift definition.|
+|Direct paid sending|Existing paid ingress authorizes the send and charges its normal Coin price under current rules.|
+|Earned Bag quantity|Existing user_bag_items holds consumable quantities for the same gift_id; only an authorized source may grant units.|
+|Bag consumption|One successful unit consumes one owned quantity, with no second normal Coin purchase charge; recipient receives the Gift's normal designed Gems value through existing settlement. Zero quantity prevents another Bag send until an authorized grant replenishes it.|
+|Presentation/activity|Uses the same Gift identity and normal supported presentation/activity semantics; no new surface support is implied.|
+
+Bag-sendable and Bag-only are distinct. A Gift can have usable owned Bag units without being exclusively reward/Bag-acquired. bag_only describes acquisition/direct-purchase availability, not whether a user owns a unit, the recipient's value, or a complete send-authorization decision. An intentionally Bag-only Gift may block ordinary direct purchase while retaining normal Coin/Gem valuation for an earned unit. Neither cost=0 nor bag_only=true means gems_awarded=0. Do not derive Gems from Coins or overwrite either stored value.
+
+Contract interpretation: virtual_catalog_read().availability.bagOnly faithfully exposes gift_catalog.bag_only. virtual_bag_read().quantity and acquiredFrom expose inventory separately. giftId links both to the unchanged economic definition. No new bagSendable boolean is inferred from bagOnly; actual sendability still requires existing ingress checks and available owned quantity. purchaseAuthorized=false in the new read layer is not a global denial of existing direct or Bag sending: this catalog does not grant economic authority. This distinction requires no SQL/schema or RPC-shape change.
+
+Red Beast ID 80 / car remains bag_only=true for current reconciliation, with recorded Coins/Gems 1500/1500 unchanged. Interpret this as current acquisition/availability metadata, never as zero recipient value. Permanent product intent and the unexplained historical false/current true drift remain deferred to the full Gift Box review.
+
+Source corroboration (not a new Cloud settlement test): accepted 20260915191550_phase_a_gift_ingress.sql use_bag_gift locks the Bag row, rejects absent/zero stock, decrements exactly one unit, and writes the normal live_room_gift_events identity with coins_spent=0, gems_awarded=gift_catalog.gems_awarded and quantity=1. This clarification does not modify that function, event settlement, balances or current authority. Prior Phase 1 tests established Bag consumption and financial regressions; this documentation-only follow-up does not claim a new physical or Cloud recipient-credit test.
+
 ## Asset manifest v1
 
 A revision stores {schemaVersion:1, assets:[...]}, at most 16 assets. Each entry: id, role, variant, immutable URI, MIME, integer width/height and lowercase SHA-256. Optional bytes, alpha/audio booleans, durationMs, fallback/reducedMotion asset IDs, anchor, normalized safeBounds. Closed keys reject executable/HTML/CSS fields. Allowed roles: thumbnail/static/fallback/preview/animation/fullscreen/entrance/equipped-preview. Variants: universal/portrait/landscape. Anchors: center/sender/recipient/stage. Width/height are 1..16384; animated duration is positive and <=30000ms. This is a metadata guard, not a performance certification or a requirement to use maximum limits.

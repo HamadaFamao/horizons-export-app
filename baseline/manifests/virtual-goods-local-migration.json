@@ -14,6 +14,7 @@
     "driftCause": "unknown",
     "acceptedFor": "Phase 1 inventory input only; not permanent product intent",
     "sentGiftReferences": 2,
-    "deletionCandidate": false
+    "deletionCandidate": false,
+    "bagOnlyMeaning": "Current acquisition/direct-purchase availability only; not zero Gift value, ownership or complete Bag-sendability authority. Existing Coin/Gem values and Bag settlement remain unchanged."
   }
 }
