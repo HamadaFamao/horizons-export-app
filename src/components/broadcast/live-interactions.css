@@ -31,7 +31,8 @@ main.invisible-live[data-ui1][data-ui11] .classic-emoji-options button{min-width
 main.invisible-live[data-ui1][data-ui11] .classic-emoji-options img{width:28px;height:28px;object-fit:contain}
 main.invisible-live[data-ui1][data-ui11] .classic-emoji-picker-heading{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 main.invisible-live[data-ui1][data-ui11] .classic-emoji-picker-heading>button:last-child{margin-left:auto}
-main.invisible-live[data-ui1][data-ui11][data-keyboard] .classic-chat-composer{bottom:calc(var(--share-visible-bottom,0px) + 6px)}
+/* The broadcast root already tracks the VisualViewport while typing. Keep one small gap above its bottom; do not apply keyboard height again. */
+main.invisible-live[data-ui1][data-ui11][data-keyboard] .classic-chat-composer{bottom:6px}
 main.invisible-live[data-ui1][data-ui11][data-keyboard] .live-social-actions{display:none}
 main.invisible-live[data-ui1][data-ui11][data-tool-open] .classic-chat-composer{visibility:hidden;pointer-events:none}
 .live-more-pk:empty{display:none}
