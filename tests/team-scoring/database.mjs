@@ -76,6 +76,7 @@ await sql(fs.readFileSync('supabase/migrations/20260928124459_live_pk_team_scori
 await sql(fs.readFileSync('supabase/migrations/20260928184145_live_pk_team_shared_registration.sql','utf8'));
 await sql(fs.readFileSync('supabase/migrations/20260929002512_live_pk_team_media_preparation.sql','utf8'));
 const {scoringCases}=await import('./cases.mjs');
+if(process.env.VIRTUAL_GOODS_TEST){const {virtualGoodsCases}=await import('../virtual-goods/database-cases.mjs');await virtualGoodsCases({sql,uid});}
 if(process.env.FRIENDS_BETA_TEST||process.env.CLASSIC_PUBLIC_TEST)await sql(fs.readFileSync('supabase/migrations/20260928160000_broadcast_friends_beta.sql','utf8'));
 if(!process.env.FRIENDS_BETA_ONLY&&!process.env.CLASSIC_PUBLIC_ONLY&&!process.env.CLASSIC_PUBLIC_TEST)await scoringCases({sql,run,uid,bids,assembled,cmd,read,readyBody});
 if(process.env.CLASSIC_PUBLIC_TEST){

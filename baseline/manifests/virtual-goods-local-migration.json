@@ -1,0 +1,19 @@
+{
+  "canonicalSourceFile": "supabase/migrations/20260929181707_virtual_goods_catalog_foundation.sql",
+  "localVersion": "20260929181707",
+  "cloudAppliedVersion": null,
+  "status": "LOCAL ONLY — NOT APPLIED",
+  "localSha256": "964136b45ad6f435d61e3a649747d788c89de797e12398d5b2f17c8932558997",
+  "baseCommit": "e8f8037acea694337d1054ec738cea86e410d123",
+  "actionBeforeFutureDbPush": "NO BLIND db push. Separate Cloud approval, fresh target and grants/schema review. Apply only approved new migration; never reapply or repair historical versions.",
+  "redBeastException": {
+    "giftId": 80,
+    "code": "car",
+    "historicalBagOnly": false,
+    "currentCloudBagOnly": true,
+    "driftCause": "unknown",
+    "acceptedFor": "Phase 1 inventory input only; not permanent product intent",
+    "sentGiftReferences": 2,
+    "deletionCandidate": false
+  }
+}
