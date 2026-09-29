@@ -41,6 +41,7 @@ await sql(fs.readFileSync('supabase/migrations/20260927202837_live_pk_shared_own
 for(const m of ['20260928064532_live_pk_team_assembly.sql','20260928095719_live_pk_team_pre_media.sql','20260928101736_live_pk_team_observation_order.sql','20260928114711_live_pk_unified_lobby.sql'])await sql(fs.readFileSync('supabase/migrations/'+m,'utf8'));
 if(process.env.SHARED_DIAGNOSTIC_MIGRATION)await sql(fs.readFileSync(process.env.SHARED_DIAGNOSTIC_MIGRATION,'utf8'));
 await sql(fs.readFileSync('supabase/migrations/20260928184145_live_pk_team_shared_registration.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260929002512_live_pk_team_media_preparation.sql','utf8'));
 await sql(`insert into public.profiles(id,profile_id,name,avatar_url,is_blocked) select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,n,'QA '||n,'photo',false from generate_series(1,7)n;
 insert into famo_private.creator_profiles(user_id) select id from profiles;
 update famo_private.broadcast_config set creation_enabled=true,phase_b_qa_enabled=true,worker_seen_at=clock_timestamp(),webhook_seen_at=clock_timestamp();

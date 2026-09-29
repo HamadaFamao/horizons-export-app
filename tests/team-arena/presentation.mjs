@@ -12,3 +12,9 @@ test('unknown authority renders no retained roster; grid owns divider and styles
  const html=renderToStaticMarkup(React.createElement(ArenaPreparationView,{model:null,onClose:()=>{},status:'Access unavailable'}));assert.doesNotMatch(html,/<(?:article|img)\b/);assert.match(html,/Access unavailable/);
  const css=fs.readFileSync('src/components/broadcast/team-arena-preparation.css','utf8');assert.match(css,/grid-template-columns:minmax\(0,1fr\) 24px minmax\(0,1fr\)/);assert.match(css,/\.team-arena-preparation-divider\{grid-column:2;grid-row:1/);assert.match(css,/max-width:350px/);assert.match(css,/min-width:700px/);assert.doesNotMatch(css,/:root|100vh\s*\*|@keyframes/);
 });
+
+test('D2 shows reservation-only controls while media, Battle and Gifts remain absent',()=>{
+ const prepared=renderToStaticMarkup(React.createElement(ArenaPreparationView,{model,onClose:()=>{},preparation:{prepared:true,canCancel:true},onCancel:()=>{}}));
+ assert.match(prepared,/Ownership plan prepared/);assert.match(prepared,/Cancel ownership preparation/);assert.doesNotMatch(prepared,/Prepare ownership plan|<video|<audio|Send Gift|Start Battle/);
+ const available=renderToStaticMarkup(React.createElement(ArenaPreparationView,{model,onClose:()=>{},preparation:{canPrepare:true},onPrepare:()=>{}}));assert.match(available,/Prepare ownership plan/);assert.doesNotMatch(available,/Cancel ownership preparation/);
+});

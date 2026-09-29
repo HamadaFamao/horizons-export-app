@@ -73,6 +73,8 @@ await sql('create trigger trg_record_agency_gift_event after insert on public.se
 await sql(fs.readFileSync('supabase/migrations/20260922213450_live_pk_all_broadcast_gift_provenance.sql','utf8'));
 await sql('revoke all on function public.send_gift_request(uuid,text,jsonb) from public,anon,service_role;grant execute on function public.send_gift_request(uuid,text,jsonb) to authenticated;');
 await sql(fs.readFileSync('supabase/migrations/20260928124459_live_pk_team_scoring_contract.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260928184145_live_pk_team_shared_registration.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260929002512_live_pk_team_media_preparation.sql','utf8'));
 const {scoringCases}=await import('./cases.mjs');
 if(process.env.FRIENDS_BETA_TEST)await sql(fs.readFileSync('supabase/migrations/20260928160000_broadcast_friends_beta.sql','utf8'));
 if(!process.env.FRIENDS_BETA_ONLY)await scoringCases({sql,run,uid,bids,assembled,cmd,read,readyBody});

@@ -43,6 +43,8 @@ await sql(fs.readFileSync('supabase/migrations/20260928064532_live_pk_team_assem
 await sql(fs.readFileSync('supabase/migrations/20260928095719_live_pk_team_pre_media.sql','utf8'));
 await sql(fs.readFileSync('supabase/migrations/20260928101736_live_pk_team_observation_order.sql','utf8'));
 await sql(fs.readFileSync('supabase/migrations/20260928114711_live_pk_unified_lobby.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260928184145_live_pk_team_shared_registration.sql','utf8'));
+await sql(fs.readFileSync('supabase/migrations/20260929002512_live_pk_team_media_preparation.sql','utf8'));
 await sql(`insert into public.profiles(id,profile_id,name,avatar_url,is_blocked) select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,n,'QA '||n,'photo',false from generate_series(1,7)n;
 insert into famo_private.creator_profiles(user_id) select id from profiles;
 update famo_private.broadcast_config set creation_enabled=true,phase_b_qa_enabled=true,worker_seen_at=clock_timestamp(),webhook_seen_at=clock_timestamp();
@@ -69,7 +71,9 @@ const cmd=async(n,action,body={},requestId)=>{
 };
 const assembled=async()=>{await refresh();let p=await create(1);for(const [slot,n] of [['A2',2],['B1',3],['B2',4]]){await invite(1,p,slot,n);p=(await read(1))[0];await accept(n,p);p=(await read(1))[0];}return p;};
 const readyBody=(p,n)=>{const q=p.slots.find(x=>x.host_id===uid(n));return {pkId:p.id,slot:q.slot,revision:p.revision,configRevision:p.team_config_revision,contextGeneration:q.context_generation,hostSid:q.host_sid};};
-let p=await create(1);
+let p;
+if(!process.env.D2_ONLY){
+p=await create(1);
 await sql(`insert into public.user_follows values('${uid(1)}','${uid(2)}'),('${uid(2)}','${uid(1)}');`);
 let pool=(await cmd(1,'team_discover',{pkId:p.id})).candidates;
 assert.equal(pool.find(x=>x.host_id===uid(2)).friend,true);assert.equal(pool.find(x=>x.host_id===uid(3)).friend,false);
@@ -119,6 +123,7 @@ const staleProbe=await rawCmd(1,'team_probe');await assert.rejects(rawCmd(1,'tea
 await assert.rejects(rawCmd(1,'team_read',{authority:{at:new Date().toISOString(),sources:staleProbe.sources.map(x=>({...x,contextGeneration:x.contextGeneration-1,hostSid:'PA_old'}))}}),/pk_source_changed/);
 console.log('PASS separate-device fourth-Ready race, cancellation, countdown Host end, Guest conflict and stale provider/context observations');
 await unifiedCases({cmd,sql,read,uid,bids,refresh,readyBody});
+}
 await arenaCases({sql,cmd,uid,bids,assembled,readyBody,read,refresh,cancel,versions});
 const ordinary=await cmd(1,'invite',{rivalId:bids[1],duration:60});assert.equal(ordinary.session.mode,'1v1');await cmd(2,'decline',{pkId:ordinary.session.id});
 console.log('PASS session invalidation, disconnect abort, pairwise revocation, setup TTL, sealed authority, original survival and ordinary 1v1');

@@ -1,0 +1,112 @@
+{
+  "stage": "D2 LOCAL ONLY",
+  "base": "d136c71ea3b34900eb64d660e5851674ae70d5ea",
+  "d1": "QA DEPLOYED accepted baseline, famo-live-pk v18",
+  "physicalGate": "FOUR-HOST STAGE 2 = DEFERRED / UNVERIFIED",
+  "cloudMutations": 0,
+  "deployed": false,
+  "flagsChanged": 0,
+  "publicationsEnabled": false,
+  "battleEnabled": false,
+  "scoringEnabled": false,
+  "productFiles": 6,
+  "testFiles": 7,
+  "documentationFiles": 2,
+  "totalCheckpointFiles": 15,
+  "migration": {
+    "local": "20260929002512_live_pk_team_media_preparation.sql",
+    "cloudVersion": null,
+    "status": "NOT APPLIED",
+    "lfSha256": "c6fa7dfdcfa39d619491c0786f4cd09c85f40ac68afc90d5c0d00f66f8985d2d"
+  },
+  "preservedMappings": [
+    {
+      "local": "20260928160000",
+      "cloud": "20260928170701"
+    },
+    {
+      "local": "20260928184145",
+      "cloud": "20260928185101"
+    }
+  ],
+  "migrationWarning": "NO BLIND db push; no historical rename/reapply/history repair",
+  "verification": {
+    "scopedTests": "25/25 PASS",
+    "fullD2Database": "PASS",
+    "finalD2LedgerFencing": "PASS",
+    "stage1aDatabase": "PASS with D2 installed",
+    "stageCEconomy1v1": "PASS with D2 installed",
+    "friendsBetaDatabase": "71 checks PASS",
+    "eslint": "PASS",
+    "runtimeSyntax": "PASS; no full Deno typecheck",
+    "canonicalBuild": "PASS",
+    "diffCheck": "PASS",
+    "physicalEvidence": "not performed",
+    "cloudPositiveProjection": "existing D1 residual, not exercised"
+  },
+  "cleanup": {
+    "disposableDatabaseCount": 0,
+    "postgres": "stopped",
+    "providerResourcesCreated": 0,
+    "deviceConnectionsCreated": 0,
+    "cloudResourcesCreated": 0
+  },
+  "files": [
+    {
+      "file": "src/components/broadcast/TeamArenaPreparation.jsx",
+      "lfSha256": "6bcb80430ba90ca055b002536d7737d98c525eb7c0ba7d0cc40d5e40ae98a5b9"
+    },
+    {
+      "file": "src/lib/teamMediaPreparation.mjs",
+      "lfSha256": "3f7982b0c849fd73892977e13e6b8fa97824e93d454852e14e886dfb507fa8d1"
+    },
+    {
+      "file": "supabase/functions/famo-live-pk/http.mjs",
+      "lfSha256": "07ef9f0444cdbdf2243931ba5a328973755fc88a54f645f4267d4b94e186ed42"
+    },
+    {
+      "file": "supabase/functions/famo-live-pk/runtime.ts",
+      "lfSha256": "e001fe15858d43dea143af0f4ed1535504869d2f6c8cb291d15b2b267f839c8f"
+    },
+    {
+      "file": "supabase/functions/famo-live-pk/preparation.mjs",
+      "lfSha256": "b24f69837b58b06ec511704000f7226d9eac8438f8c5da7d0e33bbe253534d18"
+    },
+    {
+      "file": "supabase/migrations/20260929002512_live_pk_team_media_preparation.sql",
+      "lfSha256": "c6fa7dfdcfa39d619491c0786f4cd09c85f40ac68afc90d5c0d00f66f8985d2d"
+    },
+    {
+      "file": "tests/shared-control/database.mjs",
+      "lfSha256": "487a889fe883c0dd8058ee5039363fe2f0195132af764201587b5198ceb5b3af"
+    },
+    {
+      "file": "tests/team-arena/database-cases.mjs",
+      "lfSha256": "40164157bc9d240e59ce17d63cd6b087ac18148537da0cac415139f66cae2707"
+    },
+    {
+      "file": "tests/team-arena/presentation.mjs",
+      "lfSha256": "47888d6cb4e500cb778a6bdf38bf1883d2634849068f8c0fd9c97bcf1d8be523"
+    },
+    {
+      "file": "tests/team-arena/preparation-database.mjs",
+      "lfSha256": "c5f87ab5dd0ce0f688e52801c79d1af696ba064ab02bff8280448d8a95ab0ffb"
+    },
+    {
+      "file": "tests/team-arena/preparation.mjs",
+      "lfSha256": "50b95da1e9abd0333fd380d6a5ca38831044ee2e7a95124baf98f6b3925c43de"
+    },
+    {
+      "file": "tests/team-assembly/pre-media-database.mjs",
+      "lfSha256": "e958d6fd75b83fac8ba1fbf49e25bcd9032269f6ec6b1f120a6e342b0d372a5f"
+    },
+    {
+      "file": "tests/team-scoring/database.mjs",
+      "lfSha256": "3c1642ad86b8b5f19d1454c420a514609e37a3eab3d01716fa6c23166b5bc02c"
+    },
+    {
+      "file": "baseline/TEAM-MEDIA-PREPARATION-D2.md",
+      "lfSha256": "cc1621a37110a41e137db5c631fdd8bd2f7f93891a680d0242e8b5bae3eb7f85"
+    }
+  ]
+}

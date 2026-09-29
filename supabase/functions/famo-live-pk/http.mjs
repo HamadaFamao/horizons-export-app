@@ -1,6 +1,6 @@
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json','Cache-Control':'no-store'};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const commands={read:[],discover:[],preference:['enabled'],invite:['rivalId','duration'],accept:['pkId'],decline:['pkId'],cancel:['pkId'],duration:['pkId','duration'],ready:['pkId','revision'],quick:['duration'],quick_cancel:[],lobby_discover:[],lobby_invite:['rivalId','duration'],lobby_random:['duration'],lobby_expand:['pkId','revision'],lobby_start_1v1:['pkId','revision'],lobby_assign:['pkId','revision','teamA'],lobby_start_team:['pkId','revision'],lobby_leave:['pkId','revision'],team_read:[],team_arena_read:['pkId'],team_discover:['pkId'],team_create:[],team_invite:['pkId','revision','slot','rivalId'],team_random:['pkId','revision','slot'],team_ready:['pkId','revision','slot','configRevision','hostSid','contextGeneration'],team_duration:['pkId','revision','configRevision','duration'],team_accept:['pkId','revision','slot','invitationId'],team_decline:['pkId','revision','slot','invitationId'],team_cancel:['pkId','revision']};
+const commands={read:[],discover:[],preference:['enabled'],invite:['rivalId','duration'],accept:['pkId'],decline:['pkId'],cancel:['pkId'],duration:['pkId','duration'],ready:['pkId','revision'],quick:['duration'],quick_cancel:[],lobby_discover:[],lobby_invite:['rivalId','duration'],lobby_random:['duration'],lobby_expand:['pkId','revision'],lobby_start_1v1:['pkId','revision'],lobby_assign:['pkId','revision','teamA'],lobby_start_team:['pkId','revision'],lobby_leave:['pkId','revision'],team_read:[],team_arena_read:['pkId'],team_media_prepare:['pkId','expectedRevision','expectedConfigRevision'],team_media_preparation_read:['pkId'],team_media_preparation_cancel:['pkId','expectedPreparationId'],team_discover:['pkId'],team_create:[],team_invite:['pkId','revision','slot','rivalId'],team_random:['pkId','revision','slot'],team_ready:['pkId','revision','slot','configRevision','hostSid','contextGeneration'],team_duration:['pkId','revision','configRevision','duration'],team_accept:['pkId','revision','slot','invitationId'],team_decline:['pkId','revision','slot','invitationId'],team_cancel:['pkId','revision']};
 const media={admit:['pkId','primaryId'],heartbeat:['pkId','observerId'],detach:['pkId','observerId'],recover:['pkId','observerId','trackSid','mid','generation','hostSid','operationId','senderEpoch','receiverEpoch'],source:['pkId','hostSid','tracks']};
 export function validate(body){
  if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.action!=='string')throw Error('pk_invalid');
@@ -11,9 +11,10 @@ export function validate(body){
  for(const [key,value] of Object.entries(body))if((key.endsWith('Id')||key==='requestId')&&!uuid.test(value))throw Error('pk_invalid');
  for(const key of fields)if(body[key]===undefined)throw Error('pk_invalid');
  if(!isMedia&&!uuid.test(body.broadcastId))throw Error('pk_invalid');
- if(!isMedia&&!['read','discover','team_read','team_arena_read','team_discover','lobby_discover'].includes(body.action)&&!uuid.test(body.requestId))throw Error('pk_invalid');
+ if(!isMedia&&!['read','discover','team_read','team_arena_read','team_media_preparation_read','team_discover','lobby_discover'].includes(body.action)&&!uuid.test(body.requestId))throw Error('pk_invalid');
  if(body.slot!==undefined&&!(body.action==='team_ready'?['A1','A2','B1','B2']:['A2','B1','B2']).includes(body.slot))throw Error('pk_invalid');
  if(body.action==='team_ready'&&(!/^PA_[A-Za-z0-9_-]{1,128}$/.test(body.hostSid)||!Number.isSafeInteger(body.contextGeneration)||body.contextGeneration<1))throw Error('pk_invalid');
+ for(const key of ['expectedRevision','expectedConfigRevision'])if(body[key]!==undefined&&(!Number.isSafeInteger(body[key])||body[key]<1))throw Error('pk_invalid');
  if(body.configRevision!==undefined&&(!Number.isSafeInteger(body.configRevision)||body.configRevision<1))throw Error('pk_invalid');
  if(body.duration!==undefined&&![60,180,300].includes(body.duration)||body.enabled!==undefined&&typeof body.enabled!=='boolean'||body.revision!==undefined&&(!Number.isSafeInteger(body.revision)||body.revision<0))throw Error('pk_invalid');
  if(body.trackSid!==undefined&&!/^TR_[A-Za-z0-9_-]{1,128}$/.test(body.trackSid))throw Error('pk_invalid');
@@ -25,7 +26,7 @@ export function validate(body){
   for(const t of body.tracks)if(!t||Object.keys(t).some(k=>!['sid','mid','packets','senderEpoch','sequence'].includes(k))||!/^TR_[A-Za-z0-9_-]{1,128}$/.test(t.sid)||typeof t.mid!=='string'||t.mid.length>32||!Number.isSafeInteger(t.packets)||t.packets<0||!uuid.test(t.senderEpoch)||!Number.isSafeInteger(t.sequence)||t.sequence<1)throw Error('pk_invalid');
  }
  if(body.teamA!==undefined&&(!Array.isArray(body.teamA)||body.teamA.length!==2||new Set(body.teamA).size!==2||body.teamA.some(id=>!uuid.test(id))))throw Error('pk_invalid');
- if(body.action==='team_arena_read'&&body.requestId!==undefined)throw Error('pk_invalid');
+ if(['team_arena_read','team_media_preparation_read'].includes(body.action)&&body.requestId!==undefined)throw Error('pk_invalid');
  const {action,...payload}=body;return {action,payload,isMedia};
 }
 export function pkHandler(runtime){return async req=>{
