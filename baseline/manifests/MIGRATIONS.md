@@ -151,3 +151,7 @@ Team shared registration correction: local `20260928184145_live_pk_team_shared_r
 D2 accepted deployment: local 20260929002512_live_pk_team_media_preparation.sql -> Cloud 20260929072317; canonical LF/ledger SHA-256 c6fa7dfdcfa39d619491c0786f4cd09c85f40ac68afc90d5c0d00f66f8985d2d. Historical LOCAL ONLY D2 checkpoint manifests describe their earlier checkpoint moment. Current applied mapping is recorded here using preserved accepted deployment evidence; no Cloud mutation in this reconciliation.
 
 Normal Classic candidate: local 20260929075814_broadcast_classic_public_release.sql; Cloud version NULL / NOT APPLIED. LF SHA-256 9243ae08e96412fdd4cadf51890d676ba575e9027aa88c6fa9f738a9aada5a05. Explicit guarded application only after separate approval. Default-off flag; no historical rename/reapply/repair. **NO BLIND db push**. See CLASSIC-PUBLIC-RELEASE.md for release/rollback ordering.
+
+Classic accepted public release: local 20260929075814 -> Cloud 20260929083037; exact source/ledger SHA256 9243ae08e96412fdd4cadf51890d676ba575e9027aa88c6fa9f738a9aada5a05. Earlier candidate entry is historical. Already applied; NO BLIND db push.
+
+Music candidate: local 20260929090707 -> Cloud NULL / NOT APPLIED; LF SHA256 7c98dd0a4115d41be2c9b3ecf873c7c69d299eb3f7e417fe978a40ecba72b1a4. Only after explicit Cloud approval; no history repair.

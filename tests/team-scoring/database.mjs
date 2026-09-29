@@ -93,5 +93,6 @@ if(process.env.CLASSIC_PUBLIC_TEST){
  if(!process.env.CLASSIC_PUBLIC_REGRESSION_ONLY){assert.equal(await sql(fingerprint),preserved);assert.equal(await sql(tables),tableSecurity);}
  console.log('PASS migration drift guard; migration preserves all other function definitions/ACLs and all table RLS/grants, including PK/Music/Gifts/context/worker');
 }
+if(process.env.MUSIC_ENTITLEMENT_TEST){const {musicCases}=await import('../music/cases.mjs');await musicCases({sql,uid,bids});}
 if(process.env.FRIENDS_BETA_TEST){const {betaCases}=await import('../friends-beta/cases.mjs');await betaCases({sql,run,uid});}
 }finally{await run('drop database '+database+' with (force);','postgres').done;}

@@ -1411,11 +1411,23 @@
     "canonicalSourceFile": "supabase/migrations/20260929075814_broadcast_classic_public_release.sql",
     "localFilename": "20260929075814_broadcast_classic_public_release.sql",
     "localVersion": "20260929075814",
-    "cloudAppliedVersion": null,
+    "cloudAppliedVersion": "20260929083037",
     "name": "broadcast_classic_public_release",
-    "contentVerification": "LOCAL VERIFIED CANDIDATE ONLY; verified Cloud predecessor guards; NOT APPLIED",
+    "contentVerification": "Accepted public release: exact LF source/Cloud ledger and five installed function bodies",
     "localLfSha256": "9243ae08e96412fdd4cadf51890d676ba575e9027aa88c6fa9f738a9aada5a05",
-    "requiredByCurrentRelease": "Proposed normal Classic release; default-off, no activation in this task",
-    "actionBeforeFutureDbPush": "NO BLIND db push; explicit approval and one-migration application only; record actual Cloud mapping first"
+    "requiredByCurrentRelease": "Deployed publicly enabled Classic; no changes in this local correction",
+    "actionBeforeFutureDbPush": "BLOCK: already applied under different version; NO BLIND db push; do not reapply",
+    "cloudLedgerSha256": "9243ae08e96412fdd4cadf51890d676ba575e9027aa88c6fa9f738a9aada5a05"
+  },
+  {
+    "canonicalSourceFile": "supabase/migrations/20260929090707_broadcast_music_entitlement_decoupling.sql",
+    "localFilename": "20260929090707_broadcast_music_entitlement_decoupling.sql",
+    "localVersion": "20260929090707",
+    "cloudAppliedVersion": null,
+    "name": "broadcast_music_entitlement_decoupling",
+    "contentVerification": "LOCAL verified candidate; NOT APPLIED",
+    "localLfSha256": "7c98dd0a4115d41be2c9b3ecf873c7c69d299eb3f7e417fe978a40ecba72b1a4",
+    "requiredByCurrentRelease": "Pending independent existing QA Music restoration only",
+    "actionBeforeFutureDbPush": "Explicit approval and one migration only; NO BLIND db push"
   }
 ]
