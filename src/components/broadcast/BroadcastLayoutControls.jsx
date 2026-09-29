@@ -10,10 +10,10 @@ export default function BroadcastLayoutControls({state,busy,act}) {
   [order[index],order[target]]=[order[target],order[index]];
   void act('stage_layout',{layout:state.broadcast.stage_layout||'duo',order});
  };
- return <section aria-label="Stage Composer">
+ return <section className="live-composer-tool" aria-label="Stage Composer">
   <div className="broadcast-controls"><button disabled={disabled} aria-pressed={presentation.mode==='classic'} onClick={()=>change({mode:'classic'})}>Classic</button><button disabled={disabled} aria-pressed={presentation.mode==='podcast'} onClick={()=>change({mode:'podcast'})}>Podcast Studio</button></div>
   {presentation.mode==='podcast'&&<><div className="live-composition-picker">{studioPresets.map(p=><button key={p.id} disabled={disabled} aria-pressed={presentation.preset===p.id} onClick={()=>change({preset:p.id})}><img src={p.image} alt="" loading="lazy"/>{p.name}</button>)}</div><div className="broadcast-controls">{studioShots.map(([id,name])=><button key={id} disabled={disabled} aria-pressed={presentation.shot===id} onClick={()=>change({shot:id})}>{name}</button>)}</div><p>Shared scene processing runs on each device. Classic video stays available if a device cannot render it smoothly.</p></>}
-  <div className="live-composition-picker" role="group" aria-label="Classic compositions">{stageLayouts.map(([key,label])=><button key={key} disabled={disabled} aria-pressed={state.broadcast.stage_layout===key} onClick={()=>act('stage_layout',{layout:key,order:all.map(p=>p.user_id)})}>
+  <h3>Camera composition</h3><div className="live-composition-picker" role="group" aria-label="Classic compositions">{stageLayouts.map(([key,label])=><button key={key} disabled={disabled} aria-pressed={state.broadcast.stage_layout===key} onClick={()=>act('stage_layout',{layout:key,order:all.map(p=>p.user_id)})}>
    <span className={'live-composition-thumbnail live-composition-thumbnail-'+key} aria-hidden="true">{Array.from({length:4},(_,i)=><i key={i}/>)}</span><span>{label}</span>
   </button>)}</div><div className="broadcast-controls" aria-label="Rail position"><button disabled={disabled} aria-pressed={presentation.anchor==='left'} onClick={()=>change({anchor:'left'})}>Rail left</button><button disabled={disabled} aria-pressed={presentation.anchor==='right'} onClick={()=>change({anchor:'right'})}>Rail right</button></div><h3>Seat order</h3>
   <p>Layout changes presentation only. Select a person on the Stage to give or reclaim Main Stage.</p>

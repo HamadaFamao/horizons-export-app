@@ -13,8 +13,9 @@ import useParticipantIdentities from '@/hooks/useParticipantIdentities';
 import ProfileIdentityBadges from '@/components/ProfileIdentityBadges';
 import {GiftAsset} from '@/components/room/GiftPanel';
 
-export default function ClassicLiveChat({id,canWrite,onJoin,ended,muted,moderator,onModerate,actionBusy,draft='',onDraft,onSelect,people=[],giftEvents=[],expanded,onOpen,onClose,onGift,onGlobalMessage,mentionTarget,onMentionConsumed,onViewport}){
+export default function ClassicLiveChat({toolOpen=false,id,canWrite,onJoin,ended,muted,moderator,onModerate,actionBusy,draft='',onDraft,onSelect,people=[],giftEvents=[],expanded,onOpen,onClose,onGift,onGlobalMessage,mentionTarget,onMentionConsumed,onViewport}){
  const [messages,setMessages]=useState([]),[text,setText]=useState(draft),[reply,setReply]=useState(null),[mentions,setMentions]=useState([]),[emoji,setEmoji]=useState(false),[effects,setEffects]=useState([]),[welcome,setWelcome]=useState(''),[menu,setMenu]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ useEffect(()=>{if(toolOpen)setEmoji(false);},[toolOpen]);
  const chatBoundary=useRef(null),seenEffects=useRef(new Set());
  const identityFor=useParticipantIdentities([...messages.map(m=>({id:m.sender_id,name:m.name,avatar_url:m.avatar_url})),...giftEvents.flatMap(g=>[{id:g.sender_id,name:g.sender_name},{id:g.recipient_id,name:g.recipient_name}])]);
  const socialGifts=giftEvents.filter(g=>chatBoundary.current&&Date.parse(g.created_at)>=Date.parse(chatBoundary.current));
