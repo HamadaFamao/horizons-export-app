@@ -1,0 +1,5 @@
+{
+  "snapshotSQL": "select coalesce(jsonb_agg(to_jsonb(x) order by name),'[]') as snapshot from (\nselect distinct v.oid::regclass::text as name, pg_get_viewdef(v.oid,true) as definition,v.relacl::text as acl,pg_get_userbyid(v.relowner) as owner\nfrom pg_depend d join pg_rewrite r on r.oid=d.objid join pg_class v on v.oid=r.ev_class\nwhere d.refobjid in ('public.live_room_mic_sessions'::regclass,'public.live_room_pk_sessions'::regclass,'public.live_room_pk_participants'::regclass) and v.relkind in ('v','m')) x",
+  "snapshot": [],
+  "md5": "d751713988987e9331980363e24189ce"
+}

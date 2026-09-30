@@ -1,0 +1,328 @@
+{
+  "tables": [
+    "public.live_room_mic_sessions",
+    "public.live_room_pk_sessions",
+    "public.live_room_pk_participants"
+  ],
+  "dependentViews": [],
+  "micLedgerCurrentUIConsumer": false,
+  "activeRoute": "src/pages/LiveRoomPage.jsx",
+  "unroutedLegacyConsumer": "src/pages/LandingPage.jsx",
+  "functions": [
+    {
+      "name": "accept_mic_invite(uuid,bigint)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "f2779ec1acba3c018417d9ec71262461659a7d65f97b769b71987710ac259400",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "approve_live_room_mic_request(bigint)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "eadd38a3c9aab90cfc64a6060fb194e91c5c10630f2769b765d98b54c94bde7b",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "approve_mic_request(uuid,bigint,integer)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "62264349319534bfd9ece1055812ae215fffb666cfd2526f0744b3ba1569fb85",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "can_manage_live_room(uuid,uuid)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "cca9fcef950e781c96b3092d5be44014b4fe1f8916ced771a71b7b451db62ed8",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "cancel_live_room_mic_request(uuid)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "6e8bbaaaa6692e67d2ce578f33023042ba73161f445c260117fbda1711f8167c",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "cancel_live_room_pk_session(uuid,text)",
+      "securityDefiner": true,
+      "treatment": "single caller admission gate replacement; lifecycle and ACL unchanged",
+      "definitionSHA256": "59ed2cfab7129c3490a6f096a287e14748dbbfb83bb1c8d6b6c7fd30249e92e5",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "cleanup_on_presence_leave()",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "343874f828c38b226ac08ff5a9123f806d4b82859d0f6b4fc6cfe7b993e1a01a",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "create_and_start_live_room_pk(uuid,text,integer,jsonb)",
+      "securityDefiner": true,
+      "treatment": "single caller admission gate replacement; lifecycle and ACL unchanged",
+      "definitionSHA256": "35629ae08dcbd574796de019b7da92e025d1317b7c3c0045dcce5afc313279e6",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "create_live_room_pk_session(uuid,text,text,text,jsonb)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "c3cf78142a50bfab0d0de930bbccdc2ce15f8571cb363cb8f0ab3e5ff30ab550",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "decide_live_room_mic_request(bigint,boolean,text)",
+      "securityDefiner": false,
+      "treatment": "legacy invoker: ordinary execute retired; service retained",
+      "definitionSHA256": "9ce8e465ab14e3d0ffbf58bd7981877c72051005054299265bc295ecc7285a24",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "decide_live_room_mic_request(bigint,text,smallint,text)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "59d31ad3cd28dea64341b31bc3b86fdeb4cf0491d39267a7055f1f2f4fb95873",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "ensure_room_mic_seats(uuid,integer)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "eb56aae5ada60561ebad401b5d0d70110e7bcb791f96b37ea18d824931438d6f",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "ensure_room_seats(uuid)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "c381e9468a819ea0473f0aee507ef56c776dc9b6b88e7515180ba0b7ab4a218d",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "famo_private.apply_pk_gift_event()",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "3d1d9337303b4c385250c22d0c5f704ad4120db7bed144ee548f7772a3a170d0",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "name": "famo_private.room_can_enter(uuid)",
+      "securityDefiner": false,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "20732a8818762dc9c692f4665f5ffb4eb78826add2ef03cd18a0f0cc6af346f2",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "name": "famo_private.voice_pk_expire()",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "372e165903b23261ebf012ad79d70a4f46652ec44719ed2b705c75bd47530c21",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "name": "famo_private.voice_pk_finalize(uuid)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "5e29e9d5c63da1c419548096b05fb4d1c7c60600319bce17dcdcac0e738c5ab6",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "name": "famo_private.voice_pk_room_closed()",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "d5e5d4ffa5a7c9b37e999069916cdc2242cea080c73ec5725c7b964ad07bdf9e",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "name": "famo_private.voice_room_admitted(uuid)",
+      "securityDefiner": false,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "76ed430fd3dc300133ba6e4788d485e5f4d349d1a5bc86f5da967cbfdee4617c",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "finish_live_room_pk_session(uuid,text,uuid)",
+      "securityDefiner": true,
+      "treatment": "single caller admission gate replacement; lifecycle and ACL unchanged",
+      "definitionSHA256": "16c7dd5f3f30c84fbe1f4bfeb1469cc40f3dbb2a87361dd6cd792884057d6714",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "force_remove_from_mic(uuid,uuid)",
+      "securityDefiner": false,
+      "treatment": "legacy invoker: ordinary execute retired; service retained",
+      "definitionSHA256": "7d237bfa77347dd7a5e4bc5320cc30901ba5868e32740078c31ace65d672a2e8",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "get_live_room_pk_score(uuid)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "fef9f2fa5e5e297496c94e9b71bd16b1589136f754b2727589b91c518ee9d5eb",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "get_my_live_room_mic_counter(uuid)",
+      "securityDefiner": false,
+      "treatment": "invoker self-current read retained through strict RLS; PUBLIC/anon execute retired",
+      "definitionSHA256": "9431628b1de1921b8ee9527b70fb4fe2821f6c5cdfcd34f65f49feec8b6a1d21",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "increment_live_room_pk_score(uuid,text,bigint)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "36fb1a8a191831369ce49f6d86538eb30f1e47fcf3760a7c678b96cf59d151fd",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "invite_user_to_mic(uuid,uuid,integer)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "c54353a8b3e36f43b22220d402701f6abcaa82ca76753f761f0ad76475c86122",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "is_room_mod_or_admin(uuid)",
+      "securityDefiner": false,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "3a53490c6785f3e42c06bedf6f5f34a7617d650ce07eb211637c3a08be92a481",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "leave_live_room_mic(uuid)",
+      "securityDefiner": false,
+      "treatment": "legacy invoker: ordinary execute retired; service retained",
+      "definitionSHA256": "6ec9a9ab5aebfdadbc6107b1e7dfe0f1cfbf6858d2036fe0fa1c526e67a8a4fa",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "leave_live_room_mic(uuid,smallint)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "e4c787f7d3e50e0a24ab921f0f931ffff0f2fc3834ce1cbdccdbfbef60d98abd",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "leave_mic_seat(uuid)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "1470a646a02cac5828b9e472b33a770301e31a542a1be65eb93f59ea85a128d3",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "move_mic_seat(uuid,integer)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "222a1e35fc3212e8d370c3822a5e245762de092e704bfddc13bce23741ae2904",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "move_mic_seat(uuid,integer,integer)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "a40850265c52a5d6c9035ffd657e2c53a1cccb7abab31509b0d899acef3465a2",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "reject_live_room_mic_request(bigint,text)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "12ea6fd7ef761fa935f26c62e84242a56e29959f781de0f954454e86bb0653f3",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "reject_mic_invite(uuid,bigint)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "381fdec891ed0d30b39d39b358dd8a8e7add57f17aee39f307e7d00635190800",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "release_stale_live_room_mic_seats(uuid)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "c9cf791a29ab0640f9c36fd4c0719fa20c0c3f24099d3a315c798fa636dd83ea",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "remove_user_from_mic(uuid,uuid)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "b59799bf6cbdf6299249c7bee869409ddfb938813287a698fdbd3ca4b6b0bf8f",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "request_live_room_mic(uuid,text)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "63c50ffd8c0736f5b303bc1e22847cbb85af3ddd185e54c0c0f26d240488d8d8",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "room_admission_access(uuid)",
+      "securityDefiner": false,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "999d95fb182453fdcb8585c7356103dc1567f6b61bf8d01e78887a6c6b06605e",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "seed_live_room_seats(uuid)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "2abb2f4ab98faaefe196964b44a8c65f78ceb2de2f0ea66a057e8a57a85b5a45",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "send_mic_invite(uuid,uuid,integer)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "91ec3be40161405fd0040a71c75d1b86337589ad460e13bb7a2573327f4f4912",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "set_live_room_mic_seat(uuid,smallint,uuid,text)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "0c9d1101dd86ac86fba880043bed03af14df9516a3b5a52571d4a35628198a64",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "set_mic_seat_locked(uuid,integer,boolean)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "72f59ab33544a86793f363a1f8fca751d8a3fd3416d67585bed1967c36ebdd91",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "start_live_room_pk_session(uuid,integer)",
+      "securityDefiner": true,
+      "treatment": "single caller admission gate replacement; lifecycle and ACL unchanged",
+      "definitionSHA256": "52f3067875718c3c43ec21f434d1a9dab2c79226cca286b432c8e188bba336ff",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "submit_live_room_mic_request(uuid,text)",
+      "securityDefiner": false,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "aaf8d509fe37a965ba4de7bcfb58b2b2ab62bc0bb7c6564a2875e65e1fdb9270",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "take_mic_seat_mod_or_owner(uuid,integer)",
+      "securityDefiner": true,
+      "treatment": "unchanged dependency",
+      "definitionSHA256": "54e45a37d3b3d6443bed3bec69debd439768a800d842539b4bfda7a65e25efe6",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "name": "trg_update_mic_session_earnings()",
+      "securityDefiner": false,
+      "treatment": "unchanged trusted INVOKER event trigger; paid/Bag synthetic settlement exercised",
+      "definitionSHA256": "3f674a1f19ef899ff6791276fba4fb60b25d82a37122e7c5b4e1923fbe23e163",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    }
+  ]
+}

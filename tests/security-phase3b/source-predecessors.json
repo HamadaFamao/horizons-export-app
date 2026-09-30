@@ -1,0 +1,32 @@
+{
+  "checkpoint": "dcf8e0d0c83a8b389d711cc4540116dd7228658a",
+  "cloudMigration": {
+    "local": "20260929235355",
+    "cloud": "20260930010957",
+    "sha256": "a93af4e418303e33fc31d75489349ec21d2dcf8992a7207c3566496030a66332"
+  },
+  "edgeVersion": 20,
+  "frontendEntry": "/assets/index-26a5a323.js",
+  "sources": [
+    {
+      "file": "src/App.jsx",
+      "sha256": "6e1392dc1507ce7b028278513a8c0a540dd3f30f037af4d3d522f7a8895543b3"
+    },
+    {
+      "file": "src/pages/LiveRoomPage.jsx",
+      "sha256": "292bac01df617a6ba4e5878ec3fe81bec1f4faea1ac3aa149f241ec700137c04"
+    },
+    {
+      "file": "src/pages/LandingPage.jsx",
+      "sha256": "03c27ea516abd43568e9f0f0c4f50b9f5a0df4e44478912061814cad6b6bc192"
+    },
+    {
+      "file": "src/lib/voiceRoomAdmission.js",
+      "sha256": "46d50b26ecfda1675e2935877c42be7a6651378d9759826630b0130636d3299a"
+    },
+    {
+      "file": "supabase/functions/livekit-token/index.ts",
+      "sha256": "f3b8f84514b1bac29096045aafb69bd50827841ef4da840c724b1c5e681962dd"
+    }
+  ]
+}

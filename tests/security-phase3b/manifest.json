@@ -1,0 +1,117 @@
+{
+  "status": "LOCAL ONLY - NOT DEPLOYED",
+  "parent": "dcf8e0d0c83a8b389d711cc4540116dd7228658a",
+  "migration": "supabase/migrations/20260930014212_security_phase3b_voice_data_authority.sql",
+  "sha256": "6d002224ce6cf3627a4b57db0f78e253b978cef528727e539be2cc5928787ee7",
+  "cloudVersion": null,
+  "noBlindDbPush": true,
+  "predecessorGuards": [
+    {
+      "name": "base",
+      "postgresJsonbMD5": "92dd095212c58e337d65371769e51ae7",
+      "manifestSHA256": "6ef84e8746b62ac80a1f29e1a132e40c8dae17f53af3b2045adb5582207d472c"
+    },
+    {
+      "name": "extended",
+      "postgresJsonbMD5": "91d9a9c304fdbd82b47e41c8010a0d70",
+      "manifestSHA256": "ac6bf207ab056be778257b593ae72229ffca44f3cbc6d0115f8424a3fe57581a"
+    },
+    {
+      "name": "target",
+      "postgresJsonbMD5": "ebe33dcdf67f6a28aa2c225f0aa2c0c8",
+      "manifestSHA256": "e7396ab69013f59d7663ba75931e403cb252638e66fcc86452c3e193af788c53"
+    },
+    {
+      "name": "admission",
+      "postgresJsonbMD5": "abda1b2cb77c81ba999fe4c10c3fe21e",
+      "manifestSHA256": "f93c8cdea9ab1a1653b54875c7153666575c1492a03b8c8708b038ad7d4ced47"
+    },
+    {
+      "name": "wrappers",
+      "postgresJsonbMD5": "afb0b827b60876c1f8bdfdd6ca86a903",
+      "manifestSHA256": "75b0344c9f874b8cea3a7ae46f2dc48148cca9f92a996e8176df9459fc2b14ab"
+    },
+    {
+      "name": "gifts",
+      "postgresJsonbMD5": "06238868e7589eb43ffafce4bfc35f72",
+      "manifestSHA256": "5e32d14ca7c7df17d7b3a9d9822426bae6186bbed16e4b6cfc9016c21a38dbc6"
+    },
+    {
+      "name": "views",
+      "postgresJsonbMD5": "d751713988987e9331980363e24189ce",
+      "manifestSHA256": "64a63f3ff02fc1f22d81d286f24575c504a1c4150c20e1c39823a71d7b77b56f"
+    }
+  ],
+  "advisor": [
+    {
+      "name": "auth_users_exposed",
+      "level": "ERROR",
+      "before": 1,
+      "expectedAfter": 1
+    },
+    {
+      "name": "policy_exists_rls_disabled",
+      "level": "ERROR",
+      "before": 2,
+      "expectedAfter": 2
+    },
+    {
+      "name": "rls_enabled_no_policy",
+      "level": "INFO",
+      "before": 102,
+      "expectedAfter": 102
+    },
+    {
+      "name": "security_definer_view",
+      "level": "ERROR",
+      "before": 28,
+      "expectedAfter": 28
+    },
+    {
+      "name": "function_search_path_mutable",
+      "level": "WARN",
+      "before": 101,
+      "expectedAfter": 101
+    },
+    {
+      "name": "rls_disabled_in_public",
+      "level": "ERROR",
+      "before": 6,
+      "expectedAfter": 3
+    },
+    {
+      "name": "extension_in_public",
+      "level": "WARN",
+      "before": 1,
+      "expectedAfter": 1
+    },
+    {
+      "name": "anon_security_definer_function_executable",
+      "level": "WARN",
+      "before": 169,
+      "expectedAfter": 169
+    },
+    {
+      "name": "authenticated_security_definer_function_executable",
+      "level": "WARN",
+      "before": 273,
+      "expectedAfter": 273
+    },
+    {
+      "name": "auth_leaked_password_protection",
+      "level": "WARN",
+      "before": 1,
+      "expectedAfter": 1
+    }
+  ],
+  "sourceConsumers": "source-predecessors.json",
+  "localTests": {
+    "phase3b": 305,
+    "phase3aAfterCandidate": 240,
+    "phase3bConsumers": 26,
+    "phase3aConsumers": 38
+  },
+  "cloudMutations": 0,
+  "providerOperations": 0,
+  "realGiftTransactions": 0
+}
