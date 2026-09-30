@@ -1,0 +1,281 @@
+{
+  "status": "BLOCKED_PIN_DISCLOSURE",
+  "roomVoiceAccessCallers": [
+    {
+      "name": "famo_private.assert_gift_ingress(uuid,uuid,bigint,uuid,boolean)",
+      "hash": "5007ab3d18c8962cf8dfed6d9844f5b791dd422ba5fc286eba1fae17fbd52955"
+    },
+    {
+      "name": "famo_private.board_game_action(text,text,uuid,uuid,integer,text)",
+      "hash": "dca40e712a63af4db06596b5ed2524ec3ca505a0161987824548fcdc73b71fc6"
+    },
+    {
+      "name": "famo_private.send_context_global_message(uuid,text,uuid,uuid)",
+      "hash": "d766b740174029a855316a5d3d79071e098b1791e1277ecfa9b684fa0fa8e2a0"
+    },
+    {
+      "name": "advance_resigned_ludo_turn(uuid,uuid)",
+      "hash": "28bf2d528c0c94d5e4ab1339c9c3420fd8a1169891a7e2061da8dbede9eea607"
+    },
+    {
+      "name": "advance_trivia_question(uuid,integer)",
+      "hash": "9b2a3ed5d9498e3fe66764e4f14b6e51c5e5bac4f98ec2d2235d22cc1424252f"
+    },
+    {
+      "name": "cancel_live_room_pk_session(uuid,text)",
+      "hash": "59ed2cfab7129c3490a6f096a287e14748dbbfb83bb1c8d6b6c7fd30249e92e5"
+    },
+    {
+      "name": "cancel_trivia_session(uuid)",
+      "hash": "c74eefa14dfdfc3990d524b39088c6e892ee01d7941d0398b315d61c18282000"
+    },
+    {
+      "name": "create_and_start_live_room_pk(uuid,text,integer,jsonb)",
+      "hash": "35629ae08dcbd574796de019b7da92e025d1317b7c3c0045dcce5afc313279e6"
+    },
+    {
+      "name": "create_board_game_session(text,uuid,integer,integer,boolean)",
+      "hash": "2bf5da80a0879034e6f9e3b76a82e91697118e386aa9b28bc129f58a29dad7ce"
+    },
+    {
+      "name": "create_live_room_pk_session(uuid,text,text,text,jsonb)",
+      "hash": "c3cf78142a50bfab0d0de930bbccdc2ce15f8571cb363cb8f0ab3e5ff30ab550"
+    },
+    {
+      "name": "create_spin_session(uuid,integer,integer)",
+      "hash": "f1de8dd9dee212dafc247072c94c54a864c042a125cd4a12ec62ae52dc3e69b3"
+    },
+    {
+      "name": "create_trivia_session(uuid,integer,integer,integer,text,jsonb,jsonb)",
+      "hash": "7e74ca77f1d6054e27ca52ecefb0dfda7aaa3971e68edcde0018dfdd8fe00a03"
+    },
+    {
+      "name": "finish_live_room_pk_session(uuid,text,uuid)",
+      "hash": "16c7dd5f3f30c84fbe1f4bfeb1469cc40f3dbb2a87361dd6cd792884057d6714"
+    },
+    {
+      "name": "finish_spin_session(uuid,integer)",
+      "hash": "4f778bd4bbdb656109ad9e7af0c4a17a0d27ea855890cfb3c15ce4a8733b92a1"
+    },
+    {
+      "name": "finish_trivia_session(uuid)",
+      "hash": "760bf7d50a14719a75899651abf48a1237d06ab0c851fe1cbe8678fe8b737e94"
+    },
+    {
+      "name": "get_live_room_pk_score(uuid)",
+      "hash": "f90e70b3d2fb36130123e608c29173139ffcd6ba3ded753a8a12227ec40ee4f7"
+    },
+    {
+      "name": "get_shared_content(text,text)",
+      "hash": "4c578704b549ea568ba8fe584fd07a0ab4bc29e312b30c07344695e01d6eea27"
+    },
+    {
+      "name": "get_trivia_questions(uuid)",
+      "hash": "e550ff12e092766eb7f93f129fe155f2238b0df93925695185ffb155dba7944b"
+    },
+    {
+      "name": "join_spin_session(uuid,uuid)",
+      "hash": "aecab121c2931dcc60882b97380e2e1aa8d93d6de51fef00f46ec0b071d1c6e7"
+    },
+    {
+      "name": "join_trivia_session(uuid,uuid)",
+      "hash": "875a66aaff77cb19ae612ac77f65c857cb59c83eb7ab2e04deaeee793151915b"
+    },
+    {
+      "name": "join_trivia_team(uuid,uuid,uuid)",
+      "hash": "0b43ec598dc3121850f42a1a63089d9a5aac9a36130003e39cc5ea80163b1665"
+    },
+    {
+      "name": "leave_spin_session(uuid,uuid)",
+      "hash": "c6f17731f32c95d0defbc9fd093fd7141d96866fceafafbf9b33356526c874f5"
+    },
+    {
+      "name": "leave_trivia_session(uuid,uuid)",
+      "hash": "d3150f1d44c05f03265bbb34c70690ecaa81f49a5c6488a7839d0ff4a3962c0a"
+    },
+    {
+      "name": "play_slot_spin(uuid,uuid,integer)",
+      "hash": "d41a5421a37b8d04534bf3730dfdd07896c61462555b569f77445e812831247e"
+    },
+    {
+      "name": "start_live_room_pk_session(uuid,integer)",
+      "hash": "52f3067875718c3c43ec21f434d1a9dab2c79226cca286b432c8e188bba336ff"
+    },
+    {
+      "name": "start_spin_session(uuid)",
+      "hash": "072cf7bb1432f18d41292c322a25e98f0cca70d7b687b8802fbbae1f0771d205"
+    },
+    {
+      "name": "submit_trivia_answer(uuid,uuid,integer,text,integer)",
+      "hash": "cafe6ee93afb58915bfa0606230764ef20913338eee9a5b04f5a5f27638cfcfc"
+    }
+  ],
+  "participantDefinitionCallers": [
+    {
+      "name": "famo_private.admin_migrate_account(uuid,uuid,uuid,text,text,text,text,text,text,text,text)",
+      "hash": "78bb15f0f5a4b3c7353002c21ba5444a6962898b8a2ea4131f2508111f63a49b"
+    },
+    {
+      "name": "famo_private.admin_rooms_directory(text,jsonb,integer)",
+      "hash": "513a1c986c0cba2fd254f85c08169899a6270275d8bbc0ccb068a0c76b13c3d1"
+    },
+    {
+      "name": "famo_private.board_game_action(text,text,uuid,uuid,integer,text)",
+      "hash": "dca40e712a63af4db06596b5ed2524ec3ca505a0161987824548fcdc73b71fc6"
+    },
+    {
+      "name": "famo_private.guard_room_entry()",
+      "hash": "c5e78dfdb74097aeb3a9f962f0d3b227cea8ee611c74b0ef460c436d57bab773"
+    },
+    {
+      "name": "ban_user(uuid,uuid)",
+      "hash": "ebd39aa35d405fe6c7c26958bd763e1c4335ae417190810ddfb5004f996506df"
+    },
+    {
+      "name": "can_access_live_room(uuid)",
+      "hash": "007e77eff1a04c65168aadc023c57ae8db23f45aa344a50bebf27ed9496db291"
+    },
+    {
+      "name": "cleanup_stale_live_room_participants(uuid,integer)",
+      "hash": "a6221d0660f4c9bfaff9b0e6d7e36d711234e3f780a3cbd6f99430e3abd21f4f"
+    },
+    {
+      "name": "create_and_start_live_room_pk(uuid,text,integer,jsonb)",
+      "hash": "35629ae08dcbd574796de019b7da92e025d1317b7c3c0045dcce5afc313279e6"
+    },
+    {
+      "name": "get_user_active_room(bigint)",
+      "hash": "bdb11730f3910564bb26d6dc12c52a43373aaf008248e52870f2cbdb9ca71120"
+    },
+    {
+      "name": "join_live_room(uuid,text)",
+      "hash": "0237e61b20b152219c3da3912fa723d69192ed400ffa8adaff60e54e3e2f8992"
+    },
+    {
+      "name": "kick_user(uuid,uuid,integer)",
+      "hash": "90733a47e88353c5be16d3a8d908e3aac9641283f04e88b36bc4e12f3a8ad41c"
+    },
+    {
+      "name": "leave_live_room(uuid)",
+      "hash": "70a846b03b52a6015d6d431246d6f91743d2f63dae4e0434bc905d90d7ee165c"
+    },
+    {
+      "name": "live_room_leave(uuid)",
+      "hash": "2ef156d63733fd2bdb447fc80237fe39676f0aa0f87d5d3c0d61f25f70d45826"
+    },
+    {
+      "name": "live_room_touch(uuid)",
+      "hash": "35dde5a50bf8b72650ee59703da03d834980d951d9769244b0b2c48beca3c909"
+    },
+    {
+      "name": "release_stale_live_room_mic_seats(uuid)",
+      "hash": "c9cf791a29ab0640f9c36fd4c0719fa20c0c3f24099d3a315c798fa636dd83ea"
+    },
+    {
+      "name": "set_live_room_mic_seat(uuid,smallint,uuid,text)",
+      "hash": "0c9d1101dd86ac86fba880043bed03af14df9516a3b5a52571d4a35628198a64"
+    },
+    {
+      "name": "submit_live_room_mic_request(uuid,text)",
+      "hash": "aaf8d509fe37a965ba4de7bcfb58b2b2ab62bc0bb7c6564a2875e65e1fdb9270"
+    },
+    {
+      "name": "touch_live_room_presence(uuid)",
+      "hash": "a5dae8b89399a5228edfad37f3827764d1449736a8622d632cfbcc5edb9df0da"
+    },
+    {
+      "name": "unban_user(uuid,uuid)",
+      "hash": "8564c96f4d5b880df39e27b26e599743b60574d827964bccf2547e9194104c90"
+    }
+  ],
+  "roomRowJsonCallers": [
+    {
+      "name": "famo_private.admin_manage_room(text,uuid,jsonb,timestamp with time zone)",
+      "hash": "e8288bdb7ec9a53304597f90080b5a69d9a94e7094cbfb1bfd6e03f3845b9e48"
+    },
+    {
+      "name": "famo_private.admin_rooms_directory(text,jsonb,integer)",
+      "hash": "513a1c986c0cba2fd254f85c08169899a6270275d8bbc0ccb068a0c76b13c3d1"
+    },
+    {
+      "name": "approve_mic_request(uuid,bigint,integer)",
+      "hash": "62264349319534bfd9ece1055812ae215fffb666cfd2526f0744b3ba1569fb85"
+    },
+    {
+      "name": "create_and_start_live_room_pk(uuid,text,integer,jsonb)",
+      "hash": "35629ae08dcbd574796de019b7da92e025d1317b7c3c0045dcce5afc313279e6"
+    },
+    {
+      "name": "create_live_room(text,text,boolean,text)",
+      "hash": "80b7f4b3b12daf1d8fa32892db6be3cb92ac4b6fa31ad6fa9decc9f92bf7b94b"
+    },
+    {
+      "name": "create_live_room_pk_session(uuid,text,text,text,jsonb)",
+      "hash": "c3cf78142a50bfab0d0de930bbccdc2ce15f8571cb363cb8f0ab3e5ff30ab550"
+    },
+    {
+      "name": "get_shared_content(text,text)",
+      "hash": "4c578704b549ea568ba8fe584fd07a0ab4bc29e312b30c07344695e01d6eea27"
+    },
+    {
+      "name": "get_user_active_room(bigint)",
+      "hash": "bdb11730f3910564bb26d6dc12c52a43373aaf008248e52870f2cbdb9ca71120"
+    },
+    {
+      "name": "join_live_room(uuid,text)",
+      "hash": "0237e61b20b152219c3da3912fa723d69192ed400ffa8adaff60e54e3e2f8992"
+    },
+    {
+      "name": "list_room_admins(uuid)",
+      "hash": "53310b68136c356081b9a4e77879d6cd19934d81d9ffe64ff7ad97bc282522fb"
+    },
+    {
+      "name": "move_mic_seat(uuid,integer)",
+      "hash": "222a1e35fc3212e8d370c3822a5e245762de092e704bfddc13bce23741ae2904"
+    },
+    {
+      "name": "reset_live_room_gift_counters(uuid)",
+      "hash": "ab31673c9ac79e598d4f52d8026241e8b49b33bae90e1595e9b3fcfdb221cf01"
+    },
+    {
+      "name": "revoke_room_admin(uuid,uuid)",
+      "hash": "3d394f2f6237406b42bc9d7271c0e4091217902a1851cdc3383b7ba62b8efe6b"
+    },
+    {
+      "name": "seed_live_room_seats(uuid)",
+      "hash": "2abb2f4ab98faaefe196964b44a8c65f78ceb2de2f0ea66a057e8a57a85b5a45"
+    },
+    {
+      "name": "set_room_admin(uuid,bigint,text)",
+      "hash": "b1f589e31d75038aef7d44ee7e4e04121341b3e5e0a254d016e5fcc10ea4a87a"
+    },
+    {
+      "name": "set_room_lock_secure(uuid,boolean,integer,text,uuid)",
+      "hash": "c8a503b00531356fda1ffca00b768e3c3ed94d85be0635a8417ca2ef5cffa77a"
+    },
+    {
+      "name": "set_room_moderator(uuid,uuid,boolean)",
+      "hash": "89e5180a0f2a074779db797e48753c98149947ef1b13e0d453539d0831229355"
+    }
+  ],
+  "admissionTargets": [
+    "public.get_live_room_pk_score",
+    "public.can_access_live_room",
+    "supabase/functions/livekit-token/index.ts"
+  ],
+  "frontendSources": [
+    "src/pages/LiveRoomPage.jsx",
+    "src/pages/LandingPage.jsx"
+  ],
+  "pinDisclosureSources": [
+    "public.live_rooms SELECT grants and discovery RLS",
+    "LiveRoomPage.loadRoom select *, lock_pin",
+    "LiveRoomPage PIN button reads and compares lock_pin",
+    "RoomModals stored-PIN prefill/update fallback"
+  ],
+  "scope3BUnchanged": [
+    "live_room_mic_sessions",
+    "live_room_pk_sessions",
+    "live_room_pk_participants"
+  ]
+}

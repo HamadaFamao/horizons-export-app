@@ -1,3 +1,4 @@
+import { admitVoiceRoom, publicVoiceRoomFields } from '@/lib/voiceRoomAdmission';
 import {getGiftTier} from '@/lib/roomGiftTier';
 import {showRoomGiftEffect} from '@/lib/roomGiftEffect';
 import RoomMusicPanel from '@/components/room/RoomMusicPanel';
@@ -1063,6 +1064,8 @@ useEffect(() => {
   const [giftQuantity, setGiftQuantity] = useState(1);
   const [giftSelectedRecipient, setGiftSelectedRecipient] = useState(null);
   const [isJoinedToRoom, setIsJoinedToRoom] = useState(false);
+  const [admittedContext, setAdmittedContext] = useState(null);
+  const voiceAttemptRef = useRef(0);
   const [rtStatus, setRtStatus] = useState("INIT");
   const [showJoinPinModal, setShowJoinPinModal] = useState(false);
   const [joinPinInput, setJoinPinInput] = useState("");
@@ -2519,6 +2522,7 @@ useEffect(() => {
   const startVoice = async () => {
     if (!roomId || !user?.id) return;
     if (livekitRoomRef.current) return;
+    const attempt = ++voiceAttemptRef.current;
 
     try {
       setVoiceError(null);
@@ -2530,6 +2534,7 @@ useEffect(() => {
 
       if (error) throw error;
 
+      if (attempt !== voiceAttemptRef.current) return;
       const token = data?.token;
       if (!token) throw new Error("No token returned from livekit-token");
 
@@ -2538,10 +2543,12 @@ useEffect(() => {
 
       const lkRoom = await connectVoice(roomUrl, token);
 
+      if (attempt !== voiceAttemptRef.current) { lkRoom.disconnect(); return; }
       livekitRoomRef.current = lkRoom;
       setVoiceStatus("connected");
 
     } catch (e) {
+      if (attempt !== voiceAttemptRef.current) return;
       console.error("[VOICE] startVoice failed", e);
       setVoiceStatus("error");
       setVoiceError(e?.message || "voice failed");
@@ -2549,6 +2556,7 @@ useEffect(() => {
   };
 
   const stopVoice = async () => {
+    voiceAttemptRef.current += 1;
     try {
       setVoiceError(null);
 
@@ -2953,22 +2961,13 @@ useEffect(() => {
   const loadRoomCore = async () => {
     try {
       const { data, error } = await supabase
-        .from("live_rooms")
-        .select("*, lock_pin")
+        .from("voice_rooms_public")
+        .select("*")
         .eq("id", roomId)
         .single();
 
       if (error) throw error;
       if (!data) throw new Error("Room not found");
-
-      if (data?.is_locked) {
-        const { data: pinRow } = await supabase
-          .from("live_rooms")
-          .select("lock_pin")
-          .eq("id", roomId)
-          .maybeSingle();
-        data.lock_pin = pinRow?.lock_pin ?? data.lock_pin ?? null;
-      }
 
       if (data?.is_locked && data?.lock_expires_at) {
         const lockExpiresAtMs = new Date(data.lock_expires_at).getTime();
@@ -2979,7 +2978,6 @@ useEffect(() => {
             if (!unlockErr && expired) {
               data.is_locked = false;
               data.lock_expires_at = null;
-              data.lock_pin = null;
             }
           } catch {
             // Keep original lock state if auto-unlock fails.
@@ -3857,65 +3855,26 @@ console.log("MODERATORS MAP:", nextMap);
     }
   };
 
-  const ensureJoinedToRoom = async (pinCode = null, roomSnapshot = room) => {
-    if (!roomId) return false;
-
-    const roomIsLocked = !!roomSnapshot?.is_locked;
-    const roomOwnerId = roomSnapshot?.owner_user_id;
-    const isHost = !!(roomOwnerId && user?.id && String(roomOwnerId) === String(user.id));
-
-    let isMod = false;
-    if (roomIsLocked && !isHost && user?.id) {
-      try {
-        const { data: modRow } = await supabase
-          .from("live_room_roles")
-          .select("user_id")
-          .eq("room_id", roomId)
-          .eq("user_id", user.id)
-          .eq("role", "mod")
-          .eq("is_active", true)
-          .is("revoked_at", null)
-          .maybeSingle();
-        isMod = !!modRow;
-      } catch {
-        isMod = false;
-      }
-    }
-
-    if (roomIsLocked && !isHost && !isMod && !pinCode) {
-      setShowJoinPinModal(true);
-      setIsJoinedToRoom(false);
-      return false;
-    }
-
+  const ensureJoinedToRoom = async (candidatePin = null) => {
+    if (!roomId || !user?.id) return false;
     try {
-      const { data, error } = await supabase.rpc('join_live_room', {
-        p_room_id: roomId,
-        p_pin: pinCode || null
-      });
-
-      if (error) throw error;
-      if (!data || data.success === false) {
-        throw new Error(data?.error || 'Failed to join room');
-      }
-
+      const {data, error} = await admitVoiceRoom(supabase, roomId, candidatePin);
+      if (error || data?.success !== true) throw error || new Error(data?.error || 'Failed to join room');
       setIsJoinedToRoom(true);
-      setShowJoinPinModal(false);
-      setJoinPinInput("");
-      setJoinPinError("");
+      setAdmittedContext(`${roomId}:${user.id}`);
+      setShowJoinPinModal(false); setJoinPinInput(""); setJoinPinError("");
       await loadActiveParticipants();
       await cleanupStaleMicSeats();
       return true;
-    } catch (e) {
+    } catch (error) {
       setIsJoinedToRoom(false);
-      const msg = e?.message || 'Failed to join room';
-      if (roomIsLocked && !isHost && !isMod) {
+      setAdmittedContext(null);
+      const message = error?.message || 'Failed to join room';
+      if (/PIN/i.test(message)) {
         setShowJoinPinModal(true);
-        setJoinPinError(msg || "Incorrect PIN ❌");
-        setErr('');
-      } else {
-        setErr(msg);
-      }
+        setJoinPinError(candidatePin ? message : "");
+        setErr("");
+      } else { setShowJoinPinModal(false); setErr(message); }
       return false;
     }
   };
@@ -5096,7 +5055,7 @@ if (!confirmed) return;
       request.confirm();
       const cost = Number(result.coins_spent || 0);
       const nextLockExpiresAtForBroadcast = result.lock_expires_at;
-      setRoom(prev => ({ ...prev, is_locked: result.is_locked, lock_pin: String(lockPin), lock_expires_at: result.lock_expires_at }));
+      setRoom(prev => ({ ...prev, is_locked: result.is_locked, lock_expires_at: result.lock_expires_at }));
 
       if (channelRef.current) {
   await Promise.resolve().then(() => channelRef.current.send({
@@ -5749,7 +5708,7 @@ useEffect(() => {
   }, [roomId]);
 
   useEffect(() => {
-    if (!roomId || !user?.id) return;
+    if (!roomId || !user?.id || admittedContext !== `${roomId}:${user.id}`) return;
 
     startVoice();
 
@@ -5758,7 +5717,7 @@ useEffect(() => {
       stopVoice();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roomId, user?.id]);
+  }, [roomId, user?.id, admittedContext]);
 
   useEffect(() => {
     const lkRoom = livekitRoomRef.current;
@@ -7561,7 +7520,6 @@ useEffect(() => {
     ...prev,
     is_locked: payload?.is_locked ?? true,
     lock_expires_at: payload?.lock_expires_at ?? prev?.lock_expires_at,
-    lock_pin: payload?.lock_pin ?? prev?.lock_pin,
   }));
 });
 
@@ -7681,7 +7639,7 @@ useEffect(() => {
   { event: "UPDATE", schema: "public", table: "live_rooms", filter: `id=eq.${roomId}` },
   (payload) => {
     if (!payload?.new) return;
-    const updated = payload.new;
+    const updated = publicVoiceRoomFields(payload.new);
 
     // حدّث كل التغييرات دفعة واحدة
     setRoom(prev => prev ? { ...prev, ...updated } : prev);
@@ -8389,23 +8347,6 @@ useEffect(() => {
             className="mt-4 w-full"
             onClick={async () => {
               if (!/^\d{4}$/.test(joinPinInput)) {
-                setJoinPinError("Incorrect PIN ❌");
-                return;
-              }
-
-              const enteredPin = String(joinPinInput || "").trim();
-              let roomPin = String(room?.lock_pin || "").trim();
-
-              if (!roomPin && room?.id) {
-                const { data: lockRow } = await supabase
-                  .from("live_rooms")
-                  .select("lock_pin")
-                  .eq("id", room.id)
-                  .maybeSingle();
-                roomPin = String(lockRow?.lock_pin || "").trim();
-              }
-
-              if (enteredPin !== roomPin) {
                 setJoinPinError("Incorrect PIN ❌");
                 return;
               }

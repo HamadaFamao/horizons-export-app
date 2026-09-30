@@ -38,7 +38,7 @@ serve(async (req) => {
     if (authError || !identity?.user || String(user) !== identity.user.id) {
       return new Response(JSON.stringify({ error: "authentication_required" }), { status: 401, headers: corsHeaders });
     }
-    const { data: allowed, error: accessError } = await supabase.rpc("room_voice_access", { p_room_id: room });
+    const { data: allowed, error: accessError } = await supabase.rpc("room_admission_access", { p_room_id: room });
     if (accessError || allowed !== true) {
       return new Response(JSON.stringify({ error: "room_unavailable" }), { status: 403, headers: corsHeaders });
     }

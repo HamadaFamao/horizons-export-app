@@ -1,3 +1,4 @@
+import { admitVoiceRoom } from '@/lib/voiceRoomAdmission';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
@@ -377,6 +378,8 @@ export default function LiveRoomPage() {
   const [giftQuantity, setGiftQuantity] = useState(1);
   const [giftSelectedRecipient, setGiftSelectedRecipient] = useState(null);
   const [isJoinedToRoom, setIsJoinedToRoom] = useState(false);
+  const [admittedContext, setAdmittedContext] = useState(null);
+  const voiceAttemptRef = useRef(0);
   const [rtStatus, setRtStatus] = useState("INIT");
 
   const [lastSentGift, setLastSentGift] = useState(null);
@@ -1432,6 +1435,7 @@ export default function LiveRoomPage() {
   const startVoice = async () => {
     if (!roomId || !user?.id) return;
     if (livekitRoomRef.current) return;
+    const attempt = ++voiceAttemptRef.current;
 
     try {
       setVoiceError(null);
@@ -1443,6 +1447,7 @@ export default function LiveRoomPage() {
 
       if (error) throw error;
 
+      if (attempt !== voiceAttemptRef.current) return;
       const token = data?.token;
       if (!token) throw new Error("No token returned from livekit-token");
 
@@ -1451,10 +1456,12 @@ export default function LiveRoomPage() {
 
       const lkRoom = await connectVoice(roomUrl, token);
 
+      if (attempt !== voiceAttemptRef.current) { lkRoom.disconnect(); return; }
       livekitRoomRef.current = lkRoom;
       setVoiceStatus("connected");
 
     } catch (e) {
+      if (attempt !== voiceAttemptRef.current) return;
       console.error("[VOICE] startVoice failed", e);
       setVoiceStatus("error");
       setVoiceError(e?.message || "voice failed");
@@ -1462,6 +1469,7 @@ export default function LiveRoomPage() {
   };
 
   const stopVoice = async () => {
+    voiceAttemptRef.current += 1;
     try {
       setVoiceError(null);
 
@@ -1803,7 +1811,7 @@ export default function LiveRoomPage() {
   const loadRoomCore = async () => {
     try {
       const { data, error } = await supabase
-        .from("live_rooms")
+        .from("voice_rooms_public")
         .select("*")
         .eq("id", roomId)
         .single();
@@ -2588,27 +2596,22 @@ export default function LiveRoomPage() {
     }
   };
 
-  const ensureJoinedToRoom = async () => {
-    if (!roomId) return false;
-
+  const ensureJoinedToRoom = async (candidatePin = null) => {
+    if (!roomId || !user?.id) return false;
     try {
-      const { data, error } = await supabase.rpc('join_live_room', {
-        p_room_id: roomId,
-        p_pin: null
-      });
-
-      if (error) throw error;
-      if (!data || data.success === false) {
-        throw new Error(data?.error || 'Failed to join room');
-      }
-
+      const {data, error} = await admitVoiceRoom(supabase, roomId, candidatePin);
+      if (error || data?.success !== true) throw error || new Error(data?.error || 'Failed to join room');
       setIsJoinedToRoom(true);
+      setAdmittedContext(`${roomId}:${user.id}`);
+
       await loadActiveParticipants();
       await cleanupStaleMicSeats();
       return true;
-    } catch (e) {
+    } catch (error) {
       setIsJoinedToRoom(false);
-      setErr(e?.message || 'Failed to join room');
+      setAdmittedContext(null);
+      const message = error?.message || 'Failed to join room';
+      setErr(message);
       return false;
     }
   };
@@ -3638,7 +3641,7 @@ export default function LiveRoomPage() {
   }, [roomId]);
 
   useEffect(() => {
-    if (!roomId || !user?.id) return;
+    if (!roomId || !user?.id || admittedContext !== `${roomId}:${user.id}`) return;
 
     startVoice();
 
@@ -3647,7 +3650,7 @@ export default function LiveRoomPage() {
       stopVoice();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roomId, user?.id]);
+  }, [roomId, user?.id, admittedContext]);
 
   useEffect(() => {
     const lkRoom = livekitRoomRef.current;

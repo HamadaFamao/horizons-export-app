@@ -1,0 +1,504 @@
+{
+  "snapshot": {
+    "views": [
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "name": "public.v_live_rooms_rank_1h",
+        "owner": "postgres",
+        "options": null,
+        "definition": " SELECT r.id AS room_id,\n    r.title,\n    r.avatar_url,\n    r.owner_user_id,\n    r.is_locked,\n    r.max_mics,\n    r.is_active,\n    COALESCE(sum(e.coins_spent), 0::bigint) AS coins_1h,\n    COALESCE(sum(e.gems_awarded), 0::bigint) AS gems_1h,\n    max(e.created_at) AS last_gift_at\n   FROM live_rooms r\n     LEFT JOIN live_room_gift_events e ON e.room_id = r.id AND e.created_at >= (now() - '01:00:00'::interval)\n  WHERE r.is_active = true AND r.visibility = 'public'::text\n  GROUP BY r.id;"
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "name": "public.v_live_rooms_rank_24h",
+        "owner": "postgres",
+        "options": null,
+        "definition": " SELECT r.id AS room_id,\n    r.title,\n    r.avatar_url,\n    r.owner_user_id,\n    r.is_locked,\n    r.max_mics,\n    r.is_active,\n    COALESCE(sum(e.coins_spent), 0::bigint) AS coins_24h,\n    COALESCE(sum(e.gems_awarded), 0::bigint) AS gems_24h,\n    max(e.created_at) AS last_gift_at\n   FROM live_rooms r\n     LEFT JOIN live_room_gift_events e ON e.room_id = r.id AND e.created_at >= (now() - '24:00:00'::interval)\n  WHERE r.is_active = true AND r.visibility = 'public'::text\n  GROUP BY r.id;"
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "name": "public.v_rooms_by_gift_activity_24h",
+        "owner": "postgres",
+        "options": null,
+        "definition": " SELECT r.id AS room_id,\n    r.title,\n    r.avatar_url,\n    r.owner_user_id,\n    r.max_mics,\n    r.is_locked,\n    r.is_active,\n    COALESCE(sum(e.coins_spent), 0::bigint) AS coins_24h,\n    count(e.id) AS gifts_24h,\n    max(e.created_at) AS last_gift_at\n   FROM live_rooms r\n     LEFT JOIN live_room_gift_events e ON e.room_id = r.id AND e.created_at >= (now() - '24:00:00'::interval)\n  WHERE r.is_active = true AND r.visibility = 'public'::text\n  GROUP BY r.id;"
+      }
+    ],
+    "functions": [
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+        "name": "famo_private.admin_manage_room(p_action text, p_room_id uuid, p_values jsonb, p_expected_updated_at timestamp with time zone)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION famo_private.admin_manage_room(p_action text, p_room_id uuid, p_values jsonb, p_expected_updated_at timestamp with time zone)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_room public.live_rooms; v_key text;\nbegin\n  if not famo_private.can_manage_rooms() then\n    raise exception 'room_management_required' using errcode = '42501';\n  end if;\n  if p_room_id is null or p_action is null or p_action not in ('create','update','transfer')\n    or p_values is null or jsonb_typeof(p_values) <> 'object' then\n    raise exception 'invalid_room_request' using errcode = '22023';\n  end if;\n  for v_key in select jsonb_object_keys(p_values) loop\n    if v_key <> all(array['title','description','category','avatar_url','background_url','status','visibility','metadata','owner_user_id']) then\n      raise exception 'unsupported_room_field: %', v_key using errcode = '22023';\n    end if;\n  end loop;\n  if p_action = 'transfer' and (not p_values ? 'owner_user_id' or p_values - 'owner_user_id' <> '{}'::jsonb) then\n    raise exception 'transfer_requires_owner_only' using errcode = '22023';\n  end if;\n  if p_action = 'update' and p_values ? 'owner_user_id' then\n    raise exception 'use_room_transfer' using errcode = '22023';\n  end if;\n  if p_values ? 'title' and (coalesce(btrim(p_values->>'title'),'') = '' or char_length(p_values->>'title') > 120) then\n    raise exception 'invalid_room_title' using errcode = '22023';\n  end if;\n  foreach v_key in array array['avatar_url','background_url'] loop\n    if p_values ? v_key and p_values->>v_key is not null and p_values->>v_key !~ '^https://[^[:space:]]+$' then\n      raise exception 'invalid_room_image_url' using errcode = '22023';\n    end if;\n  end loop;\n  if p_action = 'create' then\n    if coalesce(btrim(p_values->>'title'),'') = '' or p_values->>'owner_user_id' is null then\n      raise exception 'room_title_and_owner_required' using errcode = '22023';\n    end if;\n    insert into public.live_rooms(id,owner_user_id,title,description,category,avatar_url,background_url,status,visibility,metadata)\n    values(p_room_id,(p_values->>'owner_user_id')::uuid,btrim(p_values->>'title'),\n      coalesce(p_values->>'description',''),p_values->>'category',p_values->>'avatar_url',p_values->>'background_url',\n      coalesce(p_values->>'status','active'),coalesce(p_values->>'visibility','public'),coalesce(p_values->'metadata','{}'::jsonb))\n    returning * into v_room;\n    -- Existing room INSERT trigger creates seats and assigns public_room_id.\n  else\n    select * into v_room from public.live_rooms where id = p_room_id for update;\n    if not found then raise exception 'room_not_found' using errcode = 'P0002'; end if;\n    if p_expected_updated_at is null or v_room.updated_at is distinct from p_expected_updated_at then\n      raise exception 'room_changed_reload' using errcode = '40001';\n    end if;\n    update public.live_rooms set\n      title = case when p_values ? 'title' then btrim(p_values->>'title') else title end,\n      description = case when p_values ? 'description' then p_values->>'description' else description end,\n      category = case when p_values ? 'category' then p_values->>'category' else category end,\n      avatar_url = case when p_values ? 'avatar_url' then p_values->>'avatar_url' else avatar_url end,\n      background_url = case when p_values ? 'background_url' then p_values->>'background_url' else background_url end,\n      status = case when p_values ? 'status' then p_values->>'status' else status end,\n      visibility = case when p_values ? 'visibility' then p_values->>'visibility' else visibility end,\n      metadata = case when p_values ? 'metadata' then p_values->'metadata' else metadata end,\n      owner_user_id = case when p_action = 'transfer' then (p_values->>'owner_user_id')::uuid else owner_user_id end\n      where id = p_room_id returning * into v_room;\n  end if;\n  -- Never expose stored PINs through the administrative response contract.\n  return to_jsonb(v_room) - array['pin_hash','lock_pin'];\nend $function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+        "name": "famo_private.admin_rooms_directory(p_search text, p_filters jsonb, p_page integer)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION famo_private.admin_rooms_directory(p_search text, p_filters jsonb, p_page integer)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n if not famo_private.can_manage_rooms() then raise exception 'room_management_required' using errcode='42501'; end if;\n if p_page is null or p_page<0 or p_page>100000 or p_filters is null or jsonb_typeof(p_filters)<>'object' then\n   raise exception 'invalid_directory_request' using errcode='22023';\n end if;\n return (\n with matching as (\n   select r.created_at,r.id,to_jsonb(r)-array['pin_hash','lock_pin'] || jsonb_build_object(\n     'owner',jsonb_build_object('id',p.id,'name',p.name,'profile_id',p.profile_id,'avatar_url',p.avatar_url),\n     'participant_count',presence.n) as item\n   from public.live_rooms r join public.profiles p on p.id=r.owner_user_id\n   cross join lateral (select count(*) n from public.live_room_participants a\n     where a.room_id=r.id and a.left_at is null and a.last_seen_at>now()-interval '2 minutes'\n     and not coalesce(a.is_banned,false)) presence\n   where (coalesce(p_search,'')='' or r.title ilike '%'||p_search||'%' or p.name ilike '%'||p_search||'%'\n     or r.public_room_id::text=p_search or r.id::text=p_search or p.profile_id::text=p_search)\n   and (coalesce(p_filters->>'quality','')='' \n     or (p_filters->>'quality'='profile' and nullif(btrim(p.avatar_url),'') is null)\n     or (p_filters->>'quality'='cover' and nullif(btrim(r.avatar_url),'') is null)\n     or (p_filters->>'quality'='ready' and famo_private.quality_complete(p.id) and nullif(btrim(r.avatar_url),'') is not null)\n     or (p_filters->>'quality'='attention' and (not famo_private.quality_complete(p.id) or nullif(btrim(r.avatar_url),'') is null)))\n   and (coalesce(p_filters->>'status','')='' or r.status=p_filters->>'status')\n   and (coalesce(p_filters->>'visibility','')='' or r.visibility=p_filters->>'visibility')\n   and (coalesce(p_filters->>'category','')='' or r.category=p_filters->>'category')\n   and (coalesce(p_filters->>'owner','')='' or p.name ilike '%'||(p_filters->>'owner')||'%' or p.profile_id::text=p_filters->>'owner')\n   and (coalesce(p_filters->>'presence','')='' or (p_filters->>'presence'='online' and presence.n>0)\n     or (p_filters->>'presence'='offline' and presence.n=0))\n   and (coalesce(p_filters->>'missing','')='' or (p_filters->>'missing'='cover' and nullif(btrim(r.avatar_url),'') is null)\n     or (p_filters->>'missing'='background' and nullif(btrim(r.background_url),'') is null))\n ), paged as (\n   select * from matching order by\n     case when p_filters->>'sort'='oldest' then created_at end asc,\n     case when coalesce(p_filters->>'sort','newest')<>'oldest' then created_at end desc,id\n   limit 20 offset p_page*20\n )\n select jsonb_build_object('count',(select count(*) from matching),'rooms',coalesce((select jsonb_agg(item) from paged),'[]'::jsonb))\n );\nend $function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres}",
+        "name": "famo_private.guard_quality_create()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION famo_private.guard_quality_create()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare target_id uuid;\nbegin\n  if not famo_private.quality_enabled() then return new; end if;\n  -- Membership departure and unrelated metadata updates must remain possible.\n  if tg_op='UPDATE' then\n    if to_jsonb(new)->>'left_at' is not null or\n       (to_jsonb(old)->>'left_at' is null and to_jsonb(old)->>'user_id'=to_jsonb(new)->>'user_id'\n        and to_jsonb(old)->>'agency_id'=to_jsonb(new)->>'agency_id') then return new; end if;\n  end if;\n  target_id := (to_jsonb(new)->>tg_argv[0])::uuid;\n  if not famo_private.quality_complete(target_id)\n     or (auth.uid() is not null and not famo_private.quality_complete(auth.uid())) then\n    raise exception 'profile_quality_required' using errcode='23514';\n  end if;\n  if tg_table_name='live_rooms' and nullif(btrim(to_jsonb(new)->>'avatar_url'),'') is null then\n    raise exception 'room_cover_required' using errcode='23514';\n  end if;\n  return new;\nend $function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres}",
+        "name": "famo_private.guard_room_lock_purchase()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION famo_private.guard_room_lock_purchase()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nBEGIN\n IF current_user IN ('postgres','supabase_admin','service_role') THEN RETURN NEW; END IF;\n IF TG_OP='INSERT' THEN\n  IF coalesce(NEW.is_locked,false) OR NEW.lock_pin IS NOT NULL OR NEW.lock_expires_at IS NOT NULL THEN RAISE EXCEPTION 'use_authorized_room_lock' USING ERRCODE='42501'; END IF;\n ELSIF NEW.is_locked IS DISTINCT FROM OLD.is_locked OR NEW.lock_pin IS DISTINCT FROM OLD.lock_pin OR NEW.lock_expires_at IS DISTINCT FROM OLD.lock_expires_at THEN\n  RAISE EXCEPTION 'use_authorized_room_lock' USING ERRCODE='42501';\n END IF;\n RETURN NEW;\nEND $function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+        "name": "famo_private.room_can_enter(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION famo_private.room_can_enter(p_room_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select auth.uid() is not null and exists(select 1 from public.live_rooms r where r.id=p_room_id and r.status='active'\n and (r.visibility='public' or r.owner_user_id=auth.uid() or famo_private.can_manage_rooms()));\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+        "name": "famo_private.room_can_read(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION famo_private.room_can_read(p_room_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select auth.uid() is not null and exists(select 1 from public.live_rooms r where r.id=p_room_id and\n ((r.status='active' and r.visibility='public') or r.owner_user_id=auth.uid() or famo_private.can_manage_rooms()));\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.approve_mic_request(p_room_id uuid, p_request_id bigint, p_seat_no integer)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.approve_mic_request(p_room_id uuid, p_request_id bigint, p_seat_no integer DEFAULT NULL::integer)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\ndeclare\r\n  v_admin uuid := auth.uid();\r\n  v_req record;\r\n  v_room record;\r\n  v_seat int;\r\nbegin\r\n  if v_admin is null then\r\n    return jsonb_build_object('success', false, 'error', 'not_authenticated');\r\n  end if;\r\n\r\n  select * into v_room\r\n  from public.live_rooms\r\n  where id = p_room_id and is_active = true;\r\n\r\n  if v_room is null then\r\n    return jsonb_build_object('success', false, 'error', 'room_not_found');\r\n  end if;\r\n\r\n  if not public.is_live_room_admin_or_owner(p_room_id) then\r\n    return jsonb_build_object('success', false, 'error', 'not_allowed');\r\n  end if;\r\n\r\n  select * into v_req\r\n  from public.live_room_mic_requests\r\n  where id = p_request_id and room_id = p_room_id\r\n  for update;\r\n\r\n  if v_req is null then\r\n    return jsonb_build_object('success', false, 'error', 'request_not_found');\r\n  end if;\r\n\r\n  if coalesce(v_req.status,'') <> 'pending' then\r\n    return jsonb_build_object('success', false, 'error', 'request_not_pending', 'status', v_req.status);\r\n  end if;\r\n\r\n  -- choose seat\r\n  if p_seat_no is not null then\r\n    v_seat := p_seat_no;\r\n  else\r\n    select seat_no into v_seat\r\n    from public.live_room_mic_seats\r\n    where room_id = p_room_id and user_id is null and coalesce(locked,false)=false\r\n    order by seat_no asc\r\n    limit 1;\r\n  end if;\r\n\r\n  if v_seat is null then\r\n    return jsonb_build_object('success', false, 'error', 'no_empty_seat');\r\n  end if;\r\n\r\n  -- seat must be empty\r\n  if exists (\r\n    select 1 from public.live_room_mic_seats\r\n    where room_id=p_room_id and seat_no=v_seat and user_id is not null\r\n  ) then\r\n    return jsonb_build_object('success', false, 'error', 'seat_occupied', 'seat_no', v_seat);\r\n  end if;\r\n\r\n  -- assign seat\r\n  update public.live_room_mic_seats\r\n  set\r\n    user_id = v_req.user_id,\r\n    occupied_at = now(),\r\n    updated_at = now()\r\n  where room_id = p_room_id and seat_no = v_seat;\r\n\r\n  -- approve request\r\n  update public.live_room_mic_requests\r\n  set\r\n    status = 'approved',\r\n    decided_at = now(),\r\n    decided_by = v_admin\r\n  where id = p_request_id;\r\n\r\n  return jsonb_build_object('success', true, 'seat_no', v_seat, 'user_id', v_req.user_id);\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.can_access_live_room(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.can_access_live_room(p_room_id uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\ndeclare\n  v_user uuid := auth.uid();\nbegin\n  if v_user is null then\n    return false;\n  end if;\n\n  if not famo_private.room_can_enter(p_room_id) then return false; end if;\n  if not exists (\n    select 1\n    from public.live_rooms\n    where id = p_room_id\n      and is_active = true\n  ) then\n    return false;\n  end if;\n\n  return exists (\n    select 1\n    from public.live_room_participants\n    where room_id = p_room_id\n      and user_id = v_user\n      and coalesce(is_banned, false) = false\n      and (banned_until is null or banned_until <= now())\n      and left_at is null\n  );\nend;\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres,=X/postgres}",
+        "name": "public.can_access_live_room_safe(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.can_access_live_room_safe(p_room_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n  select famo_private.room_can_enter(p_room_id) and exists (\n    select 1\n    from public.live_rooms r\n    where r.id = p_room_id\n      and coalesce(r.is_active, true) = true\n  );\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.can_manage_live_room(p_room_id uuid, p_user_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.can_manage_live_room(p_room_id uuid, p_user_id uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE\r\n  v_owner_id uuid;\r\n  v_is_mod boolean := false;\r\nBEGIN\r\n  SELECT owner_user_id\r\n  INTO v_owner_id\r\n  FROM public.live_rooms\r\n  WHERE id = p_room_id;\r\n\r\n  IF v_owner_id IS NULL THEN\r\n    RETURN false;\r\n  END IF;\r\n\r\n  IF v_owner_id = p_user_id THEN\r\n    RETURN true;\r\n  END IF;\r\n\r\n  SELECT EXISTS (\r\n    SELECT 1\r\n    FROM public.live_room_roles\r\n    WHERE room_id = p_room_id\r\n      AND user_id = p_user_id\r\n      AND role = 'mod'\r\n      AND is_active = true\r\n      AND revoked_at IS NULL\r\n  )\r\n  INTO v_is_mod;\r\n\r\n  RETURN v_is_mod;\r\nEND;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "name": "public.check_one_active_room()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.check_one_active_room()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\r\nBEGIN\r\n  -- بس لو INSERT جديد، مش UPDATE\r\n  IF TG_OP = 'INSERT' THEN\r\n    IF EXISTS (\r\n      SELECT 1 FROM live_rooms \r\n      WHERE owner_user_id = NEW.owner_user_id \r\n        AND id != NEW.id\r\n        AND is_active = true\r\n    ) THEN\r\n      RAISE EXCEPTION 'You already have an active room';\r\n    END IF;\r\n  END IF;\r\n  RETURN NEW;\r\nEND;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "name": "public.check_single_active_room()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.check_single_active_room()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\r\nBEGIN\r\n  IF EXISTS (\r\n    SELECT 1 FROM live_rooms\r\n    WHERE owner_user_id = NEW.owner_user_id\r\n    AND is_active = true\r\n    AND id != NEW.id\r\n  ) THEN\r\n    RAISE EXCEPTION 'You already have an active room';\r\n  END IF;\r\n  RETURN NEW;\r\nEND;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.create_and_start_live_room_pk(p_room_id uuid, p_mode text, p_duration_seconds integer, p_participants jsonb)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.create_and_start_live_room_pk(p_room_id uuid, p_mode text, p_duration_seconds integer, p_participants jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare r public.live_rooms%rowtype; a uuid:=auth.uid(); item record; n integer; ca integer; cb integer; sid uuid; ts timestamptz;\nbegin\n if a is null then raise exception 'not_authorized' using errcode='42501';end if;\n -- Room first: serializes starts and room-close cancellation.\n select * into r from public.live_rooms where id=p_room_id for update;\n if not found or not coalesce(public.can_manage_live_room(p_room_id,a),false) or not coalesce(public.room_voice_access(p_room_id),false) then\n  raise exception 'not_authorized' using errcode='42501';end if;\n if r.status is distinct from 'active' or r.is_active is distinct from true then raise exception 'room_closed';end if;\n -- Serialize current role revocation and participant/seat changes with validation.\n perform 1 from public.live_room_roles where room_id=p_room_id and user_id=a for share;\n if not coalesce(public.can_manage_live_room(p_room_id,a),false) then raise exception 'not_authorized' using errcode='42501';end if;\n perform 1 from public.live_room_participants where room_id=p_room_id and user_id=a and left_at is null and not is_banned for share;\n if not found then raise exception 'room_membership_required';end if;\n if p_mode not in ('1v1','2v2','3v3') or p_mode is null then raise exception 'invalid_pk_mode';end if;\n if p_duration_seconds is null or p_duration_seconds<30 then raise exception 'invalid_pk_duration';end if;\n if p_participants is null or jsonb_typeof(p_participants)<>'array' then raise exception 'invalid_pk_participants';end if;\n n:=case p_mode when '1v1' then 1 when '2v2' then 2 else 3 end;\n select count(*) filter(where x.side='A'),count(*) filter(where x.side='B') into ca,cb\n from jsonb_to_recordset(p_participants) x(user_id uuid,seat_no integer,side text);\n if jsonb_array_length(p_participants)<>2*n or ca<>n or cb<>n or\n  (select count(distinct x.user_id)<>2*n or count(distinct x.seat_no)<>2*n from jsonb_to_recordset(p_participants) x(user_id uuid,seat_no integer,side text)) then\n  raise exception 'invalid_pk_sides';end if;\n for item in select * from jsonb_to_recordset(p_participants) x(user_id uuid,seat_no integer,side text) order by seat_no loop\n  perform 1 from public.live_room_participants where room_id=p_room_id and user_id=item.user_id and left_at is null and not is_banned for share;\n  if not found then raise exception 'pk_participant_unavailable';end if;\n  perform 1 from public.live_room_mic_seats where room_id=p_room_id and seat_no=item.seat_no and user_id=item.user_id for share;\n  if not found then raise exception 'pk_seat_changed';end if;\n end loop;\n if exists(select 1 from public.live_room_pk_sessions where room_id=p_room_id and status in ('pending','live')) then raise exception 'pk_already_active';end if;\n ts:=clock_timestamp();\n insert into public.live_room_pk_sessions(room_id,mode,status,created_by,title,started_at,ends_at,seat_a,seat_b)\n values(p_room_id,case when p_mode='1v1' then '1v1' else 'team' end,'live',a,p_mode||' PK Battle',ts,ts+make_interval(secs=>p_duration_seconds),\n (select min(x.seat_no) from jsonb_to_recordset(p_participants) x(seat_no integer,side text) where side='A'),\n (select min(x.seat_no) from jsonb_to_recordset(p_participants) x(seat_no integer,side text) where side='B')) returning id into sid;\n insert into public.live_room_pk_participants(pk_session_id,user_id,side,seat_no)\n select sid,x.user_id,x.side,x.seat_no from jsonb_to_recordset(p_participants) x(user_id uuid,side text,seat_no integer);\n return jsonb_build_object('success',true,'pk_session_id',sid,'started_at',ts,'ends_at',ts+make_interval(secs=>p_duration_seconds));\nend $function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.create_live_room(p_title text, p_avatar_url text, p_locked boolean, p_pin text)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.create_live_room(p_title text, p_avatar_url text DEFAULT NULL::text, p_locked boolean DEFAULT false, p_pin text DEFAULT NULL::text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\ndeclare\r\n  v_user uuid := auth.uid();\r\n  v_room_id uuid;\r\nbegin\r\n  if v_user is null then\r\n    return jsonb_build_object('success', false, 'error', 'not_authenticated');\r\n  end if;\r\n\r\n  insert into public.live_rooms(owner_user_id, title, avatar_url, is_locked, pin_hash, max_mics)\r\n  values (\r\n    v_user,\r\n    coalesce(nullif(trim(p_title),''), 'My Room'),\r\n    p_avatar_url,\r\n    coalesce(p_locked,false),\r\n    case when coalesce(p_locked,false) and p_pin is not null and length(trim(p_pin))>0\r\n      then public.hash_room_pin(p_pin)\r\n      else null\r\n    end,\r\n    6\r\n  )\r\n  returning id into v_room_id;\r\n\r\n  perform public.ensure_room_seats(v_room_id);\r\n\r\n  return jsonb_build_object('success', true, 'room_id', v_room_id);\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "name": "public.create_live_room_pk_session(p_room_id uuid, p_mode text, p_title text, p_notes text, p_participants jsonb)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.create_live_room_pk_session(p_room_id uuid, p_mode text, p_title text, p_notes text, p_participants jsonb)\n RETURNS json\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nDECLARE\n  v_user_id uuid;\n  v_pk_id uuid;\n  v_has_pending_or_live boolean := false;\n  v_count_a integer := 0;\n  v_count_b integer := 0;\n  v_item jsonb;\nBEGIN\nIF auth.uid() IS NULL OR NOT coalesce(public.can_manage_live_room(p_room_id,auth.uid()),false) OR NOT coalesce(public.room_voice_access(p_room_id),false) THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501';END IF;\n   PERFORM 1 FROM public.live_rooms WHERE id=p_room_id FOR UPDATE;\n     v_user_id := auth.uid();\n\n  IF v_user_id IS NULL THEN\n    RETURN json_build_object('success', false, 'error', 'Not authenticated');\n  END IF;\n\n  IF p_mode NOT IN ('1v1', 'team') THEN\n    RETURN json_build_object('success', false, 'error', 'Invalid mode');\n  END IF;\n\n  IF NOT public.can_manage_live_room(p_room_id, v_user_id) THEN\n    RETURN json_build_object('success', false, 'error', 'Not allowed');\n  END IF;\n\n  SELECT EXISTS (\n    SELECT 1\n    FROM public.live_room_pk_sessions\n    WHERE room_id = p_room_id\n      AND status IN ('pending', 'live')\n  )\n  INTO v_has_pending_or_live;\n\n  IF v_has_pending_or_live THEN\n    RETURN json_build_object('success', false, 'error', 'There is already an active or pending PK session');\n  END IF;\n\n  IF p_participants IS NULL OR jsonb_typeof(p_participants) <> 'array' OR jsonb_array_length(p_participants) = 0 THEN\n    RETURN json_build_object('success', false, 'error', 'Participants are required');\n  END IF;\n\n  FOR v_item IN\n    SELECT value FROM jsonb_array_elements(p_participants)\n  LOOP\n    IF coalesce(v_item->>'side', '') = 'A' THEN\n      v_count_a := v_count_a + 1;\n    ELSIF coalesce(v_item->>'side', '') = 'B' THEN\n      v_count_b := v_count_b + 1;\n    END IF;\n  END LOOP;\n\n  IF v_count_a = 0 OR v_count_b = 0 THEN\n    RETURN json_build_object('success', false, 'error', 'Both sides must have at least one participant');\n  END IF;\n\n  IF p_mode = '1v1' AND (v_count_a <> 1 OR v_count_b <> 1) THEN\n    RETURN json_build_object('success', false, 'error', '1v1 mode requires exactly one participant on each side');\n  END IF;\n\n  INSERT INTO public.live_room_pk_sessions (\n    room_id, mode, status, created_by, title, notes\n  )\n  VALUES (\n    p_room_id, p_mode, 'pending', v_user_id, p_title, p_notes\n  )\n  RETURNING id INTO v_pk_id;\n\n  INSERT INTO public.live_room_pk_participants (\n    pk_session_id, user_id, side, seat_no\n  )\n  SELECT\n    v_pk_id,\n    (value->>'user_id')::uuid,\n    (value->>'side')::text,\n    NULLIF(value->>'seat_no', '')::integer\n  FROM jsonb_array_elements(p_participants);\n\n  RETURN json_build_object(\n    'success', true,\n    'pk_session_id', v_pk_id\n  );\nEND;\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.ensure_room_seats(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.ensure_room_seats(p_room_id uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\ndeclare\r\n  v_max int;\r\n  i int;\r\nbegin\r\n  select max_mics into v_max from public.live_rooms where id = p_room_id;\r\n  if v_max is null then return; end if;\r\n\r\n  for i in 1..v_max loop\r\n    insert into public.live_room_mic_seats(room_id, seat_no)\r\n    values (p_room_id, i)\r\n    on conflict (room_id, seat_no) do nothing;\r\n  end loop;\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.expire_room_lock(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.expire_room_lock(p_room_id uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nBEGIN\n IF auth.uid() IS NULL THEN RAISE EXCEPTION 'not_authenticated' USING ERRCODE='42501'; END IF;\n UPDATE public.live_rooms SET is_locked=false,lock_pin=null,lock_expires_at=null\n WHERE id=p_room_id AND lock_expires_at IS NOT NULL AND lock_expires_at<=clock_timestamp();\n RETURN FOUND;\nEND $function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.get_live_room_role(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.get_live_room_role(p_room_id uuid)\n RETURNS text\n LANGUAGE sql\n STABLE\nAS $function$\r\n  select\r\n    case\r\n      when exists (\r\n        select 1\r\n        from public.live_rooms r\r\n        where r.id = p_room_id\r\n          and r.owner_user_id = auth.uid()\r\n      ) then 'owner'\r\n      when exists (\r\n        select 1\r\n        from public.live_room_roles rr\r\n        where rr.room_id = p_room_id\r\n          and rr.user_id = auth.uid()\r\n          and rr.is_active = true\r\n          and rr.revoked_at is null\r\n          and rr.role = 'admin'\r\n      ) then 'admin'\r\n      when exists (\r\n        select 1\r\n        from public.live_room_roles rr\r\n        where rr.room_id = p_room_id\r\n          and rr.user_id = auth.uid()\r\n          and rr.is_active = true\r\n          and rr.revoked_at is null\r\n          and rr.role = 'mod'\r\n      ) then 'mod'\r\n      else null\r\n    end;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.get_shared_content(p_kind text, p_id text)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.get_shared_content(p_kind text, p_id text)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE result jsonb;\nBEGIN\n IF p_kind='post' AND p_id ~ '^[1-9][0-9]{0,17}$' THEN\n   IF NOT famo_private.shared_post_visible(p_id::bigint) THEN RETURN jsonb_build_object('available',false);END IF;\n   SELECT jsonb_build_object('available',true,'kind','post','id',p.id::text,'type',p.type,'caption',p.caption,\n     'media_url',p.media_url,'thumbnail_url',p.thumbnail_url,'duration_seconds',p.duration_seconds,\n     'visibility',p.visibility,'is_active',p.is_active,'is_pinned',p.is_pinned,'created_at',p.created_at,\n     'user_id',p.user_id,'user_name',u.name,'user_avatar',u.avatar_url,'user_profile_id',u.profile_id)\n   INTO result FROM public.posts p JOIN public.profiles u ON u.id=p.user_id WHERE p.id=p_id::bigint;\n   RETURN coalesce(result,jsonb_build_object('available',false));\n ELSIF p_kind='room' AND auth.uid() IS NOT NULL AND p_id ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$' THEN\n   IF public.room_voice_access(p_id::uuid) IS DISTINCT FROM true THEN RETURN jsonb_build_object('available',false);END IF;\n   SELECT jsonb_build_object('available',true,'kind','room','id',r.id::text,'title',r.title,'thumbnail_url',r.avatar_url)\n   INTO result FROM public.live_rooms r WHERE r.id=p_id::uuid;\n   RETURN coalesce(result,jsonb_build_object('available',false));\n END IF;\n -- Studio/profile use an identity-only card. Their existing destination performs\n -- authorization. No private session title, host or media is exposed here.\n RETURN jsonb_build_object('available',false);\nEND $function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.get_user_active_room(p_profile_id bigint)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.get_user_active_room(p_profile_id bigint)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nDECLARE\n  v_user_id uuid;\n  v_own_room record;\n  v_current_room record;\nBEGIN\n  SELECT id INTO v_user_id FROM profiles WHERE profile_id = p_profile_id;\n  IF v_user_id IS NULL THEN\n    RETURN jsonb_build_object('success', false);\n  END IF;\n\n  SELECT r.id, r.title, r.avatar_url, r.public_room_id\n  INTO v_own_room\n  FROM live_rooms r\n  WHERE r.owner_user_id = v_user_id\n    AND r.is_active = true\n    AND famo_private.room_can_read(r.id)\n  LIMIT 1;\n\n  SELECT r.id, r.title, r.avatar_url, r.public_room_id,\n         (r.owner_user_id = v_user_id) AS is_owner\n  INTO v_current_room\n  FROM live_room_participants lrp\n  JOIN live_rooms r ON r.id = lrp.room_id\n  WHERE lrp.user_id = v_user_id\n    AND r.is_active = true\n    AND famo_private.room_can_read(r.id)\n    AND lrp.left_at IS NULL\n    AND lrp.last_seen_at > now() - interval '1 minute'\n  ORDER BY (r.owner_user_id = v_user_id) DESC\n  LIMIT 1;\n\n  RETURN jsonb_build_object(\n    'success', v_current_room IS NOT NULL,\n    'room_id', v_current_room.id,\n    'room_title', v_current_room.title,\n    'room_avatar', v_current_room.avatar_url,\n    'public_room_id', v_current_room.public_room_id,\n    'is_owner', COALESCE(v_current_room.is_owner, false),\n    'own_room_id', v_own_room.id\n  );\nEND;\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.is_live_room_admin_or_owner(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.is_live_room_admin_or_owner(p_room_id uuid)\n RETURNS boolean\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select\r\n    -- owner\r\n    exists (\r\n      select 1\r\n      from public.live_rooms r\r\n      where r.id = p_room_id\r\n        and r.owner_user_id = auth.uid()\r\n    )\r\n    or\r\n    -- active admin/mod role\r\n    exists (\r\n      select 1\r\n      from public.live_room_roles rr\r\n      where rr.room_id = p_room_id\r\n        and rr.user_id = auth.uid()\r\n        and rr.is_active = true\r\n        and rr.revoked_at is null\r\n        and lower(rr.role) in ('admin','mod')\r\n    );\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.is_live_room_mod_or_owner(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.is_live_room_mod_or_owner(p_room_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select\r\n    auth.uid() is not null\r\n    and (\r\n      exists (\r\n        select 1\r\n        from public.live_rooms r\r\n        where r.id = p_room_id\r\n          and r.owner_user_id = auth.uid()\r\n      )\r\n      or exists (\r\n        select 1\r\n        from public.live_room_roles rr\r\n        where rr.room_id = p_room_id\r\n          and rr.user_id = auth.uid()\r\n          and coalesce(rr.is_active,true) = true\r\n          and rr.role in ('mod','moderator')\r\n      )\r\n    );\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.is_live_room_moderator_or_owner(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.is_live_room_moderator_or_owner(p_room_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\r\n  select\r\n    exists (\r\n      select 1\r\n      from public.live_rooms r\r\n      where r.id = p_room_id\r\n        and r.owner_user_id = auth.uid()\r\n    )\r\n    or\r\n    exists (\r\n      select 1\r\n      from public.live_room_roles rr\r\n      where rr.room_id = p_room_id\r\n        and rr.user_id = auth.uid()\r\n        and rr.is_active = true\r\n        and lower(rr.role) = 'moderator'\r\n    );\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.is_live_room_owner(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.is_live_room_owner(p_room_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\r\n  select exists(\r\n    select 1\r\n    from public.live_rooms r\r\n    where r.id = p_room_id\r\n      and r.owner_user_id = auth.uid()\r\n  );\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.is_room_admin_or_owner(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.is_room_admin_or_owner(p_room_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\r\n  select\r\n    exists (\r\n      select 1\r\n      from public.live_rooms r\r\n      where r.id = p_room_id\r\n        and r.owner_user_id = auth.uid()\r\n    )\r\n    or\r\n    exists (\r\n      select 1\r\n      from public.room_admins ra\r\n      where ra.room_id = p_room_id\r\n        and ra.user_id = auth.uid()\r\n        and ra.is_active = true\r\n        and ra.revoked_at is null\r\n    );\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.is_room_mod_or_admin(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.is_room_mod_or_admin(p_room_id uuid)\n RETURNS boolean\n LANGUAGE plpgsql\nAS $function$\r\ndeclare\r\n  v_user uuid := auth.uid();\r\nbegin\r\n  return exists (\r\n    select 1\r\n    from public.live_rooms r\r\n    where r.id = p_room_id\r\n      and r.owner_user_id = v_user\r\n  )\r\n  or exists (\r\n    select 1\r\n    from public.live_room_roles rr\r\n    where rr.room_id = p_room_id\r\n      and rr.user_id = v_user\r\n      and lower(rr.role) in ('admin','mod')\r\n      and rr.is_active = true\r\n      and rr.revoked_at is null\r\n  );\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.is_room_owner(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.is_room_owner(p_room_id uuid)\n RETURNS boolean\n LANGUAGE plpgsql\nAS $function$\r\ndeclare\r\n  v_user uuid := auth.uid();\r\nbegin\r\n  return exists (\r\n    select 1\r\n    from public.live_rooms\r\n    where id = p_room_id\r\n      and owner_user_id = v_user\r\n  );\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.join_live_room(p_room_id uuid, p_pin text)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.join_live_room(p_room_id uuid, p_pin text DEFAULT NULL::text)\n RETURNS json\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nDECLARE\n  v_room live_rooms%ROWTYPE;\n  v_user_id uuid;\n  v_ban_record live_room_bans%ROWTYPE;\nBEGIN\n  v_user_id := auth.uid();\n  IF v_user_id IS NULL THEN\n    RETURN json_build_object('success', false, 'error', 'Not authenticated');\n  END IF;\n\n  IF NOT famo_private.room_can_enter(p_room_id) THEN\n    RETURN json_build_object('success',false,'error','Room is unavailable');\n  END IF;\n  SELECT * INTO v_room FROM live_rooms WHERE id = p_room_id;\n  IF NOT FOUND THEN\n    RETURN json_build_object('success', false, 'error', 'Room not found');\n  END IF;\n\n  SELECT * INTO v_ban_record\n  FROM live_room_bans\n  WHERE room_id = p_room_id\n    AND user_id = v_user_id\n    AND is_active = true\n    AND revoked_at IS NULL\n  LIMIT 1;\n\n  IF FOUND THEN\n    IF v_ban_record.banned_until IS NULL THEN\n      RETURN json_build_object('success', false, 'error', '⛔ You are permanently banned from this room.');\n    END IF;\n    IF v_ban_record.banned_until > now() THEN\n      RETURN json_build_object(\n        'success', false,\n        'error', '👢 You were kicked. Try again in ' ||\n          GREATEST(1, EXTRACT(EPOCH FROM (v_ban_record.banned_until - now()))::int / 60) ||\n          ' minute(s).'\n      );\n    ELSE\n      UPDATE live_room_bans\n      SET is_active = false, revoked_at = now()\n      WHERE room_id = p_room_id AND user_id = v_user_id;\n    END IF;\n  END IF;\n\n  IF v_room.is_locked AND v_room.lock_expires_at > now() THEN\n    IF v_room.owner_user_id = v_user_id THEN\n      NULL;\n    ELSIF EXISTS (\n      SELECT 1 FROM live_room_roles \n      WHERE room_id = p_room_id AND user_id = v_user_id \n      AND role = 'mod' AND is_active = true AND revoked_at IS NULL\n    ) THEN\n      NULL;\n    ELSIF p_pin IS NULL OR p_pin = '' THEN\n      RETURN json_build_object('success', false, 'error', 'Room is locked. Please enter PIN.');\n    ELSIF v_room.lock_pin IS DISTINCT FROM p_pin THEN\n      RETURN json_build_object('success', false, 'error', 'Incorrect PIN ❌');\n    END IF;\n  END IF;\n\n  INSERT INTO live_room_participants (room_id, user_id, joined_at, last_seen_at)\n  VALUES (p_room_id, v_user_id, now(), now())\n  ON CONFLICT DO NOTHING;\n  \n  UPDATE live_room_participants \n  SET left_at = NULL, last_seen_at = now()\n  WHERE room_id = p_room_id AND user_id = v_user_id;\n\n  INSERT INTO live_room_presence (room_id, user_id, last_seen)\n  VALUES (p_room_id, v_user_id, now())\n  ON CONFLICT DO NOTHING;\n  \n  UPDATE live_room_presence \n  SET last_seen = now()\n  WHERE room_id = p_room_id AND user_id = v_user_id;\n\n  RETURN json_build_object('success', true);\nEND;\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.list_room_admins(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.list_room_admins(p_room_id uuid)\n RETURNS TABLE(id bigint, user_id uuid, profile_id bigint, name text, avatar_url text, role text, is_active boolean, created_at timestamp with time zone, revoked_at timestamp with time zone)\n LANGUAGE plpgsql\n SECURITY DEFINER\nAS $function$\r\ndeclare\r\n  v_user uuid := auth.uid();\r\n  v_is_owner boolean;\r\nbegin\r\n  if v_user is null then\r\n    raise exception 'not_authenticated';\r\n  end if;\r\n\r\n  select (r.owner_user_id = v_user) into v_is_owner\r\n  from public.live_rooms r\r\n  where r.id = p_room_id;\r\n\r\n  if coalesce(v_is_owner,false) = false then\r\n    raise exception 'not_allowed';\r\n  end if;\r\n\r\n  return query\r\n  select\r\n    ra.id,\r\n    ra.user_id,\r\n    p.profile_id,\r\n    p.name,\r\n    p.avatar_url,\r\n    ra.role,\r\n    ra.is_active,\r\n    ra.created_at,\r\n    ra.revoked_at\r\n  from public.room_admins ra\r\n  join public.profiles p on p.id = ra.user_id\r\n  where ra.room_id = p_room_id\r\n  order by ra.is_active desc, ra.created_at desc;\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.move_mic_seat(p_room_id uuid, p_to_seat_no integer)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.move_mic_seat(p_room_id uuid, p_to_seat_no integer)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\ndeclare\r\n  v_uid uuid := auth.uid();\r\n  v_from_seat int;\r\nbegin\r\n  if v_uid is null then\r\n    return jsonb_build_object('success', false, 'error', 'not_authenticated');\r\n  end if;\r\n\r\n  -- must be in room and active\r\n  if not exists (select 1 from public.live_rooms r where r.id = p_room_id and r.is_active = true) then\r\n    return jsonb_build_object('success', false, 'error', 'room_not_found');\r\n  end if;\r\n\r\n  -- must already be on mic\r\n  select seat_no into v_from_seat\r\n  from public.live_room_mic_seats\r\n  where room_id = p_room_id and user_id = v_uid\r\n  limit 1;\r\n\r\n  if v_from_seat is null then\r\n    return jsonb_build_object('success', false, 'error', 'not_on_mic');\r\n  end if;\r\n\r\n  if v_from_seat = p_to_seat_no then\r\n    return jsonb_build_object('success', true, 'from_seat', v_from_seat, 'to_seat', p_to_seat_no);\r\n  end if;\r\n\r\n  -- lock target seat row\r\n  perform 1\r\n  from public.live_room_mic_seats\r\n  where room_id = p_room_id and seat_no = p_to_seat_no\r\n  for update;\r\n\r\n  -- target must be empty & unlocked\r\n  if exists (\r\n    select 1\r\n    from public.live_room_mic_seats\r\n    where room_id = p_room_id\r\n      and seat_no = p_to_seat_no\r\n      and (coalesce(locked,false)=true or user_id is not null)\r\n  ) then\r\n    return jsonb_build_object('success', false, 'error', 'seat_not_available');\r\n  end if;\r\n\r\n  -- clear old seat\r\n  update public.live_room_mic_seats\r\n  set user_id = null, occupied_at = null, updated_at = now()\r\n  where room_id = p_room_id and seat_no = v_from_seat and user_id = v_uid;\r\n\r\n  -- take new seat\r\n  update public.live_room_mic_seats\r\n  set user_id = v_uid, occupied_at = now(), updated_at = now()\r\n  where room_id = p_room_id\r\n    and seat_no = p_to_seat_no\r\n    and user_id is null\r\n    and coalesce(locked,false)=false;\r\n\r\n  if not found then\r\n    -- rollback: restore old seat\r\n    update public.live_room_mic_seats\r\n    set user_id = v_uid, occupied_at = now(), updated_at = now()\r\n    where room_id = p_room_id and seat_no = v_from_seat and user_id is null;\r\n\r\n    return jsonb_build_object('success', false, 'error', 'move_failed');\r\n  end if;\r\n\r\n  return jsonb_build_object('success', true, 'from_seat', v_from_seat, 'to_seat', p_to_seat_no, 'user_id', v_uid);\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.reset_live_room_gift_counters(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.reset_live_room_gift_counters(p_room_id uuid)\n RETURNS json\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE\r\n  v_user_id uuid;\r\n  v_owner_id uuid;\r\n  v_is_mod boolean := false;\r\nBEGIN\r\n  -- current user\r\n  v_user_id := auth.uid();\r\n\r\n  IF v_user_id IS NULL THEN\r\n    RETURN json_build_object(\r\n      'success', false,\r\n      'error', 'Not authenticated'\r\n    );\r\n  END IF;\r\n\r\n  -- get room owner\r\n  SELECT owner_user_id INTO v_owner_id\r\n  FROM live_rooms\r\n  WHERE id = p_room_id;\r\n\r\n  IF v_owner_id IS NULL THEN\r\n    RETURN json_build_object(\r\n      'success', false,\r\n      'error', 'Room not found'\r\n    );\r\n  END IF;\r\n\r\n  -- check if moderator\r\n  SELECT EXISTS (\r\n    SELECT 1\r\n    FROM live_room_roles\r\n    WHERE room_id = p_room_id\r\n      AND user_id = v_user_id\r\n      AND role = 'mod'\r\n      AND is_active = true\r\n      AND revoked_at IS NULL\r\n  ) INTO v_is_mod;\r\n\r\n  -- permission check\r\n  IF v_user_id <> v_owner_id AND NOT v_is_mod THEN\r\n    RETURN json_build_object(\r\n      'success', false,\r\n      'error', 'Not allowed'\r\n    );\r\n  END IF;\r\n\r\n  -- update reset timestamp\r\n  UPDATE live_rooms\r\n  SET gift_counters_reset_at = NOW()\r\n  WHERE id = p_room_id;\r\n\r\n  RETURN json_build_object(\r\n    'success', true,\r\n    'reset_at', NOW()\r\n  );\r\nEND;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.revoke_room_admin(p_room_id uuid, p_target_user_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.revoke_room_admin(p_room_id uuid, p_target_user_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\nAS $function$\r\ndeclare\r\n  v_user uuid := auth.uid();\r\n  v_is_owner boolean;\r\nbegin\r\n  if v_user is null then\r\n    return jsonb_build_object('success', false, 'error', 'not_authenticated');\r\n  end if;\r\n\r\n  select (r.owner_user_id = v_user) into v_is_owner\r\n  from public.live_rooms r\r\n  where r.id = p_room_id;\r\n\r\n  if coalesce(v_is_owner,false) = false then\r\n    return jsonb_build_object('success', false, 'error', 'not_allowed');\r\n  end if;\r\n\r\n  update public.room_admins\r\n  set is_active = false, revoked_at = now()\r\n  where room_id = p_room_id\r\n    and user_id = p_target_user_id\r\n    and is_active = true\r\n    and revoked_at is null;\r\n\r\n  return jsonb_build_object('success', true);\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.seed_live_room_seats(p_room_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.seed_live_room_seats(p_room_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\ndeclare\r\n  v_room record;\r\nbegin\r\n  select * into v_room\r\n  from public.live_rooms\r\n  where id = p_room_id;\r\n\r\n  if v_room is null then\r\n    return jsonb_build_object('success', false, 'error', 'room_not_found');\r\n  end if;\r\n\r\n  -- السماح فقط للمالك\r\n  if v_room.owner_user_id <> auth.uid() then\r\n    return jsonb_build_object('success', false, 'error', 'not_owner');\r\n  end if;\r\n\r\n  insert into public.live_room_mic_seats(room_id, seat_no, user_id, locked)\r\n  select p_room_id, s, null::uuid, false\r\n  from generate_series(1, coalesce(v_room.max_mics, 6)) s\r\n  on conflict (room_id, seat_no) do nothing;\r\n\r\n  return jsonb_build_object('success', true);\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "name": "public.set_public_room_id()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.set_public_room_id()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  IF NEW.public_room_id IS NULL THEN\n    NEW.public_room_id := nextval('public.live_rooms_public_id_seq');\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.set_room_admin(p_room_id uuid, p_target_profile_id bigint, p_role text)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.set_room_admin(p_room_id uuid, p_target_profile_id bigint, p_role text DEFAULT 'mod'::text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\nAS $function$\r\ndeclare\r\n  v_user uuid := auth.uid();\r\n  v_is_owner boolean;\r\n  v_target_user uuid;\r\n  v_role text;\r\nbegin\r\n  if v_user is null then\r\n    return jsonb_build_object('success', false, 'error', 'not_authenticated');\r\n  end if;\r\n\r\n  select (r.owner_user_id = v_user) into v_is_owner\r\n  from public.live_rooms r\r\n  where r.id = p_room_id;\r\n\r\n  if coalesce(v_is_owner,false) = false then\r\n    return jsonb_build_object('success', false, 'error', 'not_allowed');\r\n  end if;\r\n\r\n  select p.id into v_target_user\r\n  from public.profiles p\r\n  where p.profile_id = p_target_profile_id\r\n  limit 1;\r\n\r\n  if v_target_user is null then\r\n    return jsonb_build_object('success', false, 'error', 'profile_not_found');\r\n  end if;\r\n\r\n  v_role := lower(coalesce(p_role,'mod'));\r\n  if v_role not in ('admin','mod') then v_role := 'mod'; end if;\r\n\r\n  insert into public.room_admins(room_id, user_id, role, is_active, created_at, revoked_at)\r\n  values (p_room_id, v_target_user, v_role, true, now(), null)\r\n  on conflict (room_id, user_id)\r\n  do update set\r\n    role = excluded.role,\r\n    is_active = true,\r\n    revoked_at = null;\r\n\r\n  return jsonb_build_object('success', true);\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.set_room_lock_secure(p_room_id uuid, p_locked boolean, p_duration_hours integer, p_pin text, p_request_id uuid)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.set_room_lock_secure(p_room_id uuid, p_locked boolean, p_duration_hours integer, p_pin text, p_request_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE\n v_actor uuid:=auth.uid(); v_room public.live_rooms%rowtype;\n v_old famo_private.room_lock_requests%rowtype; v_cost integer:=0; v_coins integer; v_expiry timestamptz;\nBEGIN\n IF v_actor IS NULL THEN RAISE EXCEPTION 'not_authenticated' USING ERRCODE='42501'; END IF;\n IF p_request_id IS NULL OR p_locked IS NULL OR p_duration_hours IS NULL THEN RAISE EXCEPTION 'invalid_lock_request'; END IF;\n -- Serialize retries by actor, including the same key submitted for another room.\n PERFORM 1 FROM public.profiles WHERE id=v_actor FOR UPDATE;\n SELECT * INTO v_room FROM public.live_rooms WHERE id=p_room_id FOR UPDATE;\n IF NOT FOUND OR NOT coalesce(public.can_manage_live_room(p_room_id,v_actor),false) THEN RAISE EXCEPTION 'room_management_required' USING ERRCODE='42501'; END IF;\n SELECT * INTO v_old FROM famo_private.room_lock_requests WHERE actor_id=v_actor AND request_id=p_request_id;\n IF FOUND THEN\n  IF v_old.room_id IS DISTINCT FROM p_room_id OR v_old.locked IS DISTINCT FROM p_locked OR v_old.duration_hours IS DISTINCT FROM p_duration_hours OR v_old.pin_digest IS DISTINCT FROM md5(p_pin) THEN RAISE EXCEPTION 'request_conflict'; END IF;\n  RETURN jsonb_build_object('success',true,'replayed',true,'coins_spent',v_old.coins_spent,'is_locked',v_room.is_locked,'lock_expires_at',v_room.lock_expires_at);\n END IF;\n v_expiry:=v_room.lock_expires_at;\n IF p_locked THEN\n  IF p_pin IS NULL OR p_pin !~ '^[0-9]{4}$' THEN RAISE EXCEPTION 'invalid_lock_pin'; END IF;\n  CASE p_duration_hours\n   WHEN 0 THEN IF v_expiry IS NULL OR v_expiry<=clock_timestamp() THEN RAISE EXCEPTION 'active_lock_plan_required'; END IF;\n   WHEN 24 THEN v_cost:=500;\n   WHEN 168 THEN v_cost:=3000;\n   WHEN 720 THEN v_cost:=10000;\n   ELSE RAISE EXCEPTION 'invalid_lock_plan';\n  END CASE;\n  IF v_cost>0 THEN\n   SELECT coins INTO v_coins FROM public.wallets WHERE user_id=v_actor FOR UPDATE;\n   IF NOT FOUND OR coalesce(v_coins,0)<v_cost THEN RAISE EXCEPTION 'insufficient_coins'; END IF;\n   UPDATE public.wallets SET coins=coins-v_cost,updated_at=now() WHERE user_id=v_actor;\n   -- Preserve the existing renewal rule: duration starts now, not after prior expiry.\n   v_expiry:=clock_timestamp()+make_interval(hours=>p_duration_hours);\n  END IF;\n ELSE\n  IF p_duration_hours<>0 OR p_pin IS NOT NULL THEN RAISE EXCEPTION 'invalid_unlock_request'; END IF;\n END IF;\n UPDATE public.live_rooms SET is_locked=p_locked,lock_expires_at=v_expiry,\n  lock_pin=CASE WHEN p_locked THEN p_pin ELSE lock_pin END WHERE id=p_room_id;\n INSERT INTO famo_private.room_lock_requests(actor_id,request_id,room_id,locked,duration_hours,pin_digest,coins_spent)\n VALUES(v_actor,p_request_id,p_room_id,p_locked,p_duration_hours,md5(p_pin),v_cost);\n IF v_cost>0 THEN\n  INSERT INTO public.wallet_events(user_id,event_type,coins_delta,description,meta)\n  VALUES(v_actor,'room_lock_purchase',-v_cost,'Room lock package',jsonb_build_object('room_id',p_room_id,'request_id',p_request_id,'duration_hours',p_duration_hours));\n END IF;\n RETURN jsonb_build_object('success',true,'replayed',false,'coins_spent',v_cost,'is_locked',p_locked,'lock_expires_at',v_expiry);\nEND $function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.set_room_moderator(p_room_id uuid, p_user_id uuid, p_make_moderator boolean)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.set_room_moderator(p_room_id uuid, p_user_id uuid, p_make_moderator boolean)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nbegin\r\n  -- only owner can assign moderators\r\n  if not exists (select 1 from public.live_rooms r where r.id = p_room_id and r.owner_user_id = auth.uid()) then\r\n    return jsonb_build_object('success', false, 'error', 'owner_only');\r\n  end if;\r\n\r\n  if p_make_moderator then\r\n    insert into public.live_room_roles(room_id, user_id, role, created_by)\r\n    values (p_room_id, p_user_id, 'moderator', auth.uid())\r\n    on conflict (room_id, user_id) do update set role='moderator', created_by=auth.uid();\r\n  else\r\n    delete from public.live_room_roles\r\n    where room_id = p_room_id and user_id = p_user_id and role='moderator';\r\n  end if;\r\n\r\n  return jsonb_build_object('success', true);\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{postgres=X/postgres,service_role=X/postgres}",
+        "name": "public.trg_touch_live_rooms_updated_at()",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.trg_touch_live_rooms_updated_at()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\r\nbegin\r\n  new.updated_at := now();\r\n  return new;\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+        "name": "public.validate_live_room_seat(p_room_id uuid, p_seat_no smallint)",
+        "owner": "postgres",
+        "definition": "CREATE OR REPLACE FUNCTION public.validate_live_room_seat(p_room_id uuid, p_seat_no smallint)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\ndeclare\r\n  v_max int;\r\nbegin\r\n  select max_mics into v_max\r\n  from public.live_rooms\r\n  where id = p_room_id and is_active = true;\r\n\r\n  if v_max is null then\r\n    raise exception 'room_not_found';\r\n  end if;\r\n\r\n  if p_seat_no is null or p_seat_no < 1 or p_seat_no > v_max then\r\n    raise exception 'invalid_seat_no';\r\n  end if;\r\nend;\r\n$function$\n"
+      },
+      {
+        "acl": "{=X/supabase_realtime_admin,supabase_realtime_admin=X/supabase_realtime_admin,postgres=X/supabase_realtime_admin,dashboard_user=X/supabase_realtime_admin,anon=X/supabase_realtime_admin,authenticated=X/supabase_realtime_admin,service_role=X/supabase_realtime_admin}",
+        "name": "realtime.apply_rls(wal jsonb, max_record_bytes integer)",
+        "owner": "supabase_realtime_admin",
+        "definition": "CREATE OR REPLACE FUNCTION realtime.apply_rls(wal jsonb, max_record_bytes integer DEFAULT (1024 * 1024))\n RETURNS SETOF realtime.wal_rls\n LANGUAGE plpgsql\nAS $function$\ndeclare\n    -- Regclass of the table e.g. public.notes\n    entity_ regclass = (quote_ident(wal ->> 'schema') || '.' || quote_ident(wal ->> 'table'))::regclass;\n\n    -- I, U, D, T: insert, update ...\n    action realtime.action = (\n        case wal ->> 'action'\n            when 'I' then 'INSERT'\n            when 'U' then 'UPDATE'\n            when 'D' then 'DELETE'\n            else 'ERROR'\n        end\n    );\n\n    -- Is row level security enabled for the table\n    is_rls_enabled bool = relrowsecurity from pg_class where oid = entity_;\n\n    subscriptions realtime.subscription[] = array_agg(subs)\n        from\n            realtime.subscription subs\n        where\n            subs.entity = entity_\n            -- Filter by action early - only get subscriptions interested in this action\n            -- action_filter column can be: '*' (all), 'INSERT', 'UPDATE', or 'DELETE'\n            and (subs.action_filter = '*' or subs.action_filter = action::text);\n\n    -- Subscription vars\n    working_role regrole;\n    working_selected_columns text[];\n    claimed_role regrole;\n    claims jsonb;\n\n    subscription_id uuid;\n    subscription_has_access bool;\n    visible_to_subscription_ids uuid[] = '{}';\n\n    -- structured info for wal's columns\n    columns realtime.wal_column[];\n    -- previous identity values for update/delete\n    old_columns realtime.wal_column[];\n\n    error_record_exceeds_max_size boolean = octet_length(wal::text) > max_record_bytes;\n\n    -- Primary jsonb output for record\n    output jsonb;\n\n    -- Loop record for iterating unique roles (outer loop)\n    role_record record;\n    -- Loop record for iterating unique selected_columns within a role (inner loop)\n    cols_record record;\n    -- Subscription ids visible at the role level (before fanning out by selected_columns)\n    visible_role_sub_ids uuid[] = '{}';\n\nbegin\n    perform set_config('role', null, true);\n\n    columns =\n        array_agg(\n            (\n                x->>'name',\n                x->>'type',\n                x->>'typeoid',\n                realtime.cast(\n                    (x->'value') #>> '{}',\n                    coalesce(\n                        (x->>'typeoid')::regtype, -- null when wal2json version <= 2.4\n                        (x->>'type')::regtype\n                    )\n                ),\n                (pks ->> 'name') is not null,\n                true\n            )::realtime.wal_column\n        )\n        from\n            jsonb_array_elements(wal -> 'columns') x\n            left join jsonb_array_elements(wal -> 'pk') pks\n                on (x ->> 'name') = (pks ->> 'name');\n\n    old_columns =\n        array_agg(\n            (\n                x->>'name',\n                x->>'type',\n                x->>'typeoid',\n                realtime.cast(\n                    (x->'value') #>> '{}',\n                    coalesce(\n                        (x->>'typeoid')::regtype, -- null when wal2json version <= 2.4\n                        (x->>'type')::regtype\n                    )\n                ),\n                (pks ->> 'name') is not null,\n                true\n            )::realtime.wal_column\n        )\n        from\n            jsonb_array_elements(wal -> 'identity') x\n            left join jsonb_array_elements(wal -> 'pk') pks\n                on (x ->> 'name') = (pks ->> 'name');\n\n    for role_record in\n        select claims_role\n        from (select distinct claims_role from unnest(subscriptions)) t\n        order by claims_role::text\n    loop\n        working_role := role_record.claims_role;\n\n        -- Update `is_selectable` for columns and old_columns (once per role)\n        columns =\n            array_agg(\n                (\n                    c.name,\n                    c.type_name,\n                    c.type_oid,\n                    c.value,\n                    c.is_pkey,\n                    pg_catalog.has_column_privilege(working_role, entity_, c.name, 'SELECT')\n                )::realtime.wal_column\n            )\n            from\n                unnest(columns) c;\n\n        old_columns =\n                array_agg(\n                    (\n                        c.name,\n                        c.type_name,\n                        c.type_oid,\n                        c.value,\n                        c.is_pkey,\n                        pg_catalog.has_column_privilege(working_role, entity_, c.name, 'SELECT')\n                    )::realtime.wal_column\n                )\n                from\n                    unnest(old_columns) c;\n\n        if action <> 'DELETE' and count(1) = 0 from unnest(columns) c where c.is_pkey then\n            -- Fan out 400 error per distinct selected_columns for this role\n            for cols_record in\n                select selected_columns\n                from (select distinct selected_columns from unnest(subscriptions) s where s.claims_role = working_role) t\n                order by coalesce(array_to_string(selected_columns, ','), '')\n            loop\n                working_selected_columns := cols_record.selected_columns;\n                return next (\n                    jsonb_build_object(\n                        'schema', wal ->> 'schema',\n                        'table', wal ->> 'table',\n                        'type', action\n                    ),\n                    is_rls_enabled,\n                    (select array_agg(s.subscription_id) from unnest(subscriptions) as s where s.claims_role = working_role and (s.selected_columns is not distinct from working_selected_columns)),\n                    array['Error 400: Bad Request, no primary key']\n                )::realtime.wal_rls;\n            end loop;\n\n        -- The claims role does not have SELECT permission to the primary key of entity\n        elsif action <> 'DELETE' and sum(c.is_selectable::int) <> count(1) from unnest(columns) c where c.is_pkey then\n            -- Fan out 401 error per distinct selected_columns for this role\n            for cols_record in\n                select selected_columns\n                from (select distinct selected_columns from unnest(subscriptions) s where s.claims_role = working_role) t\n                order by coalesce(array_to_string(selected_columns, ','), '')\n            loop\n                working_selected_columns := cols_record.selected_columns;\n                return next (\n                    jsonb_build_object(\n                        'schema', wal ->> 'schema',\n                        'table', wal ->> 'table',\n                        'type', action\n                    ),\n                    is_rls_enabled,\n                    (select array_agg(s.subscription_id) from unnest(subscriptions) as s where s.claims_role = working_role and (s.selected_columns is not distinct from working_selected_columns)),\n                    array['Error 401: Unauthorized']\n                )::realtime.wal_rls;\n            end loop;\n\n        else\n            -- Create the prepared statement (once per role)\n            if is_rls_enabled and action <> 'DELETE' then\n                if (select 1 from pg_prepared_statements where name = 'walrus_rls_stmt' limit 1) > 0 then\n                    deallocate walrus_rls_stmt;\n                end if;\n                execute realtime.build_prepared_statement_sql('walrus_rls_stmt', entity_, columns);\n            end if;\n\n            -- Collect all visible subscription IDs for this role (filter check + RLS check)\n            visible_role_sub_ids = '{}';\n\n            for subscription_id, claims in (\n                    select\n                        subs.subscription_id,\n                        subs.claims\n                    from\n                        unnest(subscriptions) subs\n                    where\n                        subs.entity = entity_\n                        and subs.claims_role = working_role\n                        and (\n                            realtime.is_visible_through_filters(columns, subs.filters)\n                            or (\n                              action = 'DELETE'\n                              and realtime.is_visible_through_filters(old_columns, subs.filters)\n                            )\n                        )\n            ) loop\n\n                if not is_rls_enabled or action = 'DELETE' then\n                    visible_role_sub_ids = visible_role_sub_ids || subscription_id;\n                else\n                    -- Check if RLS allows the role to see the record\n                    perform\n                        -- Trim leading and trailing quotes from working_role because set_config\n                        -- doesn't recognize the role as valid if they are included\n                        set_config('role', trim(both '\"' from working_role::text), true),\n                        set_config('request.jwt.claims', claims::text, true);\n\n                    execute 'execute walrus_rls_stmt' into subscription_has_access;\n\n                    -- Reset the role on every FOR..LOOP batch execution.\n                    -- The first batch of 10 rows is pre-fetched using the current connection role (PG internal behaviour)\n                    -- then we have to reset it again otherwise it would use the role defined in the `set_config` above\n                    -- to fetch the remaining rows when rows>10, which could be a user-defined role that lacks execution grants.\n                    -- The flow is:\n                    --   1. run batch with conn role\n                    --   2. set_config working_role\n                    --   3. execute walrus\n                    --   4. reset role (revert)\n                    --   5. repeat\n                    perform set_config('role', null, true);\n\n                    if subscription_has_access then\n                        visible_role_sub_ids = visible_role_sub_ids || subscription_id;\n                    end if;\n                end if;\n            end loop;\n\n            perform set_config('role', null, true);\n\n            -- Inner loop: per distinct selected_columns for this role\n            for cols_record in\n                select selected_columns\n                from (select distinct selected_columns from unnest(subscriptions) s where s.claims_role = working_role) t\n                order by coalesce(array_to_string(selected_columns, ','), '')\n            loop\n                working_selected_columns := cols_record.selected_columns;\n\n                output = jsonb_build_object(\n                    'schema', wal ->> 'schema',\n                    'table', wal ->> 'table',\n                    'type', action,\n                    'commit_timestamp', to_char(\n                        ((wal ->> 'timestamp')::timestamptz at time zone 'utc'),\n                        'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'\n                    ),\n                    'columns', (\n                        select\n                            jsonb_agg(\n                                jsonb_build_object(\n                                    'name', pa.attname,\n                                    'type', pt.typname\n                                )\n                                order by pa.attnum asc\n                            )\n                        from\n                            pg_attribute pa\n                            join pg_type pt\n                                on pa.atttypid = pt.oid\n                            left join (\n                                select unnest(conkey) as pkey_attnum\n                                from pg_constraint\n                                where conrelid = entity_ and contype = 'p'\n                            ) pk on pk.pkey_attnum = pa.attnum\n                        where\n                            attrelid = entity_\n                            and attnum > 0\n                            and pg_catalog.has_column_privilege(working_role, entity_, pa.attname, 'SELECT')\n                            and (working_selected_columns is null or pa.attname = any(working_selected_columns) or pk.pkey_attnum is not null)\n                    )\n                )\n                -- Add \"record\" key for insert and update\n                || case\n                    when action in ('INSERT', 'UPDATE') then\n                        jsonb_build_object(\n                            'record',\n                            (\n                                select\n                                    jsonb_object_agg(\n                                        -- if unchanged toast, get column name and value from old record\n                                        coalesce((c).name, (oc).name),\n                                        case\n                                            when (c).name is null then (oc).value\n                                            else (c).value\n                                        end\n                                    )\n                                from\n                                    unnest(columns) c\n                                    full outer join unnest(old_columns) oc\n                                        on (c).name = (oc).name\n                                where\n                                    coalesce((c).is_selectable, (oc).is_selectable)\n                                    and (working_selected_columns is null or coalesce((c).name, (oc).name) = any(working_selected_columns) or coalesce((c).is_pkey, (oc).is_pkey))\n                                    and ( not error_record_exceeds_max_size or (octet_length((c).value::text) <= 64))\n                            )\n                        )\n                    else '{}'::jsonb\n                end\n                -- Add \"old_record\" key for update and delete\n                || case\n                    when action = 'UPDATE' then\n                        jsonb_build_object(\n                                'old_record',\n                                (\n                                    select jsonb_object_agg((c).name, (c).value)\n                                    from unnest(old_columns) c\n                                    where\n                                        (c).is_selectable\n                                        and (working_selected_columns is null or (c).name = any(working_selected_columns) or (c).is_pkey)\n                                        and ( not error_record_exceeds_max_size or (octet_length((c).value::text) <= 64))\n                                )\n                            )\n                    when action = 'DELETE' then\n                        jsonb_build_object(\n                            'old_record',\n                            (\n                                select jsonb_object_agg((c).name, (c).value)\n                                from unnest(old_columns) c\n                                where\n                                    (c).is_selectable\n                                    and (working_selected_columns is null or (c).name = any(working_selected_columns) or (c).is_pkey)\n                                    and ( not error_record_exceeds_max_size or (octet_length((c).value::text) <= 64))\n                                    and ( not is_rls_enabled or (c).is_pkey ) -- if RLS enabled, we can't secure deletes so filter to pkey\n                            )\n                        )\n                    else '{}'::jsonb\n                end;\n\n                -- Filter visible_role_sub_ids to those matching the current selected_columns group\n                visible_to_subscription_ids = coalesce(\n                    (\n                        select array_agg(s.subscription_id)\n                        from unnest(subscriptions) s\n                        where s.claims_role = working_role\n                          and (s.selected_columns is not distinct from working_selected_columns)\n                          and s.subscription_id = any(visible_role_sub_ids)\n                    ),\n                    '{}'::uuid[]\n                );\n\n                return next (\n                    output,\n                    is_rls_enabled,\n                    visible_to_subscription_ids,\n                    case\n                        when error_record_exceeds_max_size then array['Error 413: Payload Too Large']\n                        else '{}'\n                    end\n                )::realtime.wal_rls;\n            end loop;\n\n        end if;\n    end loop;\n\n    perform set_config('role', null, true);\nend;\n$function$\n"
+      },
+      {
+        "acl": "{=X/supabase_realtime_admin,supabase_realtime_admin=X/supabase_realtime_admin,postgres=X/supabase_realtime_admin,dashboard_user=X/supabase_realtime_admin,anon=X/supabase_realtime_admin,authenticated=X/supabase_realtime_admin,service_role=X/supabase_realtime_admin}",
+        "name": "realtime.build_prepared_statement_sql(prepared_statement_name text, entity regclass, columns realtime.wal_column[])",
+        "owner": "supabase_realtime_admin",
+        "definition": "CREATE OR REPLACE FUNCTION realtime.build_prepared_statement_sql(prepared_statement_name text, entity regclass, columns realtime.wal_column[])\n RETURNS text\n LANGUAGE sql\nAS $function$\n      /*\n      Builds a sql string that, if executed, creates a prepared statement to\n      tests retrive a row from *entity* by its primary key columns.\n      Example\n          select realtime.build_prepared_statement_sql('public.notes', '{\"id\"}'::text[], '{\"bigint\"}'::text[])\n      */\n          select\n      'prepare ' || prepared_statement_name || ' as\n          select\n              exists(\n                  select\n                      1\n                  from\n                      ' || entity || '\n                  where\n                      ' || string_agg(quote_ident(pkc.name) || '=' || quote_nullable(pkc.value #>> '{}') , ' and ') || '\n              )'\n          from\n              unnest(columns) pkc\n          where\n              pkc.is_pkey\n          group by\n              entity\n      $function$\n"
+      },
+      {
+        "acl": "{=X/supabase_realtime_admin,supabase_realtime_admin=X/supabase_realtime_admin,postgres=X/supabase_realtime_admin,dashboard_user=X/supabase_realtime_admin,anon=X/supabase_realtime_admin,authenticated=X/supabase_realtime_admin,service_role=X/supabase_realtime_admin}",
+        "name": "realtime.cast(val text, type_ regtype)",
+        "owner": "supabase_realtime_admin",
+        "definition": "CREATE OR REPLACE FUNCTION realtime.\"cast\"(val text, type_ regtype)\n RETURNS jsonb\n LANGUAGE plpgsql\n IMMUTABLE\nAS $function$\ndeclare\n  res jsonb;\nbegin\n  if type_::text = 'bytea' then\n    return to_jsonb(val);\n  end if;\n  execute format('select to_jsonb(%L::'|| type_::text || ')', val) into res;\n  return res;\nend\n$function$\n"
+      },
+      {
+        "acl": "{=X/supabase_realtime_admin,supabase_realtime_admin=X/supabase_realtime_admin,postgres=X/supabase_realtime_admin,dashboard_user=X/supabase_realtime_admin,anon=X/supabase_realtime_admin,authenticated=X/supabase_realtime_admin,service_role=X/supabase_realtime_admin}",
+        "name": "realtime.check_equality_op(op realtime.equality_op, type_ regtype, val_1 text, val_2 text)",
+        "owner": "supabase_realtime_admin",
+        "definition": "CREATE OR REPLACE FUNCTION realtime.check_equality_op(op realtime.equality_op, type_ regtype, val_1 text, val_2 text)\n RETURNS boolean\n LANGUAGE plpgsql\n IMMUTABLE\nAS $function$\n/*\nCasts *val_1* and *val_2* as type *type_* and check the *op* condition for truthiness\n*/\ndeclare\n    op_symbol text = (\n        case\n            when op = 'eq' then '='\n            when op = 'neq' then '!='\n            when op = 'lt' then '<'\n            when op = 'lte' then '<='\n            when op = 'gt' then '>'\n            when op = 'gte' then '>='\n            when op = 'in' then '= any'\n            else 'UNKNOWN OP'\n        end\n    );\n    res boolean;\nbegin\n    execute format(\n        'select %L::'|| type_::text || ' ' || op_symbol\n        || ' ( %L::'\n        || (\n            case\n                when op = 'in' then type_::text || '[]'\n                else type_::text end\n        )\n        || ')', val_1, val_2) into res;\n    return res;\nend;\n$function$\n"
+      },
+      {
+        "acl": "{=X/supabase_realtime_admin,supabase_realtime_admin=X/supabase_realtime_admin,postgres=X/supabase_realtime_admin,dashboard_user=X/supabase_realtime_admin,anon=X/supabase_realtime_admin,authenticated=X/supabase_realtime_admin,service_role=X/supabase_realtime_admin}",
+        "name": "realtime.check_equality_op(op realtime.equality_op, type_ regtype, val_1 text, val_2 text, negate boolean)",
+        "owner": "supabase_realtime_admin",
+        "definition": "CREATE OR REPLACE FUNCTION realtime.check_equality_op(op realtime.equality_op, type_ regtype, val_1 text, val_2 text, negate boolean)\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE\nAS $function$\ndeclare\n    op_symbol text;\n    res boolean;\nbegin\n    -- IS DISTINCT FROM / IS NOT DISTINCT FROM: infix, both sides typed literals\n    if op = 'isdistinct' then\n        execute format(\n            'select %L::%s %s %L::%s',\n            val_1,\n            type_::text,\n            case when negate then 'IS NOT DISTINCT FROM' else 'IS DISTINCT FROM' end,\n            val_2,\n            type_::text\n        ) into res;\n        return res;\n    end if;\n\n    -- IS requires a keyword RHS (NULL, TRUE, FALSE, UNKNOWN), not a typed literal\n    if op = 'is' then\n        if val_2 not in ('null', 'true', 'false', 'unknown') then\n            raise exception 'invalid value for is filter: must be null, true, false, or unknown';\n        end if;\n        execute format(\n            'select %L::%s %s %s',\n            val_1,\n            type_::text,\n            case when negate then 'IS NOT' else 'IS' end,\n            upper(val_2)\n        ) into res;\n        return res;\n    end if;\n\n    op_symbol = case\n        when op = 'eq'    then '='\n        when op = 'neq'   then '!='\n        when op = 'lt'    then '<'\n        when op = 'lte'   then '<='\n        when op = 'gt'    then '>'\n        when op = 'gte'   then '>='\n        when op = 'in'    then '= any'\n        when op = 'like'   then 'LIKE'\n        when op = 'ilike'  then 'ILIKE'\n        when op = 'match'  then '~'\n        when op = 'imatch' then '~*'\n        else null\n    end;\n\n    if op_symbol is null then\n        raise exception 'unsupported equality operator: %', op::text;\n    end if;\n\n    execute format(\n        'select %L::%s %s (%L::%s)',\n        val_1,\n        type_::text,\n        op_symbol,\n        val_2,\n        case when op = 'in' then type_::text || '[]' else type_::text end\n    ) into res;\n\n    return case when negate then not res else res end;\nend;\n$function$\n"
+      },
+      {
+        "acl": "{=X/supabase_realtime_admin,supabase_realtime_admin=X/supabase_realtime_admin,postgres=X/supabase_realtime_admin,dashboard_user=X/supabase_realtime_admin,anon=X/supabase_realtime_admin,authenticated=X/supabase_realtime_admin,service_role=X/supabase_realtime_admin}",
+        "name": "realtime.is_visible_through_filters(columns realtime.wal_column[], filters realtime.user_defined_filter[])",
+        "owner": "supabase_realtime_admin",
+        "definition": "CREATE OR REPLACE FUNCTION realtime.is_visible_through_filters(columns realtime.wal_column[], filters realtime.user_defined_filter[])\n RETURNS boolean\n LANGUAGE sql\n STABLE\nAS $function$\n    select\n        filters is null\n        or array_length(filters, 1) is null\n        or coalesce(\n            count(col.name) = count(1)\n            and sum(\n                realtime.check_equality_op(\n                    op:=f.op,\n                    type_:=coalesce(col.type_oid::regtype, col.type_name::regtype),\n                    val_1:=col.value #>> '{}',\n                    val_2:=f.value,\n                    negate:=coalesce(f.negate, false)\n                )::int\n            ) filter (where col.name is not null) = count(col.name),\n            false\n        )\n    from\n        unnest(filters) f\n        left join unnest(columns) col\n            on f.column_name = col.name;\n$function$\n"
+      },
+      {
+        "acl": "{=X/supabase_realtime_admin,supabase_realtime_admin=X/supabase_realtime_admin,postgres=X/supabase_realtime_admin,dashboard_user=X/supabase_realtime_admin,anon=X/supabase_realtime_admin,authenticated=X/supabase_realtime_admin,service_role=X/supabase_realtime_admin}",
+        "name": "realtime.subscription_check_filters()",
+        "owner": "supabase_realtime_admin",
+        "definition": "CREATE OR REPLACE FUNCTION realtime.subscription_check_filters()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\ndeclare\n    col_names text[] = coalesce(\n            array_agg(a.attname order by a.attnum),\n            '{}'::text[]\n        )\n        from\n            pg_catalog.pg_attribute a\n        where\n            a.attrelid = new.entity\n            and a.attnum > 0\n            and not a.attisdropped\n            and pg_catalog.has_column_privilege(\n                (new.claims ->> 'role'),\n                a.attrelid,\n                a.attnum,\n                'SELECT'\n            );\n    filter realtime.user_defined_filter;\n    col_type regtype;\n    in_val jsonb;\n    selected_col text;\nbegin\n    for filter in select * from unnest(new.filters) loop\n        if not filter.column_name = any(col_names) then\n            raise exception 'invalid column for filter %', filter.column_name;\n        end if;\n\n        col_type = (\n            select atttypid::regtype\n            from pg_catalog.pg_attribute\n            where attrelid = new.entity\n                  and attname = filter.column_name\n        );\n        if col_type is null then\n            raise exception 'failed to lookup type for column %', filter.column_name;\n        end if;\n\n        if filter.op = 'in'::realtime.equality_op then\n            in_val = realtime.cast(filter.value, (col_type::text || '[]')::regtype);\n            if coalesce(jsonb_array_length(in_val), 0) > 100 then\n                raise exception 'too many values for `in` filter. Maximum 100';\n            end if;\n        elsif filter.op = 'is'::realtime.equality_op then\n            -- `is` requires a keyword RHS rather than a typed literal\n            if filter.value not in ('null', 'true', 'false', 'unknown') then\n                raise exception 'invalid value for is filter: must be null, true, false, or unknown';\n            end if;\n            -- IS NULL works for any type, but IS TRUE/FALSE/UNKNOWN require a boolean\n            -- operand. Reject the non-null keywords on non-boolean columns here so they\n            -- don't abort apply_rls at WAL time.\n            if filter.value <> 'null' and col_type <> 'boolean'::regtype then\n                raise exception 'is % filter requires a boolean column, got %', filter.value, col_type::text;\n            end if;\n        elsif filter.op in ('like'::realtime.equality_op, 'ilike'::realtime.equality_op) then\n            -- like/ilike apply the text pattern operator (~~); reject column types that\n            -- have no such operator instead of failing at WAL time\n            if not exists (\n                select 1 from pg_catalog.pg_operator\n                where oprname = '~~' and oprleft = col_type\n            ) then\n                raise exception 'operator % requires a text-compatible column type, got %', filter.op::text, col_type::text;\n            end if;\n        elsif filter.op in ('match'::realtime.equality_op, 'imatch'::realtime.equality_op) then\n            -- match/imatch apply the regex operators ~ / ~*; reject column types that have\n            -- no such operator (e.g. integer) instead of failing at WAL time, mirroring the\n            -- like/ilike guard above.\n            if not exists (\n                select 1 from pg_catalog.pg_operator\n                where oprname = case when filter.op = 'imatch'::realtime.equality_op then '~*' else '~' end\n                  and oprleft = col_type\n                  and oprright = col_type\n                  and oprresult = 'boolean'::regtype\n            ) then\n                raise exception 'operator % requires a text-compatible column type, got %', filter.op::text, col_type::text;\n            end if;\n            -- validate the regex eagerly so a bad pattern is rejected here, not inside\n            -- apply_rls where it would abort the WAL stream for the entity\n            begin\n                perform '' ~ filter.value;\n            exception when others then\n                raise exception 'invalid regular expression for % filter: %', filter.op::text, sqlerrm;\n            end;\n        else\n            -- eq/neq/lt/lte/gt/gte: value must be coercable to the type\n            perform realtime.cast(filter.value, col_type);\n        end if;\n    end loop;\n\n    if new.selected_columns is not null then\n        for selected_col in select * from unnest(new.selected_columns) loop\n            if not selected_col = any(col_names) then\n                raise exception 'invalid column for select %', selected_col;\n            end if;\n        end loop;\n    end if;\n\n    -- Apply consistent order to filters so the unique constraint can't be tricked by a\n    -- different filter order. negate is part of the sort key.\n    new.filters = coalesce(\n        array_agg(f order by f.column_name, f.op, f.value, f.negate),\n        '{}'\n    ) from unnest(new.filters) f;\n\n    -- Normalize selected_columns order so ARRAY['a','b'] and ARRAY['b','a'] are treated\n    -- as the same subscription group in apply_rls. Preserve an empty array as '{}'\n    -- (\"primary keys only\") so it stays distinct from NULL (\"all columns\"); array_agg\n    -- over an empty set would otherwise collapse '{}' back to NULL.\n    if new.selected_columns is not null then\n        new.selected_columns = coalesce(\n            (\n                select array_agg(c order by c)\n                from unnest(new.selected_columns) c\n            ),\n            '{}'::text[]\n        );\n    end if;\n\n    return new;\nend;\n$function$\n"
+      }
+    ],
+    "realtime_types": [
+      {
+        "kind": "e",
+        "name": "action",
+        "attrs": null,
+        "labels": [
+          "INSERT",
+          "UPDATE",
+          "DELETE",
+          "TRUNCATE",
+          "ERROR"
+        ]
+      },
+      {
+        "kind": "e",
+        "name": "equality_op",
+        "attrs": null,
+        "labels": [
+          "eq",
+          "neq",
+          "lt",
+          "lte",
+          "gt",
+          "gte",
+          "in",
+          "like",
+          "ilike",
+          "is",
+          "match",
+          "imatch",
+          "isdistinct"
+        ]
+      },
+      {
+        "kind": "c",
+        "name": "subscription",
+        "attrs": [
+          {
+            "name": "id",
+            "type": "bigint"
+          },
+          {
+            "name": "subscription_id",
+            "type": "uuid"
+          },
+          {
+            "name": "entity",
+            "type": "regclass"
+          },
+          {
+            "name": "filters",
+            "type": "realtime.user_defined_filter[]"
+          },
+          {
+            "name": "claims",
+            "type": "jsonb"
+          },
+          {
+            "name": "claims_role",
+            "type": "regrole"
+          },
+          {
+            "name": "created_at",
+            "type": "timestamp without time zone"
+          },
+          {
+            "name": "action_filter",
+            "type": "text"
+          },
+          {
+            "name": "selected_columns",
+            "type": "text[]"
+          }
+        ],
+        "labels": null
+      },
+      {
+        "kind": "c",
+        "name": "user_defined_filter",
+        "attrs": [
+          {
+            "name": "column_name",
+            "type": "text"
+          },
+          {
+            "name": "op",
+            "type": "realtime.equality_op"
+          },
+          {
+            "name": "value",
+            "type": "text"
+          },
+          {
+            "name": "negate",
+            "type": "boolean"
+          }
+        ],
+        "labels": null
+      },
+      {
+        "kind": "c",
+        "name": "wal_column",
+        "attrs": [
+          {
+            "name": "name",
+            "type": "text"
+          },
+          {
+            "name": "type_name",
+            "type": "text"
+          },
+          {
+            "name": "type_oid",
+            "type": "oid"
+          },
+          {
+            "name": "value",
+            "type": "jsonb"
+          },
+          {
+            "name": "is_pkey",
+            "type": "boolean"
+          },
+          {
+            "name": "is_selectable",
+            "type": "boolean"
+          }
+        ],
+        "labels": null
+      },
+      {
+        "kind": "c",
+        "name": "wal_rls",
+        "attrs": [
+          {
+            "name": "wal",
+            "type": "jsonb"
+          },
+          {
+            "name": "is_rls_enabled",
+            "type": "boolean"
+          },
+          {
+            "name": "subscription_ids",
+            "type": "uuid[]"
+          },
+          {
+            "name": "errors",
+            "type": "text[]"
+          }
+        ],
+        "labels": null
+      }
+    ],
+    "room_constraints": [
+      {
+        "name": "fk_live_rooms_profiles",
+        "definition": "FOREIGN KEY (owner_user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "live_rooms_category_valid",
+        "definition": "CHECK (((category IS NULL) OR (category ~ '^[a-z][a-z0-9_-]{0,63}$'::text)))"
+      },
+      {
+        "name": "live_rooms_description_size",
+        "definition": "CHECK ((char_length(description) <= 2000))"
+      },
+      {
+        "name": "live_rooms_metadata_object",
+        "definition": "CHECK (((jsonb_typeof(metadata) = 'object'::text) AND (octet_length((metadata)::text) <= 16384)))"
+      },
+      {
+        "name": "live_rooms_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "name": "live_rooms_public_room_id_key",
+        "definition": "UNIQUE (public_room_id)"
+      },
+      {
+        "name": "live_rooms_status_active_consistent",
+        "definition": "CHECK ((is_active = (status = 'active'::text)))"
+      },
+      {
+        "name": "live_rooms_status_valid",
+        "definition": "CHECK ((status = ANY (ARRAY['active'::text, 'archived'::text, 'draft'::text])))"
+      },
+      {
+        "name": "live_rooms_visibility_valid",
+        "definition": "CHECK ((visibility = ANY (ARRAY['public'::text, 'hidden'::text])))"
+      }
+    ],
+    "private_lock_relation": {
+      "acl": "{postgres=arwdDxtm/postgres}",
+      "rls": true,
+      "owner": "postgres",
+      "policies": []
+    }
+  },
+  "snapshotSQL": "select jsonb_build_object(\n'functions',(select jsonb_agg(jsonb_build_object('name',n.nspname||'.'||p.proname||'('||pg_get_function_identity_arguments(p.oid)||')','definition',pg_get_functiondef(p.oid),'acl',p.proacl::text,'owner',pg_get_userbyid(p.proowner)) order by n.nspname collate \"C\",p.proname collate \"C\",pg_get_function_identity_arguments(p.oid) collate \"C\") from pg_proc p join pg_namespace n on n.oid=p.pronamespace where p.prokind='f' and ((n.nspname in ('public','famo_private') and pg_get_functiondef(p.oid) ~ 'live_rooms|lock_pin|pin_hash|room_lock_requests') or (n.nspname='realtime' and p.proname in ('subscription_check_filters','apply_rls','cast','build_prepared_statement_sql','is_visible_through_filters','check_equality_op')))),\n'views',(select coalesce(jsonb_agg(jsonb_build_object('name',n.nspname||'.'||c.relname,'definition',pg_get_viewdef(c.oid,true),'acl',c.relacl::text,'owner',pg_get_userbyid(c.relowner),'options',c.reloptions) order by c.relname collate \"C\"),'[]') from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='v' and n.nspname in ('public','famo_private') and pg_get_viewdef(c.oid,true) ~ 'live_rooms|lock_pin|pin_hash'),\n'room_constraints',(select jsonb_agg(jsonb_build_object('name',conname,'definition',pg_get_constraintdef(oid)) order by conname collate \"C\") from pg_constraint where conrelid='public.live_rooms'::regclass),\n'private_lock_relation',(select jsonb_build_object('acl',c.relacl::text,'owner',pg_get_userbyid(c.relowner),'rls',c.relrowsecurity,'policies',(select coalesce(jsonb_agg(to_jsonb(p) order by policyname),'[]') from pg_policies p where schemaname='famo_private' and tablename='room_lock_requests')) from pg_class c where c.oid='famo_private.room_lock_requests'::regclass),\n'realtime_types',(select jsonb_agg(jsonb_build_object('name',t.typname,'kind',t.typtype,'labels',(select jsonb_agg(e.enumlabel order by e.enumsortorder) from pg_enum e where e.enumtypid=t.oid),'attrs',(select jsonb_agg(jsonb_build_object('name',a.attname,'type',format_type(a.atttypid,a.atttypmod)) order by a.attnum) from pg_attribute a where a.attrelid=t.typrelid and a.attnum>0 and not a.attisdropped)) order by t.typname) from pg_type t join pg_namespace n on n.oid=t.typnamespace where n.nspname='realtime' and t.typname in ('action','equality_op','user_defined_filter','wal_column','wal_rls','subscription'))\n) as snapshot;"
+}

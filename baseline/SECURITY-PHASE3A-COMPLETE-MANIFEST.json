@@ -1,0 +1,77 @@
+{
+  "phase": "Security Phase 3A complete Voice Room admission",
+  "status": "LOCAL_CANDIDATE_READY_FOR_CLOUD_APPROVAL",
+  "baseCommit": "e1cfbe554a8294ee56e744fa2a7b5c01b8f61450",
+  "branch": "codex/security-phase3a",
+  "localMigration": "20260929235355_security_phase3a_complete_voice_room_admission.sql",
+  "cloudMigration": null,
+  "cloudApplied": false,
+  "noBlindDbPush": true,
+  "predecessorReconciliation": {
+    "baseMatch": true,
+    "extendedMatch": true,
+    "readOnly": true,
+    "realPinsOrRoomRowsRead": false
+  },
+  "verification": {
+    "database": 243,
+    "consumersAndMockedEdge": 38,
+    "scopedEslint": "PASS",
+    "canonicalBuild": "PASS",
+    "edgeCheck": "esbuild syntax transpilation plus mocked handler; no full Deno typecheck",
+    "physicalMedia": false,
+    "productionTokens": false
+  },
+  "cleanup": {
+    "ownedScratchDatabasesRemoved": true,
+    "ownedPostgresClusterRemoved": true,
+    "temporaryDependencyJunctionRemoved": true,
+    "cloudResourcesCreated": 0,
+    "productionMutation": false
+  },
+  "storageHardening": "DEFERRED; immediate database-enforced read confidentiality implemented",
+  "phase3B": "NOT_STARTED",
+  "giftRuntimeR1": "NOT_STARTED",
+  "preservedFunctions": [
+    {
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "name": "public.next_profile_id()",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.next_profile_id()\n RETURNS bigint\n LANGUAGE plpgsql\nAS $function$\r\ndeclare v bigint;\r\nbegin\r\n  -- لو المفتاح مش موجود ننشئه عند 200000\r\n  insert into public.counters(key, value)\r\n  values ('profile_id', 200000)\r\n  on conflict (key) do nothing;\r\n\r\n  update public.counters\r\n  set value = value + 1\r\n  where key = 'profile_id'\r\n  returning value into v;\r\n\r\n  return v;\r\nend;\r\n$function$\n"
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "name": "public.send_gift_secure(p_gift_id bigint, p_recipient_id uuid, p_sender_id uuid)",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.send_gift_secure(p_gift_id bigint, p_recipient_id uuid, p_sender_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare\r\n  v_coins_spent         integer;\r\n  v_gems_awarded        integer;\r\n  v_sender_wallet       record;\r\n  v_new_xp              integer;\r\n  v_new_level           integer;\r\nBEGIN\n  PERFORM famo_private.assert_gift_ingress(p_sender_id,p_recipient_id,p_gift_id,NULL,true);\r\n  -- 1) Get gift details\r\n  select cost, gems_awarded\r\n  into v_coins_spent, v_gems_awarded\r\n  from public.gift_catalog\r\n  where id = p_gift_id;\r\n\r\n  if not found then\r\n    raise exception 'Gift not found';\r\n  end if;\r\n\r\n  -- 2) Lock sender wallet\r\n  select *\r\n  into v_sender_wallet\r\n  from public.wallets\r\n  where user_id = p_sender_id\r\n  for update;\r\n\r\n  if v_sender_wallet is null then\r\n    raise exception 'Sender wallet not found';\r\n  end if;\r\n\r\n  if v_sender_wallet.coins < v_coins_spent then\r\n    raise exception 'Insufficient coins';\r\n  end if;\r\n\r\n  -- 3) Update coins + xp/level\r\n  v_new_xp := coalesce(v_sender_wallet.xp, 0) + v_coins_spent;\r\n  v_new_level := public.calculate_level_from_exp(v_new_xp);\r\n\r\n  update public.wallets\r\n  set\r\n    coins = coins - v_coins_spent,\r\n    xp = v_new_xp,\r\n    level = v_new_level,\r\n    updated_at = now()\r\n  where user_id = p_sender_id;\r\n\r\n  -- Recipient credit is part of this same transaction; receipt replay stays upstream.\n  IF coalesce(v_gems_awarded, 0) > 0 THEN\n    PERFORM public.ensure_wallet(p_recipient_id);\n    UPDATE public.wallets\n    SET gems = gems + v_gems_awarded, updated_at = now()\n    WHERE user_id = p_recipient_id;\n  END IF;\n\n  -- 4) Insert sent_gifts (preserves Gift message and agency commission triggers)\r\n  insert into public.sent_gifts (\r\n    sender_id,\r\n    recipient_id,\r\n    gift_id,\r\n    coins_spent,\r\n    gems_awarded,\r\n    cost,\r\n    exp_added,\r\n    created_at\r\n  ) values (\r\n    p_sender_id,\r\n    p_recipient_id,\r\n    p_gift_id,\r\n    v_coins_spent,\r\n    v_gems_awarded,\r\n    v_coins_spent,\r\n    v_coins_spent,\r\n    now()\r\n  );\r\n\r\n  -- 5) Return\r\n  return jsonb_build_object(\r\n    'success', true,\r\n    'coins_spent', v_coins_spent,\r\n    'gems_awarded', v_gems_awarded\r\n  );\r\nend;\r\n$function$\n"
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "name": "public.use_bag_gift(p_user_id uuid, p_gift_id bigint, p_receiver_id uuid, p_room_id uuid)",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.use_bag_gift(p_user_id uuid, p_gift_id bigint, p_receiver_id uuid, p_room_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nDECLARE\n  v_quantity integer;\n  v_gift record;\nBEGIN\n  PERFORM famo_private.assert_gift_ingress(p_user_id,p_receiver_id,p_gift_id,p_room_id,false);\n\n  -- A profile-only or deleted recipient cannot receive a gift. Lock the real\n  -- account until this transaction ends so concurrent deletion cannot race delivery.\n  PERFORM 1 FROM auth.users WHERE id = p_receiver_id FOR KEY SHARE;\n  IF NOT FOUND THEN\n    RETURN jsonb_build_object('success', false, 'error', 'gift_recipient_unavailable',\n      'error_code', 'gift_recipient_unavailable');\n  END IF;\n  -- تحقق من وجود الهدية في الـ Bag\n  SELECT quantity INTO v_quantity\n  FROM user_bag_items\n  WHERE user_id = p_user_id AND gift_id = p_gift_id\n  FOR UPDATE;\n\n  IF v_quantity IS NULL OR v_quantity < 1 THEN\n    RETURN jsonb_build_object('success', false, 'error', 'Gift not in bag or out of stock');\n  END IF;\n\n  -- قلل الكمية\n  UPDATE user_bag_items\n  SET quantity = quantity - 1\n  WHERE user_id = p_user_id AND gift_id = p_gift_id;\n\n  -- جيب بيانات الهدية\n  SELECT * INTO v_gift FROM gift_catalog WHERE id = p_gift_id;\n\n  -- Bag changes acquisition/payment, not the recipient's catalog Gems value.\n  IF coalesce(v_gift.gems_awarded, 0) > 0 THEN\n    PERFORM public.ensure_wallet(p_receiver_id);\n    UPDATE public.wallets\n    SET gems = gems + v_gift.gems_awarded, updated_at = now()\n    WHERE user_id = p_receiver_id;\n  END IF;\n\n  -- سجل حدث الإرسال (زي هدية عادية)\n  INSERT INTO live_room_gift_events (\n    room_id, sender_id, receiver_id, gift_id,\n    coins_spent, gems_awarded, quantity\n  ) VALUES (\n    p_room_id, p_user_id, p_receiver_id, p_gift_id,\n    0, v_gift.gems_awarded, 1\n  );\n\n  RETURN jsonb_build_object(\n    'success', true,\n    'remaining_quantity', v_quantity - 1\n  );\nEND;\n$function$\n"
+    }
+  ],
+  "files": {
+    "baseline/FAMO-SECURITY-PHASE3A-COMPLETE-ADMISSION.md": "8ed4a4861f5e2ef2b7d35730b95997265012d32ee2a3df1a3d64426448a7b231",
+    "baseline/FAMO-SECURITY-PHASE3A-TRUSTED-ROOM-ADMISSION.md": "cb93c26bd609679eece8e38ceef059ce84efa3e021d422cbad0b35a83a8a058f",
+    "src/components/room/RoomModals.jsx": "4db677094bad20c810081e9ccad8548bf4d7ff471c7a70de4bae58bf70c8df94",
+    "src/lib/voiceRoomAdmission.js": "46d50b26ecfda1675e2935877c42be7a6651378d9759826630b0130636d3299a",
+    "src/pages/LandingPage.jsx": "03c27ea516abd43568e9f0f0c4f50b9f5a0df4e44478912061814cad6b6bc192",
+    "src/pages/LiveRoomPage.jsx": "292bac01df617a6ba4e5878ec3fe81bec1f4faea1ac3aa149f241ec700137c04",
+    "src/pages/admin/AdminRooms.jsx": "d3701289449a5e363991230946516c926bb4c326ebb549fd6e8b826e181e45bb",
+    "supabase/functions/livekit-token/index.ts": "f3b8f84514b1bac29096045aafb69bd50827841ef4da840c724b1c5e681962dd",
+    "supabase/migrations/20260929235355_security_phase3a_complete_voice_room_admission.sql": "a93af4e418303e33fc31d75489349ec21d2dcf8992a7207c3566496030a66332",
+    "tests/security-phase3a-complete/README.md": "9160388efd926456385929c2fd24dbfdfb131e6c97753bdb5167c9ae317ad430",
+    "tests/security-phase3a-complete/base-predecessors.json": "f142f2b5867834e703c32595cc1b60b64ff68a4da1aca150e205826ca60d7bdd",
+    "tests/security-phase3a-complete/consumers.mjs": "cdecd58b573003dcfa2132830b73ac0009b7ac1f63164cc97e4e782ec598b82a",
+    "tests/security-phase3a-complete/database.mjs": "9d86b55885ad9693dc31b3d7eb95eb3cc6fa0a26effee91068f795a4582b7657",
+    "tests/security-phase3a-complete/extended-predecessors.json": "87e267ba18517c8bd9421267b150120e5721c11b8f5d86ce8dd9c02ec14d2229",
+    "tests/security-phase3a-complete/fixture.json": "7e9d3a3fcc0e95834003006dd9c02b0eb456abce0fd5498be42e362124d017a5",
+    "tests/security-phase3a/database.mjs": "cf18d6abaa86fc25ca993a6f8bd0c3fd2698a949c31668064f66035ae14a854c",
+    "tests/security-phase3a/dependency-map.json": "6f68e9b3fd0f58150f1b5bea7b3b2d5ca31e6805659f1b72415f77718a84fb0e",
+    "tests/security-phase3a/fixture.json": "537fdf4c41259b3fa2a65e8b0241bae40054f273ee9f3c0dc57b102f8bca9c9e",
+    "tests/security-phase3a/predecessors.json": "f142f2b5867834e703c32595cc1b60b64ff68a4da1aca150e205826ca60d7bdd",
+    "tests/security-phase3a/proposed-admission.json": "d54e86b9a356393871b1cf0e7f52c6110bd55270241df13eb65eddec6f4d7dfe"
+  }
+}

@@ -185,7 +185,7 @@ export default function AdminRooms() {
     .from('live_rooms')
     .update({ chat_disabled: newVal })
     .eq('id', room.id)
-    .select();
+    .select('id,chat_disabled');
   
   console.log('Result:', data, error);
   
