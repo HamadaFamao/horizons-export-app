@@ -1,0 +1,307 @@
+{
+  "snapshotSQL": "select snapshot,md5(snapshot::text) md5 from (with targets as(select c.* from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname in('live_room_messages'))\nselect jsonb_build_object(\n'tables',(select jsonb_agg(jsonb_build_object('name',t.relname,'owner',pg_get_userbyid(t.relowner),'acl',t.relacl::text,'rls',t.relrowsecurity,'force',t.relforcerowsecurity,'replica',t.relreplident,'columns',(select jsonb_agg(jsonb_build_object('name',a.attname,'type',format_type(a.atttypid,a.atttypmod),'acl',a.attacl::text,'identity',a.attidentity,'default',pg_get_expr(d.adbin,d.adrelid),'notNull',a.attnotnull) order by a.attnum) from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where a.attrelid=t.oid and a.attnum>0 and not a.attisdropped)) order by t.relname) from targets t),\n'constraints',(select jsonb_agg(jsonb_build_object('name',c.conname,'table',c.conrelid::regclass::text,'definition',pg_get_constraintdef(c.oid)) order by c.conname) from pg_constraint c where c.conrelid in(select oid from targets)),\n'policies',(select jsonb_agg(to_jsonb(p) order by tablename,policyname)from pg_policies p where schemaname='public' and tablename in('live_room_messages')),\n'triggers',(select jsonb_agg(jsonb_build_object('table',t.tgrelid::regclass::text,'name',t.tgname,'definition',pg_get_triggerdef(t.oid),'enabled',t.tgenabled,'functionName',t.tgfoid::regprocedure::text,'functionDef',pg_get_functiondef(t.tgfoid)) order by t.tgrelid::regclass::text,t.tgname)from pg_trigger t where t.tgrelid in(select oid from targets) and not t.tgisinternal),\n'indexes',(select jsonb_agg(to_jsonb(i) order by tablename,indexname) from pg_indexes i where schemaname='public' and tablename in('live_room_messages'))\n) snapshot) q",
+  "snapshot": {
+    "tables": [
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": true,
+        "name": "live_room_messages",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "default": "nextval('live_room_messages_id_seq'::regclass)",
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "room_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "sender_user_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "content_type",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "content",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "attachment_url",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "deleted_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "deleted_by_user_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "sender_avatar",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "sender_name",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          }
+        ],
+        "replica": "f"
+      }
+    ],
+    "indexes": [
+      {
+        "indexdef": "CREATE INDEX idx_live_room_messages_room_created ON public.live_room_messages USING btree (room_id, created_at)",
+        "indexname": "idx_live_room_messages_room_created",
+        "tablename": "live_room_messages",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE INDEX idx_live_room_messages_room_not_deleted ON public.live_room_messages USING btree (room_id, created_at) WHERE (deleted_at IS NULL)",
+        "indexname": "idx_live_room_messages_room_not_deleted",
+        "tablename": "live_room_messages",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE INDEX idx_live_room_messages_room_time ON public.live_room_messages USING btree (room_id, created_at)",
+        "indexname": "idx_live_room_messages_room_time",
+        "tablename": "live_room_messages",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX live_room_messages_pkey ON public.live_room_messages USING btree (id)",
+        "indexname": "live_room_messages_pkey",
+        "tablename": "live_room_messages",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE INDEX live_room_messages_room_idx ON public.live_room_messages USING btree (room_id, created_at)",
+        "indexname": "live_room_messages_room_idx",
+        "tablename": "live_room_messages",
+        "schemaname": "public",
+        "tablespace": null
+      }
+    ],
+    "policies": [
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "live_room_messages",
+        "permissive": "PERMISSIVE",
+        "policyname": "live_room_messages_insert_not_banned",
+        "schemaname": "public",
+        "with_check": "(NOT is_room_banned(room_id))"
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "public"
+        ],
+        "tablename": "live_room_messages",
+        "permissive": "PERMISSIVE",
+        "policyname": "live_room_messages_insert_sender",
+        "schemaname": "public",
+        "with_check": "((auth.uid() IS NOT NULL) AND (sender_user_id = auth.uid()) AND can_access_live_room(room_id))"
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "can_access_live_room(room_id)",
+        "roles": [
+          "public"
+        ],
+        "tablename": "live_room_messages",
+        "permissive": "PERMISSIVE",
+        "policyname": "live_room_messages_select_joined",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "live_room_messages",
+        "permissive": "PERMISSIVE",
+        "policyname": "lrm_insert",
+        "schemaname": "public",
+        "with_check": "((sender_user_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM live_room_presence p\n  WHERE ((p.user_id = auth.uid()) AND (p.room_id = live_room_messages.room_id)))))"
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "live_room_messages",
+        "permissive": "PERMISSIVE",
+        "policyname": "lrm_insert_in_room",
+        "schemaname": "public",
+        "with_check": "((sender_user_id = auth.uid()) AND (EXISTS ( SELECT 1\n   FROM live_room_presence p\n  WHERE ((p.user_id = auth.uid()) AND (p.room_id = live_room_messages.room_id)))))"
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "live_room_messages",
+        "permissive": "PERMISSIVE",
+        "policyname": "lrm_insert_self",
+        "schemaname": "public",
+        "with_check": "(sender_user_id = auth.uid())"
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "true",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "live_room_messages",
+        "permissive": "PERMISSIVE",
+        "policyname": "lrm_select",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "(EXISTS ( SELECT 1\n   FROM live_room_presence p\n  WHERE ((p.user_id = auth.uid()) AND (p.room_id = live_room_messages.room_id))))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "live_room_messages",
+        "permissive": "PERMISSIVE",
+        "policyname": "lrm_select_in_room",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "live_room_messages",
+        "permissive": "PERMISSIVE",
+        "policyname": "room_messages_insert_owner_or_participant",
+        "schemaname": "public",
+        "with_check": "((sender_user_id = auth.uid()) AND (is_live_room_admin_or_owner(room_id) OR (EXISTS ( SELECT 1\n   FROM live_room_participants p\n  WHERE ((p.room_id = live_room_messages.room_id) AND (p.user_id = auth.uid()) AND (p.left_at IS NULL))))))"
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "((deleted_at IS NULL) AND (is_live_room_admin_or_owner(room_id) OR (EXISTS ( SELECT 1\n   FROM live_room_participants p\n  WHERE ((p.room_id = live_room_messages.room_id) AND (p.user_id = auth.uid()) AND (p.left_at IS NULL))))))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "live_room_messages",
+        "permissive": "PERMISSIVE",
+        "policyname": "room_messages_select_owner_or_participant",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "UPDATE",
+        "qual": "((sender_user_id = auth.uid()) OR is_live_room_admin_or_owner(room_id))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "live_room_messages",
+        "permissive": "PERMISSIVE",
+        "policyname": "room_messages_update_sender_or_owner",
+        "schemaname": "public",
+        "with_check": "((sender_user_id = auth.uid()) OR is_live_room_admin_or_owner(room_id))"
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "famo_private.room_can_read(room_id)",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "live_room_messages",
+        "permissive": "RESTRICTIVE",
+        "policyname": "rooms_management_read",
+        "schemaname": "public",
+        "with_check": null
+      }
+    ],
+    "triggers": null,
+    "constraints": [
+      {
+        "name": "live_room_messages_content_type_check",
+        "table": "live_room_messages",
+        "definition": "CHECK ((content_type = ANY (ARRAY['text'::text, 'image'::text, 'voice'::text])))"
+      },
+      {
+        "name": "live_room_messages_pkey",
+        "table": "live_room_messages",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "name": "live_room_messages_room_id_fkey",
+        "table": "live_room_messages",
+        "definition": "FOREIGN KEY (room_id) REFERENCES live_rooms(id) ON DELETE CASCADE"
+      }
+    ]
+  },
+  "md5": "a1bac0790f40cc6deaf4318d62f4c902"
+}

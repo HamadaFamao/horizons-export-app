@@ -1,0 +1,113 @@
+{
+  "status": "LOCAL CANDIDATE ONLY",
+  "branch": "codex/security-phase4",
+  "parent": "22bda150cd10a0b159b4c6fb0c26f599c246fa92",
+  "migration": {
+    "local": "supabase/migrations/20260930061631_security_phase4_content_authority.sql",
+    "sha256": "441d2df6829f39587cdf935763024054dd7e6b0d5be17ab6ce5898c1604452ed",
+    "cloudVersion": null
+  },
+  "predecessorMD5": {
+    "admission": "abda1b2cb77c81ba999fe4c10c3fe21e",
+    "base": "291b6844ee2cc4c4e1746583e33dcf7a",
+    "content": "885d4ddcd61c83fe3d22725e8cd331d7",
+    "extended": "aa79719f93103019f5d5fe1b996e8ad4",
+    "gifts": "06238868e7589eb43ffafce4bfc35f72",
+    "messages": "a1bac0790f40cc6deaf4318d62f4c902",
+    "readers": "232c5b74e2116fba24913a4ea5606b74",
+    "relations": "199f87f1b6b37e4b898b8992d27c71be",
+    "schema": "acf6917fd08a113283c018db5927d9d7",
+    "target": "55835d5bc4aad34f4de42afe4de7c2df",
+    "views": "d751713988987e9331980363e24189ce",
+    "wrappers": "afb0b827b60876c1f8bdfdd6ca86a903"
+  },
+  "source": [
+    {
+      "file": "src/components/PostUploader.jsx",
+      "parentSHA256": "a16311a314c9c4e5b1426984bd822589bb7d8dd5ba3e43725fe5c2777565f2e8",
+      "candidateSHA256LF": "50fb271c432c430277af74564c88bf5e601df3cdcb0c87a691e0d38b25e89922"
+    },
+    {
+      "file": "src/components/UserPostsList.jsx",
+      "parentSHA256": "1d67719fe384049e9f00619ae0d238022959063d20e2327779778147f083aef6",
+      "candidateSHA256LF": "acb2874fc2fcc1faab5dc87f9110490bbd771934c9a0dbff28e27ab1e6ef89a3"
+    },
+    {
+      "file": "src/components/room/ParticipantIdentity.jsx",
+      "parentSHA256": "0f255b72b5df52632f5222d9031c698cec7ffa9befc416fb3a3e9417b85384df",
+      "candidateSHA256LF": "0268e21baa04e3b0bc16a8933e8adc1ca1aac70c3a577cf3a0d61bf4792ee087"
+    },
+    {
+      "file": "src/hooks/useParticipantIdentities.js",
+      "parentSHA256": "3749f5b4f8c1e198e2eb0c8491d664d4ad55e7d9e5503650c074eaab49ebc852",
+      "candidateSHA256LF": "e0a391954dc29ca0393f7220ce8b9dcd2c8c072adcb8c13181375ec023f96484"
+    },
+    {
+      "file": "src/lib/homeApi.js",
+      "parentSHA256": "d7327a03b2bf0e6e03a026dd34bc3fd4db913f6beb02b62e2c33cbb1980df4a5",
+      "candidateSHA256LF": "8a94fb6f31a96c2e36b8904d64fd053a1e5df12f7c6bd420d58758f5e62bb6fe"
+    },
+    {
+      "file": "src/pages/LiveRoomPage.jsx",
+      "parentSHA256": "292bac01df617a6ba4e5878ec3fe81bec1f4faea1ac3aa149f241ec700137c04",
+      "candidateSHA256LF": "548667aa512896065cace343345c7a96d43444c15c8c09c15c5034f4f5c59d66"
+    },
+    {
+      "file": "src/pages/UserProfilePage.jsx",
+      "parentSHA256": "7607bc4abe2bee501bc5fe26f286e678b2dc705e2193b44bfcee7293b349e7bf",
+      "candidateSHA256LF": "abc23480db87d31c80a6b4ded54f5178e450d9912cb162c2225ff86f7cd7944b"
+    },
+    {
+      "file": "src/pages/admin/AdminUsers.jsx",
+      "parentSHA256": "73ebe36b8de21871cce76d18d01be5b38639c62403b253fe4768618425b5a18c",
+      "candidateSHA256LF": "f671684f7656ef9912a22dcb898732f3517ade9ab3787bca9bf87d5b5fa591d2"
+    },
+    {
+      "file": "src/lib/roomMessageReader.js",
+      "parentSHA256": null,
+      "candidateSHA256LF": "324a81a48e5fdef136b7a46c187463898c82fe1445e103b21b4596c0643bb9d7"
+    }
+  ],
+  "buildAssets": [
+    {
+      "file": "dist/assets/index-0f8725ae.js",
+      "sha256": "c39a2e9098bd1851c245e63b13e5df000b5ff1a7a11c693e5c2a023290403f4c"
+    },
+    {
+      "file": "dist/assets/index-17724d44.js",
+      "sha256": "8341e17f88895cc551df82d27b4edba47a92ccc444028c276f1bf5c5f5326cd2"
+    },
+    {
+      "file": "dist/assets/index-fa3c2585.css",
+      "sha256": "fa3c2585e2f1163f707c3fcc71ab6ae01aa4f2bbc40d044b8269fbfdb6214fcc"
+    }
+  ],
+  "tests": {
+    "phase4Database": 135,
+    "phase4Consumers": 23,
+    "retainedPhase3B": 305,
+    "retainedPhase3A": 240,
+    "phase3AConsumers": 38,
+    "scopedESLint": "PASS; 0 errors, 18 warnings",
+    "canonicalBuild": "PASS; existing chunk size warning",
+    "diffCheck": "PASS"
+  },
+  "cloud": {
+    "access": "read-only metadata and Advisor",
+    "mutation": false,
+    "resourcesCreated": 0,
+    "deployed": false
+  },
+  "cleanup": {
+    "disposableLocalDatabases": "retired after suites",
+    "localCluster": "stopped before checkpoint"
+  },
+  "boundaries": {
+    "counters": "DEFERRED",
+    "pinStorage": "DEFERRED",
+    "economy": "UNCHANGED",
+    "closureAudit": "NOT STARTED",
+    "giftRuntimeR1": "NOT STARTED"
+  },
+  "advisor": "Expected delta documented, not a post-deployment result"
+}

@@ -13,26 +13,16 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
 
   useEffect(() => {
     fetchUserPosts();
-  }, [userId]);
+  }, [userId, filter]);
 
   const fetchUserPosts = async () => {
     if (!userId) return;
     setLoading(true);
     try {
-      let query = supabase
-        .from('posts')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('is_active', true)
-        .order('created_at', { ascending: false });
-
-      if (filter === 'photos') query = query.eq('type', 'photo');
-      if (filter === 'videos') query = query.eq('type', 'video');
-
-      const { data, error } = await query;
+      const { data, error } = await supabase.rpc('admin_inspect_user_posts', { p_user_id: userId });
 
       if (error) throw error;
-      setPosts(data || []);
+      setPosts((data || []).filter(post => filter === 'all' || post.type === (filter === 'photos' ? 'photo' : 'video')));
     } catch (err) {
       toast({ title: 'Error fetching posts', description: err.message, variant: 'destructive' });
     } finally {
@@ -44,10 +34,7 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
     if (!window.confirm('Delete this post?')) return;
 
     try {
-      const { error } = await supabase
-        .from('posts')
-        .update({ is_active: false })
-        .eq('id', postId);
+      const { error } = await supabase.rpc('admin_hide_user_post', { p_user_id: userId, p_post_id: postId });
 
       if (error) throw error;
 
@@ -71,7 +58,7 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
         <button
           onClick={() => {
             setFilter('all');
-            fetchUserPosts();
+
           }}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
             filter === 'all'
@@ -84,7 +71,7 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
         <button
           onClick={() => {
             setFilter('photos');
-            fetchUserPosts();
+
           }}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
             filter === 'photos'
@@ -97,7 +84,7 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
         <button
           onClick={() => {
             setFilter('videos');
-            fetchUserPosts();
+
           }}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
             filter === 'videos'

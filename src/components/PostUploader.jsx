@@ -8,7 +8,7 @@ import { Image, Video, X, Loader2, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
 
-export default function PostUploader({ onPostCreated, userId, initialType = 'photo' }) {
+export default function PostUploader({ onPostCreated, userId, initialType = 'photo', adminManagement = false }) {
   const { user } = useAuth();
   const { requireQuality, status: qualityStatus } = useQualityGate();
   const { toast } = useToast();
@@ -26,7 +26,7 @@ export default function PostUploader({ onPostCreated, userId, initialType = 'pho
 
   // Use provided userId (for admin) or current user's id
   const targetUserId = userId || user?.id;
-  const isAdminOperation = userId && user?.id !== userId;
+  const isAdminOperation = adminManagement;
 
   useEffect(() => {
     console.log('[PostUploader] Loaded', { userId });
@@ -88,7 +88,8 @@ export default function PostUploader({ onPostCreated, userId, initialType = 'pho
 
       if (type !== 'text') {
         const ext = file.name.split('.').pop();
-        const fileName = `${targetUserId}/${Date.now()}.${ext}`;
+        const uploadOwnerId = user?.id;
+        const fileName = `${uploadOwnerId}/${Date.now()}.${ext}`;
 
         console.log('DEBUG: Uploading to path:', fileName);
 
@@ -107,7 +108,7 @@ export default function PostUploader({ onPostCreated, userId, initialType = 'pho
 
         mediaUrl = urlData.publicUrl;
         if (poster) {
-          const posterName = `${targetUserId}/posters/${crypto.randomUUID()}.jpg`;
+          const posterName = `${uploadOwnerId}/posters/${crypto.randomUUID()}.jpg`;
           const { error: posterError } = await supabase.storage.from('posts')
             .upload(posterName, poster, { contentType: 'image/jpeg', upsert: false });
           if (posterError) throw new Error('Your video preview could not be uploaded. Your post has not been published. Please try again.');
@@ -134,29 +135,13 @@ export default function PostUploader({ onPostCreated, userId, initialType = 'pho
       };
 
       if (isAdminOperation) {
-        try {
-          const { data: sessionData } = await supabase.auth.getSession();
-          const accessToken = sessionData.session?.access_token;
-
-          if (!accessToken) throw new Error('No active session token');
-
-          const response = await fetch('/api/admin/create-post', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${accessToken}`,
-            },
-            body: JSON.stringify(postData),
-          });
-          const result = await response.json();
-
-          if (!response.ok || !result.success) {
-            throw new Error(result.error || 'Admin post creation failed');
-          }
-        } catch (apiError) {
-          console.warn('[ADMIN_POST_API_FAILED] Falling back to direct insert', apiError);
-          await insertDirectly();
-        }
+        const { data: result, error } = await supabase.rpc('admin_create_user_post', {
+          p_user_id: targetUserId, p_type: type, p_caption: postData.caption,
+          p_media_url: mediaUrl, p_thumbnail_url: thumbnailUrl,
+          p_visibility: visibility, p_is_public: postData.is_public,
+        });
+        if (error) throw error;
+        if (!result?.success) throw new Error('Admin post creation failed');
 
         toast({
           title: '✅ Post created for user!',

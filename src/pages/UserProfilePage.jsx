@@ -106,7 +106,7 @@ export default function UserProfilePage() {
         }
 
         const isNumeric = /^\d+$/.test(profileId);
-        let query = supabase.from('v_user_profile_with_wallet').select('*');
+        let query = supabase.from('v_user_profile_public').select('*');
         if (isNumeric) query = query.eq('profile_id', Number(profileId));
         else query = query.eq('id', profileId);
 
@@ -176,11 +176,10 @@ export default function UserProfilePage() {
 
   const getAdminBadge = () => {
     if (!profile) return null;
-    const role = profile.staff_role || profile.admin_role;
+    const role = profile.public_badge;
     if (role === 'manager') return { label: 'Manager', icon: ShieldCheck, className: 'bg-purple-100 text-purple-800 border-purple-200' };
     if (role === 'admin') return { label: 'Admin', icon: Shield, className: 'bg-red-100 text-red-800 border-red-200' };
     if (role === 'moderator') return { label: 'Mod', icon: Shield, className: 'bg-blue-100 text-blue-800 border-blue-200' };
-    if (profile.isadmin) return { label: 'Admin', icon: Shield, className: 'bg-red-100 text-red-800 border-red-200' };
     return null;
   };
   const adminBadge = getAdminBadge();

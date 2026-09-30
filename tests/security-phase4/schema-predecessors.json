@@ -1,0 +1,30 @@
+{
+  "snapshotSQL": "select snapshot,md5(snapshot::text) md5 from (select jsonb_build_object('schemas',(select jsonb_agg(jsonb_build_object('name',nspname,'owner',pg_get_userbyid(nspowner),'acl',nspacl::text) order by nspname) from pg_namespace where nspname in('public','famo_private')),'sequences',(select jsonb_agg(jsonb_build_object('name',relname,'acl',relacl::text,'owner',pg_get_userbyid(relowner)) order by relname) from pg_class where oid in(pg_get_serial_sequence('public.posts','id')::regclass,pg_get_serial_sequence('public.post_saves','id')::regclass))) snapshot) q",
+  "snapshot": {
+    "schemas": [
+      {
+        "acl": "{postgres=UC/postgres,authenticated=U/postgres,service_role=U/postgres}",
+        "name": "famo_private",
+        "owner": "postgres"
+      },
+      {
+        "acl": "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner}",
+        "name": "public",
+        "owner": "pg_database_owner"
+      }
+    ],
+    "sequences": [
+      {
+        "acl": "{postgres=rwU/postgres,anon=rwU/postgres,authenticated=rwU/postgres,service_role=rwU/postgres}",
+        "name": "post_saves_id_seq",
+        "owner": "postgres"
+      },
+      {
+        "acl": "{postgres=rwU/postgres,anon=rwU/postgres,authenticated=rwU/postgres,service_role=rwU/postgres}",
+        "name": "posts_id_seq",
+        "owner": "postgres"
+      }
+    ]
+  },
+  "md5": "acf6917fd08a113283c018db5927d9d7"
+}

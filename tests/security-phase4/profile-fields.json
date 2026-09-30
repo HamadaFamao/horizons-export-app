@@ -1,0 +1,271 @@
+{
+  "fields": [
+    {
+      "field": "id",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "profile_id",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "name",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "gender",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "age",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "from",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "bio",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "interests",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "avatar_url",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "occupation",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "lookingfor",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "living_in",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "country",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "marital_status",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "from_country_code",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "living_in_country_code",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "living_in_code",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "from_code",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "marital",
+      "classification": "public_identity",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "plan",
+      "classification": "public_presentation",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "verified",
+      "classification": "public_presentation",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "last_seen",
+      "classification": "public_presentation",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "is_active_at",
+      "classification": "public_presentation",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "last_seen_at",
+      "classification": "public_presentation",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "vip_number",
+      "classification": "public_presentation",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "is_vip",
+      "classification": "public_presentation",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "vip_until",
+      "classification": "public_presentation",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "level",
+      "classification": "public_presentation",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "xp",
+      "classification": "public_presentation",
+      "selfProjection": true,
+      "publicProjection": true
+    },
+    {
+      "field": "coins",
+      "classification": "self_financial",
+      "selfProjection": true,
+      "publicProjection": false
+    },
+    {
+      "field": "gems",
+      "classification": "self_financial",
+      "selfProjection": true,
+      "publicProjection": false
+    },
+    {
+      "field": "settings",
+      "classification": "self_account",
+      "selfProjection": true,
+      "publicProjection": false
+    },
+    {
+      "field": "referral_code",
+      "classification": "self_account",
+      "selfProjection": true,
+      "publicProjection": false
+    },
+    {
+      "field": "referred_by",
+      "classification": "self_account",
+      "selfProjection": true,
+      "publicProjection": false
+    },
+    {
+      "field": "search_tsv",
+      "classification": "self_account",
+      "selfProjection": true,
+      "publicProjection": false
+    },
+    {
+      "field": "created_at",
+      "classification": "self_account",
+      "selfProjection": true,
+      "publicProjection": false
+    },
+    {
+      "field": "updated_at",
+      "classification": "self_account",
+      "selfProjection": true,
+      "publicProjection": false
+    },
+    {
+      "field": "is_blocked",
+      "classification": "self_account",
+      "selfProjection": true,
+      "publicProjection": false
+    },
+    {
+      "field": "is_agent",
+      "classification": "self_account",
+      "selfProjection": true,
+      "publicProjection": false
+    },
+    {
+      "field": "isadmin",
+      "classification": "self_authority",
+      "selfProjection": true,
+      "publicProjection": false
+    },
+    {
+      "field": "staff_role",
+      "classification": "self_authority",
+      "selfProjection": true,
+      "publicProjection": false
+    }
+  ],
+  "derivedPublicFields": {
+    "public_badge": "Existing Profile Manager/Admin/Mod mapping, including isadmin fallback; display only",
+    "room_badge": "Existing room staff badge mapping; display only, no isadmin fallback"
+  },
+  "consumers": {
+    "self": [
+      "src/contexts/AuthContext.jsx",
+      "src/components/AppHeader.jsx",
+      "src/pages/ProfilePage.jsx"
+    ],
+    "public": [
+      "src/pages/UserProfilePage.jsx",
+      "src/pages/LiveRoomPage.jsx",
+      "src/hooks/useParticipantIdentities.js"
+    ]
+  },
+  "agency": {
+    "activeOwner": "get_agency_members_breakdown unchanged",
+    "public": "get_agency_members_public unchanged",
+    "legacy": "get_agency_members_list client EXECUTE retired; no active caller"
+  }
+}

@@ -27,7 +27,7 @@ export async function loadHomePosts({
     id,user_id,type,caption,media_url,thumbnail_url,duration_seconds,visibility,
     is_active,is_public,is_pinned,created_at,view_count,
     profiles!posts_user_id_fkey(name,avatar_url,profile_id,living_in,living_in_code,living_in_country_code,country),
-    post_likes(count),post_comments(count),post_shares(count),post_saves(count),post_gifts(count)
+    post_likes(count),post_comments(count),post_shares(count),post_gifts(count)
   `,
     )
     .eq("is_public", true)
@@ -42,6 +42,11 @@ export async function loadHomePosts({
       .order("id", { ascending: false })
       .range(offset, offset + limit - 1),
   );
+  if (rows.length) {
+    const counts = checked(await supabase.rpc('get_post_save_counts', { p_post_ids: rows.map(row => row.id) }));
+    const byId = new Map(counts.map(row => [String(row.post_id), row.save_count]));
+    rows.forEach(row => { row.post_saves = [{ count: byId.get(String(row.id)) || 0 }]; });
+  }
   let liked = [],
     saved = [];
   if (userId && rows.length) {

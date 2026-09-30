@@ -28,8 +28,10 @@ const computedLevel = cardXp > 0
   ? getLevelFromXp(cardXp)?.currentLevel
   : (cardLevel || null);
 
-const cardStaffRole = presentationProfile?.staff_role || 
-                      presentationProfile?.staffRole || null;
+// Preserve this card's established display mapping without exposing raw authority.
+const cardStaffRole = presentationProfile && Object.prototype.hasOwnProperty.call(presentationProfile, 'room_badge')
+  ? presentationProfile.room_badge
+  : presentationProfile?.staff_role || presentationProfile?.staffRole || null;
 const cardOccupation = presentationProfile?.occupation || null;
 
 const cardFamily =
@@ -98,7 +100,7 @@ const cardIsMod = !!selectedUserIsMod;
 const cardIsHost =
   String(selectedUserId || "") === String(hostUserId || "");
 
-const cardIsAdmin = cardIsMod; 
+const cardIsAdmin = cardIsMod;
 
 
 return (<div className="flex items-center gap-3">
@@ -149,7 +151,7 @@ return (<div className="flex items-center gap-3">
     cardStaffRole === 'admin' ? 'bg-red-100 text-red-800 border-red-200' :
     'bg-blue-100 text-blue-800 border-blue-200'
   }`}>
-    🛡️ {cardStaffRole === 'manager' ? 'Manager' : 
+    🛡️ {cardStaffRole === 'manager' ? 'Manager' :
          cardStaffRole === 'admin' ? 'Admin' : 'Mod'}
   </span>
 )}

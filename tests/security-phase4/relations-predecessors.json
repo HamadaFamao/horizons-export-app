@@ -1,0 +1,808 @@
+{
+  "snapshotSQL": "select snapshot,md5(snapshot::text) md5 from (with targets as(select c.oid,c.relname,c.relkind,c.relowner,c.relacl,c.relrowsecurity,c.relforcerowsecurity,c.reloptions,c.relreplident from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname in('posts','post_saves','v_user_profile_with_wallet','v_live_room_messages'))\nselect jsonb_build_object(\n'relations',(select jsonb_agg(jsonb_build_object('name',t.relname,'kind',t.relkind,'owner',pg_get_userbyid(t.relowner),'acl',t.relacl,'rls',t.relrowsecurity,'force',t.relforcerowsecurity,'options',t.reloptions,'replicaIdentity',t.relreplident,'columns',(select jsonb_agg(jsonb_build_object('name',a.attname,'type',format_type(a.atttypid,a.atttypmod),'acl',a.attacl,'notNull',a.attnotnull,'identity',a.attidentity,'default',pg_get_expr(d.adbin,d.adrelid)) order by a.attnum)from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where a.attrelid=t.oid and a.attnum>0 and not a.attisdropped)) order by t.relname) from targets t),\n'constraints',(select jsonb_agg(jsonb_build_object('name',c.conname,'from',c.conrelid::regclass::text,'to',c.confrelid::regclass::text,'definition',pg_get_constraintdef(c.oid)) order by c.conname) from pg_constraint c where c.conrelid in(select oid from targets) or c.confrelid in(select oid from targets)),\n'indexes',(select jsonb_agg(to_jsonb(i))from pg_indexes i where schemaname='public' and tablename in('posts','post_saves')),\n'triggers',(select jsonb_agg(jsonb_build_object('name',t.tgname,'table',t.tgrelid::regclass::text,'enabled',t.tgenabled,'definition',pg_get_triggerdef(t.oid),'function',pg_get_functiondef(t.tgfoid)))from pg_trigger t where t.tgrelid in(select oid from targets) and not t.tgisinternal),\n'dependentViews',(select jsonb_agg(distinct jsonb_build_object('name',c.oid::regclass::text,'definition',pg_get_viewdef(c.oid,true),'owner',pg_get_userbyid(c.relowner),'acl',c.relacl,'options',c.reloptions)) from pg_depend d join pg_rewrite r on r.oid=d.objid join pg_class c on c.oid=r.ev_class where d.refobjid in(select oid from targets) and c.oid<>d.refobjid and c.relkind in('v','m')),\n'publications',(select jsonb_agg(to_jsonb(p))from pg_publication_tables p where schemaname='public' and tablename in('posts','post_saves','live_room_messages'))\n) snapshot) q",
+  "snapshot": {
+    "indexes": [
+      {
+        "indexdef": "CREATE UNIQUE INDEX post_saves_pkey ON public.post_saves USING btree (id)",
+        "indexname": "post_saves_pkey",
+        "tablename": "post_saves",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX post_saves_post_id_user_id_key ON public.post_saves USING btree (post_id, user_id)",
+        "indexname": "post_saves_post_id_user_id_key",
+        "tablename": "post_saves",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX posts_pkey ON public.posts USING btree (id)",
+        "indexname": "posts_pkey",
+        "tablename": "posts",
+        "schemaname": "public",
+        "tablespace": null
+      }
+    ],
+    "triggers": [
+      {
+        "name": "quality_post_create",
+        "table": "posts",
+        "enabled": "O",
+        "function": "CREATE OR REPLACE FUNCTION famo_private.guard_quality_create()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare target_id uuid;\nbegin\n  if not famo_private.quality_enabled() then return new; end if;\n  -- Membership departure and unrelated metadata updates must remain possible.\n  if tg_op='UPDATE' then\n    if to_jsonb(new)->>'left_at' is not null or\n       (to_jsonb(old)->>'left_at' is null and to_jsonb(old)->>'user_id'=to_jsonb(new)->>'user_id'\n        and to_jsonb(old)->>'agency_id'=to_jsonb(new)->>'agency_id') then return new; end if;\n  end if;\n  target_id := (to_jsonb(new)->>tg_argv[0])::uuid;\n  if not famo_private.quality_complete(target_id)\n     or (auth.uid() is not null and not famo_private.quality_complete(auth.uid())) then\n    raise exception 'profile_quality_required' using errcode='23514';\n  end if;\n  if tg_table_name='live_rooms' and nullif(btrim(to_jsonb(new)->>'avatar_url'),'') is null then\n    raise exception 'room_cover_required' using errcode='23514';\n  end if;\n  return new;\nend $function$\n",
+        "definition": "CREATE TRIGGER quality_post_create BEFORE INSERT ON public.posts FOR EACH ROW EXECUTE FUNCTION famo_private.guard_quality_create('user_id')"
+      },
+      {
+        "name": "trg_after_repost",
+        "table": "posts",
+        "enabled": "O",
+        "function": "CREATE OR REPLACE FUNCTION public.trg_notify_repost()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE\r\n  v_original_owner uuid;\r\nBEGIN\r\n  IF NEW.repost_of IS NOT NULL THEN\r\n    SELECT user_id INTO v_original_owner FROM posts WHERE id = NEW.repost_of;\r\n    IF v_original_owner IS NOT NULL AND v_original_owner != NEW.user_id THEN\r\n      INSERT INTO notifications (user_id, actor_id, type, entity_type, entity_id)\r\n      VALUES (v_original_owner, NEW.user_id, 'post_repost', 'post', NEW.repost_of);\r\n    END IF;\r\n  END IF;\r\n  RETURN NEW;\r\nEND;\r\n$function$\n",
+        "definition": "CREATE TRIGGER trg_after_repost AFTER INSERT ON public.posts FOR EACH ROW EXECUTE FUNCTION trg_notify_repost()"
+      }
+    ],
+    "relations": [
+      {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "anon=arwdDxtm/postgres",
+          "authenticated=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "rls": false,
+        "kind": "r",
+        "name": "post_saves",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": "a"
+          },
+          {
+            "acl": null,
+            "name": "post_id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": ""
+          }
+        ],
+        "options": null,
+        "replicaIdentity": "d"
+      },
+      {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "anon=arwdDxtm/postgres",
+          "authenticated=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "rls": false,
+        "kind": "r",
+        "name": "posts",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": "a"
+          },
+          {
+            "acl": null,
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "type",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "caption",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "media_url",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "thumbnail_url",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "duration_seconds",
+            "type": "integer",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "is_public",
+            "type": "boolean",
+            "default": "true",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "is_active",
+            "type": "boolean",
+            "default": "true",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "view_count",
+            "type": "integer",
+            "default": "0",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "visibility",
+            "type": "text",
+            "default": "'public'::text",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "repost_of",
+            "type": "bigint",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "repost_user_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "is_pinned",
+            "type": "boolean",
+            "default": "false",
+            "notNull": false,
+            "identity": ""
+          }
+        ],
+        "options": null,
+        "replicaIdentity": "d"
+      },
+      {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "anon=arwdDxtm/postgres",
+          "authenticated=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "rls": false,
+        "kind": "v",
+        "name": "v_live_room_messages",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "room_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "sender_user_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "sender_name",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "sender_avatar_url",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "content_type",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "content",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "deleted_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          }
+        ],
+        "options": null,
+        "replicaIdentity": "n"
+      },
+      {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "anon=rm/postgres",
+          "authenticated=rm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "rls": false,
+        "kind": "v",
+        "name": "v_user_profile_with_wallet",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "uuid",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "profile_id",
+            "type": "bigint",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "name",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gender",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "age",
+            "type": "integer",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "from",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "bio",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "interests",
+            "type": "text[]",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "plan",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "verified",
+            "type": "boolean",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "last_seen",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "settings",
+            "type": "jsonb",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "referral_code",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "referred_by",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "avatar_url",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "isadmin",
+            "type": "boolean",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "occupation",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "lookingfor",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "living_in",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "country",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "search_tsv",
+            "type": "tsvector",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "marital_status",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "from_country_code",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "living_in_country_code",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "living_in_code",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "from_code",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "marital",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "is_active_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "is_blocked",
+            "type": "boolean",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "vip_number",
+            "type": "bigint",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "is_vip",
+            "type": "boolean",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "vip_until",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "last_seen_at",
+            "type": "timestamp with time zone",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "is_agent",
+            "type": "boolean",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "staff_role",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "coins",
+            "type": "integer",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gems",
+            "type": "integer",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "level",
+            "type": "integer",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "xp",
+            "type": "integer",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          }
+        ],
+        "options": null,
+        "replicaIdentity": "n"
+      }
+    ],
+    "constraints": [
+      {
+        "to": "posts",
+        "from": "post_comments",
+        "name": "post_comments_post_id_fkey",
+        "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+      },
+      {
+        "to": "posts",
+        "from": "post_gifts",
+        "name": "post_gifts_post_id_fkey",
+        "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+      },
+      {
+        "to": "posts",
+        "from": "post_likes",
+        "name": "post_likes_post_id_fkey",
+        "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+      },
+      {
+        "to": "posts",
+        "from": "post_reports",
+        "name": "post_reports_post_id_fkey",
+        "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+      },
+      {
+        "to": "-",
+        "from": "post_saves",
+        "name": "post_saves_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "to": "posts",
+        "from": "post_saves",
+        "name": "post_saves_post_id_fkey",
+        "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+      },
+      {
+        "to": "-",
+        "from": "post_saves",
+        "name": "post_saves_post_id_user_id_key",
+        "definition": "UNIQUE (post_id, user_id)"
+      },
+      {
+        "to": "profiles",
+        "from": "post_saves",
+        "name": "post_saves_user_id_fkey",
+        "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "to": "posts",
+        "from": "post_shares",
+        "name": "post_shares_post_id_fkey",
+        "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+      },
+      {
+        "to": "posts",
+        "from": "post_views",
+        "name": "post_views_post_id_fkey",
+        "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+      },
+      {
+        "to": "-",
+        "from": "posts",
+        "name": "posts_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "to": "posts",
+        "from": "posts",
+        "name": "posts_repost_of_fkey",
+        "definition": "FOREIGN KEY (repost_of) REFERENCES posts(id) ON DELETE SET NULL"
+      },
+      {
+        "to": "profiles",
+        "from": "posts",
+        "name": "posts_repost_user_id_fkey",
+        "definition": "FOREIGN KEY (repost_user_id) REFERENCES profiles(id) ON DELETE SET NULL"
+      },
+      {
+        "to": "-",
+        "from": "posts",
+        "name": "posts_type_check",
+        "definition": "CHECK ((type = ANY (ARRAY['photo'::text, 'video'::text, 'text'::text, 'gift_activity'::text, 'achievement'::text])))"
+      },
+      {
+        "to": "profiles",
+        "from": "posts",
+        "name": "posts_user_id_fkey",
+        "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "to": "-",
+        "from": "posts",
+        "name": "posts_visibility_check",
+        "definition": "CHECK ((visibility = ANY (ARRAY['public'::text, 'followers'::text, 'friends'::text, 'private'::text])))"
+      }
+    ],
+    "publications": [
+      {
+        "pubname": "supabase_realtime",
+        "attnames": [
+          "id",
+          "room_id",
+          "sender_user_id",
+          "content_type",
+          "content",
+          "attachment_url",
+          "created_at",
+          "deleted_at",
+          "deleted_by_user_id",
+          "sender_avatar",
+          "sender_name"
+        ],
+        "rowfilter": null,
+        "tablename": "live_room_messages",
+        "schemaname": "public"
+      }
+    ],
+    "dependentViews": [
+      {
+        "acl": [
+          "postgres=arwdDxtm/postgres",
+          "anon=arwdDxtm/postgres",
+          "authenticated=arwdDxtm/postgres",
+          "service_role=arwdDxtm/postgres"
+        ],
+        "name": "v_posts_with_stats",
+        "owner": "postgres",
+        "options": null,
+        "definition": " SELECT p.id,\n    p.user_id,\n    p.type,\n    p.caption,\n    p.media_url,\n    p.thumbnail_url,\n    p.duration_seconds,\n    p.is_public,\n    p.view_count,\n    p.created_at,\n    pr.name AS user_name,\n    pr.avatar_url AS user_avatar,\n    pr.profile_id AS user_profile_id,\n    count(DISTINCT pl.id) AS like_count,\n    count(DISTINCT pc.id) AS comment_count,\n    count(DISTINCT ps.id) AS save_count,\n    count(DISTINCT psh.id) AS share_count,\n    count(DISTINCT pg.id) AS gift_count,\n    COALESCE(sum(pg.gems_awarded), 0::bigint) AS total_gems_from_gifts\n   FROM posts p\n     LEFT JOIN profiles pr ON pr.id = p.user_id\n     LEFT JOIN post_likes pl ON pl.post_id = p.id\n     LEFT JOIN post_comments pc ON pc.post_id = p.id AND pc.is_active = true\n     LEFT JOIN post_saves ps ON ps.post_id = p.id\n     LEFT JOIN post_shares psh ON psh.post_id = p.id\n     LEFT JOIN post_gifts pg ON pg.post_id = p.id\n  WHERE p.is_active = true\n  GROUP BY p.id, pr.name, pr.avatar_url, pr.profile_id;"
+      }
+    ]
+  },
+  "md5": "199f87f1b6b37e4b898b8992d27c71be"
+}

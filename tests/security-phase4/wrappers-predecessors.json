@@ -1,0 +1,24 @@
+{
+  "snapshotSQL": "select jsonb_agg(jsonb_build_object('name',p.oid::regprocedure::text,'definition',pg_get_functiondef(p.oid),'acl',p.proacl::text,'owner',pg_get_userbyid(p.proowner)) order by p.oid::regprocedure::text collate \"C\") as snapshot from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prokind='f' and p.proname in ('frontend_reject_live_room_mic_request','frontend_accept_mic_invite','frontend_reject_mic_invite')",
+  "snapshot": [
+    {
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "name": "frontend_accept_mic_invite(uuid,bigint)",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.frontend_accept_mic_invite(p_room_id uuid, p_request_id bigint)\n RETURNS jsonb\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select public.accept_mic_invite(p_room_id, p_request_id);\r\n$function$\n"
+    },
+    {
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "name": "frontend_reject_live_room_mic_request(bigint,text)",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.frontend_reject_live_room_mic_request(p_request_id bigint, p_reason text DEFAULT 'Rejected by host'::text)\n RETURNS jsonb\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select public.reject_live_room_mic_request(p_request_id, p_reason);\r\n$function$\n"
+    },
+    {
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "name": "frontend_reject_mic_invite(uuid,bigint)",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.frontend_reject_mic_invite(p_room_id uuid, p_request_id bigint)\n RETURNS jsonb\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select public.reject_mic_invite(p_room_id, p_request_id);\r\n$function$\n"
+    }
+  ],
+  "md5": "afb0b827b60876c1f8bdfdd6ca86a903"
+}

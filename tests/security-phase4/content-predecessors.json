@@ -1,0 +1,1468 @@
+{
+  "snapshotSQL": "select snapshot,md5(snapshot::text) md5 from (with targets as(select c.* from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname in('posts','post_saves','post_comments','post_likes','post_shares','post_views','post_reports','post_gifts','blocks','user_follows'))\nselect jsonb_build_object(\n'tables',(select jsonb_agg(jsonb_build_object('name',t.relname,'owner',pg_get_userbyid(t.relowner),'acl',t.relacl::text,'rls',t.relrowsecurity,'force',t.relforcerowsecurity,'replica',t.relreplident,'columns',(select jsonb_agg(jsonb_build_object('name',a.attname,'type',format_type(a.atttypid,a.atttypmod),'acl',a.attacl::text,'identity',a.attidentity,'default',pg_get_expr(d.adbin,d.adrelid),'notNull',a.attnotnull) order by a.attnum) from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where a.attrelid=t.oid and a.attnum>0 and not a.attisdropped)) order by t.relname) from targets t),\n'constraints',(select jsonb_agg(jsonb_build_object('name',c.conname,'table',c.conrelid::regclass::text,'definition',pg_get_constraintdef(c.oid)) order by c.conname) from pg_constraint c where c.conrelid in(select oid from targets)),\n'policies',(select jsonb_agg(to_jsonb(p) order by tablename,policyname)from pg_policies p where schemaname='public' and tablename in('posts','post_saves','post_comments','post_likes','post_shares','post_views','post_reports','post_gifts','blocks','user_follows')),\n'triggers',(select jsonb_agg(jsonb_build_object('table',t.tgrelid::regclass::text,'name',t.tgname,'definition',pg_get_triggerdef(t.oid),'enabled',t.tgenabled,'functionName',t.tgfoid::regprocedure::text,'functionDef',pg_get_functiondef(t.tgfoid)) order by t.tgrelid::regclass::text,t.tgname)from pg_trigger t where t.tgrelid in(select oid from targets) and not t.tgisinternal),\n'indexes',(select jsonb_agg(to_jsonb(i) order by tablename,indexname) from pg_indexes i where schemaname='public' and tablename in('posts','post_saves','post_comments','post_likes','post_shares','post_views','post_reports','post_gifts','blocks','user_follows'))\n) snapshot) q",
+  "snapshot": {
+    "tables": [
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": true,
+        "name": "blocks",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "default": "nextval('blocks_id_seq'::regclass)",
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "blocker",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "blocked",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": true,
+            "identity": ""
+          }
+        ],
+        "replica": "f"
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": true,
+        "name": "post_comments",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": "a"
+          },
+          {
+            "acl": null,
+            "name": "post_id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "parent_id",
+            "type": "bigint",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "content",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "is_active",
+            "type": "boolean",
+            "default": "true",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": ""
+          }
+        ],
+        "replica": "d"
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=rm/postgres,authenticated=rm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": true,
+        "name": "post_gifts",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": "a"
+          },
+          {
+            "acl": null,
+            "name": "post_id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "sender_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gift_id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "gems_awarded",
+            "type": "integer",
+            "default": "0",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "coins_spent",
+            "type": "integer",
+            "default": "0",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": ""
+          }
+        ],
+        "replica": "d"
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": true,
+        "name": "post_likes",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": "a"
+          },
+          {
+            "acl": null,
+            "name": "post_id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": ""
+          }
+        ],
+        "replica": "d"
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": true,
+        "name": "post_reports",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": "a"
+          },
+          {
+            "acl": null,
+            "name": "post_id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "reporter_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "reason",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "status",
+            "type": "text",
+            "default": "'pending'::text",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "admin_note",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "reviewed_by",
+            "type": "uuid",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "reviewed_at",
+            "type": "timestamp without time zone",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          }
+        ],
+        "replica": "d"
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": false,
+        "name": "post_saves",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": "a"
+          },
+          {
+            "acl": null,
+            "name": "post_id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": ""
+          }
+        ],
+        "replica": "d"
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": true,
+        "name": "post_shares",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": "a"
+          },
+          {
+            "acl": null,
+            "name": "post_id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": ""
+          }
+        ],
+        "replica": "d"
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": true,
+        "name": "post_views",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "default": "nextval('post_views_id_seq'::regclass)",
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "post_id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "last_viewed_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "view_count",
+            "type": "integer",
+            "default": "1",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": ""
+          }
+        ],
+        "replica": "d"
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=arwdDxtm/postgres,authenticated=arwdDxtm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": false,
+        "name": "posts",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": "a"
+          },
+          {
+            "acl": null,
+            "name": "user_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "type",
+            "type": "text",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "caption",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "media_url",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "thumbnail_url",
+            "type": "text",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "duration_seconds",
+            "type": "integer",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "is_public",
+            "type": "boolean",
+            "default": "true",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "is_active",
+            "type": "boolean",
+            "default": "true",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "view_count",
+            "type": "integer",
+            "default": "0",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "updated_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "visibility",
+            "type": "text",
+            "default": "'public'::text",
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "repost_of",
+            "type": "bigint",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "repost_user_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": false,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "is_pinned",
+            "type": "boolean",
+            "default": "false",
+            "notNull": false,
+            "identity": ""
+          }
+        ],
+        "replica": "d"
+      },
+      {
+        "acl": "{postgres=arwdDxtm/postgres,anon=m/postgres,authenticated=rm/postgres,service_role=arwdDxtm/postgres}",
+        "rls": true,
+        "name": "user_follows",
+        "force": false,
+        "owner": "postgres",
+        "columns": [
+          {
+            "acl": null,
+            "name": "id",
+            "type": "bigint",
+            "default": null,
+            "notNull": true,
+            "identity": "a"
+          },
+          {
+            "acl": null,
+            "name": "follower_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "following_id",
+            "type": "uuid",
+            "default": null,
+            "notNull": true,
+            "identity": ""
+          },
+          {
+            "acl": null,
+            "name": "created_at",
+            "type": "timestamp with time zone",
+            "default": "now()",
+            "notNull": false,
+            "identity": ""
+          }
+        ],
+        "replica": "d"
+      }
+    ],
+    "indexes": [
+      {
+        "indexdef": "CREATE UNIQUE INDEX blocks_pkey ON public.blocks USING btree (id)",
+        "indexname": "blocks_pkey",
+        "tablename": "blocks",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX blocks_unique_pair ON public.blocks USING btree (blocker, blocked)",
+        "indexname": "blocks_unique_pair",
+        "tablename": "blocks",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX post_comments_pkey ON public.post_comments USING btree (id)",
+        "indexname": "post_comments_pkey",
+        "tablename": "post_comments",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX post_gifts_pkey ON public.post_gifts USING btree (id)",
+        "indexname": "post_gifts_pkey",
+        "tablename": "post_gifts",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX post_likes_pkey ON public.post_likes USING btree (id)",
+        "indexname": "post_likes_pkey",
+        "tablename": "post_likes",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX post_likes_post_id_user_id_key ON public.post_likes USING btree (post_id, user_id)",
+        "indexname": "post_likes_post_id_user_id_key",
+        "tablename": "post_likes",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE INDEX idx_post_reports_created_at ON public.post_reports USING btree (created_at DESC)",
+        "indexname": "idx_post_reports_created_at",
+        "tablename": "post_reports",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE INDEX idx_post_reports_post_id ON public.post_reports USING btree (post_id)",
+        "indexname": "idx_post_reports_post_id",
+        "tablename": "post_reports",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE INDEX idx_post_reports_status ON public.post_reports USING btree (status)",
+        "indexname": "idx_post_reports_status",
+        "tablename": "post_reports",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX post_reports_pkey ON public.post_reports USING btree (id)",
+        "indexname": "post_reports_pkey",
+        "tablename": "post_reports",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX post_reports_post_id_reporter_id_key ON public.post_reports USING btree (post_id, reporter_id)",
+        "indexname": "post_reports_post_id_reporter_id_key",
+        "tablename": "post_reports",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX post_saves_pkey ON public.post_saves USING btree (id)",
+        "indexname": "post_saves_pkey",
+        "tablename": "post_saves",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX post_saves_post_id_user_id_key ON public.post_saves USING btree (post_id, user_id)",
+        "indexname": "post_saves_post_id_user_id_key",
+        "tablename": "post_saves",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX post_shares_pkey ON public.post_shares USING btree (id)",
+        "indexname": "post_shares_pkey",
+        "tablename": "post_shares",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE INDEX idx_post_views_post_user ON public.post_views USING btree (post_id, user_id)",
+        "indexname": "idx_post_views_post_user",
+        "tablename": "post_views",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX post_views_pkey ON public.post_views USING btree (id)",
+        "indexname": "post_views_pkey",
+        "tablename": "post_views",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX post_views_post_id_user_id_key ON public.post_views USING btree (post_id, user_id)",
+        "indexname": "post_views_post_id_user_id_key",
+        "tablename": "post_views",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX posts_pkey ON public.posts USING btree (id)",
+        "indexname": "posts_pkey",
+        "tablename": "posts",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE INDEX connections_following_lookup ON public.user_follows USING btree (following_id, follower_id)",
+        "indexname": "connections_following_lookup",
+        "tablename": "user_follows",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX user_follows_follower_id_following_id_key ON public.user_follows USING btree (follower_id, following_id)",
+        "indexname": "user_follows_follower_id_following_id_key",
+        "tablename": "user_follows",
+        "schemaname": "public",
+        "tablespace": null
+      },
+      {
+        "indexdef": "CREATE UNIQUE INDEX user_follows_pkey ON public.user_follows USING btree (id)",
+        "indexname": "user_follows_pkey",
+        "tablename": "user_follows",
+        "schemaname": "public",
+        "tablespace": null
+      }
+    ],
+    "policies": [
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "public"
+        ],
+        "tablename": "blocks",
+        "permissive": "PERMISSIVE",
+        "policyname": "Users can create their own blocks",
+        "schemaname": "public",
+        "with_check": "(auth.uid() = blocker)"
+      },
+      {
+        "cmd": "DELETE",
+        "qual": "(auth.uid() = blocker)",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "blocks",
+        "permissive": "PERMISSIVE",
+        "policyname": "Users can delete own blocks",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "DELETE",
+        "qual": "(auth.uid() = blocker)",
+        "roles": [
+          "public"
+        ],
+        "tablename": "blocks",
+        "permissive": "PERMISSIVE",
+        "policyname": "Users can delete their own blocks",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "blocks",
+        "permissive": "PERMISSIVE",
+        "policyname": "Users can insert own blocks",
+        "schemaname": "public",
+        "with_check": "(auth.uid() = blocker)"
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "((auth.uid() = blocker) OR (auth.uid() = blocked))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "blocks",
+        "permissive": "PERMISSIVE",
+        "policyname": "Users can view blocks involving them",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "(auth.uid() = blocker)",
+        "roles": [
+          "public"
+        ],
+        "tablename": "blocks",
+        "permissive": "PERMISSIVE",
+        "policyname": "Users can view their own blocks",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "(is_active = true)",
+        "roles": [
+          "public"
+        ],
+        "tablename": "post_comments",
+        "permissive": "PERMISSIVE",
+        "policyname": "anyone can view comments",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "public"
+        ],
+        "tablename": "post_comments",
+        "permissive": "PERMISSIVE",
+        "policyname": "users can comment",
+        "schemaname": "public",
+        "with_check": "(auth.uid() = user_id)"
+      },
+      {
+        "cmd": "DELETE",
+        "qual": "(auth.uid() = user_id)",
+        "roles": [
+          "public"
+        ],
+        "tablename": "post_comments",
+        "permissive": "PERMISSIVE",
+        "policyname": "users can delete own comments",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "true",
+        "roles": [
+          "public"
+        ],
+        "tablename": "post_gifts",
+        "permissive": "PERMISSIVE",
+        "policyname": "anyone can view post gifts",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "public"
+        ],
+        "tablename": "post_gifts",
+        "permissive": "PERMISSIVE",
+        "policyname": "users can send post gifts",
+        "schemaname": "public",
+        "with_check": "(auth.uid() = sender_id)"
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "public"
+        ],
+        "tablename": "post_likes",
+        "permissive": "PERMISSIVE",
+        "policyname": "users can like posts",
+        "schemaname": "public",
+        "with_check": "(auth.uid() = user_id)"
+      },
+      {
+        "cmd": "DELETE",
+        "qual": "(auth.uid() = user_id)",
+        "roles": [
+          "public"
+        ],
+        "tablename": "post_likes",
+        "permissive": "PERMISSIVE",
+        "policyname": "users can unlike posts",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "(auth.uid() = user_id)",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "post_likes",
+        "permissive": "PERMISSIVE",
+        "policyname": "users can view own likes",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "DELETE",
+        "qual": "(EXISTS ( SELECT 1\n   FROM profiles\n  WHERE ((profiles.id = auth.uid()) AND ((profiles.staff_role = 'admin'::text) OR (profiles.staff_role = 'manager'::text) OR (profiles.admin_role = 'admin'::text)))))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "post_reports",
+        "permissive": "PERMISSIVE",
+        "policyname": "Admins can delete post reports",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "UPDATE",
+        "qual": "(EXISTS ( SELECT 1\n   FROM profiles\n  WHERE ((profiles.id = auth.uid()) AND ((profiles.staff_role = 'admin'::text) OR (profiles.staff_role = 'manager'::text) OR (profiles.admin_role = 'admin'::text)))))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "post_reports",
+        "permissive": "PERMISSIVE",
+        "policyname": "Admins can update post reports",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "(EXISTS ( SELECT 1\n   FROM profiles\n  WHERE ((profiles.id = auth.uid()) AND ((profiles.staff_role = 'admin'::text) OR (profiles.staff_role = 'manager'::text) OR (profiles.admin_role = 'admin'::text)))))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "post_reports",
+        "permissive": "PERMISSIVE",
+        "policyname": "Admins can view post reports",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "post_reports",
+        "permissive": "PERMISSIVE",
+        "policyname": "Users can create post reports",
+        "schemaname": "public",
+        "with_check": "(reporter_id = auth.uid())"
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "is_staff_member()",
+        "roles": [
+          "public"
+        ],
+        "tablename": "post_reports",
+        "permissive": "PERMISSIVE",
+        "policyname": "admins can view reports",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "public"
+        ],
+        "tablename": "post_reports",
+        "permissive": "PERMISSIVE",
+        "policyname": "users can report posts",
+        "schemaname": "public",
+        "with_check": "(auth.uid() = reporter_id)"
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "public"
+        ],
+        "tablename": "post_saves",
+        "permissive": "PERMISSIVE",
+        "policyname": "users can save posts",
+        "schemaname": "public",
+        "with_check": "(auth.uid() = user_id)"
+      },
+      {
+        "cmd": "DELETE",
+        "qual": "(auth.uid() = user_id)",
+        "roles": [
+          "public"
+        ],
+        "tablename": "post_saves",
+        "permissive": "PERMISSIVE",
+        "policyname": "users can unsave posts",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "true",
+        "roles": [
+          "public"
+        ],
+        "tablename": "post_saves",
+        "permissive": "PERMISSIVE",
+        "policyname": "users can view own saves",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "true",
+        "roles": [
+          "public"
+        ],
+        "tablename": "post_shares",
+        "permissive": "PERMISSIVE",
+        "policyname": "anyone can view shares count",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "public"
+        ],
+        "tablename": "post_shares",
+        "permissive": "PERMISSIVE",
+        "policyname": "users can share posts",
+        "schemaname": "public",
+        "with_check": "(auth.uid() = user_id)"
+      },
+      {
+        "cmd": "DELETE",
+        "qual": "(user_id = auth.uid())",
+        "roles": [
+          "public"
+        ],
+        "tablename": "posts",
+        "permissive": "PERMISSIVE",
+        "policyname": "Delete posts policy",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "public"
+        ],
+        "tablename": "posts",
+        "permissive": "PERMISSIVE",
+        "policyname": "Insert posts policy",
+        "schemaname": "public",
+        "with_check": "((( SELECT profiles.staff_role\n   FROM profiles\n  WHERE (profiles.id = auth.uid())) = ANY (ARRAY['admin'::text, 'manager'::text, 'super_admin'::text, 'moderator'::text])) OR (user_id = auth.uid()))"
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "(is_active = true)",
+        "roles": [
+          "public"
+        ],
+        "tablename": "posts",
+        "permissive": "PERMISSIVE",
+        "policyname": "Select posts policy",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "UPDATE",
+        "qual": "(user_id = auth.uid())",
+        "roles": [
+          "public"
+        ],
+        "tablename": "posts",
+        "permissive": "PERMISSIVE",
+        "policyname": "Update posts policy",
+        "schemaname": "public",
+        "with_check": "(user_id = auth.uid())"
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "true",
+        "roles": [
+          "public"
+        ],
+        "tablename": "user_follows",
+        "permissive": "PERMISSIVE",
+        "policyname": "anyone can view follows",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "(famo_private.connection_signal_visible(follower_id) AND famo_private.connection_signal_visible(following_id))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "user_follows",
+        "permissive": "RESTRICTIVE",
+        "policyname": "connections_follow_visibility",
+        "schemaname": "public",
+        "with_check": null
+      },
+      {
+        "cmd": "INSERT",
+        "qual": null,
+        "roles": [
+          "public"
+        ],
+        "tablename": "user_follows",
+        "permissive": "PERMISSIVE",
+        "policyname": "users can follow",
+        "schemaname": "public",
+        "with_check": "(auth.uid() = follower_id)"
+      },
+      {
+        "cmd": "DELETE",
+        "qual": "(auth.uid() = follower_id)",
+        "roles": [
+          "public"
+        ],
+        "tablename": "user_follows",
+        "permissive": "PERMISSIVE",
+        "policyname": "users can unfollow",
+        "schemaname": "public",
+        "with_check": null
+      }
+    ],
+    "triggers": [
+      {
+        "name": "connections_block_guard",
+        "table": "blocks",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER connections_block_guard BEFORE INSERT ON public.blocks FOR EACH ROW EXECUTE FUNCTION famo_private.connections_block_guard()",
+        "functionDef": "CREATE OR REPLACE FUNCTION famo_private.connections_block_guard()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$begin\n perform pg_advisory_xact_lock(hashtextextended(least(new.blocker,new.blocked)::text||greatest(new.blocker,new.blocked)::text,719));\n delete from public.user_follows where (follower_id=new.blocker and following_id=new.blocked) or (follower_id=new.blocked and following_id=new.blocker);\n return new;end$function$\n",
+        "functionName": "famo_private.connections_block_guard()"
+      },
+      {
+        "name": "connections_block_signal",
+        "table": "blocks",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER connections_block_signal AFTER INSERT OR DELETE ON public.blocks FOR EACH ROW EXECUTE FUNCTION famo_private.connections_signal()",
+        "functionDef": "CREATE OR REPLACE FUNCTION famo_private.connections_signal()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n declare a uuid; b uuid; u uuid; begin\n if tg_table_name='user_follows' then a:=coalesce(new.follower_id,old.follower_id);b:=coalesce(new.following_id,old.following_id);\n else a:=coalesce(new.blocker,old.blocker);b:=coalesce(new.blocked,old.blocked); end if;\n for u in select distinct x from unnest(array[a,b]) x where x is not null order by x loop\n insert into public.connection_signals(user_id) select u where exists(select 1 from public.profiles where id=u) on conflict(user_id) do update set revision=gen_random_uuid();end loop;\n return null;end$function$\n",
+        "functionName": "famo_private.connections_signal()"
+      },
+      {
+        "name": "trg_after_post_comment",
+        "table": "post_comments",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER trg_after_post_comment AFTER INSERT ON public.post_comments FOR EACH ROW EXECUTE FUNCTION trg_notify_post_comment()",
+        "functionDef": "CREATE OR REPLACE FUNCTION public.trg_notify_post_comment()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE\r\n  v_post_owner uuid;\r\n  v_parent_owner uuid;\r\nBEGIN\r\n  -- إشعار صاحب المنشور\r\n  SELECT user_id INTO v_post_owner FROM posts WHERE id = NEW.post_id;\r\n  IF v_post_owner IS NOT NULL AND v_post_owner != NEW.user_id THEN\r\n    INSERT INTO notifications (user_id, actor_id, type, entity_type, entity_id)\r\n    VALUES (v_post_owner, NEW.user_id, 'post_comment', 'post', NEW.post_id);\r\n  END IF;\r\n\r\n  -- إشعار صاحب الكومنت الأصلي (لو reply)\r\n  IF NEW.parent_id IS NOT NULL THEN\r\n    SELECT user_id INTO v_parent_owner FROM post_comments WHERE id = NEW.parent_id;\r\n    IF v_parent_owner IS NOT NULL AND v_parent_owner != NEW.user_id THEN\r\n      INSERT INTO notifications (user_id, actor_id, type, entity_type, entity_id)\r\n      VALUES (v_parent_owner, NEW.user_id, 'comment_reply', 'comment', NEW.post_id);\r\n    END IF;\r\n  END IF;\r\n\r\n  RETURN NEW;\r\nEND;\r\n$function$\n",
+        "functionName": "trg_notify_post_comment()"
+      },
+      {
+        "name": "trg_after_post_like",
+        "table": "post_likes",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER trg_after_post_like AFTER INSERT ON public.post_likes FOR EACH ROW EXECUTE FUNCTION trg_notify_post_like()",
+        "functionDef": "CREATE OR REPLACE FUNCTION public.trg_notify_post_like()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE\r\n  v_post_owner uuid;\r\nBEGIN\r\n  SELECT user_id INTO v_post_owner FROM posts WHERE id = NEW.post_id;\r\n  IF v_post_owner IS NOT NULL AND v_post_owner != NEW.user_id THEN\r\n    INSERT INTO notifications (user_id, actor_id, type, entity_type, entity_id)\r\n    VALUES (v_post_owner, NEW.user_id, 'post_like', 'post', NEW.post_id);\r\n  END IF;\r\n  RETURN NEW;\r\nEND;\r\n$function$\n",
+        "functionName": "trg_notify_post_like()"
+      },
+      {
+        "name": "quality_post_create",
+        "table": "posts",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER quality_post_create BEFORE INSERT ON public.posts FOR EACH ROW EXECUTE FUNCTION famo_private.guard_quality_create('user_id')",
+        "functionDef": "CREATE OR REPLACE FUNCTION famo_private.guard_quality_create()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare target_id uuid;\nbegin\n  if not famo_private.quality_enabled() then return new; end if;\n  -- Membership departure and unrelated metadata updates must remain possible.\n  if tg_op='UPDATE' then\n    if to_jsonb(new)->>'left_at' is not null or\n       (to_jsonb(old)->>'left_at' is null and to_jsonb(old)->>'user_id'=to_jsonb(new)->>'user_id'\n        and to_jsonb(old)->>'agency_id'=to_jsonb(new)->>'agency_id') then return new; end if;\n  end if;\n  target_id := (to_jsonb(new)->>tg_argv[0])::uuid;\n  if not famo_private.quality_complete(target_id)\n     or (auth.uid() is not null and not famo_private.quality_complete(auth.uid())) then\n    raise exception 'profile_quality_required' using errcode='23514';\n  end if;\n  if tg_table_name='live_rooms' and nullif(btrim(to_jsonb(new)->>'avatar_url'),'') is null then\n    raise exception 'room_cover_required' using errcode='23514';\n  end if;\n  return new;\nend $function$\n",
+        "functionName": "famo_private.guard_quality_create()"
+      },
+      {
+        "name": "trg_after_repost",
+        "table": "posts",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER trg_after_repost AFTER INSERT ON public.posts FOR EACH ROW EXECUTE FUNCTION trg_notify_repost()",
+        "functionDef": "CREATE OR REPLACE FUNCTION public.trg_notify_repost()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nDECLARE\r\n  v_original_owner uuid;\r\nBEGIN\r\n  IF NEW.repost_of IS NOT NULL THEN\r\n    SELECT user_id INTO v_original_owner FROM posts WHERE id = NEW.repost_of;\r\n    IF v_original_owner IS NOT NULL AND v_original_owner != NEW.user_id THEN\r\n      INSERT INTO notifications (user_id, actor_id, type, entity_type, entity_id)\r\n      VALUES (v_original_owner, NEW.user_id, 'post_repost', 'post', NEW.repost_of);\r\n    END IF;\r\n  END IF;\r\n  RETURN NEW;\r\nEND;\r\n$function$\n",
+        "functionName": "trg_notify_repost()"
+      },
+      {
+        "name": "connections_follow_signal",
+        "table": "user_follows",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER connections_follow_signal AFTER INSERT OR DELETE ON public.user_follows FOR EACH ROW EXECUTE FUNCTION famo_private.connections_signal()",
+        "functionDef": "CREATE OR REPLACE FUNCTION famo_private.connections_signal()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n declare a uuid; b uuid; u uuid; begin\n if tg_table_name='user_follows' then a:=coalesce(new.follower_id,old.follower_id);b:=coalesce(new.following_id,old.following_id);\n else a:=coalesce(new.blocker,old.blocker);b:=coalesce(new.blocked,old.blocked); end if;\n for u in select distinct x from unnest(array[a,b]) x where x is not null order by x loop\n insert into public.connection_signals(user_id) select u where exists(select 1 from public.profiles where id=u) on conflict(user_id) do update set revision=gen_random_uuid();end loop;\n return null;end$function$\n",
+        "functionName": "famo_private.connections_signal()"
+      },
+      {
+        "name": "trg_after_follow",
+        "table": "user_follows",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER trg_after_follow AFTER INSERT ON public.user_follows FOR EACH ROW EXECUTE FUNCTION trg_notify_follow()",
+        "functionDef": "CREATE OR REPLACE FUNCTION public.trg_notify_follow()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nBEGIN\r\n  INSERT INTO notifications (user_id, actor_id, type, entity_type, entity_id, message)\r\n  VALUES (\r\n    NEW.following_id,\r\n    NEW.follower_id,\r\n    'follow',\r\n    'user',\r\n    NULL,\r\n    NULL\r\n  );\r\n  RETURN NEW;\r\nEND;\r\n$function$\n",
+        "functionName": "trg_notify_follow()"
+      }
+    ],
+    "constraints": [
+      {
+        "name": "blocks_blocked_fkey",
+        "table": "blocks",
+        "definition": "FOREIGN KEY (blocked) REFERENCES auth.users(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "blocks_blocker_fkey",
+        "table": "blocks",
+        "definition": "FOREIGN KEY (blocker) REFERENCES auth.users(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "blocks_no_self_block",
+        "table": "blocks",
+        "definition": "CHECK ((blocker <> blocked))"
+      },
+      {
+        "name": "blocks_pkey",
+        "table": "blocks",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "name": "blocks_unique_pair",
+        "table": "blocks",
+        "definition": "UNIQUE (blocker, blocked)"
+      },
+      {
+        "name": "post_comments_parent_id_fkey",
+        "table": "post_comments",
+        "definition": "FOREIGN KEY (parent_id) REFERENCES post_comments(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "post_comments_pkey",
+        "table": "post_comments",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "name": "post_comments_post_id_fkey",
+        "table": "post_comments",
+        "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "post_comments_user_id_fkey",
+        "table": "post_comments",
+        "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "post_gifts_gift_id_fkey",
+        "table": "post_gifts",
+        "definition": "FOREIGN KEY (gift_id) REFERENCES gift_catalog(id)"
+      },
+      {
+        "name": "post_gifts_pkey",
+        "table": "post_gifts",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "name": "post_gifts_post_id_fkey",
+        "table": "post_gifts",
+        "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "post_gifts_sender_id_fkey",
+        "table": "post_gifts",
+        "definition": "FOREIGN KEY (sender_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "post_likes_pkey",
+        "table": "post_likes",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "name": "post_likes_post_id_fkey",
+        "table": "post_likes",
+        "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "post_likes_post_id_user_id_key",
+        "table": "post_likes",
+        "definition": "UNIQUE (post_id, user_id)"
+      },
+      {
+        "name": "post_likes_user_id_fkey",
+        "table": "post_likes",
+        "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "post_reports_pkey",
+        "table": "post_reports",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "name": "post_reports_post_id_fkey",
+        "table": "post_reports",
+        "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "post_reports_post_id_reporter_id_key",
+        "table": "post_reports",
+        "definition": "UNIQUE (post_id, reporter_id)"
+      },
+      {
+        "name": "post_reports_reporter_id_fkey",
+        "table": "post_reports",
+        "definition": "FOREIGN KEY (reporter_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "post_reports_reviewed_by_fkey",
+        "table": "post_reports",
+        "definition": "FOREIGN KEY (reviewed_by) REFERENCES profiles(id)"
+      },
+      {
+        "name": "post_reports_status_check",
+        "table": "post_reports",
+        "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'reviewed'::text, 'resolved'::text, 'dismissed'::text])))"
+      },
+      {
+        "name": "post_saves_pkey",
+        "table": "post_saves",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "name": "post_saves_post_id_fkey",
+        "table": "post_saves",
+        "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "post_saves_post_id_user_id_key",
+        "table": "post_saves",
+        "definition": "UNIQUE (post_id, user_id)"
+      },
+      {
+        "name": "post_saves_user_id_fkey",
+        "table": "post_saves",
+        "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "post_shares_pkey",
+        "table": "post_shares",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "name": "post_shares_post_id_fkey",
+        "table": "post_shares",
+        "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "post_shares_user_id_fkey",
+        "table": "post_shares",
+        "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "post_views_pkey",
+        "table": "post_views",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "name": "post_views_post_id_fkey",
+        "table": "post_views",
+        "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "post_views_post_id_user_id_key",
+        "table": "post_views",
+        "definition": "UNIQUE (post_id, user_id)"
+      },
+      {
+        "name": "post_views_user_id_fkey",
+        "table": "post_views",
+        "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "posts_pkey",
+        "table": "posts",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "name": "posts_repost_of_fkey",
+        "table": "posts",
+        "definition": "FOREIGN KEY (repost_of) REFERENCES posts(id) ON DELETE SET NULL"
+      },
+      {
+        "name": "posts_repost_user_id_fkey",
+        "table": "posts",
+        "definition": "FOREIGN KEY (repost_user_id) REFERENCES profiles(id) ON DELETE SET NULL"
+      },
+      {
+        "name": "posts_type_check",
+        "table": "posts",
+        "definition": "CHECK ((type = ANY (ARRAY['photo'::text, 'video'::text, 'text'::text, 'gift_activity'::text, 'achievement'::text])))"
+      },
+      {
+        "name": "posts_user_id_fkey",
+        "table": "posts",
+        "definition": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "posts_visibility_check",
+        "table": "posts",
+        "definition": "CHECK ((visibility = ANY (ARRAY['public'::text, 'followers'::text, 'friends'::text, 'private'::text])))"
+      },
+      {
+        "name": "user_follows_check",
+        "table": "user_follows",
+        "definition": "CHECK ((follower_id <> following_id))"
+      },
+      {
+        "name": "user_follows_follower_id_fkey",
+        "table": "user_follows",
+        "definition": "FOREIGN KEY (follower_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "user_follows_follower_id_following_id_key",
+        "table": "user_follows",
+        "definition": "UNIQUE (follower_id, following_id)"
+      },
+      {
+        "name": "user_follows_following_id_fkey",
+        "table": "user_follows",
+        "definition": "FOREIGN KEY (following_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      },
+      {
+        "name": "user_follows_pkey",
+        "table": "user_follows",
+        "definition": "PRIMARY KEY (id)"
+      }
+    ]
+  },
+  "md5": "885d4ddcd61c83fe3d22725e8cd331d7"
+}

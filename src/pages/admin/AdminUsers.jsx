@@ -558,6 +558,7 @@ export default function AdminUsers() {
                                       <div>
                                         <p className="text-sm font-medium text-gray-700 mb-2">+ New Post</p>
                                         <PostUploader
+                                          adminManagement
                                           userId={editingUser.user_uuid}
                                           onPostCreated={() => {
                                             setPostsRefreshKey(k => k + 1);

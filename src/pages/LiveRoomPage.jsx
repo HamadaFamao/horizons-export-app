@@ -1,3 +1,4 @@
+import { createRoomMessageReader } from '@/lib/roomMessageReader';
 import { admitVoiceRoom, publicVoiceRoomFields } from '@/lib/voiceRoomAdmission';
 import {getGiftTier} from '@/lib/roomGiftTier';
 import {showRoomGiftEffect} from '@/lib/roomGiftEffect';
@@ -331,7 +332,7 @@ export default function LiveRoomPage() {
   const mountedRef = useRef(true);
   const profilesCacheRef = useRef(new Map());
   const channelRef = useRef(null);
-  const messagesChannelRef = useRef(null);
+  const messageReaderRef = useRef(null);
   const participantsChannelRef = useRef(null);
   const micSeatsChannelRef = useRef(null);
   const micRequestsChannelRef = useRef(null);
@@ -773,7 +774,7 @@ const fetchProfileCardData = async (userId) => {
   if (!userId) return null;
 
   const { data: profile, error: profileError } = await supabase
-    .from("v_user_profile_with_wallet")
+    .from("v_user_profile_public")
     .select("*")
     .eq("id", userId)
     .maybeSingle();
@@ -3254,29 +3255,24 @@ console.log("MODERATORS MAP:", nextMap);
   };
 
   const fetchMessages = async () => {
-    const { data, error } = await supabase
-      .from("live_room_messages")
-      .select("*")
-      .eq("room_id", roomId)
-      .is("deleted_at", null)
-      .order("created_at", { ascending: true })
-      .limit(200);
-
-    if (error) throw error;
-
-    const rows = data || [];
-    const ids = rows.map((m) => m.sender_user_id);
-    const map = await fetchProfilesMap(ids);
-
-    return rows.map((m) => {
-      const p = map.get(m.sender_user_id);
-      return {
-        ...m,
-        sender_name: p?.name || "User",
-        sender_avatar: p?.avatar_url || null,
-      };
-    });
+    await messageReaderRef.current?.refresh();
   };
+
+  useEffect(() => {
+    if (!roomId || !user?.id || !isJoinedToRoom || admittedContext !== `${roomId}:${user.id}`) {
+      setMessages([]);
+      return;
+    }
+    const reader = createRoomMessageReader({
+      client: supabase, roomId, onMessages: setMessages,
+    });
+    messageReaderRef.current = reader;
+    void reader.start();
+    return () => {
+      if (messageReaderRef.current === reader) messageReaderRef.current = null;
+      reader.stop();
+    };
+  }, [roomId, user?.id, isJoinedToRoom, admittedContext]);
 
   const fetchGiftHistory = async () => {
     if (!roomId) return [];
@@ -3741,7 +3737,7 @@ console.log("MODERATORS MAP:", nextMap);
       await fetchPlaylist();
 
       try {
-        const [req, msgs, mutes, role, mods, giftHistory] = await Promise.all([
+        const [req, , mutes, role, mods, giftHistory] = await Promise.all([
           loadMicRequests(),
           fetchMessages(),
           fetchMutes(),
@@ -3754,7 +3750,7 @@ console.log("MODERATORS MAP:", nextMap);
 
         if (!mountedRef.current) return;
         setMicRequests(req);
-        setMessages(msgs);
+
         setMutesMap(mutes);
         setMyRoomRole(role);
         setModeratorsMap(mods);
@@ -3892,6 +3888,9 @@ console.log("MODERATORS MAP:", nextMap);
   };
 
   const leaveRoomPresence = async () => {
+    messageReaderRef.current?.stop();
+    setAdmittedContext(null);
+    setIsJoinedToRoom(false);
     if (!user?.id || !roomId) return;
 
     // If the player is in an active Ludo game, resign so the turn passes
@@ -6089,7 +6088,7 @@ useEffect(() => {
       pollRef.current = setInterval(async () => {
         try {
           const ppl = await loadActiveParticipants();
-          const [, req, msgs, mutes] = await Promise.all([
+          const [, req, , mutes] = await Promise.all([
             loadMicSeats(),
             loadMicRequests(),
             fetchMessages(),
@@ -6097,7 +6096,7 @@ useEffect(() => {
           ]);
           if (!mountedRef.current) return;
           setMicRequests(req);
-          setMessages(msgs);
+
           setMutesMap(mutes);
 
           const currentIds = new Set((ppl || []).map((x) => String(x.user_id)));
@@ -6125,11 +6124,7 @@ useEffect(() => {
           try { await supabase.removeChannel(channelRef.current); } catch { }
           channelRef.current = null;
         }
-        if (messagesChannelRef.current) {
-          try { await messagesChannelRef.current.unsubscribe(); } catch { }
-          try { await supabase.removeChannel(messagesChannelRef.current); } catch { }
-          messagesChannelRef.current = null;
-        }
+
         if (participantsChannelRef.current) {
           try { await participantsChannelRef.current.unsubscribe(); } catch { }
           try { await supabase.removeChannel(participantsChannelRef.current); } catch { }
@@ -7667,73 +7662,6 @@ useEffect(() => {
           startPolling();
         }
       });
-
-      const messagesChannel = supabase
-        .channel(`live-room-messages-${roomId}`)
-        .on(
-          'postgres_changes',
-          {
-            event: 'INSERT',
-            schema: 'public',
-            table: 'live_room_messages',
-            filter: `room_id=eq.${roomId}`
-          },
-          async (payload) => {
-            try {
-              if (payload.new) {
-                const senderUserId = payload.new.sender_user_id;
-                let senderProfile = null;
-
-                if (senderUserId) {
-                  const { data: profileData, error: profileError } = await supabase
-                    .from('profiles')
-                    .select('id, full_name, username, display_name, avatar_url, photo_url, profile_image')
-                    .eq('id', senderUserId)
-                    .maybeSingle();
-
-                  if (!profileError) {
-                    senderProfile = profileData;
-                  }
-                }
-
-                const newMsg = {
-                  id: payload.new.id,
-                  room_id: payload.new.room_id,
-                  sender_user_id: payload.new.sender_user_id,
-                  content_type: payload.new.content_type,
-                  content: payload.new.content,
-                  attachment_url: payload.new.attachment_url || null,
-                  created_at: payload.new.created_at,
-                  sender_name:
-                    senderProfile?.full_name ||
-                    senderProfile?.username ||
-                    senderProfile?.display_name ||
-                    'User',
-                  sender_avatar:
-                    senderProfile?.avatar_url ||
-                    senderProfile?.photo_url ||
-                    senderProfile?.profile_image ||
-                    null
-                };
-
-                if (mountedRef.current) {
-                  setMessages((prev) => {
-                    const exists = prev.some((m) => String(m.id) === String(newMsg.id));
-                    if (exists) return prev;
-                    return [...prev, newMsg];
-                  });
-                }
-              }
-
-              const msgs = await fetchMessages();
-              if (mountedRef.current) setMessages(msgs);
-
-            } catch { }
-          }
-        )
-        .subscribe();
-
-      messagesChannelRef.current = messagesChannel;
 
       const participantsChannel = supabase
         .channel(`live-room-participants-${roomId}`)

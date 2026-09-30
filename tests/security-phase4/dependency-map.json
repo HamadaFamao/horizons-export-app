@@ -1,0 +1,52 @@
+{
+  "canonical": "famo_private.shared_post_visible(bigint) unchanged; bilateral connections_allowed retained",
+  "readers": [
+    "get_user_posts",
+    "get_home_feed",
+    "get_saved_posts",
+    "get_liked_posts",
+    "v_posts_with_stats"
+  ],
+  "admin": {
+    "authority": "famo_private.require_user_management_access()",
+    "operations": [
+      "admin_inspect_user_posts",
+      "admin_create_user_post",
+      "admin_hide_user_post"
+    ],
+    "compatibility": "admin_create_post guarded wrapper"
+  },
+  "saves": {
+    "rows": "self only",
+    "content": "canonical eligibility",
+    "aggregate": "get_post_save_counts eligible ID/count only"
+  },
+  "messages": {
+    "read": "undeleted and room_admission_access",
+    "frontend": "roomMessageReader pre/post read admission + INSERT refresh + polling + teardown generation",
+    "realtime": "installed apply_rls and filter validator; FULL DELETE emits primary key only"
+  },
+  "cascades": [
+    "post_comments",
+    "post_likes",
+    "post_saves",
+    "post_shares",
+    "post_reports",
+    "post_views",
+    "post_gifts"
+  ],
+  "reposts": "ON DELETE SET NULL unchanged",
+  "externalPreview": "existing anonymous get_shared_content and preview/image handlers unchanged",
+  "preserved": [
+    "Gift recipient-credit definitions",
+    "counters",
+    "next_profile_id",
+    "Voice Room mutation policies and moderation",
+    "LiveKit token path",
+    "PK/Team",
+    "Classic Live",
+    "Music",
+    "Filters",
+    "financial data"
+  ]
+}
