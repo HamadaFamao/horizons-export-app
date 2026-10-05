@@ -167,18 +167,7 @@ export default function MessagesPage() {
                       {threads.map((thread) => {
                         const unreadCount = getThreadUnread(thread.id);
 
-                        let previewText = thread.lastMessage || '';
-                        if (typeof previewText === 'string' && previewText.includes('SENT_GIFT_JSON:')) {
-                          try {
-                            const jsonStr = previewText.split('SENT_GIFT_JSON:')[1];
-                            const parsed = JSON.parse(jsonStr);
-                            const giftName = parsed.giftName || 'Gift';
-                            previewText = `🎁 ${giftName}`;
-                          } catch (e) {
-                            previewText = '🎁 Gift';
-                          }
-                          console.log('[INBOX_GIFT_PREVIEW]', previewText);
-                        }
+                        const previewText = thread.lastMessage || '';
 
                         return (
                           <div
