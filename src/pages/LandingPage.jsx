@@ -1,3 +1,4 @@
+import { createVoiceSeatCleanupGate } from '@/lib/voiceSeatCleanup';
 import { admitVoiceRoom } from '@/lib/voiceRoomAdmission';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
@@ -379,6 +380,10 @@ export default function LiveRoomPage() {
   const [giftSelectedRecipient, setGiftSelectedRecipient] = useState(null);
   const [isJoinedToRoom, setIsJoinedToRoom] = useState(false);
   const [admittedContext, setAdmittedContext] = useState(null);
+  const seatCleanupGateRef = useRef(null);
+  if (!seatCleanupGateRef.current) seatCleanupGateRef.current = createVoiceSeatCleanupGate();
+  seatCleanupGateRef.current.setContext(roomId, user?.id);
+  useEffect(() => () => seatCleanupGateRef.current.leave(roomId, user?.id), [roomId, user?.id]);
   const voiceAttemptRef = useRef(0);
   const [rtStatus, setRtStatus] = useState("INIT");
 
@@ -1873,14 +1878,7 @@ export default function LiveRoomPage() {
   };
 
   const cleanupStaleMicSeats = async () => {
-    if (!roomId) return;
-    try {
-      await supabase.rpc('release_stale_live_room_mic_seats', {
-        p_room_id: roomId
-      });
-    } catch (e) {
-      console.error('[MIC_STALE_CLEANUP_ERROR]', e);
-    }
+    await seatCleanupGateRef.current.cleanup(supabase, roomId, user?.id);
   };
 
   const loadMicSeats = async () => {
@@ -2598,16 +2596,19 @@ export default function LiveRoomPage() {
 
   const ensureJoinedToRoom = async (candidatePin = null) => {
     if (!roomId || !user?.id) return false;
+    const cleanupTicket = seatCleanupGateRef.current.begin(roomId, user.id);
     try {
       const {data, error} = await admitVoiceRoom(supabase, roomId, candidatePin);
       if (error || data?.success !== true) throw error || new Error(data?.error || 'Failed to join room');
       setIsJoinedToRoom(true);
+      seatCleanupGateRef.current.accept(cleanupTicket);
       setAdmittedContext(`${roomId}:${user.id}`);
 
       await loadActiveParticipants();
       await cleanupStaleMicSeats();
       return true;
     } catch (error) {
+      seatCleanupGateRef.current.reject(cleanupTicket);
       setIsJoinedToRoom(false);
       setAdmittedContext(null);
       const message = error?.message || 'Failed to join room';
@@ -2629,6 +2630,7 @@ export default function LiveRoomPage() {
   };
 
   const leaveRoomPresence = async () => {
+    seatCleanupGateRef.current.leave(roomId, user?.id);
     if (!user?.id || !roomId) return;
 
     try {

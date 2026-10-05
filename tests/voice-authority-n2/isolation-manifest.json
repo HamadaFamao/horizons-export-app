@@ -1,0 +1,86 @@
+{
+  "productionBase": "79b26b77611d507d436f3582171e8ecc5294d0fd",
+  "productionTree": "e75e98dbf5fd699dc9529f3ff955987169c618bb",
+  "productionDeployment": "dpl_D9Go5YoM7ip1Qh2s3nh9gM5otQvx",
+  "acceptedN2": "e3976e8dd1631d9ce7e9f5eaaf1fd96678207193",
+  "files": [
+    {
+      "file": "src/lib/voiceSeatCleanup.js",
+      "sha256": "d1c6b56d1939b34c748286f431de3b21f933be965b8a36477ee88d8dbad0be86",
+      "hunks": [
+        {
+          "header": "new 43-line helper",
+          "classification": "N2 cleanup-gate compatibility"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/LiveRoomPage.jsx",
+      "sha256": "7b97283f3d768eec97ac5d0115ea9af8f6d99d9158566c3bdab76ec856daa191",
+      "hunks": [
+        {
+          "header": "@@ -0,0 +1 @@",
+          "classification": "required import/wiring for gate"
+        },
+        {
+          "header": "@@ -1068,0 +1070,4 @@ useEffect(() => {",
+          "classification": "required import/wiring for gate"
+        },
+        {
+          "header": "@@ -3070,8 +3075 @@ console.log(\"MODERATORS MAP:\", nextMap);",
+          "classification": "N2 cleanup-gate compatibility"
+        },
+        {
+          "header": "@@ -3855,0 +3854 @@ console.log(\"MODERATORS MAP:\", nextMap);",
+          "classification": "N2 cleanup-gate compatibility"
+        },
+        {
+          "header": "@@ -3859,0 +3859 @@ console.log(\"MODERATORS MAP:\", nextMap);",
+          "classification": "N2 cleanup-gate compatibility"
+        },
+        {
+          "header": "@@ -3865,0 +3866 @@ console.log(\"MODERATORS MAP:\", nextMap);",
+          "classification": "N2 cleanup-gate compatibility"
+        },
+        {
+          "header": "@@ -3890,0 +3892 @@ console.log(\"MODERATORS MAP:\", nextMap);",
+          "classification": "N2 cleanup-gate compatibility"
+        }
+      ]
+    },
+    {
+      "file": "src/pages/LandingPage.jsx",
+      "sha256": "80e5cd3e594898666fecaf6014358f5a0d67aa9accc80435af92774c3deef792",
+      "hunks": [
+        {
+          "header": "@@ -0,0 +1 @@",
+          "classification": "required import/wiring for gate"
+        },
+        {
+          "header": "@@ -381,0 +383,4 @@ export default function LiveRoomPage() {",
+          "classification": "required import/wiring for gate"
+        },
+        {
+          "header": "@@ -1876,8 +1881 @@ export default function LiveRoomPage() {",
+          "classification": "N2 cleanup-gate compatibility"
+        },
+        {
+          "header": "@@ -2600,0 +2599 @@ export default function LiveRoomPage() {",
+          "classification": "N2 cleanup-gate compatibility"
+        },
+        {
+          "header": "@@ -2604,0 +2604 @@ export default function LiveRoomPage() {",
+          "classification": "N2 cleanup-gate compatibility"
+        },
+        {
+          "header": "@@ -2610,0 +2611 @@ export default function LiveRoomPage() {",
+          "classification": "N2 cleanup-gate compatibility"
+        },
+        {
+          "header": "@@ -2631,0 +2633 @@ export default function LiveRoomPage() {",
+          "classification": "N2 cleanup-gate compatibility"
+        }
+      ]
+    }
+  ]
+}

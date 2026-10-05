@@ -1,3 +1,4 @@
+import { createVoiceSeatCleanupGate } from '@/lib/voiceSeatCleanup';
 import { createRoomMessageReader } from '@/lib/roomMessageReader';
 import { admitVoiceRoom, publicVoiceRoomFields } from '@/lib/voiceRoomAdmission';
 import {getGiftTier} from '@/lib/roomGiftTier';
@@ -1066,6 +1067,10 @@ useEffect(() => {
   const [giftSelectedRecipient, setGiftSelectedRecipient] = useState(null);
   const [isJoinedToRoom, setIsJoinedToRoom] = useState(false);
   const [admittedContext, setAdmittedContext] = useState(null);
+  const seatCleanupGateRef = useRef(null);
+  if (!seatCleanupGateRef.current) seatCleanupGateRef.current = createVoiceSeatCleanupGate();
+  seatCleanupGateRef.current.setContext(roomId, user?.id);
+  useEffect(() => () => seatCleanupGateRef.current.leave(roomId, user?.id), [roomId, user?.id]);
   const voiceAttemptRef = useRef(0);
   const [rtStatus, setRtStatus] = useState("INIT");
   const [showJoinPinModal, setShowJoinPinModal] = useState(false);
@@ -3067,14 +3072,7 @@ console.log("MODERATORS MAP:", nextMap);
 };
 
   const cleanupStaleMicSeats = async () => {
-    if (!roomId) return;
-    try {
-      await supabase.rpc('release_stale_live_room_mic_seats', {
-        p_room_id: roomId
-      });
-    } catch (e) {
-      console.error('[MIC_STALE_CLEANUP_ERROR]', e);
-    }
+    await seatCleanupGateRef.current.cleanup(supabase, roomId, user?.id);
   };
 
   const loadMicSeats = async () => {
@@ -3853,16 +3851,19 @@ console.log("MODERATORS MAP:", nextMap);
 
   const ensureJoinedToRoom = async (candidatePin = null) => {
     if (!roomId || !user?.id) return false;
+    const cleanupTicket = seatCleanupGateRef.current.begin(roomId, user.id);
     try {
       const {data, error} = await admitVoiceRoom(supabase, roomId, candidatePin);
       if (error || data?.success !== true) throw error || new Error(data?.error || 'Failed to join room');
       setIsJoinedToRoom(true);
+      seatCleanupGateRef.current.accept(cleanupTicket);
       setAdmittedContext(`${roomId}:${user.id}`);
       setShowJoinPinModal(false); setJoinPinInput(""); setJoinPinError("");
       await loadActiveParticipants();
       await cleanupStaleMicSeats();
       return true;
     } catch (error) {
+      seatCleanupGateRef.current.reject(cleanupTicket);
       setIsJoinedToRoom(false);
       setAdmittedContext(null);
       const message = error?.message || 'Failed to join room';
@@ -3888,6 +3889,7 @@ console.log("MODERATORS MAP:", nextMap);
   };
 
   const leaveRoomPresence = async () => {
+    seatCleanupGateRef.current.leave(roomId, user?.id);
     messageReaderRef.current?.stop();
     setAdmittedContext(null);
     setIsJoinedToRoom(false);
