@@ -61,10 +61,6 @@ const MessageItem = ({ message, currentUser, senderName, userRole, onDelete, set
   const isOwn = message.sender_id === currentUser?.id;
   const isVoiceMessage = message.body?.startsWith('VOICE_MESSAGE:');
   const voiceUrl = isVoiceMessage ? message.body.replace('VOICE_MESSAGE:', '') : null;
-  const isGift = !attachment && (
-    message.body?.startsWith('🎁') ||
-    message.body?.includes('SENT_GIFT:') ||
-    message.body?.includes('SENT_GIFT_JSON:'));
   const emoji = getEmojiFromMessage(message.body);
   const isEmojiMessage = emoji !== null;
   const messageRef = useRef(null);
@@ -102,55 +98,7 @@ const MessageItem = ({ message, currentUser, senderName, userRole, onDelete, set
     );
   }
 
-  // Gift message
-  if (isGift) {
-    let displayBody = message.body;
-    let giftEmoji = '🎁';
-    let giftName = 'Gift';
-    let giftIconUrl = '';
-    if (message.body?.includes('SENT_GIFT_JSON:')) {
-      try {
-        const raw = message.body.split('SENT_GIFT_JSON:')[1] || '';
-        const parsed = JSON.parse(raw);
-        giftName = parsed?.giftName || 'Gift';
-        giftIconUrl = parsed?.iconUrl || '';
-        displayBody = parsed?.message || '';
-      } catch (e) { console.error('[CHAT_GIFT_PARSE_ERROR]', e); }
-    } else if (message.body.includes('SENT_GIFT:')) {
-      const parts = message.body.split(':');
-      if (parts.length >= 2) { giftName = parts[1]; giftEmoji = parts[2] || '🎁'; displayBody = parts.slice(3).join(':') || ''; }
-    }
-    const isSystemMessage = displayBody === '🎁 A gift was sent' || displayBody === '🎁 You sent a gift';
-    return (
-      <div className="flex justify-center my-4">
-        <div className="max-w-[220px] rounded-3xl border border-pink-200 bg-pink-50 shadow-sm px-4 py-4 text-center relative group transition-all duration-200 hover:scale-[1.01]">
-          {giftIconUrl ? (
-            <img src={giftIconUrl} alt={giftName} className="w-16 h-16 object-contain mx-auto mb-3 drop-shadow-sm" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-          ) : (
-            <div className="text-4xl mb-3">{giftEmoji}</div>
-          )}
-          <p className="text-[28px] font-bold text-pink-900 leading-tight">{giftName}</p>
-          <p className="mt-2 text-sm text-pink-700">{isOwn ? '✓ You sent a gift' : '✓ A gift was sent'}</p>
-          {displayBody && !isSystemMessage && (
-            <div className="mt-2 text-sm pt-2 border-t border-pink-200/60 text-pink-900 italic">"{displayBody}"</div>
-          )}
-          <p className="mt-2 text-xs text-pink-400">{formatMessageTimestamp(message.created_at)}</p>
-          <button onClick={(e) => { e.stopPropagation(); setContextMenu(contextMenu?.messageId === message.id ? null : { messageId: message.id }); }}
-            className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-pink-100 rounded text-pink-400">
-            <MoreVertical className="w-4 h-4" />
-          </button>
-          {contextMenu?.messageId === message.id && (
-            <div className="absolute top-8 right-[-80px] bg-white border border-gray-200 rounded-lg shadow-xl z-20 min-w-[140px] overflow-hidden">
-              <button onClick={() => onDelete(message.id)} className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2">
-                <Trash2 className="w-3 h-3" /> Delete for me
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
+  // Legacy Gift bodies have no server-owned transaction linkage. Render as text.
   // Big emoji message
   if (isEmojiMessage) {
     return (
@@ -548,16 +496,14 @@ export default function ChatPage() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `thread_id=eq.${thread.id}` },
         (payload) => {
           const newMessage = payload.new;
-          const isGiftMessage = newMessage?.body?.includes('SENT_GIFT_JSON:') || newMessage?.body?.includes('SENT_GIFT:') || newMessage?.body?.startsWith('🎁');
-          if (newMessage.sender_id === currentUser.id && !isGiftMessage && !newMessage.shared_content) return;
           const deleteFlag = userRole === 'user_a' ? 'deleted_for_user_a' : 'deleted_for_user_b';
           if (newMessage[deleteFlag]) return;
           setMessages((prev) => {
             if (!Array.isArray(prev)) return [newMessage];
             if (prev.some((msg) => String(msg.id) === String(newMessage.id))) return prev;
-            playNotificationSound();
+            if (newMessage.sender_id !== currentUser.id) playNotificationSound();
             setOtherUserTyping(false);
-            return [...prev, newMessage];
+            return [...prev, newMessage].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
           });
           markMessagesAsSeen(thread.id, currentUser.id);
         })
@@ -686,6 +632,16 @@ export default function ChatPage() {
   };
 
   const handleSendGift = async (giftData) => {
+    // Modal has already settled: refresh only; never purchase again or synthesize a row.
+    if (giftData?.sent) {
+      const route = currentRoute.current;
+      try {
+        const fresh = await loadThreadMessages(thread.id, currentUser.id);
+        if (currentRoute.current === route && fresh.status === 'ok') setMessages(fresh.messages);
+        if (currentRoute.current === route) await fetchThreadData(thread.id, currentUser.id);
+      } catch { /* Realtime/re-entry can deliver the server row later. */ }
+      return;
+    }
     if (isSendingGift || !giftData?.gift_id || !currentUser?.id || !recipientId) return;
     try {
       setIsSendingGift(true);
@@ -694,20 +650,13 @@ export default function ChatPage() {
       giftData.giftName = giftData?.giftName || giftData?.gift?.name_en || giftData?.name_en || 'Gift';
       giftData.iconUrl = giftData?.iconUrl || giftData?.gift?.icon_url || giftData?.icon_url || '';
       await handleGiftSendSuccess({
-        result, giftData, setWallet, showToast: toast, setShowGiftModal, language,
-        senderId: currentUser.id, recipientId,
-        onGiftMessageCreated: (newMessage) => {
-          setMessages((prev) => {
-            if (!Array.isArray(prev)) return [newMessage];
-            if (prev.some((msg) => String(msg.id) === String(newMessage.id))) return prev;
-            return [...prev, newMessage];
-          });
-        },
+        result, setWallet, showToast: toast, setShowGiftModal, language,
       });
+      try {
       const freshMessages = await loadThreadMessages(thread.id, currentUser.id);
       if (freshMessages.status === 'ok' && Array.isArray(freshMessages.messages)) setMessages(freshMessages.messages);
       await fetchThreadData(thread.id, currentUser.id);
-      toast({ title: 'Unlocked', description: 'Chat unlocked! You can now send messages.' });
+      } catch { /* Settlement succeeded; delayed presentation is not a payment failure. */ }
       setShowGiftModal(false);
     } catch (error) {
       toast({ title: 'Error', description: 'An error occurred', variant: 'destructive' });

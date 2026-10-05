@@ -7,7 +7,6 @@ import { Loader2, Coins, Plus } from 'lucide-react';
 import CoinsBadge from '@/components/CoinsBadge';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchUserWallet } from '@/lib/walletUtils';
-import { insertGiftMessage } from '@/lib/giftMessageHelper';
 
 export default function ChatGiftModal({
   isOpen,
@@ -104,6 +103,7 @@ export default function ChatGiftModal({
     }
 
     setIsSending(true);
+    let settled = false;
 
     try {
       // Check if recipient has do_not_disturb enabled
@@ -143,6 +143,7 @@ export default function ChatGiftModal({
         return;
       }
 
+      settled = true;
       // 3. Success path
       toast({
         title: 'Gift Sent! 🎁',
@@ -164,20 +165,7 @@ export default function ChatGiftModal({
       }
 
 
-      // 6. Create gift message in chat with custom message
-      try {
-        await insertGiftMessage({
-          senderId: user.id,
-          recipientId: recipientId,
-          giftId: selectedGift.id,
-          giftName: selectedGift.name_en,
-          iconUrl: selectedGift.icon_url,
-          message: customMessage || '',
-        });
-      } catch (err) {
-        console.error('⚠️ Error creating gift message in chat:', err);
-        // Don't fail if message creation fails
-      }
+      // Canonical chat message is created by the settlement trigger.
       // 7. Close modal
       onClose();
 
@@ -191,6 +179,7 @@ export default function ChatGiftModal({
       setCustomMessage('');
       
     } catch (err) {
+      if (settled) { setIsSending(false); onClose(); return; }
       console.error('Exception sending gift:', err);
       toast({
         title: 'Error',
@@ -288,13 +277,13 @@ export default function ChatGiftModal({
               {/* Custom message */}
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Add a message (optional)
+                  Gift note (temporarily unavailable)
                 </label>
                 <textarea
                   value={customMessage}
                   onChange={(e) => setCustomMessage(e.target.value)}
-                  disabled={isSending}
-                  placeholder="Write a nice message..."
+                  disabled
+                  placeholder="Notes are temporarily unavailable to avoid duplicate gift messages."
                   className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white text-sm disabled:opacity-50"
                   rows="2"
                 />

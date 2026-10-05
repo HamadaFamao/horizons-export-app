@@ -1,4 +1,3 @@
-import { insertGiftMessage } from './giftMessageHelper';
 
 /**
  * Handle successful gift send - shared UI updates for both chat and profile
@@ -16,14 +15,10 @@ import { insertGiftMessage } from './giftMessageHelper';
  */
 export async function handleGiftSendSuccess({
   result,
-  giftData,
   setWallet,
   showToast,
   setShowGiftModal,
   language,
-  senderId,
-  recipientId,
-  onGiftMessageCreated,
 }) {
   console.log('✅ Gift sent successfully:', result);
 
@@ -47,42 +42,7 @@ export async function handleGiftSendSuccess({
     });
   }
 
-  // 3. Insert gift message into chat using the shared helper
-  if (giftData && senderId && recipientId) {
-    try {
-      console.log('💬 Creating gift message in chat...');
-
-      console.log('[CHAT_GIFT_HELPER_INPUT]', {
-        giftId: giftData?.gift_id || giftData?.gift?.id || null,
-        giftName: giftData?.giftName || giftData?.gift?.name_en || giftData?.name_en || 'Gift',
-        iconUrl: giftData?.iconUrl || giftData?.gift?.icon_url || giftData?.icon_url || '',
-        message: giftData?.message || '',
-      });
-
-      const messageResult = await insertGiftMessage({
-        senderId,
-        recipientId,
-        giftId: giftData?.gift_id || giftData?.gift?.id || null,
-        giftName: giftData?.giftName || giftData?.gift?.name_en || giftData?.name_en || 'Gift',
-        iconUrl: giftData?.iconUrl || giftData?.gift?.icon_url || giftData?.icon_url || '',
-        message: giftData?.message || '',
-      });
-
-      if (messageResult.status === 'ok') {
-        console.log('✅ Gift message created:', messageResult.message);
-
-        if (onGiftMessageCreated && messageResult?.message) {
-          onGiftMessageCreated(messageResult.message);
-        }
-      } else {
-        console.warn('⚠️ Failed to create gift message:', messageResult.error);
-        // Don't fail the whole operation if message insert fails
-      }
-    } catch (err) {
-      console.error('⚠️ Error creating gift message:', err);
-      // Don't fail the whole operation if message insert fails
-    }
-  }
+  // The settlement trigger owns the canonical message. Never write a second envelope.
 
   // 4. Close modal
   if (setShowGiftModal) {

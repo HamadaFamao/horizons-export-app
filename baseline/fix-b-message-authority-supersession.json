@@ -1,0 +1,75 @@
+{
+  "scope": "A04/A06 message authority only; no deployment",
+  "dbParent": "6d8f9921322a0bcfc902969dd6196d4eb23459c2",
+  "frontendParent": "cd8368e27c530935c8cd5440c4f4e272ef604b40",
+  "retainedCloudLedger": "20261005041341",
+  "cloudFreshness": "Retained metadata; fresh read-only preflight mandatory before any future mutation",
+  "migrations": {
+    "supabase/migrations/20261005043644_fix_b_message_authority_a04.sql": "71e662d1f9e6dc97d4a821804544bf92ffe16580efb08e6d68d222dc1ba83174",
+    "supabase/migrations/20261005043646_fix_b_message_authority_a06.sql": "8124abb1b91e0f2202abe2d21ee7b183c5b53cdd19910d657082d3e90b256f22"
+  },
+  "predecessorSHA256": "5cb44061a5ef5ed2f215b3c3529ce25ddff350187d54175c39da22ece8bf375d",
+  "frontendWorkingBytesSHA256": {
+    "src/components/ChatGiftModal.jsx": "073f48c3207e5eb34fbd7c134442b756913e23051bc2c270ff1eccf8dde33549",
+    "src/lib/giftUIHelpers.js": "72c50662fa51ab0d24affff3752938fc3602602b8c15fe1f8daf6ed7500ae10b",
+    "src/pages/ChatPage.jsx": "9d3957ed2822d4778f1532bf8b19832f7c0ee87e1fa9aca02148f562935ec79b",
+    "src/pages/LiveRoomPage.jsx": "59a8906e27b2437bea4e08976688c6a90e0f4400f48577d2f76e9661e58198aa",
+    "src/lib/messageAuthority.js": "d878201cb598659f68b16ee17720916b8bba97ebc1ae682cdb3958e274934159"
+  },
+  "supersededByInstalled": {
+    "A03": "reader authority unchanged",
+    "A05": "N2/B-AUTH1 maintenance authority unchanged",
+    "mic": "B-AUTH1 trusted seat/invitation provenance unchanged"
+  },
+  "owned": [
+    "A04 write authority",
+    "A06 message write authority",
+    "bounded frontend compatibility"
+  ],
+  "future": [
+    "A14 PIN",
+    "A15 media/token/worker/provider lifecycle",
+    "legacy credential retirement"
+  ],
+  "frozenFullFixB": "PROHIBITED FROM REPLAY",
+  "preserved": [
+    "N1",
+    "N2",
+    "B-AUTH1",
+    "C-AUTH1R2",
+    "N2 frontend cleanup gate",
+    "Gift/economy",
+    "21 Gift catalog",
+    "A03 SELECT",
+    "Storage",
+    "Voice issuance fail-closed"
+  ],
+  "tests": {
+    "cloudShaped": "N2 46 / B-AUTH1 94 / C-AUTH1R2 89 / messages 69 PASS; N1 full preservation PASS",
+    "composed": "same installed suites plus 68 message cases PASS before final unread-only assertion",
+    "frontend": 15,
+    "n2Frontend": 21,
+    "phase4Consumers": 23,
+    "giftEconomy": 49,
+    "giftHarness": "unchanged assertions; UTF-8 child stream adapter required to avoid evidenced split-byte transcript corruption",
+    "teamScoring": "PASS including ordinary 1v1 financial/scoring/result",
+    "teamAssembly": "PASS including ordinary 1v1",
+    "browserWidths": [
+      320,
+      390,
+      1366
+    ],
+    "browserScope": "synthetic local fixture, not hosted Realtime or physical acceptance",
+    "eslint": "0 errors / 18 hook warnings",
+    "build": "canonical npm run build with Git Bash script shell PASS"
+  },
+  "futureOrder": [
+    "fresh exact guards",
+    "paired frontend only + old-client reload plan",
+    "A04 explicit migration + verify",
+    "A06 explicit migration + verify",
+    "preservation reconciliation"
+  ],
+  "rollback": "Do not restore unsafe PUBLIC or client Gift/Broadcast authority; stop and obtain scoped forward-repair approval",
+  "status": "LOCAL CANDIDATES READY FOR DEPLOYMENT REVIEW"
+}

@@ -1,3 +1,4 @@
+import { createChatInvalidator, readCanonicalChat, roomBroadcastFields } from '@/lib/messageAuthority';
 import { createVoiceSeatCleanupGate } from '@/lib/voiceSeatCleanup';
 import { createRoomMessageReader } from '@/lib/roomMessageReader';
 import { admitVoiceRoom, publicVoiceRoomFields } from '@/lib/voiceRoomAdmission';
@@ -3252,6 +3253,31 @@ console.log("MODERATORS MAP:", nextMap);
     }
   };
 
+  const chatInvalidatorRef = useRef(null);
+  useEffect(() => {
+    if (!roomId || !user?.id || !isJoinedToRoom || admittedContext !== `${roomId}:${user.id}`) return;
+    let active = true;
+    const invalidator = createChatInvalidator({
+      roomId, isCurrent: () => active,
+      read: async () => {
+        const state = await readCanonicalChat(supabase, roomId);
+        if (active) await messageReaderRef.current?.refresh();
+        return state;
+      },
+      apply: state => {
+        setRoom(prev => prev ? { ...prev, chat_disabled: state.chat_disabled } : prev);
+        const canonicalGifts = normalizeGiftHistoryForRoomMessages(state.gifts);
+        setRoomGiftMessages(prev => [...prev.filter(row => row.type !== 'gift' && row.content_type !== 'gift'), ...canonicalGifts]);
+      },
+    });
+    chatInvalidatorRef.current = invalidator;
+    return () => {
+      active = false;
+      invalidator.stop();
+      if (chatInvalidatorRef.current === invalidator) chatInvalidatorRef.current = null;
+    };
+  }, [roomId, user?.id, isJoinedToRoom, admittedContext]);
+
   const fetchMessages = async () => {
     await messageReaderRef.current?.refresh();
   };
@@ -3890,6 +3916,7 @@ console.log("MODERATORS MAP:", nextMap);
 
   const leaveRoomPresence = async () => {
     seatCleanupGateRef.current.leave(roomId, user?.id);
+    chatInvalidatorRef.current?.stop();
     messageReaderRef.current?.stop();
     setAdmittedContext(null);
     setIsJoinedToRoom(false);
@@ -7499,16 +7526,11 @@ useEffect(() => {
       );
 
       ch.on("broadcast", { event: "chat_cleared" }, ({ payload }) => {
-  if (payload?.room_id === roomId) {
-    setMessages([]);
-    setRoomGiftMessages([]);
-  }
+  void chatInvalidatorRef.current?.hint(payload);
 });
 
       ch.on("broadcast", { event: "chat_toggled" }, ({ payload }) => {
-  if (String(payload?.room_id) === String(roomId)) {
-    setRoom((prev) => ({ ...prev, chat_disabled: payload?.chat_disabled }));
-  }
+  void chatInvalidatorRef.current?.hint(payload);
 });
 
       ch.on("broadcast", { event: "room_locked" }, ({ payload }) => {
@@ -7532,13 +7554,11 @@ useEffect(() => {
 
       ch.on("broadcast", { event: "admin_room_update" }, ({ payload }) => {
   if (!payload || String(payload.room_id) !== String(roomId)) return;
-  setRoom(prev => prev ? { ...prev, ...payload } : prev);
+  setRoom(prev => prev ? { ...prev, ...roomBroadcastFields(payload) } : prev);
+  void chatInvalidatorRef.current?.hint(payload);
   if (payload.action === 'ban' || payload.is_active === false) {
     toast('⛔ This room has been closed by admin');
     setTimeout(() => navigate('/rooms', { replace: true }), 2000);
-  }
-  if (payload.action === 'chat_toggle') {
-    toast(payload.chat_disabled ? '🔇 Chat disabled by admin' : '💬 Chat enabled');
   }
   if (payload.action === 'clear_background') {
     setRoom(prev => prev ? { ...prev, background_url: null } : prev);
