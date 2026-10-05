@@ -110,10 +110,9 @@ export default function AdminRooms() {
       const userIds = (data || []).map(s => s.user_id).filter(Boolean);
       let profilesMap = {};
       if (userIds.length > 0) {
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, name, avatar_url, profile_id, staff_role, isadmin')
-          .in('id', userIds);
+        const { data: profiles, error: profilesError } = await supabase
+          .rpc('admin_room_profile_cards', { p_ids: userIds });
+        if (profilesError) throw profilesError;
         (profiles || []).forEach(p => { profilesMap[p.id] = p; });
       }
 
@@ -251,7 +250,7 @@ export default function AdminRooms() {
   // طرد مستخدم من الغرفة
   const handleKickUser = async (roomId, userId, profile) => {
     // منع طرد الأدمن
-    if (profile?.staff_role || profile?.isadmin) {
+    if (profile?.moderation_protected) {
       toast({ title: '⚠️ Cannot kick admin users', variant: 'destructive' });
       return;
     }
@@ -269,7 +268,7 @@ export default function AdminRooms() {
 
   // حظر مستخدم من داخل الغرفة
   const handleBanUserFromRoom = async (userId, profile) => {
-    if (profile?.staff_role || profile?.isadmin) {
+    if (profile?.moderation_protected) {
       toast({ title: '⚠️ Cannot ban admin users', variant: 'destructive' });
       return;
     }
@@ -566,7 +565,7 @@ export default function AdminRooms() {
                 ) : (
                   <div className="mt-3 space-y-2">
                     {roomUsers.map(seat => {
-                      const isAdminUser = seat.profile?.staff_role || seat.profile?.isadmin;
+                      const isAdminUser = seat.profile?.moderation_protected;
                       return (
                         <div key={seat.user_id}
                           className={`flex items-center justify-between p-3 rounded-lg border ${isAdminUser ? 'bg-purple-50 border-purple-100' : 'bg-slate-50 border-slate-100'}`}>
@@ -575,7 +574,7 @@ export default function AdminRooms() {
                             <p className="text-sm font-medium">{seat.profile?.name || '—'}</p>
                             {isAdminUser && (
                               <span className="text-xs bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-bold">
-                                {seat.profile?.staff_role || 'Admin'}
+                                {seat.profile?.staff_label || 'Admin'}
                               </span>
                             )}
                             {seat.is_muted && <span className="text-xs text-red-500">🔇 Muted</span>}

@@ -1,0 +1,167 @@
+{
+  "base": "12b4d97bc9d5d14ea04c596196da9509f8aecd80",
+  "review": "73bcf73a908abc72fea766f12c1b3de91d7fb22b",
+  "results": [
+    {
+      "name": "src/components/AgencyChatSection.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/AgentDashboard.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/AppHeader.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/ChatGiftModal.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/GiftPanel.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/PostCard.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/ProtectedRoute.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/admin/RoomEditorDialog.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/profile/InviteToRoomDialog.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/profile/ProfileCollection.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/room/LudoGame.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/room/RaceGame.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/room/RoomModals.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/room/SpinGame.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/room/TriviaGame.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/contexts/AdminPermissionsContext.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/i18n.js exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/lib/homeApi.js exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/lib/messagingUtils.js exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/lib/profileUtils.js exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/lib/supabaseWarmup.js exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/pages/AgencyChatPage.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/pages/BlockedUsersPage.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/pages/ChatPage.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/pages/DiscoverPage.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/pages/LandingPage.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/pages/LiveRoomPage.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/pages/MatchesPage.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/pages/MessagesPage.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/pages/SearchPage.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/pages/admin/AdminAgencies.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/pages/admin/AdminReports-1.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/pages/admin/AdminReports.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/pages/admin/AdminRooms.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/pages/agency/AgencyMonthlyWithdrawal.jsx exact accepted A11 source",
+      "result": "PASS"
+    },
+    {
+      "name": "src/lib/profileInteraction.js exact new accepted helper",
+      "result": "PASS"
+    },
+    {
+      "name": "src/lib/publicIdentity.js exact new accepted helper",
+      "result": "PASS"
+    },
+    {
+      "name": "B04 creation and D02 request authority not included",
+      "result": "PASS"
+    },
+    {
+      "name": "no SQL Edge package build-config or media cleanup delta",
+      "result": "PASS"
+    },
+    {
+      "name": "closed A12 share behavior retained",
+      "result": "PASS"
+    }
+  ],
+  "scope": "Exact Production-based source isolation; not deployed browser acceptance"
+}

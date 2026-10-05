@@ -529,7 +529,7 @@ export default function LiveRoomPage() {
     if (!data) return;
 
     const { data: profile } = await supabase
-      .from('profiles')
+      .from('v_user_profile_public')
       .select('name, avatar_url')
       .eq('id', data.user_id)
       .maybeSingle();
@@ -564,7 +564,7 @@ export default function LiveRoomPage() {
           const msg = payload.new;
 
           const { data: profile } = await supabase
-            .from('profiles')
+            .from('v_user_profile_public')
             .select('name, avatar_url')
             .eq('id', msg.user_id)
             .maybeSingle();
@@ -661,7 +661,7 @@ export default function LiveRoomPage() {
     if (followsData && followsData.length > 0) {
       const userIds = followsData.map((f) => f.user_id);
       const { data: profilesData } = await supabase
-        .from('profiles')
+        .from('v_user_profile_public')
         .select('id, name, avatar_url, is_vip, vip_number')
         .in('id', userIds);
 
@@ -737,7 +737,7 @@ export default function LiveRoomPage() {
         if (error) throw error;
 
         const { data: profileData } = await supabase
-          .from('profiles')
+          .from('v_user_profile_with_wallet')
           .select('id, name, avatar_url, is_vip, vip_number')
           .eq('id', user.id)
           .maybeSingle();
@@ -1013,7 +1013,7 @@ const scheduleLeaderboardRefresh = useCallback((delay = 500) => {
   }
 
   const { data: profilesData, error: profilesError } = await supabase
-    .from("profiles")
+    .from("v_user_profile_public")
     .select("id, name, avatar_url, is_vip, vip_number")
     .in("id", userIds);
 
@@ -2606,8 +2606,8 @@ useEffect(() => {
     if (unique.length === 0) return new Map();
 
     const { data, error } = await supabase
-      .from("profiles")
-      .select("id,name,avatar_url,gender,age,country,living_in,plan,verified,is_vip,vip_until,vip_number,occupation,username")
+      .from("v_user_profile_public")
+      .select("id,name,avatar_url,gender,age,country,living_in,plan,verified,is_vip,vip_until,vip_number,occupation")
       .in("id", unique);
 
     if (error) throw error;
@@ -2632,8 +2632,8 @@ useEffect(() => {
     if (cached) return cached;
 
     const { data, error } = await supabase
-      .from("profiles")
-      .select("id,name,avatar_url,gender,age,country,living_in,plan,verified,is_vip,vip_until,vip_number,occupation,username")
+      .from("v_user_profile_public")
+      .select("id,name,avatar_url,gender,age,country,living_in,plan,verified,is_vip,vip_until,vip_number,occupation")
       .eq("id", userId)
       .maybeSingle();
 
@@ -2916,7 +2916,7 @@ useEffect(() => {
       const ids = rows.map((r) => r.user_id);
 
       const { data: profilesData } = await supabase
-        .from("profiles")
+        .from("v_user_profile_public")
         .select("id, name, avatar_url")
         .in("id", ids);
 
@@ -3215,8 +3215,8 @@ console.log("MODERATORS MAP:", nextMap);
       const ids = rows.map((r) => r.user_id);
 
       const { data: profilesData, error: profilesError } = await supabase
-        .from('profiles')
-        .select('*')
+        .from('v_user_profile_public')
+        .select('id,profile_id,name,gender,age,from,bio,interests,plan,verified,last_seen,avatar_url,occupation,lookingfor,living_in,country,marital_status,from_country_code,living_in_country_code,living_in_code,from_code,marital,is_active_at,vip_number,is_vip,vip_until,last_seen_at,level,xp,public_badge,room_badge')
         .in('id', ids);
 
       if (profilesError) throw profilesError;
@@ -3589,7 +3589,7 @@ console.log("MODERATORS MAP:", nextMap);
 
       try {
         const { data: identities, error: identityError } = await supabase
-          .from('profiles').select('id,name,avatar_url').in('id', ids);
+          .from('v_user_profile_public').select('id,name,avatar_url').in('id', ids);
         if (identityError) throw identityError;
         profilesMap = new Map((identities || []).map(profile => [profile.id, profile]));
       } catch (err) {
@@ -3713,7 +3713,7 @@ console.log("MODERATORS MAP:", nextMap);
     try {
       if (user?.id) {
         const { data: profileData } = await supabase
-          .from('profiles')
+          .from('v_user_profile_with_wallet')
           .select('is_vip, vip_until, vip_number')
           .eq('id', user.id)
           .maybeSingle();
@@ -7711,7 +7711,7 @@ useEffect(() => {
               let profileRow = null;
               if (!joinedUser) {
                 const { data } = await supabase
-                  .from('profiles')
+                  .from('v_user_profile_public')
                   .select('id, name, avatar_url')
                   .eq('id', userId)
                   .limit(1)
@@ -7772,7 +7772,7 @@ useEffect(() => {
                 let profileRow = null;
                 if (!joinedUser) {
                   const { data } = await supabase
-                    .from('profiles')
+                    .from('v_user_profile_public')
                     .select('id, name, avatar_url')
                     .eq('id', userId)
                     .limit(1)
@@ -7945,7 +7945,7 @@ useEffect(() => {
           if (!senderId) return;
 
           const { data: profile } = await supabase
-            .from('profiles')
+            .from('v_user_profile_public')
             .select('id, name, avatar_url')
             .eq("id", senderId)
             .maybeSingle();

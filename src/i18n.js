@@ -17,7 +17,7 @@ const supabaseDetector = {
 
       // Fetch user's profile settings
       const { data: profile, error } = await supabase
-        .from('profiles')
+        .from('v_user_profile_with_wallet')
         .select('settings')
         .eq('id', session.user.id)
         .single();

@@ -1,3 +1,4 @@
+import { profileInteractionAvailable } from '@/lib/profileInteraction';
 import React, { useState, useEffect, useRef } from 'react';
 import SharedMessageText from '@/components/SharedMessageText';
 import SharedContentCard from '@/components/SharedContentCard';
@@ -231,7 +232,7 @@ export default function ChatPage() {
   const [showBlockConfirm, setShowBlockConfirm] = useState(false);
   const [blocking, setBlocking] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
-  const [otherUserDND, setOtherUserDND] = useState(false);
+  const [otherUserDND, setOtherUserDND] = useState(true);
 
   // Voice recording
   const [isRecording, setIsRecording] = useState(false);
@@ -372,7 +373,7 @@ export default function ChatPage() {
       if (error) return;
       setThread((prev) => ({ ...prev, ...threadData }));
       setOpenUntil(threadData.open_until ? new Date(threadData.open_until) : null);
-      const { data: profile } = await supabase.from('profiles').select('vip_until').eq('id', userId).single();
+      const { data: profile } = await supabase.from('v_user_profile_with_wallet').select('vip_until').eq('id', userId).single();
       const vipUntil = profile?.vip_until;
       setIsChatUnlocked(shouldChatBeUnlocked(threadData.open_until, vipUntil));
       setTimeUntilLock(getTimeUntilLock(threadData.open_until));
@@ -398,7 +399,7 @@ export default function ChatPage() {
           targetUserId = routeParamId;
           const threadResult = await getOrCreateThread(currentUser.id, targetUserId);
           if (threadResult.status === 'error') {
-            const { data: userCheck } = await supabase.from('profiles').select('id').eq('id', targetUserId).single();
+            const { data: userCheck } = await supabase.from('v_user_profile_public').select('id').eq('id', targetUserId).single();
             if (!userCheck) { toast({ title: 'Error', description: 'Chat not found', variant: 'destructive' }); navigate('/messages'); return; }
           } else {
             threadData = threadResult.thread;
@@ -410,7 +411,7 @@ export default function ChatPage() {
         setOpenUntil(threadData?.open_until ? new Date(threadData.open_until) : null);
 
         // VIP
-        const { data: userProfile } = await supabase.from('profiles').select('vip_until').eq('id', currentUser.id).single();
+        const { data: userProfile } = await supabase.from('v_user_profile_with_wallet').select('vip_until').eq('id', currentUser.id).single();
         const vipUntil = userProfile?.vip_until;
         if (vipUntil && new Date(vipUntil) > new Date()) setUserIsVIP(true);
 
@@ -436,12 +437,11 @@ export default function ChatPage() {
 
         // Other user profile
         const { data: userData } = await supabase
-          .from('profiles').select('id, name, avatar_url, age, last_seen, is_vip, vip_number, vip_until, do_not_disturb')
+          .from('v_user_profile_public').select('id, name, avatar_url, age, last_seen, is_vip, vip_number, vip_until')
           .eq('id', targetUserId).single();
         if (userData) {
           setOtherUser(userData);
           setOtherUserLastSeen(userData.last_seen);
-          setOtherUserDND(!!userData.do_not_disturb);
         }
 
         // Wallet
@@ -479,7 +479,7 @@ export default function ChatPage() {
   useEffect(() => {
     if (!recipientId) return;
     const refreshLastSeen = async () => {
-      const { data } = await supabase.from('profiles').select('last_seen').eq('id', recipientId).single();
+      const { data } = await supabase.from('v_user_profile_public').select('last_seen').eq('id', recipientId).single();
       if (data) setOtherUserLastSeen(data.last_seen);
     };
     refreshLastSeen();
@@ -540,14 +540,24 @@ export default function ChatPage() {
     return () => supabase.removeChannel(channel);
   }, [currentUser?.id, recipientId]);
 
-  // Real-time: DND changes
+  // Realtime is only an invalidation hint; private payload fields are not authority.
   useEffect(() => {
     if (!recipientId) return;
+    let active = true;
+    let generation = 0;
+    setOtherUserDND(true);
+    const refreshInteraction = async () => {
+      const request = ++generation;
+      let available = false;
+      try { available = await profileInteractionAvailable(supabase, recipientId); } catch { /* fail closed */ }
+      if (active && request === generation) setOtherUserDND(!available);
+    };
     const channel = supabase.channel(`dnd_rt_${recipientId}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${recipientId}` },
-        (payload) => { if (payload?.new?.do_not_disturb !== undefined) setOtherUserDND(!!payload.new.do_not_disturb); })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${recipientId}` }, refreshInteraction)
       .subscribe();
-    return () => supabase.removeChannel(channel);
+    void refreshInteraction();
+    window.addEventListener('focus', refreshInteraction);
+    return () => { active = false; window.removeEventListener('focus', refreshInteraction); supabase.removeChannel(channel); };
   }, [recipientId]);
 
   // ── Handlers ───────────────────────────────────────────────────────────

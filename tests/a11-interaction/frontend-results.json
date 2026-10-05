@@ -1,0 +1,41 @@
+{
+  "results": [
+    {
+      "name": "derived true only",
+      "result": "PASS"
+    },
+    {
+      "name": "unavailable or invalid status fails closed {\"data\":{\"interaction_available\":false}}",
+      "result": "PASS"
+    },
+    {
+      "name": "unavailable or invalid status fails closed {\"data\":null}",
+      "result": "PASS"
+    },
+    {
+      "name": "unavailable or invalid status fails closed {\"data\":{\"interaction_available\":\"true\"}}",
+      "result": "PASS"
+    },
+    {
+      "name": "unavailable or invalid status fails closed {\"data\":{\"interaction_available\":true},\"error\":{\"code\":\"42501\"}}",
+      "result": "PASS"
+    },
+    {
+      "name": "absent target makes no request",
+      "result": "PASS"
+    },
+    {
+      "name": "realtime payload cannot grant access; newer refresh wins; cleanup fences result",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/ChatGiftModal.jsx only approved recipient presentation gate changes",
+      "result": "PASS"
+    },
+    {
+      "name": "src/components/GiftPanel.jsx only approved recipient presentation gate changes",
+      "result": "PASS"
+    }
+  ],
+  "scope": "Actual helper/effect and Gift rest-of-source equality with mock SDK; no real Gift or Realtime service"
+}

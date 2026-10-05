@@ -100,7 +100,7 @@ export default function AdminAgencies() {
 
       if (ownerIds.length > 0) {
         const { data: owners, error: ownersErr } = await supabase
-          .from('profiles')
+          .from('v_user_profile_public')
           .select('id, name, profile_id')
           .in('id', ownerIds);
         if (ownersErr) throw ownersErr;

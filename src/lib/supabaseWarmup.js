@@ -11,11 +11,11 @@ export async function supabaseWarmup() {
   } catch (_) {}
 
   try {
-    await supabase.from('profiles').select('id').limit(1);
+    await supabase.from('v_user_profile_public').select('id').limit(1);
   } catch (_) {}
 
   try {
-    await supabase.from('profiles').select('id').limit(1);
+    await supabase.from('v_user_profile_public').select('id').limit(1);
   } catch (_) {}
 
   return true;

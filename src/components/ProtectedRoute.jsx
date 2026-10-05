@@ -89,7 +89,7 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
         }
 
         const { data, error } = await supabase
-          .from('profiles')
+          .from('v_user_profile_with_wallet')
           .select('isadmin, staff_role')
           .eq('id', authUserId)
           .single()

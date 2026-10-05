@@ -76,7 +76,7 @@ const DiscoverPage = () => {
     try {
       await supabase.auth.getSession(); // يثبت/يقرأ session من التخزين
       // ping بسيط جدًا عشان يوقظ الاتصال (وأحيانًا يقلل cold start)
-      await supabase.from('profiles').select('id').limit(1);
+      await supabase.from('v_user_profile_public').select('id').limit(1);
     } catch {
       // مش مهم يفشل — الهدف بس تهيئة
     }
@@ -96,14 +96,8 @@ const DiscoverPage = () => {
     return supabase.rpc('search_profiles_rpc', rpcParams);
   };
 
-  const fetchViaFallback = async () => {
-    return supabase
-      .from('profiles')
-      .select('profile_id, id, name, avatar_url, age, gender, living_in, country_code, is_active, last_seen')
-      .eq('is_active', true)
-      .order('last_seen', { ascending: false })
-      .limit(PAGE_SIZE);
-  };
+  // Retry the canonical reader; never substitute a broader profile-table query.
+  const fetchViaFallback = async () => fetchViaRpc();
 
   const fetchOnce = async (timeoutMs) => {
     // 1) Try RPC

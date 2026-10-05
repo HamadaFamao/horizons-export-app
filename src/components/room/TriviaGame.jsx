@@ -343,7 +343,7 @@ export default function TriviaGame({
     }
 
     const { data: profiles } = await supabase
-      .from('profiles')
+      .from('v_user_profile_public')
       .select('id, name, avatar_url')
       .in('id', data.map(p => p.user_id));
 
@@ -381,7 +381,7 @@ export default function TriviaGame({
     let profilesMap = new Map();
     if (captainIds.length) {
       const { data: profiles } = await supabase
-        .from('profiles')
+        .from('v_user_profile_public')
         .select('id, name, avatar_url')
         .in('id', captainIds);
       profilesMap = new Map((profiles || []).map(p => [p.id, p]));

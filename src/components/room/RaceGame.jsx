@@ -363,7 +363,7 @@ export default function RaceGame({
     if (!playersData?.length) { setPlayers([]); setPlayersLastRoll({}); return []; }
     const userIds = playersData.map(p => p.user_id);
     const { data: profiles } = await supabase
-      .from('profiles').select('id, name, avatar_url').in('id', userIds);
+      .from('v_user_profile_public').select('id, name, avatar_url').in('id', userIds);
     const profilesMap = new Map((profiles || []).map(p => [p.id, p]));
     const merged = playersData.map(p => ({
       ...p,

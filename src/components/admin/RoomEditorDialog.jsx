@@ -46,7 +46,7 @@ export default function RoomEditorDialog({ room, mode, onClose, onSaved }) {
     const version = ++searchVersion.current;
     setSearching(true); setError('');
     try {
-      let query = supabase.from('profiles').select('id,name,profile_id').limit(20);
+      let query = supabase.from('v_user_profile_public').select('id,name,profile_id').limit(20);
       const term = ownerSearch.trim();
       if (!term) { setOwners([]); return; }
       query = /^\d+$/.test(term) ? query.eq('profile_id', term) : query.ilike('name', `%${term}%`);

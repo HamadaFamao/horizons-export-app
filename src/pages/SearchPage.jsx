@@ -44,7 +44,7 @@ export default function SearchPage() {
 
         // Load unique values for other filters from profiles
         const { data: profiles } = await supabase
-          .from('profiles')
+          .from('v_user_profile_public')
           .select('gender, marital_status, lookingfor');
 
         if (profiles) {
@@ -90,8 +90,8 @@ export default function SearchPage() {
       setSearching(true);
 
       let query = supabase
-        .from('profiles')
-        .select('*', { count: 'exact' });
+        .from('v_user_profile_public')
+        .select('id,profile_id,name,gender,age,from,bio,interests,plan,verified,last_seen,avatar_url,occupation,lookingfor,living_in,country,marital_status,from_country_code,living_in_country_code,living_in_code,from_code,marital,is_active_at,vip_number,is_vip,vip_until,last_seen_at,level,xp,public_badge,room_badge', { count: 'exact' });
 
       // Apply filters only if they are set
       if (filters.name) {

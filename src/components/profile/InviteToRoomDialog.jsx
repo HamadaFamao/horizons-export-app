@@ -18,7 +18,7 @@ export default function InviteToRoomDialog({ recipient, open, onOpenChange }) {
     setRoomId(null); setSent(false); setError(''); setLoading(true);
     (async () => {
       try {
-        const { data: profile, error: profileError } = await supabase.from('profiles').select('profile_id').eq('id', user.id).single();
+        const { data: profile, error: profileError } = await supabase.from('v_user_profile_with_wallet').select('profile_id').eq('id', user.id).single();
         if (profileError) throw profileError;
         const { data, error } = await supabase.rpc('get_user_active_room', { p_profile_id: profile.profile_id });
         if (error) throw error;

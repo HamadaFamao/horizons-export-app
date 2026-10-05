@@ -1,3 +1,4 @@
+import { attachCommentIdentity } from '@/lib/publicIdentity';
 import useSilentPreview from '@/hooks/useSilentPreview';
 import ContentShareDialog from '@/components/ContentShareDialog';
 import { useQualityGate } from '@/contexts/QualityGateContext';
@@ -230,13 +231,13 @@ const { toast } = useToast();
     try {
       const { data } = await supabase
         .from('post_comments')
-        .select('*, profiles:user_id(name, avatar_url, profile_id), replies:post_comments(id, content, created_at, profiles:user_id(name, avatar_url, profile_id))')
+        .select('*, replies:post_comments(id, user_id, content, created_at)')
         .eq('post_id', post.id)
         .eq('is_active', true)
         .is('parent_id', null)
         .order('created_at', { ascending: true })
         .limit(20);
-      setComments(data || []);
+      setComments(await attachCommentIdentity(supabase, data || []));
     } finally {
       setLoadingComments(false);
     }

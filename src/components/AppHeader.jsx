@@ -73,7 +73,7 @@ const AppHeader = () => {
   const sessionUser = session?.user ?? null;
   const isAuthed = !!sessionUser;
 
-  // ✅ Fetch profile for header (try view, then profiles)
+  // ✅ Fetch self profile through the canonical self view
   useEffect(() => {
     let mounted = true;
 
@@ -96,18 +96,7 @@ const AppHeader = () => {
           return;
         }
 
-        const q2 = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', sessionUser.id)
-          .single();
-
-        if (mounted && !q2.error && q2.data) {
-          setHeaderProfile(q2.data);
-          return;
-        }
-
-        console.warn('[AppHeader] header profile fetch failed:', q1.error || q2.error);
+        console.warn('[AppHeader] header profile fetch failed:', q1.error);
         if (mounted) setHeaderProfile(null);
       } catch (e) {
         console.error('[AppHeader] header profile fetch exception:', e);

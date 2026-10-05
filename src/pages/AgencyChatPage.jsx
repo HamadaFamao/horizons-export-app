@@ -38,7 +38,7 @@ export default function AgencyChatPage() {
 
         // ✅ load minimal profile for chat section
         const { data, error } = await supabase
-          .from("profiles")
+          .from("v_user_profile_with_wallet")
           .select("id, profile_id, name, avatar_url, is_agent, referred_by, referral_code")
           .eq("id", user.id)
           .single();

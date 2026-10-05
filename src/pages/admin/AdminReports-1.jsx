@@ -82,7 +82,7 @@ export default function AdminReports() {
       let reportersMap = {};
       if (reporterIds.length > 0) {
         const { data: reporters } = await supabase
-          .from('profiles')
+          .from('v_user_profile_public')
           .select('id, name')
           .in('id', reporterIds);
         (reporters || []).forEach(r => {
@@ -102,7 +102,7 @@ export default function AdminReports() {
       let reportedUsersMap = {};
       if (reportedUserIds.length > 0) {
         const { data: users } = await supabase
-          .from('profiles')
+          .from('v_user_profile_public')
           .select('id, name, profile_id')
           .in('id', reportedUserIds);
         (users || []).forEach(u => {
@@ -161,7 +161,7 @@ export default function AdminReports() {
       let reportersMap = {};
       if (reporterIds.length > 0) {
         const { data: reporters } = await supabase
-          .from('profiles')
+          .from('v_user_profile_public')
           .select('id, name')
           .in('id', reporterIds);
         (reporters || []).forEach(r => {
@@ -206,7 +206,7 @@ export default function AdminReports() {
       let ownersMap = {};
       if (postOwnerIds.length > 0) {
         const { data: owners, error: ownersError } = await supabase
-          .from('profiles')
+          .from('v_user_profile_public')
           .select('id, name, profile_id')
           .in('id', postOwnerIds);
         if (ownersError) {

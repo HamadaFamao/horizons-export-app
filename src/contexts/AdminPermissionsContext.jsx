@@ -64,7 +64,7 @@ export function AdminPermissionsProvider({ children }) {
 
           // Third try: fallback للنظام القديم (profiles table)
           const { data: profile } = await supabase
-            .from('profiles')
+            .from('v_user_profile_with_wallet')
             .select('isadmin, admin_role')
             .eq('id', user.id)
             .maybeSingle();

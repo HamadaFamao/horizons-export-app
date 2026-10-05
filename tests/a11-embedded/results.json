@@ -1,0 +1,41 @@
+{
+  "results": [
+    {
+      "name": "deduplication/empty input bounded requests",
+      "result": "PASS"
+    },
+    {
+      "name": "large identity lists chunk at 100",
+      "result": "PASS"
+    },
+    {
+      "name": "row ordering counters and missing identity preserved",
+      "result": "PASS"
+    },
+    {
+      "name": "reply authors separate from parent; thread content/order unchanged",
+      "result": "PASS"
+    },
+    {
+      "name": "referral label joins do not alter commission values",
+      "result": "PASS"
+    },
+    {
+      "name": "reader error propagates; no broad fallback",
+      "result": "PASS"
+    },
+    {
+      "name": "actual Home totals/own-like/identity/save/Gift count coexist",
+      "result": "PASS"
+    },
+    {
+      "name": "actual Home filters ordering pagination unchanged",
+      "result": "PASS"
+    },
+    {
+      "name": "six consumers removed profile embeds; mutation and share contracts untouched",
+      "result": "PASS"
+    }
+  ],
+  "scope": "Actual adapter execution with mocked SDK; not browser or Cloud acceptance"
+}

@@ -123,7 +123,7 @@ export default function AgencyMonthlyWithdrawal() {
 
         if (userIds.length > 0) {
           const { data: profiles, error: profilesError } = await supabase
-            .from('profiles')
+            .from('v_user_profile_public')
             .select('id, name, profile_id, avatar_url')
             .in('id', userIds);
 

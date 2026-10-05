@@ -1,3 +1,4 @@
+import { attachPublicIdentity } from '@/lib/publicIdentity';
 import './agency-responsive.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -82,7 +83,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
     }
 
     const { data, error: pErr } = await supabase
-      .from('profiles')
+      .from('v_user_profile_with_wallet')
       .select('id, profile_id, name, is_agent')
       .eq('id', user.id)
       .single();
@@ -229,7 +230,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
       const missingNameIds = [...new Set(parsed.filter((r) => !r.name && r.user_id).map((r) => r.user_id))];
       if (missingNameIds.length > 0) {
         const { data: names } = await supabase
-          .from('profiles')
+          .from('v_user_profile_public')
           .select('id, name')
           .in('id', missingNameIds);
         const namesMap = {};
@@ -246,7 +247,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
 
       // جيب الـ referral code
       const { data: profileData } = await supabase
-        .from('profiles')
+        .from('v_user_profile_with_wallet')
         .select('referral_code')
         .eq('id', user.id)
         .maybeSingle();
@@ -260,13 +261,13 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
           commission_coins,
           commission_rate,
           created_at,
-          profiles:referred_user_id (name, profile_id)
+          referred_user_id
         `)
         .eq('agent_user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(10);
 
-      setReferralEarnings(refEarnings || []);
+      setReferralEarnings(await attachPublicIdentity(supabase, refEarnings || [], 'referred_user_id'));
       setTotalReferralCoins(
         (refEarnings || []).reduce((sum, r) => sum + (r.commission_coins || 0), 0)
       );

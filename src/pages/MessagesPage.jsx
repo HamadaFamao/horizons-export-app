@@ -44,7 +44,7 @@ export default function MessagesPage() {
 
         // Load DND status from Supabase
         const { data } = await supabase
-          .from('profiles')
+          .from('v_user_profile_with_wallet')
           .select('do_not_disturb')
           .eq('id', user.id)
           .maybeSingle();

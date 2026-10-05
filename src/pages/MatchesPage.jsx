@@ -1,3 +1,4 @@
+import { loadPublicIdentity } from '@/lib/publicIdentity';
 import React, { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useNavigate, Link } from 'react-router-dom';
@@ -33,17 +34,17 @@ export default function MatchesPage() {
                     .select(`
                         id,
                         user_a,
-                        user_b,
-                        profiles_user_a:user_a (profile_id, name, avatar_url, age, is_vip, vip_number, vip_until),
-                        profiles_user_b:user_b (profile_id, name, avatar_url, age, is_vip, vip_number, vip_until)
+                        user_b
                     `)
                     .or(`user_a.eq.${user.id},user_b.eq.${user.id}`);
 
                 if (error) throw error;
 
+                const identities = await loadPublicIdentity(supabase, data.map(match => match.user_a === user.id ? match.user_b : match.user_a));
                 // Process data to get the 'other' user's profile
                 const processedMatches = data.map(match => {
-                    const otherUser = match.user_a === user.id ? match.profiles_user_b : match.profiles_user_a;
+                    const otherUser = identities.get(match.user_a === user.id ? match.user_b : match.user_a);
+                    if (!otherUser) return null;
                     const vipInfo = getVipInfo(otherUser);
                     return {
                         matchId: match.id,
@@ -56,7 +57,7 @@ export default function MatchesPage() {
                     };
                 });
 
-                setMatches(processedMatches);
+                setMatches(processedMatches.filter(Boolean));
             } catch (err) {
                 console.error('Error fetching matches:', err);
                 setError('Failed to load matches.');

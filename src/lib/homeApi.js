@@ -1,3 +1,4 @@
+import { attachPublicIdentity } from './publicIdentity';
 import { loadPostEngagement, mergePostEngagement } from "./postEngagement";
 import { supabase } from "@/lib/supabaseClient";
 import {
@@ -27,7 +28,6 @@ export async function loadHomePosts({
       `
     id,user_id,type,caption,media_url,thumbnail_url,duration_seconds,visibility,
     is_active,is_public,is_pinned,created_at,view_count,
-    profiles!posts_user_id_fkey(name,avatar_url,profile_id,living_in,living_in_code,living_in_country_code,country),
     post_gifts(count)
   `,
     )
@@ -36,12 +36,12 @@ export async function loadHomePosts({
     .eq("visibility", "public");
   if (before) query = query.lte("created_at", before);
   if (postId != null) query = query.eq("id", postId);
-  const rows = checked(
+  const rows = await attachPublicIdentity(supabase, checked(
     await query
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(offset, offset + limit - 1),
-  );
+  ));
   if (rows.length) {
     const counts = checked(await supabase.rpc('get_post_save_counts', { p_post_ids: rows.map(row => row.id) }));
     const byId = new Map(counts.map(row => [String(row.post_id), row.save_count]));
@@ -113,7 +113,7 @@ export async function loadHomeInvitations(userId) {
     loadDiscoveryRooms(userId),
     userId
       ? supabase
-          .from("profiles")
+          .from("v_user_profile_with_wallet")
           .select("profile_id")
           .eq("id", userId)
           .limit(1)
@@ -141,7 +141,7 @@ export async function loadDiscoveryRooms(userId) {
   if (!rows.length) return [];
   const owners = checked(
     await supabase
-      .from("profiles")
+      .from("v_user_profile_public")
       .select("id,avatar_url")
       .in("id", [...new Set(rows.map((room) => room.owner_user_id))]),
   );

@@ -1,0 +1,38 @@
+{
+  "results": [
+    {
+      "width": 320,
+      "route": "/auth",
+      "http": 200,
+      "text": 128,
+      "signIn": true,
+      "buttons": 2,
+      "overflow": false,
+      "errors": [],
+      "waitError": null
+    },
+    {
+      "width": 390,
+      "route": "/auth",
+      "http": 200,
+      "text": 128,
+      "signIn": true,
+      "buttons": 2,
+      "overflow": false,
+      "errors": [],
+      "waitError": null
+    },
+    {
+      "width": 1366,
+      "route": "/auth",
+      "http": 200,
+      "text": 132,
+      "signIn": true,
+      "buttons": 2,
+      "overflow": false,
+      "errors": [],
+      "waitError": null
+    }
+  ],
+  "scope": "Actual compiled bundle auth boot; all external network blocked. Not authenticated Production acceptance."
+}

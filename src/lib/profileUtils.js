@@ -116,6 +116,8 @@ export async function updateUserProfile(userId, profileData) {
     // Remove fields that shouldn't be updated manually or don't exist
     delete normalizedData.email; // usually immutable in profile update
     delete normalizedData.id;
+    const editable = new Set(['name','gender','age','from','bio','interests','avatar_url','occupation','lookingfor','living_in','country','marital_status','from_country_code','living_in_country_code','living_in_code','from_code','marital','settings','do_not_disturb','last_seen','last_seen_at']);
+    Object.keys(normalizedData).forEach(key => { if (!editable.has(key)) delete normalizedData[key]; });
     
     // Legacy field handling - ensure we aren't sending conflicting data
     // if 'country' is present but we use 'living_in_code', prioritize code
@@ -124,11 +126,11 @@ export async function updateUserProfile(userId, profileData) {
        // normalizedData.country = normalizedData.living_in_code; 
     }
 
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('profiles')
       .update(normalizedData)
       .eq('id', userId)
-      .select()
+      .select('id')
       .single();
 
     if (error) {
@@ -136,7 +138,12 @@ export async function updateUserProfile(userId, profileData) {
       return { data: null, error: error.message };
     }
 
-    return { data, error: null };
+    const { data, error: readError } = await supabase
+      .from('v_user_profile_with_wallet')
+      .select('*')
+      .eq('id', userId)
+      .single();
+    return { data, error: readError?.message || null };
   } catch (err) {
     console.error('Error in updateUserProfile:', err);
     return { data: null, error: err.message };
@@ -156,7 +163,7 @@ export async function fetchUserProfile(userId) {
 
   try {
     const { data, error } = await supabase
-      .from('profiles')
+      .from('v_user_profile_with_wallet')
       .select('*')
       .eq('id', userId)
       .single();

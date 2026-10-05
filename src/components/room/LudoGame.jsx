@@ -817,7 +817,7 @@ const LUDO_EMOJIS = LUDO_EMOJI_IDS
 
     const userIds = playersData.map(p => p.user_id);
     const { data: profiles } = await supabase
-      .from('profiles')
+      .from('v_user_profile_public')
       .select('id, name, avatar_url')
       .in('id', userIds);
 

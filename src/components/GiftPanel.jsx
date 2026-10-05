@@ -1,3 +1,4 @@
+import { profileInteractionAvailable } from '@/lib/profileInteraction';
 import React, { useState, useEffect } from 'react';
 import { fetchActiveGifts } from '@/lib/giftUtils';
 import { fetchUserWallet } from '@/lib/walletUtils';
@@ -162,13 +163,9 @@ export default function GiftPanel({
 
       // Check do_not_disturb
       if (resolvedReceiverUserId && resolvedReceiverUserId !== 'all') {
-        const { data: recipientCheck } = await supabase
-          .from('profiles')
-          .select('do_not_disturb')
-          .eq('id', resolvedReceiverUserId)
-          .maybeSingle();
+        const recipientAvailable = await profileInteractionAvailable(supabase, resolvedReceiverUserId);
 
-        if (recipientCheck?.do_not_disturb) {
+        if (!recipientAvailable) {
           toast({
             title: '🔕 Not Available',
             description: language === 'ar'

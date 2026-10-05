@@ -1,3 +1,4 @@
+import { loadPublicIdentity } from '@/lib/publicIdentity';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
@@ -27,13 +28,18 @@ const BlockedUsersPage = () => {
       // Fetch blocked users with profile details
       const { data, error } = await supabase
         .from('blocks')
-        .select('blocked_user:profiles!blocks_blocked_fkey(*)')
+        .select('blocked')
         .eq('blocker', user.id);
 
       if (error) {
           console.error("Error fetching blocked users:", error);
       } else if (data) {
-        setBlockedUsers(data.map(item => item.blocked_user));
+        try {
+          const identities = await loadPublicIdentity(supabase, data.map(item => item.blocked));
+          setBlockedUsers(data.map(item => identities.get(item.blocked) || { id: item.blocked, name: 'User' }));
+        } catch (identityError) {
+          console.error('Error fetching blocked user identities:', identityError);
+        }
       }
 
       setLoading(false);

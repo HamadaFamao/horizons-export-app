@@ -1511,8 +1511,8 @@ export default function LiveRoomPage() {
     if (unique.length === 0) return new Map();
 
     const { data, error } = await supabase
-      .from("profiles")
-      .select("id,name,avatar_url,gender,age,country,living_in,plan,verified,is_vip,vip_until,vip_number,occupation,full_name,username")
+      .from("v_user_profile_public")
+      .select("id,name,avatar_url,gender,age,country,living_in,plan,verified,is_vip,vip_until,vip_number,occupation")
       .in("id", unique);
 
     if (error) throw error;
@@ -1537,8 +1537,8 @@ export default function LiveRoomPage() {
     if (cached) return cached;
 
     const { data, error } = await supabase
-      .from("profiles")
-      .select("id,name,avatar_url,gender,age,country,living_in,plan,verified,is_vip,vip_until,vip_number,occupation,full_name,username")
+      .from("v_user_profile_public")
+      .select("id,name,avatar_url,gender,age,country,living_in,plan,verified,is_vip,vip_until,vip_number,occupation")
       .eq("id", userId)
       .maybeSingle();
 
@@ -1566,8 +1566,8 @@ export default function LiveRoomPage() {
 
     try {
       const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
+        .from("v_user_profile_public")
+        .select("id,profile_id,name,gender,age,from,bio,interests,plan,verified,last_seen,avatar_url,occupation,lookingfor,living_in,country,marital_status,from_country_code,living_in_country_code,living_in_code,from_code,marital,is_active_at,vip_number,is_vip,vip_until,last_seen_at,level,xp,public_badge,room_badge")
         .eq("id", userId)
         .maybeSingle();
 
@@ -2020,8 +2020,8 @@ export default function LiveRoomPage() {
       const ids = rows.map((r) => r.user_id);
 
       const { data: profilesData, error: profilesError } = await supabase
-        .from('profiles')
-        .select('*')
+        .from('v_user_profile_public')
+        .select('id,profile_id,name,gender,age,from,bio,interests,plan,verified,last_seen,avatar_url,occupation,lookingfor,living_in,country,marital_status,from_country_code,living_in_country_code,living_in_code,from_code,marital,is_active_at,vip_number,is_vip,vip_until,last_seen_at,level,xp,public_badge,room_badge')
         .in('id', ids);
 
       if (profilesError) throw profilesError;
@@ -4372,8 +4372,8 @@ export default function LiveRoomPage() {
 
                 if (senderUserId) {
                   const { data: profileData, error: profileError } = await supabase
-                    .from('profiles')
-                    .select('id, full_name, username, display_name, avatar_url, photo_url, profile_image')
+                    .from('v_user_profile_public')
+                    .select('id, name, avatar_url')
                     .eq('id', senderUserId)
                     .maybeSingle();
 
@@ -4391,6 +4391,7 @@ export default function LiveRoomPage() {
                   attachment_url: payload.new.attachment_url || null,
                   created_at: payload.new.created_at,
                   sender_name:
+                    senderProfile?.name ||
                     senderProfile?.full_name ||
                     senderProfile?.username ||
                     senderProfile?.display_name ||
@@ -4447,7 +4448,7 @@ export default function LiveRoomPage() {
               let profileRow = null;
               if (!joinedUser) {
                 const { data } = await supabase
-                  .from('profiles')
+                  .from('v_user_profile_public')
                   .select('id, name, avatar_url')
                   .eq('id', userId)
                   .limit(1)
@@ -4500,7 +4501,7 @@ export default function LiveRoomPage() {
                 let profileRow = null;
                 if (!joinedUser) {
                   const { data } = await supabase
-                    .from('profiles')
+                    .from('v_user_profile_public')
                     .select('id, name, avatar_url')
                     .eq('id', userId)
                     .limit(1)

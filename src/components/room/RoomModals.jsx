@@ -340,7 +340,7 @@ export default function RoomModals({
       }
 
       const { data: profilesData, error: profilesError } = await supabase
-        .from("profiles")
+        .from("v_user_profile_public")
         .select("id, name, avatar_url")
         .in("id", userIds);
 

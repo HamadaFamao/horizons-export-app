@@ -128,7 +128,7 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
         if (!authUser?.id) return;
 
         const { data, error } = await supabase
-          .from("profiles")
+          .from("v_user_profile_with_wallet")
           .select("id, profile_id, name, avatar_url, is_agent")
           .eq("id", authUser.id)
           .single();
@@ -210,7 +210,7 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
         const senderIds = Array.from(new Set(list.map((m) => m.sender_profile_id).filter(Boolean)));
         if (senderIds.length) {
           const { data: pData } = await supabase
-            .from("profiles")
+            .from("v_user_profile_public")
             .select("profile_id, name, avatar_url")
             .in("profile_id", senderIds);
 
@@ -262,7 +262,7 @@ export default function AgencyChatSection({ embedded = true, profile: profilePro
           const sid = row?.sender_profile_id;
           if (sid && !profilesMap[sid]) {
             const { data } = await supabase
-              .from("profiles")
+              .from("v_user_profile_public")
               .select("profile_id, name, avatar_url")
               .eq("profile_id", sid)
               .maybeSingle();

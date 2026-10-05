@@ -1,3 +1,4 @@
+import { profileInteractionAvailable } from '@/lib/profileInteraction';
 import { giftRequest } from '@/lib/giftRequest';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -107,13 +108,9 @@ export default function ChatGiftModal({
 
     try {
       // Check if recipient has do_not_disturb enabled
-      const { data: recipientProfile } = await supabase
-        .from('profiles')
-        .select('do_not_disturb, name')
-        .eq('id', recipientId)
-        .maybeSingle();
+      const recipientAvailable = await profileInteractionAvailable(supabase, recipientId);
 
-      if (recipientProfile?.do_not_disturb) {
+      if (!recipientAvailable) {
         toast({
           title: '🔕 Not Available',
           description: `${recipientName} is not accepting gifts at the moment.`,

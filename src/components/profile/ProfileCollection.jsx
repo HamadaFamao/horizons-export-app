@@ -1,3 +1,4 @@
+import { attachPublicIdentity } from '@/lib/publicIdentity';
 import { loadPostEngagement, mergePostEngagement } from '@/lib/postEngagement';
 import FamoEmptyState from '@/components/FamoEmptyState';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -82,18 +83,18 @@ export default function ProfileCollection({ embeddedTab = null }) {
         return;
       }
 
-      const { data: postsData, error } = await supabase
+      const { data: rawPosts, error } = await supabase
         .from('posts')
         .select(`
           id, user_id, type, caption, media_url,
           thumbnail_url, duration_seconds, view_count,
-          is_active, created_at,
-          profiles!posts_user_id_fkey (name, avatar_url, profile_id)
+          is_active, created_at
         `)
         .in('id', postIds)
         .eq('is_active', true);
 
       if (error) throw error;
+      const postsData = await attachPublicIdentity(supabase, rawPosts || []);
 
       console.log('[SavedPosts] posts:', postsData?.length);
 

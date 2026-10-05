@@ -78,7 +78,7 @@ export const fetchUserThreads = async (userId) => {
         const otherUserId = thread.user_a === userId ? thread.user_b : thread.user_a;
 
         const { data: profile } = await supabase
-          .from('profiles')
+          .from('v_user_profile_public')
           .select('id, name, age, avatar_url')
           .eq('id', otherUserId)
           .single();
