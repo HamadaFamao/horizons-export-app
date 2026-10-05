@@ -1,3 +1,4 @@
+import { loadPostEngagement, mergePostEngagement } from '@/lib/postEngagement';
 import FamoEmptyState from '@/components/FamoEmptyState';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -96,7 +97,8 @@ export default function ProfileCollection({ embeddedTab = null }) {
 
       console.log('[SavedPosts] posts:', postsData?.length);
 
-      const mapped = (postsData || []).map(p => ({
+      const counts = await loadPostEngagement(supabase, (postsData || []).map(p => p.id), authUserId);
+      const mapped = mergePostEngagement((postsData || []).map(p => ({
         id: p.id,
         user_id: p.user_id,
         user_name: p.profiles?.name,
@@ -108,23 +110,21 @@ export default function ProfileCollection({ embeddedTab = null }) {
         thumbnail_url: p.thumbnail_url,
         duration_seconds: p.duration_seconds,
         view_count: p.view_count,
-        like_count: 0,
-        comment_count: 0,
+
         save_count: 0,
-        share_count: 0,
         gift_count: 0,
         total_gems_from_gifts: 0,
         is_liked: activeTab === 'liked',
         is_saved: activeTab === 'saved',
         created_at: p.created_at,
-      }));
+      })), counts);
 
       if (reset) {
         setPosts(mapped);
-        offsetRef.current = mapped.length;
+        offsetRef.current = currentOffset + postIds.length;
       } else {
         setPosts(prev => [...prev, ...mapped]);
-        offsetRef.current += mapped.length;
+        offsetRef.current = currentOffset + postIds.length;
       }
       setHasMore(postIds.length === LIMIT);
     } catch (err) {

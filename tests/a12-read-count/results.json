@@ -1,0 +1,41 @@
+{
+  "status": "A12 = LOCAL CANDIDATE READY FOR FULL CLOSURE REVIEW",
+  "frontend_parent": "8863dc04c9144af3b0db7fd101acbb9502c2dfe4",
+  "database_fixture": "808bd66d0d5b5940433cf4c90f1238235bc4356a",
+  "cloud_mutations": 0,
+  "deployments": 0,
+  "pushes": 0,
+  "tests": {
+    "read_count": 27,
+    "frontend_helper": 8,
+    "home_adapter": "PASS actual bundled adapter with synthetic client",
+    "share_browser": "PASS 320/390/1366; real handlers, fake native/clipboard, external network blocked",
+    "retained": {
+      "N2": 46,
+      "B_AUTH1": 94,
+      "C_AUTH1R2": 89,
+      "A04_A06": 69,
+      "A14": 51,
+      "A13": 47,
+      "A02": 165,
+      "A12_mutation": 115,
+      "N1": "eleven-signature preservation PASS"
+    },
+    "preservation": "all installed function bodies/ACLs/config/owners exact; unrelated relations/policies/triggers/catalog and historical engagement rows exact",
+    "lint": "PASS scoped",
+    "build": "PASS canonical command and Vite/PWA; inherited optional tools/generate-llms.js is absent and existing command tolerates it via || true; no Production-input artifact claim",
+    "diff_check": "PASS"
+  },
+  "hashes": {
+    "supabase/migrations/20261005100559_security_residual_c_a12_read_counts.sql": "fddca8191e3689ebf94291d5f403700e7830cde4895f9df03bc8685a2c2e962a",
+    "supabase/migrations/20261005101832_security_residual_c_a12_share_read_closure.sql": "bc3da5b1795ec87890a77de8762aae7ed12b20ceb996adda41737d0338061b1b",
+    "tests/a12-read-count/predecessor.json": "95105ca032aec249d611b2fb842184573fbe9c2f33952f99f4d288f88b676c22"
+  },
+  "rollout": "Additive reader -> verify -> paired frontend -> verify/reload -> share-read closure -> verify. Separate approval required.",
+  "limitations": [
+    "No real native share delivery or physical-device acceptance claimed.",
+    "Old cached frontend needs reload before share-row restriction; fail closed afterwards.",
+    "Legacy trusted aggregate share_count fields unchanged and not treated as a product metric.",
+    "Existing save/Gift adapter defaults are not changed by this likes/comments slice."
+  ]
+}

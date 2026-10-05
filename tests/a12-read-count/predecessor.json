@@ -1,0 +1,385 @@
+{
+  "tables": {
+    "post_likes": {
+      "acl": [
+        "postgres=arwdDxtm/postgres",
+        "anon=rd/postgres",
+        "authenticated=rd/postgres",
+        "service_role=arwdDxtm/postgres"
+      ],
+      "rls": true,
+      "force": false,
+      "owner": "postgres",
+      "columns": [
+        {
+          "acl": null,
+          "name": "id",
+          "type": "bigint",
+          "default": null,
+          "notnull": true,
+          "identity": "a"
+        },
+        {
+          "acl": [
+            "authenticated=a/postgres"
+          ],
+          "name": "post_id",
+          "type": "bigint",
+          "default": null,
+          "notnull": true,
+          "identity": ""
+        },
+        {
+          "acl": [
+            "authenticated=a/postgres"
+          ],
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": ""
+        },
+        {
+          "acl": null,
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": false,
+          "identity": ""
+        }
+      ],
+      "policies": [
+        {
+          "cmd": "INSERT",
+          "qual": null,
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "post_likes",
+          "permissive": "RESTRICTIVE",
+          "policyname": "a12_post_likes_insert_authority",
+          "schemaname": "public",
+          "with_check": "((auth.uid() = user_id) AND famo_private.shared_post_visible(post_id))"
+        },
+        {
+          "cmd": "INSERT",
+          "qual": null,
+          "roles": [
+            "public"
+          ],
+          "tablename": "post_likes",
+          "permissive": "PERMISSIVE",
+          "policyname": "users can like posts",
+          "schemaname": "public",
+          "with_check": "(auth.uid() = user_id)"
+        },
+        {
+          "cmd": "DELETE",
+          "qual": "(auth.uid() = user_id)",
+          "roles": [
+            "public"
+          ],
+          "tablename": "post_likes",
+          "permissive": "PERMISSIVE",
+          "policyname": "users can unlike posts",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "(auth.uid() = user_id)",
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "post_likes",
+          "permissive": "PERMISSIVE",
+          "policyname": "users can view own likes",
+          "schemaname": "public",
+          "with_check": null
+        }
+      ],
+      "triggers": [
+        "CREATE TRIGGER trg_after_post_like AFTER INSERT ON public.post_likes FOR EACH ROW EXECUTE FUNCTION trg_notify_post_like()"
+      ],
+      "constraints": {
+        "post_likes_pkey": "PRIMARY KEY (id)",
+        "post_likes_post_id_fkey": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE",
+        "post_likes_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+        "post_likes_post_id_user_id_key": "UNIQUE (post_id, user_id)"
+      }
+    },
+    "post_shares": {
+      "acl": [
+        "postgres=arwdDxtm/postgres",
+        "anon=rd/postgres",
+        "authenticated=rd/postgres",
+        "service_role=arwdDxtm/postgres"
+      ],
+      "rls": true,
+      "force": false,
+      "owner": "postgres",
+      "columns": [
+        {
+          "acl": null,
+          "name": "id",
+          "type": "bigint",
+          "default": null,
+          "notnull": true,
+          "identity": "a"
+        },
+        {
+          "acl": [
+            "authenticated=a/postgres"
+          ],
+          "name": "post_id",
+          "type": "bigint",
+          "default": null,
+          "notnull": true,
+          "identity": ""
+        },
+        {
+          "acl": [
+            "authenticated=a/postgres"
+          ],
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": ""
+        },
+        {
+          "acl": null,
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": false,
+          "identity": ""
+        }
+      ],
+      "policies": [
+        {
+          "cmd": "INSERT",
+          "qual": null,
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "post_shares",
+          "permissive": "RESTRICTIVE",
+          "policyname": "a12_post_shares_insert_authority",
+          "schemaname": "public",
+          "with_check": "((auth.uid() = user_id) AND famo_private.shared_post_visible(post_id))"
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "true",
+          "roles": [
+            "public"
+          ],
+          "tablename": "post_shares",
+          "permissive": "PERMISSIVE",
+          "policyname": "anyone can view shares count",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "INSERT",
+          "qual": null,
+          "roles": [
+            "public"
+          ],
+          "tablename": "post_shares",
+          "permissive": "PERMISSIVE",
+          "policyname": "users can share posts",
+          "schemaname": "public",
+          "with_check": "(auth.uid() = user_id)"
+        }
+      ],
+      "triggers": null,
+      "constraints": {
+        "post_shares_pkey": "PRIMARY KEY (id)",
+        "post_shares_post_id_fkey": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE",
+        "post_shares_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE"
+      }
+    },
+    "post_comments": {
+      "acl": [
+        "postgres=arwdDxtm/postgres",
+        "anon=rd/postgres",
+        "authenticated=rd/postgres",
+        "service_role=arwdDxtm/postgres"
+      ],
+      "rls": true,
+      "force": false,
+      "owner": "postgres",
+      "columns": [
+        {
+          "acl": null,
+          "name": "id",
+          "type": "bigint",
+          "default": null,
+          "notnull": true,
+          "identity": "a"
+        },
+        {
+          "acl": [
+            "authenticated=a/postgres"
+          ],
+          "name": "post_id",
+          "type": "bigint",
+          "default": null,
+          "notnull": true,
+          "identity": ""
+        },
+        {
+          "acl": [
+            "authenticated=a/postgres"
+          ],
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true,
+          "identity": ""
+        },
+        {
+          "acl": [
+            "authenticated=a/postgres"
+          ],
+          "name": "parent_id",
+          "type": "bigint",
+          "default": null,
+          "notnull": false,
+          "identity": ""
+        },
+        {
+          "acl": [
+            "authenticated=a/postgres"
+          ],
+          "name": "content",
+          "type": "text",
+          "default": null,
+          "notnull": true,
+          "identity": ""
+        },
+        {
+          "acl": null,
+          "name": "is_active",
+          "type": "boolean",
+          "default": "true",
+          "notnull": false,
+          "identity": ""
+        },
+        {
+          "acl": null,
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": false,
+          "identity": ""
+        }
+      ],
+      "policies": [
+        {
+          "cmd": "INSERT",
+          "qual": null,
+          "roles": [
+            "authenticated"
+          ],
+          "tablename": "post_comments",
+          "permissive": "RESTRICTIVE",
+          "policyname": "a12_post_comments_insert_authority",
+          "schemaname": "public",
+          "with_check": "((auth.uid() = user_id) AND famo_private.shared_post_visible(post_id) AND ((parent_id IS NULL) OR (EXISTS ( SELECT 1\n   FROM post_comments parent\n  WHERE ((parent.id = post_comments.parent_id) AND (parent.post_id = post_comments.post_id) AND (parent.is_active IS TRUE))))))"
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "(is_active = true)",
+          "roles": [
+            "public"
+          ],
+          "tablename": "post_comments",
+          "permissive": "PERMISSIVE",
+          "policyname": "anyone can view comments",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "SELECT",
+          "qual": "famo_private.shared_post_visible(post_id)",
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "tablename": "post_comments",
+          "permissive": "RESTRICTIVE",
+          "policyname": "post_comments_parent_read",
+          "schemaname": "public",
+          "with_check": null
+        },
+        {
+          "cmd": "INSERT",
+          "qual": null,
+          "roles": [
+            "public"
+          ],
+          "tablename": "post_comments",
+          "permissive": "PERMISSIVE",
+          "policyname": "users can comment",
+          "schemaname": "public",
+          "with_check": "(auth.uid() = user_id)"
+        },
+        {
+          "cmd": "DELETE",
+          "qual": "(auth.uid() = user_id)",
+          "roles": [
+            "public"
+          ],
+          "tablename": "post_comments",
+          "permissive": "PERMISSIVE",
+          "policyname": "users can delete own comments",
+          "schemaname": "public",
+          "with_check": null
+        }
+      ],
+      "triggers": [
+        "CREATE TRIGGER trg_after_post_comment AFTER INSERT ON public.post_comments FOR EACH ROW EXECUTE FUNCTION trg_notify_post_comment()"
+      ],
+      "constraints": {
+        "post_comments_pkey": "PRIMARY KEY (id)",
+        "post_comments_post_id_fkey": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE",
+        "post_comments_user_id_fkey": "FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE",
+        "post_comments_parent_id_fkey": "FOREIGN KEY (parent_id) REFERENCES post_comments(id) ON DELETE CASCADE"
+      }
+    }
+  },
+  "functions": {
+    "toggle_post_like(bigint)": {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "sha256": "590fc5e881eb0511717435abc7d8c75d6f4840ab6a3878e381dae8a444db99a7",
+      "definer": true
+    },
+    "add_post_comment(bigint,text,bigint)": {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "sha256": "b0284c0ca228e441ee8d31bab08de5d91dd0822933803192c53e067c638d0e80",
+      "definer": true
+    },
+    "famo_private.shared_post_visible(bigint)": {
+      "acl": "{postgres=X/postgres,anon=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "sha256": "38aedce63c34523f77ca6a535c555c61ed5216a588ace87eecc5901889ca34a6",
+      "definer": true
+    }
+  },
+  "ledger": 138,
+  "latest": "20261005094738"
+}

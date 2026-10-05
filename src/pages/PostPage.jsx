@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
+import { loadPostEngagement } from '@/lib/postEngagement';
 import PostCard from '@/components/PostCard';
 
 export default function PostPage() {
@@ -31,6 +32,10 @@ export default function PostPage() {
       } else if (!data?.available) {
         setError('This post is unavailable or you do not have access.');
       } else {
+        const counts = await loadPostEngagement(supabase, [data.id], user?.id);
+        if (!active) return;
+        const engagement = counts.get(String(data.id));
+        if (!engagement) { setError('This post is unavailable or you do not have access.'); setLoading(false); return; }
         setPost({
           id: data.id,
           user_id: data.user_id,
@@ -47,13 +52,10 @@ export default function PostPage() {
           is_pinned: data.is_pinned,
           created_at: data.created_at,
           view_count: 0,
-          like_count: 0,
-          comment_count: 0,
+          ...engagement,
           save_count: 0,
-          share_count: 0,
           gift_count: 0,
           total_gems_from_gifts: 0,
-          is_liked: false,
           is_saved: false,
         });
       }

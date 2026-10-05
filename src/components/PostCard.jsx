@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Heart, MessageCircle, Repeat2, Bookmark, Gift, Eye, Play, Loader2, X, MoreVertical, Share2 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { loadPostEngagement } from '@/lib/postEngagement';
 import { nextViewCount } from '@/lib/postMedia';
 import MediaViewer from '@/components/MediaViewer';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -31,6 +32,16 @@ export default function PostCard({ post, currentUserId, onUpdate, onOpenMedia, m
   const [liked, setLiked] = useState(post.is_liked || false);
   const [saved, setSaved] = useState(post.is_saved || false);
   const [likeCount, setLikeCount] = useState(Number(post.like_count || 0));
+  const [commentCount, setCommentCount] = useState(Number(post.comment_count || 0));
+  useEffect(() => { setLikeCount(Number(post.like_count || 0)); setLiked(!!post.is_liked); }, [post.id, post.like_count, post.is_liked]);
+  useEffect(() => { setCommentCount(Number(post.comment_count || 0)); }, [post.id, post.comment_count]);
+  const refreshCommentCount = async () => {
+    try {
+      const counts = await loadPostEngagement(supabase, [post.id], currentUserId);
+      const value = counts.get(String(post.id));
+      if (value) setCommentCount(value.comment_count);
+    } catch { /* Keep the last confirmed count; never invent a replacement. */ }
+  };
   const [viewCount, setViewCount] = useState(Number(post.view_count || 0));
   useEffect(() => { setViewCount(Number(post.view_count || 0)); }, [post.id, post.view_count]);
   const [viewedByUser, setViewedByUser] = useState(false);
@@ -247,6 +258,7 @@ const { toast } = useToast();
       if (data?.success) {
         setNewComment('');
         fetchComments();
+        void refreshCommentCount();
       }
     } finally {
       setSubmittingComment(false);
@@ -265,6 +277,7 @@ const { toast } = useToast();
         setReplyContent('');
         setReplyTo(null);
         fetchComments();
+        void refreshCommentCount();
       }
     } catch (err) {
       console.error(err);
@@ -273,7 +286,7 @@ const { toast } = useToast();
 
   return (
     <div ref={postElement} style={commentViewport.mediaStyle} className={cn("famo-post bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden", showComments && "famo-post--comments", commentViewport.typing && "famo-post--typing")}>
-      <ContentShareDialog open={shareOpen} onOpenChange={setShareOpen} content={{kind:'post',id:post.id}} onShared={()=>{void supabase.rpc('add_post_share',{p_post_id:post.id}).catch(()=>{});}}/>
+      <ContentShareDialog open={shareOpen} onOpenChange={setShareOpen} content={{kind:'post',id:post.id}}/>
       {actionHost?.node && createPortal(<div role="toolbar" aria-label="Post actions" className="famo-media-action-buttons">
         <button aria-label={liked ? "Unlike" : "Like"} aria-pressed={liked} onClick={handleLike}><Heart className={liked ? "fill-rose-500 text-rose-500" : ""}/><span>Like</span></button>
         <button aria-label="Comment" onClick={() => openFromMedia(handleToggleComments)}><MessageCircle/><span>Comment</span></button>
@@ -570,7 +583,7 @@ const { toast } = useToast();
             >
               <MessageCircle className="w-6 h-6 text-gray-400 group-hover:text-blue-400 transition" />
               <span className="text-sm font-medium text-gray-500">
-                {Number(post.comment_count || 0) > 0 ? Number(post.comment_count).toLocaleString() : ''}
+                {commentCount > 0 ? commentCount.toLocaleString() : ''}
               </span>
             </button>
 

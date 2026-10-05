@@ -1,3 +1,4 @@
+import { loadPostEngagement, mergePostEngagement } from "./postEngagement";
 import { supabase } from "@/lib/supabaseClient";
 import {
   HOME_PAGE_SIZE,
@@ -27,13 +28,12 @@ export async function loadHomePosts({
     id,user_id,type,caption,media_url,thumbnail_url,duration_seconds,visibility,
     is_active,is_public,is_pinned,created_at,view_count,
     profiles!posts_user_id_fkey(name,avatar_url,profile_id,living_in,living_in_code,living_in_country_code,country),
-    post_likes(count),post_comments(count),post_shares(count),post_gifts(count)
+    post_gifts(count)
   `,
     )
     .eq("is_public", true)
     .eq("is_active", true)
-    .eq("visibility", "public")
-    .eq("post_comments.is_active", true);
+    .eq("visibility", "public");
   if (before) query = query.lte("created_at", before);
   if (postId != null) query = query.eq("id", postId);
   const rows = checked(
@@ -67,13 +67,13 @@ export async function loadHomePosts({
     ).map(checked);
   }
   return {
-    posts: rows.map((row) =>
+    posts: mergePostEngagement(rows.map((row) =>
       mapHomePost(
         row,
         new Set(liked.map((item) => String(item.post_id))),
         new Set(saved.map((item) => String(item.post_id))),
       ),
-    ),
+    ), await loadPostEngagement(supabase, rows.map(row => row.id), userId)),
     hasMore: rows.length === limit,
   };
 }

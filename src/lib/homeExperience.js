@@ -41,7 +41,7 @@ export function mapHomePost(row, liked = new Set(), saved = new Set()) {
     identity: { ...row.profiles, id: row.user_id, living_in_code: row.profiles?.living_in_code || row.profiles?.living_in_country_code },
     like_count: row.post_likes?.[0]?.count ?? 0,
     comment_count: row.post_comments?.[0]?.count ?? 0,
-    share_count: row.post_shares?.[0]?.count ?? 0,
+    // Sharing is a user action, not an authoritative count metric.
     save_count: row.post_saves?.[0]?.count ?? 0,
     gift_count: row.post_gifts?.[0]?.count ?? 0,
     is_liked: liked.has(String(row.id)),
