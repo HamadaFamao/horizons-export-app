@@ -22,9 +22,22 @@
     "contract": "../GIFT-SETTLEMENT-TIMESTAMP-CONTRACT.md"
   },
   "vip": {
-    "rule": "For valid active VIP: max(current_tier, granted_tier), max(current_expiry, server_now) + prize_duration; no downgrade or shortening. For absent/expired entitlement: granted tier from server now.",
-    "userReply": "مدّد مستوى VIP الأعلى الموجود بنفس عدد أيام الجائزة."
+    "higherCurrentLevel": "Keep current higher active VIP level; extend its existing expiry by reward duration.",
+    "equalLevel": "Keep level and extend existing active expiry by reward duration.",
+    "higherRewardLevel": "Upgrade to reward level following the existing active VIP expiry composition; preserve remaining time and never shorten.",
+    "verifiedActiveExpiryComposition": "Current active expiry + reward duration; verified from current activate_vip_plan and set_vip_status definitions at 2026-10-06 14:38:17 UTC.",
+    "effectiveActiveTier": "max(current_active_tier, reward_tier), read under the profile lock",
+    "noDowngrade": true,
+    "pendingLowerLevelReward": false,
+    "idempotency": "Unique frozen competition reward key independent of run/retry; extension and granted receipt commit atomically. Replay returns the original receipt with no second extension; conflicting same-key payload is rejected.",
+    "example": {
+      "current": "VIP 4 active until October 20",
+      "reward": "VIP 2 for 7 days",
+      "result": "VIP 4 active until October 27"
+    },
+    "source": "User's explicit PRODUCT DECISION — VIP COMPETITION REWARD, 2026-10-06",
+    "contract": "../VIP-REWARD-CONTRACT.md"
   },
   "scope": "Local only; Security-owned changes require the explicitly requested stop and handoff.",
-  "revision": 2
+  "revision": 3
 }

@@ -1,0 +1,34 @@
+{
+  "project": "wymywyrdahtahkfxxkkt",
+  "method": "Metadata-only SELECT of three VIP function definitions/ACLs; functions not executed; no user rows or Cloud mutation.",
+  "decision": "User's explicit PRODUCT DECISION — VIP COMPETITION REWARD",
+  "functions": [
+    {
+      "observed_at_utc": "2026-10-06 14:38:17.68213+00",
+      "schema": "public",
+      "proname": "activate_vip_plan",
+      "args": "p_user_id uuid, p_tier integer, p_duration_days integer",
+      "definition": "CREATE OR REPLACE FUNCTION public.activate_vip_plan(p_user_id uuid, p_tier integer, p_duration_days integer)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nBEGIN\n  IF auth.role() IS DISTINCT FROM 'service_role' AND\n     (auth.uid() IS NULL OR NOT coalesce(public.is_admin(auth.uid()),false)) THEN\n    RAISE EXCEPTION 'online_activation_unavailable' USING ERRCODE = '42501';\n  END IF;\n  IF p_tier IS NULL OR p_tier NOT BETWEEN 1 AND 4 OR p_duration_days IS NULL OR p_duration_days <= 0 THEN\n    RAISE EXCEPTION 'invalid_vip_activation';\n  END IF;\n  UPDATE public.profiles SET is_vip=true,vip_number=p_tier,\n    vip_until=(CASE WHEN is_vip=true AND vip_until>now() THEN vip_until ELSE now() END)\n      +make_interval(days=>p_duration_days) WHERE id=p_user_id;\n  IF NOT FOUND THEN RAISE EXCEPTION 'profile_not_found'; END IF;\nEND;\n$function$\n",
+      "definition_md5": "615e8c863102d2baec1a2a15b613fc50",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "observed_at_utc": "2026-10-06 14:38:17.68213+00",
+      "schema": "public",
+      "proname": "guard_profile_vip_authority",
+      "args": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.guard_profile_vip_authority()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nBEGIN\n  IF (TG_OP = 'INSERT' AND (coalesce(NEW.is_vip,false) OR NEW.vip_number IS NOT NULL\n      OR NEW.vip_until IS NOT NULL OR coalesce(NEW.plan,'free') <> 'free'))\n    OR (TG_OP = 'UPDATE' AND (NEW.is_vip IS DISTINCT FROM OLD.is_vip\n      OR NEW.vip_number IS DISTINCT FROM OLD.vip_number OR NEW.vip_until IS DISTINCT FROM OLD.vip_until\n      OR NEW.plan IS DISTINCT FROM OLD.plan)) THEN\n    IF auth.role() = 'service_role' OR (auth.uid() IS NULL AND current_setting('role',true) IN ('none','postgres','supabase_admin')) THEN\n      RETURN NEW;\n    END IF;\n    IF auth.uid() IS NULL OR NOT coalesce(public.is_admin(auth.uid()),false) THEN\n      RAISE EXCEPTION 'vip_activation_requires_authorized_admin' USING ERRCODE = '42501';\n    END IF;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n",
+      "definition_md5": "1a650cc3fce7f2a8b80bc62d9c79b9da",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "observed_at_utc": "2026-10-06 14:38:17.68213+00",
+      "schema": "public",
+      "proname": "set_vip_status",
+      "args": "p_user_id uuid, p_vip_number integer, p_duration interval",
+      "definition": "CREATE OR REPLACE FUNCTION public.set_vip_status(p_user_id uuid, p_vip_number integer, p_duration interval)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nBEGIN\n  IF auth.role() IS DISTINCT FROM 'service_role' AND\n     (auth.uid() IS NULL OR NOT coalesce(public.is_admin(auth.uid()),false)) THEN\n    RAISE EXCEPTION 'online_activation_unavailable' USING ERRCODE = '42501';\n  END IF;\n  IF p_vip_number IS NULL OR p_vip_number NOT BETWEEN 1 AND 4 OR p_duration IS NULL OR p_duration <= interval '0 seconds' THEN\n    RAISE EXCEPTION 'invalid_vip_activation';\n  END IF;\n  UPDATE public.profiles SET is_vip=true,vip_number=p_vip_number,\n    vip_until=greatest(now(),vip_until)+p_duration WHERE id=p_user_id;\n  IF NOT FOUND THEN RAISE EXCEPTION 'profile_not_found'; END IF;\nEND;\n$function$\n",
+      "definition_md5": "fdca9ec3f3e020f041da53184685287e",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    }
+  ]
+}

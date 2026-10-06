@@ -13,7 +13,7 @@ Full plan: [Foundation Review](FOUNDATION-REVIEW.md).
 - Finalization requires no pending-transaction drain. A successful Gift that misses the cutoff is preserved normally; only attribution to that ended cycle is excluded.
 - This explicit decision supersedes the earlier pre-commit acceptance/drain interpretation. See [GIFT-SETTLEMENT-TIMESTAMP-CONTRACT.md](GIFT-SETTLEMENT-TIMESTAMP-CONTRACT.md).
 - A rollback contributes no score. Quantity is settled units, not request count.
-- A lower-tier VIP prize extends the stronger active VIP level already held by the winner by the prize days; it must never downgrade it.
+- VIP: preserve and extend a higher current active level; extend an equal level; upgrade for a higher reward using the existing expiry contract without losing valid remaining time. Never downgrade or create a pending lower-level reward. Same-grant replay must not extend twice. See [VIP-REWARD-CONTRACT.md](VIP-REWARD-CONTRACT.md).
 
 ## S1 — canonical successful settlement timestamp, blocking
 
@@ -56,7 +56,7 @@ Required synthetic checks: unauthenticated/ordinary user/direct write denial; ea
 
 ## S3 — grant adapter boundaries
 
-- VIP: use the confirmed stronger-tier extension rule under a row lock and unique award identity. `activate_vip_plan` and `set_vip_status` currently assign the granted tier directly; `guard_profile_vip_authority` must stay authoritative. Do not spoof service-role context.
+- VIP: fresh metadata-only inspection (2026-10-06 14:38:17 UTC) confirms both activation functions add duration to the valid active expiry on upgrade, but assign the passed tier directly and have no Competition grant key. Under a unique award/profile lock, calculate the effective tier, use the existing authorized grant path, and commit its extension with the saved grant receipt atomically. Already-granted replay returns the original receipt without another extension; conflicting payloads are rejected. Preserve guard_profile_vip_authority; never spoof service-role context. No function replacement is authorized or performed.
 - Coins: existing `on_reward_created` credits nonzero history deltas, while `add_reward` directly updates wallets. Choose one audited path; never credit both. Competition grant marker and economic write must commit atomically.
 - Cosmetics: live virtual_items/revisions provide catalog, not ownership/equipment. A compatible small entitlement extension is a Competition local design task after authority dependencies are accepted; no existing Gift or Bag redesign.
 - Preserve all frozen A11/B04/A15/D03/D02/Fix D/A09/A10/pg_net/Storage/Full Fix B/C work.

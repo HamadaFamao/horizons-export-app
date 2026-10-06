@@ -134,13 +134,15 @@ Proposed compatible extension: a small item-entitlement table keyed by user/item
 
 ## 10. VIP extension semantics
 
-Live activation RPCs validate tiers 1–4 and extend expiry, but assign vip_number directly. Reusing them unchanged can replace a stronger tier with a weaker one. Profile VIP writes also have an authority guard.
+Fresh read-only verification at 2026-10-06 14:38:17 UTC confirmed activate_vip_plan, set_vip_status and guard_profile_vip_authority. They validate tiers 1–4 and add duration to a valid active expiry even during upgrade, but assign vip_number directly and have no Competition grant identity. Reusing the raw reward tier can downgrade a stronger winner; repeating the call can extend twice. [VIP contract and current evidence](VIP-REWARD-CONTRACT.md).
 
 For same active tier: new expiry = max(current expiry, server now) + configured days; rank-1 default concept is 7 days. For absent/expired entitlement: activate configured tier for configured duration. Preserve a longer valid expiry when upgrading; lock entitlement/profile and award record in the same transaction. Never shorten or downgrade.
 
-Confirmed user decision, 2026-10-06: if a winner already has a stronger active VIP tier, retain that stronger tier and extend its expiry by the configured prize days. For a valid active entitlement, effective tier = max(current tier, granted tier), and expiry = max(current expiry, server now) + reward duration. For an absent/expired entitlement, activate the granted tier from server now. Read and update the current state under a row lock in the same transaction as the unique grant marker. Concurrent upgrade and reward grants must not overwrite one another. No deferred lower-tier queue is needed.
+Confirmed user decision, 2026-10-06: if a winner already has a stronger active VIP tier, retain that stronger tier and extend its expiry by the configured prize days. For a valid active entitlement, effective tier = max(current tier, granted tier), and expiry = max(current expiry, server now) + reward duration. For an absent/expired entitlement, activate the granted tier from server now. Read and update the current state under a row lock in the same transaction as the unique grant marker. Concurrent upgrade and reward grants must not overwrite one another. No pending lower-level VIP reward may be created for a stronger active winner. Example: Level 4 through October 20 plus Level 2 for 7 days remains Level 4 through October 27. Equal-level rewards extend that level; higher-level rewards upgrade while carrying the existing active expiry forward under the verified current VIP contract.
 
-Any adapter into VIP/Profile authority requires owner review; do not change the existing VIP guard, broaden is_admin, or set fake service-role claims to bypass it.
+Idempotency is per frozen reward identity, independent of settlement run. Serialize that award, return its saved receipt if already granted, then lock/read the current VIP state and atomically commit the extension plus success marker. Same-key conflicting reward parameters are rejected. Rollback commits neither, and a successful replay never re-invokes the extension. These are adapter requirements, not implemented/tested behavior.
+
+Reuse the existing authorized VIP path with the effective tier; do not change the VIP guard, broaden is_admin, or spoof service-role claims. Any required change to accepted VIP/Profile authority remains an owner-review dependency.
 
 ## 11. Weekly Gift rotation
 
@@ -207,7 +209,7 @@ No carousel redesign, timing/CSS overhaul or new asset upload is needed for foun
 
 Resolved: successful settlement-time cutoff with no pending-transaction drain, preserve/extend stronger active VIP, xN units, independent Sender/Receiver modes, display >=50, configurable winner tiers, generic rewards, local-only work.
 
-Resolved by the user's second answer: a lower-tier prize extends the stronger active VIP entitlement by the prize duration. Active/ended cancellation compensation remains deliberately undefined and grants are blocked in that branch until separately decided; that does not require inventing a normal-cycle reward rule.
+Resolved by the explicit VIP Product decision: higher current level stays unchanged and extends; equal level extends; a higher reward upgrades using the current expiry composition without shortening. No pending lower-level prize; same-grant replay must not extend twice. Active/ended cancellation compensation remains deliberately undefined and grants are blocked in that branch until separately decided; that does not require inventing a normal-cycle reward rule.
 
 Later Admin configuration, not a reason to invent values: exact Coins, vehicles/frames/titles/assets, VIP levels, Receiver tiers, launch timezone/anchor, approved Gift pool. Eligibility conditions must be explicit before publish; no new age, geography, staff/bot or spend exclusions are assumed. Catalog/ingress eligibility remains in force.
 
