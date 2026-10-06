@@ -8,12 +8,14 @@ Full plan: [Foundation Review](FOUNDATION-REVIEW.md).
 
 ## Confirmed Product decisions
 
-- A Gift unit belongs to the cycle when `starts_at <= server accepted_at < ends_at`.
-- Client initiation and transaction-start `now()` do not define acceptance.
+- A Gift counts only when `competition.starts_at <= settled_at < competition.ends_at`, using its immutable canonical server-authoritative successful settlement/commit acceptance timestamp.
+- Client initiation, transaction-start created_at/now() and provisional pre-commit writes do not define successful settlement. Started-before/settled-at-or-after-end Gifts do not count.
+- Finalization requires no pending-transaction drain. A successful Gift that misses the cutoff is preserved normally; only attribution to that ended cycle is excluded.
+- This explicit decision supersedes the earlier pre-commit acceptance/drain interpretation. See [GIFT-SETTLEMENT-TIMESTAMP-CONTRACT.md](GIFT-SETTLEMENT-TIMESTAMP-CONTRACT.md).
 - A rollback contributes no score. Quantity is settled units, not request count.
 - A lower-tier VIP prize extends the stronger active VIP level already held by the winner by the prize days; it must never downgrade it.
 
-## S1 — durable accepted units, blocking
+## S1 — canonical successful settlement timestamp, blocking
 
 The Competition engine needs a narrow owner-reviewed integration at successful Gift settlement. The existing functions are not changed by this handoff.
 
@@ -29,18 +31,18 @@ Relevant inspected objects:
 
 Required contract:
 
-1. Capture existing resolved Gift ID, sender, resolved recipient, positive settled quantity, source kind/ID (or a new durable settlement unit ID), and a server acceptance timestamp inside the success transaction.
-2. Capture only from trusted successful settlement, never frontend/request data without server settlement validation.
+1. Bind the resolved Gift ID, sender, recipient, trusted positive quantity and stable settled-Gift identity to one immutable server-generated settled_at representing actual successful settlement/commit acceptance. Persist the fact even when competition attribution is excluded.
+2. Write canonical settled_at only for trusted successful settlement; failed/rolled-back attempts have none. Sender and Receiver share that exact persisted value; client timestamps are never trusted. A pre-commit clock sample alone is insufficient.
 3. Preserve the existing paid/Bag semantics, price, Gems, XP, commissions, access checks, request retry semantics, PK scoring and message/event behavior. Do not turn Bag into a second Coin purchase.
-4. A request replay produces no new Competition units. Paid Room event mirrors must not duplicate sent_gifts units. Legacy text attribution must persist the resolved ID, not re-match later against mutable names/prices.
+4. A request replay produces no new Competition units and retains the original successful settled_at/reference, never a later clock value. Paid Room event mirrors must not duplicate sent_gifts units. Legacy text attribution must persist the resolved ID, not re-match later against mutable names/prices.
 5. Immutable Competition attribution must survive original Post/Room/account source deletion without leaking deleted/private profile details.
-6. Define the exact acceptance/lock point, including batched units crossing an end boundary. Existing PK accepted_at is not a universal replacement.
-7. Define lock ordering and finalization barrier so an accepted-before-end transaction cannot become visible only after final ranks were frozen. A timeout or grace period alone is not sufficient.
+6. Identify the exact successful settlement/commit-acceptance boundary, including atomic quantity batches crossing ends_at. Existing PK accepted_at is not a universal replacement. A transaction that succeeds after end cannot qualify through earlier provisional writes.
+7. Prove authoritative visibility of completed in-period settlements and correct finalization without waiting for/draining pending Gift transactions. No start-time reservations, grace periods or source-finalization drain barrier. An incomplete delayed feed is not proof of complete results; a later consumer must not manufacture a new timestamp.
 8. No retroactive backfill from unreliable timestamps/identities. Feature begins with a reviewed future cycle.
-9. Review failure behavior: a synchronous capture hook participates in the Gift transaction and may affect availability/deadlocks; it is an economy/authority change even if described as an additive trigger. Do not disguise it as Competition-only plumbing.
+9. Preserve Gift success and existing economy when its settlement misses the Competition cutoff. Any proposed hook/trigger/wrapper still changes Gift authority and must be owner-reviewed; do not silently treat a pre-commit trigger as successful commit time.
 10. Supply a reviewed local companion and synthetic rollback/replay/concurrency/end-boundary proof before Competition consumes it.
 
-Preferred architecture is a small immutable Competition attribution sink plus owner-approved per-settlement calls. Exact placement/signatures/locks belong to the Gift/Security owner. No generic event bus, raw transaction Realtime, global Gift rewrite or existing security-closure replay is requested.
+The minimum dependency is one canonical durable successful-settlement timestamp/source contract shared by trusted Gift paths and replay. Exact storage, completion boundary and implementation mechanism belong to the Gift/Security owner; no pre-commit hook or commit-metadata workaround is approved here. Competition reads that fact and applies its half-open interval. No generic event bus, raw transaction Realtime, global Gift rewrite or security-closure replay is requested.
 
 ## S2 — Competition Staff authority, blocking Admin parity
 
@@ -63,4 +65,4 @@ Required synthetic checks: unauthenticated/ordinary user/direct write denial; ea
 
 The user has already settled normal cutoff and stronger-VIP semantics. No new Product approval is needed for routine ranking/UI/rotation decisions in the Foundation Review.
 
-Resume engine implementation when the owner-approved source/locking and permission contracts are available, or when the user explicitly revises this workstream's authority scope. This file does not authorize Cloud application or changes to Security-owned objects. No request was sent to another chat.
+Resume engine implementation when the owner-approved successful-settlement timestamp and permission contracts are available, or when the user explicitly revises this workstream's authority scope. This file does not authorize Cloud application or changes to Security-owned objects. No request was sent to another chat.

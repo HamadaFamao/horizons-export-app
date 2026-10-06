@@ -4,7 +4,7 @@
 
 المراجعة خلصت، لكن Competition Engine لسه ما اتنفذش. السبب المحدد: قرار احتساب الهدية بوقت قبول التسوية محتاج سجل موحّد داخل مسار Gift الموثوق، والمسار ده من authority المملوكة لـSecurity. حسب بند 22 و25 من الطلب، وقفنا قبل تعديلها. مفيش Cloud migration، نشر، Competition حقيقية، منح Rewards، أو تغيير في الاقتصاد.
 
-قرار المستخدم المؤكد: الهدية تُحسب عند قبول التسوية على السيرفر؛ قبول عند أو بعد نهاية البطولة لا يُحسب. وقت بداية transaction أو ضغط الزر مش بديل.
+قرار المستخدم المؤكد والمحدّث: الهدية تُحسب فقط حسب وقت نجاح التسوية الموثوق settled_at في الفترة starts_at <= settled_at < ends_at. المعاملة التي تبدأ قبل النهاية وتنجح عندها أو بعدها لا تُحسب، والهدية نفسها تظل ناجحة طبيعيًا. لا انتظار أو drain للمعاملات المعلقة، ولا اعتماد على created_at بوقت بداية transaction. العقد التفصيلي: [GIFT-SETTLEMENT-TIMESTAMP-CONTRACT.md](GIFT-SETTLEMENT-TIMESTAMP-CONTRACT.md).
 
 ## Evidence and scope
 
@@ -15,6 +15,7 @@
 - Live Supabase project: `wymywyrdahtahkfxxkkt`. Catalog reads on 2026-10-06; final capture 14:25:24 UTC / 16:25:24 Europe/Oslo. Database timezone UTC; PostgreSQL 17.6; ledger 148 / latest `20261006121710`; Gift catalog 31 total, 29 active. These are dated observations.
 - Metadata evidence: [production-readonly-2026-10-06.json](evidence/production-readonly-2026-10-06.json). It includes schema columns, relevant function bodies/ACLs, triggers, constraints, indexes and cron metadata. No individual user/transaction rows, message contents, credentials or secrets were fetched. Queries were separate SELECTs, not one globally atomic snapshot.
 - Evidence is source/catalog inspection, not a new Cloud gift-send test, economy proof, browser/device acceptance or comprehensive security audit. FULL A11 stays CLOSED; no reopening.
+- Cutoff clarification: the user's explicit PRODUCT DECISION supersedes the initial pre-commit acceptance/drain interpretation in checkpoint 78dc49a. This revision changes documentation only. The retained Production evidence is unchanged and was not re-fetched for this clarification.
 - Current Supabase function documentation was checked: [Database functions](https://supabase.com/docs/guides/database/functions). Use explicit function privileges and a fixed search_path for new privileged RPCs. Changelog markdown retrieval failed through the available web/shell paths; no claim that the changelog was fully checked.
 
 ## 1. Current reusable primitives
@@ -51,7 +52,7 @@ All authoritative Competition tables should be private, RLS enabled, with direct
 | `competition_gift_pool` | series_id + gift_id PK, enabled, rotation_order; FK to existing catalog, no cascade history deletion |
 | `competitions` | UUID, series_id, cycle_key, title, banner references, starts_at/ends_at timestamptz, timezone snapshot, state, featured_gift_id, Gift presentation snapshot, rules revision, display_limit >=50, cancellation metadata; unique series/cycle_key, ends_at>starts_at |
 | `competition_reward_tiers` | competition_id, mode sender/receiver, stable rule_id, rank_from/rank_to, versioned reward package; positive nonoverlapping ranges per mode |
-| `competition_gift_entries` | competition_id, source_kind/source_id/unit ordinal, request/settlement correlation where available, Gift ID, sender/recipient stable identifiers, quantity>0, accepted_at; UNIQUE competition/source identity; immutable once committed |
+| `competition_gift_entries` | competition_id, source_kind/source_id/unit ordinal, request/settlement correlation where available, Gift ID, sender/recipient stable identifiers, quantity>0, settled_at; UNIQUE competition/source identity; immutable once committed |
 | `competition_results` | competition_id + mode + participant identity; unique mode/rank; final bigint score/rank, tie data, frozen tier/package, snapshot version; no live re-ranking after freeze |
 | `competition_settlement_runs` | run UUID, competition_id, state, started/finished timestamps, cursor/counts, safe error code; serialize each Competition |
 | `competition_reward_grants` | durable award key (competition, mode, user, rule, reward ordinal), rank/score/package snapshot, pending/granted/failed state, granted_at, grant references; unique award key independent of run UUID |
@@ -69,7 +70,7 @@ Freeze economic configuration on schedule; changing the future series template c
 - Draft: editable with optimistic revision checks, real Gift catalog selection, incomplete rewards clearly marked.
 - Schedule/publish: permission + saved preview + complete rewards/assets/eligibility + start/end/timezone + accepted source adapter required. Snapshot Gift and rules. No empty or placeholder reward values can reach a real published championship.
 - Worker: activates at server starts_at; scoring always checks authoritative interval and publication state. A late worker cannot make frontend time authoritative or lose already-valid accepted events.
-- End: at server ends_at, stop new eligible acceptances and enter settlement_pending. Finalization must serialize with already-accepted, still-uncommitted Gift transactions; a fixed delay is not proof of completion.
+- End: at server ends_at, close the inclusion interval and enter settlement_pending. Freeze rankings from canonical successful settlements with settled_at < ends_at; no pending-transaction drain, grace period or start-time reservation is required. A Gift that settles at/after end remains a normal successful Gift but is excluded from this cycle. Reward processing may take time independently of the fixed scoring cutoff.
 - Settled: only after immutable results and every required grant are durably resolved. Partial grant failure leaves settlement pending with visible status.
 - Archived: preserves results/rules; removes primary discovery prominence.
 - Cancelled before start: stop future activation, retain config/audit; no rewards generated.
@@ -93,21 +94,21 @@ But `sent_gifts` alone is incomplete:
 
 Do not reconstruct quantity from Coin cost, Gems, mutable catalog prices or untrusted request payloads. Do not infer that every historical null sent_gift_id row is a trusted Bag settlement.
 
-Accepted cutoff: `starts_at <= accepted_at AND accepted_at < ends_at`. Use a trusted timestamp captured at the reviewed per-unit settlement acceptance point, after required admission/locking, in the same transaction as success. This is distinct from transaction start and PostgreSQL commit time. A rollback contributes no points. Acceptance before end can commit later; finalization must wait for the agreed transaction boundary. Adjacent cycles cannot both include the same accepted unit.
+Confirmed cutoff: `competition.starts_at <= settled_at AND settled_at < competition.ends_at`. settled_at means canonical server-authoritative successful settlement/commit acceptance, not transaction start or a provisional pre-commit write. A transaction started before end but successfully settled at/after end is excluded. A failed/rolled-back attempt has no canonical settlement timestamp and contributes no points. Successful retries return the original immutable settled_at. Sender and Receiver use the same stored value. No pending-transaction drain is required. Adjacent cycles cannot both include the same settled Gift.
 
-The minimal durable extension must capture quantity, resolved Gift ID, sender, resolved recipient, accepted_at and stable source identity within the successful settlement transaction, including Post/Bag/legacy surfaces. An asynchronously polled union cannot guarantee recipient/history durability or the chosen cutoff.
+The minimal durable contract must bind quantity, resolved Gift ID, sender, resolved recipient and stable source identity to one immutable settled_at at actual successful settlement/commit acceptance, including Post/Bag/legacy surfaces. The exact trusted implementation is a Gift/Security dependency, not an approved pre-commit timestamp trigger. A later poll/worker must not invent a timestamp or re-stamp a receipt. Persist the canonical timestamp even when no current competition includes the Gift, so audit/rebuild uses the same fact. See the dedicated timestamp contract for the no-drain acceptance cases.
 
 **STOP:** adding a hook/trigger/wrapper to those existing economic ingress objects changes Security-owned authority. No such hook, source-table trigger, RPC replacement, privilege change or backfill was implemented. Exact owner handoff is in [SECURITY-DEPENDENCY-HANDOFF.md](SECURITY-DEPENDENCY-HANDOFF.md).
 
 ## 6. Sender scoring
 
-Server groups accepted entries by sender and sums bigint quantity for the featured Gift and cycle interval. Failed/replayed transactions add zero new units. x10 then x5 yields 15; it is not 2. Every entry must originate from the approved settlement adapter.
+Server groups canonically successful settled entries by sender and sums bigint quantity for the featured Gift and cycle interval. Failed/replayed transactions add zero new units. x10 then x5 yields 15; it is not 2. Every entry must originate from the approved settlement adapter.
 
-Proposed simple deterministic order: score DESC, latest accepted contribution timestamp ASC, stable participant UUID ASC. With positive quantities, the timestamp is when that participant reached the final score. UUID resolves identical timestamps. Freeze the same rule for both live ranking and final results.
+Proposed simple deterministic order: score DESC, latest canonical settled_at contribution timestamp ASC, stable participant UUID ASC. With positive quantities, the timestamp is when that participant reached the final score. UUID resolves identical timestamps. Freeze the same rule for both live ranking and final results.
 
 ## 7. Receiver scoring
 
-Same accepted entries, grouped by snapshotted recipient, SUM(quantity). Do not resolve a historical Post recipient from a mutable/deleted Post at leaderboard read time. Distinct Sender and Receiver rewards, rules and grants; one participant may legitimately qualify in both modes, with separate award identities.
+Same canonically successful settled entries, grouped by snapshotted recipient, SUM(quantity). Do not resolve a historical Post recipient from a mutable/deleted Post at leaderboard read time. Distinct Sender and Receiver rewards, rules and grants; one participant may legitimately qualify in both modes, with separate award identities.
 
 Use all supported ordinary Gift surfaces under the product request; do not silently narrow V1 to Rooms to avoid missing data. Legacy attribution support or explicit exclusion must be resolved before publish.
 
@@ -151,8 +152,8 @@ Admin configures an explicit weekly anchor and IANA timezone; store the resolved
 
 ## 12. Settlement / idempotency
 
-1. Acquire the reviewed per-competition lock and source-finalization barrier; verify server end and uncancelled state.
-2. Freeze final rankings and reward packages exactly once from accepted entries.
+1. Acquire a per-competition lock only to serialize ranking freeze/reward workers; verify server end and uncancelled state. No pending-Gift drain or source-finalization waiting barrier. Read the authoritative successfully settled source; a stale replica or delayed feed is not sufficient proof of complete rankings.
+2. Freeze final rankings and reward packages exactly once from canonical successful settlements satisfying starts_at <= settled_at < ends_at. A transaction that succeeds after the cutoff cannot add a pre-deadline timestamp or reopen results.
 3. Materialize one durable grant key per reward item. The key excludes settlement_run_id so a new retry run cannot duplicate awards.
 4. Each grant executes its existing-authority adapter and success marker in the same DB transaction with appropriate row locks. If the transaction fails, both roll back.
 5. Persist failed attempts separately after rollback; retries process only pending/failed items. A crash after commit reads the prior success and cannot grant again.
@@ -195,7 +196,7 @@ No carousel redesign, timing/CSS overhaul or new asset upload is needed for foun
 
 ## 17. Security dependencies — implementation stop
 
-- **S1, blocking:** accepted-unit capture across Gift ingress, canonical resolved Gift/recipient identity, accepted_at and a serialization contract with finalization. Existing source rows are incomplete, duplicate across mirrors, or cascade away. Needs Gift/Security-owned companion.
+- **S1, blocking:** canonical successful settlement/commit acceptance timestamp across trusted Gift ingress, resolved Gift/recipient identity, immutable settled_at and original timestamp on replay. The owner must prove correct end-boundary inclusion without draining pending transactions; inserting a provisional pre-commit timestamp alone does not satisfy this contract. Existing source rows are incomplete, duplicate across mirrors, or cascade away. Needs Gift/Security-owned companion.
 - **S2, blocking Admin parity:** extend protected Staff permission sources/RPC/view with four narrow capabilities; verify server precedence and denial. Do not patch existing authorities in this workstream.
 - **S3, reward adapter review:** narrow worker access to Wallet/history and guarded VIP state, without authority bypass or duplicate credit. Cosmetics require a compatible local entitlement extension, not use of the consumable Bag as cosmetic ownership.
 - A11 public-profile visibility is consumed as-is; leaderboard display must not bypass `quality_can_read_profile` by reading raw profiles under a new definer.
@@ -204,7 +205,7 @@ No carousel redesign, timing/CSS overhaul or new asset upload is needed for foun
 
 ## 18. Product decisions genuinely required
 
-Resolved: acceptance-time cutoff, preserve/extend stronger active VIP, xN units, independent Sender/Receiver modes, display >=50, configurable winner tiers, generic rewards, local-only work.
+Resolved: successful settlement-time cutoff with no pending-transaction drain, preserve/extend stronger active VIP, xN units, independent Sender/Receiver modes, display >=50, configurable winner tiers, generic rewards, local-only work.
 
 Resolved by the user's second answer: a lower-tier prize extends the stronger active VIP entitlement by the prize duration. Active/ended cancellation compensation remains deliberately undefined and grants are blocked in that branch until separately decided; that does not require inventing a normal-cycle reward rule.
 
@@ -220,13 +221,13 @@ C. Implement lifecycle/rotation and transactionally safe settlement adapters; en
 
 D. Add User hub/page/own rank/Rules and Admin parity together, then wire Home and current Rooms banner slot. No fake leaderboard fallback.
 
-E. Run real local PostgreSQL tests with synthetic accounts/Gifts: x10+x5=15 for both modes; duplicates/replays/rollback; each supported ingress; exact start/end timestamps; transaction spanning end; concurrent finalize/send; tie stability; 51+ ranks/own row; fewer-than-50 users; rank11 nonwinner; configurable winners; pool empty/single/override; immutable old cycles; cancellation states; VIP tier/expiry cases; duplicate/crash/retry grants; direct bypass and Staff permissions; deletion preserving anonymous totals; profile privacy.
+E. Run real local PostgreSQL tests with synthetic accounts/Gifts: x10+x5=15 for both modes; duplicates/replays/rollback; each supported ingress; exact start/end timestamps; started-before/settled-after exclusion while preserving the Gift; no-drain finalization with a pending Gift; immutable replay timestamps; concurrent finalize/send; tie stability; 51+ ranks/own row; fewer-than-50 users; rank11 nonwinner; configurable winners; pool empty/single/override; immutable old cycles; cancellation states; VIP tier/expiry cases; duplicate/crash/retry grants; direct bypass and Staff permissions; deletion preserving anonymous totals; profile privacy.
 
 F. Test responsive UI at narrow mobile/desktop, RTL, keyboard, reduced motion, hidden/resume polling, network failure, missing backend and stale countdown. Run scoped lint, canonical build and diff checks. Local tests do not imply Production or physical-device acceptance.
 
 ## 20. Recommended execution order and current delivery
 
-1. Accept the owner-scoped source/locking and Staff companion contracts, using the now-confirmed cutoff and VIP decisions.
+1. Accept the owner-scoped successful-settlement timestamp and Staff companion contracts, using the now-confirmed cutoff and VIP decisions.
 2. Prove canonical quantity/cutoff/durability in local PostgreSQL before exposing a competition.
 3. Build Competition schema, permission-controlled Admin configuration and server lifecycle.
 4. Prove rewards/idempotency and freeze results.

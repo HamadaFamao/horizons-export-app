@@ -1,14 +1,30 @@
 {
   "date": "2026-10-06",
-  "authority": "Direct user replies in this Competition chat",
+  "authority": "Direct user replies and subsequent explicit PRODUCT DECISION in this Competition chat",
   "cutoff": {
-    "rule": "starts_at <= accepted_at AND accepted_at < ends_at",
-    "accepted_at": "Server per-unit settlement acceptance, not client time or transaction start",
-    "userReply": "لا؛ تُحسب عند قبول التسوية على السيرفر، وده يحتاج عقد timestamp موحّد مع مسار Gift/Security."
+    "rule": "competition.starts_at <= settled_at AND settled_at < competition.ends_at",
+    "settled_at": "Immutable canonical server-authoritative successful settlement/commit acceptance time shared by trusted Gift settlement paths; never transaction start, client time, provisional pre-commit write time or later replay/consumer time.",
+    "timestampRequirements": [
+      "Generated server-side",
+      "Canonical only on successful trusted settlement",
+      "Same persisted timestamp for Sender and Receiver",
+      "Immutable and reproducible for audit/rebuild",
+      "Successful idempotent replay retains original settled_at",
+      "Failed/rolled-back attempts have no canonical settlement timestamp",
+      "Client timestamps are never trusted"
+    ],
+    "startsBeforeEndsSettlesAtOrAfterEnds": "Excluded from that competition",
+    "pendingTransactionDrainRequired": false,
+    "lateSuccessfulGift": "Preserved normally; only attribution to the ended competition is excluded",
+    "authorityBoundary": "STOP before modifying Security-owned Gift settlement functions or accepted authority contracts; report exact dependency",
+    "source": "User's explicit PRODUCT DECISION — COMPETITION GIFT CUTOFF, 2026-10-06",
+    "supersedes": "Earlier pre-commit accepted_at interpretation and drain/barrier wording in checkpoint 78dc49a",
+    "contract": "../GIFT-SETTLEMENT-TIMESTAMP-CONTRACT.md"
   },
   "vip": {
     "rule": "For valid active VIP: max(current_tier, granted_tier), max(current_expiry, server_now) + prize_duration; no downgrade or shortening. For absent/expired entitlement: granted tier from server now.",
     "userReply": "مدّد مستوى VIP الأعلى الموجود بنفس عدد أيام الجائزة."
   },
-  "scope": "Local only; Security-owned changes require the explicitly requested stop and handoff."
+  "scope": "Local only; Security-owned changes require the explicitly requested stop and handoff.",
+  "revision": 2
 }
