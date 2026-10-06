@@ -1,0 +1,99 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import LegacyGiftMedia from './LegacyGiftMedia';
+import { giftPresentation, giftFrame } from '../../lib/giftPresentation.js';
+
+// A fresh keyed instance per delivery. Lives above the stage, never inside a
+// cropped participant tile. The caller retains event admission/deduplication.
+export default function GiftPresentation({ gift, surface = 'room', container, onComplete }) {
+  const spec = giftPresentation(gift);
+  const [source, setSource] = useState({ url: spec.url, kind: spec.kind });
+  const [playbackUrl, setPlaybackUrl] = useState(null);
+  const [ready, setReady] = useState(false), [done, setDone] = useState(false);
+  const [aspect, setAspect] = useState(1);
+  const [frame, setFrame] = useState({ size: 0, left: 0, top: 0 });
+  const callback = useRef(onComplete); callback.current = onComplete;
+  const frameElement = useRef(null), entrance = useRef(null);
+  const completed = useRef(false), loaded = useRef(false), timer = useRef(null), media = useRef(null);
+  const finish = () => {
+    if (completed.current) return;
+    completed.current = true; entrance.current?.cancel(); clearTimeout(timer.current); setDone(true); callback.current?.();
+  };
+  const fail = () => {
+    if (spec.fallback && source.url !== spec.fallback) {
+      clearTimeout(timer.current); loaded.current = false; setReady(false); setPlaybackUrl(null);
+      setSource({ url: spec.fallback, kind: 'image' });
+    } else finish();
+  };
+  const start = () => {
+    if (loaded.current || completed.current) return;
+    loaded.current = true; clearTimeout(timer.current); setReady(true);
+    const width=media.current?.naturalWidth || media.current?.videoWidth;
+    const height=media.current?.naturalHeight || media.current?.videoHeight;
+    if(width && height)setAspect(width / height);
+    // A brief entrance and exit frame the authored animation; no spinning,
+    // scatter, price multiplier, or artificial acceleration of the media.
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      entrance.current = frameElement.current?.animate?.([
+        { opacity: 0, scale: '.96', offset: 0 },
+        { opacity: 1, scale: '1', offset: Math.min(.12, 120 / spec.durationMs) },
+        { opacity: 1, scale: '1', offset: 1 - Math.min(.2, 200 / spec.durationMs) },
+        { opacity: 0, scale: '1', offset: 1 },
+      ], { duration: spec.durationMs, easing: 'linear' });
+    }
+    timer.current = setTimeout(finish, spec.durationMs);
+  };
+  useLayoutEffect(() => {
+    const measure = () => {
+      const bounds = container?.getBoundingClientRect();
+      setFrame(giftFrame(bounds?.width ?? document.documentElement.clientWidth, bounds?.height ?? document.documentElement.clientHeight, spec.animated, surface, aspect));
+    };
+    measure();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(container || document.documentElement);
+    window.addEventListener('resize', measure);
+    return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
+  }, [container, surface, spec.animated, aspect]);
+  useEffect(() => {
+    if (done) return;
+    if (!source.url || document.hidden) { finish(); return; }
+    const element = media.current; const controller = new AbortController();
+    let disposed = false, objectUrl;
+    // A cached, finite GIF may have already ended in the picker or a previous
+    // delivery. A new blob URL gives each delivery its own decoder/timeline,
+    // while force-cache reuses the bytes and leaves the Storage URL unchanged.
+    const isGif = /\.gif([?#]|$)/i.test(source.url) ||
+      (source.url === spec.url && /^(image\/)?gif$/i.test(gift.animation_asset_type || ''));
+    timer.current = setTimeout(fail, 5000);
+    if (isGif) {
+      fetch(source.url, { signal: controller.signal, credentials: 'omit', cache: 'force-cache' })
+        .then(response => { if (!response.ok) throw new Error('Gift media unavailable'); return response.blob(); })
+        .then(blob => {
+          if (disposed) return;
+          objectUrl = URL.createObjectURL(blob); setPlaybackUrl(objectUrl);
+        }).catch(() => { if (!disposed) fail(); });
+    } else setPlaybackUrl(source.url);
+    const hidden = () => { if (document.hidden) finish(); };
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      disposed = true; entrance.current?.cancel(); controller.abort(); clearTimeout(timer.current); loaded.current = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      document.removeEventListener('visibilitychange', hidden);
+      if (element?.tagName === 'VIDEO') { element.pause(); element.removeAttribute('src'); element.load(); }
+    };
+  }, [source.url, done]);
+  if (done || !source.url) return null;
+  const style = { display: 'block', width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center', borderRadius: 0 };
+  const alt = gift.gift_name || gift.name_en || 'Gift';
+  return createPortal(
+    <div data-gift-presentation={surface} aria-label={alt}
+      style={{ position: container ? 'absolute' : 'fixed', inset: 0, zIndex: surface === 'room' ? 65 : 20, pointerEvents: 'none', overflow: 'hidden' }}>
+      <div ref={frameElement} data-gift-frame style={{ position: 'absolute', width: frame.width ?? frame.size, height: frame.height ?? frame.size, left: frame.left, top: frame.top, transform: 'translate(-50%, -50%)',
+        opacity: ready ? 1 : 0, filter: 'drop-shadow(0 2px 5px rgba(0,0,0,.25))' }}>
+        {source.kind === 'legacy' ? <LegacyGiftMedia src={source.url} style={style} onReady={start} onComplete={finish} onError={fail}/> : source.kind === 'video' ?
+          <video key={source.url} ref={media} src={playbackUrl || undefined} aria-label={alt} style={style} autoPlay muted playsInline preload="auto"
+            onPlaying={start} onEnded={finish} onError={fail} onCanPlay={() => media.current?.play()?.catch(fail)} /> :
+          <img key={source.url} ref={media} src={playbackUrl || undefined} alt={alt} style={style} loading="eager" onLoad={start} onError={fail} />}
+      </div>
+    </div>, container || document.body);
+}

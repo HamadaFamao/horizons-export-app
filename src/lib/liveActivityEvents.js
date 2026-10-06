@@ -32,6 +32,6 @@ export function globalGiftPayload(state,gift,actorId,identityFor){
  return {event_id:'broadcast:'+state.broadcast.id+':'+gift.id,broadcast_id:state.broadcast.id,
   sender_name:gift.sender_name,sender_avatar:identityFor({id:gift.sender_id})?.avatar_url,
   receiver_name:gift.recipient_name,receiver_avatar:identityFor({id:gift.recipient_id})?.avatar_url,
-  gift_name:gift.gift_name,gift_icon:gift.icon_url,animation_url:gift.animation_url||gift.icon_url,
+  gift_id:gift.gift_id,animation_duration_ms:gift.animation_duration_ms,gift_name:gift.gift_name,gift_icon:gift.icon_url,animation_url:gift.animation_url||gift.icon_url,
   is_to_all:false,is_global:tier==='global',ts:Date.now()};
 }
