@@ -1,4 +1,4 @@
-import { profileInteractionAvailable } from '@/lib/profileInteraction';
+import { readInteractionStatus, startInteractionRefresh } from '@/lib/interactionRefresh';
 import React, { useState, useEffect, useRef } from 'react';
 import SharedMessageText from '@/components/SharedMessageText';
 import SharedContentCard from '@/components/SharedContentCard';
@@ -540,25 +540,17 @@ export default function ChatPage() {
     return () => supabase.removeChannel(channel);
   }, [currentUser?.id, recipientId]);
 
-  // Realtime is only an invalidation hint; private payload fields are not authority.
+  // Canonical interaction freshness only; no raw Profile events or authority.
   useEffect(() => {
-    if (!recipientId) return;
-    let active = true;
-    let generation = 0;
     setOtherUserDND(true);
-    const refreshInteraction = async () => {
-      const request = ++generation;
-      let available = false;
-      try { available = await profileInteractionAvailable(supabase, recipientId); } catch { /* fail closed */ }
-      if (active && request === generation) setOtherUserDND(!available);
-    };
-    const channel = supabase.channel(`dnd_rt_${recipientId}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${recipientId}` }, refreshInteraction)
-      .subscribe();
-    void refreshInteraction();
-    window.addEventListener('focus', refreshInteraction);
-    return () => { active = false; window.removeEventListener('focus', refreshInteraction); supabase.removeChannel(channel); };
-  }, [recipientId]);
+    if (!currentUser?.id || !recipientId || !thread?.id) return;
+    // A route transition may render before its new thread/recipient has loaded.
+    if (routeParamId !== thread.id && routeParamId !== recipientId) return;
+    return startInteractionRefresh({
+      read: signal => readInteractionStatus(supabase, recipientId, signal),
+      onValue: available => setOtherUserDND(!available),
+    });
+  }, [currentUser?.id, recipientId, thread?.id, routeParamId]);
 
   // ── Handlers ───────────────────────────────────────────────────────────
   const broadcastTypingStatus = (isTyping) => {

@@ -1,0 +1,22 @@
+✔ mount immediately; interval exactly 15s; canonical false replaces true (2.6452ms)
+✔ hidden mount does not poll; visible return immediately resumes (0.4683ms)
+✔ focus refresh and interval cannot overlap pending request (0.4144ms)
+✔ hide invalidates old response; visible return queues one fresh read (0.4293ms)
+✔ response resolving hidden is ignored; return issues only one request (0.4179ms)
+✔ failure preserves last unavailable state and retries (0.6294ms)
+✔ failure also preserves last trusted available state (0.5989ms)
+✔ initial failure never publishes available (0.6852ms)
+✔ unmount aborts, clears timer/listeners and ignores response (1.9666ms)
+✔ recipient/thread replacement cannot accept predecessor response (0.866ms)
+✔ reader uses only canonical RPC and abort signal (0.5108ms)
+✔ reader distinguishes RPC/malformed failures from canonical denial (0.3958ms)
+✔ ChatPage active identity scope, reset, shared affordances; no profiles subscription (1.2063ms)
+✔ only intended ChatPage effect/import changes; original send and UI architecture exact (66.2181ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 227.4399
