@@ -1,0 +1,256 @@
+{
+  "scope": "LOCAL UI/Admin checkpoint only",
+  "branch": "codex/weekly-gift-championship",
+  "baseCommit": "3f71ba23a366d7c92500d80854b92d7528ae69c5",
+  "tag": "codex/competition-ui-admin-local-20261006",
+  "hashBasis": "SHA-256 of staged Git blobs; independent of checkout newline conversion",
+  "self": "docs/competitions/evidence/ui/checkpoint-files.json",
+  "selfExcludedFromHashes": true,
+  "files": [
+    {
+      "path": "docs/competitions/ADAPTER-INTERFACE.md",
+      "gitBlobSha256": "15f6785f4bda066ddc262e879be1f73f7234eb4028ae272a489f64228c45880a",
+      "bytes": 5634
+    },
+    {
+      "path": "docs/competitions/FOUNDATION-REVIEW.md",
+      "gitBlobSha256": "e7f325f13092e8d96a571c158a8b7c70eaca835ae927c5fd7fec4a82248fc791",
+      "bytes": 33092
+    },
+    {
+      "path": "docs/competitions/LOCAL-IMPLEMENTATION-CHECKPOINT.md",
+      "gitBlobSha256": "27621d17f3606aa4e5d3cf42aad20a3babeb8c691acd8c286012fcad6ea84db8",
+      "bytes": 10086
+    },
+    {
+      "path": "docs/competitions/PLATFORM-POLISH-BACKLOG.md",
+      "gitBlobSha256": "ecc221d6bd7db807f94195c238d0e0987ba403892f79bcf7290f5c73ec487615",
+      "bytes": 1482
+    },
+    {
+      "path": "docs/competitions/SECURITY-DEPENDENCY-HANDOFF.md",
+      "gitBlobSha256": "79287d7d956bf819ed77cf3b3505f424d43370cba40d38dc561dc269842d1409",
+      "bytes": 8776
+    },
+    {
+      "path": "docs/competitions/UI-ADMIN-LOCAL-CHECKPOINT.md",
+      "gitBlobSha256": "cf71fd6f3f49963fd0e3d989bc5e80699f24e2dbd7cb2d153288fc2a8d2ee3aa",
+      "bytes": 8508
+    },
+    {
+      "path": "docs/competitions/evidence/product-decisions-2026-10-06.json",
+      "gitBlobSha256": "1c4a7b0846f409df77019f828f1d353599681149823e12cd3d94822110c1d9e0",
+      "bytes": 4407
+    },
+    {
+      "path": "docs/competitions/evidence/ui/browser-results.json",
+      "gitBlobSha256": "41bbabe0020b8e5993064f3f3497cdcca991eea679b6f2cbbeff01ca9101745a",
+      "bytes": 3570
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/admin-320.png",
+      "gitBlobSha256": "92eb0f787e7218b8ab6d9e2c6dca6f1d65dc5f0470ee1829cce915d0e959d168",
+      "bytes": 34367
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/admin-390.png",
+      "gitBlobSha256": "64f461de0163ebd632d82ca6b6c4251c65159cbef28269ca5e818608a26d6f1f",
+      "bytes": 38023
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/admin-editor-1280.png",
+      "gitBlobSha256": "0240a5ce35434ef2d8e081fb122d4a5731f618fb0612c73926f7f4d90c0ab3f6",
+      "bytes": 40203
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/admin-reward-preview-1280.png",
+      "gitBlobSha256": "07f3d442eeadf7695cd3f0f95b90a0f5f3ac56ee86f69dd707096819ca325e54",
+      "bytes": 140440
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/finished-1280.png",
+      "gitBlobSha256": "1dac16bf9b9438f55805708ac86febcc9b7288716ed520f32d0e984b230e9789",
+      "bytes": 154744
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/hub-1280.png",
+      "gitBlobSha256": "cb42efe1c2460aa5f2ee9bae6435732caf4fda6f97ed853be52ec7f01833095d",
+      "bytes": 222230
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/hub-390.png",
+      "gitBlobSha256": "41a25478659ed5ae2913924fa38f949305a8eb524f5d7802a2e4fbb23f706bf5",
+      "bytes": 194246
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/own-rank-320.png",
+      "gitBlobSha256": "3de80db55a555c428505c2e2a785c9ee5862704427e90e79a5afa326b1190daf",
+      "bytes": 55878
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/own-rank-390.png",
+      "gitBlobSha256": "f03cc3b3eceb66e8a32e2564953f83436f64d3a125b7bef576586ad67746ed01",
+      "bytes": 67871
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/receiver-rtl-320.png",
+      "gitBlobSha256": "fcc72ad92eeb2fe7e0d32665673215ffaaf1d5b0b565c9c1c072ff3a4dd75a45",
+      "bytes": 49385
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/rooms-320.png",
+      "gitBlobSha256": "364f269bc1ea8004c192111292076da7a655d9092762718e9d2358ff866d4849",
+      "bytes": 46739
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/rooms-390.png",
+      "gitBlobSha256": "85345fb3b91d3eaa4c119aad521c2e0ed511a8b87eed7740bbe681c85ce2d0f7",
+      "bytes": 50352
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/rules-rewards-1280.png",
+      "gitBlobSha256": "25fadac99a54a08712d67dcf7d0b64be5912dec81974ef2c324e51e39deb5167",
+      "bytes": 165547
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/weekly-1280.png",
+      "gitBlobSha256": "fc50a8ba980ffe99f5ec6971c43cebb8a0b9bf6e36c466145291d46f6d677284",
+      "bytes": 155449
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/weekly-320.png",
+      "gitBlobSha256": "460524e96b6db37e805b9b863f98b020822a826506de853df52597f216f915d7",
+      "bytes": 82209
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/weekly-390.png",
+      "gitBlobSha256": "87d5dbdbf0d014f1572127e1d88b0eb92bd894e818abcc5c68f2c09a457fe2bd",
+      "bytes": 88077
+    },
+    {
+      "path": "docs/competitions/evidence/ui/screenshots/winner-boundary-390.png",
+      "gitBlobSha256": "98539823c29158aabb3b392e62beaae7fb84c37d5c71996bb7d03799ec5f0363",
+      "bytes": 90948
+    },
+    {
+      "path": "docs/competitions/evidence/ui/validation-summary.json",
+      "gitBlobSha256": "698f98792752b36fc1edbdc46972592a02285c4da48e258bf5eeec005b561764",
+      "bytes": 2468
+    },
+    {
+      "path": "src/App.jsx",
+      "gitBlobSha256": "9706f17b1d060a99b3aae7c17300b060c87a8a42380c521706d08c06b564625b",
+      "bytes": 17878
+    },
+    {
+      "path": "src/components/home/ExploreFamoShowcase.jsx",
+      "gitBlobSha256": "60d786b97e0ee0e97df0cef1a0dcaa503e9eb98917ab642dc511b0151f7a9207",
+      "bytes": 4109
+    },
+    {
+      "path": "src/components/home/HomeShowcaseView.jsx",
+      "gitBlobSha256": "8e6c9a0dc0aaec1c0b91615d9eacb8827dedc2e859e67ac5b5c64ec51c105829",
+      "bytes": 3547
+    },
+    {
+      "path": "src/components/home/ManagedHomeShowcase.jsx",
+      "gitBlobSha256": "03ef27d022e11e1e69df073c75d1775d7db9acd0ef9cd26a2bde8a45a2301726",
+      "bytes": 520
+    },
+    {
+      "path": "src/components/visual/DisplayLocation.jsx",
+      "gitBlobSha256": "a4a208b2b1bfb88437b97eb7bf19574e7163bb4a3d0471e1ad198375788be06d",
+      "bytes": 2579
+    },
+    {
+      "path": "src/features/competitions/AdminCompetitions.jsx",
+      "gitBlobSha256": "0d5cad0ba589176d7d4aeca9344c2d1c9bce6ce422024a90894f32b9518f0f26",
+      "bytes": 18924
+    },
+    {
+      "path": "src/features/competitions/ChampionshipsHub.jsx",
+      "gitBlobSha256": "3dfb9b68aa653586efe903ff71c95b631378ee1111e260577fc23d4ca6f3502e",
+      "bytes": 2220
+    },
+    {
+      "path": "src/features/competitions/CompetitionContext.jsx",
+      "gitBlobSha256": "676293dbca7fef861f04011cc42936000c3dd27dfae511e5f88728eb62132eba",
+      "bytes": 3092
+    },
+    {
+      "path": "src/features/competitions/CompetitionRoomsBanner.jsx",
+      "gitBlobSha256": "796489f12ade8dfd00e143d6ce3bd06efea071ef7c6367aa55d43bf2ee69434e",
+      "bytes": 2271
+    },
+    {
+      "path": "src/features/competitions/CompetitionViews.jsx",
+      "gitBlobSha256": "a67bc0c59721b1e742b30ea9d6f2c17f203f90ffba81938525a6cad3ed3ed210",
+      "bytes": 14188
+    },
+    {
+      "path": "src/features/competitions/WeeklyChampionship.jsx",
+      "gitBlobSha256": "56bc26b9dfaeeb4c7b43f43641dd8efd2fe1519a1f33cb3ec4a9e32490bb9c33",
+      "bytes": 4563
+    },
+    {
+      "path": "src/features/competitions/adapter.js",
+      "gitBlobSha256": "d6d70e1a375d9e30907a7f7a005df70b4772c5d197e06d5adce11e8c93ffe6c2",
+      "bytes": 647
+    },
+    {
+      "path": "src/features/competitions/competitions.css",
+      "gitBlobSha256": "3d93a06d1dd444a396087adfac170ee6534b4ababcc7538f5b0455f493fbae4c",
+      "bytes": 23112
+    },
+    {
+      "path": "src/features/competitions/model.js",
+      "gitBlobSha256": "c92c00414a401117fd7253ddaeeadcf76f2b17bec40c0835d6d580eaefcaa3ec",
+      "bytes": 9037
+    },
+    {
+      "path": "src/pages/admin/AdminLayout.jsx",
+      "gitBlobSha256": "7901c181cc1323e1ab63af7e11548e3a3cd861799ff599a75e0c34b48ef74be7",
+      "bytes": 15545
+    },
+    {
+      "path": "tests/competitions/README.md",
+      "gitBlobSha256": "64e3a19236d48640f78a39337f93c50fdd710c4e62e0a52c7b1988d7a18be7b0",
+      "bytes": 4569
+    },
+    {
+      "path": "tests/competitions/mock-adapter.mjs",
+      "gitBlobSha256": "89261072678503372d307b1e35ac31d134005462f40252e58550978b76ad6d6d",
+      "bytes": 7879
+    },
+    {
+      "path": "tests/competitions/preview/index.html",
+      "gitBlobSha256": "e2be1071da53e59f69022f3f6835bf5d778ea31a113281e068aeaa8150c6e78f",
+      "bytes": 275
+    },
+    {
+      "path": "tests/competitions/preview/main.jsx",
+      "gitBlobSha256": "3845dbc987dbfcffc160887ca061983ac4290fa6ecaf835d585fee5280680497",
+      "bytes": 3889
+    },
+    {
+      "path": "tests/competitions/preview/preview.css",
+      "gitBlobSha256": "a32a7cbae21d66d1a4f0074f9c2022963fdc78838ea6f140503b4bd2b23d6744",
+      "bytes": 2083
+    },
+    {
+      "path": "tests/competitions/preview/vite.config.mjs",
+      "gitBlobSha256": "134636191c50ac9695860fc90266933c62a3df4d714d56554f9bf5f6b6434a96",
+      "bytes": 514
+    },
+    {
+      "path": "tests/competitions/ui-browser.mjs",
+      "gitBlobSha256": "6d1d76c2e15fa6fa345dc276625e33e2be4a847c28a0b80b2ff3679a79f0d8ab",
+      "bytes": 17342
+    },
+    {
+      "path": "tests/competitions/ui-model.test.mjs",
+      "gitBlobSha256": "5a207aa63df9cca5affdf989e66ae23e9d05f1ec773d3d074d259ae7f75daf0b",
+      "bytes": 8737
+    }
+  ]
+}

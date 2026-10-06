@@ -6,7 +6,7 @@ import {useTranslation} from 'react-i18next';
 import useDisplayLocation from '@/hooks/useDisplayLocation';
 import {visualDestination,visualText} from '@/lib/visualContent';
 import './visual-content.css';
-import RoomsBannerCarousel from './RoomsBannerCarousel';
+import CompetitionRoomsCarousel from '@/features/competitions/CompetitionRoomsBanner';
 export function VisualImage({item,...props}) {return item.image_url?<picture>{item.mobile_image_url&&<source media="(max-width: 640px)" srcSet={item.mobile_image_url}/>}<img src={item.image_url} alt={item.alt||''} loading="lazy" decoding="async" {...props}/></picture>:null;}
 export function VisualCard({item,arabic=false,preview=false,onSelect}) {
  const href=visualDestination(item.destination),content=<><VisualImage item={item}/><span className="visual-shade"/><span className="visual-copy"><strong>{visualText(item,'title',arabic)}</strong>{visualText(item,'description',arabic)&&<span>{visualText(item,'description',arabic)}</span>}{href&&<small>{visualText(item,'cta',arabic)||'Explore'} ↗</small>}</span></>;
@@ -17,7 +17,8 @@ export function VisualCard({item,arabic=false,preview=false,onSelect}) {
 export function VisualLocationView({items,layout='cards',arabic=false,preview=false,onSelect}) {return <div className={`visual-location visual-location--${layout}`} dir={arabic?'rtl':'ltr'}>{layoutItems(items).map(item=><VisualCard key={item.id||'draft'} item={item} arabic={arabic} preview={preview} onSelect={onSelect}/>)}</div>;}
 export default function DisplayLocation({locationKey,enabled=true}) {
  const {i18n}=useTranslation(),{items,location}=useDisplayLocation(locationKey,enabled);
- if(!items.length)return null;
  const arabic=i18n.language.startsWith('ar');
- return <section aria-label={location?.label||locationKey}>{locationKey==='rooms.lobby.banner'?<RoomsBannerCarousel items={layoutItems(items)} arabic={arabic} renderCard={item=><VisualCard item={item} arabic={arabic}/>}/>:<VisualLocationView items={items} layout={location?.layout} arabic={arabic}/>}</section>;
+ if(locationKey==='rooms.lobby.banner'&&enabled)return <section aria-label={location?.label||locationKey}><CompetitionRoomsCarousel items={layoutItems(items)} arabic={arabic} renderCard={item=><VisualCard item={item} arabic={arabic}/>}/></section>;
+ if(!items.length)return null;
+ return <section aria-label={location?.label||locationKey}>{<VisualLocationView items={items} layout={location?.layout} arabic={arabic}/>}</section>;
 }

@@ -14,7 +14,7 @@ const districts = [
 ];
 
 // Only existing destinations are linked. Future experiences have explicit previews.
-const destinations = { rooms: '/rooms', games: '/rooms', families: '/profile?space=family-hq', studio: '/creator' };
+const destinations = { championships: '/championships', rooms: '/rooms', games: '/rooms', families: '/profile?space=family-hq', studio: '/creator' };
 export default function ExploreFamoShowcase({ arabic = false, live = false }) {
   return <section className={`home-explore-showcase${live ? ' home-explore-showcase--live' : ''}`} dir={arabic ? 'rtl' : 'ltr'} aria-label={live ? 'Explore Famo' : 'Explore Famo preview'}>
     <header>{!live && <small>{arabic ? 'تصور للمستقبل' : 'Future experience preview'}</small>}
@@ -32,7 +32,7 @@ export default function ExploreFamoShowcase({ arabic = false, live = false }) {
           <ArrowUpRight className="home-creator-destination__arrow" size={19} aria-hidden="true"/>
         </Link>;
         if (live && destinations[id]) return <Link key={id} className={className} to={destinations[id]}>
-          {identity}<small>{id === 'games' ? (arabic ? 'داخل الغرف' : 'Inside rooms') : id === 'families' ? (arabic ? 'أدوات عائلتك' : 'Your family tools') : (arabic ? 'ادخل واكتشف' : 'Find a conversation')}</small>
+          {identity}<small>{id === 'championships' ? (arabic ? 'اكتشف البطولات' : 'Explore championships') : id === 'games' ? (arabic ? 'داخل الغرف' : 'Inside rooms') : id === 'families' ? (arabic ? 'أدوات عائلتك' : 'Your family tools') : (arabic ? 'ادخل واكتشف' : 'Find a conversation')}</small>
         </Link>;
         return <details key={id} className={className}>
           <summary>{identity}<small>{arabic ? 'نظرة للمستقبل' : 'Preview'}</small></summary>

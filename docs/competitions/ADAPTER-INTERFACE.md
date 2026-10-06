@@ -1,0 +1,56 @@
+# Competition UI adapter boundary
+
+LOCAL presentation interface, 2026-10-06. This is not a new accepted Gift, Staff or grant authority contract. It defines the data the User/Admin components consume so an approved implementation can replace the unavailable adapter.
+
+## Runtime selection
+
+The application uses `unavailableCompetitionAdapter` through `CompetitionProvider`. It returns `available: false` for reads and rejects draft saves. There is no environment/query/localStorage switch to a mock in the application, and no Supabase import in the Competition feature.
+
+The synthetic implementation lives under `tests/competitions/mock-adapter.mjs`, imported only by a separate development preview entry. That preview mounts real shared UI components, not the application Auth/Staff providers. It neither pretends to authenticate a user nor verifies Staff permission. It is a component preview, not an authentication test.
+
+Replace the adapter instance when the authenticated principal or its approved authority context changes. Query state is scoped to the loader/adapter instance; results from an obsolete loader are ignored and not rendered for its replacement. Revalidate authorization on every real server command; a UI capability flag is only an affordance.
+
+## Read methods
+
+All read methods accept an optional `{signal}` and return a trusted UTC ISO `server_time` sample. Polling is bounded to 30 seconds while visible, stops on unmount, ignores stale responses, and resumes on visibility. Countdown adds monotonic elapsed time to this sample; browser wall-clock time cannot start/end/finalize a competition.
+
+| Method | Read projection |
+|---|---|
+| `listCompetitions({signal})` | `{available, server_time, competitions}`; public discoverable cycles only, no drafts |
+| `getCompetition(id,{signal})` | `{available, server_time, competition, reward_catalog}`; null competition means not found |
+| `getLeaderboard(id,mode,{signal})` | `{available, server_time, mode, final, rows, my_entry}`; bounded rows and the authorized caller's own entry |
+| `getDraftWorkspace({signal})` | `{available, server_time, can_edit_drafts, competitions, gift_pool, gift_catalog, reward_catalog}`; real access and field projection require approved Staff authority |
+
+A cycle uses the accepted foundation fields: id, type, title, state, revision, start/end/timezone, featured Gift ID/snapshot, banner JSON, eligibility text and leaderboard display limit, plus a projection of its `reward_tiers`. `cancellation_reason` survives archive: archived cancelled cycles never announce winners.
+
+A leaderboard row contains user_id, approved public display_name, rank and settled-unit score. It contains no raw Gift ledger, frontend event-derived score or unrestricted profile data. The future server implementation derives caller identity itself: the User UI passes no arbitrary user ID for `my_entry`. Honor existing profile visibility/deletion rules. Final markers require both a final response and settled/archived uncancelled state.
+
+Reward catalog presentation resolves item ID plus pinned revision into approved names/artwork. It does not create cosmetic ownership. Missing artwork renders a labelled type placeholder. VIP/Coins display comes from the configured package, never a new grant.
+
+## Draft save aggregate
+
+`saveDraft(draft,{expectedRevision,expectedPool}) => {draft}`
+
+This is an interface for UI preparation, not a proposed permission bypass. The real implementation must route through approved Staff authority and validate the complete aggregate server-side, then atomically save permitted changes or reject conflicts.
+
+The aggregate maps to existing foundation objects: cycle fields, reward_tiers, and the series gift_pool. The UI's `gift_override_id` is a command hint for the existing override/featured-Gift selection, not a new database column. The durable result is the cycle's featured_gift_id and Gift snapshot. Clearing a new override leaves the selected draft Gift unchanged; automatic pool rotation belongs to cycle creation in the existing local core. No new schema is required by these forms.
+
+`expectedRevision` guards the cycle revision; `expectedPool` carries the pool the editor loaded so an approved adapter can reject stale pool edits under the existing series lock. It is not a new series revision column.
+
+Client checks improve form feedback but grant no authority. Empty reward packages are permitted in a draft. Positive configured values, rank ranges and existing catalog identity/revision must be independently checked at the server boundary. Admin preview uses the currently edited draft and marks unsaved changes.
+
+The local mock stores synthetic edits in page memory only; reload resets them. It supports revision/pool conflict feedback and immutable historical Gift snapshots as UI scenarios. Those tests do not prove real database atomicity, Staff authorization, authenticated profile privacy or successful economic idempotency.
+
+## Deliberately absent methods
+
+No publish, schedule, grant, retry-settlement, cancel-compensation, VIP activation or wallet mutation method exists in this UI adapter. No corresponding fake action is exposed. Lifecycle views and final result examples are read-only synthetic records.
+
+External gates remain:
+
+1. Canonical trusted successful settlement acceptance timestamp/source, including original timestamp on replay and no pending-transaction drain.
+2. Approved Competition Staff permission integration.
+3. Approved server-side reward execution with atomic mutation and durable receipt.
+
+`VIP COMPETITION REWARD CONTRACT = CLOSED`
+
+`VIP GRANT ADAPTER = NOT IMPLEMENTED YET`

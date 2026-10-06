@@ -1,0 +1,51 @@
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { unavailableCompetitionAdapter } from './adapter';
+const Context = createContext({ adapter: unavailableCompetitionAdapter, arabic: false });
+export function CompetitionProvider({ adapter = unavailableCompetitionAdapter, locale = 'en', children }) {
+  return <Context.Provider value={{ adapter, arabic: locale.startsWith('ar') }}>{children}</Context.Provider>;
+}
+export const useCompetition = () => useContext(Context);
+export function useCompetitionQuery(load, key, { poll = true, enabled = true } = {}) {
+  const [state, setState] = useState({ key: null, owner: null, data: null, error: null, loading: true, receivedAt: null });
+  const [attempt, setAttempt] = useState(0);
+  const refresh = useCallback(() => setAttempt(n => n + 1), []);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true, busy = false, timer, controller;
+    const request = async () => {
+      if (!alive || busy || document.visibilityState === 'hidden') return;
+      busy = true; clearTimeout(timer); controller = new AbortController();
+      try {
+        const data = await load(controller.signal);
+        if (alive) setState({ key, owner: load, data, error: null, loading: false, receivedAt: performance.now() });
+      } catch (error) {
+        if (alive && error.name !== 'AbortError') setState(old => ({ key, owner: load, data: old.key === key && old.owner === load ? old.data : null, error, loading: false, receivedAt: old.key === key && old.owner === load ? old.receivedAt : null }));
+      } finally {
+        busy = false;
+        if (alive && poll) timer = setTimeout(request, 30000);
+      }
+    };
+    const resume = () => { if (document.visibilityState === 'visible') request(); else clearTimeout(timer); };
+    request(); document.addEventListener('visibilitychange', resume);
+    return () => { alive = false; clearTimeout(timer); controller?.abort(); document.removeEventListener('visibilitychange', resume); };
+  }, [load, key, attempt, poll, enabled]);
+  return { ...(state.key === key && state.owner === load ? state : { data: null, error: null, loading: enabled, receivedAt: null }), refresh };
+}
+export function useServerNow(serverTime, receivedAt) {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => { if (document.visibilityState !== 'hidden') setTick(n => n + 1); }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+  void tick;
+  return serverTime && receivedAt != null ? Date.parse(serverTime) + Math.max(0, performance.now() - receivedAt) : NaN;
+}
+export function useDeadlineRefresh(cycle, now, refresh) {
+  const refreshed = useRef('');
+  useEffect(() => {
+    if (!cycle || !Number.isFinite(now)) return;
+    const boundary = now >= Date.parse(cycle.ends_at) ? 'end' : now >= Date.parse(cycle.starts_at) && cycle.state === 'scheduled' ? 'start' : '';
+    const key = cycle.id + ':' + boundary;
+    if (boundary && refreshed.current !== key) { refreshed.current = key; refresh(); }
+  }, [cycle, now, refresh]);
+}

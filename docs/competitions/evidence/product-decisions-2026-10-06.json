@@ -46,6 +46,20 @@
     "authorityPreservation": "Keep the existing VIP authority/guard model. No service-role spoofing, client grant capability, deployment or Production VIP mutation."
   },
   "scope": "Local only; Security-owned changes require the explicitly requested stop and handoff.",
-  "revision": 4,
-  "localContinuation": "Implement independent Competition-owned schema, lifecycle, ranking projections, rotation, configuration and durable pending grant identity. Approved Gift source, Staff integration and economic adapters remain Security dependencies; publication stays blocked."
+  "revision": 5,
+  "localContinuation": "Implement independent Competition-owned schema, lifecycle, ranking projections, rotation, configuration and durable pending grant identity. Approved Gift source, Staff integration and economic adapters remain Security dependencies; publication stays blocked.",
+  "foundationStatus": "WEEKLY GIFT CHAMPIONSHIP FOUNDATION = LOCAL CORE READY",
+  "localUiContinuation": {
+    "authorization": "Direct user COMPETITION FOUNDATION CHECKPOINT ACCEPTED and instruction to continue independent LOCAL UI/Admin work, 2026-10-06",
+    "status": "User/Admin surfaces implemented with isolated synthetic adapter; real integration unavailable",
+    "checkpoint": "../UI-ADMIN-LOCAL-CHECKPOINT.md",
+    "blockedAuthorities": [
+      "Canonical trusted settled_at",
+      "Approved Staff Competition permissions",
+      "Approved server-side reward grant execution"
+    ],
+    "roomsPolishStatus": "ROOMS LOBBY BANNER SIZING/CROPPING = FINAL POLISH ITEM",
+    "realVipAdapterImplemented": false,
+    "cloudMutationOrDeployment": false
+  }
 }

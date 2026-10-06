@@ -1,5 +1,10 @@
 
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { CompetitionProvider } from '@/features/competitions/CompetitionContext';
+import ChampionshipsHub from '@/features/competitions/ChampionshipsHub';
+import WeeklyChampionship from '@/features/competitions/WeeklyChampionship';
+import AdminCompetitions from '@/features/competitions/AdminCompetitions';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 
@@ -117,6 +122,7 @@ function HorizonsPreviewBlocked() {
 }
 
 function AppContent() {
+  const { i18n } = useTranslation();
   useUpdateLastSeen();
   usePageVisibility();
 
@@ -191,7 +197,7 @@ function AppContent() {
   }, []);
 
   return (
-    <div className="flex min-h-[100dvh] flex-col relative overflow-visible">
+    <CompetitionProvider locale={i18n.language || 'en'}><div className="flex min-h-[100dvh] flex-col relative overflow-visible">
       <PwaInstallButton />
       {!isChatRoute && <MiniRoomBar />}
       <Routes>
@@ -199,6 +205,8 @@ function AppContent() {
         <Route element={<WebsiteLayout />}>
           {/* Public Routes */}
           <Route path="/" element={<HomePage />} />
+          <Route path="/championships" element={<ChampionshipsHub />} />
+          <Route path="/championships/:competitionId" element={<WeeklyChampionship />} />
           <Route path="/create" element={<CreativeWorldsPage />} />
           <Route path="/creator" element={<CreatorStudioPage />} />
           <Route path="/invitations" element={<ProtectedRoute><InvitationCenter /></ProtectedRoute>} />
@@ -439,6 +447,7 @@ function AppContent() {
         >
           <Route index element={<Navigate to="dashboard" />} />
           <Route path="dashboard" element={<AdminOverview />} />
+          <Route path="competitions" element={<AdminCompetitions />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="users/migration" element={<AccountMigrationPage />} />
           <Route path="users/migration-history" element={<MigrationHistoryPage />} />
@@ -459,7 +468,7 @@ function AppContent() {
 
       <InvitationPopup />
       <Toaster />
-    </div>
+    </div></CompetitionProvider>
   );
 }
 

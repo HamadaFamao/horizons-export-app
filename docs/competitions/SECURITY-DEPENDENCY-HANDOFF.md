@@ -1,5 +1,7 @@
 # Competition / Gift-Security dependency handoff
 
+> UI follow-up, 2026-10-06: `WEEKLY GIFT CHAMPIONSHIP FOUNDATION = LOCAL CORE READY`. The independent User/Admin surfaces, Rooms integration and isolated browser evidence are now recorded in [UI / Admin Local Checkpoint](UI-ADMIN-LOCAL-CHECKPOINT.md). References below to unfinished UI describe the earlier foundation checkpoint. The three external authority gates remain unchanged.
+
 2026-10-06. Design request only, saved locally; not sent to another chat, no authority object changed.
 
 Competition branch: `codex/weekly-gift-championship`, base `f14c7f26b0947bf588983ea7af1e42d5dd5ce25d`.

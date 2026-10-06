@@ -22,3 +22,37 @@ It does not implement or test canonical Gift acceptance timestamps, real source 
 Fixtures use fixed synthetic historical/future dates relative to the 2026 checkpoint. Revisit the future-time assertions before 2030. No real account or catalog identifier is used.
 
 Temporary files are under ignored `.runtime/<unique-id>`. Completed suites clean their cluster; a harness-level failure retains the stopped cluster for diagnosis. Never reuse or remove an unrelated PostgreSQL data directory.
+
+## Local User/Admin UI
+
+These tests use actual shared React components and a synthetic, in-memory adapter under this test directory. They neither import the real Auth flow nor emulate Staff authority. The application adapter remains unavailable; no query parameter, environment toggle or localStorage option enables fixtures in the production entry.
+
+Install the existing lockfile dependencies, then run from this worktree:
+
+```powershell
+node --test tests/competitions/ui-model.test.mjs
+node node_modules/vite/bin/vite.js --config tests/competitions/preview/vite.config.mjs
+```
+
+Open `http://127.0.0.1:4178` for the dev-only preview. Sample edits reset on reload. The preview includes Home navigation, Hub, Weekly Gift pages, Admin draft editor and the existing Rooms slideshow. Its `?lang=ar`, `?adapter=unavailable` and `?adapter=error` switches only exist in the test harness.
+
+In a second terminal, set the installed Playwright package and Edge executable paths:
+
+```powershell
+$env:COMPETITION_PLAYWRIGHT = 'C:\path\to\node_modules\playwright'
+$env:COMPETITION_BROWSER = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+node tests/competitions/ui-browser.mjs
+```
+
+The browser runner blocks external network requests, fails on runtime errors and tests 320/390/1280 widths plus Arabic RTL. It saves result JSON and screenshots under `docs/competitions/evidence/ui`. It performs no Cloud or account mutation. Run only against this loopback preview, never an authenticated production page.
+
+The focused source check and Vite/PWA build commands used for this checkpoint are:
+
+```powershell
+node node_modules/eslint/bin/eslint.js src/features/competitions src/components/home/HomeShowcaseView.jsx src/components/home/ManagedHomeShowcase.jsx src/components/home/ExploreFamoShowcase.jsx src/components/visual/DisplayLocation.jsx src/App.jsx src/pages/admin/AdminLayout.jsx --quiet
+node node_modules/vite/bin/vite.js build
+```
+
+The existing `npm run build` wrapper cannot complete on this Windows checkout because its optional missing `tools/generate-llms.js` fallback uses shell command `true`. The direct Vite/PWA build passes; package scripts and dependencies were not changed.
+
+The browser evidence is for isolated components with synthetic data, not real authenticated application navigation, physical devices, successful Gift settlement or granted rewards. Adapter integration requirements are documented in `docs/competitions/ADAPTER-INTERFACE.md`.

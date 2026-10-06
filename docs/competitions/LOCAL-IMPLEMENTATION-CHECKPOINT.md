@@ -1,5 +1,7 @@
 # Weekly Gift Championship — local implementation checkpoint
 
+> UI follow-up, 2026-10-06: `WEEKLY GIFT CHAMPIONSHIP FOUNDATION = LOCAL CORE READY`. The independent User/Admin surfaces, Rooms integration and isolated browser evidence are now recorded in [UI / Admin Local Checkpoint](UI-ADMIN-LOCAL-CHECKPOINT.md). References below to unfinished UI describe the earlier foundation checkpoint. The three external authority gates remain unchanged.
+
 2026-10-06. Branch: `codex/weekly-gift-championship`. LOCAL ONLY.
 
 `VIP COMPETITION REWARD CONTRACT = CLOSED`

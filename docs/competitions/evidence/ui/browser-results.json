@@ -1,0 +1,154 @@
+{
+  "scope": "Isolated LOCAL synthetic preview; real shared components, no Auth bypass or Cloud adapter",
+  "browser": "154.0.4258.53",
+  "engine": "Headless Microsoft Edge via Playwright",
+  "generatedAt": "2026-10-06T15:42:05.442Z",
+  "passed": 14,
+  "results": [
+    {
+      "name": "existing Home Championships card opens the actual hub component",
+      "passed": true
+    },
+    {
+      "name": "50 competitors, exactly 10 prize positions, own rank 57, quantity-based copy",
+      "passed": true
+    },
+    {
+      "name": "Sender/Receiver tabs replace ranks and rewards without Receiver Coins",
+      "passed": true
+    },
+    {
+      "name": "rules show x10 quantities, settlement deadline, tier ranges and VIP duration",
+      "passed": true
+    },
+    {
+      "name": "upcoming, ended-pending, final, archive and cancelled presentation",
+      "passed": true
+    },
+    {
+      "name": "Admin draft editing, Gift pool, override, display limit, banner and all six reward types",
+      "passed": true
+    },
+    {
+      "name": "Admin rejects overlapping reward ranges and preserves separate Receiver editor",
+      "passed": true
+    },
+    {
+      "name": "Admin read-only lifecycle and new draft; no Publish/Grant controls",
+      "passed": true
+    },
+    {
+      "name": "Rooms promotion uses the existing carousel and opens the active championship",
+      "passed": true
+    },
+    {
+      "name": "mobile/reference layout matrix at 320",
+      "passed": true
+    },
+    {
+      "name": "mobile/reference layout matrix at 390",
+      "passed": true
+    },
+    {
+      "name": "mobile/reference layout matrix at 1280",
+      "passed": true
+    },
+    {
+      "name": "Arabic RTL at 320px keeps user/Admin surfaces within viewport",
+      "passed": true
+    },
+    {
+      "name": "unavailable real adapter, network errors and missing competition stay honest",
+      "passed": true
+    }
+  ],
+  "layouts": [
+    {
+      "surface": "hub",
+      "width": 320,
+      "documentWidth": 320,
+      "overflow": false
+    },
+    {
+      "surface": "weekly",
+      "width": 320,
+      "documentWidth": 320,
+      "overflow": false
+    },
+    {
+      "surface": "admin",
+      "width": 320,
+      "documentWidth": 320,
+      "overflow": false
+    },
+    {
+      "surface": "rooms",
+      "width": 320,
+      "documentWidth": 320,
+      "overflow": false
+    },
+    {
+      "surface": "hub",
+      "width": 390,
+      "documentWidth": 390,
+      "overflow": false
+    },
+    {
+      "surface": "weekly",
+      "width": 390,
+      "documentWidth": 390,
+      "overflow": false
+    },
+    {
+      "surface": "admin",
+      "width": 390,
+      "documentWidth": 390,
+      "overflow": false
+    },
+    {
+      "surface": "rooms",
+      "width": 390,
+      "documentWidth": 390,
+      "overflow": false
+    },
+    {
+      "surface": "hub",
+      "width": 1280,
+      "documentWidth": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "weekly",
+      "width": 1280,
+      "documentWidth": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "admin",
+      "width": 1280,
+      "documentWidth": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "rooms",
+      "width": 1280,
+      "documentWidth": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "weekly-rtl",
+      "width": 320,
+      "documentWidth": 320,
+      "overflow": false
+    },
+    {
+      "surface": "admin-rtl",
+      "width": 320,
+      "documentWidth": 320,
+      "overflow": false
+    }
+  ],
+  "browserErrors": [],
+  "externalRequests": [],
+  "productionMutations": 0
+}

@@ -39,6 +39,8 @@ const AdminLayout = () => {
   const [pendingWithdrawalsCount, setPendingWithdrawalsCount] = useState(0);
 
   const allNavItems = [
+    // Opens the unavailable shell until approved Competition authority is connected.
+    { name: 'Competitions', href: 'competitions', icon: Trophy, iconEmoji: '🏆', permission: null },
     { name: 'Overview',          href: 'dashboard',              icon: LayoutDashboard, iconEmoji: '📊', permission: null },
     { name: 'Users',             href: 'users',                  icon: Users,           iconEmoji: '👥', permission: 'can_manage_users' },
     { name: 'Account Migration', href: 'users/migration',        icon: ArrowLeftRight,  iconEmoji: '🔄', permission: 'can_manage_tools' },

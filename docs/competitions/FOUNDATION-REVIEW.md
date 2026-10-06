@@ -1,5 +1,7 @@
 # FAMO WEEKLY GIFT CHAMPIONSHIP — FOUNDATION REVIEW
 
+> UI follow-up, 2026-10-06: `WEEKLY GIFT CHAMPIONSHIP FOUNDATION = LOCAL CORE READY`. The independent User/Admin surfaces, Rooms integration and isolated browser evidence are now recorded in [UI / Admin Local Checkpoint](UI-ADMIN-LOCAL-CHECKPOINT.md). References below to unfinished UI describe the earlier foundation checkpoint. The three external authority gates remain unchanged.
+
 2026-10-06 · LOCAL ONLY · Read-only reconciliation complete; independent Competition foundation now implemented and tested. Authority integration remains blocked.
 
 بعد تأكيد استمرار التنفيذ المحلي، اتنفّذ الجزء المستقل من Competition: schema خاصة، lifecycle guards، ranking queries ببيانات اختبار، rotation، وإعدادات الجوائز وحجز grant identity. الاختبارات المحلية نجحت 16/16. ربط Gift/Staff authorities ومنح الجوائز والواجهات لسه غير مكتمل؛ وقفنا قبل تعديل أي authority مملوكة لـSecurity. مفيش Cloud migration أو تغيير اقتصادي حقيقي. التفاصيل: [LOCAL-IMPLEMENTATION-CHECKPOINT.md](LOCAL-IMPLEMENTATION-CHECKPOINT.md).
