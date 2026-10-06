@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import LegacyGiftMedia from './LegacyGiftMedia';
-import { giftPresentation, giftFrame } from '../../lib/giftPresentation.js';
+import { giftPresentation, giftFrame, giftProfile, videoStallLimit } from '../../lib/giftPresentation.js';
 
 // A fresh keyed instance per delivery. Lives above the stage, never inside a
 // cropped participant tile. The caller retains event admission/deduplication.
@@ -13,13 +13,16 @@ export default function GiftPresentation({ gift, surface = 'room', container, on
   const [aspect, setAspect] = useState(1);
   const [frame, setFrame] = useState({ size: 0, left: 0, top: 0 });
   const callback = useRef(onComplete); callback.current = onComplete;
+  const stall = useRef(null), lastProgress = useRef(0), lastTime = useRef(-1);
   const frameElement = useRef(null), entrance = useRef(null);
   const completed = useRef(false), loaded = useRef(false), timer = useRef(null), media = useRef(null);
   const finish = () => {
     if (completed.current) return;
-    completed.current = true; entrance.current?.cancel(); clearTimeout(timer.current); setDone(true); callback.current?.();
+    completed.current = true; clearInterval(stall.current); entrance.current?.cancel(); clearTimeout(timer.current); setDone(true); callback.current?.();
   };
   const fail = () => {
+    if (completed.current) return;
+    clearInterval(stall.current); entrance.current?.cancel();
     if (spec.fallback && source.url !== spec.fallback) {
       clearTimeout(timer.current); loaded.current = false; setReady(false); setPlaybackUrl(null);
       setSource({ url: spec.fallback, kind: 'image' });
@@ -34,23 +37,49 @@ export default function GiftPresentation({ gift, surface = 'room', container, on
     // A brief entrance and exit frame the authored animation; no spinning,
     // scatter, price multiplier, or artificial acceleration of the media.
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      entrance.current = frameElement.current?.animate?.([
+      entrance.current = frameElement.current?.animate?.(source.kind === 'video' ? [
+        { opacity: 0, scale: '.96' }, { opacity: 1, scale: '1' }
+      ] : [
         { opacity: 0, scale: '.96', offset: 0 },
         { opacity: 1, scale: '1', offset: Math.min(.12, 120 / spec.durationMs) },
         { opacity: 1, scale: '1', offset: 1 - Math.min(.2, 200 / spec.durationMs) },
         { opacity: 0, scale: '1', offset: 1 },
-      ], { duration: spec.durationMs, easing: 'linear' });
+      ], { duration: source.kind === 'video' ? 120 : spec.durationMs, easing: 'linear' });
     }
-    timer.current = setTimeout(finish, spec.durationMs);
+    if (source.kind === 'video') {
+      // Catalog timing must not cut off a healthy encoded one-shot. Only a
+      // stopped playback clock triggers this watchdog; ended owns success.
+      lastProgress.current = performance.now(); lastTime.current = media.current?.currentTime ?? 0;
+      stall.current = setInterval(() => {
+        const video = media.current;
+        if (video?.ended) { finish(); return; }
+        if (video && video.currentTime > lastTime.current + .01) {
+          lastTime.current = video.currentTime; lastProgress.current = performance.now();
+        } else if (performance.now() - lastProgress.current >= videoStallLimit(spec.durationMs)) fail();
+      }, 500);
+    } else timer.current = setTimeout(finish, spec.durationMs);
   };
   useLayoutEffect(() => {
     const measure = () => {
       const bounds = container?.getBoundingClientRect();
-      setFrame(giftFrame(bounds?.width ?? document.documentElement.clientWidth, bounds?.height ?? document.documentElement.clientHeight, spec.animated, surface, aspect));
+      let bottomInset = 0;
+      if (surface === 'broadcast' && bounds) {
+        // Use existing visible chat/control geometry, including keyboard and
+        // safe-area changes. No face/camera analysis or media architecture.
+        for (const element of document.querySelectorAll('.classic-chat-composer, .classic-chat-stream, [data-gift-safe-bottom]')) {
+          const box = element.getBoundingClientRect(), style = getComputedStyle(element);
+          if (box.width && box.height && style.visibility !== 'hidden' && style.display !== 'none'
+            && box.left < bounds.left + bounds.width / 2 && box.right > bounds.left + bounds.width / 2
+            && box.top < bounds.bottom && box.bottom > bounds.top)
+            bottomInset = Math.max(bottomInset, bounds.bottom - box.top + 8);
+        }
+      }
+      setFrame(giftFrame(bounds?.width ?? document.documentElement.clientWidth, bounds?.height ?? document.documentElement.clientHeight, spec.animated, surface, aspect, giftProfile(gift, aspect), bottomInset));
     };
     measure();
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
     observer?.observe(container || document.documentElement);
+    if (surface === 'broadcast') document.querySelectorAll('.classic-chat-composer, .classic-chat-stream, [data-gift-safe-bottom]').forEach(element => observer?.observe(element));
     window.addEventListener('resize', measure);
     return () => { observer?.disconnect(); window.removeEventListener('resize', measure); };
   }, [container, surface, spec.animated, aspect]);
@@ -76,7 +105,7 @@ export default function GiftPresentation({ gift, surface = 'room', container, on
     const hidden = () => { if (document.hidden) finish(); };
     document.addEventListener('visibilitychange', hidden);
     return () => {
-      disposed = true; entrance.current?.cancel(); controller.abort(); clearTimeout(timer.current); loaded.current = false;
+      disposed = true; clearInterval(stall.current); entrance.current?.cancel(); controller.abort(); clearTimeout(timer.current); loaded.current = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       document.removeEventListener('visibilitychange', hidden);
       if (element?.tagName === 'VIDEO') { element.pause(); element.removeAttribute('src'); element.load(); }
@@ -86,7 +115,7 @@ export default function GiftPresentation({ gift, surface = 'room', container, on
   const style = { display: 'block', width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'center', borderRadius: 0 };
   const alt = gift.gift_name || gift.name_en || 'Gift';
   return createPortal(
-    <div data-gift-presentation={surface} aria-label={alt}
+    <div data-gift-presentation={surface} data-gift-profile={giftProfile(gift, aspect)} aria-label={alt}
       style={{ position: container ? 'absolute' : 'fixed', inset: 0, zIndex: surface === 'room' ? 65 : 20, pointerEvents: 'none', overflow: 'hidden' }}>
       <div ref={frameElement} data-gift-frame style={{ position: 'absolute', width: frame.width ?? frame.size, height: frame.height ?? frame.size, left: frame.left, top: frame.top, transform: 'translate(-50%, -50%)',
         opacity: ready ? 1 : 0, filter: 'drop-shadow(0 2px 5px rgba(0,0,0,.25))' }}>

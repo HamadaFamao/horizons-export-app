@@ -31,7 +31,7 @@ export default function LiveActivityBar({state,following,pkActive=false}){
   for(const event of events)if(event.gift){const payload=globalGiftPayload(state,event.gift,user?.id,identityFor);if(payload)void publishGlobal(payload).catch(()=>{});}
  },[state]);
  useEffect(()=>{if(!ended&&!announcement&&!activity&&queue.length){setActivity(queue[0]);setQueue(v=>v.slice(1));}},[ended,announcement,activity,queue]);
- useEffect(()=>{if(!activity||announcement)return;const timer=setTimeout(()=>setActivity(null),activity.gift||activity.global?18000:3500);return()=>clearTimeout(timer);},[activity,announcement]);
+ useEffect(()=>{if(!activity||announcement||activity.gift||activity.global?.animation_url)return;const timer=setTimeout(()=>setActivity(null),3500);return()=>clearTimeout(timer);},[activity,announcement]);
  const gift=activity?.gift,global=activity?.global;
  const tier=getGiftTier(gift?.coins_spent);
  const presentationGift=gift||(global?.animation_url?{...global,icon_url:global.gift_icon}:null);

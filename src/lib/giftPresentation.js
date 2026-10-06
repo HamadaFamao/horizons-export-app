@@ -5,6 +5,20 @@ export function giftMediaKind(url, type = '') {
   if (/\.(json|lottie)([?#]|$)/i.test(url || '')) return 'legacy';
   return 'image';
 }
+// Existing metadata may opt in; legacy size/effect tiers are intentionally ignored.
+// WEARABLE is reserved: unsupported profiles safely use ordinary presentation.
+const catalogProfiles = { FIREWORK_BLOOM: 'EFFECT', GOLDEN_SPARK_FOUNTAIN: 'EFFECT',
+  ROYAL_GOLDEN_LION: 'PORTRAIT', 'العاب ناريه': 'EFFECT' };
+const legacyProfiles = { 5: 'PORTRAIT', 77: 'EFFECT', 84: 'EFFECT', 85: 'EFFECT' };
+export function giftProfile(gift = {}, aspect = 1) {
+  const explicit = String(gift.metadata?.presentation?.profile || '').toUpperCase();
+  if (['STANDARD', 'EFFECT', 'PORTRAIT'].includes(explicit)) return explicit;
+  return catalogProfiles[gift.gift_code || gift.code] || legacyProfiles[gift.gift_id || gift.id]
+    || (aspect > 0 && aspect < .75 ? 'PORTRAIT' : 'STANDARD');
+}
+export function videoStallLimit(reviewedMs) {
+  return Math.max(8000, Math.min(15000, Number(reviewedMs) + 5000 || 8000));
+}
 export function giftPresentation(gift = {}) {
   const url = gift.animation_asset_url || gift.animation_url || gift.overlay_image_url || gift.icon_url || '';
   const duration = Number(gift.animation_duration_ms);
@@ -12,16 +26,26 @@ export function giftPresentation(gift = {}) {
     animated: !!(gift.animation_asset_url || gift.animation_url) || /\.(gif|webp|mp4|webm)([?#]|$)/i.test(url),
     durationMs: Number.isFinite(duration) && duration > 0 ? Math.min(8000, Math.max(1000, duration)) : 3000 };
 }
-export function giftFrame(width, height, animated, surface = 'room', aspect = 1) {
+export function giftFrame(width, height, animated, surface = 'room', aspect = 1, profile = aspect < .75 ? 'PORTRAIT' : 'STANDARD', bottomInset = 0) {
   const w = Math.max(0, width), h = Math.max(0, height);
-  // Keep art out of top identity/chrome and bottom chat/controls. On landscape
-  // these insets shrink, rather than forcing overflow or cropping the artwork.
   const top = Math.min(surface === 'broadcast' ? 112 : 88, h * .18);
-  const bottom = Math.min(surface === 'broadcast' ? 180 : 128, h * .25);
-  const size = Math.max(0, Math.min(animated ? 320 : 192, w - 32, h - top - bottom));
-  // Portrait art can use more vertical space without widening across seats.
-  const tall = animated && aspect > 0 && aspect < .75;
-  const frameHeight = tall ? Math.max(0, Math.min(420, h - top - bottom, (w - 32) / aspect)) : size;
-  const frameWidth = tall ? frameHeight * aspect : size;
-  return { size, width: frameWidth, height: frameHeight, left: w / 2, top: top + (h - top - bottom) / 2 };
+  const bottom = surface === 'broadcast'
+    ? Math.min(h, Math.max(Math.min(180, Math.max(104, h * .20)), bottomInset))
+    : Math.min(128, h * .25);
+  // Live leaves the upper 40 percent to the broadcaster. Short surfaces shrink art,
+  // not the control inset. Room keeps its centered safe-area placement.
+  const safeTop = surface === 'broadcast' ? Math.max(top, h * .4) : top;
+  const availableHeight = Math.max(0, h - bottom - safeTop);
+  const availableWidth = Math.max(0, w - 32);
+  const cap = !animated ? 192 : profile === 'EFFECT' ? 420 : 240;
+  let frameWidth = Math.min(cap, availableWidth, availableHeight);
+  let frameHeight = frameWidth;
+  if (animated && profile === 'PORTRAIT') {
+    const ratio = aspect > 0 ? aspect : 1;
+    frameHeight = Math.min(460, availableHeight, availableWidth / ratio);
+    frameWidth = frameHeight * ratio;
+  }
+  return { size: Math.min(frameWidth, frameHeight), width: frameWidth, height: frameHeight,
+    left: w / 2, top: surface === 'broadcast' ? h - bottom - frameHeight / 2
+      : safeTop + availableHeight / 2, safeTop, safeBottom: h - bottom };
 }

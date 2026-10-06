@@ -14,7 +14,7 @@ export default function CatalogGiftPresentation({gift, onComplete, ...props}) {
       try {
         if(gift.gift_id) {
           const result=await supabase.from('gift_catalog')
-            .select('icon_url,animation_asset_url,animation_asset_type,animation_duration_ms,show_in_room_overlay')
+            .select('code,metadata,icon_url,animation_asset_url,animation_asset_type,animation_duration_ms,show_in_room_overlay')
             .eq('id',gift.gift_id).abortSignal(controller.signal).maybeSingle();
           row=result.data;
         }

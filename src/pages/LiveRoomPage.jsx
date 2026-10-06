@@ -586,17 +586,15 @@ export default function LiveRoomPage() {
 
   const globalGiftChannelRef = useRef(null);
   const globalGiftSeenRef = useRef(new Set());
+  const receiveGlobalGiftRef = useRef(null);
+  const publishedGlobalGiftIdsRef = useRef(new Set());
   useEffect(() => {
-    const globalGiftChannel = supabase
-      .channel('global_large_gifts')
-      .on(
-        'broadcast',
-        { event: 'large_gift_banner' },
-        ({ payload }) => {
+    const receiveGlobalGift = ({ payload }) => {
           if (!payload) return;
-          if (payload.event_id) {
-            if (globalGiftSeenRef.current.has(payload.event_id)) return;
-            globalGiftSeenRef.current.add(payload.event_id);
+          const bannerId = payload.event_id || [payload.room_id, payload.ts, payload.sender_id, payload.gift_id].join(':');
+          if (bannerId) {
+            if (globalGiftSeenRef.current.has(bannerId)) return;
+            globalGiftSeenRef.current.add(bannerId);
             while (globalGiftSeenRef.current.size > 200) globalGiftSeenRef.current.delete(globalGiftSeenRef.current.values().next().value);
           }
 
@@ -608,7 +606,8 @@ export default function LiveRoomPage() {
           if (animUrl && String(payload.room_id) !== String(roomId)) {
             const id = 'global:' + (payload.event_id || payload.ts || Date.now());
             setRoomGiftEffects(prev => [...prev, { id, animation_asset_url: animUrl,
-              icon_url: payload.gift_icon, gift_name: payload.gift_name,
+              icon_url: payload.gift_icon, gift_name: payload.gift_name, gift_id: payload.gift_id,
+              gift_code: payload.gift_code, metadata: payload.metadata,
               animation_duration_ms: payload.animation_duration_ms }].slice(-20));
           }
 
@@ -632,12 +631,14 @@ export default function LiveRoomPage() {
           largeGiftBannerTimerRef.current = setTimeout(() => {
             setLargeGiftBanner(null);
           }, 10000);
-        }
-      )
-      .subscribe();
+        };
+    receiveGlobalGiftRef.current = receiveGlobalGift;
+    const globalGiftChannel = supabase.channel('global_large_gifts')
+      .on('broadcast', { event: 'large_gift_banner' }, receiveGlobalGift).subscribe();
 
     globalGiftChannelRef.current = globalGiftChannel;
     return () => {
+      receiveGlobalGiftRef.current = null;
       globalGiftChannelRef.current = null;
       supabase.removeChannel(globalGiftChannel);
     };
@@ -2000,6 +2001,7 @@ useEffect(() => {
         while (admittedGiftVisualsRef.current.size > 500) admittedGiftVisualsRef.current.delete(admittedGiftVisualsRef.current.values().next().value);
         const effectToAdd = {
           ...effect,
+          metadata: fullEvent.metadata,
           quantity: finalQty,
           targetPosition: seatTarget || null,
           startMotion: false,
@@ -6295,14 +6297,24 @@ useEffect(() => {
           // postgres listener below. gift_sent is a compatibility banner, not
           // a second price-selected renderer. Old clients already send both.
           const tier = getGiftTier(Number(payload?.coins_spent || 0));
-          if (['large', 'global'].includes(tier) && String(payload.sender_id) === String(user?.id)) {
-            void supabase.channel('global_large_gifts').send({
-              type: 'broadcast', event: 'large_gift_banner', payload: {
-                ...payload, event_id: payload.event_id ? 'room:' + roomId + ':' + payload.event_id : undefined,
-                animation_url: payload.gift_animation_url || payload.gift_icon,
-                is_global: tier === 'global',
-              },
-            });
+          if (['large', 'global'].includes(tier)) {
+            const globalPayload = {
+              ...payload, event_id: payload.event_id ? 'room:' + roomId + ':' + payload.event_id : undefined,
+              animation_url: payload.gift_animation_url || payload.gift_icon,
+              is_global: tier === 'global',
+            };
+            // The Global transport does not echo to its sender by default.
+            // Every origin viewer admits its banner locally; media still enters
+            // only through the canonical confirmed event. Network echoes dedupe.
+            receiveGlobalGiftRef.current?.({ payload: globalPayload });
+            const publicationId = globalPayload.event_id || [roomId, payload.ts, payload.sender_id, payload.gift_id].join(':');
+            if (String(payload.sender_id) === String(user?.id) && !publishedGlobalGiftIdsRef.current.has(publicationId)) {
+              publishedGlobalGiftIdsRef.current.add(publicationId);
+              while (publishedGlobalGiftIdsRef.current.size > 200) publishedGlobalGiftIdsRef.current.delete(publishedGlobalGiftIdsRef.current.values().next().value);
+              void supabase.channel('global_large_gifts').send({
+                type: 'broadcast', event: 'large_gift_banner', payload: globalPayload,
+              });
+            }
           }
 
           // Schedule leaderboard refresh
