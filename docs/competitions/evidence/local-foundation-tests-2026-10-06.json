@@ -1,0 +1,60 @@
+{
+  "checkpoint": "2026-10-06",
+  "observedFinalPassAtUtc": "2026-10-06T15:03:41Z",
+  "scope": "LOCAL synthetic PostgreSQL foundation only",
+  "engine": "PostgreSQL 17.11 on Windows",
+  "node": "v24.14.1",
+  "command": "node --test tests/competitions/foundation.test.mjs",
+  "result": {
+    "tests": 16,
+    "scenarioGroups": 15,
+    "passed": 16,
+    "failed": 0,
+    "skipped": 0,
+    "durationMs": 47305.4668
+  },
+  "artifacts": {
+    "migration": {
+      "path": "supabase/migrations/20261006144617_competition_foundation_local.sql",
+      "sha256": "4a0bc983315b32ab7076631401974a19cd127c7147bd4131fb7eebab8e6b4ed9"
+    },
+    "suite": {
+      "path": "tests/competitions/foundation.test.mjs",
+      "sha256": "189a805bd3f964872163952bf7d8b8a80d9e787c1e378169d0bd242ac782bbb2"
+    }
+  },
+  "vipContract": "CLOSED",
+  "vipGrantAdapter": "NOT IMPLEMENTED YET",
+  "productionMutations": 0,
+  "productionReadsDuringImplementationPass": 0,
+  "isolatedCluster": {
+    "host": "127.0.0.1",
+    "port": "ephemeral",
+    "database": "postgres",
+    "data": "tests/competitions/.runtime/<unique-id>",
+    "stopped": true,
+    "successRunRemoved": true
+  },
+  "verified": [
+    "Migration applies on a minimal synthetic public Gift catalog; public fixture schema/functions/ACLs unchanged",
+    "Ten Competition tables have RLS and no app-role access; no SECURITY DEFINER functions",
+    "SUM(quantity), duplicate constraint, rollback, shared Sender/Receiver facts",
+    "Supplied settled_at half-open boundaries and featured Gift filtering",
+    "Deterministic score/time/UUID ranking; Top 50 separate from prize tiers; own rank outside 50",
+    "Active eligible pool rotation, override, durable snapshot, empty/single pool, Oslo DST",
+    "Draft-only creation, publication gate, history freeze, server-time lifecycle, cancellation limits",
+    "Concurrent overlapping tiers rejected; concurrent cycle creation returns one ID",
+    "Concurrent pending grant reservations return one ID; conflicting package rejected",
+    "Cross-cycle attempt references rejected; success markers blocked without adapters; append-only history"
+  ],
+  "notImplementedOrTested": [
+    "Canonical Gift successful commit/acceptance timestamp and all ingress coverage",
+    "Real Gift retry/rollback/economic behavior or no-drain finalization under pending Gift transactions",
+    "Authoritative ranking freeze and source completeness",
+    "VIP/Wallet/cosmetic economic mutation and atomic successful grant receipt",
+    "Staff capability integration or Admin RPC authorization",
+    "Admin/User UI, Rooms banner, browser/device or frontend build"
+  ],
+  "fixtureCaveat": "Synthetic owner setup temporarily disables the cycle guard to seed downstream lifecycle/result fixtures, then restores it. No trigger disabling or publish bypass exists in the candidate migration.",
+  "historicalEvidenceSha256": "3f9a960a77af325f952f36970f5f1fa3b068a9b1e52b848dabe718e538aca1c2"
+}

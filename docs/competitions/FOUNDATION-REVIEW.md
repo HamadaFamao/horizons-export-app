@@ -1,8 +1,12 @@
 # FAMO WEEKLY GIFT CHAMPIONSHIP — FOUNDATION REVIEW
 
-2026-10-06 · LOCAL ONLY · Read-only reconciliation complete; implementation stopped at an explicit Security-owned authority dependency.
+2026-10-06 · LOCAL ONLY · Read-only reconciliation complete; independent Competition foundation now implemented and tested. Authority integration remains blocked.
 
-المراجعة خلصت، لكن Competition Engine لسه ما اتنفذش. السبب المحدد: قرار احتساب الهدية بوقت قبول التسوية محتاج سجل موحّد داخل مسار Gift الموثوق، والمسار ده من authority المملوكة لـSecurity. حسب بند 22 و25 من الطلب، وقفنا قبل تعديلها. مفيش Cloud migration، نشر، Competition حقيقية، منح Rewards، أو تغيير في الاقتصاد.
+بعد تأكيد استمرار التنفيذ المحلي، اتنفّذ الجزء المستقل من Competition: schema خاصة، lifecycle guards، ranking queries ببيانات اختبار، rotation، وإعدادات الجوائز وحجز grant identity. الاختبارات المحلية نجحت 16/16. ربط Gift/Staff authorities ومنح الجوائز والواجهات لسه غير مكتمل؛ وقفنا قبل تعديل أي authority مملوكة لـSecurity. مفيش Cloud migration أو تغيير اقتصادي حقيقي. التفاصيل: [LOCAL-IMPLEMENTATION-CHECKPOINT.md](LOCAL-IMPLEMENTATION-CHECKPOINT.md).
+
+`VIP COMPETITION REWARD CONTRACT = CLOSED`
+
+`VIP GRANT ADAPTER = NOT IMPLEMENTED YET`
 
 قرار المستخدم المؤكد والمحدّث: الهدية تُحسب فقط حسب وقت نجاح التسوية الموثوق settled_at في الفترة starts_at <= settled_at < ends_at. المعاملة التي تبدأ قبل النهاية وتنجح عندها أو بعدها لا تُحسب، والهدية نفسها تظل ناجحة طبيعيًا. لا انتظار أو drain للمعاملات المعلقة، ولا اعتماد على created_at بوقت بداية transaction. العقد التفصيلي: [GIFT-SETTLEMENT-TIMESTAMP-CONTRACT.md](GIFT-SETTLEMENT-TIMESTAMP-CONTRACT.md).
 
@@ -15,7 +19,7 @@
 - Live Supabase project: `wymywyrdahtahkfxxkkt`. Catalog reads on 2026-10-06; final capture 14:25:24 UTC / 16:25:24 Europe/Oslo. Database timezone UTC; PostgreSQL 17.6; ledger 148 / latest `20261006121710`; Gift catalog 31 total, 29 active. These are dated observations.
 - Metadata evidence: [production-readonly-2026-10-06.json](evidence/production-readonly-2026-10-06.json). It includes schema columns, relevant function bodies/ACLs, triggers, constraints, indexes and cron metadata. No individual user/transaction rows, message contents, credentials or secrets were fetched. Queries were separate SELECTs, not one globally atomic snapshot.
 - Evidence is source/catalog inspection, not a new Cloud gift-send test, economy proof, browser/device acceptance or comprehensive security audit. FULL A11 stays CLOSED; no reopening.
-- Cutoff clarification: the user's explicit PRODUCT DECISION supersedes the initial pre-commit acceptance/drain interpretation in checkpoint 78dc49a. This revision changes documentation only. The retained Production evidence is unchanged and was not re-fetched for this clarification.
+- Cutoff clarification: the user's explicit PRODUCT DECISION supersedes the initial pre-commit acceptance/drain interpretation in checkpoint 78dc49a. That clarification changed documentation only; the later independent local implementation is separately recorded in the checkpoint. The retained Production evidence is unchanged.
 - Current Supabase function documentation was checked: [Database functions](https://supabase.com/docs/guides/database/functions). Use explicit function privileges and a fixed search_path for new privileged RPCs. Changelog markdown retrieval failed through the available web/shell paths; no claim that the changelog was fully checked.
 
 ## 1. Current reusable primitives
@@ -213,11 +217,11 @@ Resolved by the explicit VIP Product decision: higher current level stays unchan
 
 Later Admin configuration, not a reason to invent values: exact Coins, vehicles/frames/titles/assets, VIP levels, Receiver tiers, launch timezone/anchor, approved Gift pool. Eligibility conditions must be explicit before publish; no new age, geography, staff/bot or spend exclusions are assumed. Catalog/ingress eligibility remains in force.
 
-## 19. Local implementation plan after dependencies are accepted
+## 19. Integration plan and independent local foundation
 
 A. Reconcile the reviewed settlement companion and Staff permission contract against fresh metadata. Pin exact function signatures/definitions and do not replay historical migrations.
 
-B. Create Competition-owned private tables/RPCs, constraints, audit and deterministic synthetic ranking fixtures. Create migrations through the installed Supabase CLI only after reviewing its help. No cloud push.
+B. Independent private tables, internal SQL helpers, constraints/audit and synthetic ranking fixtures are now implemented and locally tested. The candidate migration was created through the installed Supabase CLI after reviewing help. Public/Admin RPC integration remains blocked; no cloud push.
 
 C. Implement lifecycle/rotation and transactionally safe settlement adapters; enable reward types only with real ownership/VIP/Wallet support and Admin preview.
 
@@ -236,6 +240,6 @@ F. Test responsive UI at narrow mobile/desktop, RTL, keyboard, reduced motion, h
 5. Build mobile User UI + Admin views, wire Home and Rooms promotion, verify the full local slice.
 6. Produce isolated local implementation checkpoint and rollout plan for separate explicit Production approval.
 
-Delivered now: this 20-part Foundation Review, current read-only evidence, concrete Security dependency handoff, dedicated branch/worktree, and separate banner polish note. No runtime/migration/UI feature is marked complete. No application tests/build were run because no runtime implementation was made. Artifact checks cover readable evidence, report coverage and a diff limited to this workstream's documents.
+Initial delivery was this review, read-only evidence and Security handoff. The accepted continuation now adds a private local Competition candidate migration and a PostgreSQL synthetic suite: 16/16 tests passed. See [local implementation checkpoint](LOCAL-IMPLEMENTATION-CHECKPOINT.md) for exact behavior, evidence and limits. Canonical source integration, finalization, economic adapters, Admin/Staff and User/Rooms UI remain incomplete; no frontend build/device acceptance is claimed.
 
-The next work is blocked by the explicit authority boundary in the user's prompt, not by routine design choices. Do not work around it with client scoring, incomplete sent_gifts-only ranking, a privileged browser grant path, a parallel Staff architecture or a disguised source-table trigger.
+The remaining integration is blocked by the explicit authority boundary in the user's prompt, not by the closed VIP Product contract or routine design choices. Do not work around it with client scoring, incomplete sent_gifts-only ranking, a privileged browser grant path, a parallel Staff architecture or a disguised source-table trigger.

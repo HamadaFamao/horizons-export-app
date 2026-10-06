@@ -65,4 +65,4 @@ Required synthetic checks: unauthenticated/ordinary user/direct write denial; ea
 
 The user has already settled normal cutoff and stronger-VIP semantics. No new Product approval is needed for routine ranking/UI/rotation decisions in the Foundation Review.
 
-Resume engine implementation when the owner-approved successful-settlement timestamp and permission contracts are available, or when the user explicitly revises this workstream's authority scope. This file does not authorize Cloud application or changes to Security-owned objects. No request was sent to another chat.
+The latest user instruction authorizes continued LOCAL Competition-owned foundation work while preserving these authority boundaries. That independent kernel is implemented in the [local checkpoint](LOCAL-IMPLEMENTATION-CHECKPOINT.md). Resume canonical source integration, public/admin APIs and reward execution only when the relevant owner-approved contracts are available, or the user explicitly revises the authority scope. This file does not authorize Cloud application or changes to Security-owned objects. No request was sent to another chat.

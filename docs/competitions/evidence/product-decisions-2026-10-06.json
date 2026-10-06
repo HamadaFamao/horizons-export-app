@@ -1,6 +1,6 @@
 {
   "date": "2026-10-06",
-  "authority": "Direct user replies and subsequent explicit PRODUCT DECISION in this Competition chat",
+  "authority": "Direct user decisions and explicit accepted VIP contract / instruction to continue LOCAL Competition implementation, 2026-10-06",
   "cutoff": {
     "rule": "competition.starts_at <= settled_at AND settled_at < competition.ends_at",
     "settled_at": "Immutable canonical server-authoritative successful settlement/commit acceptance time shared by trusted Gift settlement paths; never transaction start, client time, provisional pre-commit write time or later replay/consumer time.",
@@ -35,9 +35,17 @@
       "reward": "VIP 2 for 7 days",
       "result": "VIP 4 active until October 27"
     },
-    "source": "User's explicit PRODUCT DECISION — VIP COMPETITION REWARD, 2026-10-06",
-    "contract": "../VIP-REWARD-CONTRACT.md"
+    "source": "User's accepted VIP Competition Reward contract and instruction to continue LOCAL implementation, 2026-10-06",
+    "contract": "../VIP-REWARD-CONTRACT.md",
+    "contractStatus": "CLOSED",
+    "grantAdapterStatus": "NOT IMPLEMENTED YET",
+    "statusRecords": [
+      "VIP COMPETITION REWARD CONTRACT = CLOSED",
+      "VIP GRANT ADAPTER = NOT IMPLEMENTED YET"
+    ],
+    "authorityPreservation": "Keep the existing VIP authority/guard model. No service-role spoofing, client grant capability, deployment or Production VIP mutation."
   },
   "scope": "Local only; Security-owned changes require the explicitly requested stop and handoff.",
-  "revision": 3
+  "revision": 4,
+  "localContinuation": "Implement independent Competition-owned schema, lifecycle, ranking projections, rotation, configuration and durable pending grant identity. Approved Gift source, Staff integration and economic adapters remain Security dependencies; publication stays blocked."
 }

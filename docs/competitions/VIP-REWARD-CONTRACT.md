@@ -1,6 +1,12 @@
 # VIP Competition reward contract
 
-2026-10-06. Confirmed Product decision; local specification, not an implemented grant adapter.
+2026-10-06. Accepted Product contract.
+
+`VIP COMPETITION REWARD CONTRACT = CLOSED`
+
+`VIP GRANT ADAPTER = NOT IMPLEMENTED YET`
+
+Continue independent LOCAL Competition implementation. Do not reopen this decision unless new evidence proves the existing VIP contract cannot implement it safely.
 
 ## Product behavior
 
@@ -71,4 +77,4 @@ Ordinary queued/retry states before first successful processing are operational 
 
 No VIP Product ambiguity remains for normal active entitlements. Existing Gift settled_at and Staff authority dependencies remain as documented in the [handoff](SECURITY-DEPENDENCY-HANDOFF.md); this decision does not authorize changing Security-owned objects or deploying.
 
-This update changes local documents and retains read-only evidence only. No VIP adapter, migration, economic write or production grant was executed. Do not claim idempotency is implemented or behaviorally tested until the actual local adapter passes the cases above.
+The local Competition foundation now reserves a unique pending grant identity from frozen reward context and rejects conflicting reuse. It neither calls a VIP function nor marks a reward granted. This is reservation idempotency only: VIP mutation/receipt atomicity, concurrent entitlement changes and expiry behavior remain unimplemented and untested until the actual authorized adapter passes the cases above. No existing VIP object or Production entitlement was changed. See [local implementation checkpoint](LOCAL-IMPLEMENTATION-CHECKPOINT.md).
