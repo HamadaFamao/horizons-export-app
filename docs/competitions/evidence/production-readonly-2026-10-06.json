@@ -1,0 +1,4137 @@
+{
+  "provenance": {
+    "date": "2026-10-06",
+    "project": "wymywyrdahtahkfxxkkt",
+    "sourceCommit": "f14c7f26b0947bf588983ea7af1e42d5dd5ce25d",
+    "securityHandoffCommit": "99e14d706bd8d79156b77e7b754c1c314ae3d36d",
+    "method": "Separate read-only SELECTs, not one atomic global snapshot; no user rows or credentials. Definitions inspected, never invoked.",
+    "decision": "Use server settlement-acceptance time, exclude at/after ends_at; no transaction-start inference.",
+    "status": "Foundation review; Security-owned settlement and Staff dependencies block runtime implementation."
+  },
+  "capture": [
+    {
+      "kind": "capture",
+      "data": {
+        "timezone": "UTC",
+        "server_time": "2026-10-06T14:25:24.835446+00:00",
+        "catalog_total": 31,
+        "catalog_active": 29,
+        "migration_count": 148,
+        "database_version": "PostgreSQL 17.6 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 13.2.0, 64-bit",
+        "latest_migration": "20261006121710",
+        "competition_relations": 0
+      }
+    },
+    {
+      "kind": "function_hashes",
+      "data": [
+        {
+          "acl": "{postgres=X/postgres}",
+          "md5": "d781a5c2275c1eff3af57f5c72cafa11",
+          "owner": "postgres",
+          "signature": "famo_private.settle_stage_gift(uuid,uuid,bigint,text,uuid,uuid)"
+        },
+        {
+          "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+          "md5": "615e8c863102d2baec1a2a15b613fc50",
+          "owner": "postgres",
+          "signature": "activate_vip_plan(uuid,integer,integer)"
+        },
+        {
+          "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+          "md5": "33b5fa3a466566104128d1b1e0120c52",
+          "owner": "postgres",
+          "signature": "admin_update_staff_permissions(uuid,boolean,boolean,boolean,boolean,boolean,boolean,boolean)"
+        },
+        {
+          "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+          "md5": "0a7cca607da2f464822d577c4512de8f",
+          "owner": "postgres",
+          "signature": "admin_update_staff_permissions(uuid,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean)"
+        },
+        {
+          "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+          "md5": "88a190876b4bb88a2cfda112e22307a4",
+          "owner": "postgres",
+          "signature": "check_admin_permission(text)"
+        },
+        {
+          "acl": "{postgres=X/postgres,service_role=X/postgres}",
+          "md5": "1a650cc3fce7f2a8b80bc62d9c79b9da",
+          "owner": "postgres",
+          "signature": "guard_profile_vip_authority()"
+        },
+        {
+          "acl": "{postgres=X/postgres,service_role=X/postgres}",
+          "md5": "d25c4534acdcb4dbaaa13a37b44e5e62",
+          "owner": "postgres",
+          "signature": "send_gift(uuid,uuid,text,integer)"
+        },
+        {
+          "acl": "{postgres=X/postgres,service_role=X/postgres}",
+          "md5": "01eb9209258bf3e7d170bfcd018f6552",
+          "owner": "postgres",
+          "signature": "send_gift(uuid,uuid,bigint,text)"
+        },
+        {
+          "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+          "md5": "fd79a973b48bd16ab6a2459d26b24725",
+          "owner": "postgres",
+          "signature": "send_gift_request(uuid,text,jsonb)"
+        },
+        {
+          "acl": "{postgres=X/postgres,service_role=X/postgres}",
+          "md5": "91a4d01a403f0a8b0aa500ae2adae34a",
+          "owner": "postgres",
+          "signature": "send_post_gift(bigint,bigint)"
+        },
+        {
+          "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+          "md5": "fdca9ec3f3e020f041da53184685287e",
+          "owner": "postgres",
+          "signature": "set_vip_status(uuid,integer,interval)"
+        },
+        {
+          "acl": "{postgres=X/postgres,service_role=X/postgres}",
+          "md5": "a46c8e037a5a641d663c5c4994343223",
+          "owner": "postgres",
+          "signature": "use_bag_gift(uuid,bigint,uuid,uuid)"
+        }
+      ]
+    }
+  ],
+  "columns": [
+    {
+      "table_schema": "famo_private",
+      "table_name": "agency_gift_commissions",
+      "column_name": "sent_gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "agency_gift_commissions",
+      "column_name": "cycle_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "agency_gift_commissions",
+      "column_name": "agency_user_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "agency_gift_commissions",
+      "column_name": "gems",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "agency_gift_commissions",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "broadcast_gift_events",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "broadcast_gift_events",
+      "column_name": "broadcast_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "broadcast_gift_events",
+      "column_name": "channel_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "broadcast_gift_events",
+      "column_name": "sender_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "broadcast_gift_events",
+      "column_name": "recipient_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "broadcast_gift_events",
+      "column_name": "sent_gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "broadcast_gift_events",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "clock_timestamp()"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "gift_requests",
+      "column_name": "actor_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "gift_requests",
+      "column_name": "request_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "gift_requests",
+      "column_name": "operation",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "gift_requests",
+      "column_name": "payload",
+      "data_type": "jsonb",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "gift_requests",
+      "column_name": "result",
+      "data_type": "jsonb",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "gift_requests",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_gifts",
+      "column_name": "pk_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_gifts",
+      "column_name": "sent_gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_gifts",
+      "column_name": "side",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_gifts",
+      "column_name": "sender_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_gifts",
+      "column_name": "coins_spent",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_gifts",
+      "column_name": "accepted_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_team_gifts",
+      "column_name": "sent_gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_team_gifts",
+      "column_name": "pk_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_team_gifts",
+      "column_name": "battle_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_team_gifts",
+      "column_name": "recipient_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_team_gifts",
+      "column_name": "broadcast_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_team_gifts",
+      "column_name": "slot",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_team_gifts",
+      "column_name": "side",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_team_gifts",
+      "column_name": "sender_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_team_gifts",
+      "column_name": "coins_spent",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "live_pk_team_gifts",
+      "column_name": "accepted_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "pk_gift_applications",
+      "column_name": "pk_session_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "pk_gift_applications",
+      "column_name": "sent_gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "pk_gift_applications",
+      "column_name": "room_gift_event_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "pk_gift_applications",
+      "column_name": "side",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "pk_gift_applications",
+      "column_name": "coins",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "pk_gift_applications",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "role",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_agencies",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_withdrawals",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_rooms",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_users",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_banners",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_send_notifications",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_finance",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_gifts",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_rewards",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_plans",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_coins",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_reports",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_settings",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_seed",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_tools",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_staff",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "admin_role_permissions",
+      "column_name": "can_manage_notifications",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "agency_gift_events",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": "nextval('agency_gift_events_id_seq'::regclass)"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "agency_gift_events",
+      "column_name": "agency_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "agency_gift_events",
+      "column_name": "client_user_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "agency_gift_events",
+      "column_name": "sent_gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "agency_gift_events",
+      "column_name": "gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "agency_gift_events",
+      "column_name": "coins_spent",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "agency_gift_events",
+      "column_name": "display_gems",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "agency_gift_events",
+      "column_name": "economic_usd",
+      "data_type": "numeric",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "agency_gift_events",
+      "column_name": "net_usd",
+      "data_type": "numeric",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "agency_gift_events",
+      "column_name": "agency_usd",
+      "data_type": "numeric",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "agency_gift_events",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "daily_rewards",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "daily_rewards",
+      "column_name": "agency_user_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "daily_rewards",
+      "column_name": "reward_type",
+      "data_type": "text",
+      "column_default": "'xp'::text"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "daily_rewards",
+      "column_name": "reward_amount",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "daily_rewards",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "daily_rewards",
+      "column_name": "date_claimed",
+      "data_type": "date",
+      "column_default": "CURRENT_DATE"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": "nextval('gift_catalog_id_seq'::regclass)"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "name_en",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "name_ar",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "icon_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "cost",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "gems_awarded",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "reward_level",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "is_active",
+      "data_type": "boolean",
+      "column_default": "true"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "sort_order",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "chat_unlock_hours",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "animation_type",
+      "data_type": "text",
+      "column_default": "'floating'::text"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "animation_asset_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "animation_asset_type",
+      "data_type": "text",
+      "column_default": "'css'::text"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "animation_duration_ms",
+      "data_type": "integer",
+      "column_default": "3000"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "effect_level",
+      "data_type": "text",
+      "column_default": "'small'::text"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "show_in_room_chat",
+      "data_type": "boolean",
+      "column_default": "true"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "show_in_room_overlay",
+      "data_type": "boolean",
+      "column_default": "true"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "show_in_global_ticker",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "is_room_gift_enabled",
+      "data_type": "boolean",
+      "column_default": "true"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "overlay_image_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "ticker_image_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "priority",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "sound_key",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "metadata",
+      "data_type": "jsonb",
+      "column_default": "'{}'::jsonb"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "category",
+      "data_type": "text",
+      "column_default": "'general'::text"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "is_vip_only",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "is_lucky",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "lucky_multipliers",
+      "data_type": "ARRAY",
+      "column_default": "'{0,1,2,3,5}'::integer[]"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "bag_only",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "is_exclusive",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "exclusive_user_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "exclusive_valid_until",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "display_size",
+      "data_type": "text",
+      "column_default": "'small'::text"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gift_catalog",
+      "column_name": "is_profile_gift_enabled",
+      "data_type": "boolean",
+      "column_default": "true"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gifts",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": "nextval('gifts_id_seq'::regclass)"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gifts",
+      "column_name": "sender_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gifts",
+      "column_name": "receiver_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gifts",
+      "column_name": "gift_type",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gifts",
+      "column_name": "coins_spent",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "gifts",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "live_room_gift_events",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": "nextval('live_room_gift_events_id_seq'::regclass)"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "live_room_gift_events",
+      "column_name": "room_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "live_room_gift_events",
+      "column_name": "sender_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "live_room_gift_events",
+      "column_name": "receiver_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "live_room_gift_events",
+      "column_name": "gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "live_room_gift_events",
+      "column_name": "sent_gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "live_room_gift_events",
+      "column_name": "coins_spent",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "live_room_gift_events",
+      "column_name": "gems_awarded",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "live_room_gift_events",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "live_room_gift_events",
+      "column_name": "quantity",
+      "data_type": "integer",
+      "column_default": "1"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "notifications",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "notifications",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "notifications",
+      "column_name": "actor_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "notifications",
+      "column_name": "type",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "notifications",
+      "column_name": "entity_type",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "notifications",
+      "column_name": "entity_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "notifications",
+      "column_name": "message",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "notifications",
+      "column_name": "is_read",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "notifications",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "post_gifts",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "post_gifts",
+      "column_name": "post_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "post_gifts",
+      "column_name": "sender_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "post_gifts",
+      "column_name": "gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "post_gifts",
+      "column_name": "gems_awarded",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "post_gifts",
+      "column_name": "coins_spent",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "post_gifts",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "profile_id",
+      "data_type": "bigint",
+      "column_default": "nextval('profile_id_seq'::regclass)"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "name",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "gender",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "age",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "from",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "bio",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "interests",
+      "data_type": "ARRAY",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "plan",
+      "data_type": "text",
+      "column_default": "'free'::text"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "verified",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "last_seen",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "settings",
+      "data_type": "jsonb",
+      "column_default": "'{\"language\": \"en\", \"showLastSeen\": true, \"profileVisibility\": \"public\", \"blurPhotosForNonMatches\": false}'::jsonb"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "referral_code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "referred_by",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "avatar_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "isadmin",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "occupation",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "lookingfor",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "living_in",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "country",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "search_tsv",
+      "data_type": "tsvector",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "marital_status",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "from_country_code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "living_in_country_code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "living_in_code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "from_code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "marital",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "is_active_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "is_blocked",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "vip_number",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "is_vip",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "vip_until",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "last_seen_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "is_agent",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "last_read_agency_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "admin_role",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "do_not_disturb",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "profiles",
+      "column_name": "staff_role",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "reward_history",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": "nextval('reward_history_id_seq'::regclass)"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "reward_history",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "reward_history",
+      "column_name": "type",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "reward_history",
+      "column_name": "delta",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "reward_history",
+      "column_name": "meta",
+      "data_type": "jsonb",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "reward_history",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "reward_history",
+      "column_name": "coins_delta",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "reward_history",
+      "column_name": "gems_delta",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "reward_history",
+      "column_name": "user_profile_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "reward_history",
+      "column_name": "source_profile_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "rewards",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "rewards",
+      "column_name": "points",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "rewards",
+      "column_name": "level",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "rewards",
+      "column_name": "streak_days",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "rewards",
+      "column_name": "last_streak_at",
+      "data_type": "date",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "rewards",
+      "column_name": "referral_count",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "rewards",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "rewards",
+      "column_name": "coins_delta",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "rewards",
+      "column_name": "gems_delta",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "sent_gifts",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": "nextval('sent_gifts_id_seq'::regclass)"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "sent_gifts",
+      "column_name": "sender_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "sent_gifts",
+      "column_name": "recipient_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "sent_gifts",
+      "column_name": "gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "sent_gifts",
+      "column_name": "message",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "sent_gifts",
+      "column_name": "coins_spent",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "sent_gifts",
+      "column_name": "gems_awarded",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "sent_gifts",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "sent_gifts",
+      "column_name": "cost",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "sent_gifts",
+      "column_name": "exp_added",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "sent_gifts",
+      "column_name": "broadcast_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "sent_gifts",
+      "column_name": "channel_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_agencies",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_withdrawals",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_rooms",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_users",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_banners",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_send_notifications",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_finance",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "updated_by",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_gifts",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_rewards",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_plans",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_coins",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_reports",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_settings",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_seed",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_tools",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_staff",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "staff_user_permissions",
+      "column_name": "can_manage_notifications",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "user_bag_items",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": "nextval('user_bag_items_id_seq'::regclass)"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "user_bag_items",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "user_bag_items",
+      "column_name": "gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "user_bag_items",
+      "column_name": "quantity",
+      "data_type": "integer",
+      "column_default": "1"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "user_bag_items",
+      "column_name": "acquired_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "user_bag_items",
+      "column_name": "acquired_from",
+      "data_type": "text",
+      "column_default": "'slot'::text"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "name_en",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "name_ar",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "icon_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "cost",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "reward_gems",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "reward_level",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "sort_order",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "is_active",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "is_profile_gift_enabled",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "is_room_gift_enabled",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "category",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "bag_only",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "is_vip_only",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "is_lucky",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "animation_type",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "effect_level",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "animation_asset_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_gift_catalog",
+      "column_name": "animation_duration_ms",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_vip",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_vip",
+      "column_name": "vip_number",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_vip",
+      "column_name": "vip_until",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_active_vip",
+      "column_name": "is_active_vip",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_gift_catalog",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_gift_catalog",
+      "column_name": "code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_gift_catalog",
+      "column_name": "name_en",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_gift_catalog",
+      "column_name": "name_ar",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_gift_catalog",
+      "column_name": "icon_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_gift_catalog",
+      "column_name": "cost",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_gift_catalog",
+      "column_name": "reward_gems",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_gift_catalog",
+      "column_name": "reward_level",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_gift_catalog",
+      "column_name": "is_active",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_gift_catalog",
+      "column_name": "sort_order",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_gift_catalog",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "room_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "sender_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "receiver_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "sent_gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "coins_spent",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "gems_awarded",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "gift_code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "gift_name_en",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "gift_name_ar",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "icon_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "animation_type",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "animation_asset_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "animation_asset_type",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "animation_duration_ms",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "effect_level",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "display_size",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "show_in_room_chat",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "show_in_room_overlay",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "show_in_global_ticker",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "overlay_image_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "ticker_image_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "sound_key",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "sender_name",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "sender_avatar",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "receiver_name",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_live_room_gift_events_full",
+      "column_name": "receiver_avatar",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_rooms_by_gift_activity_24h",
+      "column_name": "room_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_rooms_by_gift_activity_24h",
+      "column_name": "title",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_rooms_by_gift_activity_24h",
+      "column_name": "avatar_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_rooms_by_gift_activity_24h",
+      "column_name": "owner_user_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_rooms_by_gift_activity_24h",
+      "column_name": "max_mics",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_rooms_by_gift_activity_24h",
+      "column_name": "is_locked",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_rooms_by_gift_activity_24h",
+      "column_name": "is_active",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_rooms_by_gift_activity_24h",
+      "column_name": "coins_24h",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_rooms_by_gift_activity_24h",
+      "column_name": "gifts_24h",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_rooms_by_gift_activity_24h",
+      "column_name": "last_gift_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "name",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "avatar_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "staff_role",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "profile_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_agencies",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_withdrawals",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_rooms",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_users",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_banners",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_send_notifications",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_finance",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_gifts",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_rewards",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_plans",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_coins",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_reports",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_settings",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_seed",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_tools",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "can_manage_staff",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_staff_users",
+      "column_name": "has_individual_permissions",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "profile_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "name",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "gender",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "age",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "from",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "bio",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "interests",
+      "data_type": "ARRAY",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "plan",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "verified",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "last_seen",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "settings",
+      "data_type": "jsonb",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "referral_code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "referred_by",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "avatar_url",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "isadmin",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "occupation",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "lookingfor",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "living_in",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "country",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "search_tsv",
+      "data_type": "tsvector",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "marital_status",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "from_country_code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "living_in_country_code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "living_in_code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "from_code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "marital",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "is_active_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "is_blocked",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "vip_number",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "is_vip",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "vip_until",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "last_seen_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "is_agent",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "staff_role",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "coins",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "gems",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "level",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "xp",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "admin_role",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "do_not_disturb",
+      "data_type": "boolean",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "v_user_profile_with_wallet",
+      "column_name": "last_read_agency_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallet_events",
+      "column_name": "id",
+      "data_type": "bigint",
+      "column_default": "nextval('wallet_events_id_seq'::regclass)"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallet_events",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallet_events",
+      "column_name": "event_type",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallet_events",
+      "column_name": "coins_delta",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallet_events",
+      "column_name": "gems_delta",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallet_events",
+      "column_name": "description",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallet_events",
+      "column_name": "meta",
+      "data_type": "jsonb",
+      "column_default": "'{}'::jsonb"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallet_events",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallets",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallets",
+      "column_name": "coins",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallets",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallets",
+      "column_name": "gems",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallets",
+      "column_name": "level",
+      "data_type": "integer",
+      "column_default": "1"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallets",
+      "column_name": "xp",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallets",
+      "column_name": "exp",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallets",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallets",
+      "column_name": "is_vip",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "wallets",
+      "column_name": "gems_on_hold",
+      "data_type": "integer",
+      "column_default": "0"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_item_revisions",
+      "column_name": "item_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_item_revisions",
+      "column_name": "revision",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_item_revisions",
+      "column_name": "display_name",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_item_revisions",
+      "column_name": "description",
+      "data_type": "text",
+      "column_default": "''::text"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_item_revisions",
+      "column_name": "surfaces",
+      "data_type": "ARRAY",
+      "column_default": "'{}'::text[]"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_item_revisions",
+      "column_name": "availability",
+      "data_type": "ARRAY",
+      "column_default": "'{}'::text[]"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_item_revisions",
+      "column_name": "presentation",
+      "data_type": "text",
+      "column_default": "'static'::text"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_item_revisions",
+      "column_name": "interaction",
+      "data_type": "text",
+      "column_default": "'single'::text"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_item_revisions",
+      "column_name": "asset_manifest",
+      "data_type": "jsonb",
+      "column_default": "'{\"assets\": [], \"schemaVersion\": 1}'::jsonb"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_item_revisions",
+      "column_name": "source_rights",
+      "data_type": "text",
+      "column_default": "'unverified'::text"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_item_revisions",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_items",
+      "column_name": "id",
+      "data_type": "uuid",
+      "column_default": "gen_random_uuid()"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_items",
+      "column_name": "code",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_items",
+      "column_name": "family",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_items",
+      "column_name": "gift_id",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_items",
+      "column_name": "status",
+      "data_type": "text",
+      "column_default": "'draft'::text"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "virtual_items",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_items",
+      "column_name": "id",
+      "data_type": "uuid",
+      "column_default": "gen_random_uuid()"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_items",
+      "column_name": "name",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_items",
+      "column_name": "import_key",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_items",
+      "column_name": "draft",
+      "data_type": "jsonb",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_items",
+      "column_name": "revision",
+      "data_type": "integer",
+      "column_default": "1"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_items",
+      "column_name": "phase",
+      "data_type": "text",
+      "column_default": "'Draft'::text"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_items",
+      "column_name": "preview_revision",
+      "data_type": "integer",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_items",
+      "column_name": "published_version",
+      "data_type": "bigint",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_items",
+      "column_name": "archived",
+      "data_type": "boolean",
+      "column_default": "false"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_items",
+      "column_name": "visible",
+      "data_type": "boolean",
+      "column_default": "true"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_items",
+      "column_name": "updated_by",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_items",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_locations",
+      "column_name": "key",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_locations",
+      "column_name": "label",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_locations",
+      "column_name": "layout",
+      "data_type": "text",
+      "column_default": "'cards'::text"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_locations",
+      "column_name": "enabled",
+      "data_type": "boolean",
+      "column_default": "true"
+    },
+    {
+      "table_schema": "famo_private",
+      "table_name": "visual_locations",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "subscriptions",
+      "column_name": "id",
+      "data_type": "uuid",
+      "column_default": "gen_random_uuid()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "subscriptions",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "subscriptions",
+      "column_name": "plan_id",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "subscriptions",
+      "column_name": "plan_slug",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "subscriptions",
+      "column_name": "status",
+      "data_type": "text",
+      "column_default": "'active'::text"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "subscriptions",
+      "column_name": "stripe_charge_id",
+      "data_type": "text",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "subscriptions",
+      "column_name": "paid_at",
+      "data_type": "timestamp with time zone",
+      "column_default": null
+    },
+    {
+      "table_schema": "public",
+      "table_name": "subscriptions",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    },
+    {
+      "table_schema": "public",
+      "table_name": "subscriptions",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "column_default": "now()"
+    }
+  ],
+  "functions": [
+    {
+      "schema": "famo_private",
+      "proname": "legacy_gift_request",
+      "args": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION famo_private.legacy_gift_request(p_request_id uuid, p_operation text, p_payload jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE v_actor uuid:=auth.uid();v_previous famo_private.gift_requests%rowtype;v_result jsonb;\n v_receiver uuid;v_wallet_count integer;\nBEGIN\n IF v_actor IS NULL THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501';END IF;\n IF p_request_id IS NULL OR p_operation IS NULL OR p_operation NOT IN ('chat','profile','post','room','bag','legacy','legacy_id') OR jsonb_typeof(p_payload) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'invalid_gift_request';END IF;\n IF p_payload ? 'p_sender_id' AND (p_payload->>'p_sender_id')::uuid IS DISTINCT FROM v_actor\n  OR p_payload ? 'p_sender' AND (p_payload->>'p_sender')::uuid IS DISTINCT FROM v_actor\n  OR p_payload ? 'p_user_id' AND (p_payload->>'p_user_id')::uuid IS DISTINCT FROM v_actor THEN\n  RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501';\n END IF;\n -- This durable actor lock serializes same-key retries before any financial work.\n PERFORM 1 FROM public.profiles WHERE id=v_actor FOR UPDATE;\n IF NOT FOUND THEN RAISE EXCEPTION 'profile_not_found';END IF;\n SELECT * INTO v_previous FROM famo_private.gift_requests WHERE actor_id=v_actor AND request_id=p_request_id;\n IF FOUND THEN\n  IF v_previous.operation<>p_operation OR v_previous.payload<>p_payload THEN RAISE EXCEPTION 'gift_request_conflict';END IF;\n  RETURN jsonb_build_object('result',v_previous.result,'replayed',true);\n END IF;\n IF p_operation='post' THEN\n  SELECT user_id INTO v_receiver FROM public.posts WHERE id=(p_payload->>'p_post_id')::bigint;\n ELSE v_receiver:=coalesce(p_payload->>'p_recipient_id',p_payload->>'p_receiver_id',p_payload->>'p_receiver')::uuid;\n END IF;\n IF v_receiver IS NULL OR v_receiver=v_actor THEN RAISE EXCEPTION 'invalid_gift_recipient';END IF;\n IF NOT EXISTS(SELECT 1 FROM auth.users WHERE id=v_receiver) THEN RAISE EXCEPTION 'gift_recipient_unavailable';END IF;\n -- Avoid cross-gift A->B / B->A wallet lock inversions; existing guards still check access.\n PERFORM 1 FROM public.wallets WHERE user_id IN (v_actor,v_receiver) ORDER BY user_id FOR UPDATE;\n GET DIAGNOSTICS v_wallet_count=ROW_COUNT;\n IF v_wallet_count<>2 THEN RAISE EXCEPTION 'gift_wallet_missing';END IF;\n CASE p_operation\n WHEN 'chat' THEN v_result:=public.send_gift_secure((p_payload->>'p_gift_id')::bigint,v_receiver,v_actor);\n WHEN 'profile' THEN v_result:=public.send_profile_gift(v_receiver,(p_payload->>'p_gift_id')::bigint,p_payload->>'p_message');\n WHEN 'post' THEN v_result:=public.send_post_gift((p_payload->>'p_post_id')::bigint,(p_payload->>'p_gift_id')::bigint);\n WHEN 'room' THEN v_result:=public.frontend_send_live_room_gift((p_payload->>'p_room_id')::uuid,v_receiver,(p_payload->>'p_gift_id')::bigint,p_payload->>'p_message',coalesce((p_payload->>'p_quantity')::integer,1));\n WHEN 'bag' THEN v_result:=public.use_bag_gift(v_actor,(p_payload->>'p_gift_id')::bigint,v_receiver,(p_payload->>'p_room_id')::uuid);\n WHEN 'legacy' THEN\n  PERFORM public.send_gift(v_actor,v_receiver,p_payload->>'p_gift_type',(p_payload->>'p_coins_spent')::integer);\n  v_result:=jsonb_build_object('success',true);\n WHEN 'legacy_id' THEN v_result:=public.send_gift(v_actor,v_receiver,(p_payload->>'p_gift_id')::bigint,p_payload->>'p_message');\n END CASE;\n IF v_result IS NULL OR v_result->>'success'='false' THEN RAISE EXCEPTION '%',coalesce(v_result->>'error','gift_delivery_failed');END IF;\n INSERT INTO famo_private.gift_requests(actor_id,request_id,operation,payload,result) VALUES(v_actor,p_request_id,p_operation,p_payload,v_result);\n RETURN jsonb_build_object('result',v_result,'replayed',false);\nEND $function$\n"
+    },
+    {
+      "schema": "famo_private",
+      "proname": "pre_live_pk_gift_request",
+      "args": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION famo_private.pre_live_pk_gift_request(p_request_id uuid, p_operation text, p_payload jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare a uuid=auth.uid(); b famo_private.broadcasts; m famo_private.broadcast_members;\n previous famo_private.gift_requests; recipient uuid; result jsonb; wallet_count int; quantity int; unit int;\nbegin\n if p_operation is distinct from 'broadcast' then return famo_private.legacy_gift_request(p_request_id,p_operation,p_payload);end if;\n if a is null then raise exception 'not_authorized' using errcode='42501';end if;\n if p_request_id is null or jsonb_typeof(p_payload) is distinct from 'object'\n  or p_payload->>'p_broadcast_id' is null or p_payload->>'p_receiver_id' is null or p_payload->>'p_gift_id' is null\n  or p_payload-array['p_broadcast_id','p_receiver_id','p_gift_id','p_message','p_quantity']<>'{}'::jsonb\n  or length(coalesce(p_payload->>'p_message',''))>500 then raise exception 'invalid_gift_request';end if;\n if p_payload ? 'p_quantity' and (jsonb_typeof(p_payload->'p_quantity')<>'number' or (p_payload->>'p_quantity')!~'^[0-9]{1,4}$') then raise exception 'invalid_gift_request';end if;\n quantity=coalesce((p_payload->>'p_quantity')::int,1);\n if quantity<1 or quantity>9999 then raise exception 'invalid_gift_request';end if;\n -- Same lock used by End, Guest remove/leave, ban and all protected Live actions.\n select * into b from famo_private.broadcasts where id=(p_payload->>'p_broadcast_id')::uuid for update;\n if not found then raise exception 'broadcast_unavailable';end if;\n perform 1 from public.profiles where id=a for update;\n if not found then raise exception 'profile_not_found';end if;\n select * into previous from famo_private.gift_requests where actor_id=a and request_id=p_request_id;\n if found then\n  if previous.operation<>p_operation or previous.payload<>p_payload then raise exception 'gift_request_conflict';end if;\n  -- A receipt may be retrieved after End/removal; it cannot settle again.\n  return jsonb_build_object('result',previous.result,'replayed',true);\n end if;\n if not famo_private.broadcast_classic_scope(b) or not famo_private.broadcast_classic_allowed(a) or not coalesce(famo_private.broadcast_allowed(a,b),false) then raise exception 'broadcast_unavailable';end if;\n if b.channel_id is null or b.state not in ('live','reconnecting') or (b.host_away and b.away_deadline<=clock_timestamp())\n  or (b.state='reconnecting' and b.disconnect_deadline<=clock_timestamp() and not coalesce(b.host_navigation_until>clock_timestamp(),false)) then raise exception 'broadcast_not_started';end if;\n select * into m from famo_private.broadcast_members where broadcast_id=b.id and user_id=a;\n if not coalesce(m.admitted,false) or (a<>b.host_id and m.joined_at is null) then raise exception 'broadcast_join_required';end if;\n recipient=(p_payload->>'p_receiver_id')::uuid;\n if not coalesce(famo_private.broadcast_allowed(recipient,b),false) then raise exception 'gift_recipient_unavailable';end if;\n if recipient<>b.host_id and not exists(\n  select 1 from famo_private.broadcast_members gm join famo_private.broadcast_presence pr using(broadcast_id,user_id)\n  where gm.broadcast_id=b.id and gm.user_id=recipient and gm.admitted and gm.role='guest' and gm.seat is not null and pr.connected and b.observed_at>clock_timestamp()-interval '30 seconds'\n ) then raise exception 'gift_recipient_unavailable';end if;\n perform 1 from public.wallets where user_id in(a,recipient) order by user_id for update;\n get diagnostics wallet_count=row_count;\n if wallet_count<>2 then raise exception 'gift_wallet_missing';end if;\n -- The extracted settlement retains catalog validation, VIP/exclusive checks,\n -- blocks, real recipient checks, Coins/Gems and the original audit triggers.\n for unit in 1..quantity loop\n result=famo_private.settle_stage_gift(null,recipient,(p_payload->>'p_gift_id')::bigint,p_payload->>'p_message',b.id,b.channel_id);\n if result is null or result->>'success' is distinct from 'true' then raise exception '%',coalesce(result->>'error','gift_delivery_failed');end if;\n end loop;\n result=result||jsonb_build_object('quantity',quantity,'broadcast_id',b.id,'channel_id',b.channel_id,'sender_id',a,'recipient_id',recipient);\n insert into famo_private.gift_requests(actor_id,request_id,operation,payload,result) values(a,p_request_id,p_operation,p_payload,result);\n return jsonb_build_object('result',result,'replayed',false);\nend $function$\n"
+    },
+    {
+      "schema": "famo_private",
+      "proname": "settle_stage_gift",
+      "args": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text, p_broadcast_id uuid, p_channel_id uuid",
+      "definition": "CREATE OR REPLACE FUNCTION famo_private.settle_stage_gift(p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text DEFAULT NULL::text, p_broadcast_id uuid DEFAULT NULL::uuid, p_channel_id uuid DEFAULT NULL::uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nDECLARE\n  v_sender_id uuid := auth.uid();\n  v_gift gift_catalog%rowtype;\n  v_sender_wallet wallets%rowtype;\n  v_event_id bigint;\n  v_sent_gift_id bigint;\n  v_gems_awarded int;\n  v_effect_level text;\n  v_animation_type text;\nBEGIN\n  PERFORM famo_private.assert_gift_ingress(auth.uid(),p_receiver_id,p_gift_id,p_room_id,true);\n  IF v_sender_id IS NULL THEN\n    RETURN jsonb_build_object('success', false, 'error', 'not_authenticated');\n  END IF;\n\n  IF v_sender_id = p_receiver_id THEN\n    RETURN jsonb_build_object('success', false, 'error', 'cannot_gift_yourself');\n  END IF;\n\n\n  -- A profile-only or deleted recipient cannot receive a gift. Lock the real\n  -- account until this transaction ends so concurrent deletion cannot race delivery.\n  PERFORM 1 FROM auth.users WHERE id = p_receiver_id FOR KEY SHARE;\n  IF NOT FOUND THEN\n    RETURN jsonb_build_object('success', false, 'error', 'gift_recipient_unavailable',\n      'error_code', 'gift_recipient_unavailable');\n  END IF;\n\n  SELECT * INTO v_gift FROM gift_catalog WHERE id = p_gift_id;\n  IF NOT FOUND OR NOT v_gift.is_active THEN\n    RETURN jsonb_build_object('success', false, 'error', 'gift_not_found');\n  END IF;\n\n  IF NOT v_gift.is_room_gift_enabled THEN\n    RETURN jsonb_build_object('success', false, 'error', 'gift_not_available_in_room');\n  END IF;\n\n  -- ✅ نستخدم الـ settings من الـ DB مباشرة\n  v_effect_level   := COALESCE(v_gift.effect_level, 'small');\n  v_animation_type := COALESCE(v_gift.animation_type, 'floating');\n  v_gems_awarded   := COALESCE(v_gift.gems_awarded, 0);\n\n  IF v_gift.cost > 0 THEN\n    SELECT * INTO v_sender_wallet FROM wallets WHERE user_id = v_sender_id FOR UPDATE;\n    IF NOT FOUND OR v_sender_wallet.coins < v_gift.cost THEN\n      RETURN jsonb_build_object('success', false, 'error', 'insufficient_coins');\n    END IF;\n    UPDATE wallets\n    SET coins = coins - v_gift.cost, updated_at = now()\n    WHERE user_id = v_sender_id;\n  END IF;\n\n  IF v_gems_awarded > 0 THEN\n    PERFORM ensure_wallet(p_receiver_id);\n    UPDATE wallets\n    SET gems = gems + v_gems_awarded, updated_at = now()\n    WHERE user_id = p_receiver_id;\n  END IF;\n\n  -- ✅ بدون room_id\n  INSERT INTO sent_gifts (\n    sender_id, recipient_id, gift_id, coins_spent, gems_awarded,\n    message, created_at, broadcast_id, channel_id\n  )\n  VALUES (\n    v_sender_id, p_receiver_id, p_gift_id, v_gift.cost, v_gems_awarded,\n    p_message, now(), p_broadcast_id, p_channel_id\n  )\n  RETURNING id INTO v_sent_gift_id;\n\n  IF p_broadcast_id IS NULL THEN INSERT INTO live_room_gift_events (\n    room_id, sender_id, receiver_id, gift_id, sent_gift_id,\n    coins_spent, gems_awarded, created_at\n  )\n  VALUES (\n    p_room_id, v_sender_id, p_receiver_id, p_gift_id, v_sent_gift_id,\n    v_gift.cost, v_gems_awarded, now()\n  )\n  RETURNING id INTO v_event_id;\n ELSE\n INSERT INTO famo_private.broadcast_gift_events(broadcast_id,channel_id,sender_id,recipient_id,sent_gift_id)\n VALUES(p_broadcast_id,p_channel_id,v_sender_id,p_receiver_id,v_sent_gift_id) RETURNING id INTO v_event_id;\n END IF;\n\n  RETURN jsonb_build_object(\n    'success', true,\n    'event_id', v_event_id,\n    'sent_gift_id', v_sent_gift_id,\n    'coins_spent', v_gift.cost,\n    'gems_awarded', v_gems_awarded,\n    'effect_level', v_effect_level,\n    'animation_type', v_animation_type\n  );\nEND;\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "activate_vip_plan",
+      "args": "p_user_id uuid, p_tier integer, p_duration_days integer",
+      "definition": "CREATE OR REPLACE FUNCTION public.activate_vip_plan(p_user_id uuid, p_tier integer, p_duration_days integer)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nBEGIN\n  IF auth.role() IS DISTINCT FROM 'service_role' AND\n     (auth.uid() IS NULL OR NOT coalesce(public.is_admin(auth.uid()),false)) THEN\n    RAISE EXCEPTION 'online_activation_unavailable' USING ERRCODE = '42501';\n  END IF;\n  IF p_tier IS NULL OR p_tier NOT BETWEEN 1 AND 4 OR p_duration_days IS NULL OR p_duration_days <= 0 THEN\n    RAISE EXCEPTION 'invalid_vip_activation';\n  END IF;\n  UPDATE public.profiles SET is_vip=true,vip_number=p_tier,\n    vip_until=(CASE WHEN is_vip=true AND vip_until>now() THEN vip_until ELSE now() END)\n      +make_interval(days=>p_duration_days) WHERE id=p_user_id;\n  IF NOT FOUND THEN RAISE EXCEPTION 'profile_not_found'; END IF;\nEND;\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "add_reward",
+      "args": "p_user_id uuid, p_coins_delta integer, p_gems_delta integer, p_type text, p_meta jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.add_reward(p_user_id uuid, p_coins_delta integer, p_gems_delta integer, p_type text, p_meta jsonb DEFAULT '{}'::jsonb)\n RETURNS void\n LANGUAGE plpgsql\nAS $function$\r\nBEGIN\r\n  -- نتأكد إن للمستخدم محفظة (wallet) موجودة، لو مش موجودة ننشئها\r\n  INSERT INTO public.wallets (user_id, coins, gems, level, updated_at)\r\n  VALUES (p_user_id, 0, 0, 0, now())\r\n  ON CONFLICT (user_id) DO NOTHING;\r\n\r\n  -- نحدّث رصيد العملات والجواهر في جدول wallets\r\n  UPDATE public.wallets\r\n  SET\r\n    coins      = coins + COALESCE(p_coins_delta, 0),\r\n    gems       = gems  + COALESCE(p_gems_delta, 0),\r\n    updated_at = now()\r\n  WHERE user_id = p_user_id;\r\n\r\n  -- نسجل حركة الجائزة في جدول reward_history\r\n  INSERT INTO public.reward_history (user_id, type, delta, meta, created_at)\r\n  VALUES (\r\n    p_user_id,\r\n    p_type,\r\n    COALESCE(p_gems_delta, 0),  -- delta هنا للجواهر\r\n    p_meta,\r\n    now()\r\n  );\r\nEND;\r\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "admin_update_staff_permissions",
+      "args": "p_user_id uuid, p_can_manage_agencies boolean, p_can_manage_withdrawals boolean, p_can_manage_rooms boolean, p_can_manage_users boolean, p_can_manage_banners boolean, p_can_send_notifications boolean, p_can_manage_finance boolean, p_can_manage_gifts boolean, p_can_manage_rewards boolean, p_can_manage_plans boolean, p_can_manage_coins boolean, p_can_manage_reports boolean, p_can_manage_settings boolean, p_can_manage_seed boolean, p_can_manage_tools boolean, p_can_manage_staff boolean",
+      "definition": "CREATE OR REPLACE FUNCTION public.admin_update_staff_permissions(p_user_id uuid, p_can_manage_agencies boolean DEFAULT NULL::boolean, p_can_manage_withdrawals boolean DEFAULT NULL::boolean, p_can_manage_rooms boolean DEFAULT NULL::boolean, p_can_manage_users boolean DEFAULT NULL::boolean, p_can_manage_banners boolean DEFAULT NULL::boolean, p_can_send_notifications boolean DEFAULT NULL::boolean, p_can_manage_finance boolean DEFAULT NULL::boolean, p_can_manage_gifts boolean DEFAULT NULL::boolean, p_can_manage_rewards boolean DEFAULT NULL::boolean, p_can_manage_plans boolean DEFAULT NULL::boolean, p_can_manage_coins boolean DEFAULT NULL::boolean, p_can_manage_reports boolean DEFAULT NULL::boolean, p_can_manage_settings boolean DEFAULT NULL::boolean, p_can_manage_seed boolean DEFAULT NULL::boolean, p_can_manage_tools boolean DEFAULT NULL::boolean, p_can_manage_staff boolean DEFAULT NULL::boolean)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nBEGIN\r\n  IF NOT public.is_admin(auth.uid()) THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'not_authorized');\r\n  END IF;\r\n\r\n  INSERT INTO staff_user_permissions (\r\n    user_id,\r\n    can_manage_agencies, can_manage_withdrawals, can_manage_rooms,\r\n    can_manage_users, can_manage_banners, can_send_notifications,\r\n    can_manage_finance, can_manage_gifts, can_manage_rewards,\r\n    can_manage_plans, can_manage_coins, can_manage_reports,\r\n    can_manage_settings, can_manage_seed, can_manage_tools,\r\n    can_manage_staff, updated_at, updated_by\r\n  )\r\n  VALUES (\r\n    p_user_id,\r\n    p_can_manage_agencies, p_can_manage_withdrawals, p_can_manage_rooms,\r\n    p_can_manage_users, p_can_manage_banners, p_can_send_notifications,\r\n    p_can_manage_finance, p_can_manage_gifts, p_can_manage_rewards,\r\n    p_can_manage_plans, p_can_manage_coins, p_can_manage_reports,\r\n    p_can_manage_settings, p_can_manage_seed, p_can_manage_tools,\r\n    p_can_manage_staff, now(), auth.uid()\r\n  )\r\n  ON CONFLICT (user_id) DO UPDATE SET\r\n    can_manage_agencies    = EXCLUDED.can_manage_agencies,\r\n    can_manage_withdrawals = EXCLUDED.can_manage_withdrawals,\r\n    can_manage_rooms       = EXCLUDED.can_manage_rooms,\r\n    can_manage_users       = EXCLUDED.can_manage_users,\r\n    can_manage_banners     = EXCLUDED.can_manage_banners,\r\n    can_send_notifications = EXCLUDED.can_send_notifications,\r\n    can_manage_finance     = EXCLUDED.can_manage_finance,\r\n    can_manage_gifts       = EXCLUDED.can_manage_gifts,\r\n    can_manage_rewards     = EXCLUDED.can_manage_rewards,\r\n    can_manage_plans       = EXCLUDED.can_manage_plans,\r\n    can_manage_coins       = EXCLUDED.can_manage_coins,\r\n    can_manage_reports     = EXCLUDED.can_manage_reports,\r\n    can_manage_settings    = EXCLUDED.can_manage_settings,\r\n    can_manage_seed        = EXCLUDED.can_manage_seed,\r\n    can_manage_tools       = EXCLUDED.can_manage_tools,\r\n    can_manage_staff       = EXCLUDED.can_manage_staff,\r\n    updated_at             = now(),\r\n    updated_by             = auth.uid();\r\n\r\n  RETURN jsonb_build_object('success', true);\r\nEND;\r\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "admin_update_staff_permissions",
+      "args": "p_user_id uuid, p_can_manage_agencies boolean, p_can_manage_withdrawals boolean, p_can_manage_rooms boolean, p_can_manage_users boolean, p_can_manage_banners boolean, p_can_send_notifications boolean, p_can_manage_finance boolean",
+      "definition": "CREATE OR REPLACE FUNCTION public.admin_update_staff_permissions(p_user_id uuid, p_can_manage_agencies boolean DEFAULT NULL::boolean, p_can_manage_withdrawals boolean DEFAULT NULL::boolean, p_can_manage_rooms boolean DEFAULT NULL::boolean, p_can_manage_users boolean DEFAULT NULL::boolean, p_can_manage_banners boolean DEFAULT NULL::boolean, p_can_send_notifications boolean DEFAULT NULL::boolean, p_can_manage_finance boolean DEFAULT NULL::boolean)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nBEGIN\r\n  IF NOT public.is_admin(auth.uid()) THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'not_authorized');\r\n  END IF;\r\n\r\n  INSERT INTO staff_user_permissions (\r\n    user_id, can_manage_agencies, can_manage_withdrawals, can_manage_rooms,\r\n    can_manage_users, can_manage_banners, can_send_notifications, can_manage_finance,\r\n    updated_at, updated_by\r\n  )\r\n  VALUES (\r\n    p_user_id, p_can_manage_agencies, p_can_manage_withdrawals, p_can_manage_rooms,\r\n    p_can_manage_users, p_can_manage_banners, p_can_send_notifications, p_can_manage_finance,\r\n    now(), auth.uid()\r\n  )\r\n  ON CONFLICT (user_id) DO UPDATE SET\r\n    can_manage_agencies    = EXCLUDED.can_manage_agencies,\r\n    can_manage_withdrawals = EXCLUDED.can_manage_withdrawals,\r\n    can_manage_rooms       = EXCLUDED.can_manage_rooms,\r\n    can_manage_users       = EXCLUDED.can_manage_users,\r\n    can_manage_banners     = EXCLUDED.can_manage_banners,\r\n    can_send_notifications = EXCLUDED.can_send_notifications,\r\n    can_manage_finance     = EXCLUDED.can_manage_finance,\r\n    updated_at             = now(),\r\n    updated_by             = auth.uid();\r\n\r\n  RETURN jsonb_build_object('success', true);\r\nEND;\r\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "check_admin_permission",
+      "args": "permission text",
+      "definition": "CREATE OR REPLACE FUNCTION public.check_admin_permission(permission text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\nAS $function$\r\nDECLARE\r\n  v_role text;\r\n  v_result boolean := false;\r\nBEGIN\r\n  SELECT admin_role INTO v_role \r\n  FROM profiles \r\n  WHERE id = auth.uid();\r\n  \r\n  IF v_role IS NULL THEN RETURN false; END IF;\r\n  \r\n  SELECT CASE permission\r\n    WHEN 'agencies'      THEN can_manage_agencies\r\n    WHEN 'withdrawals'   THEN can_manage_withdrawals\r\n    WHEN 'rooms'         THEN can_manage_rooms\r\n    WHEN 'users'         THEN can_manage_users\r\n    WHEN 'banners'       THEN can_manage_banners\r\n    WHEN 'notifications' THEN can_send_notifications\r\n    WHEN 'finance'       THEN can_manage_finance\r\n    ELSE false\r\n  END INTO v_result\r\n  FROM admin_role_permissions\r\n  WHERE role = v_role;\r\n  \r\n  RETURN COALESCE(v_result, false);\r\nEND;\r\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "guard_profile_vip_authority",
+      "args": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.guard_profile_vip_authority()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nBEGIN\n  IF (TG_OP = 'INSERT' AND (coalesce(NEW.is_vip,false) OR NEW.vip_number IS NOT NULL\n      OR NEW.vip_until IS NOT NULL OR coalesce(NEW.plan,'free') <> 'free'))\n    OR (TG_OP = 'UPDATE' AND (NEW.is_vip IS DISTINCT FROM OLD.is_vip\n      OR NEW.vip_number IS DISTINCT FROM OLD.vip_number OR NEW.vip_until IS DISTINCT FROM OLD.vip_until\n      OR NEW.plan IS DISTINCT FROM OLD.plan)) THEN\n    IF auth.role() = 'service_role' OR (auth.uid() IS NULL AND current_setting('role',true) IN ('none','postgres','supabase_admin')) THEN\n      RETURN NEW;\n    END IF;\n    IF auth.uid() IS NULL OR NOT coalesce(public.is_admin(auth.uid()),false) THEN\n      RAISE EXCEPTION 'vip_activation_requires_authorized_admin' USING ERRCODE = '42501';\n    END IF;\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "send_gift_request",
+      "args": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION public.send_gift_request(p_request_id uuid, p_operation text, p_payload jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$begin\n if p_operation='live_pk' and exists(select 1 from famo_private.live_pk_sessions\n where id=(p_payload->>'p_pk_id')::uuid and mode='team2v2') then\n  return famo_private.live_pk_team_gift_request(p_request_id,p_payload);\n end if;\n return famo_private.live_pk_1v1_gift_request(p_request_id,p_operation,p_payload);\nend$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "send_gift_secure",
+      "args": "p_gift_id bigint, p_recipient_id uuid, p_sender_id uuid",
+      "definition": "CREATE OR REPLACE FUNCTION public.send_gift_secure(p_gift_id bigint, p_recipient_id uuid, p_sender_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare\r\n  v_coins_spent         integer;\r\n  v_gems_awarded        integer;\r\n  v_sender_wallet       record;\r\n  v_new_xp              integer;\r\n  v_new_level           integer;\r\nBEGIN\n  PERFORM famo_private.assert_gift_ingress(p_sender_id,p_recipient_id,p_gift_id,NULL,true);\r\n  -- 1) Get gift details\r\n  select cost, gems_awarded\r\n  into v_coins_spent, v_gems_awarded\r\n  from public.gift_catalog\r\n  where id = p_gift_id;\r\n\r\n  if not found then\r\n    raise exception 'Gift not found';\r\n  end if;\r\n\r\n  -- 2) Lock sender wallet\r\n  select *\r\n  into v_sender_wallet\r\n  from public.wallets\r\n  where user_id = p_sender_id\r\n  for update;\r\n\r\n  if v_sender_wallet is null then\r\n    raise exception 'Sender wallet not found';\r\n  end if;\r\n\r\n  if v_sender_wallet.coins < v_coins_spent then\r\n    raise exception 'Insufficient coins';\r\n  end if;\r\n\r\n  -- 3) Update coins + xp/level\r\n  v_new_xp := coalesce(v_sender_wallet.xp, 0) + v_coins_spent;\r\n  v_new_level := public.calculate_level_from_exp(v_new_xp);\r\n\r\n  update public.wallets\r\n  set\r\n    coins = coins - v_coins_spent,\r\n    xp = v_new_xp,\r\n    level = v_new_level,\r\n    updated_at = now()\r\n  where user_id = p_sender_id;\r\n\r\n  -- Recipient credit is part of this same transaction; receipt replay stays upstream.\n  IF coalesce(v_gems_awarded, 0) > 0 THEN\n    PERFORM public.ensure_wallet(p_recipient_id);\n    UPDATE public.wallets\n    SET gems = gems + v_gems_awarded, updated_at = now()\n    WHERE user_id = p_recipient_id;\n  END IF;\n\n  -- 4) Insert sent_gifts (preserves Gift message and agency commission triggers)\r\n  insert into public.sent_gifts (\r\n    sender_id,\r\n    recipient_id,\r\n    gift_id,\r\n    coins_spent,\r\n    gems_awarded,\r\n    cost,\r\n    exp_added,\r\n    created_at\r\n  ) values (\r\n    p_sender_id,\r\n    p_recipient_id,\r\n    p_gift_id,\r\n    v_coins_spent,\r\n    v_gems_awarded,\r\n    v_coins_spent,\r\n    v_coins_spent,\r\n    now()\r\n  );\r\n\r\n  -- 5) Return\r\n  return jsonb_build_object(\r\n    'success', true,\r\n    'coins_spent', v_coins_spent,\r\n    'gems_awarded', v_gems_awarded\r\n  );\r\nend;\r\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "send_post_gift",
+      "args": "p_post_id bigint, p_gift_id bigint",
+      "definition": "CREATE OR REPLACE FUNCTION public.send_post_gift(p_post_id bigint, p_gift_id bigint)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\nDECLARE\r\n  v_sender_id uuid := auth.uid();\r\n  v_post record;\r\n  v_gift record;\r\n  v_wallet record;\r\nBEGIN\r\n  IF v_sender_id IS NULL THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'not_authenticated');\r\n  END IF;\r\n\r\n  -- نجيب بيانات المنشور\r\n  SELECT * INTO v_post FROM posts WHERE id = p_post_id AND is_active = true;\r\n  IF NOT FOUND THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'post_not_found');\r\n  END IF;\r\n\r\n  -- مش ينفع تبعت هدية لنفسك\r\n  IF v_post.user_id = v_sender_id THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'cannot_gift_own_post');\r\n  END IF;\r\n\r\n  PERFORM famo_private.assert_gift_ingress(v_sender_id,v_post.user_id,p_gift_id,NULL,true);\n  -- نجيب بيانات الهدية\r\n  SELECT * INTO v_gift FROM gift_catalog WHERE id = p_gift_id AND is_active = true;\r\n  IF NOT FOUND THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'gift_not_found');\r\n  END IF;\r\n\r\n  -- نتحقق من الرصيد\r\n  SELECT * INTO v_wallet FROM wallets WHERE user_id = v_sender_id FOR UPDATE;\r\n  IF NOT FOUND OR v_wallet.coins < v_gift.cost THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'insufficient_coins');\r\n  END IF;\r\n\r\n  -- نخصم من المرسل\r\n  UPDATE wallets\r\n  SET coins = coins - v_gift.cost, updated_at = now()\r\n  WHERE user_id = v_sender_id;\r\n\r\n  -- نضيف gems للمستقبل\r\n  IF v_gift.gems_awarded > 0 THEN\r\n    PERFORM public.ensure_wallet(v_post.user_id);\r\n    UPDATE wallets\r\n    SET gems = gems + v_gift.gems_awarded, updated_at = now()\r\n    WHERE user_id = v_post.user_id;\r\n  END IF;\r\n\r\n  -- نسجّل الهدية\r\n  INSERT INTO post_gifts (post_id, sender_id, gift_id, gems_awarded, coins_spent)\r\n  VALUES (p_post_id, v_sender_id, p_gift_id, v_gift.gems_awarded, v_gift.cost);\r\n\r\n  -- نضيف XP للمرسل\r\n  UPDATE wallets\r\n  SET xp = xp + v_gift.cost, updated_at = now()\r\n  WHERE user_id = v_sender_id;\r\n\r\n  RETURN jsonb_build_object(\r\n    'success', true,\r\n    'coins_spent', v_gift.cost,\r\n    'gems_awarded', v_gift.gems_awarded\r\n  );\r\nEND;\r\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "send_profile_gift",
+      "args": "p_receiver_id uuid, p_gift_id bigint, p_message text",
+      "definition": "CREATE OR REPLACE FUNCTION public.send_profile_gift(p_receiver_id uuid, p_gift_id bigint, p_message text DEFAULT NULL::text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\nDECLARE\r\n  v_sender_id uuid := auth.uid();\r\n  v_gift record;\r\n  v_wallet record;\r\nBEGIN\n  PERFORM famo_private.assert_gift_ingress(auth.uid(),p_receiver_id,p_gift_id,NULL,true);\r\n  IF v_sender_id IS NULL THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'not_authenticated');\r\n  END IF;\r\n\r\n  IF v_sender_id = p_receiver_id THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'cannot_gift_yourself');\r\n  END IF;\r\n\r\n  SELECT * INTO v_gift FROM gift_catalog WHERE id = p_gift_id AND is_active = true;\r\n  IF NOT FOUND THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'gift_not_found');\r\n  END IF;\r\n\r\n  SELECT * INTO v_wallet FROM wallets WHERE user_id = v_sender_id FOR UPDATE;\r\n  IF NOT FOUND OR v_wallet.coins < v_gift.cost THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'insufficient_coins');\r\n  END IF;\r\n\r\n  -- خصم من المرسل\r\n  UPDATE wallets SET coins = coins - v_gift.cost, updated_at = now()\r\n  WHERE user_id = v_sender_id;\r\n\r\n  -- إضافة gems للمستقبل\r\n  IF v_gift.gems_awarded > 0 THEN\r\n    PERFORM public.ensure_wallet(p_receiver_id);\r\n    UPDATE wallets SET gems = gems + v_gift.gems_awarded, updated_at = now()\r\n    WHERE user_id = p_receiver_id;\r\n  END IF;\r\n\r\n  -- XP للمرسل\r\n  UPDATE wallets SET xp = xp + v_gift.cost, updated_at = now()\r\n  WHERE user_id = v_sender_id;\r\n\r\n  -- تسجيل الهدية\r\n  INSERT INTO sent_gifts (sender_id, recipient_id, gift_id, coins_spent, gems_awarded, message)\r\n  VALUES (v_sender_id, p_receiver_id, p_gift_id, v_gift.cost, v_gift.gems_awarded, p_message);\r\n\r\n  -- إشعار للمستقبل\r\n  INSERT INTO notifications (user_id, actor_id, type, entity_type)\r\n  VALUES (p_receiver_id, v_sender_id, 'gift_received', 'gift');\r\n\r\n  RETURN jsonb_build_object(\r\n    'success', true,\r\n    'coins_spent', v_gift.cost,\r\n    'gems_awarded', v_gift.gems_awarded\r\n  );\r\nEND;\r\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "set_vip_status",
+      "args": "p_user_id uuid, p_vip_number integer, p_duration interval",
+      "definition": "CREATE OR REPLACE FUNCTION public.set_vip_status(p_user_id uuid, p_vip_number integer, p_duration interval)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nBEGIN\n  IF auth.role() IS DISTINCT FROM 'service_role' AND\n     (auth.uid() IS NULL OR NOT coalesce(public.is_admin(auth.uid()),false)) THEN\n    RAISE EXCEPTION 'online_activation_unavailable' USING ERRCODE = '42501';\n  END IF;\n  IF p_vip_number IS NULL OR p_vip_number NOT BETWEEN 1 AND 4 OR p_duration IS NULL OR p_duration <= interval '0 seconds' THEN\n    RAISE EXCEPTION 'invalid_vip_activation';\n  END IF;\n  UPDATE public.profiles SET is_vip=true,vip_number=p_vip_number,\n    vip_until=greatest(now(),vip_until)+p_duration WHERE id=p_user_id;\n  IF NOT FOUND THEN RAISE EXCEPTION 'profile_not_found'; END IF;\nEND;\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "use_bag_gift",
+      "args": "p_user_id uuid, p_gift_id bigint, p_receiver_id uuid, p_room_id uuid",
+      "definition": "CREATE OR REPLACE FUNCTION public.use_bag_gift(p_user_id uuid, p_gift_id bigint, p_receiver_id uuid, p_room_id uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nDECLARE\n  v_quantity integer;\n  v_gift record;\nBEGIN\n  PERFORM famo_private.assert_gift_ingress(p_user_id,p_receiver_id,p_gift_id,p_room_id,false);\n\n  -- A profile-only or deleted recipient cannot receive a gift. Lock the real\n  -- account until this transaction ends so concurrent deletion cannot race delivery.\n  PERFORM 1 FROM auth.users WHERE id = p_receiver_id FOR KEY SHARE;\n  IF NOT FOUND THEN\n    RETURN jsonb_build_object('success', false, 'error', 'gift_recipient_unavailable',\n      'error_code', 'gift_recipient_unavailable');\n  END IF;\n  -- تحقق من وجود الهدية في الـ Bag\n  SELECT quantity INTO v_quantity\n  FROM user_bag_items\n  WHERE user_id = p_user_id AND gift_id = p_gift_id\n  FOR UPDATE;\n\n  IF v_quantity IS NULL OR v_quantity < 1 THEN\n    RETURN jsonb_build_object('success', false, 'error', 'Gift not in bag or out of stock');\n  END IF;\n\n  -- قلل الكمية\n  UPDATE user_bag_items\n  SET quantity = quantity - 1\n  WHERE user_id = p_user_id AND gift_id = p_gift_id;\n\n  -- جيب بيانات الهدية\n  SELECT * INTO v_gift FROM gift_catalog WHERE id = p_gift_id;\n\n  -- Bag changes acquisition/payment, not the recipient's catalog Gems value.\n  IF coalesce(v_gift.gems_awarded, 0) > 0 THEN\n    PERFORM public.ensure_wallet(p_receiver_id);\n    UPDATE public.wallets\n    SET gems = gems + v_gift.gems_awarded, updated_at = now()\n    WHERE user_id = p_receiver_id;\n  END IF;\n\n  -- سجل حدث الإرسال (زي هدية عادية)\n  INSERT INTO live_room_gift_events (\n    room_id, sender_id, receiver_id, gift_id,\n    coins_spent, gems_awarded, quantity\n  ) VALUES (\n    p_room_id, p_user_id, p_receiver_id, p_gift_id,\n    0, v_gift.gems_awarded, 1\n  );\n\n  RETURN jsonb_build_object(\n    'success', true,\n    'remaining_quantity', v_quantity - 1\n  );\nEND;\n$function$\n"
+    },
+    {
+      "schema": "famo_private",
+      "proname": "live_pk_1v1_gift_request",
+      "args": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION famo_private.live_pk_1v1_gift_request(p_request_id uuid, p_operation text, p_payload jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare a uuid=auth.uid();p uuid;bid uuid;recipient uuid;quantity int;unit int;gid bigint;\n s famo_private.live_pk_sessions;b famo_private.broadcasts;r famo_private.broadcasts;side_name text;\n prior famo_private.gift_requests;receipt jsonb;answer jsonb;receipts jsonb='[]';g public.sent_gifts;accepted timestamptz;scored bigint=0;\nbegin\n -- Broadcast gifts from old clients share PK lock ordering BEFORE any wallet or\n -- broadcast lock. Voice Room and other gift operations remain untouched.\n if p_operation='broadcast' then perform pg_advisory_xact_lock(7220922,1);end if;\n if p_operation is distinct from 'live_pk' then return famo_private.pre_live_pk_gift_request(p_request_id,p_operation,p_payload);end if;\n if a is null or not famo_private.live_pk_enabled(a) then raise exception 'pk_unavailable' using errcode='42501';end if;\n if p_request_id is null or jsonb_typeof(p_payload) is distinct from 'object'\n or p_payload-array['p_pk_id','p_broadcast_id','p_receiver_id','p_gift_id','p_quantity','p_message']<>'{}'::jsonb\n or length(coalesce(p_payload->>'p_message',''))>500\n or (p_payload ? 'p_quantity' and (jsonb_typeof(p_payload->'p_quantity')<>'number' or (p_payload->>'p_quantity')!~'^[0-9]{1,4}$')) then raise exception 'invalid_gift_request';end if;\n p=(p_payload->>'p_pk_id')::uuid;bid=(p_payload->>'p_broadcast_id')::uuid;recipient=(p_payload->>'p_receiver_id')::uuid;gid=(p_payload->>'p_gift_id')::bigint;quantity=coalesce((p_payload->>'p_quantity')::int,1);\n if p is null or bid is null or recipient is null or gid is null or quantity not between 1 and 9999 or recipient=a then raise exception 'invalid_gift_request';end if;\n perform pg_advisory_xact_lock(7220922,1);\n -- Deterministic broadcast ordering also serializes against ordinary End/ban.\n perform 1 from famo_private.broadcasts where id in(select broadcast_id from famo_private.live_pk_sides where pk_id=p) order by id for update;\n select * into s from famo_private.live_pk_sessions where id=p for update;\n if not found then raise exception 'pk_unavailable';end if;\n perform 1 from public.profiles where id=a for update;\n select * into prior from famo_private.gift_requests where actor_id=a and request_id=p_request_id;\n if found then\n if prior.operation<>p_operation or prior.payload<>p_payload then raise exception 'gift_request_conflict';end if;\n return jsonb_build_object('result',prior.result,'replayed',true);end if;\n if s.state not in('countdown','battle') or s.starts_at>clock_timestamp() or s.ends_at<=clock_timestamp() or not famo_private.live_pk_access(a,p,false) then raise exception 'pk_scoring_closed';end if;\n select x.* into b from famo_private.broadcasts x join famo_private.live_pk_sides q on q.broadcast_id=x.id where q.pk_id=p and x.id=bid;\n if not found or not exists(select 1 from famo_private.broadcast_members m where m.broadcast_id=bid and m.user_id=a and m.admitted and (a=b.host_id or m.joined_at is not null)) then raise exception 'broadcast_join_required';end if;\n select x.* into r from famo_private.live_pk_sides q join famo_private.broadcasts x on x.id=q.broadcast_id where q.pk_id=p and q.host_id=recipient;\n select side into side_name from famo_private.live_pk_sides where pk_id=p and host_id=recipient;\n if r.id is null or not famo_private.live_pk_eligible(recipient,r,false) then raise exception 'gift_recipient_unavailable';end if;\n if exists(select 1 from famo_private.live_pk_sides where pk_id=p and unavailable_since+interval '30 seconds'<=clock_timestamp()) then raise exception 'pk_unavailable';end if;\n perform 1 from public.wallets where user_id in(a,recipient) order by user_id for update;\n if (select count(*) from public.wallets where user_id in(a,recipient))<>2 then raise exception 'gift_wallet_missing';end if;\n for unit in 1..quantity loop\n receipt=famo_private.settle_stage_gift(null,recipient,gid,p_payload->>'p_message',r.id,r.channel_id);\n if receipt is null or receipt->>'success' is distinct from 'true' then raise exception '%',coalesce(receipt->>'error','gift_delivery_failed');end if;\n select * into strict g from public.sent_gifts where id=(receipt->>'sent_gift_id')::bigint;\n if g.sender_id<>a or g.recipient_id<>recipient or g.broadcast_id<>r.id then raise exception 'gift_provenance_invalid';end if;\n -- The shared per-settlement trigger is the sole score writer. Its timestamp\n -- (not a later receipt timestamp) decides whether this unit made the cutoff.\n scored=scored+coalesce((select coins_spent from famo_private.live_pk_gifts where pk_id=p and sent_gift_id=g.id),0);\n receipts=receipts||jsonb_build_array(receipt);\n end loop;\n answer=receipt||jsonb_build_object('pk_id',p,'side',side_name,'recipient_id',recipient,'broadcast_id',r.id,'quantity',quantity,'score_applied',scored,'receipts',receipts);\n insert into famo_private.gift_requests(actor_id,request_id,operation,payload,result) values(a,p_request_id,p_operation,p_payload,answer);\n return jsonb_build_object('result',answer,'replayed',false);\nend$function$\n"
+    },
+    {
+      "schema": "famo_private",
+      "proname": "live_pk_team_gift_request",
+      "args": "req uuid, payload jsonb",
+      "definition": "CREATE OR REPLACE FUNCTION famo_private.live_pk_team_gift_request(req uuid, payload jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare a uuid=auth.uid();p uuid;bid uuid;recipient uuid;gid bigint;quantity int;unit int;\n s famo_private.live_pk_sessions;c famo_private.live_pk_team_battles;b famo_private.broadcasts;r famo_private.broadcasts;\n prior famo_private.gift_requests;g public.sent_gifts;receipt jsonb;receipts jsonb='[]';answer jsonb;scored bigint=0;\nbegin\n if a is null or not famo_private.live_pk_enabled(a) then raise exception 'pk_unavailable' using errcode='42501';end if;\n if req is null or jsonb_typeof(payload) is distinct from 'object'\n or payload-array['p_pk_id','p_broadcast_id','p_receiver_id','p_gift_id','p_quantity','p_message']<>'{}'::jsonb\n or length(coalesce(payload->>'p_message',''))>500\n or (payload ? 'p_quantity' and (jsonb_typeof(payload->'p_quantity')<>'number' or (payload->>'p_quantity')!~'^[0-9]{1,4}$')) then raise exception 'invalid_gift_request';end if;\n p=(payload->>'p_pk_id')::uuid;bid=(payload->>'p_broadcast_id')::uuid;recipient=(payload->>'p_receiver_id')::uuid;\n gid=(payload->>'p_gift_id')::bigint;quantity=coalesce((payload->>'p_quantity')::int,1);\n if p is null or bid is null or recipient is null or gid is null or quantity not between 1 and 9999 or recipient=a then raise exception 'invalid_gift_request';end if;\n perform pg_advisory_xact_lock(7220922,1);\n perform 1 from famo_private.broadcasts where id in(select broadcast_id from famo_private.live_pk_team_slots where pk_id=p) order by id for update;\n select * into s from famo_private.live_pk_sessions where id=p for update;\n perform 1 from public.profiles where id=a for update;\n select * into prior from famo_private.gift_requests where actor_id=a and request_id=req;\n if found then\n  if prior.operation<>'live_pk' or prior.payload<>payload then raise exception 'gift_request_conflict';end if;\n  return jsonb_build_object('result',prior.result,'replayed',true);\n end if;\n select * into c from famo_private.live_pk_team_battles where pk_id=p for update;\n if s.id is null or s.mode<>'team2v2' or s.state<>'battle' or s.result is not null\n or c.pk_id is null or c.state<>'active' or not(clock_timestamp()>=c.starts_at and clock_timestamp()<c.ends_at)\n or c.config_revision<>s.team_config_revision or c.roster is distinct from famo_private.live_pk_team_competitive_roster(p)\n or exists(select 1 from famo_private.live_pk_team_slots x cross join famo_private.live_pk_team_slots y\n join famo_private.broadcasts z on z.id=y.broadcast_id\n where x.pk_id=p and y.pk_id=p and not coalesce(famo_private.broadcast_allowed(x.host_id,z),false))\n or (select count(*)<>4 or not bool_and(famo_private.live_pk_eligible(a,x,false) and famo_private.live_pk_team_enabled(q.host_id)\n and x.host_id=q.host_id and exists(select 1 from famo_private.live_pk_reservations z where z.pk_id=p and z.broadcast_id=x.id))\n from famo_private.live_pk_team_slots q join famo_private.broadcasts x on x.id=q.broadcast_id where q.pk_id=p and q.status='accepted')\n then raise exception 'pk_scoring_closed' using errcode='42501';end if;\n select x.* into b from famo_private.broadcasts x join famo_private.live_pk_team_slots q on q.broadcast_id=x.id where q.pk_id=p and x.id=bid;\n if b.id is null or not exists(select 1 from famo_private.broadcast_members m where m.broadcast_id=bid and m.user_id=a and m.admitted and (a=b.host_id or m.joined_at is not null)) then raise exception 'broadcast_join_required';end if;\n select x.* into r from famo_private.broadcasts x join famo_private.live_pk_team_slots q on q.broadcast_id=x.id where q.pk_id=p and q.host_id=recipient and q.status='accepted';\n if r.id is null or not famo_private.live_pk_eligible(recipient,r,false) then raise exception 'gift_recipient_unavailable';end if;\n perform 1 from public.wallets where user_id in(a,recipient) order by user_id for update;\n if (select count(*) from public.wallets where user_id in(a,recipient))<>2 then raise exception 'gift_wallet_missing';end if;\n for unit in 1..quantity loop\n  receipt=famo_private.settle_stage_gift(null,recipient,gid,payload->>'p_message',r.id,r.channel_id);\n  if receipt is null or receipt->>'success' is distinct from 'true' then raise exception '%',coalesce(receipt->>'error','gift_delivery_failed');end if;\n  select * into strict g from public.sent_gifts where id=(receipt->>'sent_gift_id')::bigint;\n  if g.sender_id<>a or g.recipient_id<>recipient or g.broadcast_id<>r.id then raise exception 'gift_provenance_invalid';end if;\n  scored=scored+coalesce((select coins_spent from famo_private.live_pk_team_gifts where pk_id=p and battle_id=c.battle_id and sent_gift_id=g.id),0);\n  receipts=receipts||jsonb_build_array(receipt);\n end loop;\n answer=receipt||jsonb_build_object('pk_id',p,'battle_id',c.battle_id,'side',(select left(slot,1) from famo_private.live_pk_team_slots where pk_id=p and host_id=recipient),\n 'recipient_id',recipient,'broadcast_id',r.id,'quantity',quantity,'score_applied',scored,'receipts',receipts);\n insert into famo_private.gift_requests(actor_id,request_id,operation,payload,result) values(a,req,'live_pk',payload,answer);\n return jsonb_build_object('result',answer,'replayed',false);\nend$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "frontend_send_live_room_gift",
+      "args": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text",
+      "definition": "CREATE OR REPLACE FUNCTION public.frontend_send_live_room_gift(p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text DEFAULT NULL::text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\ndeclare\r\n  v_result jsonb;\r\nbegin\r\n  v_result := public.send_live_room_gift(\r\n    p_room_id,\r\n    p_receiver_id,\r\n    p_gift_id,\r\n    p_message\r\n  );\r\n\r\n  return v_result;\r\nend;\r\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "frontend_send_live_room_gift",
+      "args": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text, p_quantity integer",
+      "definition": "CREATE OR REPLACE FUNCTION public.frontend_send_live_room_gift(p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text DEFAULT NULL::text, p_quantity integer DEFAULT 1)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nDECLARE r jsonb; i integer;\nBEGIN\n  IF p_quantity IS NULL OR p_quantity<1 OR p_quantity>9999 THEN RAISE EXCEPTION 'invalid_gift_quantity'; END IF;\n  FOR i IN 1..p_quantity LOOP\n    r:=public.send_live_room_gift(p_room_id,p_receiver_id,p_gift_id,p_message);\n    IF NOT coalesce((r->>'success')::boolean,false) THEN RAISE EXCEPTION '%',coalesce(r->>'error','gift_failed'); END IF;\n  END LOOP;\n  RETURN r;\nEXCEPTION WHEN OTHERS THEN\n  -- The exception block rolls back every earlier gift in this same batch.\n  RETURN jsonb_build_object('success',false,'error',SQLERRM);\nEND;\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "is_admin",
+      "args": "p_user_id uuid",
+      "definition": "CREATE OR REPLACE FUNCTION public.is_admin(p_user_id uuid DEFAULT auth.uid())\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\nDECLARE\r\n  v_is_admin boolean;\r\n  v_admin_role text;\r\n  v_staff_role text;\r\nBEGIN\r\n  IF p_user_id IS NULL THEN\r\n    RETURN false;\r\n  END IF;\r\n\r\n  SELECT isadmin, admin_role, staff_role\r\n  INTO v_is_admin, v_admin_role, v_staff_role\r\n  FROM public.profiles WHERE id = p_user_id;\r\n\r\n  IF COALESCE(v_is_admin, false) THEN\r\n    RETURN true;\r\n  END IF;\r\n\r\n  IF v_admin_role IN ('admin', 'manager') THEN\r\n    RETURN true;\r\n  END IF;\r\n\r\n  IF v_staff_role IN ('admin', 'manager') THEN\r\n    RETURN true;\r\n  END IF;\r\n\r\n  RETURN false;\r\nEND;\r\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "on_reward_created",
+      "args": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.on_reward_created()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\nAS $function$\nBEGIN\n  -- Update wallet balances based on history deltas\n  UPDATE public.wallets\n  SET\n    gems = gems + COALESCE(NEW.gems_delta, 0),\n    coins = coins + COALESCE(NEW.coins_delta, 0),\n    updated_at = NOW()\n  WHERE user_id = NEW.user_id;\n\n  RETURN NEW;\nEND;\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "virtual_bag_read",
+      "args": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.virtual_bag_read()\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare actor uuid=auth.uid();result jsonb;begin\n if actor is null then raise exception 'not_authorized' using errcode='42501';end if;\n select coalesce(jsonb_agg(jsonb_build_object('bagId',b.id,'giftId',b.gift_id,\n 'itemId',i.id,'itemStatus',i.status,'quantity',b.quantity,'acquiredAt',b.acquired_at,\n 'acquiredFrom',b.acquired_from,'provenance','legacy-aggregate-no-grant-history',\n 'giftActive',g.is_active,'bagOnly',g.bag_only) order by b.id),'[]'::jsonb) into result\n from public.user_bag_items b left join famo_private.virtual_items i on i.gift_id=b.gift_id\n left join public.gift_catalog g on g.id=b.gift_id where b.user_id=actor and b.quantity>0;\n return result;\nend$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "virtual_catalog_read",
+      "args": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.virtual_catalog_read()\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare actor uuid=auth.uid(); result jsonb;begin\n if actor is null then raise exception 'not_authorized' using errcode='42501';end if;\n select coalesce(jsonb_agg(jsonb_build_object(\n 'id',i.id,'code',i.code,'family',i.family,'giftId',i.gift_id,'status',i.status,\n 'revision',r.revision,'displayName',case when i.family='gift' then g.name_en else r.display_name end,\n 'description',coalesce(r.description,''),'surfaces',case when i.family='gift' then\n to_jsonb(array_remove(array[case when g.is_room_gift_enabled then 'voice-room' end,case when g.is_room_gift_enabled then 'classic-live' end,case when g.is_profile_gift_enabled then 'profile' end],null)) else to_jsonb(r.surfaces) end,\n 'availability',case when i.family='gift' then jsonb_build_object('authority','gift_catalog','active',g.is_active,'category',g.category,'vipOnly',g.is_vip_only,'exclusive',g.is_exclusive,'exclusiveUntil',g.exclusive_valid_until,'bagOnly',g.bag_only,'lucky',g.is_lucky) else jsonb_build_object('tags',r.availability) end,\n 'purchaseAuthorized',false,'presentation',r.presentation,'interaction',r.interaction,\n 'legacyPresentation',case when i.family='gift' then jsonb_build_object('animationType',g.animation_type,'assetType',g.animation_asset_type,'durationMs',g.animation_duration_ms) end,\n 'legacyAssets',case when i.family='gift' then jsonb_build_object('icon',g.icon_url,'animation',g.animation_asset_url,'verified',false) end,\n 'assetManifest',r.asset_manifest,'assetReadiness',case when r.revision is null or jsonb_array_length(r.asset_manifest->'assets')=0 then 'unreviewed' else 'contract-validated-not-device-accepted' end\n ) order by i.code),'[]'::jsonb) into result\n from famo_private.virtual_items i\n left join public.gift_catalog g on g.id=i.gift_id\n left join lateral(select * from famo_private.virtual_item_revisions v where v.item_id=i.id order by revision desc limit 1) r on true\n where i.status='active' and (i.family<>'gift' and r.revision is not null or i.family='gift' and g.is_active=true\n and (not coalesce(g.is_exclusive,false) or g.exclusive_user_id=actor));\n return result;\nend$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "dispatch_due_admin_system_messages",
+      "args": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.dispatch_due_admin_system_messages()\n RETURNS integer\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare v_count integer;\nbegin\n  update public.admin_messages set status='sent',sent_at=now()\n    where status='scheduled' and request_id is not null and scheduled_at<=now();\n  get diagnostics v_count=row_count;\n  return v_count;\nend;\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "send_gift",
+      "args": "p_sender uuid, p_receiver uuid, p_gift_id bigint, p_message text",
+      "definition": "CREATE OR REPLACE FUNCTION public.send_gift(p_sender uuid, p_receiver uuid, p_gift_id bigint, p_message text DEFAULT NULL::text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\ndeclare\r\n  v_gift record;\r\n  v_sender_wallet record;\r\n  v_receiver_wallet record;\r\n  v_gift_cost integer;\r\n  v_gems_awarded integer;\r\n  v_new_xp integer;\r\n  v_new_level integer;\r\n  v_sent_gift record;\r\nBEGIN\n  PERFORM famo_private.assert_gift_ingress(p_sender,p_receiver,p_gift_id,NULL,true);\r\n  if p_sender is null or p_receiver is null or p_gift_id is null then\r\n    return jsonb_build_object(\r\n      'status', 'error',\r\n      'error_code', 'INVALID_PARAMS',\r\n      'error_message', 'Missing required parameters'\r\n    );\r\n  end if;\r\n\r\n  if p_sender = p_receiver then\r\n    return jsonb_build_object(\r\n      'status', 'error',\r\n      'error_code', 'SELF_GIFT',\r\n      'error_message', 'Cannot send gift to yourself'\r\n    );\r\n  end if;\r\n\r\n  select id, cost, gems_awarded, reward_level\r\n  into v_gift\r\n  from public.gift_catalog\r\n  where id = p_gift_id\r\n    and is_active = true;\r\n\r\n  if v_gift is null then\r\n    return jsonb_build_object(\r\n      'status', 'error',\r\n      'error_code', 'GIFT_NOT_FOUND',\r\n      'error_message', 'Gift not found or inactive'\r\n    );\r\n  end if;\r\n\r\n  v_gift_cost := v_gift.cost;\r\n  v_gems_awarded := coalesce(v_gift.gems_awarded, 0);\r\n\r\n  select user_id, coins, gems, level, xp\r\n  into v_sender_wallet\r\n  from public.wallets\r\n  where user_id = p_sender\r\n  for update;\r\n\r\n  if v_sender_wallet is null then\r\n    insert into public.wallets (user_id, coins, gems, level, xp, created_at, updated_at)\r\n    values (p_sender, 0, 0, 1, 0, now(), now())\r\n    returning user_id, coins, gems, level, xp\r\n    into v_sender_wallet;\r\n  end if;\r\n\r\n  if coalesce(v_sender_wallet.coins, 0) < v_gift_cost then\r\n    return jsonb_build_object(\r\n      'status', 'error',\r\n      'error_code', 'INSUFFICIENT_FUNDS',\r\n      'error_message', 'Not enough coins to send this gift'\r\n    );\r\n  end if;\r\n\r\n  select user_id, coins, gems, level, xp\r\n  into v_receiver_wallet\r\n  from public.wallets\r\n  where user_id = p_receiver\r\n  for update;\r\n\r\n  if v_receiver_wallet is null then\r\n    insert into public.wallets (user_id, coins, gems, level, xp, created_at, updated_at)\r\n    values (p_receiver, 0, 0, 1, 0, now(), now())\r\n    returning user_id, coins, gems, level, xp\r\n    into v_receiver_wallet;\r\n  end if;\r\n\r\n  v_new_xp := coalesce(v_sender_wallet.xp, 0) + v_gift_cost;\r\n  v_new_level := public.calculate_level_from_exp(v_new_xp);\r\n\r\n  update public.wallets\r\n  set\r\n    coins = coins - v_gift_cost,\r\n    xp = v_new_xp,\r\n    level = v_new_level,\r\n    updated_at = now()\r\n  where user_id = p_sender;\r\n\r\n  update public.wallets\r\n  set\r\n    gems = coalesce(gems, 0) + v_gems_awarded,\r\n    updated_at = now()\r\n  where user_id = p_receiver;\r\n\r\n  insert into public.sent_gifts (\r\n    sender_id,\r\n    recipient_id,\r\n    gift_id,\r\n    message,\r\n    coins_spent,\r\n    gems_awarded,\r\n    created_at,\r\n    cost,\r\n    exp_added\r\n  )\r\n  values (\r\n    p_sender,\r\n    p_receiver,\r\n    p_gift_id,\r\n    p_message,\r\n    v_gift_cost,\r\n    v_gems_awarded,\r\n    now(),\r\n    v_gift_cost,\r\n    v_gift_cost\r\n  )\r\n  returning *\r\n  into v_sent_gift;\r\n\r\n  return jsonb_build_object(\r\n    'status', 'ok',\r\n    'gift', jsonb_build_object(\r\n      'id', v_sent_gift.id,\r\n      'sender_id', v_sent_gift.sender_id,\r\n      'recipient_id', v_sent_gift.recipient_id,\r\n      'gift_id', v_sent_gift.gift_id,\r\n      'message', v_sent_gift.message,\r\n      'coins_spent', v_sent_gift.coins_spent,\r\n      'cost', v_sent_gift.cost,\r\n      'gems_awarded', v_sent_gift.gems_awarded,\r\n      'exp_added', v_sent_gift.exp_added,\r\n      'created_at', v_sent_gift.created_at\r\n    ),\r\n    'price', v_gift_cost,\r\n    'gems_awarded', v_gems_awarded,\r\n    'reward_level', v_new_level,\r\n    'new_xp', v_new_xp\r\n  );\r\n\r\nexception when others then\r\n  return jsonb_build_object(\r\n    'status', 'error',\r\n    'error_code', 'DATABASE_ERROR',\r\n    'error_message', sqlerrm\r\n  );\r\nend;\r\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "send_gift",
+      "args": "p_sender_id uuid, p_receiver_id uuid, p_gift_type text, p_coins_spent integer",
+      "definition": "CREATE OR REPLACE FUNCTION public.send_gift(p_sender_id uuid, p_receiver_id uuid, p_gift_type text, p_coins_spent integer)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nDECLARE\n  v_catalog_id bigint;\n  v_catalog_count integer;\n  sender_coins integer;\nBEGIN\n  SELECT count(*),min(id) INTO v_catalog_count,v_catalog_id FROM public.gift_catalog\n  WHERE is_active=true AND cost=p_coins_spent AND (code=p_gift_type OR name_en=p_gift_type OR name_ar=p_gift_type);\n  IF v_catalog_count<>1 OR p_coins_spent IS NULL OR p_coins_spent<=0 THEN RAISE EXCEPTION 'invalid_gift_selection'; END IF;\n  PERFORM famo_private.assert_gift_ingress(p_sender_id,p_receiver_id,v_catalog_id,NULL,true);\n  IF NOT EXISTS(SELECT 1 FROM public.gift_catalog WHERE id=v_catalog_id AND cost=p_coins_spent) THEN RAISE EXCEPTION 'gift_price_changed'; END IF;\n  -- Lock the sender's wallet row to prevent race conditions\n  SELECT coins INTO sender_coins FROM wallets WHERE user_id = p_sender_id FOR UPDATE;\n\n  -- Check if sender has enough coins\n  IF sender_coins IS NULL OR sender_coins < p_coins_spent THEN\n    RAISE EXCEPTION 'Insufficient coins';\n  END IF;\n\n  -- Deduct coins from sender\n  UPDATE wallets SET coins = coins - p_coins_spent WHERE user_id = p_sender_id;\n\n  -- Record the gift transaction\n  INSERT INTO gifts (sender_id, receiver_id, gift_type, coins_spent)\n  VALUES (p_sender_id, p_receiver_id, p_gift_type, p_coins_spent);\nEND;\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "send_live_room_gift",
+      "args": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text",
+      "definition": "CREATE OR REPLACE FUNCTION public.send_live_room_gift(p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text DEFAULT NULL::text)\n RETURNS jsonb\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\n select famo_private.settle_stage_gift(p_room_id,p_receiver_id,p_gift_id,p_message);\n$function$\n"
+    },
+    {
+      "schema": "public",
+      "proname": "v_staff_users",
+      "args": "view",
+      "definition": " SELECT p.id,\n    p.name,\n    p.avatar_url,\n    p.staff_role,\n    p.profile_id,\n    COALESCE(sup.can_manage_agencies, rp.can_manage_agencies, false) AS can_manage_agencies,\n    COALESCE(sup.can_manage_withdrawals, rp.can_manage_withdrawals, false) AS can_manage_withdrawals,\n    COALESCE(sup.can_manage_rooms, rp.can_manage_rooms, false) AS can_manage_rooms,\n    COALESCE(sup.can_manage_users, rp.can_manage_users, false) AS can_manage_users,\n    COALESCE(sup.can_manage_banners, rp.can_manage_banners, false) AS can_manage_banners,\n    COALESCE(sup.can_send_notifications, rp.can_send_notifications, false) AS can_send_notifications,\n    COALESCE(sup.can_manage_finance, rp.can_manage_finance, false) AS can_manage_finance,\n    COALESCE(sup.can_manage_gifts, rp.can_manage_gifts, false) AS can_manage_gifts,\n    COALESCE(sup.can_manage_rewards, rp.can_manage_rewards, false) AS can_manage_rewards,\n    COALESCE(sup.can_manage_plans, rp.can_manage_plans, false) AS can_manage_plans,\n    COALESCE(sup.can_manage_coins, rp.can_manage_coins, false) AS can_manage_coins,\n    COALESCE(sup.can_manage_reports, rp.can_manage_reports, false) AS can_manage_reports,\n    COALESCE(sup.can_manage_settings, rp.can_manage_settings, false) AS can_manage_settings,\n    COALESCE(sup.can_manage_seed, rp.can_manage_seed, false) AS can_manage_seed,\n    COALESCE(sup.can_manage_tools, rp.can_manage_tools, false) AS can_manage_tools,\n    COALESCE(sup.can_manage_staff, rp.can_manage_staff, false) AS can_manage_staff,\n    (sup.user_id IS NOT NULL) AS has_individual_permissions\n   FROM ((profiles p\n     LEFT JOIN admin_role_permissions rp ON ((rp.role = p.staff_role)))\n     LEFT JOIN staff_user_permissions sup ON ((sup.user_id = p.id)))\n  WHERE (p.staff_role IS NOT NULL);"
+    },
+    {
+      "schema": "public",
+      "proname": "v_user_profile_public",
+      "args": "view",
+      "definition": " SELECT p.id,\n    p.profile_id,\n    p.name,\n    p.gender,\n    p.age,\n    p.\"from\",\n    p.bio,\n    p.interests,\n    p.plan,\n    p.verified,\n    p.last_seen,\n    p.avatar_url,\n    p.occupation,\n    p.lookingfor,\n    p.living_in,\n    p.country,\n    p.marital_status,\n    p.from_country_code,\n    p.living_in_country_code,\n    p.living_in_code,\n    p.from_code,\n    p.marital,\n    p.is_active_at,\n    p.vip_number,\n    p.is_vip,\n    p.vip_until,\n    p.last_seen_at,\n    w.level,\n    w.xp,\n        CASE\n            WHEN (p.staff_role = ANY (ARRAY['manager'::text, 'admin'::text, 'moderator'::text])) THEN p.staff_role\n            WHEN p.isadmin THEN 'admin'::text\n            ELSE NULL::text\n        END AS public_badge,\n        CASE\n            WHEN (p.staff_role = ANY (ARRAY['manager'::text, 'admin'::text])) THEN p.staff_role\n            WHEN (p.staff_role IS NOT NULL) THEN 'moderator'::text\n            ELSE NULL::text\n        END AS room_badge\n   FROM (profiles p\n     LEFT JOIN wallets w ON ((w.user_id = p.id)))\n  WHERE famo_private.quality_can_read_profile(p.id);"
+    }
+  ],
+  "functionAccess": [
+    {
+      "schema": "famo_private",
+      "proname": "apply_pk_gift_event",
+      "args": "",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "schema": "famo_private",
+      "proname": "assert_gift_ingress",
+      "args": "p_sender uuid, p_receiver uuid, p_gift_id bigint, p_room_id uuid, p_paid boolean",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "schema": "famo_private",
+      "proname": "legacy_gift_request",
+      "args": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "schema": "famo_private",
+      "proname": "live_pk_1v1_gift_request",
+      "args": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "schema": "famo_private",
+      "proname": "live_pk_record_broadcast_gift",
+      "args": "",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "schema": "famo_private",
+      "proname": "live_pk_team_gift_immutable",
+      "args": "",
+      "security_definer": false,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "schema": "famo_private",
+      "proname": "live_pk_team_gift_request",
+      "args": "req uuid, payload jsonb",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "schema": "famo_private",
+      "proname": "live_pk_team_record_gift",
+      "args": "gift bigint",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "schema": "famo_private",
+      "proname": "pre_live_pk_gift_request",
+      "args": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "schema": "famo_private",
+      "proname": "settle_stage_gift",
+      "args": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text, p_broadcast_id uuid, p_channel_id uuid",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "activate_vip_plan",
+      "args": "p_user_id uuid, p_tier integer, p_duration_days integer",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "add_gems_on_gift",
+      "args": "",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "add_reward",
+      "args": "p_user_id uuid, p_coins_delta integer, p_gems_delta integer, p_type text, p_meta jsonb",
+      "security_definer": false,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "add_reward_points",
+      "args": "p_user_id uuid, p_points integer, p_type text, p_meta jsonb",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "admin_add_staff_member",
+      "args": "p_profile_id bigint, p_role text",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "admin_get_wallet_info",
+      "args": "p_profile_id bigint",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "admin_update_staff_permissions",
+      "args": "p_user_id uuid, p_can_manage_agencies boolean, p_can_manage_withdrawals boolean, p_can_manage_rooms boolean, p_can_manage_users boolean, p_can_manage_banners boolean, p_can_send_notifications boolean, p_can_manage_finance boolean",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "admin_update_staff_permissions",
+      "args": "p_user_id uuid, p_can_manage_agencies boolean, p_can_manage_withdrawals boolean, p_can_manage_rooms boolean, p_can_manage_users boolean, p_can_manage_banners boolean, p_can_send_notifications boolean, p_can_manage_finance boolean, p_can_manage_gifts boolean, p_can_manage_rewards boolean, p_can_manage_plans boolean, p_can_manage_coins boolean, p_can_manage_reports boolean, p_can_manage_settings boolean, p_can_manage_seed boolean, p_can_manage_tools boolean, p_can_manage_staff boolean",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "admin_update_staff_role",
+      "args": "p_user_id uuid, p_role text",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "check_admin_permission",
+      "args": "permission text",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "claim_agency_daily_reward",
+      "args": "",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "claim_daily_reward",
+      "args": "p_user_id uuid",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "create_gift_message_from_sent_gift",
+      "args": "",
+      "security_definer": false,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "deactivate_expired_exclusive_gifts",
+      "args": "",
+      "security_definer": false,
+      "owner": "postgres",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "ensure_wallet",
+      "args": "p_user_id uuid",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "frontend_send_live_room_gift",
+      "args": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "frontend_send_live_room_gift",
+      "args": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text, p_quantity integer",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "get_agency_daily_reward_status",
+      "args": "",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "get_notifications",
+      "args": "p_limit integer, p_offset integer",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "get_user_bag",
+      "args": "p_user_id uuid",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "get_wallet_activity",
+      "args": "p_user_id uuid",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "give_referral_rewards",
+      "args": "",
+      "security_definer": false,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "grant_user_reward",
+      "args": "p_email text, p_coins integer, p_vip boolean",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "guard_profile_staff_authority",
+      "args": "",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "guard_profile_vip_authority",
+      "args": "",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "is_staff_member",
+      "args": "",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "mark_notifications_read",
+      "args": "p_type text",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "on_reward_created",
+      "args": "",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "reset_live_room_gift_counters",
+      "args": "p_room_id uuid",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "send_gift",
+      "args": "p_sender uuid, p_receiver uuid, p_gift_id bigint, p_message text",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "send_gift",
+      "args": "p_sender_id uuid, p_receiver_id uuid, p_gift_type text, p_coins_spent integer",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "send_gift_request",
+      "args": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "send_gift_secure",
+      "args": "p_gift_id bigint, p_recipient_id uuid, p_sender_id uuid",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "send_live_room_gift",
+      "args": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "send_post_gift",
+      "args": "p_post_id bigint, p_gift_id bigint",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "send_profile_gift",
+      "args": "p_receiver_id uuid, p_gift_id bigint, p_message text",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "sent_gifts_agent_commission",
+      "args": "",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "set_vip_status",
+      "args": "p_user_id uuid, p_vip_number integer, p_duration interval",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "trg_record_agency_gift_event",
+      "args": "",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "update_user_staff_role",
+      "args": "p_profile_id bigint, p_staff_role text",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "use_bag_gift",
+      "args": "p_user_id uuid, p_gift_id bigint, p_receiver_id uuid, p_room_id uuid",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "schema": "public",
+      "proname": "virtual_bag_read",
+      "args": "",
+      "security_definer": true,
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}"
+    }
+  ],
+  "relations": [
+    {
+      "kind": "tables",
+      "data": [
+        {
+          "acl": "{postgres=arwdDxtm/postgres}",
+          "rls": true,
+          "name": "family_meeting_plans",
+          "schema": "famo_private"
+        },
+        {
+          "acl": "{postgres=arwdDxtm/postgres}",
+          "rls": true,
+          "name": "gift_requests",
+          "schema": "famo_private"
+        },
+        {
+          "acl": "{postgres=arwdDxtm/postgres}",
+          "rls": true,
+          "name": "virtual_item_revisions",
+          "schema": "famo_private"
+        },
+        {
+          "acl": "{postgres=arwdDxtm/postgres}",
+          "rls": true,
+          "name": "virtual_items",
+          "schema": "famo_private"
+        },
+        {
+          "acl": "{postgres=arwdDxtm/postgres}",
+          "rls": true,
+          "name": "visual_items",
+          "schema": "famo_private"
+        },
+        {
+          "acl": "{postgres=arwdDxtm/postgres,anon=rm/postgres,authenticated=rm/postgres,service_role=arwdDxtm/postgres}",
+          "rls": true,
+          "name": "admin_role_permissions",
+          "schema": "public"
+        },
+        {
+          "acl": "{postgres=arwdDxtm/postgres,anon=rm/postgres,authenticated=rm/postgres,service_role=arwdDxtm/postgres}",
+          "rls": true,
+          "name": "live_room_gift_events",
+          "schema": "public"
+        },
+        {
+          "acl": "{postgres=arwdDxtm/postgres,anon=rm/postgres,authenticated=rm/postgres,service_role=arwdDxtm/postgres}",
+          "rls": true,
+          "name": "post_gifts",
+          "schema": "public"
+        },
+        {
+          "acl": "{postgres=arwdDxtm/postgres,anon=rm/postgres,authenticated=rm/postgres,service_role=arwdDxtm/postgres}",
+          "rls": true,
+          "name": "reward_history",
+          "schema": "public"
+        },
+        {
+          "acl": "{postgres=arwdDxtm/postgres,anon=rm/postgres,authenticated=rm/postgres,service_role=arwdDxtm/postgres}",
+          "rls": true,
+          "name": "sent_gifts",
+          "schema": "public"
+        },
+        {
+          "acl": "{postgres=arwdDxtm/postgres,anon=rm/postgres,authenticated=rm/postgres,service_role=arwdDxtm/postgres}",
+          "rls": true,
+          "name": "staff_user_permissions",
+          "schema": "public"
+        },
+        {
+          "acl": "{postgres=arwdDxtm/postgres,anon=arwdm/postgres,authenticated=arwdm/postgres,service_role=arwdDxtm/postgres}",
+          "rls": true,
+          "name": "subscriptions",
+          "schema": "public"
+        },
+        {
+          "acl": "{postgres=arwdDxtm/postgres,anon=rm/postgres,authenticated=rm/postgres,service_role=arwdDxtm/postgres}",
+          "rls": true,
+          "name": "user_bag_items",
+          "schema": "public"
+        },
+        {
+          "acl": "{postgres=arwdDxtm/postgres,anon=rm/postgres,authenticated=rm/postgres,service_role=arwdDxtm/postgres}",
+          "rls": true,
+          "name": "wallets",
+          "schema": "public"
+        }
+      ]
+    },
+    {
+      "kind": "triggers",
+      "data": [
+        {
+          "table": "public.live_room_gift_events",
+          "definition": "CREATE TRIGGER phase_a_pk_gift AFTER INSERT ON public.live_room_gift_events FOR EACH ROW EXECUTE FUNCTION famo_private.apply_pk_gift_event()"
+        },
+        {
+          "table": "public.live_room_gift_events",
+          "definition": "CREATE TRIGGER trg_mic_session_earnings AFTER INSERT ON public.live_room_gift_events FOR EACH ROW EXECUTE FUNCTION trg_update_mic_session_earnings()"
+        },
+        {
+          "table": "public.profiles",
+          "definition": "CREATE TRIGGER guard_profile_staff_authority BEFORE INSERT OR UPDATE OF staff_role, isadmin, admin_role ON public.profiles FOR EACH ROW EXECUTE FUNCTION guard_profile_staff_authority()"
+        },
+        {
+          "table": "public.profiles",
+          "definition": "CREATE TRIGGER guard_profile_vip_authority BEFORE INSERT OR UPDATE OF is_vip, vip_number, vip_until, plan ON public.profiles FOR EACH ROW EXECUTE FUNCTION guard_profile_vip_authority()"
+        },
+        {
+          "table": "public.profiles",
+          "definition": "CREATE TRIGGER trg_auto_generate_agent_code_update BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION auto_generate_agent_code_on_update()"
+        },
+        {
+          "table": "public.profiles",
+          "definition": "CREATE TRIGGER trg_block_referred_by_changes BEFORE UPDATE OF referred_by ON public.profiles FOR EACH ROW EXECUTE FUNCTION block_referred_by_changes()"
+        },
+        {
+          "table": "public.profiles",
+          "definition": "CREATE TRIGGER trg_profiles_tsv BEFORE INSERT OR UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION profiles_tsv_update()"
+        },
+        {
+          "table": "public.profiles",
+          "definition": "CREATE TRIGGER trg_referral_rewards AFTER INSERT ON public.profiles FOR EACH ROW EXECUTE FUNCTION give_referral_rewards()"
+        },
+        {
+          "table": "public.profiles",
+          "definition": "CREATE TRIGGER trg_set_referral_code BEFORE INSERT ON public.profiles FOR EACH ROW EXECUTE FUNCTION set_referral_code()"
+        },
+        {
+          "table": "public.reward_history",
+          "definition": "CREATE TRIGGER trg_on_reward_created AFTER INSERT ON public.reward_history FOR EACH ROW EXECUTE FUNCTION on_reward_created()"
+        },
+        {
+          "table": "public.sent_gifts",
+          "definition": "CREATE TRIGGER live_pk_broadcast_gift_provenance AFTER INSERT ON public.sent_gifts FOR EACH ROW WHEN ((new.broadcast_id IS NOT NULL)) EXECUTE FUNCTION famo_private.live_pk_record_broadcast_gift()"
+        },
+        {
+          "table": "public.sent_gifts",
+          "definition": "CREATE TRIGGER trg_create_gift_message_from_sent_gift AFTER INSERT ON public.sent_gifts FOR EACH ROW EXECUTE FUNCTION create_gift_message_from_sent_gift()"
+        },
+        {
+          "table": "public.sent_gifts",
+          "definition": "CREATE TRIGGER trg_record_agency_gift_event AFTER INSERT ON public.sent_gifts FOR EACH ROW EXECUTE FUNCTION trg_record_agency_gift_event()"
+        }
+      ]
+    },
+    {
+      "kind": "constraints",
+      "data": [
+        {
+          "table": "sent_gifts",
+          "definition": "FOREIGN KEY (broadcast_id) REFERENCES famo_private.broadcasts(id)"
+        },
+        {
+          "table": "sent_gifts",
+          "definition": "FOREIGN KEY (channel_id) REFERENCES famo_private.broadcast_channels(id)"
+        },
+        {
+          "table": "sent_gifts",
+          "definition": "FOREIGN KEY (gift_id) REFERENCES gift_catalog(id)"
+        },
+        {
+          "table": "sent_gifts",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "table": "sent_gifts",
+          "definition": "FOREIGN KEY (recipient_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        },
+        {
+          "table": "sent_gifts",
+          "definition": "FOREIGN KEY (sender_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        },
+        {
+          "table": "live_room_gift_events",
+          "definition": "FOREIGN KEY (gift_id) REFERENCES gift_catalog(id)"
+        },
+        {
+          "table": "live_room_gift_events",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "table": "live_room_gift_events",
+          "definition": "FOREIGN KEY (room_id) REFERENCES live_rooms(id) ON DELETE CASCADE"
+        },
+        {
+          "table": "user_bag_items",
+          "definition": "FOREIGN KEY (gift_id) REFERENCES gift_catalog(id)"
+        },
+        {
+          "table": "user_bag_items",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "table": "user_bag_items",
+          "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id)"
+        },
+        {
+          "table": "user_bag_items",
+          "definition": "UNIQUE (user_id, gift_id)"
+        },
+        {
+          "table": "post_gifts",
+          "definition": "FOREIGN KEY (gift_id) REFERENCES gift_catalog(id)"
+        },
+        {
+          "table": "post_gifts",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "table": "post_gifts",
+          "definition": "FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE"
+        },
+        {
+          "table": "post_gifts",
+          "definition": "FOREIGN KEY (sender_id) REFERENCES profiles(id) ON DELETE CASCADE"
+        }
+      ]
+    }
+  ],
+  "support": [
+    {
+      "kind": "gift_source_indexes",
+      "data": [
+        {
+          "index": "CREATE INDEX idx_live_room_gift_events_receiver_time ON public.live_room_gift_events USING btree (receiver_id, created_at)",
+          "table": "live_room_gift_events"
+        },
+        {
+          "index": "CREATE INDEX idx_live_room_gift_events_room_time ON public.live_room_gift_events USING btree (room_id, created_at)",
+          "table": "live_room_gift_events"
+        },
+        {
+          "index": "CREATE INDEX idx_live_room_gift_events_room_value ON public.live_room_gift_events USING btree (room_id, coins_spent, created_at)",
+          "table": "live_room_gift_events"
+        },
+        {
+          "index": "CREATE INDEX idx_live_room_gift_events_sender_time ON public.live_room_gift_events USING btree (sender_id, created_at)",
+          "table": "live_room_gift_events"
+        },
+        {
+          "index": "CREATE UNIQUE INDEX live_room_gift_events_pkey ON public.live_room_gift_events USING btree (id)",
+          "table": "live_room_gift_events"
+        },
+        {
+          "index": "CREATE INDEX live_room_gifts_receiver_idx ON public.live_room_gift_events USING btree (receiver_id)",
+          "table": "live_room_gift_events"
+        },
+        {
+          "index": "CREATE INDEX live_room_gifts_room_time_idx ON public.live_room_gift_events USING btree (room_id, created_at DESC)",
+          "table": "live_room_gift_events"
+        },
+        {
+          "index": "CREATE INDEX live_room_gifts_sender_idx ON public.live_room_gift_events USING btree (sender_id)",
+          "table": "live_room_gift_events"
+        },
+        {
+          "index": "CREATE UNIQUE INDEX post_gifts_pkey ON public.post_gifts USING btree (id)",
+          "table": "post_gifts"
+        },
+        {
+          "index": "CREATE INDEX idx_sent_gifts_receiver ON public.sent_gifts USING btree (recipient_id)",
+          "table": "sent_gifts"
+        },
+        {
+          "index": "CREATE INDEX idx_sent_gifts_sender ON public.sent_gifts USING btree (sender_id)",
+          "table": "sent_gifts"
+        },
+        {
+          "index": "CREATE INDEX sent_gifts_broadcast_recipient ON public.sent_gifts USING btree (broadcast_id, recipient_id, created_at) WHERE (broadcast_id IS NOT NULL)",
+          "table": "sent_gifts"
+        },
+        {
+          "index": "CREATE INDEX sent_gifts_channel_supporter ON public.sent_gifts USING btree (channel_id, sender_id, created_at) WHERE (channel_id IS NOT NULL)",
+          "table": "sent_gifts"
+        },
+        {
+          "index": "CREATE UNIQUE INDEX sent_gifts_pkey ON public.sent_gifts USING btree (id)",
+          "table": "sent_gifts"
+        }
+      ]
+    },
+    {
+      "kind": "notification_tables",
+      "data": [
+        {
+          "table": "notifications",
+          "schema": "public"
+        }
+      ]
+    },
+    {
+      "kind": "permission_policies",
+      "data": [
+        {
+          "cmd": "ALL",
+          "qual": "is_staff_member()",
+          "check": "is_staff_member()",
+          "roles": [
+            "public"
+          ],
+          "table": "staff_user_permissions"
+        }
+      ]
+    }
+  ],
+  "cron": [
+    {
+      "jobid": 1,
+      "jobname": "admin-messages-delivery",
+      "schedule": "* * * * *",
+      "active": true,
+      "local_command": "select public.dispatch_due_admin_system_messages();"
+    },
+    {
+      "jobid": 2,
+      "jobname": "famo-broadcast-core",
+      "schedule": "10 seconds",
+      "active": true,
+      "local_command": "select famo_private.broadcast_tick();"
+    },
+    {
+      "jobid": 3,
+      "jobname": "famo-voice-room-pk-expiry",
+      "schedule": "10 seconds",
+      "active": true,
+      "local_command": "select famo_private.voice_pk_expire();"
+    },
+    {
+      "jobid": 5,
+      "jobname": "famo-live-pk-expiry",
+      "schedule": "10 seconds",
+      "active": true,
+      "local_command": "select famo_private.live_pk_tick()"
+    }
+  ]
+}

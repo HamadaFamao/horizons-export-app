@@ -1,0 +1,14 @@
+{
+  "date": "2026-10-06",
+  "authority": "Direct user replies in this Competition chat",
+  "cutoff": {
+    "rule": "starts_at <= accepted_at AND accepted_at < ends_at",
+    "accepted_at": "Server per-unit settlement acceptance, not client time or transaction start",
+    "userReply": "لا؛ تُحسب عند قبول التسوية على السيرفر، وده يحتاج عقد timestamp موحّد مع مسار Gift/Security."
+  },
+  "vip": {
+    "rule": "For valid active VIP: max(current_tier, granted_tier), max(current_expiry, server_now) + prize_duration; no downgrade or shortening. For absent/expired entitlement: granted tier from server now.",
+    "userReply": "مدّد مستوى VIP الأعلى الموجود بنفس عدد أيام الجائزة."
+  },
+  "scope": "Local only; Security-owned changes require the explicitly requested stop and handoff."
+}
