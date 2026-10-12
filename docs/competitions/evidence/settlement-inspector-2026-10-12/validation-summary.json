@@ -1,0 +1,45 @@
+{
+  "scope": "Local read-only Competition settlement inspection over unchanged foundation; explicit synthetic source fixtures only",
+  "parent": "70e3cd2d57a069634cadb65510ebe0533c1ff2e5",
+  "tests": {
+    "command": "node --test --test-reporter=spec tests/competitions/settlement-inspector.test.mjs tests/competitions/repository.test.mjs",
+    "inspector_cases": 14,
+    "repository_cases": 13,
+    "entries_including_parents": 29,
+    "passed": 29,
+    "failed": 0,
+    "duration_ms": 29161.4435
+  },
+  "lint": {
+    "errors": 0,
+    "warnings": 0,
+    "results": [
+      {
+        "file": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\server\\competitions\\settlement-inspector.mjs",
+        "messages": []
+      },
+      {
+        "file": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\tests\\competitions\\settlement-inspector.test.mjs",
+        "messages": []
+      }
+    ]
+  },
+  "authority": {
+    "canonical_settled_at_provider_implemented": false,
+    "source_interface": "proposed internal read DTO only",
+    "security_or_staff_authority_implemented": false,
+    "finalization_completeness_proven": false,
+    "read_review_can_be_stale": true
+  },
+  "mutations": {
+    "component_source_writes": 0,
+    "component_score_writes": 0,
+    "component_reward_writes": 0,
+    "cloud_mutations": 0,
+    "production_calls": 0,
+    "deployments": 0
+  },
+  "browser_imports": 0,
+  "verification_scope": "Focused Node/PostgreSQL tests plus existing repository regression. No browser/UI/build rerun; application is unchanged.",
+  "protected_paths_diff": []
+}

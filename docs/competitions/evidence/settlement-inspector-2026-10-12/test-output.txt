@@ -1,0 +1,39 @@
+▶ Competition repository — isolated PostgreSQL, no HTTP/Auth or economy
+  ✔ weekly creation rotates once and concurrent retry retains durable selection (2189.6125ms)
+  ✔ atomic draft aggregate persists all six rewards, separate receiver package and catalog snapshot (790.2413ms)
+  ✔ late database constraint failure rolls back cycle, pool, tiers and audit together (709.9323ms)
+  ✔ concurrent edits from the same revision produce one success and one conflict (807.0985ms)
+  ✔ pool changes conflict across different drafts under the shared series lock (695.6848ms)
+  ✔ malformed rewards, absent resolver and invalid pinned revision fail closed (51.034ms)
+  ✔ inactive, missing and duplicate pool Gifts and conflicting override are rejected (37.1554ms)
+  ✔ identity changes and another series cannot overwrite the cycle (23.8331ms)
+  ✔ client mutation while saving cannot change the captured command (581.478ms)
+  ✔ privileged data remains inaccessible to anon, authenticated and service_role (11.4993ms)
+  ✔ frozen cycle cannot be edited, and publish still rejects authority bypass (581.1005ms)
+  ✔ Top 50 vs ten prize positions, own rank 57 and separate receiver quantities (120.535ms)
+  ✔ readers remain read-only and final data comes from frozen results (25.0783ms)
+✔ Competition repository — isolated PostgreSQL, no HTTP/Auth or economy (28808.7353ms)
+▶ Settlement inspector: read-only Competition decisions with explicitly synthetic source facts
+  ✔ default source is unavailable before DB access; no fake timestamp or fallback (6.4666ms)
+  ✔ request accepts identities only; caller timestamps and trust flags are rejected before source access (0.8921ms)
+  ✔ draft publication remains blocked and source failure cannot be mislabeled as a cutoff exclusion (794.2452ms)
+  ✔ half-open boundaries retain microseconds, offsets and a bigint Gift ID beyond JS safe integer (50.8486ms)
+  ✔ complete 10+5 quantity shares one source timestamp and never writes points (15.56ms)
+  ✔ simulated delayed delivery in settlement_pending preserves the original in-period timestamp (19.4999ms)
+  ✔ successful out-of-window or nonfeatured Gift is excluded without mutating its source (20.6639ms)
+  ✔ replay is duplicate; conflicting quantity, timestamp, sender, receiver or Gift fails the plan even outside cutoff (51.1693ms)
+  ✔ malformed, lossy or empty provider facts fail closed without inventing time (3.8649ms)
+  ✔ DB date validation rolls back cleanly; identity scoping prevents cross-series reads (18.6277ms)
+  ✔ caller-owned source data is detached before async connection acquisition (7.1289ms)
+  ✔ closed lifecycle states reject new entries without reopening; supported open states are inspectable (101.4519ms)
+  ✔ concurrent freeze demonstrates snapshot-only review; next read blocks new attribution and preserves duplicates (85.4012ms)
+  ✔ inspector executes only read-only transactions and leaves scoring/reward tables unchanged (14.5948ms)
+✔ Settlement inspector: read-only Competition decisions with explicitly synthetic source facts (26005.7461ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 29161.4435

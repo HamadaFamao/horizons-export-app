@@ -19,3 +19,27 @@ node --test tests/competitions/foundation.test.mjs tests/competitions/repository
 ```
 
 See [the checkpoint](../../docs/competitions/BACKEND-LOCAL-CHECKPOINT-2026-10-12.md) for evidence and remaining authority boundaries.
+
+## Read-only settlement inspector
+
+`settlement-inspector.mjs` is another internal component; it has no production source adapter, route or browser import. `createSettlementInspector({pool,seriesId,source})` defaults to `unavailableSettlementSource`. `inspect({competition_id,settlement_id})` accepts identities only, never client timestamps or a trusted flag.
+
+The proposed internal source reader is `source.readSettlement(settlementId)`. It returns null when the immutable fact is unavailable, or an object with exactly:
+
+```text
+{
+  settlement_id: original group identity matching the requested ID,
+  settled_at: original RFC3339 timestamp string with at most six fractional digits,
+  units: [{ unit_id, gift_id: decimal bigint string, sender_id, recipient_id, quantity }]
+}
+```
+
+This interface is a desired read DTO for a future reviewed source implementation, not authority itself. The real source must establish successful settlement, original time, immutability, stable unit IDs, complete atomic groups and trusted participants/quantity. Type checks do not establish any of those guarantees. The tests use a plainly synthetic Map, not fake authentication.
+
+Mechanical input limits match existing storage: unit identity at most 160 characters, positive bigint Gift ID and positive int32 quantity; a review accepts at most 10,000 units. Date objects, precision beyond microseconds and unsafe numeric Gift IDs are rejected. PostgreSQL validates calendar dates and performs cutoff comparisons. The reader makes no clock sample.
+
+The result is always `review_only` or `source_unavailable`. Unit decisions are `eligible`, `duplicate`, `conflict`, `excluded_gift`, `excluded_window`, `scoring_closed` or `results_frozen`. `eligible_quantity` is decimal text; `blocking_issues` identifies conflicts/closed/frozen units. No unit is inserted and no Gift is changed.
+
+An exact replay remains a duplicate after freeze; conflicting identity reuse is reported before checking exclusion. A review is a snapshot, never a write permit. Any future approved ingestion path must re-read/recheck under its own transaction locks, insert the complete eligible batch atomically and fail on conflicting reuse. This component does not prove feed completeness, finalize a competition or grant a reward.
+
+Run `node --test tests/competitions/settlement-inspector.test.mjs tests/competitions/repository.test.mjs` with the existing local `COMPETITION_PG_BIN`. See [the checkpoint](../../docs/competitions/SETTLEMENT-INSPECTOR-LOCAL-CHECKPOINT-2026-10-12.md).

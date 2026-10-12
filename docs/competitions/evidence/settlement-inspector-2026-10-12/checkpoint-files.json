@@ -1,0 +1,47 @@
+{
+  "parent": "70e3cd2d57a069634cadb65510ebe0533c1ff2e5",
+  "tag": "codex/competition-settlement-inspector-local-20261012",
+  "self_excluded": true,
+  "files": [
+    {
+      "path": "server/competitions/settlement-inspector.mjs",
+      "git_blob": "4e7803276e53983ccba584e829b7035ce7191087",
+      "working_tree_sha256": "ef7381e66604768668164ba45b8567a640e6d1cb64bf0aa0c0ee58f552f11723"
+    },
+    {
+      "path": "server/competitions/README.md",
+      "git_blob": "8c88ea531b7a1ae178ade060cbefa68cf1c5c615",
+      "working_tree_sha256": "33428e5a467892c93a46e4c5b6fdc09d69e461a2d8dc370799210c7da08782e1"
+    },
+    {
+      "path": "tests/competitions/settlement-inspector.test.mjs",
+      "git_blob": "877564a5d5ad1bbd771081398f198c32f467a8df",
+      "working_tree_sha256": "7481319d7864ca85ec28884dfb673ee50049af32993db4765e1d8f9842896004"
+    },
+    {
+      "path": "tests/competitions/README.md",
+      "git_blob": "5f74a95301142223b0b4149c2deb9a3b2ec1d3ec",
+      "working_tree_sha256": "9b1031ea7995f979d6e83ca6d2e29bbaafa97eaf1dbce95401c5ce47f4b8e2d4"
+    },
+    {
+      "path": "docs/competitions/SETTLEMENT-INSPECTOR-LOCAL-CHECKPOINT-2026-10-12.md",
+      "git_blob": "805813a432b7e4f0c7212bd73dcb593c338e6803",
+      "working_tree_sha256": "98f4b40e8c128721ca4dd2d5be780f5f3bd342964655f90d04ba6578f5911eb9"
+    },
+    {
+      "path": "docs/competitions/evidence/settlement-inspector-2026-10-12/observations.json",
+      "git_blob": "496e41b66a510a57cb5ec4593301ca4e189d605e",
+      "working_tree_sha256": "1e39e7902ac14167f40b878f9e2c937fa153c1028d726af6bfca15e12f723325"
+    },
+    {
+      "path": "docs/competitions/evidence/settlement-inspector-2026-10-12/test-output.txt",
+      "git_blob": "486ecc7ca9b6a61796343597a93bcd7893572291",
+      "working_tree_sha256": "3c3fe938de3876072a0ecd3253aa32b5c1ce42f4a5de03f97d553809ce5c842a"
+    },
+    {
+      "path": "docs/competitions/evidence/settlement-inspector-2026-10-12/validation-summary.json",
+      "git_blob": "85578cd73c4f100311fd7f6706440e63eb8ea793",
+      "working_tree_sha256": "9c7850ac3cda142ceb5129386d3c770f0f899e0c499a2699db81c59517d0874f"
+    }
+  ]
+}

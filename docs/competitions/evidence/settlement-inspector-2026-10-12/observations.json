@@ -1,0 +1,127 @@
+{
+  "observed_at": "2026-10-12T14:34:55.700Z",
+  "scope": "Local disposable PostgreSQL; synthetic provider; existing foundation unmodified",
+  "behavioral_cases_passed": 14,
+  "canonical_settled_at_provider_implemented": false,
+  "security_authority_tested": false,
+  "scoring_writes_by_component": 0,
+  "production_mutations": 0,
+  "observations": [
+    {
+      "case": "unavailable",
+      "before_db_access": true
+    },
+    {
+      "case": "request_shape",
+      "extra_fields_rejected": 4,
+      "authority_proven": false
+    },
+    {
+      "case": "boundary_precision",
+      "results": [
+        {
+          "id": "before",
+          "settled_at": "2030-01-05T23:59:59.999999+00:00",
+          "decision": "excluded_window"
+        },
+        {
+          "id": "start",
+          "settled_at": "2030-01-06T00:00:00+00:00",
+          "decision": "eligible"
+        },
+        {
+          "id": "last",
+          "settled_at": "2030-01-12T23:59:59.999999+00:00",
+          "decision": "eligible"
+        },
+        {
+          "id": "end",
+          "settled_at": "2030-01-13T00:00:00+00:00",
+          "decision": "excluded_window"
+        },
+        {
+          "id": "after",
+          "settled_at": "2030-01-13T00:00:00.000001+00:00",
+          "decision": "excluded_window"
+        },
+        {
+          "id": "offset",
+          "settled_at": "2030-01-12T23:59:59.999999+00:00",
+          "decision": "eligible"
+        }
+      ]
+    },
+    {
+      "case": "quantity_preview",
+      "eligible_quantity": "15",
+      "entries_written": 0,
+      "settled_at": "2030-01-06T00:00:00.000001+00:00"
+    },
+    {
+      "case": "delayed_delivery",
+      "source_time_preserved": true,
+      "actual_delivery_clock_not_used": true
+    },
+    {
+      "case": "idempotent_comparison",
+      "variants_rejected": 5,
+      "stored_quantity": 10
+    },
+    {
+      "case": "fact_validation",
+      "invalid_shapes": 10,
+      "duplicate_unit_rejected": true,
+      "request_binding_checked": true
+    },
+    {
+      "case": "detached_provider_data",
+      "review_quantity": "10",
+      "provider_later_quantity": 999
+    },
+    {
+      "case": "lifecycle",
+      "matrix": [
+        {
+          "state": "draft",
+          "decision": "scoring_closed"
+        },
+        {
+          "state": "scheduled",
+          "decision": "eligible"
+        },
+        {
+          "state": "active",
+          "decision": "eligible"
+        },
+        {
+          "state": "settlement_pending",
+          "decision": "eligible"
+        },
+        {
+          "state": "settled",
+          "decision": "scoring_closed"
+        },
+        {
+          "state": "archived",
+          "decision": "scoring_closed"
+        },
+        {
+          "state": "cancelled",
+          "decision": "scoring_closed"
+        }
+      ]
+    },
+    {
+      "case": "concurrent_freeze",
+      "first_read": "eligible_snapshot_only",
+      "next_read": "results_frozen",
+      "duplicate_preserved": true
+    },
+    {
+      "case": "read_only",
+      "recorded_statements": 203,
+      "entries_added_by_inspector": 0,
+      "rewards_granted": 0
+    }
+  ]
+}
