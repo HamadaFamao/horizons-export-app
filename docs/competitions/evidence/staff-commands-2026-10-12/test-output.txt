@@ -1,0 +1,33 @@
+▶ Staff-guarded Competition commands — owned loopback PostgreSQL only
+  ✔ local composition rejects non-loopback, wrong user and missing pool before connecting (2.6004ms)
+  ✔ database role check rejects a pool that advertises the correct local options (13.8245ms)
+  ✔ missing real SQL guard fails closed without reading or mutating Competition data (15.5593ms)
+  ✔ missing identity, ordinary user and Admin without an explicit capability are denied (67.301ms)
+  ✔ view can read but cannot create; manage can create but cannot read (829.8665ms)
+  ✔ review and publish capabilities do not authorize workspace or draft operations (106.1146ms)
+  ✔ raw rankings, publish, freeze, rewards and Staff mutation are not exposed (0.5314ms)
+  ✔ payload actor and permission flags cannot establish a principal or bypass the guard (35.9454ms)
+  ✔ both authorization checks and draft writes run on one connection inside BEGIN/COMMIT (742.903ms)
+  ✔ role default and explicit deny are enforced through the command boundary (834.8392ms)
+  ✔ revocation applies to the next command on the same command object (635.7746ms)
+  ✔ late reward-tier failure rolls back draft, shared pool and audit (767.5807ms)
+  ✔ two guarded saves from one revision produce one success and one conflict (1065.8574ms)
+  ✔ a foreign series identity cannot escape the server-configured series (48.2652ms)
+  ✔ unconnected cosmetic catalog fails closed and grants stay empty (35.668ms)
+  ✔ revocation committed while waiting on the series lock vetoes the whole save (2349.4289ms)
+  ✔ principal change inside a trusted dependency vetoes the save (1432.7411ms)
+  ✔ database disconnect after a draft mutation rolls back every aggregate part (1519.504ms)
+  ✔ lost COMMIT acknowledgment is reconciled by read and stale retry cannot overwrite (1312.4348ms)
+  ✔ weekly creation retry after lost COMMIT reply reuses the original rotation (899.3542ms)
+  ✔ account ban blocks the next command and pooled transactions retain no synthetic identity (49.7583ms)
+  ✔ authenticated clients still cannot use raw Competition tables or lifecycle functions (9.9114ms)
+  ✔ all existing SQL functions remain unchanged and no grants were executed (46.6361ms)
+✔ Staff-guarded Competition commands — owned loopback PostgreSQL only (45022.6273ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 45809.9577

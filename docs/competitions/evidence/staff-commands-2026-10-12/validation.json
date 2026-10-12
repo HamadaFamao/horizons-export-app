@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-10-12T18:04:03.276Z",
+  "scope": "LOCAL ONLY",
+  "nodeTestEntries": 54,
+  "newCommandEntries": 24,
+  "regressionEntries": 30,
+  "failed": 0,
+  "lint": "passed: no-unused-vars and no-undef",
+  "ownedClusters": "stopped and removed",
+  "uiChanged": false,
+  "jwtTransportTested": false,
+  "syntheticPrincipalBinding": "test fixture SET LOCAL only",
+  "runtimePrincipalBinding": "not implemented",
+  "sqlDefinitionOrAclChanges": 0,
+  "productionMutations": 0,
+  "cloudProjectAccess": false,
+  "unchanged": [
+    {
+      "path": "src/features/competitions/adapter.js",
+      "sha256LF": "d6d70e1a375d9e30907a7f7a005df70b4772c5d197e06d5adce11e8c93ffe6c2"
+    },
+    {
+      "path": "src/contexts/AdminPermissionsContext.jsx",
+      "sha256LF": "8e2f01c570b7ccca23886bb5a7aeea6e6495dfbf2459d3e944139e1120aad1e0"
+    },
+    {
+      "path": "src/pages/admin/AdminLayout.jsx",
+      "sha256LF": "7901c181cc1323e1ab63af7e11548e3a3cd861799ff599a75e0c34b48ef74be7"
+    },
+    {
+      "path": "server/competitions/local-candidate/staff-authority.sql",
+      "sha256LF": "d6872f8ec85573780876b96a87449af4997f8fdb625eee5d502336ec065b1888"
+    },
+    {
+      "path": "server/competitions/local-candidate/install-staff-authority.mjs",
+      "sha256LF": "bfbcff94e12be73aac64f2d6fcf9a1b420e6047cd3cbd9ba4639e89db0694adb"
+    },
+    {
+      "path": "server/competitions/local-candidate/gift-acceptance-v1.sql",
+      "sha256LF": "a4dfffafede62fc3d99827162b0d6b09262436151ea0321b0486c5b5f2ab7752"
+    },
+    {
+      "path": "server/competitions/local-candidate/install-gift-acceptance.mjs",
+      "sha256LF": "50132a421dfef2f0592bd97c54a43974893d54d1642971d89661afc692d7b756"
+    },
+    {
+      "path": "supabase/migrations/20261006144617_competition_foundation_local.sql",
+      "sha256LF": "4a0bc983315b32ab7076631401974a19cd127c7147bd4131fb7eebab8e6b4ed9"
+    }
+  ]
+}

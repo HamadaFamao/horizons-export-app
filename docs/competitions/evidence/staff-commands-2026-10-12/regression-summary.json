@@ -1,0 +1,11 @@
+{
+  "command": "node --test tests/competitions/repository.test.mjs tests/competitions/foundation.test.mjs",
+  "exitCode": 0,
+  "nodeTestEntries": 30,
+  "passed": 30,
+  "failed": 0,
+  "durationMs": 102975.1038,
+  "foundationBehavioralCases": 15,
+  "repositoryBehavioralCases": 13,
+  "scope": "Existing regression tests, disposable PostgreSQL with synthetic data; no actual Gift settlement proof"
+}

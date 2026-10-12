@@ -1,0 +1,55 @@
+{
+  "parent": "205627dfea2d630421252c7a34ae97b99e9a9d34",
+  "tag": "codex/competition-staff-commands-local-20261012",
+  "hashNormalization": "UTF-8, CRLF normalized to LF; manifest excludes itself",
+  "files": [
+    {
+      "path": "docs/competitions/STAFF-COMMANDS-LOCAL-CHECKPOINT-2026-10-12.md",
+      "sha256LF": "80c3f404d2620349a1c1e6bdf1d7bebf1155da20a48137bb8528daa8e7e7f9c0"
+    },
+    {
+      "path": "docs/competitions/evidence/staff-commands-2026-10-12/regression-summary.json",
+      "sha256LF": "384b24da5d782ac34276b83e4197dbfe6c4ccce989dde1638bee65562950b73d"
+    },
+    {
+      "path": "docs/competitions/evidence/staff-commands-2026-10-12/results.json",
+      "sha256LF": "0ef5437a4f996a22720e9ad2328e48d81a64c92d3a7ce1afcda31a59949b3c52"
+    },
+    {
+      "path": "docs/competitions/evidence/staff-commands-2026-10-12/revocation-rollback.json",
+      "sha256LF": "dafbcb9fe3bf45e183211d8b27b197a8f78f6c68eb3d87d71a326a133e36f458"
+    },
+    {
+      "path": "docs/competitions/evidence/staff-commands-2026-10-12/test-output.txt",
+      "sha256LF": "f08850d536211e014f4c255effb69b825ea3624541754545b2fd2e676906fe06"
+    },
+    {
+      "path": "docs/competitions/evidence/staff-commands-2026-10-12/transaction-order.json",
+      "sha256LF": "5fc5bd8693a2a21c09c2adb8e06b38bb84eeaae88a8ab27f222dfb1316793679"
+    },
+    {
+      "path": "docs/competitions/evidence/staff-commands-2026-10-12/validation.json",
+      "sha256LF": "45d3f7b88118aa6af8a8f416f7edb03c6ad4dc0138672b8841cb23d19336d391"
+    },
+    {
+      "path": "server/competitions/README.md",
+      "sha256LF": "33ed02965085f3ef6aa7222558bf3f32a9521cd9f58de616349ba654d827e04e"
+    },
+    {
+      "path": "server/competitions/local-candidate/staff-commands.mjs",
+      "sha256LF": "9b733c14c6c925ab43a7dd3e3ce4aeeda080b05ea31429d9166b597242518038"
+    },
+    {
+      "path": "server/competitions/repository.mjs",
+      "sha256LF": "8a076f132851e5154d0daa75b92a98f93b737af1cbd4fe38dc1b81589a4755fe"
+    },
+    {
+      "path": "tests/competitions/README.md",
+      "sha256LF": "81b6e901c46dce4403f0110983ec90123333b675e09b4b9f585555b1c42c9f02"
+    },
+    {
+      "path": "tests/competitions/staff-commands.test.mjs",
+      "sha256LF": "fe24ea643a44b57d33482740684acdbee4dd593686b7055d77c57605f4e6892d"
+    }
+  ]
+}

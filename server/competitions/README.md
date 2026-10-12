@@ -43,3 +43,13 @@ The result is always `review_only` or `source_unavailable`. Unit decisions are `
 An exact replay remains a duplicate after freeze; conflicting identity reuse is reported before checking exclusion. A review is a snapshot, never a write permit. Any future approved ingestion path must re-read/recheck under its own transaction locks, insert the complete eligible batch atomically and fail on conflicting reuse. This component does not prove feed completeness, finalize a competition or grant a reward.
 
 Run `node --test tests/competitions/settlement-inspector.test.mjs tests/competitions/repository.test.mjs` with the existing local `COMPETITION_PG_BIN`. See [the checkpoint](../../docs/competitions/SETTLEMENT-INSPECTOR-LOCAL-CHECKPOINT-2026-10-12.md).
+
+## Local Staff command composition (2026-10-12)
+
+`local-candidate/staff-commands.mjs` connects the existing real Staff capability guard to three repository operations on the same transaction: workspace read (view), weekly draft creation and draft save (manage). It does not connect the application or expose HTTP, rankings, publish, freeze or grants.
+
+The repository's optional trusted `authorizeTransaction(client, operation)` runs before Competition queries and must return an async final check. Writes explicitly use READ COMMITTED so a revocation committed while waiting for a lock is visible before COMMIT. Any guard error rolls back the aggregate. A final check does not serialize revocation through COMMIT; reads retain their repeatable snapshot. The unguarded repository remains a privileged internal component, never a client endpoint.
+
+The candidate requires loopback + competition_test in both pool options and actual database identity. It reads auth.uid() from an already established trusted transaction principal; it never sets claims/roles and does not authenticate a JWT. Only the test fixture sets synthetic identities with SET LOCAL. Production principal binding, Admin projection and public DTOs remain unconnected. Current audit records a database actor, not a durable Staff user identity.
+
+See [Staff commands checkpoint](../../docs/competitions/STAFF-COMMANDS-LOCAL-CHECKPOINT-2026-10-12.md) for evidence, concurrency and retry semantics, and the remaining Security dependencies.

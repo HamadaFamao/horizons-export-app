@@ -127,3 +127,11 @@ This restores archived Security code in a fresh loopback database, including Sta
 The suite tests four separate default-deny capabilities, individual overrides, revocation, bans, direct-write denial, wrong actor metadata, atomic edits, concurrent partial updates, exact new function ACLs, legacy setter behavior, and coexistence with the earlier Gift acceptance candidate. The final coexistence case uses a synthetic Profile Gift and its real request replay; it is not another full cutoff/disconnect/recovery suite.
 
 Evidence: docs/competitions/evidence/staff-authority-2026-10-12. The test harness sets a synthetic auth.uid context at the SQL boundary; it does not implement or validate JWT transport, Auth provider or Staff UI. v_staff_users remains untouched because complete target ACL/owner metadata is not available in this local evidence set.
+
+## Staff-guarded command integration (LOCAL)
+
+Run `node --test tests/competitions/staff-commands.test.mjs` with COMPETITION_PG_BIN set to the local PostgreSQL 17 binaries. This uses the real archived Staff baseline and the unchanged Staff candidate, synthetic accounts and an owned disposable loopback cluster. It never accepts DATABASE_URL.
+
+Covers the same-transaction guard, independent capabilities, missing real guard, misleading pool role, rollback, concurrent edits, revocation during a real lock wait, principal change, local backend termination, lost COMMIT reply, creation retry, unchanged SQL authority, and client direct-access denial. Lost response injection occurs at the driver return boundary; no Production network or JWT validation is claimed. The fixture establishes synthetic principals only; runtime commands do not write identity claims.
+
+Evidence: docs/competitions/evidence/staff-commands-2026-10-12/. The existing repository and foundation tests cover regression of the shared transaction change. The application adapter and Admin UI remain unchanged.

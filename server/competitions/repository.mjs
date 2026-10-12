@@ -1,5 +1,6 @@
 // Internal database component only: no HTTP/RPC entry, credentials, Auth or grants.
-// A future approved server boundary must authorize every call before using this module.
+// Trusted server composition must authorize every call; authorizeTransaction binds
+// its checks to this transaction. Without it, this is an unguarded privileged component.
 // Deliberately not imported by the browser application or its preview.
 import { randomUUID } from 'node:crypto';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -56,18 +57,24 @@ async function cycle(client, seriesId, id) {
 // pool: node-postgres-compatible, supplied by trusted server composition.
 // validateRewardReferences(client, rewards): approved catalog validation in this transaction.
 // It must reject unknown/mismatched pinned cosmetic revisions; it never grants anything.
-export function createCompetitionRepository({ pool, seriesId, validateRewardReferences } = {}) {
+export function createCompetitionRepository({ pool, seriesId, validateRewardReferences, authorizeTransaction } = {}) {
   requireId(seriesId);
   requireValue(typeof pool?.connect === 'function', 'competition_database_required');
-  async function transaction(write, fn) {
+  requireValue(authorizeTransaction === undefined || typeof authorizeTransaction === 'function', 'competition_authorizer_invalid');
+  async function transaction(write, operation, fn) {
     const client = await pool.connect();
     let broken;
     try {
-      await client.query(write ? 'begin' : 'begin isolation level repeatable read read only');
+      await client.query(write ? 'begin isolation level read committed' : 'begin isolation level repeatable read read only');
       await client.query("set local time zone 'UTC'");
       await client.query("set local statement_timeout='10s'");
       await client.query("set local lock_timeout='5s'");
+      // Trusted server composition only. Authorization runs inside this transaction,
+      // before any Competition query; a final check may veto and roll back all writes.
+      const recheck = authorizeTransaction && await authorizeTransaction(client, operation);
+      requireValue(authorizeTransaction === undefined || typeof recheck === 'function', 'competition_authorizer_invalid');
       const value = await fn(client);
+      if (recheck) await recheck();
       await client.query('commit');
       return value;
     } catch (error) {
@@ -86,7 +93,7 @@ export function createCompetitionRepository({ pool, seriesId, validateRewardRefe
   return Object.freeze({
     // Privileged workspace data, not a public DTO or an authorization decision.
     async readDraftWorkspace() {
-      return transaction(false, async client => {
+      return transaction(false, 'readDraftWorkspace', async client => {
         const r = await client.query("select jsonb_build_object('server_time',statement_timestamp(),'series',to_jsonb(s)," +
           "'gift_pool'," + poolProjection + ",'gift_catalog',coalesce((select jsonb_agg(jsonb_build_object(" +
           "'id',g.id,'name_en',g.name_en,'name_ar',g.name_ar,'icon_url',g.icon_url,'is_active',g.is_active) order by g.id)" +
@@ -102,7 +109,7 @@ export function createCompetitionRepository({ pool, seriesId, validateRewardRefe
     async createWeeklyDraft({ cycleDate, overrideId = null }) {
       requireValue(typeof cycleDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(cycleDate));
       requireValue(overrideId === null || integer(overrideId, 1, Number.MAX_SAFE_INTEGER));
-      return transaction(true, async client => {
+      return transaction(true, 'createWeeklyDraft', async client => {
         await lockSeries(client);
         const r = await client.query('select famo_competitions.create_cycle($1,$2::date,$3::bigint) as id',
           [seriesId, cycleDate, overrideId]);
@@ -115,7 +122,7 @@ export function createCompetitionRepository({ pool, seriesId, validateRewardRefe
       const draft = structuredClone(input);
       const nextPool = validateDraft(draft), originalPool = normalizePool(structuredClone(expectedPool));
       requireValue(integer(expectedRevision, 1, 2147483646), 'competition_revision_invalid');
-      return transaction(true, async client => {
+      return transaction(true, 'saveDraft', async client => {
         // Same ordering as create_cycle: series, cycle, catalog, tiers.
         await lockSeries(client);
         const locked = await client.query('select state,revision,cycle_date::text from famo_competitions.cycles' +
@@ -174,7 +181,7 @@ export function createCompetitionRepository({ pool, seriesId, validateRewardRefe
     async readLeaderboard({ competitionId, mode, viewerId = null }) {
       requireId(competitionId); requireValue(['sender','receiver'].includes(mode), 'competition_mode_invalid');
       if (viewerId !== null) requireId(viewerId);
-      return transaction(false, async client => {
+      return transaction(false, 'readLeaderboard', async client => {
         const found = await client.query('select id from famo_competitions.cycles where series_id=$1 and id=$2',
           [seriesId,competitionId]);
         requireValue(found.rowCount === 1, 'competition_missing');
