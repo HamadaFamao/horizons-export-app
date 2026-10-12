@@ -1,0 +1,119 @@
+{
+  "results": [
+    {
+      "name": "signed-out state hides Competition navigation and all editor data",
+      "passed": true
+    },
+    {
+      "name": "verified editor reads and persists a real PostgreSQL draft from Admin UI",
+      "passed": true
+    },
+    {
+      "name": "draft creation uses server rotation and survives workspace reload",
+      "passed": true
+    },
+    {
+      "name": "temporary permission outage during rotation hides drafts and restores them only after recovery",
+      "passed": true
+    },
+    {
+      "name": "unfinished weekly draft creation retains date and Gift override across token rotation",
+      "passed": true
+    },
+    {
+      "name": "late allowed permission response from a superseded token cannot restore revoked draft state",
+      "passed": true
+    },
+    {
+      "name": "concurrent Gift pool edit remains a conflict after token refresh and does not rebase expectedPool",
+      "passed": true
+    },
+    {
+      "name": "viewer sees read-only draft and cannot create or save",
+      "passed": true
+    },
+    {
+      "name": "switching to an ordinary user drops editor and navigation without legacy Admin fallback",
+      "passed": true
+    },
+    {
+      "name": "late workspace response from prior user cannot reopen their editor",
+      "passed": true
+    },
+    {
+      "name": "late save response cannot restore an old user editor after switching sessions",
+      "passed": true
+    },
+    {
+      "name": "permission revocation denies direct save and clears the stale editor",
+      "passed": true
+    },
+    {
+      "name": "session removed on the server is rejected and editor state disappears",
+      "passed": true
+    },
+    {
+      "name": "Admin remains usable at 320, 390 and 1280 with Arabic RTL",
+      "passed": true
+    },
+    {
+      "name": "logout clears unsaved drafts and no publish/grant action exists",
+      "passed": true
+    }
+  ],
+  "layouts": [
+    {
+      "width": 320,
+      "language": "en",
+      "overflow": [],
+      "scroll": 320,
+      "viewport": 320,
+      "editor": true
+    },
+    {
+      "width": 390,
+      "language": "en",
+      "overflow": [],
+      "scroll": 390,
+      "viewport": 390,
+      "editor": true
+    },
+    {
+      "width": 1280,
+      "language": "en",
+      "overflow": [],
+      "scroll": 1280,
+      "viewport": 1280,
+      "editor": true
+    },
+    {
+      "width": 320,
+      "language": "ar",
+      "overflow": [],
+      "scroll": 320,
+      "viewport": 320,
+      "editor": true
+    },
+    {
+      "width": 390,
+      "language": "ar",
+      "overflow": [],
+      "scroll": 390,
+      "viewport": 390,
+      "editor": true
+    },
+    {
+      "width": 1280,
+      "language": "ar",
+      "overflow": [],
+      "scroll": 1280,
+      "viewport": 1280,
+      "editor": true
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "syntheticSignedSessions": true,
+  "realHTTP": true,
+  "realPostgres": true
+}

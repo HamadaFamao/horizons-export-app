@@ -42,6 +42,8 @@ test('Verified local sessions / real Staff guard / HTTP boundary',{timeout:18000
    const v=await request('/permissions',viewer),e=await request('/permissions',editor);
    assert.equal(v.status,200);assert.equal(v.data.permissions.can_view_competitions,true);assert.equal(v.data.permissions.can_manage_competitions,false);
    assert.equal(e.data.permissions.can_manage_competitions,true);
+   assert.equal(e.data.user_id,uid(4));assert.equal(e.data.session_id,uid(204));
+   assert.equal(v.data.user_id,uid(3));assert.equal(v.data.session_id,uid(203));
    const forged=await f.issue(2,{user_metadata:{isadmin:true,can_manage_competitions:true},app_metadata:{staff_role:'manager'}});
    assert.equal((await request('/workspace',forged)).status,403);
    assert.equal((await request('/workspace',await f.issue(1))).status,403);

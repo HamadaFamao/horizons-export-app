@@ -61,7 +61,7 @@ export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origi
       const bound = bindLocalSessionPool(pool, principal, () => verify(authorization));
       const commands = createLocalStaffCompetitionCommands({ pool: bound, seriesId });
       if (route === 'GET '+base+'/permissions')
-        return respond(200, { user_id: principal.userId, permissions: await permissions(bound) });
+        return respond(200, { user_id: principal.userId, session_id: principal.sessionId, permissions: await permissions(bound) });
       if (route === 'GET '+base+'/workspace') {
         const workspace = await commands.readDraftWorkspace();
         const access = await permissions(bound);

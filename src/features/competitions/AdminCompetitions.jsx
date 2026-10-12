@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Eye, Plus, Save, Trash2, Trophy, LockKeyhole } from 'lucide-react';
 import { useCompetition, useCompetitionQuery } from './CompetitionContext';
 import { CycleStatus, GiftArtwork, ModeTabs, PreviewNotice, QueryState, RewardsView, RulesView } from './CompetitionViews';
@@ -16,9 +16,8 @@ function RewardEditor({ reward, onChange, onRemove, catalog, disabled, label }) 
         <div className="champ-form-grid"><label>{ar ? 'عنصر الكتالوج' : 'Catalog item'}<select aria-label={'Catalog item ' + label} value={reward.item_id || ''} onChange={e => { const item = catalog.find(x => x.id === e.target.value); onChange({ ...reward, item_id: item?.id || '', revision: item?.revision ?? null }); }}><option value="">{ar ? 'اختر عنصرًا معتمدًا' : 'Choose a catalog item'}</option>{catalog.filter(x => x.kind === reward.kind).map(x => <option key={x.id} value={x.id}>{ar ? x.name_ar || x.name : x.name}</option>)}</select></label><label>{ar ? 'مدة اختيارية بالأيام' : 'Duration days (optional)'}<input aria-label={'Duration days ' + label} type="number" min="1" max="9999" value={reward.duration_days ?? ''} onChange={e => { const next = { ...reward }; if (!e.target.value) delete next.duration_days; else next.duration_days = number(e); onChange(next); }}/></label></div>}
   </div>;
 }
-function TierEditor({ tier, index, onChange, onRemove, catalog, disabled }) {
+function TierEditor({ tier, index, onChange, onRemove, catalog, disabled, kind, onKindChange }) {
   const { arabic: ar } = useCompetition();
-  const [kind, setKind] = useState('coins');
   const label = tier.mode + ' tier ' + (index + 1);
   const changeReward = (i, reward) => onChange({ ...tier, rewards: tier.rewards.map((r, at) => at === i ? reward : r) });
   const add = () => onChange({ ...tier, rewards: [...tier.rewards, kind === 'coins' ? { kind, amount: null } : kind === 'vip' ? { kind, tier: null, days: 7 } : { kind, item_id: '', revision: null }] });
@@ -26,7 +25,7 @@ function TierEditor({ tier, index, onChange, onRemove, catalog, disabled }) {
     <div className="champ-tier-range"><label>{ar ? 'من المركز' : 'From rank'}<input aria-label={'From rank ' + label} type="number" min="1" max="10000" value={tier.rank_from} onChange={e => onChange({ ...tier, rank_from: Number(e.target.value) })}/></label><label>{ar ? 'إلى المركز' : 'Through rank'}<input aria-label={'Through rank ' + label} type="number" min="1" max="10000" value={tier.rank_to} onChange={e => onChange({ ...tier, rank_to: Number(e.target.value) })}/></label><button className="champ-icon-button" type="button" aria-label={'Remove ' + label} onClick={onRemove}><Trash2 size={17}/></button></div>
     {tier.rewards.map((reward, i) => <RewardEditor key={i} reward={reward} label={label + ' reward ' + (i + 1)} catalog={catalog} disabled={disabled} onChange={r => changeReward(i, r)} onRemove={() => onChange({ ...tier, rewards: tier.rewards.filter((_, n) => i !== n) })}/>)}
     {!tier.rewards.length && <p className="champ-muted">{ar ? 'مسودة بدون جوائز حتى الآن.' : 'Draft has no rewards yet.'}</p>}
-    <div className="champ-add-reward"><select aria-label={'Reward type ' + label} value={kind} onChange={e => setKind(e.target.value)}>{REWARD_KINDS.map(k => <option key={k} value={k}>{rewardName({ kind: k }, ar)}</option>)}</select><button type="button" className="champ-button champ-button--quiet" onClick={add} disabled={disabled || tier.rewards.length >= 32}><Plus size={16}/>{ar ? 'أضف جائزة' : 'Add reward'}</button></div>
+    <div className="champ-add-reward"><select aria-label={'Reward type ' + label} value={kind} onChange={e => onKindChange(e.target.value)}>{REWARD_KINDS.map(k => <option key={k} value={k}>{rewardName({ kind: k }, ar)}</option>)}</select><button type="button" className="champ-button champ-button--quiet" onClick={add} disabled={disabled || tier.rewards.length >= 32}><Plus size={16}/>{ar ? 'أضف جائزة' : 'Add reward'}</button></div>
   </fieldset>;
 }
 export default function AdminCompetitions() {
@@ -34,19 +33,29 @@ export default function AdminCompetitions() {
   const load = useCallback(signal => adapter.getDraftWorkspace({ signal }), [adapter]);
   const query = useCompetitionQuery(load, 'admin-workspace', { poll: false });
   return <main className="champ-page champ-admin" dir={ar ? 'rtl' : 'ltr'}><PreviewNotice/>{adapter.kind !== 'local-preview' && <CompetitionAdminAccessStatus/>}
-    <QueryState query={query} admin>{query.data?.available && <AdminWorkspace workspace={query.data} refreshWorkspace={query.refresh}/>}</QueryState>
+    <QueryState query={query} admin>{query.data?.available && <AdminWorkspace key={String(query.data.can_edit_drafts)} workspace={query.data} refreshWorkspace={query.refresh}/>}</QueryState>
   </main>;
 }
-// Mount editor state only while its adapter workspace is available. Replacing the adapter
-// unmounts this subtree, including drafts and in-flight save callbacks from the old context.
+// Replacing the adapter still unmounts old callbacks. The provider may restore form data
+// only after it verifies the same session and capabilities; revisions are never rebased.
 function AdminWorkspace({ workspace, refreshWorkspace }) {
   const { adapter, arabic: ar } = useCompetition();
+  const drafts = adapter.draftContinuity;
+  const [restored] = useState(() => {
+    const saved = workspace.can_edit_drafts ? drafts?.read() : null;
+    return saved && (!saved.draft || workspace.competitions.some(c => c.id === saved.draft.id && c.state === 'draft')) ? saved : null;
+  });
   const mounted = useRef(true), saveInFlight = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const [results, setResults] = useState(false);
-  const [creating, setCreating] = useState(false), [createDate, setCreateDate] = useState(''), [createOverride, setCreateOverride] = useState('');
-  const [draft, setDraft] = useState(null), [original, setOriginal] = useState(''), [expectedPool, setExpectedPool] = useState([]);
-  const [mode, setMode] = useState('sender'), [preview, setPreview] = useState(false);
+  const [creating, setCreating] = useState(restored?.creating ?? false), [createDate, setCreateDate] = useState(restored?.createDate ?? ''), [createOverride, setCreateOverride] = useState(restored?.createOverride ?? '');
+  const [draft, setDraft] = useState(restored?.draft ?? null), [original, setOriginal] = useState(restored?.original ?? ''), [expectedPool, setExpectedPool] = useState(restored?.expectedPool ?? []);
+  const [mode, setMode] = useState(restored?.mode ?? 'sender'), [preview, setPreview] = useState(restored?.preview ?? false);
+  const [rewardKinds, setRewardKinds] = useState(restored?.rewardKinds ?? {});
+  useLayoutEffect(() => {
+    if (!workspace.can_edit_drafts) { drafts?.discard(); return; }
+    drafts?.write({ draft, original, expectedPool, mode, preview, rewardKinds, creating, createDate, createOverride });
+  }, [drafts, workspace.can_edit_drafts, draft, original, expectedPool, mode, preview, rewardKinds, creating, createDate, createOverride]);
   const [errors, setErrors] = useState([]), [notice, setNotice] = useState(''), [saving, setSaving] = useState(false);
   const dirty = draft && JSON.stringify(draft) !== original;
   const editable = Boolean(workspace?.can_edit_drafts && draft?.state === 'draft');
@@ -141,7 +150,7 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
             })}</div><label>{ar ? 'هدية هذه الدورة' : 'Featured Gift'}<select aria-label={ar ? 'هدية هذه الدورة' : 'Featured Gift'} value={draft.featured_gift_id ?? ''} onChange={e => patch({ featured_gift_id: Number(e.target.value), gift_override_id: Number(e.target.value) })}><option value="">{ar ? 'اختر الهدية' : 'Select Gift'}</option>{workspace.gift_catalog.filter(g => g.is_active).map(g => <option key={g.id} value={g.id}>{g.name_en}</option>)}</select></label><label>{ar ? 'اختيار خاص لهذا الأسبوع' : 'Specific-week Gift override'}<select aria-label={ar ? 'اختيار خاص لهذا الأسبوع' : 'Specific-week Gift override'} value={draft.gift_override_id ?? ''} onChange={e => { const id = e.target.value ? Number(e.target.value) : null; patch({ gift_override_id: id, ...(id ? { featured_gift_id: id } : {}) }); }}><option value="">{ar ? 'بدون تغيير الهدية المختارة' : 'No new override · keep selected Gift'}</option>{workspace.gift_catalog.filter(g => g.is_active && draft.gift_pool.some(p => p.gift_id === g.id && p.enabled)).map(g => <option key={g.id} value={g.id}>{g.name_en}</option>)}</select></label></section>
             <section className="champ-form-section"><h2>{ar ? 'مراكز الفوز والجوائز' : 'Winner positions & rewards'}</h2><div className="champ-mode-buttons">{MODES.map(m => <button type="button" key={m} className={'champ-button ' + (mode === m ? '' : 'champ-button--quiet')} aria-pressed={mode === m} onClick={() => setMode(m)}>{m === 'sender' ? (ar ? 'جوائز المُرسلين' : 'Sender rewards') : (ar ? 'جوائز المُستقبلين' : 'Receiver rewards')}</button>)}</div>
               <p className="champ-muted">{winnerCount(draft.reward_tiers, mode)} {ar ? 'مركز جوائز · القائمة تعرض ' : 'prize positions · leaderboard displays '}{draft.leaderboard_display_limit}. {mode === 'receiver' && (ar ? 'Coins ليست مطلوبة.' : 'Coins are not required.')}</p>
-              {draft.reward_tiers.filter(t => t.mode === mode).map((t, i) => <TierEditor key={t.id} tier={t} index={i} disabled={!editable || saving} catalog={workspace.reward_catalog} onChange={next => patch({ reward_tiers: draft.reward_tiers.map(x => x.id === t.id ? next : x) })} onRemove={() => patch({ reward_tiers: draft.reward_tiers.filter(x => x.id !== t.id) })}/>)}
+              {draft.reward_tiers.filter(t => t.mode === mode).map((t, i) => <TierEditor key={t.id} tier={t} index={i} kind={rewardKinds[t.id] || 'coins'} onKindChange={kind => setRewardKinds(old => ({ ...old, [t.id]: kind }))} disabled={!editable || saving} catalog={workspace.reward_catalog} onChange={next => patch({ reward_tiers: draft.reward_tiers.map(x => x.id === t.id ? next : x) })} onRemove={() => patch({ reward_tiers: draft.reward_tiers.filter(x => x.id !== t.id) })}/>)}
               <button type="button" className="champ-button champ-button--quiet" onClick={() => { const end = Math.max(0, ...draft.reward_tiers.filter(t => t.mode === mode).map(t => t.rank_to)); patch({ reward_tiers: [...draft.reward_tiers, { id: crypto.randomUUID(), mode, rank_from: end + 1, rank_to: end + 1, rewards: [] }] }); }}><Plus size={16}/>{ar ? 'أضف فئة فوز' : 'Add winner tier'}</button>
               <p className="champ-vip-contract"><Trophy size={17}/>{ar ? 'عقد VIP مقفول: الحفاظ على المستوى الأعلى وتمديد الوقت المتبقي. منح VIP غير متصل.' : 'VIP contract closed: preserve the higher active tier and extend remaining time. VIP granting is not connected.'}</p>
             </section>

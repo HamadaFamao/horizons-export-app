@@ -1,0 +1,258 @@
+{
+  "localOnly": true,
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "results": [
+    {
+      "name": "real GoTrue owns migrations, password login and session rows",
+      "passed": true
+    },
+    {
+      "name": "wrong password fails and ordinary signed-in user cannot acquire Staff authority through metadata",
+      "passed": true
+    },
+    {
+      "name": "refresh rotates a provider token, keeps session identity and retains authorized access",
+      "passed": true
+    },
+    {
+      "name": "lost refresh response can be retried using the original provider refresh token",
+      "passed": true
+    },
+    {
+      "name": "provider logout rejects old access at Competition and rejects refresh replay",
+      "passed": true
+    },
+    {
+      "name": "reusing an older refresh ancestor outside grace revokes its session",
+      "passed": true
+    },
+    {
+      "name": "real PostgREST fixture read model denies cross-user reads and writes",
+      "passed": true
+    },
+    {
+      "name": "provider logout during a real draft lock wait prevents COMMIT",
+      "passed": true
+    },
+    {
+      "name": "password sign-in passes the actual AuthContext and ProtectedRoute into Admin",
+      "passed": true
+    },
+    {
+      "name": "manual SDK refresh preserves dirty fields, Gift pool and Receiver VIP tiers only after verification",
+      "passed": true
+    },
+    {
+      "name": "late committed save cannot replace restored edits; retry retains the original revision and returns conflict",
+      "passed": true
+    },
+    {
+      "name": "same account password login starts a new verified session and discards the previous unsaved draft",
+      "passed": true
+    },
+    {
+      "name": "browser reload restores persisted provider session and performs fresh user validation",
+      "passed": true
+    },
+    {
+      "name": "SDK automatically refreshes while dirty and preserves the draft before saving",
+      "passed": true
+    },
+    {
+      "name": "Admin sign-out revokes the actual provider session and cannot reuse old tokens",
+      "passed": true
+    },
+    {
+      "name": "viewer login is read-only and switching through logout never inherits editor capability",
+      "passed": true
+    },
+    {
+      "name": "provider refresh after Staff revocation cannot restore write authority",
+      "passed": true
+    },
+    {
+      "name": "real provider session Admin fits EN and AR at 320, 390 and 1280 widths",
+      "passed": true
+    },
+    {
+      "name": "remote provider logout makes the next Admin save fail closed",
+      "passed": true
+    },
+    {
+      "name": "genuine provider JWT expires on wall clock despite a retained active session",
+      "passed": true
+    }
+  ],
+  "layouts": [
+    {
+      "language": "en",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "language": "en",
+      "width": 1280,
+      "scroll": 1280
+    },
+    {
+      "language": "ar",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "language": "ar",
+      "width": 1280,
+      "scroll": 1280
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "authRequests": [
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/logout"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/logout"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/logout"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    }
+  ],
+  "passed": 20,
+  "failed": 0,
+  "realAuthContext": true,
+  "realProtectedRoute": true,
+  "bootstrapReadModel": "isolated synthetic profile/Family data through real PostgREST, not target schema",
+  "productionMutation": false,
+  "cleanup": true
+}

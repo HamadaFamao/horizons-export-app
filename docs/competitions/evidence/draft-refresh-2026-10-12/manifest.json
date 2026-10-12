@@ -1,0 +1,201 @@
+{
+  "base": "3aad114eb58901137521a5d4f1426388aa85b443",
+  "tag": "codex/competition-draft-refresh-local-20261012",
+  "files": [
+    {
+      "path": "docs/competitions/DRAFT-REFRESH-LOCAL-CHECKPOINT-2026-10-12.md",
+      "bytes": 7308,
+      "sha256": "63bd64a0d5f0dc166e31359041884e89fb87eb670d3fda0c1d6d4faac5a71d43"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/build-output.txt",
+      "bytes": 833,
+      "sha256": "d660de7c3614eb5b67f41ea9e6e388346f9ac278410cdfca6574a460e1838ea2"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/full-auth/results.json",
+      "bytes": 5964,
+      "sha256": "57f567d4da63371e44862007949f4792c848dae697543727ba19fbed5a2be748"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/full-auth/screenshots/dirty-after-manual-refresh.png",
+      "bytes": 124971,
+      "sha256": "ead79e1823722d3d45a52d7a80cafc22a809018fc87d2593f9fb794dac5b12c4"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/full-auth/screenshots/editor-ar-1280.png",
+      "bytes": 131281,
+      "sha256": "b67bea2c98c1b073029c9e56ca4e3faafe9822ea0f3d86acfd0b1ef716cc733b"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/full-auth/screenshots/editor-ar-320.png",
+      "bytes": 117640,
+      "sha256": "0f74e4bd384b7da9bbb6cd0c248ff53a41a993062a2ee2fd03e3cf0212ad2fe2"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/full-auth/screenshots/editor-ar-390.png",
+      "bytes": 119796,
+      "sha256": "5453e537bba579836cfddc202d380f7d3e9a8487c1bcfe385fc4f030c4e698e3"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/full-auth/screenshots/editor-en-1280.png",
+      "bytes": 149850,
+      "sha256": "e5318945a32a6d50224d70ecdfa5c750d74f65513b3ab9d6b03d2235fbfb714f"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/full-auth/screenshots/editor-en-320.png",
+      "bytes": 135484,
+      "sha256": "ca1a2b65128b600b0f76e1d394fc7f3f874508aa4e809d913d18a3939e38abd3"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/full-auth/screenshots/editor-en-390.png",
+      "bytes": 137632,
+      "sha256": "d097d3632aad9683d0b45390622e32adb558fb5f3658757fe88571e602c12abe"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/full-auth/screenshots/retained-conflict.png",
+      "bytes": 130593,
+      "sha256": "137d92b0842589a83f81cb260f9f807bcc56640460c3b1c273d13a3a4d66132e"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/full-auth/screenshots/viewer-1280.png",
+      "bytes": 150983,
+      "sha256": "ac4e3150e77d42e9c2c8bd19eca1b1d8f265dd9074890560f030775d0503d71a"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/lint-output.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/regression/browser-results.json",
+      "bytes": 2921,
+      "sha256": "b592372b44ff8014372c8724fb268751c4f239dced0540edfdaead22a2dde495"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/regression/http-results.json",
+      "bytes": 1785,
+      "sha256": "d7466e48139bbe0018553232a4a351cd44f28b73927e333b2e75835586b1de57"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/regression/screenshots/editor-1280.png",
+      "bytes": 148576,
+      "sha256": "b9ab02cbdffd1828f879ac60148772c93920bdc2fc4892c42d9934b9a1e89d1d"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/regression/screenshots/editor-320.png",
+      "bytes": 133527,
+      "sha256": "1bc84011de13be31a26c3e853f40ad3e9d097022368a9f26463319c194aea709"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/regression/screenshots/editor-390-viewport.png",
+      "bytes": 41643,
+      "sha256": "7b13a2d247a735fb24a27b29a43ddb25aee5daf5d7afa4fd054159ca576d4038"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/regression/screenshots/editor-390.png",
+      "bytes": 135582,
+      "sha256": "d4e80d96b8f5e197524956da97fc17d6091c987d2efa1ef3a9a3267312c8a973"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/regression/screenshots/editor-ar-1280.png",
+      "bytes": 130235,
+      "sha256": "04011d5bdbadf89fda71e506e2067cb23c785a2fa35a96900a14679001c613c9"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/regression/screenshots/editor-ar-320.png",
+      "bytes": 115961,
+      "sha256": "33c15f6af839ecbbe87541758b13019280495396d18c9e5706b6797b457ebfa0"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/regression/screenshots/editor-ar-390-viewport.png",
+      "bytes": 36393,
+      "sha256": "2f27b4349cdb4b4b8b783b2a4c73576ede521f7e6dbda72405b4482a238beaa5"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/regression/screenshots/editor-ar-390.png",
+      "bytes": 117948,
+      "sha256": "d9153b49a8eb1e6b81fcb162b0a56295383862078118dfb7279a288f74751bfa"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/regression/screenshots/revoked-readonly-1280.png",
+      "bytes": 149750,
+      "sha256": "0229b6bd3447b5aea4985158708511451068491729352828984faa860a9b8460"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/regression/screenshots/viewer-1280.png",
+      "bytes": 149376,
+      "sha256": "195d3c66e8b1fdcd5c4a19c5826a7b89a4f58d635ab49eba9b89d235eaa76617"
+    },
+    {
+      "path": "docs/competitions/evidence/draft-refresh-2026-10-12/validation.json",
+      "bytes": 3408,
+      "sha256": "f5068df16985263af98493779807c4e20baf1c27d3688fe8d6d4062979588b9b"
+    },
+    {
+      "path": "server/competitions/README.md",
+      "bytes": 9584,
+      "sha256": "022af26910341d8ea86ec7d95d412e1f2721b0c187fab858c8af5c2cb9ecc39d"
+    },
+    {
+      "path": "server/competitions/local-candidate/authenticated-http.mjs",
+      "bytes": 6159,
+      "sha256": "4842c2353921d27772da64b26b29a03b24552367ada6bec627c3cfb0dbc54236"
+    },
+    {
+      "path": "src/features/competitions/AdminCompetitions.jsx",
+      "bytes": 25198,
+      "sha256": "d2fadfd1c6d2edcb1da641cee8add43863da3ac1446ad7d404d5be2b3db8d16e"
+    },
+    {
+      "path": "src/features/competitions/CompetitionAdminSession.jsx",
+      "bytes": 5572,
+      "sha256": "44c56eabec0b939c7249002ed47d76a6029d584b1e369a2d23e04210c9a0a746"
+    },
+    {
+      "path": "src/features/competitions/admin-api.js",
+      "bytes": 2604,
+      "sha256": "52f3956916e4b2fddac4b06709a2d355aee78b68a782025b5bac984f602d2be5"
+    },
+    {
+      "path": "src/features/competitions/draft-continuity.js",
+      "bytes": 1712,
+      "sha256": "7a1b3c225ab306bf828556ec4f0d3607ee2873f2d3cb442b4f5e5afbec183ad8"
+    },
+    {
+      "path": "tests/competitions/README.md",
+      "bytes": 19395,
+      "sha256": "5c733f24fd144de26a019f37dfffc863cb785bc524a7a90f44b0965e57619a93"
+    },
+    {
+      "path": "tests/competitions/auth-admin-browser.mjs",
+      "bytes": 16798,
+      "sha256": "839a582a8a604c0420c574b4349a97cd923e936ee6268d9143afb008de463190"
+    },
+    {
+      "path": "tests/competitions/auth-preview/main.jsx",
+      "bytes": 2051,
+      "sha256": "6b457d4eb04f1fd9c185df01c105683ecb6cf3e2fb0325a9144373d7571604d6"
+    },
+    {
+      "path": "tests/competitions/authenticated-http.test.mjs",
+      "bytes": 9927,
+      "sha256": "77a526db4ba271a6f16c8a0addd16b94c6c284baa34fe0fc9d01f9b459b17bf5"
+    },
+    {
+      "path": "tests/competitions/draft-continuity.test.mjs",
+      "bytes": 3463,
+      "sha256": "057212d0d732aba99adf196d5a8cd371463bebcf18f23044c883cb56bb14e59f"
+    },
+    {
+      "path": "tests/competitions/full-auth-browser.mjs",
+      "bytes": 23599,
+      "sha256": "f1ea1eb708860de239cf1c214bb96cea3e1899157e2056fe122d1ffebf278c29"
+    },
+    {
+      "path": "tests/competitions/full-auth-preview/main.jsx",
+      "bytes": 3990,
+      "sha256": "fb15c3b7c9aed6a27c913ffa65c8c88f1c12177c5435fcd9a40fc1e7dbe5aaa9"
+    }
+  ]
+}

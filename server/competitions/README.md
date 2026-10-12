@@ -71,3 +71,9 @@ The provider test now runs pinned GoTrue v2.197.0 with its own 75 Auth migration
 The local session contract now also requires an unrevoked row in auth.refresh_tokens for the verified session_id. GoTrue reuse detection may leave auth.sessions while revoking the refresh family. The adapter only checks existence, never reads token values, and repeats this check before COMMIT. A future backend needs reviewed SELECT access to session_id/revoked, alongside the existing auth.sessions columns; no client grant is proposed.
 
 AuthContext now calls the SDK signOut before clearing stored tokens, so an online logout can reach GoTrue. Offline local cleanup is not proof of server revocation. See [full Auth checkpoint](../../docs/competitions/FULL-AUTH-LOCAL-CHECKPOINT-2026-10-12.md). App endpoint remains null, and all Gift/Staff SQL authority and grant boundaries remain unchanged.
+
+## Draft continuity session metadata (2026-10-12)
+
+The local permissions DTO now includes user_id and session_id from the already verified principal. The UI validates this contract before offering a per-provider, memory-only draft recovery handle. Refreshing a token does not create a new draft ownership scope; a new verified session, account/endpoint change, or observed capability loss does. No role, SQL authority, session source or write guard changes here.
+
+The old adapter/editor callbacks still detach while credentials are checked. Original revision and Gift pool preconditions are preserved, so delayed success or a concurrent edit still conflicts instead of silently rebasing. See [draft refresh checkpoint](../../docs/competitions/DRAFT-REFRESH-LOCAL-CHECKPOINT-2026-10-12.md). Production endpoint stays null.

@@ -13,7 +13,7 @@ function Navigation() {
 function App(){
  const [sessions,setSessions]=useState({}),[session,setSession]=useState(null),[arabic,setArabic]=useState(false);
  useEffect(()=>{fetch('/__fixture/sessions').then(r=>r.json()).then(setSessions);},[]);
- useEffect(()=>{window.__competitionSessionLab={setActor:n=>setSession(sessions[n]||null)};return()=>{delete window.__competitionSessionLab;};},[sessions]);
+ useEffect(()=>{window.__competitionSessionLab={setSession, setActor:n=>setSession(sessions[n]||null)};return()=>{delete window.__competitionSessionLab;};},[sessions]);
  return <BrowserRouter>
   <header className="local-preview-nav"><div className="local-preview-brand">FAMO · LOCAL SESSION LAB</div>
    <p>Signed synthetic sessions · local database · no publishing or rewards</p>

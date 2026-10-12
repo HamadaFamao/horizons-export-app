@@ -36,6 +36,8 @@ try{
  const check=async(name,fn)=>{await fn();results.push({name,passed:true});console.log('PASS '+name);};
  const title=()=>page.locator('input[name=title]');
  const editor=async()=>{await page.getByRole('button',{name:'Editor',exact:true}).click();await title().waitFor();};
+ const rotate=async()=>{const next={...sessions[4],access_token:await f.issue(4,{jti:randomUUID()})};await page.evaluate(s=>window.__competitionSessionLab.setSession(s),next);};
+ const ready=async()=>{await page.getByText('View and edit drafts',{exact:true}).waitFor();await title().waitFor();};
  const screenshot=async name=>page.screenshot({path:out+'/screenshots/'+name+'.png',fullPage:true});
  const layout=async(width,language)=>{
   const value=await page.evaluate(()=>({overflow:[...document.querySelectorAll('body *')].filter(el=>el.getBoundingClientRect().right>innerWidth+1).slice(0,8).map(el=>({tag:el.tagName,class:el.className,width:el.getBoundingClientRect().width})),scroll:document.documentElement.scrollWidth,viewport:innerWidth,editor:!!document.querySelector('[aria-label="Draft editor"],[aria-label="محرر المسودة"]')}));
@@ -61,6 +63,53 @@ try{
   await page.waitForFunction(()=>document.querySelector('[aria-label="Featured Gift"]')?.value==='2');
   assert.equal((await f.db.pool.query("select featured_gift_id::text as gift from famo_competitions.cycles where cycle_date='2030-01-13'")).rows[0].gift,'2');
  });
+
+ await check('temporary permission outage during rotation hides drafts and restores them only after recovery',async()=>{
+  await title().fill('Private unsaved outage draft');
+  const unavailable=r=>r.fulfill({status:503,contentType:'application/json',body:'{"error":"local_fault_injection"}'});
+  await page.route('**/__competition_local/api/permissions',unavailable);await rotate();
+  await page.getByText('Competition access service unavailable.',{exact:true}).waitFor();assert.equal(await title().count(),0);
+  await page.unroute('**/__competition_local/api/permissions',unavailable);
+  await page.getByRole('button',{name:'Refresh access',exact:true}).click();await ready();
+  assert.equal(await title().inputValue(),'Private unsaved outage draft');
+  assert.equal(await page.evaluate(()=>[...Object.values(localStorage),...Object.values(sessionStorage)].some(v=>v.includes('Private unsaved outage draft'))),false);
+  await page.getByRole('button',{name:'Save draft',exact:true}).click();await page.getByText('Draft saved.',{exact:true}).waitFor();
+ });
+ await check('unfinished weekly draft creation retains date and Gift override across token rotation',async()=>{
+  await page.getByRole('button',{name:'New draft',exact:true}).click();
+  await page.getByLabel('Week start date',{exact:true}).fill('2030-01-20');
+  await page.getByLabel('Creation Gift override',{exact:true}).selectOption('2');
+  await rotate();await ready();
+  assert.equal(await page.getByLabel('Week start date',{exact:true}).inputValue(),'2030-01-20');
+  assert.equal(await page.getByLabel('Creation Gift override',{exact:true}).inputValue(),'2');
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+ });
+ await check('late allowed permission response from a superseded token cannot restore revoked draft state',async()=>{
+  await title().fill('Private before stale permission response');
+  let release,arrived,done,count=0;const gate=new Promise(r=>release=r),reached=new Promise(r=>arrived=r),completed=new Promise(r=>done=r);
+  const delayed=async r=>{if(++count!==1)return r.continue();try{const response=await r.fetch({headers:{...r.request().headers(),Origin:base}});assert.equal(response.status(),200);arrived();await gate;await r.fulfill({response});}catch(e){if(!/already handled|Invalid InterceptionId/.test(e.message))throw e;}finally{done();}};
+  await page.route('**/__competition_local/api/permissions',delayed);await rotate();await reached;
+  await f.setPermission(4,{can_manage_competitions:false});await rotate();
+  await page.getByText('Read-only access',{exact:true}).waitFor();await title().waitFor();
+  assert.equal(await title().isDisabled(),true);assert.notEqual(await title().inputValue(),'Private before stale permission response');
+  release();await completed;await page.unroute('**/__competition_local/api/permissions',delayed);
+  await page.waitForTimeout(150);assert.equal(await title().isDisabled(),true);
+  await f.setPermission(4,{can_manage_competitions:true});
+  await page.getByRole('button',{name:'Refresh access',exact:true}).click();await ready();
+  assert.notEqual(await title().inputValue(),'Private before stale permission response');
+ });
+ await check('concurrent Gift pool edit remains a conflict after token refresh and does not rebase expectedPool',async()=>{
+  const before=(await f.repo.readDraftWorkspace()).gift_pool;
+  await title().fill('Unsaved against older Gift pool');
+  // External editor changes only series pool, without changing this draft revision.
+  await f.db.pool.query('update famo_competitions.gift_pool set rotation_order=rotation_order+10 where series_id=$1',[f.seriesId]);
+  await rotate();await ready();assert.equal(await title().inputValue(),'Unsaved against older Gift pool');
+  await page.getByRole('button',{name:'Save draft',exact:true}).click();
+  await page.getByText('This draft changed. Reload the workspace before saving again.',{exact:true}).waitFor();
+  assert.equal(await title().inputValue(),'Unsaved against older Gift pool');
+  assert.equal((await f.db.pool.query("select count(*)::int n from famo_competitions.cycles where title='Unsaved against older Gift pool'")).rows[0].n,0);
+  for(const gift of before)await f.db.pool.query('update famo_competitions.gift_pool set rotation_order=$3 where series_id=$1 and gift_id=$2',[f.seriesId,gift.gift_id,gift.rotation_order]);
+ });
  await check('viewer sees read-only draft and cannot create or save',async()=>{
   await page.getByRole('button',{name:'Viewer',exact:true}).click();await page.getByText('Read-only access',{exact:true}).waitFor();await title().waitFor();
   assert.equal(await title().isDisabled(),true);assert.equal(await page.getByRole('button',{name:'New draft',exact:true}).count(),0);
@@ -76,7 +125,7 @@ try{
   const reached=new Promise(r=>arrived=r);
   const gate=new Promise(r=>release=r);
   let handled; const completed=new Promise(r=>handled=r);
-  const delayed=async r=>{try{const response=await r.fetch();arrived();await gate;await r.fulfill({response});}catch(e){if(!/already handled|Invalid InterceptionId/.test(e.message))throw e;}finally{handled();}};
+  const delayed=async r=>{try{const response=await r.fetch({headers:{...r.request().headers(),Origin:base}});assert.equal(response.status(),200);arrived();await gate;await r.fulfill({response});}catch(e){if(!/already handled|Invalid InterceptionId/.test(e.message))throw e;}finally{handled();}};
   await page.route('**/__competition_local/api/workspace',delayed);
   await page.getByRole('button',{name:'Editor',exact:true}).click();await reached;
   await page.getByRole('button',{name:'Ordinary user',exact:true}).click();await page.getByText('No permission to view competitions.',{exact:true}).waitFor();
@@ -88,7 +137,7 @@ try{
   await editor();await title().fill('Accepted before account switch');
   let release,arrived,handled;
   const reached=new Promise(r=>arrived=r),gate=new Promise(r=>release=r),completed=new Promise(r=>handled=r);
-  const delayed=async r=>{try{const response=await r.fetch();arrived();await gate;await r.fulfill({response});}finally{handled();}};
+  const delayed=async r=>{try{const response=await r.fetch({headers:{...r.request().headers(),Origin:base}});assert.equal(response.status(),200);arrived();await gate;await r.fulfill({response});}finally{handled();}};
   await page.route('**/__competition_local/api/save',delayed);
   await page.getByRole('button',{name:'Save draft',exact:true}).click();await reached;
   await page.getByRole('button',{name:'Ordinary user',exact:true}).click();await page.getByText('No permission to view competitions.',{exact:true}).waitFor();
@@ -100,7 +149,7 @@ try{
   await editor();await title().fill('Revoked write must fail');
   let release,arrived,handled;
   const reached=new Promise(r=>arrived=r),gate=new Promise(r=>release=r),completed=new Promise(r=>handled=r);
-  const delayed=async r=>{try{const response=await r.fetch();arrived();await gate;await r.fulfill({response});}finally{handled();}};
+  const delayed=async r=>{try{const response=await r.fetch({headers:{...r.request().headers(),Origin:base}});assert.equal(response.status(),200);arrived();await gate;await r.fulfill({response});}finally{handled();}};
   await page.route('**/__competition_local/api/permissions',delayed);
   await page.getByRole('button',{name:'Refresh access',exact:true}).click();await reached;
   await f.setPermission(4,{can_manage_competitions:false});

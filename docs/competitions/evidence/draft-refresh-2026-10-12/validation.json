@@ -1,0 +1,142 @@
+{
+  "localOnly": true,
+  "base": "3aad114eb58901137521a5d4f1426388aa85b443",
+  "branch": "codex/weekly-gift-continuation",
+  "tag": "codex/competition-draft-refresh-local-20261012",
+  "verifiedAt": "2026-10-12T19:50:13.826Z",
+  "fullAuth": {
+    "passed": 20,
+    "failed": 0,
+    "layouts": [
+      {
+        "language": "en",
+        "width": 320,
+        "scroll": 320
+      },
+      {
+        "language": "en",
+        "width": 390,
+        "scroll": 390
+      },
+      {
+        "language": "en",
+        "width": 1280,
+        "scroll": 1280
+      },
+      {
+        "language": "ar",
+        "width": 320,
+        "scroll": 320
+      },
+      {
+        "language": "ar",
+        "width": 390,
+        "scroll": 390
+      },
+      {
+        "language": "ar",
+        "width": 1280,
+        "scroll": 1280
+      }
+    ],
+    "external": [],
+    "errors": [],
+    "cleanup": true
+  },
+  "syntheticBrowser": {
+    "passed": 15,
+    "layouts": [
+      {
+        "width": 320,
+        "language": "en",
+        "overflow": [],
+        "scroll": 320,
+        "viewport": 320,
+        "editor": true
+      },
+      {
+        "width": 390,
+        "language": "en",
+        "overflow": [],
+        "scroll": 390,
+        "viewport": 390,
+        "editor": true
+      },
+      {
+        "width": 1280,
+        "language": "en",
+        "overflow": [],
+        "scroll": 1280,
+        "viewport": 1280,
+        "editor": true
+      },
+      {
+        "width": 320,
+        "language": "ar",
+        "overflow": [],
+        "scroll": 320,
+        "viewport": 320,
+        "editor": true
+      },
+      {
+        "width": 390,
+        "language": "ar",
+        "overflow": [],
+        "scroll": 390,
+        "viewport": 390,
+        "editor": true
+      },
+      {
+        "width": 1280,
+        "language": "ar",
+        "overflow": [],
+        "scroll": 1280,
+        "viewport": 1280,
+        "editor": true
+      }
+    ],
+    "errors": [],
+    "external": []
+  },
+  "nodeTests": {
+    "command": "node --test tests/competitions/draft-continuity.test.mjs tests/competitions/authenticated-http.test.mjs tests/competitions/ui-model.test.mjs tests/competitions/acceptance-ui.test.mjs",
+    "exitCode": 0,
+    "passed": 41,
+    "failed": 0
+  },
+  "scopedLint": {
+    "exitCode": 0,
+    "output": "lint-output.txt"
+  },
+  "build": {
+    "command": "node node_modules/vite/bin/vite.js build",
+    "exitCode": 0,
+    "output": "build-output.txt",
+    "main": "/assets/index-7e916fd8.js",
+    "sha256": "5451f2c7c9f3fe82b271745d345b28925358c873eb5babe1c438d42d6a63ec36",
+    "forbiddenMarkersAbsent": [
+      "LOCAL GOTRUE",
+      "__fullAuthLab",
+      "__competitionSessionLab",
+      "competition_auth_ui_fixture",
+      "local-session-test-key",
+      "competition-full-auth-",
+      "LOCAL_REQUEST_DIAGNOSTIC",
+      "competition_local_origin_required",
+      "auth.refresh_tokens"
+    ]
+  },
+  "protectedSourceUnchanged": [
+    "src/App.jsx",
+    "src/contexts/AuthContext.jsx",
+    "src/components/ProtectedRoute.jsx",
+    "src/features/competitions/CompetitionAdminSessionBridge.jsx",
+    "server/competitions/local-candidate/session-bridge.mjs",
+    "server/competitions/local-candidate/staff-authority.sql",
+    "server/competitions/local-candidate/staff-commands.mjs",
+    "server/competitions/repository.mjs"
+  ],
+  "migrationsUnchanged": true,
+  "productionEndpoint": null,
+  "productionMutation": false
+}

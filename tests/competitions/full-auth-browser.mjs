@@ -9,10 +9,10 @@ import react from '@vitejs/plugin-react';
 import { fullAuthFixture } from './full-auth-fixture.mjs';
 import { createLocalCompetitionHTTP } from '../../server/competitions/local-candidate/authenticated-http.mjs';
 const require=createRequire(import.meta.url),{chromium}=require(process.env.COMPETITION_PLAYWRIGHT);
-const out=resolve('docs/competitions/evidence/full-auth-2026-10-12');
+const out=resolve(process.env.COMPETITION_AUTH_EVIDENCE_DIR || 'docs/competitions/evidence/full-auth-2026-10-12');
 fs.mkdirSync(out+'/screenshots',{recursive:true});
 const results=[],layouts=[],errors=[],external=[],requests=[];
-let f,vite,browser,handler,base,failed;
+let f,vite,browser,handler,base,failed,page;
 const cache=resolve('tests/competitions/.runtime/full-auth-vite-'+randomUUID());
 const check=async(name,fn)=>{console.log('CHECK '+name);try{await fn();results.push({name,passed:true});console.log('PASS '+name);}
  catch(e){results.push({name,passed:false,error:e.message});throw e;}};
@@ -114,7 +114,7 @@ try{
 
  browser=await chromium.launch({executablePath:process.env.COMPETITION_BROWSER,headless:true});
  const context=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'});
- const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+ page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  page.on('request',r=>{if(r.url().startsWith(base+'/auth/v1/'))requests.push({method:r.method(),path:new URL(r.url()).pathname});});
  await context.route('**/*',r=>{
   const u=r.request().url();if(u.startsWith(base+'/')||u.startsWith('data:'))return r.continue();external.push(new URL(u).origin);return r.abort();
@@ -127,6 +127,7 @@ try{
   await page.getByRole('button',{name:'Sign in',exact:true}).click();
  };
  const waitBoundSession=async()=>{await page.waitForFunction(async()=>{
+  if(!window.__fullAuthLab)return false;
   const sdk=(await window.__fullAuthLab.getSession()).data.session;
   return !!sdk&&window.__fullAuthLab.getContextSession()?.access_token===sdk.access_token&&window.__fullAuthAccess?.status==='ready'&&window.__fullAuthAccess.owner?.token===sdk.access_token;
  });await page.getByText('View and edit drafts',{exact:true}).waitFor();await title().waitFor();};
@@ -139,27 +140,82 @@ try{
   assert.equal((await f.db.pool.query('select title from famo_competitions.cycles where id=$1',[f.draft.id])).rows[0].title,'Real GoTrue Admin save');
   assert.ok(requests.some(r=>r.path==='/auth/v1/user'),'AuthContext must validate with provider getUser');
  });
- await check('manual SDK refresh reaches AuthContext and Admin keeps correct permissions',async()=>{
-  const a=await session();await delay(1100);await page.getByRole('button',{name:'Refresh token',exact:true}).click();
+ await check('manual SDK refresh preserves dirty fields, Gift pool and Receiver VIP tiers only after verification',async()=>{
+
+  await page.evaluate(()=>window.__fullAuthLab.stopAutoRefresh());
+  await title().fill('Unsaved across manual refresh');
+  await page.getByLabel('Eligibility / rules notes',{exact:true}).fill('Locally edited rules');
+  await page.getByLabel('Banner artwork description',{exact:true}).fill('Local banner description');
+  await page.locator('.champ-pool-item').filter({hasText:'Star'}).getByRole('checkbox').uncheck();
+  await page.getByRole('button',{name:'Receiver rewards',exact:true}).click();
+  await page.getByRole('button',{name:'Add winner tier',exact:true}).click();
+  await page.getByLabel('Reward type receiver tier 1',{exact:true}).selectOption('vip');
+  await page.getByRole('button',{name:'Add reward',exact:true}).click();
+  await page.getByLabel('VIP level receiver tier 1 reward 1',{exact:true}).selectOption('2');
+  await page.getByLabel('VIP days receiver tier 1 reward 1',{exact:true}).fill('9');
+  const fields=()=>page.locator('.champ-form-body input,.champ-form-body textarea,.champ-form-body select').evaluateAll(es=>es.map(e=>({name:e.getAttribute('aria-label')||e.name||e.type,value:e.value,checked:e.checked})));
+  const before=await fields(),a=await session();
+  let release,arrived;const gate=new Promise(r=>release=r),reached=new Promise(r=>arrived=r);
+  const delayed=async r=>{const response=await r.fetch({headers:{...r.request().headers(),Origin:base}});assert.equal(response.status(),200);arrived();await gate;await r.fulfill({response});};
+  await page.route('**/__competition_local/api/permissions',delayed);
+  await delay(1100);await page.getByRole('button',{name:'Refresh token',exact:true}).click();
+  await reached;assert.equal(await title().count(),0);assert.equal(await page.getByRole('button',{name:'Save draft',exact:true}).count(),0);
+  release();await waitBoundSession();await page.unroute('**/__competition_local/api/permissions',delayed);
+  assert.deepEqual(await fields(),before);
+  assert.equal(await page.getByRole('button',{name:'Receiver rewards',exact:true}).getAttribute('aria-pressed'),'true');
+  assert.equal(await page.getByRole('button',{name:'Save draft',exact:true}).isEnabled(),true);
+  await page.screenshot({path:out+'/screenshots/dirty-after-manual-refresh.png',fullPage:true});
+  await page.getByRole('button',{name:'Save draft',exact:true}).click();await page.getByText('Draft saved.',{exact:true}).waitFor();
+  assert.equal((await f.db.pool.query('select title from famo_competitions.cycles where id=$1',[f.draft.id])).rows[0].title,'Unsaved across manual refresh');
+
   await page.waitForFunction(()=>Number(document.querySelector('[aria-label="Auth event"]').dataset.refreshes)>0);
   await waitBoundSession();const b=await session();assert.notEqual(a.refresh_token,b.refresh_token);
   assert.equal(decode(a.access_token).session_id,decode(b.access_token).session_id);
   await page.getByText('View and edit drafts',{exact:true}).waitFor();
+ });
+
+ await check('late committed save cannot replace restored edits; retry retains the original revision and returns conflict',async()=>{
+  await title().fill('Committed before token refresh');
+  let release,arrived,done;const gate=new Promise(r=>release=r),reached=new Promise(r=>arrived=r),completed=new Promise(r=>done=r);
+  const delayed=async r=>{try{const response=await r.fetch({headers:{...r.request().headers(),Origin:base}});assert.equal(response.status(),200);arrived();await gate;await r.fulfill({response});}finally{done();}};
+  await page.route('**/__competition_local/api/save',delayed);
+  await page.getByRole('button',{name:'Save draft',exact:true}).click();await reached;
+  await delay(1100);await page.getByRole('button',{name:'Refresh token',exact:true}).click();await waitBoundSession();
+  assert.equal(await title().inputValue(),'Committed before token refresh');
+  await title().fill('New unsaved work after refresh');release();await completed;
+  await page.unroute('**/__competition_local/api/save',delayed);
+  await page.waitForTimeout(150);assert.equal(await title().inputValue(),'New unsaved work after refresh');
+  assert.equal(await page.getByText('Draft saved.',{exact:true}).count(),0);
+  await page.getByRole('button',{name:'Save draft',exact:true}).click();
+  await page.getByText('This draft changed. Reload the workspace before saving again.',{exact:true}).waitFor();
+  assert.equal(await title().inputValue(),'New unsaved work after refresh');
+  assert.equal((await f.db.pool.query('select title from famo_competitions.cycles where id=$1',[f.draft.id])).rows[0].title,'Committed before token refresh');
+  await page.screenshot({path:out+'/screenshots/retained-conflict.png',fullPage:true});
+  page.once('dialog',d=>d.accept());await page.reload();await waitBoundSession();
+ });
+ await check('same account password login starts a new verified session and discards the previous unsaved draft',async()=>{
+  await title().fill('Private draft of previous login');const old=await session(),next=await login('editor');
+  assert.notEqual(decode(old.access_token).session_id,decode(next.access_token).session_id);
+  await page.evaluate(s=>window.__fullAuthLab.setSession(s),{access_token:next.access_token,refresh_token:next.refresh_token});
+  await waitBoundSession();assert.notEqual(await title().inputValue(),'Private draft of previous login');
  });
  await check('browser reload restores persisted provider session and performs fresh user validation',async()=>{
   const a=await session(),count=requests.filter(r=>r.path==='/auth/v1/user').length;
   await page.reload();await title().waitFor();const b=await session();
   assert.equal(a.user.id,b.user.id);assert.ok(requests.filter(r=>r.path==='/auth/v1/user').length>count);
  });
- await check('SDK automatically refreshes a short-lived real provider token and Admin can still save',async()=>{
+ await check('SDK automatically refreshes while dirty and preserves the draft before saving',async()=>{
+  await waitBoundSession();await title().fill('Unsaved across automatic refresh');
   const a=await session();const count=Number(await page.getByLabel('Auth event',{exact:true}).getAttribute('data-refreshes'));
+  await page.evaluate(()=>window.__fullAuthLab.startAutoRefresh());
   await page.waitForFunction(n=>Number(document.querySelector('[aria-label="Auth event"]')?.dataset.refreshes)>n,count,{timeout:150000});
   await waitBoundSession();const b=await session();assert.notEqual(a.access_token,b.access_token);
-  await title().fill('Saved after automatic refresh');await page.getByRole('button',{name:'Save draft',exact:true}).click();
+  assert.equal(await title().inputValue(),'Unsaved across automatic refresh');
+  await page.getByRole('button',{name:'Save draft',exact:true}).click();
   await page.getByText('Draft saved.',{exact:true}).waitFor();
  });
  await check('Admin sign-out revokes the actual provider session and cannot reuse old tokens',async()=>{
-  const a=await session();await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  const a=await session();await title().fill('Private draft before logout');await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await page.getByRole('button',{name:'Sign in',exact:true}).waitFor();
   assert.equal(await title().count(),0);assert.equal((await api('/workspace',a.access_token)).status,401);
   assert.equal((await f.auth('/token?grant_type=refresh_token',{data:{refresh_token:a.refresh_token}})).status,400);
@@ -167,6 +223,7 @@ try{
  await check('viewer login is read-only and switching through logout never inherits editor capability',async()=>{
   await signIn('viewer');await page.getByRole('link',{name:'Open Admin',exact:true}).waitFor();await openAdmin();
   await page.getByText('Read-only access',{exact:true}).waitFor();assert.equal(await title().isDisabled(),true);
+  assert.notEqual(await title().inputValue(),'Private draft before logout');
   const s=await session();const r=await api('/drafts',s.access_token,{data:{cycleDate:'2030-01-13'}});assert.equal(r.status,403);
   await page.screenshot({path:out+'/screenshots/viewer-1280.png',fullPage:true});
   await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('button',{name:'Sign in',exact:true}).waitFor();
@@ -177,11 +234,13 @@ try{
  });
  await check('provider refresh after Staff revocation cannot restore write authority',async()=>{
   await signIn('editor');await page.getByRole('link',{name:'Open Admin',exact:true}).waitFor();await openAdmin();
+  await title().fill('Private draft before permission revocation');
   await f.setPermission('editor',{can_manage_competitions:false});
   await page.getByRole('button',{name:'Refresh token',exact:true}).click();
   await page.getByText('Read-only access',{exact:true}).waitFor();await title().waitFor();assert.equal(await title().isDisabled(),true);
   await f.setPermission('editor',{can_manage_competitions:true});
-  await page.getByRole('button',{name:'Refresh access',exact:true}).click();await page.getByText('View and edit drafts',{exact:true}).waitFor();
+  await page.getByRole('button',{name:'Refresh access',exact:true}).click();await page.getByText('View and edit drafts',{exact:true}).waitFor();await title().waitFor();
+  assert.notEqual(await title().inputValue(),'Private draft before permission revocation');
  });
  await check('real provider session Admin fits EN and AR at 320, 390 and 1280 widths',async()=>{
   for(const language of ['en','ar']){
@@ -213,7 +272,14 @@ try{
 
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  assert.equal((await f.db.pool.query('select count(*)::int n from famo_competitions.grants')).rows[0].n,0);
-}catch(e){failed=e;console.error(e.stack);}
+ }catch(e){
+ failed=e;console.error(e.stack);
+ if(page&&!page.isClosed()){
+  const diagnostic=await page.evaluate(()=>({path:location.pathname,text:document.body.innerText,access:window.__fullAuthAccess?{status:window.__fullAuthAccess.status,permissions:window.__fullAuthAccess.permissions}:null}));
+  fs.writeFileSync(out+'/failure-ui.json',JSON.stringify(diagnostic,null,2)+'\n');
+  await page.screenshot({path:out+'/failure-ui.png',fullPage:true});
+ }
+}
 finally{
  if(browser)await browser.close();if(vite)await vite.close();if(f)await f.stop();
  if(fs.existsSync(cache)){assert.ok(cache.startsWith(resolve('tests/competitions/.runtime')+sep));fs.rmSync(cache,{recursive:true,force:true});}

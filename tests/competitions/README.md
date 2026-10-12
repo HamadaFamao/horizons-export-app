@@ -159,3 +159,17 @@ The actual Famo AuthContext/ProtectedRoute/Admin components use the real SDK thr
 Results and screenshots are under docs/competitions/evidence/full-auth-2026-10-12/. Counterexamples before the local refresh-family check and logout-order fix are preserved separately. The runner closes its owned services and data in finally.
 
 For historical synthetic regression runners, set COMPETITION_AUTH_EVIDENCE_DIR to a new evidence directory before authenticated-http.test.mjs or auth-admin-browser.mjs, to preserve earlier checkpoints. Their refresh-token rows remain explicitly synthetic; they do not replace the full provider tests.
+
+## Unsaved Competition drafts during token refresh
+
+Use a fresh COMPETITION_AUTH_EVIDENCE_DIR for all three runners, including full-auth-browser.mjs:
+
+    node --test tests/competitions/draft-continuity.test.mjs tests/competitions/authenticated-http.test.mjs tests/competitions/ui-model.test.mjs tests/competitions/acceptance-ui.test.mjs
+    node tests/competitions/auth-admin-browser.mjs
+    node tests/competitions/full-auth-browser.mjs
+
+Draft continuity is memory-only and scoped to a server-verified user/session/endpoint/capability set. Tests cover dirty manual/automatic refresh, nested Gift/reward fields, creation inputs, transient permission outages, revoked/regranted authority, same-user new login, account isolation, late responses and retained revision/pool conflicts. A browser reload deliberately discards unsaved form data.
+
+Fault routes forward the local Origin explicitly for Playwright route.fetch, which can omit browser Fetch Metadata. They assert the captured response is 200 before delaying it; a rejected request cannot masquerade as a stale allowed response. Real incoming browser requests and all server guards are unchanged.
+
+See [the draft refresh checkpoint](../../docs/competitions/DRAFT-REFRESH-LOCAL-CHECKPOINT-2026-10-12.md).

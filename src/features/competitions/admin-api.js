@@ -23,7 +23,8 @@ export function createCompetitionAdminAPI({ endpoint, accessToken, userId, onDen
     async getPermissions({ signal } = {}) {
       const value = await request('/permissions', { signal });
       const names = ['can_view_competitions','can_manage_competitions','can_publish_competitions','can_review_competition_results'];
-      if (!value.permissions || names.some(name => typeof value.permissions[name] !== 'boolean'))
+      if (value.user_id !== userId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.session_id || '') ||
+          !value.permissions || names.some(name => typeof value.permissions[name] !== 'boolean'))
         throw Error('Competition permissions are unavailable.');
       return value;
     },

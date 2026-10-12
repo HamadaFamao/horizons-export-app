@@ -21,7 +21,7 @@ function Shell(){
  const currentSession=useRef(session);currentSession.current=session;
  const [error,setError]=useState(''),[event,setEvent]=useState(''),[refreshes,setRefreshes]=useState(0),[arabic,setArabic]=useState(false);
  useEffect(()=>{
-  window.__fullAuthLab={getContextSession:()=>currentSession.current,getSession:()=>supabase.auth.getSession(),refresh:()=>supabase.auth.refreshSession(),
+  window.__fullAuthLab={setSession:s=>supabase.auth.setSession(s),getContextSession:()=>currentSession.current,getSession:()=>supabase.auth.getSession(),refresh:()=>supabase.auth.refreshSession(),
    stopAutoRefresh:()=>supabase.auth.stopAutoRefresh(),startAutoRefresh:()=>supabase.auth.startAutoRefresh()};
   const {data:{subscription}}=supabase.auth.onAuthStateChange(e=>{setEvent(e);if(e==='TOKEN_REFRESHED')setRefreshes(n=>n+1);});
   return()=>{subscription.unsubscribe();delete window.__fullAuthLab;};
