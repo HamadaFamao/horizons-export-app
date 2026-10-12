@@ -1,0 +1,36 @@
+▶ Competition Staff authority local candidate
+  ✔ installer rejects authority-function drift before adding any columns (18.5593ms)
+  ✔ installer rejects Staff table ACL drift (14.5152ms)
+  ✔ unexpected default function grants roll back the entire candidate installation (108.8314ms)
+  ✔ additive install preserves every existing function and authority boundary (84.0252ms)
+  ✔ reapplication fails closed without duplicate columns (10.7485ms)
+  ✔ no implicit Competition capability for ordinary users, Staff or trusted Admins (49.6337ms)
+  ✔ anonymous, missing actor and service-role callers cannot run the guard or setter (17.7237ms)
+  ✔ ordinary user cannot edit target permissions or inject an actor through metadata (12.0906ms)
+  ✔ existing trusted Staff administrators may edit overrides; permission managers are not invented (17.4007ms)
+  ✔ independent capability can_view_competitions (28.3974ms)
+  ✔ independent capability can_manage_competitions (32.8593ms)
+  ✔ independent capability can_publish_competitions (35.8502ms)
+  ✔ independent capability can_review_competition_results (44.6986ms)
+  ✔ role default, explicit false and reset-to-inheritance keep their precedence (40.1753ms)
+  ✔ partial override updates preserve omitted capabilities and unrelated Staff permissions (14.5397ms)
+  ✔ non-boolean values, unknown capability keys and missing targets fail atomically (35.581ms)
+  ✔ capability revocation applies to the next command without stale JWT role caching (39.5079ms)
+  ✔ removed Staff role invalidates retained individual overrides (35.3629ms)
+  ✔ profile block, active Auth ban and user ban deny even explicit capability grants (50.3117ms)
+  ✔ blocked trusted Admin cannot change overrides (7.3811ms)
+  ✔ client direct writes and internal helper execution remain denied (19.2355ms)
+  ✔ unknown guard names and null cannot imply reward or publish authority (10.2249ms)
+  ✔ legacy setter outcomes remain unchanged and never reset Competition overrides (14.1383ms)
+  ✔ override mutation and actor audit fields roll back together (5.0613ms)
+  ✔ concurrent partial updates preserve both independently changed capabilities (98.126ms)
+  ✔ Staff candidate coexists with Gift acceptance-v1 and idempotent scoring (1451.6049ms)
+✔ Competition Staff authority local candidate (19958.7947ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20239.1232

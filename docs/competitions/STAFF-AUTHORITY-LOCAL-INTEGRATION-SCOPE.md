@@ -1,7 +1,11 @@
 # Competition Staff authority — proposed LOCAL integration scope
 Date: 2026-10-12
 
-Status: DESIGN ONLY / NOT IMPLEMENTED / NO PRODUCTION APPROVAL.
+Original proposal status: DESIGN ONLY / NOT IMPLEMENTED / NO PRODUCTION APPROVAL.
+
+> Update 2026-10-12: the independent SQL capability core is now a [verified LOCAL candidate](STAFF-AUTHORITY-LOCAL-CHECKPOINT-2026-10-12.md). The original setters remain unchanged; the candidate adds a distinct, guarded override setter. All new role defaults deny access. v_staff_users, Admin permission projection and the authorized host adapter remain unconnected, pending exact target metadata/authority review. This does not approve Production activation.
+
+
 
 This records the precise next Security dependency after the verified local Gift acceptance-v1 candidate and versioned User/Admin presentation. No Staff object or client authority code was changed by this checkpoint. It is not a request sent to another engineer or chat.
 

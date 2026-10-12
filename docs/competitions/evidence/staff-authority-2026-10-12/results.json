@@ -1,0 +1,130 @@
+{
+  "scope": "LOCAL real SQL authority with synthetic actors; no JWT transport or app integration",
+  "generatedAt": "2026-10-12T17:28:58.130Z",
+  "passed": 26,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "installer rejects authority-function drift before adding any columns",
+      "passed": true
+    },
+    {
+      "name": "installer rejects Staff table ACL drift",
+      "passed": true
+    },
+    {
+      "name": "unexpected default function grants roll back the entire candidate installation",
+      "passed": true
+    },
+    {
+      "name": "additive install preserves every existing function and authority boundary",
+      "passed": true
+    },
+    {
+      "name": "reapplication fails closed without duplicate columns",
+      "passed": true
+    },
+    {
+      "name": "no implicit Competition capability for ordinary users, Staff or trusted Admins",
+      "passed": true
+    },
+    {
+      "name": "anonymous, missing actor and service-role callers cannot run the guard or setter",
+      "passed": true
+    },
+    {
+      "name": "ordinary user cannot edit target permissions or inject an actor through metadata",
+      "passed": true
+    },
+    {
+      "name": "existing trusted Staff administrators may edit overrides; permission managers are not invented",
+      "passed": true
+    },
+    {
+      "name": "independent capability can_view_competitions",
+      "passed": true
+    },
+    {
+      "name": "independent capability can_manage_competitions",
+      "passed": true
+    },
+    {
+      "name": "independent capability can_publish_competitions",
+      "passed": true
+    },
+    {
+      "name": "independent capability can_review_competition_results",
+      "passed": true
+    },
+    {
+      "name": "role default, explicit false and reset-to-inheritance keep their precedence",
+      "passed": true
+    },
+    {
+      "name": "partial override updates preserve omitted capabilities and unrelated Staff permissions",
+      "passed": true
+    },
+    {
+      "name": "non-boolean values, unknown capability keys and missing targets fail atomically",
+      "passed": true
+    },
+    {
+      "name": "capability revocation applies to the next command without stale JWT role caching",
+      "passed": true
+    },
+    {
+      "name": "removed Staff role invalidates retained individual overrides",
+      "passed": true
+    },
+    {
+      "name": "profile block, active Auth ban and user ban deny even explicit capability grants",
+      "passed": true
+    },
+    {
+      "name": "blocked trusted Admin cannot change overrides",
+      "passed": true
+    },
+    {
+      "name": "client direct writes and internal helper execution remain denied",
+      "passed": true
+    },
+    {
+      "name": "unknown guard names and null cannot imply reward or publish authority",
+      "passed": true
+    },
+    {
+      "name": "legacy setter outcomes remain unchanged and never reset Competition overrides",
+      "passed": true
+    },
+    {
+      "name": "override mutation and actor audit fields roll back together",
+      "passed": true
+    },
+    {
+      "name": "concurrent partial updates preserve both independently changed capabilities",
+      "passed": true
+    },
+    {
+      "name": "Staff candidate coexists with Gift acceptance-v1 and idempotent scoring",
+      "passed": true
+    }
+  ],
+  "originalFunctionsUnchanged": 299,
+  "legacySetterOutcomes": {
+    "7": {
+      "code": "42725"
+    },
+    "16": {
+      "rows": [
+        {
+          "value": {
+            "success": true
+          }
+        }
+      ]
+    }
+  },
+  "productionMutations": 0,
+  "staffViewModified": false,
+  "publicEndpointsAdded": 0
+}

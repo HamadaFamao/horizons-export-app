@@ -1,0 +1,349 @@
+{
+  "functions": [
+    {
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "name": "admin_update_staff_permissions(uuid,boolean,boolean,boolean,boolean,boolean,boolean,boolean)",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.admin_update_staff_permissions(p_user_id uuid, p_can_manage_agencies boolean DEFAULT NULL::boolean, p_can_manage_withdrawals boolean DEFAULT NULL::boolean, p_can_manage_rooms boolean DEFAULT NULL::boolean, p_can_manage_users boolean DEFAULT NULL::boolean, p_can_manage_banners boolean DEFAULT NULL::boolean, p_can_send_notifications boolean DEFAULT NULL::boolean, p_can_manage_finance boolean DEFAULT NULL::boolean)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nBEGIN\r\n  IF NOT public.is_admin(auth.uid()) THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'not_authorized');\r\n  END IF;\r\n\r\n  INSERT INTO staff_user_permissions (\r\n    user_id, can_manage_agencies, can_manage_withdrawals, can_manage_rooms,\r\n    can_manage_users, can_manage_banners, can_send_notifications, can_manage_finance,\r\n    updated_at, updated_by\r\n  )\r\n  VALUES (\r\n    p_user_id, p_can_manage_agencies, p_can_manage_withdrawals, p_can_manage_rooms,\r\n    p_can_manage_users, p_can_manage_banners, p_can_send_notifications, p_can_manage_finance,\r\n    now(), auth.uid()\r\n  )\r\n  ON CONFLICT (user_id) DO UPDATE SET\r\n    can_manage_agencies    = EXCLUDED.can_manage_agencies,\r\n    can_manage_withdrawals = EXCLUDED.can_manage_withdrawals,\r\n    can_manage_rooms       = EXCLUDED.can_manage_rooms,\r\n    can_manage_users       = EXCLUDED.can_manage_users,\r\n    can_manage_banners     = EXCLUDED.can_manage_banners,\r\n    can_send_notifications = EXCLUDED.can_send_notifications,\r\n    can_manage_finance     = EXCLUDED.can_manage_finance,\r\n    updated_at             = now(),\r\n    updated_by             = auth.uid();\r\n\r\n  RETURN jsonb_build_object('success', true);\r\nEND;\r\n$function$\n"
+    },
+    {
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "name": "admin_update_staff_permissions(uuid,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean,boolean)",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.admin_update_staff_permissions(p_user_id uuid, p_can_manage_agencies boolean DEFAULT NULL::boolean, p_can_manage_withdrawals boolean DEFAULT NULL::boolean, p_can_manage_rooms boolean DEFAULT NULL::boolean, p_can_manage_users boolean DEFAULT NULL::boolean, p_can_manage_banners boolean DEFAULT NULL::boolean, p_can_send_notifications boolean DEFAULT NULL::boolean, p_can_manage_finance boolean DEFAULT NULL::boolean, p_can_manage_gifts boolean DEFAULT NULL::boolean, p_can_manage_rewards boolean DEFAULT NULL::boolean, p_can_manage_plans boolean DEFAULT NULL::boolean, p_can_manage_coins boolean DEFAULT NULL::boolean, p_can_manage_reports boolean DEFAULT NULL::boolean, p_can_manage_settings boolean DEFAULT NULL::boolean, p_can_manage_seed boolean DEFAULT NULL::boolean, p_can_manage_tools boolean DEFAULT NULL::boolean, p_can_manage_staff boolean DEFAULT NULL::boolean)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nBEGIN\r\n  IF NOT public.is_admin(auth.uid()) THEN\r\n    RETURN jsonb_build_object('success', false, 'error', 'not_authorized');\r\n  END IF;\r\n\r\n  INSERT INTO staff_user_permissions (\r\n    user_id,\r\n    can_manage_agencies, can_manage_withdrawals, can_manage_rooms,\r\n    can_manage_users, can_manage_banners, can_send_notifications,\r\n    can_manage_finance, can_manage_gifts, can_manage_rewards,\r\n    can_manage_plans, can_manage_coins, can_manage_reports,\r\n    can_manage_settings, can_manage_seed, can_manage_tools,\r\n    can_manage_staff, updated_at, updated_by\r\n  )\r\n  VALUES (\r\n    p_user_id,\r\n    p_can_manage_agencies, p_can_manage_withdrawals, p_can_manage_rooms,\r\n    p_can_manage_users, p_can_manage_banners, p_can_send_notifications,\r\n    p_can_manage_finance, p_can_manage_gifts, p_can_manage_rewards,\r\n    p_can_manage_plans, p_can_manage_coins, p_can_manage_reports,\r\n    p_can_manage_settings, p_can_manage_seed, p_can_manage_tools,\r\n    p_can_manage_staff, now(), auth.uid()\r\n  )\r\n  ON CONFLICT (user_id) DO UPDATE SET\r\n    can_manage_agencies    = EXCLUDED.can_manage_agencies,\r\n    can_manage_withdrawals = EXCLUDED.can_manage_withdrawals,\r\n    can_manage_rooms       = EXCLUDED.can_manage_rooms,\r\n    can_manage_users       = EXCLUDED.can_manage_users,\r\n    can_manage_banners     = EXCLUDED.can_manage_banners,\r\n    can_send_notifications = EXCLUDED.can_send_notifications,\r\n    can_manage_finance     = EXCLUDED.can_manage_finance,\r\n    can_manage_gifts       = EXCLUDED.can_manage_gifts,\r\n    can_manage_rewards     = EXCLUDED.can_manage_rewards,\r\n    can_manage_plans       = EXCLUDED.can_manage_plans,\r\n    can_manage_coins       = EXCLUDED.can_manage_coins,\r\n    can_manage_reports     = EXCLUDED.can_manage_reports,\r\n    can_manage_settings    = EXCLUDED.can_manage_settings,\r\n    can_manage_seed        = EXCLUDED.can_manage_seed,\r\n    can_manage_tools       = EXCLUDED.can_manage_tools,\r\n    can_manage_staff       = EXCLUDED.can_manage_staff,\r\n    updated_at             = now(),\r\n    updated_by             = auth.uid();\r\n\r\n  RETURN jsonb_build_object('success', true);\r\nEND;\r\n$function$\n"
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "name": "famo_private.require_user_management_access()",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION famo_private.require_user_management_access()\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n -- No caller-supplied actor/role/capability. Match current AdminLayout + v_staff_users.\n if auth.uid() is null or not exists (\n   select 1 from public.profiles p\n   join auth.users a on a.id=p.id\n   left join public.staff_user_permissions s on s.user_id=p.id\n   left join public.admin_role_permissions r on r.role=p.staff_role\n   where p.id=auth.uid()\n     and not coalesce(p.is_blocked,false)\n     and (a.banned_until is null or a.banned_until<=now())\n     and not exists(select 1 from public.user_bans b where b.user_id=p.id\n       and b.is_active and (b.banned_until is null or b.banned_until>now()))\n     and (p.isadmin=true or p.staff_role='manager'\n       or (p.staff_role is not null and coalesce(s.can_manage_users,r.can_manage_users,false)))\n ) then raise exception 'user_management_not_authorized' using errcode='42501'; end if;\n return true;\nend $function$\n"
+    },
+    {
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "name": "is_admin(uuid)",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.is_admin(p_user_id uuid DEFAULT auth.uid())\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\r\nDECLARE\r\n  v_is_admin boolean;\r\n  v_admin_role text;\r\n  v_staff_role text;\r\nBEGIN\r\n  IF p_user_id IS NULL THEN\r\n    RETURN false;\r\n  END IF;\r\n\r\n  SELECT isadmin, admin_role, staff_role\r\n  INTO v_is_admin, v_admin_role, v_staff_role\r\n  FROM public.profiles WHERE id = p_user_id;\r\n\r\n  IF COALESCE(v_is_admin, false) THEN\r\n    RETURN true;\r\n  END IF;\r\n\r\n  IF v_admin_role IN ('admin', 'manager') THEN\r\n    RETURN true;\r\n  END IF;\r\n\r\n  IF v_staff_role IN ('admin', 'manager') THEN\r\n    RETURN true;\r\n  END IF;\r\n\r\n  RETURN false;\r\nEND;\r\n$function$\n"
+    },
+    {
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "name": "is_staff_member()",
+      "owner": "postgres",
+      "definition": "CREATE OR REPLACE FUNCTION public.is_staff_member()\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\nAS $function$\r\n  SELECT EXISTS (\r\n    SELECT 1 FROM profiles\r\n    WHERE profiles.id = auth.uid()\r\n    AND (\r\n      profiles.staff_role IN ('moderator', 'manager', 'admin')\r\n      OR profiles.isadmin = true\r\n    )\r\n  );\r\n$function$\n"
+    }
+  ],
+  "relations": [
+    {
+      "acl": "{postgres=arwdDxtm/postgres,anon=rm/postgres,authenticated=rm/postgres,service_role=arwdDxtm/postgres}",
+      "rls": true,
+      "name": "admin_role_permissions",
+      "force": false,
+      "owner": "postgres",
+      "columns": [
+        {
+          "acl": null,
+          "name": "role",
+          "type": "text",
+          "default": null,
+          "notnull": true
+        },
+        {
+          "acl": null,
+          "name": "can_manage_agencies",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_withdrawals",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_rooms",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_users",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_banners",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_send_notifications",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_finance",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_gifts",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_rewards",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_plans",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_coins",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_reports",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_settings",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_seed",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_tools",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_staff",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_notifications",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX admin_role_permissions_pkey ON public.admin_role_permissions USING btree (role)"
+      ],
+      "options": null,
+      "definition": null,
+      "constraints": [
+        {
+          "name": "admin_role_permissions_pkey",
+          "definition": "PRIMARY KEY (role)"
+        }
+      ]
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,anon=rm/postgres,authenticated=rm/postgres,service_role=arwdDxtm/postgres}",
+      "rls": true,
+      "name": "staff_user_permissions",
+      "force": false,
+      "owner": "postgres",
+      "columns": [
+        {
+          "acl": null,
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "notnull": true
+        },
+        {
+          "acl": null,
+          "name": "can_manage_agencies",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_withdrawals",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_rooms",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_users",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_banners",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_send_notifications",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_finance",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "updated_by",
+          "type": "uuid",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_gifts",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_rewards",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_plans",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_coins",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_reports",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_settings",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_seed",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_tools",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_staff",
+          "type": "boolean",
+          "default": null,
+          "notnull": false
+        },
+        {
+          "acl": null,
+          "name": "can_manage_notifications",
+          "type": "boolean",
+          "default": "false",
+          "notnull": false
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX staff_user_permissions_pkey ON public.staff_user_permissions USING btree (user_id)"
+      ],
+      "options": null,
+      "definition": null,
+      "constraints": [
+        {
+          "name": "staff_user_permissions_pkey",
+          "definition": "PRIMARY KEY (user_id)"
+        }
+      ]
+    }
+  ]
+}

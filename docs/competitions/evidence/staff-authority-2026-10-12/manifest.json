@@ -1,0 +1,60 @@
+{
+  "generatedAt": "2026-10-12T17:33:16.768Z",
+  "parent": "90eb822a8178c78d46d0febce213c7755d320df8",
+  "tag": "codex/competition-staff-authority-local-20261012",
+  "hashMode": "SHA-256 text normalized CRLF to LF",
+  "files": [
+    {
+      "path": "docs/competitions/STAFF-AUTHORITY-LOCAL-CHECKPOINT-2026-10-12.md",
+      "sha256": "8905b06bcc336317f3227c9683bd6074860d8d53c070942c83e6e6a2cccb18c1"
+    },
+    {
+      "path": "docs/competitions/STAFF-AUTHORITY-LOCAL-INTEGRATION-SCOPE.md",
+      "sha256": "d041ca52bfdd67e37398a9b112ca763874f2296f7e599a963be2a9712e409268"
+    },
+    {
+      "path": "docs/competitions/evidence/staff-authority-2026-10-12/coexistence.json",
+      "sha256": "8ccdf6f7f6750a3d6f47fbb4c969a2a8b14365c3e5e8367a5efe3a9065b8c09c"
+    },
+    {
+      "path": "docs/competitions/evidence/staff-authority-2026-10-12/results.json",
+      "sha256": "a8a915b5f8781103a5948cbe84a9090b88b04787a4c88392ac1024fca2803887"
+    },
+    {
+      "path": "docs/competitions/evidence/staff-authority-2026-10-12/source-verification.json",
+      "sha256": "776986cdd96e981aa670357738aef7e020e272448d4c68a2a5cc653c0f08c111"
+    },
+    {
+      "path": "docs/competitions/evidence/staff-authority-2026-10-12/test-output.txt",
+      "sha256": "b9328e29fb22e9680977087d30ce82137677a0d8a2798334ae5da357562e8e74"
+    },
+    {
+      "path": "docs/competitions/evidence/staff-authority-2026-10-12/validation.json",
+      "sha256": "acaeb45116c5052b28bf32d23f1a038b24655e71c1e83c0dad23218e6acbabd6"
+    },
+    {
+      "path": "server/competitions/local-candidate/install-staff-authority.mjs",
+      "sha256": "bfbcff94e12be73aac64f2d6fcf9a1b420e6047cd3cbd9ba4639e89db0694adb"
+    },
+    {
+      "path": "server/competitions/local-candidate/staff-authority.sql",
+      "sha256": "d6872f8ec85573780876b96a87449af4997f8fdb625eee5d502336ec065b1888"
+    },
+    {
+      "path": "tests/competitions/README.md",
+      "sha256": "9ef95e3ab978d08f1bdbf67951542fab53e6d64b62ce220812ed606d5af4e652"
+    },
+    {
+      "path": "tests/competitions/staff-authority-baseline.mjs",
+      "sha256": "29414a5b1a4c6cf5e728d46a4506eaadc3132fb9e54626b18838972014afa1c3"
+    },
+    {
+      "path": "tests/competitions/staff-authority-predecessors.json",
+      "sha256": "5a10611084326eda35200706f6e9d98b46cb11c89d120e00158fc8830ff97a4a"
+    },
+    {
+      "path": "tests/competitions/staff-authority.test.mjs",
+      "sha256": "f4e007ebbea51d30dfc8b57b1857035abc72911c0a621631723ee4ae36506e93"
+    }
+  ]
+}

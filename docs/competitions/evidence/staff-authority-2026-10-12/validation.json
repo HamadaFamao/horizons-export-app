@@ -1,0 +1,63 @@
+{
+  "generatedAt": "2026-10-12T17:33:16.507Z",
+  "scope": "LOCAL ONLY / synthetic SQL actors / real archived authority",
+  "behavioralCases": 26,
+  "nodeTestEntries": 27,
+  "failed": 0,
+  "durationSeconds": 20.239,
+  "lint": "passed: no-unused-vars and no-undef",
+  "originalFunctionsUnchanged": 299,
+  "newPrivateFunctions": [
+    {
+      "name": "require_competition_permission",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "competition_actor_is_eligible",
+      "acl": "{postgres=X/postgres}",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "competition_permissions",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ]
+    },
+    {
+      "name": "set_competition_staff_overrides",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ]
+    }
+  ],
+  "giftCoexistence": {
+    "giftChangesFromExistingCandidate": 8,
+    "functionsCheckedByGiftInstaller": 303,
+    "successfulProfileGiftUnits": 1,
+    "replayUnitsAdded": 0,
+    "canonicalAcceptanceRetained": true,
+    "senderScore": 1,
+    "receiverScore": 1,
+    "staffGuardStillEnforced": true,
+    "clientFreezeDenied": true,
+    "fixturesOnly": true
+  },
+  "applicationAdapter": "unavailable / unchanged",
+  "staffView": "not modified; target ACL and owner remain a gate",
+  "hostAdapter": "not implemented",
+  "jwtTransportTested": false,
+  "cloudProjectAccess": false,
+  "productionMutations": 0,
+  "cleanup": "owned clusters removed; existing vite cache retained"
+}
