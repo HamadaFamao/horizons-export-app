@@ -143,3 +143,19 @@ Evidence: docs/competitions/evidence/staff-commands-2026-10-12/. The existing re
 `authenticated-fixture.mjs` is a synthetic signed issuer and a relevant auth.sessions schema fixture, not a full GoTrue server. No permissive authorization evaluator is substituted. Fixture setup warms PostgreSQL's timezone catalog on Windows without altering runtime timeouts. The local test chooser is under auth-preview only, outside the deployed entry. The primary app endpoint remains unset.
 
 Evidence is under docs/competitions/evidence/auth-admin-2026-10-12/. No Production credentials/accounts, real Gift sends or reward mutations are used.
+
+## Full local Supabase Auth lifecycle
+
+Run the actual GoTrue provider and unchanged archived Staff authority with the existing COMPETITION_PG_BIN / COMPETITION_PLAYWRIGHT / COMPETITION_BROWSER settings and Docker Desktop running:
+
+    docker pull supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b
+    docker pull postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228
+    node tests/competitions/full-auth-browser.mjs
+
+The fixture creates an empty loopback PostgreSQL cluster, lets GoTrue apply its real Auth migrations, then restores the archived public/famo_private Security baseline while omitting its obsolete three-column Auth bootstrap. Accounts and sessions are created only through GoTrue APIs. It uses random ephemeral credentials and keys, a 120-second JWT and one-second reuse grace for tests only, and no real email delivery. It never accepts a remote database or linked Supabase project.
+
+The actual Famo AuthContext/ProtectedRoute/Admin components use the real SDK through a dev-only client alias. An explicit, RLS-protected profile/Family read model exists only for bootstrap in the test schema; Competition permissions still come from the actual Staff guard. This is not proof of the target profile/Family schema or Realtime. Browser external HTTP requests are blocked.
+
+Results and screenshots are under docs/competitions/evidence/full-auth-2026-10-12/. Counterexamples before the local refresh-family check and logout-order fix are preserved separately. The runner closes its owned services and data in finally.
+
+For historical synthetic regression runners, set COMPETITION_AUTH_EVIDENCE_DIR to a new evidence directory before authenticated-http.test.mjs or auth-admin-browser.mjs, to preserve earlier checkpoints. Their refresh-token rows remain explicitly synthetic; they do not replace the full provider tests.

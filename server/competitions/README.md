@@ -63,3 +63,11 @@ The LOCAL-only `session-bridge.mjs` verifies ES256 with pinned JOSE 6.1.3 and tr
 The React Admin session bridge reads the existing AuthContext session; App keeps endpoint=null. Local tests explicitly opt in. Competition flags never use the legacy Admin fallback. The test issuer signs synthetic tokens cryptographically; it does not replace or prove a running GoTrue provider. Actual target Auth configuration/metadata, backend role and provider login/refresh/MFA testing remain review gates.
 
 See [the authenticated Admin checkpoint](../../docs/competitions/AUTH-ADMIN-LOCAL-CHECKPOINT-2026-10-12.md) for tests, screenshots and exact limitations.
+
+## Full local GoTrue lifecycle (2026-10-12)
+
+The provider test now runs pinned GoTrue v2.197.0 with its own 75 Auth migrations, real email/password accounts, refresh rotation and logout, plus PostgREST for an isolated bootstrap profile read model. It exercises the actual AuthContext, ProtectedRoute, Competition session bridge and Admin draft editor. It does not validate the target profile schema, MFA/OAuth, Realtime or key rotation.
+
+The local session contract now also requires an unrevoked row in auth.refresh_tokens for the verified session_id. GoTrue reuse detection may leave auth.sessions while revoking the refresh family. The adapter only checks existence, never reads token values, and repeats this check before COMMIT. A future backend needs reviewed SELECT access to session_id/revoked, alongside the existing auth.sessions columns; no client grant is proposed.
+
+AuthContext now calls the SDK signOut before clearing stored tokens, so an online logout can reach GoTrue. Offline local cleanup is not proof of server revocation. See [full Auth checkpoint](../../docs/competitions/FULL-AUTH-LOCAL-CHECKPOINT-2026-10-12.md). App endpoint remains null, and all Gift/Staff SQL authority and grant boundaries remain unchanged.

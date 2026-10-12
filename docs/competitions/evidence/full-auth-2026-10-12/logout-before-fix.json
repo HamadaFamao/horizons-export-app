@@ -1,0 +1,117 @@
+{
+  "localOnly": true,
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "results": [
+    {
+      "name": "real GoTrue owns migrations, password login and session rows",
+      "passed": true
+    },
+    {
+      "name": "wrong password fails and ordinary signed-in user cannot acquire Staff authority through metadata",
+      "passed": true
+    },
+    {
+      "name": "refresh rotates a provider token, keeps session identity and retains authorized access",
+      "passed": true
+    },
+    {
+      "name": "lost refresh response can be retried using the original provider refresh token",
+      "passed": true
+    },
+    {
+      "name": "provider logout rejects old access at Competition and rejects refresh replay",
+      "passed": true
+    },
+    {
+      "name": "reusing an older refresh ancestor outside grace revokes its session",
+      "passed": true
+    },
+    {
+      "name": "real PostgREST fixture read model denies cross-user reads and writes",
+      "passed": true
+    },
+    {
+      "name": "password sign-in passes the unchanged AuthContext and ProtectedRoute into Admin",
+      "passed": true
+    },
+    {
+      "name": "manual SDK refresh reaches AuthContext and Admin keeps correct permissions",
+      "passed": true
+    },
+    {
+      "name": "browser reload restores persisted provider session and performs fresh user validation",
+      "passed": true
+    },
+    {
+      "name": "SDK automatically refreshes a short-lived real provider token and Admin can still save",
+      "passed": true
+    },
+    {
+      "name": "Admin sign-out revokes the actual provider session and cannot reuse old tokens",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n\n200 !== 401\n"
+    }
+  ],
+  "layouts": [],
+  "errors": [],
+  "externalRequests": [],
+  "authRequests": [
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/v1/token"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/v1/user"
+    }
+  ],
+  "passed": 11,
+  "failed": 1,
+  "realAuthContext": true,
+  "realProtectedRoute": true,
+  "bootstrapReadModel": "isolated synthetic profile/Family data through real PostgREST, not target schema",
+  "productionMutation": false,
+  "cleanup": true,
+  "stage": "before AuthContext logout-order correction"
+}

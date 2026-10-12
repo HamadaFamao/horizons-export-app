@@ -9,7 +9,7 @@ import { authenticatedFixture } from './authenticated-fixture.mjs';
 import { createLocalCompetitionHTTP } from '../../server/competitions/local-candidate/authenticated-http.mjs';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.COMPETITION_PLAYWRIGHT);
-const out=resolve('docs/competitions/evidence/auth-admin-2026-10-12');
+const out=resolve(process.env.COMPETITION_AUTH_EVIDENCE_DIR || 'docs/competitions/evidence/auth-admin-2026-10-12');
 fs.mkdirSync(out+'/screenshots',{recursive:true});
 const f=await authenticatedFixture(),results=[],layouts=[],errors=[],external=[];
 const cache=resolve('tests/competitions/.runtime/auth-vite-'+randomUUID());
@@ -121,6 +121,7 @@ try{
   await page.getByRole('button',{name:'Refresh access',exact:true}).click();
   await page.getByText('Sign in with a valid session.',{exact:true}).waitFor();assert.equal(await title().count(),0);
   await f.db.pool.query("insert into auth.sessions(id,user_id) values('00000000-0000-4000-8000-000000000204','00000000-0000-4000-8000-000000000004')");
+  await f.db.pool.query("insert into auth.refresh_tokens(session_id,revoked) values('00000000-0000-4000-8000-000000000204',false)");
  });
  await check('Admin remains usable at 320, 390 and 1280 with Arabic RTL',async()=>{
   await page.getByRole('button',{name:'Refresh access',exact:true}).click();await title().waitFor();

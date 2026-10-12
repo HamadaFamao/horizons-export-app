@@ -62,12 +62,14 @@ export const AuthProvider = ({ children }) => {
     setBootstrapError(false);
     console.warn('[AuthContext] Logging out (forced).', reason);
 
-    clearSupabaseStorage();
+    // The SDK reads the stored access token to revoke the server session.
+    // Clear local storage only after that request has had access to the token.
     try {
       await supabase.auth.signOut();
     } catch {
-      // ignore
+      // Local sign-out still completes if the provider is unreachable.
     }
+    clearSupabaseStorage();
 
     setSession(null);
     setUser(null);

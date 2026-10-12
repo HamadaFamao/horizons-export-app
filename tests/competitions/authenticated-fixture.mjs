@@ -19,6 +19,7 @@ export async function authenticatedFixture() {
     // auth/migrations/20220811173540_add_sessions_table.up.sql; auth/internal/models/sessions.go.
     // id/user_id/created_at/updated_at + not_after. Actual target metadata remains a rollout gate.
     await db.pool.query('create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id) on delete cascade,created_at timestamptz,updated_at timestamptz,not_after timestamptz);alter table auth.sessions enable row level security;revoke all on auth.sessions from public,anon,authenticated,service_role');
+    await db.pool.query('create table auth.refresh_tokens(id bigint generated always as identity primary key,session_id uuid references auth.sessions(id) on delete cascade,revoked boolean not null);alter table auth.refresh_tokens enable row level security;revoke all on auth.refresh_tokens from public,anon,authenticated,service_role');
     const c = await db.pool.connect();
     try {
       await c.query('begin;set local session_replication_role=replica');
@@ -28,6 +29,7 @@ export async function authenticatedFixture() {
           [uid(n),83000+n,'Synthetic session actor '+n,n===1,n>=3?'moderator':null]);
         await c.query('insert into auth.sessions(id,user_id,created_at) values($1,$2,clock_timestamp())',[uid(200+n),uid(n)]);
       }
+      await c.query('insert into auth.refresh_tokens(session_id,revoked) select id,false from auth.sessions');
       await c.query("insert into gift_catalog(id,code,name_en,name_ar,cost,gems_awarded,is_active) values(1,'auth-rose','Rose','وردة',10,5,true),(2,'auth-star','Star','نجمة',20,10,true)");
       await c.query('commit');
     } finally { await c.query('rollback'); c.release(); }

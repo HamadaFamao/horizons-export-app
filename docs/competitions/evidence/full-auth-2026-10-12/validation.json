@@ -1,0 +1,136 @@
+{
+  "generatedAt": "2026-10-12T19:20:33.659Z",
+  "localOnly": true,
+  "fullProviderCases": 18,
+  "fullProviderFailed": 0,
+  "syntheticHttpNodeEntries": 14,
+  "syntheticHttpBehavioralCases": 13,
+  "presentationTests": 21,
+  "syntheticBrowserCases": 11,
+  "allFocusedTestsPassed": true,
+  "layouts": [
+    {
+      "language": "en",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "language": "en",
+      "width": 1280,
+      "scroll": 1280
+    },
+    {
+      "language": "ar",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "language": "ar",
+      "width": 1280,
+      "scroll": 1280
+    }
+  ],
+  "externalBrowserRequests": 0,
+  "browserRuntimeErrors": 0,
+  "build": {
+    "command": "node node_modules/vite/bin/vite.js build",
+    "exitCode": 0,
+    "durationSeconds": 161,
+    "mainAsset": "index-3538c704.js",
+    "mainAssetSha256": "e1e1526ff7a4d378914ed0a98ecc1cfa3fc727de8a53e0d847fe3122812fbf4a"
+  },
+  "scopedLint": "passed",
+  "applicationEndpoint": null,
+  "realGoTrue": true,
+  "authVersion": "v2.197.0",
+  "postgresVersion": "17.11",
+  "authMigrations": 75,
+  "sdkVersions": {
+    "supabase": "2.30.0",
+    "gotrue": "2.43.1"
+  },
+  "authSchemaManagedByProvider": true,
+  "testAccountsOnly": true,
+  "newSecurityDependency": "SELECT existence from auth.refresh_tokens(session_id, revoked); no token values or client grants",
+  "productionMutations": 0,
+  "cloudProjectAccess": false,
+  "ownedRuntimeCleanup": true,
+  "providerContainersRemaining": 0,
+  "historicalSecuritySuite": {
+    "command": "node tests/security-phase4/consumers.mjs",
+    "result": "failed",
+    "cause": "Existing LiveRoomPage v_user_profile_with_wallet reference",
+    "fileUnchangedFromParent": true
+  },
+  "limitations": [
+    "profile/Family bootstrap read model is synthetic",
+    "MFA/OAuth/JWKS rotation untested",
+    "unsaved draft can reset on token refresh",
+    "offline logout cannot guarantee server revocation",
+    "revocation after final check is not serialized through COMMIT"
+  ],
+  "protectedFiles": [
+    {
+      "path": "src/App.jsx",
+      "sha256LF": "e34b214c0a03503422023bc5be249ca63387ce07ca1277f75c7b950677f7a54c"
+    },
+    {
+      "path": "src/components/ProtectedRoute.jsx",
+      "sha256LF": "f4b3de036122644d845db62ed61c6caabaa04a1c5bef2140787421d7f7b27277"
+    },
+    {
+      "path": "src/contexts/AdminPermissionsContext.jsx",
+      "sha256LF": "8e2f01c570b7ccca23886bb5a7aeea6e6495dfbf2459d3e944139e1120aad1e0"
+    },
+    {
+      "path": "src/features/competitions/CompetitionAdminSession.jsx",
+      "sha256LF": "279a6e2ae0d93d88b2f8df8f4c7672284242e6df395ed4927dd6359ce6a74b8e"
+    },
+    {
+      "path": "src/features/competitions/CompetitionAdminSessionBridge.jsx",
+      "sha256LF": "0878889850199bc202d351448471093078f62e12728aa047b0cdfb93e774f752"
+    },
+    {
+      "path": "src/features/competitions/adapter.js",
+      "sha256LF": "d6d70e1a375d9e30907a7f7a005df70b4772c5d197e06d5adce11e8c93ffe6c2"
+    },
+    {
+      "path": "server/competitions/local-candidate/staff-authority.sql",
+      "sha256LF": "d6872f8ec85573780876b96a87449af4997f8fdb625eee5d502336ec065b1888"
+    },
+    {
+      "path": "server/competitions/local-candidate/staff-commands.mjs",
+      "sha256LF": "9b733c14c6c925ab43a7dd3e3ce4aeeda080b05ea31429d9166b597242518038"
+    },
+    {
+      "path": "server/competitions/local-candidate/install-staff-authority.mjs",
+      "sha256LF": "bfbcff94e12be73aac64f2d6fcf9a1b420e6047cd3cbd9ba4639e89db0694adb"
+    },
+    {
+      "path": "server/competitions/local-candidate/gift-acceptance-v1.sql",
+      "sha256LF": "a4dfffafede62fc3d99827162b0d6b09262436151ea0321b0486c5b5f2ab7752"
+    },
+    {
+      "path": "server/competitions/local-candidate/install-gift-acceptance.mjs",
+      "sha256LF": "50132a421dfef2f0592bd97c54a43974893d54d1642971d89661afc692d7b756"
+    },
+    {
+      "path": "supabase/migrations/20261006144617_competition_foundation_local.sql",
+      "sha256LF": "4a0bc983315b32ab7076631401974a19cd127c7147bd4131fb7eebab8e6b4ed9"
+    },
+    {
+      "path": "src/pages/LiveRoomPage.jsx",
+      "sha256LF": "048fe394c8079a50ead1c1d3937fa8784aa87939c1a848fa5971df5d6c2b6fca"
+    }
+  ]
+}

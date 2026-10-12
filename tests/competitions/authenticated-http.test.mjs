@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import fs from 'node:fs';
 import { authenticatedFixture, uid } from './authenticated-fixture.mjs';
 import { createLocalCompetitionHTTP } from '../../server/competitions/local-candidate/authenticated-http.mjs';
-const out='docs/competitions/evidence/auth-admin-2026-10-12';
+const out=process.env.COMPETITION_AUTH_EVIDENCE_DIR || 'docs/competitions/evidence/auth-admin-2026-10-12';
 test('Verified local sessions / real Staff guard / HTTP boundary',{timeout:180000},async t=>{
  const f=await authenticatedFixture(),checks=[];
  let handler;

@@ -1,0 +1,43 @@
+READY v2.197.0
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+CHECK real GoTrue owns migrations, password login and session rows
+PASS real GoTrue owns migrations, password login and session rows
+CHECK wrong password fails and ordinary signed-in user cannot acquire Staff authority through metadata
+PASS wrong password fails and ordinary signed-in user cannot acquire Staff authority through metadata
+CHECK refresh rotates a provider token, keeps session identity and retains authorized access
+PASS refresh rotates a provider token, keeps session identity and retains authorized access
+CHECK lost refresh response can be retried using the original provider refresh token
+PASS lost refresh response can be retried using the original provider refresh token
+CHECK provider logout rejects old access at Competition and rejects refresh replay
+PASS provider logout rejects old access at Competition and rejects refresh replay
+CHECK reusing an older refresh ancestor outside grace revokes its session
+PASS reusing an older refresh ancestor outside grace revokes its session
+CHECK real PostgREST fixture read model denies cross-user reads and writes
+PASS real PostgREST fixture read model denies cross-user reads and writes
+CHECK provider logout during a real draft lock wait prevents COMMIT
+PASS provider logout during a real draft lock wait prevents COMMIT
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+CHECK password sign-in passes the actual AuthContext and ProtectedRoute into Admin
+(node:56348) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS password sign-in passes the actual AuthContext and ProtectedRoute into Admin
+CHECK manual SDK refresh reaches AuthContext and Admin keeps correct permissions
+PASS manual SDK refresh reaches AuthContext and Admin keeps correct permissions
+CHECK browser reload restores persisted provider session and performs fresh user validation
+PASS browser reload restores persisted provider session and performs fresh user validation
+CHECK SDK automatically refreshes a short-lived real provider token and Admin can still save
+PASS SDK automatically refreshes a short-lived real provider token and Admin can still save
+CHECK Admin sign-out revokes the actual provider session and cannot reuse old tokens
+PASS Admin sign-out revokes the actual provider session and cannot reuse old tokens
+CHECK viewer login is read-only and switching through logout never inherits editor capability
+PASS viewer login is read-only and switching through logout never inherits editor capability
+CHECK provider refresh after Staff revocation cannot restore write authority
+PASS provider refresh after Staff revocation cannot restore write authority
+CHECK real provider session Admin fits EN and AR at 320, 390 and 1280 widths
+PASS real provider session Admin fits EN and AR at 320, 390 and 1280 widths
+CHECK remote provider logout makes the next Admin save fail closed
+PASS remote provider logout makes the next Admin save fail closed
+CHECK genuine provider JWT expires on wall clock despite a retained active session
+PASS genuine provider JWT expires on wall clock despite a retained active session

@@ -32,8 +32,11 @@ export function bindLocalSessionPool(pool, principal, reverify) {
   const checkSession = async c => {
     const current = await reverify();
     if (current.userId !== principal.userId || current.sessionId !== principal.sessionId) throw authError();
-    const result = await c.query('select 1 from auth.sessions where id=$1 and user_id=$2' +
-      ' and (not_after is null or not_after>clock_timestamp())', [principal.sessionId, principal.userId]);
+    // GoTrue reuse detection can revoke all refresh tokens while retaining auth.sessions.
+    // Require both live session ownership and an active provider refresh family.
+    const result = await c.query('select 1 from auth.sessions s where s.id=$1 and s.user_id=$2' +
+      ' and (s.not_after is null or s.not_after>clock_timestamp())' +
+      ' and exists (select 1 from auth.refresh_tokens r where r.session_id=s.id and r.revoked=false)', [principal.sessionId, principal.userId]);
     if (result.rowCount !== 1) throw authError();
   };
   return {
