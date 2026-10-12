@@ -1,0 +1,36 @@
+{
+  "scope": "Only separate local acceptance experiment, tests and documentation.",
+  "parent": "ef1f9bb5fc26c707e60c28094b7a24fd73590e34",
+  "behavioral_cases": 14,
+  "node_test_entries": 15,
+  "passed": 15,
+  "failed": 0,
+  "duration_ms": 24711.2788,
+  "focused_lint": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "local_report_links_verified": 9,
+  "actual_faults": [
+    "precommit TCP loss",
+    "COMMIT reply loss",
+    "immediate owned database crash/restart",
+    "source and finalizer rollback",
+    "finalizer lock timeout"
+  ],
+  "production_accessed": false,
+  "gift_security_modified": false,
+  "foundation_modified": false,
+  "application_modified": false,
+  "alternative_product_contract_adopted": false,
+  "current_settled_at_contract_changed": false,
+  "protected_scope_check": "New prototype names absent from src, server/competitions and supabase. Changed files restricted to exact checkpoint allowlist.",
+  "pending_gate": "Product adoption of both alternative semantics before a real integration design; Gift/Staff/reward authority gates remain.",
+  "latency": {
+    "baseline_median_ms": 3.7339999999985594,
+    "imposed_holder_delay_ms": 250.8739999999998,
+    "finalizer_ms": 268.8696999999993,
+    "later_gift_ms": 263.61209999999846
+  },
+  "no_production_performance_claim": true
+}

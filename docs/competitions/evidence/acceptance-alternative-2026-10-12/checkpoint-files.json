@@ -1,0 +1,57 @@
+{
+  "branch": "codex/weekly-gift-continuation",
+  "parent": "ef1f9bb5fc26c707e60c28094b7a24fd73590e34",
+  "tag": "codex/competition-acceptance-alternative-local-20261012",
+  "hash_scope": "Working-tree bytes at checkpoint. Manifest excludes its own hash; LF-normalized hashes also supplied for Git checkout portability.",
+  "files": [
+    {
+      "path": "docs/competitions/ACCEPTANCE-ALTERNATIVE-LOCAL-CHECKPOINT-2026-10-12.md",
+      "sha256": "dc599784ce8667ba17b0c74dac77eb0abd0102a8da8768e6c0a403b33a6feb33",
+      "lf_normalized_sha256": "dc599784ce8667ba17b0c74dac77eb0abd0102a8da8768e6c0a403b33a6feb33"
+    },
+    {
+      "path": "docs/competitions/SECURITY-DEPENDENCY-HANDOFF.md",
+      "sha256": "8adc9593fe04d36ff485250db7b8477e1e305191dac2908697113ff6b0d40f18",
+      "lf_normalized_sha256": "1d4fb2c809075ee480fdb5f6ace82398293e783db98c11428fc7768651b83654"
+    },
+    {
+      "path": "docs/competitions/evidence/acceptance-alternative-2026-10-12/checkpoint-files.json",
+      "self_hash_omitted": true
+    },
+    {
+      "path": "docs/competitions/evidence/acceptance-alternative-2026-10-12/lint.json",
+      "sha256": "5dcd6fe16e7e8043cea2b24c1d40b98cdd0c7321d82d46f20fe4dbd88d2a0e43",
+      "lf_normalized_sha256": "5dcd6fe16e7e8043cea2b24c1d40b98cdd0c7321d82d46f20fe4dbd88d2a0e43"
+    },
+    {
+      "path": "docs/competitions/evidence/acceptance-alternative-2026-10-12/observations.json",
+      "sha256": "4378e421284b660dc83503697413877a0eea3a505927306c08a61451bb24b040",
+      "lf_normalized_sha256": "4378e421284b660dc83503697413877a0eea3a505927306c08a61451bb24b040"
+    },
+    {
+      "path": "docs/competitions/evidence/acceptance-alternative-2026-10-12/test-output.txt",
+      "sha256": "d81d62593b2015eb217ebd0f52e0be2018d0836941fc6d99bb7d6ca59d276d54",
+      "lf_normalized_sha256": "f2e9ed16351ffd354729de3fba4b2fb582869d2da369275c57c93ea814e95f13"
+    },
+    {
+      "path": "docs/competitions/evidence/acceptance-alternative-2026-10-12/validation.json",
+      "sha256": "297a1345133f41ca171787604c9194cf36409d88decd55add270da6b3f64f33f",
+      "lf_normalized_sha256": "297a1345133f41ca171787604c9194cf36409d88decd55add270da6b3f64f33f"
+    },
+    {
+      "path": "tests/competitions/README.md",
+      "sha256": "54dfa6f782b3b06a89abf42ede25ff13e919320bb3c699ce4d1a0975cafd92f3",
+      "lf_normalized_sha256": "dc97c3c987f63971eab3554246f2fade8010e370eafcde4e91116fac5dfa533a"
+    },
+    {
+      "path": "tests/competitions/acceptance-alternative.fixture.sql",
+      "sha256": "0d3a6c467e4ae783ae3813842a17b7c6812d22cb864d678d41e5066b1fed1e23",
+      "lf_normalized_sha256": "0d3a6c467e4ae783ae3813842a17b7c6812d22cb864d678d41e5066b1fed1e23"
+    },
+    {
+      "path": "tests/competitions/acceptance-alternative.test.mjs",
+      "sha256": "cba33c6bef82f725590f760dfe60fbde9875fa1b70bea04db1ecb5549f2f89e1",
+      "lf_normalized_sha256": "cba33c6bef82f725590f760dfe60fbde9875fa1b70bea04db1ecb5549f2f89e1"
+    }
+  ]
+}

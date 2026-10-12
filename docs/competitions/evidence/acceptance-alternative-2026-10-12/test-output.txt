@@ -1,0 +1,24 @@
+▶ EXPERIMENT: transaction-bound logical acceptance and finalization fence
+  ✔ one atomic acceptance and original units rebuild both boards; source shape and timestamp are immutable (224.9596ms)
+  ✔ rollback and deferred COMMIT failure remove source units and provisional acceptance together (18.2291ms)
+  ✔ pre-COMMIT connection loss discards provisional time; retry after end preserves Gift but earns no score (725.0781ms)
+  ✔ actual lost COMMIT reply plus concurrent retries retains original time and units; context conflicts fail (896.1319ms)
+  ✔ immediate local database crash recovers the same accepted fact and frozen rankings (1563.4254ms)
+  ✔ pre-end logical acceptance with post-end COMMIT counts; finalizer waits and then uses fresh committed data (797.7992ms)
+  ✔ finalizer waiting for an accepted transaction excludes it if that transaction rolls back (626.2104ms)
+  ✔ source work outside the acceptance gate does not block freeze; its later successful Gift remains unscored (548.7178ms)
+  ✔ queued acceptance samples AFTER the freeze lock; it never inherits request-start time (619.5914ms)
+  ✔ concurrent first-attempt retry waits for the original outcome and reuses its pre-end acceptance (615.2257ms)
+  ✔ finalizer lock timeout leaves no partial results; retry freezes once and concurrent finalizers agree (690.4049ms)
+  ✔ finalizer socket loss before COMMIT rolls back the frozen snapshot and a retry recovers it (581.2916ms)
+  ✔ early freeze and retained-snapshot isolation fail explicitly; future-cycle Gifts are preserved without score (15.1865ms)
+  ✔ shared acceptance allows independent Gifts through; queued finalization propagates a measured delay to later Gifts (1032.0655ms)
+✔ EXPERIMENT: transaction-bound logical acceptance and finalization fence (24152.8986ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24711.2788

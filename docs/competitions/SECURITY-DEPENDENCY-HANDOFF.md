@@ -80,3 +80,7 @@ The [Gift/Security integration design](GIFT-SECURITY-INTEGRATION-DESIGN.md) adds
 ## Runtime feasibility review — 2026-10-12
 
 [The bounded runtime review](RUNTIME-FEASIBILITY-REVIEW-2026-10-12.md) screened PostgreSQL prepared commit, Spanner commit timestamps, TigerBeetle transfer timestamps and Supabase transport capabilities using primary documentation/source. None qualified for the accepted physical successful-completion cutoff. No new prototype or runtime test was run, and no platform migration or protected change was selected. G0 remains blocked. A logical commit-decision alternative would require explicit Product review of both changed eligibility and finalization completeness; permission to continue does not amend those rules.
+
+## Separately authorized logical acceptance experiment — 2026-10-12
+
+The user authorized a local prototype after both changed semantics were explicitly proposed: pre-end logical acceptance can count despite post-end COMMIT, and finalization may wait for transactions in acceptance. [The executed alternative checkpoint](ACCEPTANCE-ALTERNATIVE-LOCAL-CHECKPOINT-2026-10-12.md) records 14 passing behavioral cases, actual fault/recovery evidence and measured effects on later Gifts. This authorization is for the experiment; it does not adopt the alternative or close S1/G0 under the current strict contract. No Gift/Security, Staff, reward, VIP, Cloud or application authority was modified. The report identifies the protected changes required before future integration.

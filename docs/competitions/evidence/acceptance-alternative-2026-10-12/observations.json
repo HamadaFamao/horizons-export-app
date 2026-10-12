@@ -1,0 +1,488 @@
+{
+  "scope": "Separate local Product experiment using synthetic source rows and actual PostgreSQL transactions, locks, TCP loss and crash recovery.",
+  "current_settled_at_contract_changed": false,
+  "alternative_product_contract_adopted": false,
+  "protected_gift_security_modified": false,
+  "production_accessed": false,
+  "settings": {
+    "version": "17.11",
+    "fsync": "on",
+    "synchronous_commit": "on",
+    "track_commit_timestamp": "off",
+    "synchronous_standby_names": ""
+  },
+  "passed_behavioral_cases": 14,
+  "observations": [
+    {
+      "name": "atomic_shared_source",
+      "saved": {
+        "id": "9d63e400-794b-4c88-a047-7da610e80acf",
+        "source_xid": "740",
+        "cycle_id": 1,
+        "gift_id": "weekly-gift",
+        "sender_id": "alice",
+        "receiver_id": "bob",
+        "accepted_at": "2026-10-12 17:47:30.149406+02",
+        "eligible": true,
+        "reason": "eligible",
+        "units": [
+          {
+            "id": "03fd722c-d856-4061-8695-26b7ed5b15d1",
+            "quantity": 10
+          },
+          {
+            "id": "3884cf7e-44df-4143-b085-b785f2529aee",
+            "quantity": 5
+          }
+        ]
+      },
+      "boards": [
+        {
+          "rank": 1,
+          "board": "receiver",
+          "user_id": "bob",
+          "quantity": 15
+        },
+        {
+          "rank": 1,
+          "board": "sender",
+          "user_id": "alice",
+          "quantity": 15
+        }
+      ]
+    },
+    {
+      "name": "rollback_and_deferred_failure",
+      "requests": 0,
+      "units": 0,
+      "acceptances": 0
+    },
+    {
+      "name": "precommit_connection_loss",
+      "cycle": {
+        "id": 3,
+        "starts_at": "2026-10-12 17:46:30.369794+02",
+        "ends_at": "2026-10-12 17:47:31.069794+02"
+      },
+      "provisional": {
+        "settlement_id": "c020dfc8-8b33-4a28-b048-dca1201896b9",
+        "accepted_at": "2026-10-12 17:47:30.44682+02",
+        "eligible": true,
+        "reason": "eligible"
+      },
+      "saved": {
+        "id": "f052b793-feae-4604-b429-e70da0c8f21c",
+        "source_xid": "748",
+        "cycle_id": 3,
+        "gift_id": "weekly-gift",
+        "sender_id": "alice",
+        "receiver_id": "bob",
+        "accepted_at": "2026-10-12 17:47:31.083857+02",
+        "eligible": false,
+        "reason": "at_or_after_end",
+        "units": [
+          {
+            "id": "4a446a41-f329-4248-a9ac-4f4c8d25ac93",
+            "quantity": 10
+          },
+          {
+            "id": "4f33d101-f612-4d98-bacd-52ce0663ca96",
+            "quantity": 5
+          }
+        ]
+      }
+    },
+    {
+      "name": "lost_ack_and_replay",
+      "cycle": {
+        "id": 4,
+        "starts_at": "2026-10-12 17:46:31.09493+02",
+        "ends_at": "2026-10-12 17:47:31.79493+02"
+      },
+      "first": {
+        "id": "79521e08-6805-42b3-a4ed-efa34a70bea4",
+        "source_xid": "751",
+        "cycle_id": 4,
+        "gift_id": "weekly-gift",
+        "sender_id": "alice",
+        "receiver_id": "bob",
+        "accepted_at": "2026-10-12 17:47:31.160678+02",
+        "eligible": true,
+        "reason": "eligible",
+        "units": [
+          {
+            "id": "6811f70d-f4c0-4fb2-958c-46407e166c5b",
+            "quantity": 10
+          },
+          {
+            "id": "b7a7fe35-0b35-41d5-b30d-f0ffd6314955",
+            "quantity": 5
+          }
+        ]
+      },
+      "caller": {
+        "error": "Connection terminated unexpectedly"
+      },
+      "concurrent_replays": 4,
+      "conflicting_contexts": 5,
+      "final": {
+        "frozen_at": "2026-10-12 17:47:31.802762+02",
+        "results": [
+          {
+            "rank": 1,
+            "board": "receiver",
+            "user_id": "bob",
+            "quantity": 15
+          },
+          {
+            "rank": 1,
+            "board": "sender",
+            "user_id": "alice",
+            "quantity": 15
+          }
+        ]
+      }
+    },
+    {
+      "name": "crash_recovery",
+      "recovery": {
+        "stop_mode": "immediate",
+        "recovery_log": [
+          "2026-10-12 17:47:29.912 CEST [72872] LOG:  database system is ready to accept connections",
+          "2026-10-12 17:47:32.547 CEST [73272] LOG:  database system was interrupted; last known up at 2026-10-12 17:47:29 CEST",
+          "2026-10-12 17:47:32.809 CEST [73272] LOG:  redo starts at 0/156A4D0",
+          "2026-10-12 17:47:32.870 CEST [73272] LOG:  redo done at 0/15E2528 system usage: CPU: user: 0.00 s, system: 0.01 s, elapsed: 0.06 s",
+          "2026-10-12 17:47:33.380 CEST [70992] LOG:  database system is ready to accept connections"
+        ]
+      },
+      "restored": {
+        "id": "79521e08-6805-42b3-a4ed-efa34a70bea4",
+        "source_xid": "751",
+        "cycle_id": 4,
+        "gift_id": "weekly-gift",
+        "sender_id": "alice",
+        "receiver_id": "bob",
+        "accepted_at": "2026-10-12 17:47:31.160678+02",
+        "eligible": true,
+        "reason": "eligible",
+        "units": [
+          {
+            "id": "6811f70d-f4c0-4fb2-958c-46407e166c5b",
+            "quantity": 10
+          },
+          {
+            "id": "b7a7fe35-0b35-41d5-b30d-f0ffd6314955",
+            "quantity": 5
+          }
+        ]
+      },
+      "final": {
+        "frozen_at": "2026-10-12 17:47:31.802762+02",
+        "results": [
+          {
+            "rank": 1,
+            "board": "receiver",
+            "user_id": "bob",
+            "quantity": 15
+          },
+          {
+            "rank": 1,
+            "board": "sender",
+            "user_id": "alice",
+            "quantity": 15
+          }
+        ]
+      }
+    },
+    {
+      "name": "changed_cutoff_and_wait",
+      "cycle": {
+        "id": 34,
+        "starts_at": "2026-10-12 17:46:33.558372+02",
+        "ends_at": "2026-10-12 17:47:34.258372+02"
+      },
+      "saved": {
+        "id": "cbd0ed70-aeac-493a-8cce-70d808a18900",
+        "source_xid": "765",
+        "cycle_id": 34,
+        "gift_id": "weekly-gift",
+        "sender_id": "alice",
+        "receiver_id": "bob",
+        "accepted_at": "2026-10-12 17:47:33.619897+02",
+        "eligible": true,
+        "reason": "eligible",
+        "units": [
+          {
+            "id": "1db4d030-3fc2-4bcb-84ae-c5b51a94e115",
+            "quantity": 10
+          },
+          {
+            "id": "442f0b14-7a41-41cc-a023-fa7d971004c5",
+            "quantity": 5
+          }
+        ]
+      },
+      "witness": {
+        "after_end": "2026-10-12 17:47:34.276021+02",
+        "source_status": "in progress",
+        "cutoff_passed": true
+      },
+      "lock": {
+        "pid": 67096,
+        "wait_event_type": "Lock",
+        "wait_event": "advisory",
+        "blockers": [
+          74248
+        ]
+      },
+      "finalizer_elapsed_ms": 51.38669999999911,
+      "final": {
+        "frozen_at": "2026-10-12 17:47:34.340336+02",
+        "results": [
+          {
+            "rank": 1,
+            "board": "receiver",
+            "user_id": "bob",
+            "quantity": 15
+          },
+          {
+            "rank": 1,
+            "board": "sender",
+            "user_id": "alice",
+            "quantity": 15
+          }
+        ]
+      },
+      "accepted_contract_result": "exclude: successful COMMIT is after end",
+      "experimental_contract_result": "include: logical acceptance is before end and eventually commits"
+    },
+    {
+      "name": "end_wait_then_rollback",
+      "lock": {
+        "pid": 74248,
+        "wait_event_type": "Lock",
+        "wait_event": "advisory",
+        "blockers": [
+          67096
+        ]
+      },
+      "final": {
+        "frozen_at": "2026-10-12 17:47:34.972549+02",
+        "results": []
+      }
+    },
+    {
+      "name": "outside_gate_not_drained",
+      "cycle": {
+        "id": 36,
+        "starts_at": "2026-10-12 17:46:34.980357+02",
+        "ends_at": "2026-10-12 17:47:35.480357+02"
+      },
+      "freeze_elapsed_ms": 21.174999999999272,
+      "source_committed_after_freeze": {
+        "id": "04ff89fa-3664-41a9-bb34-98b72ec10893",
+        "source_xid": "771",
+        "cycle_id": 36,
+        "gift_id": "weekly-gift",
+        "sender_id": "alice",
+        "receiver_id": "bob",
+        "accepted_at": "2026-10-12 17:47:35.517839+02",
+        "eligible": false,
+        "reason": "closed",
+        "units": [
+          {
+            "id": "7a321530-ef80-4887-afd0-fa392523fb0c",
+            "quantity": 10
+          },
+          {
+            "id": "6b522e90-ae15-46e7-b688-5c3f3690b51c",
+            "quantity": 5
+          }
+        ]
+      }
+    },
+    {
+      "name": "queued_acceptance",
+      "cycle": {
+        "id": 37,
+        "starts_at": "2026-10-12 17:46:35.529617+02",
+        "ends_at": "2026-10-12 17:47:36.129617+02"
+      },
+      "transaction_started_at": "2026-10-12 17:47:35.532147+02",
+      "accepted": {
+        "settlement_id": "5e34f5c5-c811-4d99-8ab8-a6087bdf0330",
+        "accepted_at": "2026-10-12 17:47:36.14465+02",
+        "eligible": false,
+        "reason": "closed"
+      },
+      "lock": {
+        "pid": 74248,
+        "wait_event_type": "Lock",
+        "wait_event": "advisory",
+        "blockers": [
+          67096
+        ]
+      },
+      "timing": {
+        "started_before_end": true,
+        "sampled_after_end": true
+      }
+    },
+    {
+      "name": "concurrent_original_retry",
+      "first": {
+        "settlement_id": "99fb12d0-48a6-4fb0-9f91-b8abfb556189",
+        "accepted_at": "2026-10-12 17:47:36.154353+02",
+        "eligible": true,
+        "reason": "eligible"
+      },
+      "replay": {
+        "settlement_id": "99fb12d0-48a6-4fb0-9f91-b8abfb556189",
+        "accepted_at": "2026-10-12 17:47:36.154353+02",
+        "eligible": true,
+        "reason": "eligible"
+      },
+      "lock": {
+        "pid": 67096,
+        "wait_event_type": "Lock",
+        "wait_event": "transactionid",
+        "blockers": [
+          74248
+        ]
+      }
+    },
+    {
+      "name": "freeze_timeout_and_concurrent_retry",
+      "rolled_back_on_timeout": true,
+      "concurrent_finalizers": 3,
+      "final": {
+        "frozen_at": "2026-10-12 17:47:37.379438+02",
+        "results": [
+          {
+            "rank": 1,
+            "board": "receiver",
+            "user_id": "bob",
+            "quantity": 15
+          },
+          {
+            "rank": 1,
+            "board": "sender",
+            "user_id": "alice",
+            "quantity": 15
+          }
+        ]
+      }
+    },
+    {
+      "name": "freeze_socket_loss",
+      "provisional_discarded": true,
+      "final": {
+        "frozen_at": "2026-10-12 17:47:38.032217+02",
+        "results": [
+          {
+            "rank": 1,
+            "board": "receiver",
+            "user_id": "bob",
+            "quantity": 15
+          },
+          {
+            "rank": 1,
+            "board": "sender",
+            "user_id": "alice",
+            "quantity": 15
+          }
+        ]
+      }
+    },
+    {
+      "name": "early_and_isolation_guards",
+      "saved": {
+        "id": "77d7e1be-0fe3-474f-ab79-1309aa912239",
+        "source_xid": "789",
+        "cycle_id": 41,
+        "gift_id": "weekly-gift",
+        "sender_id": "alice",
+        "receiver_id": "bob",
+        "accepted_at": "2026-10-12 17:47:38.041522+02",
+        "eligible": false,
+        "reason": "before_start",
+        "units": [
+          {
+            "id": "74950ce1-ea3f-492f-9559-502f5b2488dd",
+            "quantity": 10
+          },
+          {
+            "id": "c04b0cae-64e8-4713-be39-0de7741ae8ec",
+            "quantity": 5
+          }
+        ]
+      },
+      "closed": false,
+      "retained_snapshot_rejected": true
+    },
+    {
+      "name": "latency_observation",
+      "baseline_sequential_sample_count": 12,
+      "baseline_transaction_ms": [
+        5.742700000002515,
+        4.016199999998207,
+        3.354400000000169,
+        3.242099999999482,
+        4.144099999997707,
+        3.4557999999997264,
+        3.1873999999988882,
+        2.9495999999999185,
+        3.430100000001403,
+        4.190499999996973,
+        4.012199999997392,
+        4.245300000002317
+      ],
+      "baseline_median_ms": 3.7339999999985594,
+      "baseline_max_ms": 5.742700000002515,
+      "independent_shared_acceptance_ms": 9.608899999999267,
+      "deliberate_holder_delay_ms": 250.8739999999998,
+      "finalization_wait_and_work_ms": 268.8696999999993,
+      "queued_gift_acceptance_wait_and_work_ms": 263.61209999999846,
+      "freezeLock": {
+        "pid": 67096,
+        "wait_event_type": "Lock",
+        "wait_event": "advisory",
+        "blockers": [
+          74248
+        ]
+      },
+      "acceptLock": {
+        "pid": 69916,
+        "wait_event_type": "Lock",
+        "wait_event": "advisory",
+        "blockers": [
+          67096
+        ]
+      },
+      "lateReceipt": {
+        "settlement_id": "aed75887-089b-45ff-87d8-8d1f8a96ea89",
+        "accepted_at": "2026-10-12 17:47:39.07801+02",
+        "eligible": false,
+        "reason": "closed"
+      },
+      "final": {
+        "frozen_at": "2026-10-12 17:47:39.073499+02",
+        "results": [
+          {
+            "rank": 1,
+            "board": "receiver",
+            "user_id": "bob",
+            "quantity": 30
+          },
+          {
+            "rank": 1,
+            "board": "sender",
+            "user_id": "alice",
+            "quantity": 30
+          }
+        ]
+      },
+      "limits": "Small synthetic loopback sample, not a throughput benchmark. Delay is injected; no upper wait bound proven."
+    }
+  ]
+}
