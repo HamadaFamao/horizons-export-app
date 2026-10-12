@@ -106,3 +106,12 @@ Run `node --test tests/competitions/native-settlement-source.test.mjs` with the 
 ## Logical acceptance Product experiment
 
 Run `node --test tests/competitions/acceptance-alternative.test.mjs` with the existing COMPETITION_PG_BIN and isolated pg dependency. This separately authorized experiment uses accepted_at; it does not implement the accepted strict settled_at contract. Synthetic source units and a logical acceptance commit atomically. Shared acceptance locks and an exclusive finalization fence deliberately allow pre-end acceptance with post-end COMMIT to count, and can delay freeze and later Gifts. Fourteen behavioral cases / fifteen Node entries cover actual disconnects, lost COMMIT reply, retry/conflicts, immediate local crash recovery, rollback, cutoff crossing, fresh-snapshot freeze and measured contention. No real Gift/Security function, application adapter, Auth/Staff model or foundation migration is changed. See [the alternative checkpoint](../../docs/competitions/ACCEPTANCE-ALTERNATIVE-LOCAL-CHECKPOINT-2026-10-12.md) for evidence and the Product adoption gate.
+
+## Versioned acceptance User/Admin presentation
+
+Run `node --test tests/competitions/ui-model.test.mjs tests/competitions/acceptance-ui.test.mjs`.
+With the existing loopback preview and Playwright/Edge settings, run `node tests/competitions/acceptance-ui-browser.mjs`.
+
+Only the test entry accepts `?contract=acceptance-v1`. It exercises final rankings while rewards remain pending, provisional closing, version/closure faults, new-draft rule previews, both boards, own rank and 320/390/1280 layouts plus Arabic RTL. It never imports the PostgreSQL candidate or an Auth/Staff provider. The default application adapter remains unavailable.
+
+Fresh evidence is under `docs/competitions/evidence/acceptance-ui-2026-10-12`. Existing browser runners accept `COMPETITION_UI_EVIDENCE_DIR` to keep historical screenshots intact. These are desktop browser viewport tests, not physical device or authenticated-session tests.

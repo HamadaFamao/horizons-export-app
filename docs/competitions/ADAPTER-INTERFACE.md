@@ -23,7 +23,7 @@ All read methods accept an optional `{signal}` and return a trusted UTC ISO `ser
 
 A cycle uses the accepted foundation fields: id, type, title, state, revision, start/end/timezone, featured Gift ID/snapshot, banner JSON, eligibility text and leaderboard display limit, plus a projection of its `reward_tiers`. `cancellation_reason` survives archive: archived cancelled cycles never announce winners.
 
-A leaderboard row contains user_id, approved public display_name, rank and settled-unit score. It contains no raw Gift ledger, frontend event-derived score or unrestricted profile data. The future server implementation derives caller identity itself: the User UI passes no arbitrary user ID for `my_entry`. Honor existing profile visibility/deletion rules. Final markers require both a final response and settled/archived uncancelled state.
+A leaderboard row contains user_id, approved public display_name, rank and settled-unit score. It contains no raw Gift ledger, frontend event-derived score or unrestricted profile data. The future server implementation derives caller identity itself: the User UI passes no arbitrary user ID for `my_entry`. Honor existing profile visibility/deletion rules. Final markers follow the versioned rules below. Historical unversioned cycles require both a final response and settled/archived uncancelled state.
 
 Reward catalog presentation resolves item ID plus pinned revision into approved names/artwork. It does not create cosmetic ownership. Missing artwork renders a labelled type placeholder. VIP/Coins display comes from the configured package, never a new grant.
 
@@ -47,7 +47,7 @@ No publish, schedule, grant, retry-settlement, cancel-compensation, VIP activati
 
 External gates remain:
 
-1. Canonical trusted successful settlement acceptance timestamp/source, including original timestamp on replay and no pending-transaction drain.
+1. Target-environment approval and authorized host integration for the locally verified Gift acceptance-v1 candidate. It deliberately differs from the historical strict settled_at/no-drain contract; see the versioned rules below.
 2. Approved Competition Staff permission integration.
 3. Approved server-side reward execution with atomic mutation and durable receipt.
 
@@ -68,3 +68,19 @@ See [continuation evidence](CONTINUATION-2026-10-12.md).
 As of the [October 12 backend checkpoint](BACKEND-LOCAL-CHECKPOINT-2026-10-12.md), the existing foundation has a locally tested internal PostgreSQL repository under `server/competitions`. It implements atomic editing of an existing draft aggregate, weekly draft creation via the existing core, private workspace reads and raw ranking reads. It changes no schema or authority contract.
 
 It is not installed into `CompetitionProvider`: the browser adapter and the in-memory preview are unchanged. It returns no Staff capability decision. The future approved host must authorize requests, validate catalog references, derive caller identity and apply public profile projection. New draft creation requires the existing weekly anchor; translating form state into that server command remains part of the host adapter. No HTTP endpoint, publish/grant action or real settlement was added.
+
+## Acceptance-v1 presentation — 2026-10-12
+
+The [Gift/Security local integration checkpoint](GIFT-ACCEPTANCE-V1-LOCAL-CHECKPOINT-2026-10-12.md) is the current **local** contract decision. It uses `gift_acceptance_v1`, not a renamed `settled_at`. Pre-end acceptance can qualify after a later successful COMMIT; finalization waits for acceptance holders. Historical strict-contract reports remain evidence for that earlier contract, not proof that the alternative satisfies it.
+
+An approved host must project `contract_version: "gift_acceptance_v1"` on every accepted cycle in Hub, detail and Admin workspace. Project the same read-only series policy on the workspace for new-draft rule previews. This is read-model metadata from the registered acceptance window/series policy, not a new cycle column or a client-selectable rule. The server must disregard/reject client attempts to choose or change the contract.
+
+The v1 board retains the core read interface and additionally supplies the existing candidate fields `contract_version`, `state`, `final`, `closed_at`, `rewards_granted: false`. A matching v1 board with `final: true` and a valid closure timestamp may be final while its cycle remains `settlement_pending`. Both boards are frozen atomically by the candidate; neither presentation component freezes them. Winner markers mean final placement, never reward delivery.
+
+The shared User/Admin component rejects unsupported/mismatched contracts, wrong modes, inconsistent closure data and unsupported v1 grant claims. A lifecycle/board state mismatch waits for a matching read. Active/draft/scheduled/cancelled cycles never get final winner markers. A failed refresh may retain the last valid board with explicit stale feedback; switching mode or adapter cannot reuse the old board.
+
+Cycles without a contract version keep the historical strict settlement rules and settled/archived final-marker behavior. Unknown versions show unavailable scoring rules and no final rankings. The UI does no timestamp eligibility calculation; `Date.parse` is used only for display/integrity checks, not microsecond cutoff authority.
+
+New synthetic scenarios are isolated in `tests/competitions/acceptance-preview-adapter.mjs`, selectable only in the dev-only test entry with `?contract=acceptance-v1`. No app adapter, Auth provider, public endpoint, schema, Staff permission, Gift function or grant adapter is connected or changed here.
+
+Future host work remains: authorization on every read/save, same-snapshot frozen cycle/tier projection, authenticated own-rank identity, approved public-profile projection, and stable raw integer/timestamp serialization. The internal loopback candidate's `viewerId` parameter must never be exposed as client-selected identity.

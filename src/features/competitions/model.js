@@ -1,6 +1,36 @@
 export const MODES = ['sender', 'receiver'];
 export const REWARD_KINDS = ['coins', 'vip', 'vehicle', 'accessory', 'profile_frame', 'title_badge'];
 export const CLOSED_STATES = ['settled', 'archived', 'cancelled'];
+
+export const GIFT_ACCEPTANCE_V1 = 'gift_acceptance_v1';
+export function scoringContract(cycle) {
+  return cycle.contract_version == null ? 'settled_at' : cycle.contract_version === GIFT_ACCEPTANCE_V1 ? GIFT_ACCEPTANCE_V1 : 'unknown';
+}
+// Presentation integrity only; authorization and finalization belong to the server.
+export function validateLeaderboardResponse(cycle, result, mode) {
+  if (!result.available) return result;
+  if (result.mode !== mode) throw new Error('Leaderboard mode does not match the requested view.');
+  const contract = scoringContract(cycle);
+  if (contract === 'unknown' || (cycle.contract_version ?? null) !== (result.contract_version ?? null))
+    throw new Error('Leaderboard scoring contract does not match this competition.');
+  if (contract === GIFT_ACCEPTANCE_V1) {
+    if (result.state !== cycle.state || typeof result.final !== 'boolean' || result.rewards_granted !== false)
+      throw new Error('Leaderboard state is not supported by the acceptance contract.');
+    if (result.final ? !Number.isFinite(Date.parse(result.closed_at)) : result.closed_at !== null)
+      throw new Error('Leaderboard closure evidence is inconsistent.');
+  }
+  return result;
+}
+export function rankingPresentation(cycle, result) {
+  const cancelled = cycle.state === 'cancelled' || Boolean(cycle.cancellation_reason);
+  const matching = scoringContract(cycle) !== 'unknown' && (cycle.contract_version ?? null) === (result?.contract_version ?? null);
+  const accepted = scoringContract(cycle) === GIFT_ACCEPTANCE_V1;
+  const eligible = (accepted ? ['settlement_pending', 'settled', 'archived'] : ['settled', 'archived']).includes(cycle.state);
+  const closure = !accepted || (result?.state === cycle.state && Number.isFinite(Date.parse(result?.closed_at)));
+  const final = !cancelled && matching && eligible && closure && result?.final === true;
+  // No current v1 grant implementation exists. Never infer delivery from final/state.
+  return { final, rewards: final && accepted && result.rewards_granted === false ? 'pending' : 'unconfirmed' };
+}
 export const competitionPath = id => '/championships/' + encodeURIComponent(id);
 export const clone = value => structuredClone(value);
 export function safeArtwork(value) {

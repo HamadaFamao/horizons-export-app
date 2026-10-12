@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Trophy, Gift, Crown, Coins, Car, Gem, Frame, BadgeCheck, ArrowUpRight, Info, Clock3 } from 'lucide-react';
-import { competitionPath, countdown, durationText, periodText, rewardDetail, rewardName, safeArtwork, statusText, tierForRank, winnerCount } from './model';
+import { competitionPath, countdown, durationText, periodText, rewardDetail, rewardName, safeArtwork, scoringContract, GIFT_ACCEPTANCE_V1, rankingPresentation, statusText, tierForRank, winnerCount } from './model';
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
 const rewardIcons = { coins: Coins, vip: Crown, vehicle: Car, accessory: Gem, profile_frame: Frame, title_badge: BadgeCheck };
@@ -31,7 +31,7 @@ export function BannerArtwork({ banner, className }) {
 }
 export function CycleStatus({ cycle }) {
   const { arabic: ar } = useCompetition();
-  return <span className={'champ-status champ-status--' + cycle.state}>{cycle.state === 'active' && <span className="champ-live-dot"/>}{statusText(cycle.cancellation_reason ? 'cancelled' : cycle.state, ar)}</span>;
+  return <span className={'champ-status champ-status--' + cycle.state}>{cycle.state === 'active' && <span className="champ-live-dot"/>}{scoringContract(cycle) === GIFT_ACCEPTANCE_V1 && cycle.state === 'settlement_pending' && !cycle.cancellation_reason ? (ar ? 'انتهت · حالة النتائج بالأسفل' : 'Ended · see ranking status') : statusText(cycle.cancellation_reason ? 'cancelled' : cycle.state, ar)}</span>;
 }
 export function Countdown({ cycle, now }) {
   const { arabic: ar } = useCompetition();
@@ -39,7 +39,7 @@ export function Countdown({ cycle, now }) {
   const labels = {
     starts: ar ? 'تبدأ خلال' : 'Starts in', ends: ar ? 'تنتهي خلال' : 'Ends in', refresh: ar ? 'بانتظار تحديث الحالة' : 'Awaiting status update',
     draft: ar ? 'لم تُجدول بعد' : 'Not scheduled', syncing: ar ? 'جاري مزامنة الوقت' : 'Syncing time',
-    settlement_pending: ar ? 'انتهت · النتائج قيد المراجعة' : 'Ended · results pending',
+    settlement_pending: scoringContract(cycle) === GIFT_ACCEPTANCE_V1 ? (ar ? 'انتهت · حالة النتائج بالأسفل' : 'Ended · see ranking status') : (ar ? 'انتهت · النتائج قيد المراجعة' : 'Ended · results pending'),
     settled: ar ? 'النتائج النهائية' : 'Final results', archived: ar ? 'محفوظة في الأرشيف' : 'Saved in history', cancelled: ar ? 'البطولة ملغاة' : 'Competition cancelled',
   };
   return <div className="champ-countdown" data-countdown={value.kind}><Clock3 size={16} aria-hidden="true"/><span>{labels[value.kind]}</span>{value.seconds > 0 && <strong dir="ltr">{durationText(value.seconds, ar)}</strong>}</div>;
@@ -74,7 +74,10 @@ export function RulesView({ cycle }) {
   const { arabic: ar } = useCompetition();
   return <div className="champ-rules"><h3>{ar ? 'كل هدية لها قيمة' : 'Every Gift counts'}</h3>
     <p>{ar ? 'x10 من هدية الأسبوع = 10 نقاط. النقاط هي كمية الهدايا التي تمت تسويتها بنجاح، وليست عدد مرات الإرسال.' : 'x10 of the weekly Gift = 10 points. Your score is the quantity of successfully settled Gifts, not the number of sends.'}</p>
-    <p>{ar ? 'تُحسب التسوية الناجحة من بداية البطولة وحتى قبل لحظة النهاية. بدء الإرسال قبل النهاية لا يكفي إذا اكتملت التسوية بعدها.' : 'Successful settlements count from the start until, but not including, the end. Starting a send before the deadline does not qualify it if settlement succeeds afterwards.'}</p>
+    {scoringContract(cycle) === GIFT_ACCEPTANCE_V1 ? <>
+      <p>{ar ? 'تُحتسب هدية الأسبوع إذا قبلها السيرفر من بداية البطولة وحتى قبل لحظة النهاية، بشرط نجاح حفظ العملية. القبول قبل النهاية يُحتسب حتى لو اكتمل الحفظ بعدها. بدء الإرسال وحده لا يكفي.' : 'The weekly Gift counts if the server accepts it from the start until, but not including, the deadline, and the transaction succeeds. Acceptance before the deadline counts even if saving completes afterwards. Starting the send alone is not enough.'}</p>
+      <p>{ar ? 'يظل الترتيب مؤقتًا حتى تنتهي عمليات الهدايا التي دخلت مرحلة القبول، بالنجاح أو الفشل. تثبيت الترتيب لا يعني صرف الجوائز.' : 'Rankings remain provisional until Gifts already in acceptance have succeeded or failed. Finalizing rankings does not mean rewards have been granted.'}</p>
+    </> : scoringContract(cycle) === 'settled_at' ? <p>{ar ? 'تُحسب التسوية الناجحة من بداية البطولة وحتى قبل لحظة النهاية. بدء الإرسال قبل النهاية لا يكفي إذا اكتملت التسوية بعدها.' : 'Successful settlements count from the start until, but not including, the end. Starting a send before the deadline does not qualify it if settlement succeeds afterwards.'}</p> : <p className="champ-warning">{ar ? 'قواعد احتساب هذه البطولة غير متاحة حاليًا.' : 'Scoring rules for this competition are currently unavailable.'}</p>}
     <p>{periodText(cycle, ar)}</p>
     <p>{ar ? 'عند التعادل: الأسبق للوصول للنقاط النهائية، ثم مُعرّف ثابت للمشارك. المراكز المعروضة منفصلة عن مراكز الجوائز.' : 'Ties: earliest to reach the final score, then stable participant ID. Displayed ranks and prize positions are separate.'}</p>
     <p>{ar ? 'VIP: يحتفظ المستوى الأعلى بمدته المتبقية ويُمدّد بمدة الجائزة. الترقية لا تُنقص الوقت المتبقي.' : 'VIP: keep a higher active level and add the reward duration. Upgrades preserve remaining active time.'}</p>
@@ -92,7 +95,7 @@ export function ModeTabs({ mode, onChange }) {
 }
 export function Leaderboard({ result, cycle, mode }) {
   const { arabic: ar } = useCompetition();
-  const final = result.final === true && !cycle.cancellation_reason && ['settled', 'archived'].includes(cycle.state);
+  const { final, rewards } = rankingPresentation(cycle, result);
   const label = mode === 'sender' ? (ar ? 'هدية مُرسلة' : 'Gifts sent') : (ar ? 'هدية مُستقبَلة' : 'Gifts received');
   const count = winnerCount(cycle.reward_tiers, mode);
   const own = result.my_entry;
@@ -107,6 +110,7 @@ export function Leaderboard({ result, cycle, mode }) {
   };
   return <div className="champ-board">
     <div className="champ-board-heading"><div><h2>{final ? (ar ? 'الترتيب النهائي' : 'Final leaderboard') : (ar ? 'ترتيب المنافسين' : 'Leaderboard')}</h2><p>{ar ? 'أول ' : 'Top '}{cycle.leaderboard_display_limit}{ar ? ' مشارك ظاهر' : ' visible competitors'} · {count}{ar ? ' مركز جوائز' : ' prize positions'}</p></div><span className="champ-board-caption"><Trophy size={15}/>{ar ? 'مراكز الجوائز' : 'Prize zone'}</span></div>
+    {final && <p className="champ-final-note" data-reward-status={rewards}>{rewards === 'pending' ? (ar ? 'الترتيب نهائي · الجوائز لم تُصرف بعد. علامة الفائز تؤكد المركز فقط.' : 'Rankings are final · rewards have not been granted. Winner labels confirm placement only.') : (ar ? 'الترتيب نهائي · حالة صرف الجوائز غير مؤكدة هنا.' : 'Rankings are final · reward delivery is not confirmed here.')}</p>}
     <p className="champ-quantity-note">{ar ? 'النقاط = كمية الهدايا المُسوّاة بنجاح. الظهور في القائمة لا يعني الفوز.' : 'Score = settled Gift quantity. Appearing in this list does not make you a winner.'}</p>
     {own ? <section className="champ-own-rank" aria-label={ar ? 'ترتيبك' : 'Your rank'}><h3>{ar ? 'مكانك في المنافسة' : 'Your place in the championship'}</h3>{row(own, true)}{own.rank > cycle.leaderboard_display_limit && <p>{ar ? 'ترتيبك خارج القائمة المعروضة؛ نقاطك لسه محسوبة.' : 'Your rank is outside the visible list. Your points still count.'}</p>}</section> : <p className="champ-muted">{ar ? 'ترتيبك سيظهر بعد احتساب أول هدية مؤهلة، عند توفر حسابك.' : 'Your rank appears after your first eligible Gift, when your account is available.'}</p>}
     <div className="champ-rank-head" aria-hidden="true"><span>#</span><span>{ar ? 'المنافس' : 'Competitor'}</span><span>{label}</span></div>

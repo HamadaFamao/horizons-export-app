@@ -1,11 +1,12 @@
 // Dev-only fault injection for rendered component tests. This is not an Auth/Staff simulator.
 import { createMockCompetitionAdapter } from '../mock-adapter.mjs';
-export function createPreviewLab() {
+export function createPreviewLab(factory = createMockCompetitionAdapter) {
   let replace, holdSave = false, holdBoard = false, failBoard = false, wrongMode = false, provisional = false;
+  let boardPatch = {};
   const pendingSaves = [], pendingBoards = [];
   const stats = { saves: 0, boards: 0, releasedSaves: 0, releasedBoards: 0 };
   const make = replacement => {
-    const base = createMockCompetitionAdapter();
+    const base = factory();
     return {
       ...base,
       async getDraftWorkspace(options) {
@@ -21,8 +22,8 @@ export function createPreviewLab() {
         if (shouldHold) await new Promise(resolve => pendingBoards.push(resolve));
         if (shouldFail) throw new Error('Synthetic refresh failure');
         if (shouldMismatch) data.mode = data.mode === 'sender' ? 'receiver' : 'sender';
-        if (provisional) data.final = false;
-        return data;
+        if (provisional) { data.final = false; if (data.contract_version) data.closed_at = null; }
+        return { ...data, ...boardPatch };
       },
       async saveDraft(...args) {
         stats.saves++;
@@ -40,6 +41,7 @@ export function createPreviewLab() {
     failNextBoard: () => { failBoard = true; },
     mismatchNextMode: () => { wrongMode = true; },
     setProvisional: value => { provisional = value; },
+    patchBoard: value => { boardPatch = value; },
     replaceWorkspace: () => replace(make(true)),
     releaseSaves: () => { pendingSaves.splice(0).forEach(resolve => resolve()); stats.releasedSaves++; },
     releaseBoards: () => { pendingBoards.splice(0).forEach(resolve => resolve()); stats.releasedBoards++; },

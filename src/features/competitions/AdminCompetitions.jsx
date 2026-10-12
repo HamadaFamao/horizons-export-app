@@ -63,6 +63,8 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
   const create = () => {
     if (!canLeave()) return;
     const next = newDraft(workspace.server_time, workspace.gift_catalog);
+    // Read-only series policy from the adapter; the form cannot choose a scoring contract.
+    if (workspace.contract_version != null) next.contract_version = workspace.contract_version;
     next.gift_pool = clone(workspace.gift_pool);
     next.featured_gift_id = workspace.gift_pool.find(p => p.enabled && workspace.gift_catalog.some(g => g.id === p.gift_id && g.is_active))?.gift_id ?? null;
     setDraft(next); setOriginal(''); setExpectedPool(clone(workspace.gift_pool)); setPreview(false); setResults(false); setErrors([]); setNotice('');

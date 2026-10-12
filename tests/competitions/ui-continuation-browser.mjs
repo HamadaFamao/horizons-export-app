@@ -6,7 +6,7 @@ const require = createRequire(import.meta.url);
 assert.ok(process.env.COMPETITION_PLAYWRIGHT);
 const { chromium } = require(process.env.COMPETITION_PLAYWRIGHT);
 const base = 'http://127.0.0.1:4178';
-const out = resolve('docs/competitions/evidence/ui-2026-10-12/continuation');
+const out = resolve(process.env.COMPETITION_UI_EVIDENCE_DIR || 'docs/competitions/evidence/ui-2026-10-12/continuation');
 mkdirSync(out + '/screenshots', { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.COMPETITION_BROWSER, headless: true });
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', locale: 'en-GB' });

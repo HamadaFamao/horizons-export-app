@@ -1,0 +1,29 @@
+✔ acceptance-v1 frozen rankings are final while reward execution is pending (5.2692ms)
+✔ closing rankings stay provisional; a countdown or lifecycle cannot finalize them (0.4732ms)
+✔ cancelled, draft, scheduled and active cycles never announce final winners (1.0467ms)
+✔ mismatched or unknown contracts cannot reuse final markers (2.388ms)
+✔ invalid closure, mode, state and unsupported grant claims are rejected (1.2655ms)
+✔ legacy final presentation remains supported without claiming rewards were delivered (0.454ms)
+✔ versioned read previews agree for Hub, User, Admin and both boards (205.2335ms)
+✔ 50 displayed positions do not turn into 50 prize positions (16.6751ms)
+✔ non-contiguous configured prize ranges count winners rather than last rank (0.9753ms)
+✔ countdown uses supplied server sample with a half-open end; never finalizes (3.291ms)
+✔ all server lifecycle presentation states remain distinct (0.6566ms)
+✔ artwork paths reject scripts, protocol-relative and credential URLs (1.2049ms)
+✔ initial draft has editable 1,2,3,4–10 tiers without invented production rewards (132.2342ms)
+✔ draft validation rejects overlapping tiers, wrong pool, reversed dates and low display limit (1.2579ms)
+✔ all six configured reward families validate without requiring Receiver Coins (1.9508ms)
+✔ real default adapter is unavailable and cannot save, publish or grant (1.5835ms)
+✔ mock read model supplies different Sender/Receiver ranks and separate final status (61.0973ms)
+✔ local draft edit and pool update preserve historical Gift snapshots (65.1225ms)
+✔ local draft mock rejects editing active cycle and returns independent clones (33.896ms)
+✔ aborted mock request does not deliver stale leaderboard data (1.8568ms)
+✔ application wiring retains protected Admin route and existing Rooms carousel (15.8664ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 938.2795

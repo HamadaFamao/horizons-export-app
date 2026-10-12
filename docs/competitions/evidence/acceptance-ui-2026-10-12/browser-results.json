@@ -1,0 +1,126 @@
+{
+  "scope": "LOCAL synthetic UI; no Auth/Staff/grants",
+  "generatedAt": "2026-10-12T16:57:08.899Z",
+  "browser": "155.0.4283.45",
+  "passed": 15,
+  "results": [
+    {
+      "name": "Frozen v1 User rankings show 50 competitors, 10 winners and pending rewards",
+      "passed": true
+    },
+    {
+      "name": "V1 rules explain acceptance cutoff, late successful commit and provisional closing",
+      "passed": true
+    },
+    {
+      "name": "Receiver view has its own three winners and rewards without Coins",
+      "passed": true
+    },
+    {
+      "name": "Closing v1 cycle stays provisional and active own rank remains outside Top 50",
+      "passed": true
+    },
+    {
+      "name": "Unsupported contract response shows an error without leaking the previous mode board",
+      "passed": true
+    },
+    {
+      "name": "Invalid closure refresh retains only the last valid board with stale feedback",
+      "passed": true
+    },
+    {
+      "name": "Archived cancellation never announces final winners or pending awards",
+      "passed": true
+    },
+    {
+      "name": "New Admin draft inherits the read-only acceptance policy for rules preview",
+      "passed": true
+    },
+    {
+      "name": "User frozen results fit 320px",
+      "passed": true
+    },
+    {
+      "name": "Admin frozen results fit 320px with User parity",
+      "passed": true
+    },
+    {
+      "name": "User frozen results fit 390px",
+      "passed": true
+    },
+    {
+      "name": "Admin frozen results fit 390px with User parity",
+      "passed": true
+    },
+    {
+      "name": "User frozen results fit 1280px",
+      "passed": true
+    },
+    {
+      "name": "Admin frozen results fit 1280px with User parity",
+      "passed": true
+    },
+    {
+      "name": "Arabic User and Admin final/pending states fit 320px",
+      "passed": true
+    }
+  ],
+  "layouts": [
+    {
+      "surface": "v1-rules",
+      "width": 320,
+      "documentWidth": 320,
+      "overflow": false
+    },
+    {
+      "surface": "user-frozen",
+      "width": 320,
+      "documentWidth": 320,
+      "overflow": false
+    },
+    {
+      "surface": "admin-frozen",
+      "width": 320,
+      "documentWidth": 320,
+      "overflow": false
+    },
+    {
+      "surface": "user-frozen",
+      "width": 390,
+      "documentWidth": 390,
+      "overflow": false
+    },
+    {
+      "surface": "admin-frozen",
+      "width": 390,
+      "documentWidth": 390,
+      "overflow": false
+    },
+    {
+      "surface": "user-frozen",
+      "width": 1280,
+      "documentWidth": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "admin-frozen",
+      "width": 1280,
+      "documentWidth": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "user-rtl",
+      "width": 320,
+      "documentWidth": 320,
+      "overflow": false
+    },
+    {
+      "surface": "admin-rtl",
+      "width": 320,
+      "documentWidth": 320,
+      "overflow": false
+    }
+  ],
+  "errors": [],
+  "externalRequests": []
+}

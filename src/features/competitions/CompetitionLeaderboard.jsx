@@ -2,19 +2,18 @@ import React, { useCallback } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useCompetition, useCompetitionQuery } from './CompetitionContext';
 import { Leaderboard, QueryState } from './CompetitionViews';
-import { CLOSED_STATES, visibleLeaderboard } from './model';
+import { CLOSED_STATES, rankingPresentation, validateLeaderboardResponse, visibleLeaderboard } from './model';
 
 // Shared read-only surface. The adapter remains responsible for approved reads.
 export default function CompetitionLeaderboard({ cycle, mode }) {
   const { adapter, arabic: ar } = useCompetition();
-  const { id, state, revision, cancellation_reason: cancellation } = cycle;
+  const { id, state, revision, contract_version, cancellation_reason: cancellation } = cycle;
   const cancelled = state === 'cancelled' || Boolean(cancellation);
   const enabled = state !== 'draft' && !cancelled;
   const load = useCallback(async signal => {
     const result = await adapter.getLeaderboard(id, mode, { signal });
-    if (result.available && result.mode !== mode) throw new Error('Leaderboard mode does not match the requested view.');
-    return result;
-  }, [adapter, id, mode, state, revision]);
+    return validateLeaderboardResponse({ state, contract_version }, result, mode);
+  }, [adapter, id, mode, state, revision, contract_version]);
   const query = useCompetitionQuery(load, id + ':' + mode, { enabled, poll: !CLOSED_STATES.includes(state) });
   const sampledAt = query.data?.server_time;
   const stamp = Number.isFinite(Date.parse(sampledAt)) ? new Intl.DateTimeFormat(ar ? 'ar' : 'en-GB', {
@@ -31,7 +30,7 @@ export default function CompetitionLeaderboard({ cycle, mode }) {
       </button>
     </div>
     <QueryState query={query}>{query.data?.available && <>
-      {['settlement_pending', 'settled', 'archived'].includes(state) && query.data.final !== true &&
+      {['settlement_pending', 'settled', 'archived'].includes(state) && !rankingPresentation(cycle, query.data).final &&
         <p className="champ-warning">{ar ? 'الترتيب المتاح مؤقت. لم تصل النتائج النهائية بعد.' : 'Available rankings are provisional. Final results have not arrived yet.'}</p>}
       <Leaderboard cycle={cycle} mode={mode} result={visibleLeaderboard(query.data, cycle)}/>
     </>}</QueryState>

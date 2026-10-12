@@ -9,13 +9,15 @@ import CompetitionRoomsCarousel from '@/features/competitions/CompetitionRoomsBa
 import { HomeShowcaseView } from '@/components/home/HomeShowcaseView';
 import { unavailableCompetitionAdapter } from '@/features/competitions/adapter';
 import { createMockCompetitionAdapter } from '../mock-adapter.mjs';
+import { createAcceptancePreviewAdapter } from '../acceptance-preview-adapter.mjs';
 import { createPreviewLab } from './adapter-lab';
 import '@/pages/home-experience.css';
 import './preview.css';
 if (!import.meta.env.DEV) throw new Error('The synthetic Competition entry is for local development only.');
 const params = new URLSearchParams(location.search);
-const lab = params.get('lab') === '1' ? createPreviewLab() : null;
-const initialAdapter = lab?.initial || (params.get('adapter') === 'unavailable' ? unavailableCompetitionAdapter : createMockCompetitionAdapter({ failure: params.get('adapter') === 'error' }));
+const factory = params.get('contract') === 'acceptance-v1' ? createAcceptancePreviewAdapter : createMockCompetitionAdapter;
+const lab = params.get('lab') === '1' ? createPreviewLab(factory) : null;
+const initialAdapter = lab?.initial || (params.get('adapter') === 'unavailable' ? unavailableCompetitionAdapter : factory({ failure: params.get('adapter') === 'error' }));
 const homeItems = [
   { id: 'sample-rooms', key: 'rooms', title: 'Voice Rooms', title_ar: 'غرف صوتية', description: 'Find your people.', cta: 'Join the conversation', destination: '/rooms', accent: '#8b6381' },
   { id: 'sample-championships', key: 'championships', title: 'Championships', title_ar: 'البطولات', description: 'Your week. Your moment.', cta: 'Explore championships', cta_ar: 'اكتشف البطولات', destination: null, accent: '#b27d35' },

@@ -1,0 +1,71 @@
+{
+  "generatedAt": "2026-10-12T17:00:20.325Z",
+  "scope": "Local UI only; no Auth/Staff/Gift/grant mutations",
+  "unit": {
+    "passed": 21,
+    "failed": 0,
+    "evidence": "unit-output.txt"
+  },
+  "browser": [
+    {
+      "file": "browser-results.json",
+      "passed": 15,
+      "layouts": 9,
+      "errors": [],
+      "externalRequests": []
+    },
+    {
+      "file": "regression/browser-results.json",
+      "passed": 14,
+      "layouts": 14,
+      "errors": [],
+      "externalRequests": []
+    },
+    {
+      "file": "continuation/browser-results.json",
+      "passed": 12,
+      "layouts": 4,
+      "errors": [],
+      "externalRequests": []
+    }
+  ],
+  "build": {
+    "command": "node node_modules/vite/bin/vite.js build",
+    "exitCode": 0,
+    "modules": 3215,
+    "seconds": 48.08,
+    "assets": [
+      {
+        "path": "dist/assets/index-749d27b6.js",
+        "sha256": "86900123488dc2b4199a2c8d97cd4133bf588f440465c77e59063558b7e4add3"
+      },
+      {
+        "path": "dist/assets/index-b7d8288c.js",
+        "sha256": "5da15bc3caf5fa538bafc578f6f6ef5a57d3d1cd43adbc325b3fcbc1e5b069e0"
+      },
+      {
+        "path": "dist/assets/vision_bundle-f1a6bff6.js",
+        "sha256": "faf3ab3214af5d700bbb55d3e000a39fa8dc63be4324580094997667f2aca107"
+      }
+    ]
+  },
+  "lint": {
+    "reactModelPreview": "passed",
+    "newMjs": "passed with Node and browser callback globals"
+  },
+  "bundleIsolation": {
+    "forbiddenTokens": [
+      "createAcceptancePreviewAdapter",
+      "__competitionPreviewLab",
+      "local-finished-week",
+      "local-rose-week",
+      "Synthetic refresh failure"
+    ],
+    "found": [],
+    "defaultAdapterUnchanged": true
+  },
+  "gitDiffCheck": "passed",
+  "physicalDevicesTested": false,
+  "cloudProjectAccess": false,
+  "productionMutations": 0
+}

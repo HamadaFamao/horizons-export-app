@@ -69,6 +69,8 @@ The user has already settled normal cutoff and stronger-VIP semantics. No new Pr
 
 The latest user instruction authorizes continued LOCAL Competition-owned foundation work while preserving these authority boundaries. That independent kernel is implemented in the [local checkpoint](LOCAL-IMPLEMENTATION-CHECKPOINT.md). Resume canonical source integration, public/admin APIs and reward execution only when the relevant owner-approved contracts are available, or the user explicitly revises the authority scope. This file does not authorize Cloud application or changes to Security-owned objects. No request was sent to another chat.
 
+> Current LOCAL status (2026-10-12): [Gift acceptance-v1 was adopted and integrated locally](GIFT-ACCEPTANCE-V1-LOCAL-CHECKPOINT-2026-10-12.md). It uses accepted_at and waits for acceptance holders; it deliberately changes the earlier strict cutoff/no-drain semantics. The strict-contract sections below are historical, not a statement that v1 satisfies that older contract. Target-environment approval, Staff authority and reward execution remain separate gates. The next protected Staff changes are listed in [the local scope proposal](STAFF-AUTHORITY-LOCAL-INTEGRATION-SCOPE.md); none were implemented.
+
 ## October 12 design and measured limits
 
 The [Gift/Security integration design](GIFT-SECURITY-INTEGRATION-DESIGN.md) adds fresh source/ACL reconciliation, exact proposed changes, a 24-case future acceptance matrix and six executed local counterexample probes. It identifies the legacy_id status:error receipt mismatch and a commit-metadata visibility gap. It does not approve or implement a new settlement authority, change the cutoff contract, or modify any Security-owned object.
