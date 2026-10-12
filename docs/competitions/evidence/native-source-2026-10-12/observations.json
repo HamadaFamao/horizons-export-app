@@ -1,0 +1,199 @@
+{
+  "scope": "Disposable PostgreSQL synthetic source, actual metadata/TCP faults/crash recovery; no Famo authority.",
+  "settings": {
+    "version": "17.11",
+    "track_commit_timestamp": "on",
+    "fsync": "on",
+    "synchronous_commit": "on",
+    "synchronous_standby_names": ""
+  },
+  "passed_behavioral_cases": 6,
+  "source_qualified": false,
+  "observations": [
+    {
+      "name": "ordinary_and_predicate",
+      "row": {
+        "request_key": "ordinary",
+        "id": "e41eaffa-f040-4138-9feb-c8ad0f9738bf",
+        "quantity": 15,
+        "source_xid": "739",
+        "status": "committed",
+        "native_commit_at": "2026-10-12 17:10:56.178186+02"
+      },
+      "observed_after_completion": "2026-10-12 17:10:56.215321+02",
+      "edges": {
+        "exact_start": true,
+        "before_end": true,
+        "exact_end": false
+      },
+      "limitation": "Predicate arithmetic is tested; native time is not thereby approved as settled_at."
+    },
+    {
+      "name": "precommit_disconnect",
+      "provisional": {
+        "request_key": "precommit-loss",
+        "id": "1cb419bf-1076-47c4-87fe-4081de1d9c3f",
+        "quantity": 15,
+        "source_xid": "740"
+      },
+      "failed_metadata": {
+        "status": "aborted",
+        "native_commit_at": null
+      },
+      "ends": "2026-10-12 17:10:56.400216+02",
+      "retried": {
+        "request_key": "precommit-loss",
+        "id": "76fff471-ee89-41e4-a7bf-590797393e68",
+        "quantity": 15,
+        "source_xid": "741",
+        "status": "committed",
+        "native_commit_at": "2026-10-12 17:10:56.406009+02"
+      }
+    },
+    {
+      "name": "lost_ack_replay",
+      "first": {
+        "request_key": "lost-ack",
+        "id": "2186b392-c17d-476e-a278-0d1442132879",
+        "quantity": 15,
+        "source_xid": "742",
+        "status": "committed",
+        "native_commit_at": "2026-10-12 17:10:56.49423+02"
+      },
+      "ends": "2026-10-12 17:10:56.51529+02",
+      "caller": {
+        "error": "Connection terminated unexpectedly"
+      },
+      "concurrent_retries": 4,
+      "totals": {
+        "source_count": 1,
+        "quantity": 15
+      }
+    },
+    {
+      "name": "lost_ack_crash_recovery",
+      "original": {
+        "request_key": "lost-ack",
+        "id": "2186b392-c17d-476e-a278-0d1442132879",
+        "quantity": 15,
+        "source_xid": "742",
+        "status": "committed",
+        "native_commit_at": "2026-10-12 17:10:56.49423+02"
+      },
+      "restored": {
+        "request_key": "lost-ack",
+        "id": "2186b392-c17d-476e-a278-0d1442132879",
+        "quantity": 15,
+        "source_xid": "742",
+        "status": "committed",
+        "native_commit_at": "2026-10-12 17:10:56.49423+02"
+      },
+      "recovery": {
+        "stop_mode": "immediate",
+        "recovery_log": [
+          "2026-10-12 17:10:55.741 CEST [24512] LOG:  database system is ready to accept connections",
+          "2026-10-12 17:10:57.445 CEST [70436] LOG:  database system was interrupted; last known up at 2026-10-12 17:10:56 CEST",
+          "2026-10-12 17:10:57.816 CEST [70436] LOG:  redo starts at 0/159F538",
+          "2026-10-12 17:10:57.825 CEST [70436] LOG:  redo done at 0/15A1BE0 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s",
+          "2026-10-12 17:10:57.976 CEST [66444] LOG:  database system is ready to accept connections"
+        ]
+      }
+    },
+    {
+      "name": "pending_cutoff_read",
+      "ends": "2026-10-12 17:10:58.330948+02",
+      "committed": {
+        "request_key": "open-at-end",
+        "id": "cbd67f0d-c60d-412f-bfe1-38d0442716f4",
+        "quantity": 15,
+        "source_xid": "748",
+        "status": "committed",
+        "native_commit_at": "2026-10-12 17:10:58.339311+02"
+      },
+      "drained": false
+    },
+    {
+      "name": "native_timestamp_disqualified",
+      "row": {
+        "request_key": "flush-straddles-end",
+        "id": "f6c94da1-43cb-4f6d-8d20-1787531f9f4b",
+        "quantity": 15,
+        "source_xid": "749"
+      },
+      "baseline": {
+        "pid": 69852,
+        "lsn": "0/15A2178"
+      },
+      "witness": {
+        "cutoff": "2026-10-12 17:10:58.372982+02",
+        "status": "in progress",
+        "native_commit_at": "2026-10-12 17:10:58.359739+02",
+        "insert_lsn": "0/15A21A8",
+        "flush_lsn": "0/15A2028",
+        "record_inserted": true,
+        "unflushed": true,
+        "visible": 0,
+        "query": "commit"
+      },
+      "after": {
+        "request_key": "flush-straddles-end",
+        "id": "f6c94da1-43cb-4f6d-8d20-1787531f9f4b",
+        "quantity": 15,
+        "source_xid": "749",
+        "status": "committed",
+        "native_commit_at": "2026-10-12 17:10:58.359739+02"
+      },
+      "injected_fault": "Local commit_delay=100000us, commit_siblings=0; no synchronous standby.",
+      "required_competition_result": "exclude: source COMMIT was unfinished and unflushed at cutoff",
+      "naive_native_time_result": "include: native timestamp is before cutoff",
+      "native_source_qualified": false
+    },
+    {
+      "name": "late_completion_recovery",
+      "cutoff": "2026-10-12 17:10:58.372982+02",
+      "restored": {
+        "request_key": "flush-straddles-end",
+        "id": "f6c94da1-43cb-4f6d-8d20-1787531f9f4b",
+        "quantity": 15,
+        "source_xid": "749",
+        "status": "committed",
+        "native_commit_at": "2026-10-12 17:10:58.359739+02"
+      },
+      "original_wal_time": "2026-10-12 17:10:58.359739+02",
+      "recovery": {
+        "stop_mode": "immediate",
+        "recovery_log": [
+          "2026-10-12 17:10:57.976 CEST [66444] LOG:  database system is ready to accept connections",
+          "2026-10-12 17:10:59.147 CEST [63100] LOG:  database system was interrupted; last known up at 2026-10-12 17:10:57 CEST",
+          "2026-10-12 17:10:59.472 CEST [63100] LOG:  redo starts at 0/15A1C80",
+          "2026-10-12 17:10:59.476 CEST [63100] LOG:  redo done at 0/15A2178 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s",
+          "2026-10-12 17:10:59.591 CEST [17072] LOG:  database system is ready to accept connections"
+        ]
+      },
+      "inspected_metadata_after_recovery": "original pre-flush timestamp; no later time in these two sources"
+    },
+    {
+      "name": "global_latest_not_a_source",
+      "earlier": {
+        "request_key": "ordinary",
+        "id": "e41eaffa-f040-4138-9feb-c8ad0f9738bf",
+        "quantity": 15,
+        "source_xid": "739",
+        "status": "committed",
+        "native_commit_at": "2026-10-12 17:10:56.178186+02"
+      },
+      "newer": {
+        "request_key": "newer",
+        "id": "7089e039-5b2b-441e-a1a5-4d1d3ffad734",
+        "quantity": 15,
+        "source_xid": "751",
+        "status": "committed",
+        "native_commit_at": "2026-10-12 17:10:59.793739+02"
+      },
+      "latest": {
+        "xid": "751",
+        "timestamp": "2026-10-12 17:10:59.793739+02"
+      }
+    }
+  ]
+}

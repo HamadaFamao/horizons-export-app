@@ -1,0 +1,40 @@
+{
+  "parent": "a347cb83da39050afc68edc613303b9fb79bf746",
+  "branch": "codex/weekly-gift-continuation",
+  "tag": "codex/competition-native-source-local-20261012",
+  "manifest_excludes_itself": true,
+  "files": [
+    {
+      "path": "tests/competitions/native-settlement-source.test.mjs",
+      "sha256": "ab8e894cc7efadb72bef2e5df1450ddeb6bfe11626f44958b0d770fdb64d8141"
+    },
+    {
+      "path": "tests/competitions/README.md",
+      "sha256": "c3a6c12f2ba32aa342ab2361e9e3c6de2c7beafa1e3c54a15b8206d35fc184b1"
+    },
+    {
+      "path": "docs/competitions/SECURITY-DEPENDENCY-HANDOFF.md",
+      "sha256": "0b78088387b410421a95f55b45de699916372c34aaba88354f295e0b52a1cc09"
+    },
+    {
+      "path": "docs/competitions/SETTLED-AT-SOURCE-DECISION-2026-10-12.md",
+      "sha256": "03dab53629d491f748c7aaa95fa2b48a6507484bc46104ae29601e13901b5ed2"
+    },
+    {
+      "path": "docs/competitions/evidence/native-source-2026-10-12/observations.json",
+      "sha256": "98df7ad5348b25b38292b141b5338ae8c6611be0b53a0c84ff0e52b832c68839"
+    },
+    {
+      "path": "docs/competitions/evidence/native-source-2026-10-12/test-output.txt",
+      "sha256": "34a14fbded0827beb27913935f95ad462c879198a00f1b5a6072df77defb8ba2"
+    },
+    {
+      "path": "docs/competitions/evidence/native-source-2026-10-12/lint.json",
+      "sha256": "f45d4fc6bc3c486f8accb401a39aac5765e45c6c67bebbe229353f36a8f95848"
+    },
+    {
+      "path": "docs/competitions/evidence/native-source-2026-10-12/validation-summary.json",
+      "sha256": "05beb62de92768a13551cb12ccecb63fb75c6bc0b5fceace8144aef7ba67bbd8"
+    }
+  ]
+}

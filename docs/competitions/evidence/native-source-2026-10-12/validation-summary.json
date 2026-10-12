@@ -1,0 +1,23 @@
+{
+  "scope": "Local-only real PostgreSQL metadata over synthetic source rows",
+  "nodeTestEntries": 7,
+  "behavioralCases": 6,
+  "passed": 7,
+  "failed": 0,
+  "durationMs": 17697.0628,
+  "lint": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "canonicalSourceQualified": false,
+  "protectedGiftSecurityFilesChanged": false,
+  "cloudStateReads": false,
+  "cloudMutations": false,
+  "productionDeployment": false,
+  "appRuntimeChanges": false,
+  "limitations": [
+    "Passing cases include an asserted cutoff counterexample",
+    "No actual Gift/economy path integration",
+    "No tested alternative successful-completion runtime primitive"
+  ]
+}

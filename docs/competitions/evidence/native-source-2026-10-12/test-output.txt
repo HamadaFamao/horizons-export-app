@@ -1,0 +1,16 @@
+▶ Native timestamp source qualification: recovery is not completion-time provenance
+  ✔ native per-XID timestamp and decoded WAL contain the same original value (53.8224ms)
+  ✔ socket loss before COMMIT leaves no timestamp; same-key successful retry after cutoff has a new XID (189.6533ms)
+  ✔ lost COMMIT reply, concurrent retries and database crash preserve original identity and native timestamp (1762.2872ms)
+  ✔ pending transaction is absent from a nonblocking cutoff read; later success remains intact (176.1373ms)
+  ✔ commit tracking exposes a pre-cutoff value during unflushed COMMIT; recovery cannot turn it into completion time (1430.2554ms)
+  ✔ last-committed metadata is global and cannot replace per-Gift immutable provenance (18.2986ms)
+✔ Native timestamp source qualification: recovery is not completion-time provenance (17353.9238ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 17697.0628

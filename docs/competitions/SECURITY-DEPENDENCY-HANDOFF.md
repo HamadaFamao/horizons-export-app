@@ -72,3 +72,7 @@ The latest user instruction authorizes continued LOCAL Competition-owned foundat
 ## October 12 design and measured limits
 
 The [Gift/Security integration design](GIFT-SECURITY-INTEGRATION-DESIGN.md) adds fresh source/ACL reconciliation, exact proposed changes, a 24-case future acceptance matrix and six executed local counterexample probes. It identifies the legacy_id status:error receipt mismatch and a commit-metadata visibility gap. It does not approve or implement a new settlement authority, change the cutoff contract, or modify any Security-owned object.
+
+## Native source qualification — 2026-10-12
+
+[Direct source qualification](SETTLED-AT-SOURCE-DECISION-2026-10-12.md) now compares pg_xact_commit_timestamp with decoded WAL across actual response loss, retry and database crash recovery. Six behavioral cases passed, including an explicit cutoff counterexample: both sources preserve a timestamp written before an unfinished local synchronous commit. Enabling tracking cannot close S1/G0. The missing dependency is a proven durable successful-completion event from the runtime, not only a Gift column or dispatcher change. The accepted cutoff remains unchanged; protected source integration is blocked, and no Cloud or Gift/Security object was modified.
