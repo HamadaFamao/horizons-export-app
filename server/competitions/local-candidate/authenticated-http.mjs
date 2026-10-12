@@ -26,7 +26,7 @@ function cycleDTO(c) {
   value.reward_tiers = c.reward_tiers.map(t => pick(t, ['id','mode','rank_from','rank_to','rewards']));
   return value;
 }
-export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origin, enablePublishedReads = false, enableIdentitySource = false }) {
+export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origin, enablePublishedReads = false, enableIdentitySource = false, privateStorage = null }) {
   const allowed = new URL(origin);
   if (allowed.origin !== origin || allowed.protocol !== 'http:' || allowed.hostname !== '127.0.0.1')
     throw Error('competition_local_origin_required');
@@ -60,13 +60,18 @@ export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origi
       const identity = enableIdentitySource && req.method === 'GET' && path.pathname.match(/^\/__competition_local\/api\/competitions\/([0-9a-f-]{36})\/leaderboards\/(sender|receiver)\/identities$/i);
       const media = enableIdentitySource && req.method === 'GET' && path.pathname.match(/^\/competition-identity-media\/([0-9a-f-]{36})\/(sender|receiver)\/([0-9a-f-]{36})\/([0-9a-f-]{36})\.png$/i);
       const privacy = enableIdentitySource && ['GET','POST'].includes(req.method) && path.pathname === base+'/identity/privacy';
-      if (!published && !identity && !media && !privacy && !['GET '+base+'/permissions','GET '+base+'/workspace','POST '+base+'/drafts','POST '+base+'/save'].includes(route))
+      const avatarWrite = enableIdentitySource && privateStorage && ['GET','POST','DELETE'].includes(req.method) && path.pathname === base+'/identity/avatar';
+      if (!published && !identity && !media && !privacy && !avatarWrite && !['GET '+base+'/permissions','GET '+base+'/workspace','POST '+base+'/drafts','POST '+base+'/save'].includes(route))
         throw error(404, 'competition_route_unavailable');
       const authorization = req.headers.authorization;
       const principal = await verify(authorization);
       const bound = bindLocalSessionPool(pool, principal, () => verify(authorization));
+      if (avatarWrite) {
+        const {handleLocalAvatarRequest} = await import('../../security/local-candidate/avatar-http.mjs');
+        return respond(200, await handleLocalAvatarRequest(req, {pool:bound,store:privateStorage}));
+      }
       if (identity || media || privacy) {
-        const source = createLocalIdentityAuthority({ pool: bound, seriesId });
+        const source = createLocalIdentityAuthority({ pool: bound, seriesId, store:privateStorage });
         if (identity) return respond(200, await source.read(identity[1], identity[2]));
         if (media) {
           const png = await source.avatar(...media.slice(1));
@@ -108,7 +113,7 @@ export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origi
       return respond(200, { draft: { ...cycleDTO(result.draft), gift_pool: result.draft.gift_pool } });
     } catch (e) {
       const conflict = /competition_(revision|pool|cycle_request)_conflict/.test(e.code || e.message);
-      const status = e.status || (e.code === '42501' ? 403 : e.code === 'P0002' ? 404 : conflict ? 409 :
+      const status = e.status || (e.code === '42501' ? 403 : e.code === 'P0002' ? 404 : e.code === '40001' ? 409 : e.code === '54000' ? 429 : conflict ? 409 :
         /^competition_/.test(e.code || '') || ['P0001','22007','22023','23514'].includes(e.code) ? 400 : 503);
       const message = status === 401 ? 'competition_session_invalid' : status === 403 ? 'competition_not_authorized' :
         status === 409 ? 'competition_conflict_reload' : status === 503 ? 'competition_service_unavailable' :

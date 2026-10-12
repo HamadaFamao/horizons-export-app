@@ -1,0 +1,24 @@
+import sharp from 'sharp';
+export const UPLOAD_MAX_BYTES=2*1024*1024;
+let running=0;
+const failure=(status)=>Object.assign(Error('identity_image_rejected'),{status});
+export async function normalizeAvatar(input,type){
+ if(!Buffer.isBuffer(input)||!input.length||input.length>UPLOAD_MAX_BYTES)throw failure(413);
+ if(!['image/png','image/jpeg','image/webp'].includes(type))throw failure(415);
+ const magic=type==='image/png'?input.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):
+  type==='image/jpeg'?input[0]===255&&input[1]===216&&input[2]===255:
+  input.toString('ascii',0,4)==='RIFF'&&input.toString('ascii',8,12)==='WEBP';
+ if(!magic)throw failure(415);
+ if(running>=2)throw failure(503);
+ running++;
+ try{
+  const image=sharp(input,{limitInputPixels:16*1024*1024,failOn:'warning',animated:true}).timeout({seconds:5});
+  const meta=await image.metadata();
+  if(!['png','jpeg','webp'].includes(meta.format)||type!=='image/'+meta.format||(meta.pages||1)!==1)throw failure(415);
+  // Decode and re-encode; originals, EXIF/GPS/comments/profiles never enter storage.
+  const png=await image.rotate().resize(256,256,{fit:'cover',withoutEnlargement:true})
+   .toColourspace('srgb').png({palette:true,colours:128,compressionLevel:9}).toBuffer();
+  if(png.length>65536)throw failure(413);return png;
+ }catch(e){if(e.status)throw e;throw failure(415);}
+ finally{running--;}
+}

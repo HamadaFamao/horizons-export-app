@@ -1,0 +1,163 @@
+{
+  "baseCommit": "bb25db4c9a4399aeb04cc8dbd9d265c9ca99f887",
+  "tag": "codex/competition-private-storage-local-20261012",
+  "hashScope": "Exact local working-tree bytes; Git may normalize text line endings",
+  "files": [
+    {
+      "path": "docs/competitions/PRIVATE-STORAGE-LOCAL-CHECKPOINT-2026-10-12.md",
+      "sha256": "25f8b0d1774ff96af1c3913f3b9401f96cc67eae07623c201963acafcdbb1168"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/attempt-1-restart-not-ready.json",
+      "sha256": "5cb902d28f39a1c8b82d35d9fc101d097330af00f5fa4a2e90487d07e1f536ee"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/attempt-2-before-queue-fairness.json",
+      "sha256": "65ed4c297deacd75543eb6e9d8fcb0f80268a3d6842f76ca40bc7389484136b8"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/attempt-3-already-revoked-ui.json",
+      "sha256": "39e70e5d79b0405e732e44be7a222830f1156315c77531fc937bb1f3566b3f51"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/attempt-3-already-revoked-ui.png",
+      "sha256": "908e7911cf38f2fee24afbfc888308afcbbb7224d298352aa3fa2b91c223f3aa"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/attempt-4-provider-startup.json",
+      "sha256": "4f8a3e4a4060a39d7de8245d1176ecd36bd28109c3551add30806c6109773f9d"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/attempt-5-identity-unavailable.json",
+      "sha256": "27a669e39208020c3d1b11716e6602a270a0a9552efb1a9bbadbf1015745ada6"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/attempt-6-mobile-loading-capture.json",
+      "sha256": "e1fcb57c3dbee8aef666603bfaf7a41864f86f797bb9bce399e5ea5709870dc8"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/auth-http-regression/http-results.json",
+      "sha256": "d7466e48139bbe0018553232a4a351cd44f28b73927e333b2e75835586b1de57"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/build.txt",
+      "sha256": "2c82564a5c85bc9bf5863be175168ff4540ac30d61be010a31a3ebe950d475bb"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/dependency-audit.json",
+      "sha256": "9f4e2ea8db34a51da7590b86ba7ff4e7becb8e592f2d18b368d8a899721b6d8e"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/integration-run.txt",
+      "sha256": "273ace3ccc6b69896b8dfb483f6d5fdd70c7624a5f5274cae2255c9e4e2c4b3c"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/local-advisors.json",
+      "sha256": "2a55cbb80cf38586b8e447ff595a3a2f384781d1006d15b8fb9071b84083f643"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/model-tests.txt",
+      "sha256": "d7ce1e264e8adc95b662322d11e9d6f4241ab93318f7f6d1a2c5daa75326e63c"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/results.json",
+      "sha256": "22680adba3f761d8170cd1657dd5880c0cd1932e56f7b18991adaeb8a079a960"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/screenshots/upload-1280.png",
+      "sha256": "a2a1893c253665b3fe1d43da6e4fc43eb290d704f381796c0b6b3f6491c2736b"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/screenshots/upload-320.png",
+      "sha256": "dd8d8aa44350e709464345bb80b8ac218bfc1e8cdbb9820a4570e85650d99eca"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/screenshots/upload-390.png",
+      "sha256": "01787744ebbdf1db7dee485b3d0470ef74466a8acca29c77026cbc1ae2276011"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/screenshots/uploaded-desktop.png",
+      "sha256": "78cff431f351274811e1fd1f05f002e5892750a197bf0285e62ce72d4cd35114"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/storage-policy-probe.txt",
+      "sha256": "90e48380bd349a7d2b8e309c90525e2ce9b3b906f7f0dfbd431df395cc68a4af"
+    },
+    {
+      "path": "docs/competitions/evidence/private-storage-2026-10-12/validation.json",
+      "sha256": "28ec977cfaceee1b2afc0957545d02430b4fc1bdf41eec840e16226417926853"
+    },
+    {
+      "path": "server/competitions/local-candidate/authenticated-http.mjs",
+      "sha256": "f8702c3989ccf0e554eb6e64d252431a5ecad295dbbbccbcf736f9491970181d"
+    },
+    {
+      "path": "server/security/local-candidate/20261012213031_competition_private_storage_local_candidate.sql",
+      "sha256": "60093b93c50ad6331a368cf44ecc163c00fb5de38b08d8342dbf9255326b78f6"
+    },
+    {
+      "path": "server/security/local-candidate/20261012214639_competition_private_bucket_local_candidate.sql",
+      "sha256": "9ed521bfa431886ae2f10fd661dc6c599018020da60b47abe2b7522e955475b2"
+    },
+    {
+      "path": "server/security/local-candidate/avatar-commands.mjs",
+      "sha256": "d57f77f178a0600d6f8e2006bec24c65fad025dd69299ab6d1e102bb1fad6262"
+    },
+    {
+      "path": "server/security/local-candidate/avatar-http.mjs",
+      "sha256": "349aa6dfb8ecba652ea8dd4fbc202f88ff222ad93858c4abadddc593da2f248f"
+    },
+    {
+      "path": "server/security/local-candidate/identity-source.mjs",
+      "sha256": "f8ebe70175339f1ca7b29d710186d066bccea4718279fe4d0df24370815972e0"
+    },
+    {
+      "path": "server/security/local-candidate/install-private-storage.mjs",
+      "sha256": "23b626d1a0844fe2b868625316b615091d4f022d42f876781d7538ca4db9f35d"
+    },
+    {
+      "path": "server/security/local-candidate/install-storage-policy.mjs",
+      "sha256": "6ffcba632e123b4dcd8feff4275c557eac7bf4bed4bdd141f8bfe2e17597596c"
+    },
+    {
+      "path": "server/security/local-candidate/normalize-avatar.mjs",
+      "sha256": "ec2cb40033bf23d8d035ba203f200bdc202ddc7457efcb5da591dfcd0774aa13"
+    },
+    {
+      "path": "server/security/local-candidate/private-object-store.mjs",
+      "sha256": "d5a97ad5c441ff84e710758105c6d2a0b886a8aa38baf751456669e1fd0da8f2"
+    },
+    {
+      "path": "server/security/package-lock.json",
+      "sha256": "09d81f144a846accfb69904cb664b0f42773fef09053e810cc0ed5db5b6acc62"
+    },
+    {
+      "path": "server/security/package.json",
+      "sha256": "6a3e6d8b4b5a49f5739ea5343bda0fde7b7f90e7b8338717346b293631c910d1"
+    },
+    {
+      "path": "tests/competitions/private-storage-browser.mjs",
+      "sha256": "018ca2ca5789b0b0bbea1e38e256a5beb513e421ccae72e664c8e3c1ef103f58"
+    },
+    {
+      "path": "tests/competitions/private-storage-fixture.mjs",
+      "sha256": "24283a98cc29fb923f9a5c531ab607c3668d3491d39de62df35e215132a45a4a"
+    },
+    {
+      "path": "tests/competitions/storage-boot-probe.mjs",
+      "sha256": "9ddad1c2cfdba9351a6cef1e6e66ff2e9f2ff010b9b57c1caa800e3dc1212f5c"
+    },
+    {
+      "path": "tests/competitions/storage-preview/AvatarEditor.jsx",
+      "sha256": "054ce5334be1ed7834942f344bdbf130b6a3da4af0cb0b92dd26b21fa2d9ca20"
+    },
+    {
+      "path": "tests/competitions/storage-preview/index.html",
+      "sha256": "5b67b52989efb4be585daf451f4e218bb85c0adf87f49977e27a4cab17bebccf"
+    },
+    {
+      "path": "tests/competitions/storage-preview/main.jsx",
+      "sha256": "a5483ee67d2ee05ba83477e54ff612fcde94f5b5ecee3aa936b22457d85d8fad"
+    }
+  ]
+}

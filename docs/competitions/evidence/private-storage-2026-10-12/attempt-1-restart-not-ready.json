@@ -1,0 +1,260 @@
+{
+  "localOnly": true,
+  "passed": 11,
+  "failed": 1,
+  "results": [
+    {
+      "name": "local candidate preserves existing Security/identity functions; write/cleanup capabilities cannot be called by clients",
+      "passed": true
+    },
+    {
+      "name": "upload is owner/session bound; malformed image, SVG, MIME mismatch, oversized body/pixels and injected target fail closed",
+      "passed": true
+    },
+    {
+      "name": "PNG upload stores actual private bytes and an atomic current reference; exact retry retains identity and conflicting key fails",
+      "passed": true
+    },
+    {
+      "name": "raw private bucket, listing, signed URLs and direct authenticated writes cannot bypass identity authorization",
+      "passed": true
+    },
+    {
+      "name": "JPEG and WebP replacements strip EXIF, resize on server and revoke old URLs; stale revision cannot replace a newer image",
+      "passed": true
+    },
+    {
+      "name": "simultaneous replacements resolve one revision; simultaneous retry of one key reuses one object and receipt",
+      "passed": true
+    },
+    {
+      "name": "lost Storage response after successful PUT leaves the old image active; retry safely completes the same object",
+      "passed": true
+    },
+    {
+      "name": "block in either direction and privacy hiding deny private media; a block during download also denies response bytes",
+      "passed": true
+    },
+    {
+      "name": "replacement while bytes are in flight cannot return the prior avatar",
+      "passed": true
+    },
+    {
+      "name": "logout after object upload denies commit; abandoned pending objects remain private and are collected",
+      "passed": true
+    },
+    {
+      "name": "delete is idempotent and changes revision; old upload retry cannot resurrect it; cleanup retries and late orphan writes are collected",
+      "passed": true
+    },
+    {
+      "name": "private objects persist across a real Storage process restart",
+      "passed": false,
+      "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ Buffer(43) [Uint8Array] [\n+   123,\n+   34,\n+   101,\n+   114,\n+   114,\n+   111,\n+   114,\n+   34,\n+   58,\n+   34,\n+   99,\n+   111,\n+   109,\n- Buffer(177) [Uint8Array] [\n-   137,\n-   80,\n-   78,\n-   71,\n-   13,\n-   10,\n-   26,\n-   10,\n-   0,\n-   0,\n-   0,\n-   13,\n-   73,\n-   72,\n-   68,\n-   82,\n-   0,\n-   0,\n-   1,\n-   0,\n-   0,\n-   0,\n-   1,\n-   0,\n-   8,\n-   3,\n-   0,\n-   0,\n-   0,\n-   107,\n-   172,\n-   88,\n-   84,\n-   0,\n-   0,\n-   0,\n-   3,\n-   80,\n-   76,\n-   84,\n-   69,\n-   167,\n-   45,\n-   84,\n-   55,\n-   97,\n-   185,\n-   61,\n-   0,\n-   0,\n-   0,\n-   9,\n    112,\n+   101,\n+   116,\n+   105,\n+   116,\n+   105,\n+   111,\n+   110,\n+   95,\n-   72,\n-   89,\n    115,\n+   101,\n-   0,\n-   0,\n-   3,\n-   232,\n-   0,\n-   0,\n-   3,\n-   232,\n-   1,\n-   181,\n-   123,\n-   82,\n-   107,\n-   0,\n-   0,\n-   0,\n-   84,\n-   73,\n-   68,\n-   65,\n-   84,\n-   120,\n-   218,\n-   237,\n-   193,\n-   1,\n-   1,\n-   0,\n-   0,\n-   0,\n-   128,\n-   144,\n-   254,\n-   175,\n-   238,\n-   8,\n-   10,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   0,\n-   24,\n-   1,\n-   15,\n-   0,\n-   1,\n-   28,\n    114,\n+   118,\n+   105,\n+   99,\n+   101,\n+   95,\n+   117,\n+   110,\n+   97,\n+   118,\n+   97,\n+   105,\n+   108,\n+   97,\n+   98,\n+   108,\n+   101,\n+   34,\n+   125\n-   9,\n-   195,\n-   0,\n-   0,\n-   0,\n-   0,\n-   73,\n-   69,\n-   78,\n-   68,\n-   174,\n-   66,\n-   96,\n-   130\n  ]\n"
+    }
+  ],
+  "layouts": [],
+  "errors": [],
+  "external": [],
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "storage": {
+    "image": "supabase/storage-api@sha256:f1546fac6d1c7e345428ac904bfaa7be7cecd50a1f549fe1cf38c628a7b15c85",
+    "privateBucket": "competition-private-avatars",
+    "workerRole": "famo_media_worker",
+    "workerBypassesRLS": false
+  },
+  "decoder": {
+    "aom": "3.15.1",
+    "archive": "3.8.9",
+    "cairo": "1.18.6",
+    "cgif": "0.5.4",
+    "exif": "0.6.26",
+    "expat": "2.8.5",
+    "ffi": "3.8.0",
+    "fontconfig": "2.18.3",
+    "freetype": "2.14.3",
+    "fribidi": "1.0.17",
+    "glib": "2.90.0",
+    "harfbuzz": "14.5.0",
+    "heif": "1.23.5",
+    "highway": "1.4.0",
+    "imagequant": "2.4.1",
+    "lcms": "2.19.1",
+    "mozjpeg": "0826579",
+    "pango": "1.58.2",
+    "pixman": "0.46.4",
+    "png": "1.6.58",
+    "proxy-libintl": "0.5",
+    "rsvg": "2.63.2",
+    "tiff": "4.7.2",
+    "uhdr": "2.0.2",
+    "vips": "8.18.7",
+    "webp": "1.6.0",
+    "xml2": "2.15.4",
+    "zlib-ng": "2.3.3",
+    "sharp": "0.35.5"
+  },
+  "catalog": {
+    "existingFunctionsUnchanged": 303,
+    "existingIdentityFunctionsUnchanged": 9,
+    "catalog": [
+      {
+        "proname": "account_ok",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres}"
+      },
+      {
+        "proname": "audience_ok",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres}"
+      },
+      {
+        "proname": "begin_avatar_upload",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}"
+      },
+      {
+        "proname": "board_users",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres}"
+      },
+      {
+        "proname": "can_disclose",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres}"
+      },
+      {
+        "proname": "claim_media_cleanup",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_gc=X/postgres}"
+      },
+      {
+        "proname": "delete_avatar",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}"
+      },
+      {
+        "proname": "finish_avatar_upload",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}"
+      },
+      {
+        "proname": "finish_media_cleanup",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_gc=X/postgres}"
+      },
+      {
+        "proname": "media_lock",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres}"
+      },
+      {
+        "proname": "my_avatar",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}"
+      },
+      {
+        "proname": "my_visibility",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}"
+      },
+      {
+        "proname": "read_avatar",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}"
+      },
+      {
+        "proname": "read_avatar_object",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}"
+      },
+      {
+        "proname": "read_identities",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}"
+      },
+      {
+        "proname": "require_viewer",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres}"
+      },
+      {
+        "proname": "set_visibility",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}"
+      }
+    ]
+  },
+  "productionMutation": false,
+  "realDataMigration": false,
+  "rewardGrants": 0,
+  "cleanup": true
+}

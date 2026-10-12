@@ -1,0 +1,129 @@
+{
+  "localOnly": true,
+  "baseCommit": "bb25db4c9a4399aeb04cc8dbd9d265c9ca99f887",
+  "tag": "codex/competition-private-storage-local-20261012",
+  "modelTests": 41,
+  "authenticatedHTTPScenarios": 13,
+  "nodeHTTPTestsIncludingParent": 14,
+  "build": "passed",
+  "lint": {
+    "frontend": "passed",
+    "node": "passed"
+  },
+  "diffCheck": "passed",
+  "productionBundle": {
+    "unchangedFromPreviousCheckpoint": true,
+    "excludedStrings": [
+      "competition-private-avatars",
+      "famo_media_worker",
+      "Private Competition image",
+      "media_commands",
+      "ordinary@competition.test",
+      "__readLab"
+    ],
+    "artifacts": [
+      {
+        "path": "dist/assets/index-4ef734f0.js",
+        "sha256": "2704b5a3ac216d6e1f0d4bad2e936293deaee4a6d329898f36b500c8d4d2728c"
+      },
+      {
+        "path": "dist/assets/index-da8d038f.js",
+        "sha256": "2482855b78bb88765ce9841dd8879c2fca10814529ebeec9fd32f2cc6db6a581"
+      },
+      {
+        "path": "dist/assets/vision_bundle-f1a6bff6.js",
+        "sha256": "faf3ab3214af5d700bbb55d3e000a39fa8dc63be4324580094997667f2aca107"
+      }
+    ]
+  },
+  "unchangedSource": [
+    {
+      "path": "src/App.jsx",
+      "sha256": "de5d8a9a1bd0ac96827d302cd86e826279a020c5d70ddeee373c59f75f192ab7"
+    },
+    {
+      "path": "src/contexts/AuthContext.jsx",
+      "sha256": "f98b2023b4e082879f01adc54a18dc10d6aeda749423dbf705664eb1721dffb8"
+    },
+    {
+      "path": "src/features/competitions/CompetitionAdminSessionBridge.jsx",
+      "sha256": "0878889850199bc202d351448471093078f62e12728aa047b0cdfb93e774f752"
+    },
+    {
+      "path": "src/features/competitions/CompetitionReadSession.jsx",
+      "sha256": "5d6ae59d75aa6bd3a8bba8448530354ef895b39fecfd37ea4e7ff977487c9968"
+    },
+    {
+      "path": "server/competitions/local-candidate/session-bridge.mjs",
+      "sha256": "d6a3f7021db2afd7855e3e77be55b56ab0e94b63eeb8eef5e52c094ccd661d13"
+    },
+    {
+      "path": "server/competitions/local-candidate/staff-commands.mjs",
+      "sha256": "9b733c14c6c925ab43a7dd3e3ce4aeeda080b05ea31429d9166b597242518038"
+    },
+    {
+      "path": "server/competitions/local-candidate/published-reads.mjs",
+      "sha256": "2d9a2e21a2062600a2ab4768d2cddff898242b6a61382cf6b80ef00e9a653588"
+    }
+  ],
+  "productionMutation": false,
+  "realDataMigration": false,
+  "deployment": false,
+  "cloudMigration": false,
+  "push": false,
+  "realRewardGrants": 0,
+  "verifiedAtUTC": "2026-10-12T22:08:16.182Z",
+  "privateStorageScenarios": 19,
+  "layouts": [
+    {
+      "width": 320,
+      "scroll": 320,
+      "leaderboard": true,
+      "imageLoaded": true
+    },
+    {
+      "width": 390,
+      "scroll": 390,
+      "leaderboard": true,
+      "imageLoaded": true
+    },
+    {
+      "width": 1280,
+      "scroll": 1280,
+      "leaderboard": true,
+      "imageLoaded": true
+    }
+  ],
+  "screenshotsReviewed": [
+    "upload-320.png",
+    "upload-390.png"
+  ],
+  "unexpectedSQLFailures": [],
+  "storage": {
+    "image": "supabase/storage-api@sha256:f1546fac6d1c7e345428ac904bfaa7be7cecd50a1f549fe1cf38c628a7b15c85",
+    "privateBucket": "competition-private-avatars",
+    "workerRole": "famo_media_worker",
+    "workerBypassesRLS": false
+  },
+  "decoderVersion": "0.35.5",
+  "storageRoundTripProbe": "passed",
+  "browserJavaScriptErrors": 0,
+  "externalBrowserRequests": 0,
+  "cleanup": true,
+  "advisors": {
+    "scope": "disposable localhost DB only",
+    "completed": true,
+    "baselineNotClean": true,
+    "counts": {
+      "ERROR": 11,
+      "WARN": 169
+    },
+    "newSchemaFindings": 0,
+    "roleSpecificExistingPolicyWarnings": 8
+  },
+  "earlierTransientFailure": {
+    "identityHTTPStatus": 503,
+    "rootCause": "not established; did not recur in completed instrumented runs",
+    "performanceSignoff": false
+  }
+}
