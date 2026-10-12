@@ -1,0 +1,150 @@
+{
+  "status": "specification_only",
+  "approved_source_implementation": null,
+  "cases": [
+    {
+      "id": "G01",
+      "scenario": "Successful settlement strictly before starts_at",
+      "expected": "No points; Gift retained.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G02",
+      "scenario": "Successful settlement exactly at starts_at",
+      "expected": "Count trusted quantity once in both modes.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G03",
+      "scenario": "Successful settlement one microsecond before ends_at",
+      "expected": "Count with exact timestamp precision.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G04",
+      "scenario": "Successful settlement exactly at or after ends_at",
+      "expected": "Exclude attribution; preserve Gift/economy.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G05",
+      "scenario": "Request starts before end but settles after it",
+      "expected": "Exclude regardless of provisional timestamps.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G06",
+      "scenario": "Gift is still pending at ends_at",
+      "expected": "Finalize completed eligible facts without draining pending transactions; later success cannot enter ended interval.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G07",
+      "scenario": "Atomic quantity N crosses cutoff before completion",
+      "expected": "One successful acceptance boundary for its units; no provisional partial qualification.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G08",
+      "scenario": "A later unit or trigger fails and batch rolls back",
+      "expected": "No canonical fact, settled_at or score for rolled-back units.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G09",
+      "scenario": "Same request concurrently retried and replayed after end",
+      "expected": "Same original identities/timestamp; no new debit or quantity.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G10",
+      "scenario": "Same actor/request key with conflicting payload",
+      "expected": "Existing conflict behavior retained; no new fact.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G11",
+      "scenario": "legacy_id returns status:error without success:false",
+      "expected": "No successful settlement fact, even if request cache exists.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G12",
+      "scenario": "Paid source row and Room/Broadcast event mirror both exist",
+      "expected": "One canonical unit, not two.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G13",
+      "scenario": "Bag send succeeds",
+      "expected": "One trusted unit; no second Coin purchase.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G14",
+      "scenario": "Post/Room/account/source deletion after settlement",
+      "expected": "Private audit survives under approved retention/privacy; public projection respects deletion.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G15",
+      "scenario": "Legacy text Gift catalog name/price changes",
+      "expected": "Use captured resolved Gift ID, never later rematching.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G16",
+      "scenario": "Frontend multi-recipient batch partly succeeds around cutoff",
+      "expected": "Each server transaction has its own acceptance boundary.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G17",
+      "scenario": "Crash or response loss after success and reconnect retry",
+      "expected": "Original durable fact/time; never retry/consumer clock.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G18",
+      "scenario": "Feed is delayed at ends_at",
+      "expected": "No final completeness claim from lag, an empty queue or elapsed grace.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G19",
+      "scenario": "Clock regression, paused writer, failover or restore",
+      "expected": "Prove cutoff/completeness/identity preservation or keep integration disabled.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G20",
+      "scenario": "Client submits forged timestamp/quantity/source/authority flag",
+      "expected": "Only trusted server source can produce canonical facts.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G21",
+      "scenario": "Rebuild after metadata retention cleanup and source deletion",
+      "expected": "Same rankings from durable facts, not temporary commit metadata.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G22",
+      "scenario": "Privileged trusted leaf bypasses public dispatcher",
+      "expected": "Explicit coverage required; dispatcher alone cannot prove universality.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G23",
+      "scenario": "Same canonical fact ID with different payload",
+      "expected": "Conflict fails closed; no overwrite or duplicate count.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    },
+    {
+      "id": "G24",
+      "scenario": "Only competition cutoff excludes an otherwise successful Gift",
+      "expected": "No Gift failure/refund/recharge or compensation.",
+      "status": "required_not_executed_against_approved_gift_authority"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "observed_at": "2026-10-12T13:09:18.572Z",
+  "postgres": "17.11",
+  "scope": "local disposable synthetic cluster only",
+  "current_famo_synchronous_replication_not_assumed": true,
+  "authority_implemented": false,
+  "production_mutations": 0,
+  "behavioral_tests_passed": 6,
+  "observations": [
+    {
+      "name": "precommit_clock_crosses_cutoff",
+      "provisional_before_cutoff": true,
+      "committed_after_cutoff": true,
+      "commit_at": "2026-10-12 13:09:18.323719+00",
+      "provisional_at": "2026-10-12 13:09:18.286918+00",
+      "cutoff": "2026-10-12 13:09:18.289323+00"
+    },
+    {
+      "name": "rollback",
+      "fact_count": 0,
+      "commit_at": null
+    },
+    {
+      "name": "commit_metadata_visibility_gap",
+      "during_wait": {
+        "wait_event": "SyncRep",
+        "state": "active",
+        "cutoff": "2026-10-12 13:09:18.44001+00",
+        "commit_at": "2026-10-12 13:09:18.435348+00",
+        "metadata_before_cutoff": true,
+        "visible_facts": 0
+      },
+      "after_release": {
+        "commit_at": "2026-10-12 13:09:18.435348+00",
+        "visible_facts": 1,
+        "completion_observed_after_cutoff": true
+      },
+      "interpretation": "Counterexample to treating commit metadata plus an ordinary cutoff snapshot as a complete successful-settlement source. Synthetic synchronous-replication fault; not the current Famo deployment configuration."
+    },
+    {
+      "name": "delayed_consumer",
+      "original_before_cutoff": true,
+      "consumer_after_cutoff": true,
+      "original_at": "2026-10-12 13:09:18.516027+00",
+      "consumer_at": "2026-10-12 13:09:18.55493+00",
+      "cutoff": "2026-10-12 13:09:18.528891+00"
+    },
+    {
+      "name": "metadata_re_read",
+      "first": {
+        "commit_at": "2026-10-12 13:09:18.516027+00",
+        "read_at": "2026-10-12 13:09:18.556454+00"
+      },
+      "replay": {
+        "commit_at": "2026-10-12 13:09:18.516027+00",
+        "read_at": "2026-10-12 13:09:18.569789+00"
+      },
+      "limitation": "This tests metadata reads, not durable Gift request replay or retention after vacuum/failover."
+    },
+    {
+      "name": "error_receipt_is_not_a_settlement",
+      "legacy_rejects": false,
+      "legacy_id_reports_success": false
+    }
+  ]
+}

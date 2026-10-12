@@ -1,0 +1,46 @@
+{
+  "basis": "staged Git blobs, excluding this manifest",
+  "parent": "62116338dc6e101493aa4ea8caca1b9f0a8c3672",
+  "files": [
+    {
+      "path": "docs/competitions/GIFT-SECURITY-INTEGRATION-DESIGN.md",
+      "sha256": "2c65c0e78326d9d35cc3ca479dbdcb2dd49626e1e9c814a2cedfc862356b70fe"
+    },
+    {
+      "path": "docs/competitions/SECURITY-DEPENDENCY-HANDOFF.md",
+      "sha256": "1de88eef7f70cd7fbab672b67b520719efe2493ceaa699c3a473f87d2cd5bf8c"
+    },
+    {
+      "path": "docs/competitions/evidence/gift-design-2026-10-12/acceptance-cases.json",
+      "sha256": "2786ed64bbc2327fe7216c079dffa92c7ac68848dc1c480b83a09a975561eb3a"
+    },
+    {
+      "path": "docs/competitions/evidence/gift-design-2026-10-12/change-map.json",
+      "sha256": "d79fa14975734b01b93c62d59ffd9bb7254649568ad529697cc920a858d6d23b"
+    },
+    {
+      "path": "docs/competitions/evidence/gift-design-2026-10-12/clock-probes.json",
+      "sha256": "f7a5e16b8b983977449b4a9383dd0afe5645fdf5f619911fc809893371f27a25"
+    },
+    {
+      "path": "docs/competitions/evidence/gift-design-2026-10-12/read-only-queries.sql",
+      "sha256": "8b48993665d8c6e4a605ef7e36063291af44338e791f5ad2212c8d20bb793e40"
+    },
+    {
+      "path": "docs/competitions/evidence/gift-design-2026-10-12/source-audit.json",
+      "sha256": "0111a33bbe2ec05ac17e66170c04f4564af076b575f2443858e04d54a2695103"
+    },
+    {
+      "path": "docs/competitions/evidence/gift-design-2026-10-12/validation-summary.json",
+      "sha256": "d33cc930d2debeeb416e88909f4f598709829b0911792d3493c994236f4836e4"
+    },
+    {
+      "path": "tests/competitions/README.md",
+      "sha256": "60f362e8e82153a54bf821edf8c25b32c677bd5feaec07fb645582b5d0054438"
+    },
+    {
+      "path": "tests/competitions/settlement-clock-probes.test.mjs",
+      "sha256": "6297969a189e1081a98c4c9593e89835545edd036a45ee9605e902db0c72606b"
+    }
+  ]
+}

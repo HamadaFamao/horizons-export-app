@@ -1,0 +1,132 @@
+{
+  "status": "proposed_not_authorized_or_implemented",
+  "changes": [
+    {
+      "schema": "famo_private",
+      "name": "legacy_gift_request",
+      "arguments": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "definition_md5": "5d94e9a5a33f55cfffde24b878f04204",
+      "proposed_scope": "Preserve actor/request replay; distinguish legacy_id status:error from status:ok. Cache existence is not successful settlement.",
+      "implemented": false
+    },
+    {
+      "schema": "famo_private",
+      "name": "live_pk_1v1_gift_request",
+      "arguments": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "definition_md5": "d45ab2293a9079104b82623513f81659",
+      "proposed_scope": "Preserve PK rules and locks; correlate all committed units without reusing PK accepted_at.",
+      "implemented": false
+    },
+    {
+      "schema": "famo_private",
+      "name": "live_pk_team_gift_request",
+      "arguments": "req uuid, payload jsonb",
+      "definition_md5": "5366b5e0b82f31fd97186a4d71b2fef0",
+      "proposed_scope": "Preserve team/roster/PK rules and locks; correlate all committed units without reusing PK accepted_at.",
+      "implemented": false
+    },
+    {
+      "schema": "famo_private",
+      "name": "pre_live_pk_gift_request",
+      "arguments": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "definition_md5": "fcc63b7a569a8965f0ae35757e9bcc80",
+      "proposed_scope": "Correlate every unit in the atomic quantity loop; the current result retains only the last receipt.",
+      "implemented": false
+    },
+    {
+      "schema": "famo_private",
+      "name": "settle_stage_gift",
+      "arguments": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text, p_broadcast_id uuid, p_channel_id uuid",
+      "definition_md5": "d781a5c2275c1eff3af57f5c72cafa11",
+      "proposed_scope": "Capture each existing sent_gift_id once; Room/Broadcast presentation events are mirrors.",
+      "implemented": false
+    },
+    {
+      "schema": "public",
+      "name": "send_gift",
+      "arguments": "p_sender_id uuid, p_receiver_id uuid, p_gift_type text, p_coins_spent integer",
+      "definition_md5": "d25c4534acdcb4dbaaa13a37b44e5e62",
+      "proposed_scope": "Numeric overload: existing v_sent_gift.id and explicit status:ok. Text overload: capture gifts.id and already-resolved v_catalog_id.",
+      "implemented": false
+    },
+    {
+      "schema": "public",
+      "name": "send_gift",
+      "arguments": "p_sender uuid, p_receiver uuid, p_gift_id bigint, p_message text",
+      "definition_md5": "01eb9209258bf3e7d170bfcd018f6552",
+      "proposed_scope": "Numeric overload: existing v_sent_gift.id and explicit status:ok. Text overload: capture gifts.id and already-resolved v_catalog_id.",
+      "implemented": false
+    },
+    {
+      "schema": "public",
+      "name": "send_gift_request",
+      "arguments": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "definition_md5": "fd79a973b48bd16ab6a2459d26b24725",
+      "proposed_scope": "Preserve public dispatch and authenticated ACL; no client timestamp/proof parameter.",
+      "implemented": false
+    },
+    {
+      "schema": "public",
+      "name": "send_gift_secure",
+      "arguments": "p_gift_id bigint, p_recipient_id uuid, p_sender_id uuid",
+      "definition_md5": "f6b14bb56639efeb7bee1b095cdc7282",
+      "proposed_scope": "Capture inserted sent_gifts ID and resolved participants; current receipt lacks source ID.",
+      "implemented": false
+    },
+    {
+      "schema": "public",
+      "name": "send_live_room_gift",
+      "arguments": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text",
+      "definition_md5": "9a78abb7acd7fc48871a91bcec81cd74",
+      "proposed_scope": "Preserve delegation to settle_stage_gift; do not duplicate capture.",
+      "implemented": false
+    },
+    {
+      "schema": "public",
+      "name": "send_post_gift",
+      "arguments": "p_post_id bigint, p_gift_id bigint",
+      "definition_md5": "91a4d01a403f0a8b0aa500ae2adae34a",
+      "proposed_scope": "Capture inserted post_gifts ID and resolved v_post.user_id before deletion can remove attribution.",
+      "implemented": false
+    },
+    {
+      "schema": "public",
+      "name": "send_profile_gift",
+      "arguments": "p_receiver_id uuid, p_gift_id bigint, p_message text",
+      "definition_md5": "5ad9919af2d422876be49d822422987c",
+      "proposed_scope": "Capture inserted sent_gifts ID; preserve notification, XP and Gems behavior.",
+      "implemented": false
+    },
+    {
+      "schema": "public",
+      "name": "use_bag_gift",
+      "arguments": "p_user_id uuid, p_gift_id bigint, p_receiver_id uuid, p_room_id uuid",
+      "definition_md5": "a46c8e037a5a641d663c5c4994343223",
+      "proposed_scope": "Capture inserted Room event ID, trusted Bag origin and quantity 1; no additional Coin debit.",
+      "implemented": false
+    },
+    {
+      "schema": "public",
+      "name": "frontend_send_live_room_gift",
+      "arguments": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text",
+      "definition_md5": "e7113fb55612af1fb96dd0fb6740c740",
+      "proposed_scope": "Preserve leaf-only capture and quantity rollback; last receipt cannot reconstruct the whole batch.",
+      "implemented": false
+    },
+    {
+      "schema": "public",
+      "name": "frontend_send_live_room_gift",
+      "arguments": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text, p_quantity integer",
+      "definition_md5": "f22e9f10f710caa33d6b14b9ca13cd46",
+      "proposed_scope": "Preserve leaf-only capture and quantity rollback; last receipt cannot reconstruct the whole batch.",
+      "implemented": false
+    }
+  ],
+  "preserve_triggers": [
+    "live_pk_broadcast_gift_provenance",
+    "trg_create_gift_message_from_sent_gift",
+    "trg_record_agency_gift_event",
+    "phase_a_pk_gift",
+    "trg_mic_session_earnings"
+  ]
+}

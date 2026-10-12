@@ -1,0 +1,799 @@
+{
+  "scope": "read-only metadata, definitions and effective privileges; no user rows or Gift execution",
+  "observed_at": "2026-10-12T12:56:45.497109+00:00",
+  "dependency_observed_at": "2026-10-12T13:00:05.67918+00:00",
+  "settings": {
+    "server_version": "17.6",
+    "track_commit_timestamp": "off",
+    "synchronous_commit": "on",
+    "synchronous_standby_names": ""
+  },
+  "functions": [
+    {
+      "acl": "{postgres=X/postgres}",
+      "name": "legacy_gift_request",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "schema": "famo_private",
+      "arguments": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "definition_md5": "5d94e9a5a33f55cfffde24b878f04204",
+      "security_definer": true
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "name": "live_pk_1v1_gift_request",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "schema": "famo_private",
+      "arguments": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "definition_md5": "d45ab2293a9079104b82623513f81659",
+      "security_definer": true
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "name": "live_pk_team_gift_request",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "schema": "famo_private",
+      "arguments": "req uuid, payload jsonb",
+      "definition_md5": "5366b5e0b82f31fd97186a4d71b2fef0",
+      "security_definer": true
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "name": "pre_live_pk_gift_request",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "schema": "famo_private",
+      "arguments": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "definition_md5": "fcc63b7a569a8965f0ae35757e9bcc80",
+      "security_definer": true
+    },
+    {
+      "acl": "{postgres=X/postgres}",
+      "name": "settle_stage_gift",
+      "owner": "postgres",
+      "config": [
+        "search_path=public, pg_temp"
+      ],
+      "schema": "famo_private",
+      "arguments": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text, p_broadcast_id uuid, p_channel_id uuid",
+      "definition_md5": "d781a5c2275c1eff3af57f5c72cafa11",
+      "security_definer": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "name": "send_gift",
+      "owner": "postgres",
+      "config": [
+        "search_path=public, pg_temp"
+      ],
+      "schema": "public",
+      "arguments": "p_sender_id uuid, p_receiver_id uuid, p_gift_type text, p_coins_spent integer",
+      "definition_md5": "d25c4534acdcb4dbaaa13a37b44e5e62",
+      "security_definer": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "name": "send_gift",
+      "owner": "postgres",
+      "config": [
+        "search_path=public, pg_temp"
+      ],
+      "schema": "public",
+      "arguments": "p_sender uuid, p_receiver uuid, p_gift_id bigint, p_message text",
+      "definition_md5": "01eb9209258bf3e7d170bfcd018f6552",
+      "security_definer": true
+    },
+    {
+      "acl": "{postgres=X/postgres,authenticated=X/postgres}",
+      "name": "send_gift_request",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "schema": "public",
+      "arguments": "p_request_id uuid, p_operation text, p_payload jsonb",
+      "definition_md5": "fd79a973b48bd16ab6a2459d26b24725",
+      "security_definer": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "name": "send_gift_secure",
+      "owner": "postgres",
+      "config": [
+        "search_path=public, pg_temp"
+      ],
+      "schema": "public",
+      "arguments": "p_gift_id bigint, p_recipient_id uuid, p_sender_id uuid",
+      "definition_md5": "f6b14bb56639efeb7bee1b095cdc7282",
+      "security_definer": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "name": "send_live_room_gift",
+      "owner": "postgres",
+      "config": [
+        "search_path=\"\""
+      ],
+      "schema": "public",
+      "arguments": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text",
+      "definition_md5": "9a78abb7acd7fc48871a91bcec81cd74",
+      "security_definer": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "name": "send_post_gift",
+      "owner": "postgres",
+      "config": [
+        "search_path=public, pg_temp"
+      ],
+      "schema": "public",
+      "arguments": "p_post_id bigint, p_gift_id bigint",
+      "definition_md5": "91a4d01a403f0a8b0aa500ae2adae34a",
+      "security_definer": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "name": "send_profile_gift",
+      "owner": "postgres",
+      "config": [
+        "search_path=public, pg_temp"
+      ],
+      "schema": "public",
+      "arguments": "p_receiver_id uuid, p_gift_id bigint, p_message text",
+      "definition_md5": "5ad9919af2d422876be49d822422987c",
+      "security_definer": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "name": "use_bag_gift",
+      "owner": "postgres",
+      "config": [
+        "search_path=public, pg_temp"
+      ],
+      "schema": "public",
+      "arguments": "p_user_id uuid, p_gift_id bigint, p_receiver_id uuid, p_room_id uuid",
+      "definition_md5": "a46c8e037a5a641d663c5c4994343223",
+      "security_definer": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "name": "frontend_send_live_room_gift",
+      "schema": "public",
+      "arguments": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text",
+      "definition_md5": "e7113fb55612af1fb96dd0fb6740c740",
+      "security_definer": true
+    },
+    {
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "name": "frontend_send_live_room_gift",
+      "schema": "public",
+      "arguments": "p_room_id uuid, p_receiver_id uuid, p_gift_id bigint, p_message text, p_quantity integer",
+      "definition_md5": "f22e9f10f710caa33d6b14b9ca13cd46",
+      "security_definer": true
+    }
+  ],
+  "effective_execute_privileges": [
+    {
+      "signature": "famo_private.legacy_gift_request(uuid,text,jsonb)",
+      "definition_md5": "5d94e9a5a33f55cfffde24b878f04204",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": false
+    },
+    {
+      "signature": "famo_private.live_pk_1v1_gift_request(uuid,text,jsonb)",
+      "definition_md5": "d45ab2293a9079104b82623513f81659",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": false
+    },
+    {
+      "signature": "famo_private.live_pk_team_gift_request(uuid,jsonb)",
+      "definition_md5": "5366b5e0b82f31fd97186a4d71b2fef0",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": false
+    },
+    {
+      "signature": "famo_private.pre_live_pk_gift_request(uuid,text,jsonb)",
+      "definition_md5": "fcc63b7a569a8965f0ae35757e9bcc80",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": false
+    },
+    {
+      "signature": "famo_private.settle_stage_gift(uuid,uuid,bigint,text,uuid,uuid)",
+      "definition_md5": "d781a5c2275c1eff3af57f5c72cafa11",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": false
+    },
+    {
+      "signature": "frontend_send_live_room_gift(uuid,uuid,bigint,text,integer)",
+      "definition_md5": "f22e9f10f710caa33d6b14b9ca13cd46",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true
+    },
+    {
+      "signature": "frontend_send_live_room_gift(uuid,uuid,bigint,text)",
+      "definition_md5": "e7113fb55612af1fb96dd0fb6740c740",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true
+    },
+    {
+      "signature": "send_gift_request(uuid,text,jsonb)",
+      "definition_md5": "fd79a973b48bd16ab6a2459d26b24725",
+      "anon_execute": false,
+      "authenticated_execute": true,
+      "service_execute": false
+    },
+    {
+      "signature": "send_gift_secure(bigint,uuid,uuid)",
+      "definition_md5": "f6b14bb56639efeb7bee1b095cdc7282",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true
+    },
+    {
+      "signature": "send_gift(uuid,uuid,bigint,text)",
+      "definition_md5": "01eb9209258bf3e7d170bfcd018f6552",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true
+    },
+    {
+      "signature": "send_gift(uuid,uuid,text,integer)",
+      "definition_md5": "d25c4534acdcb4dbaaa13a37b44e5e62",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true
+    },
+    {
+      "signature": "send_live_room_gift(uuid,uuid,bigint,text)",
+      "definition_md5": "9a78abb7acd7fc48871a91bcec81cd74",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true
+    },
+    {
+      "signature": "send_post_gift(bigint,bigint)",
+      "definition_md5": "91a4d01a403f0a8b0aa500ae2adae34a",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true
+    },
+    {
+      "signature": "send_profile_gift(uuid,bigint,text)",
+      "definition_md5": "5ad9919af2d422876be49d822422987c",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true
+    },
+    {
+      "signature": "use_bag_gift(uuid,bigint,uuid,uuid)",
+      "definition_md5": "a46c8e037a5a641d663c5c4994343223",
+      "anon_execute": false,
+      "authenticated_execute": false,
+      "service_execute": true
+    }
+  ],
+  "columns": [
+    {
+      "type": "uuid",
+      "table": "gift_requests",
+      "column": "actor_id",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "gift_requests",
+      "column": "request_id",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "gift_requests",
+      "column": "operation",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "gift_requests",
+      "column": "payload",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "jsonb",
+      "table": "gift_requests",
+      "column": "result",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamp with time zone",
+      "table": "gift_requests",
+      "column": "created_at",
+      "schema": "famo_private",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "live_pk_gifts",
+      "column": "pk_id",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bigint",
+      "table": "live_pk_gifts",
+      "column": "sent_gift_id",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "live_pk_gifts",
+      "column": "side",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "live_pk_gifts",
+      "column": "sender_id",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bigint",
+      "table": "live_pk_gifts",
+      "column": "coins_spent",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamp with time zone",
+      "table": "live_pk_gifts",
+      "column": "accepted_at",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bigint",
+      "table": "live_pk_team_gifts",
+      "column": "sent_gift_id",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "live_pk_team_gifts",
+      "column": "pk_id",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "live_pk_team_gifts",
+      "column": "battle_id",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "live_pk_team_gifts",
+      "column": "recipient_id",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "live_pk_team_gifts",
+      "column": "broadcast_id",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "live_pk_team_gifts",
+      "column": "slot",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "live_pk_team_gifts",
+      "column": "side",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "live_pk_team_gifts",
+      "column": "sender_id",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bigint",
+      "table": "live_pk_team_gifts",
+      "column": "coins_spent",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamp with time zone",
+      "table": "live_pk_team_gifts",
+      "column": "accepted_at",
+      "schema": "famo_private",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bigint",
+      "table": "gifts",
+      "column": "id",
+      "schema": "public",
+      "default": "nextval('gifts_id_seq'::regclass)",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "gifts",
+      "column": "sender_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "gifts",
+      "column": "receiver_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "text",
+      "table": "gifts",
+      "column": "gift_type",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "integer",
+      "table": "gifts",
+      "column": "coins_spent",
+      "schema": "public",
+      "default": "0",
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamp with time zone",
+      "table": "gifts",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "YES"
+    },
+    {
+      "type": "bigint",
+      "table": "live_room_gift_events",
+      "column": "id",
+      "schema": "public",
+      "default": "nextval('live_room_gift_events_id_seq'::regclass)",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "live_room_gift_events",
+      "column": "room_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "live_room_gift_events",
+      "column": "sender_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "live_room_gift_events",
+      "column": "receiver_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bigint",
+      "table": "live_room_gift_events",
+      "column": "gift_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bigint",
+      "table": "live_room_gift_events",
+      "column": "sent_gift_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "integer",
+      "table": "live_room_gift_events",
+      "column": "coins_spent",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "integer",
+      "table": "live_room_gift_events",
+      "column": "gems_awarded",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamp with time zone",
+      "table": "live_room_gift_events",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "NO"
+    },
+    {
+      "type": "integer",
+      "table": "live_room_gift_events",
+      "column": "quantity",
+      "schema": "public",
+      "default": "1",
+      "nullable": "YES"
+    },
+    {
+      "type": "bigint",
+      "table": "post_gifts",
+      "column": "id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bigint",
+      "table": "post_gifts",
+      "column": "post_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "post_gifts",
+      "column": "sender_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bigint",
+      "table": "post_gifts",
+      "column": "gift_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "integer",
+      "table": "post_gifts",
+      "column": "gems_awarded",
+      "schema": "public",
+      "default": "0",
+      "nullable": "YES"
+    },
+    {
+      "type": "integer",
+      "table": "post_gifts",
+      "column": "coins_spent",
+      "schema": "public",
+      "default": "0",
+      "nullable": "YES"
+    },
+    {
+      "type": "timestamp with time zone",
+      "table": "post_gifts",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "YES"
+    },
+    {
+      "type": "bigint",
+      "table": "sent_gifts",
+      "column": "id",
+      "schema": "public",
+      "default": "nextval('sent_gifts_id_seq'::regclass)",
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "sent_gifts",
+      "column": "sender_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "uuid",
+      "table": "sent_gifts",
+      "column": "recipient_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "bigint",
+      "table": "sent_gifts",
+      "column": "gift_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "text",
+      "table": "sent_gifts",
+      "column": "message",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "integer",
+      "table": "sent_gifts",
+      "column": "coins_spent",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "integer",
+      "table": "sent_gifts",
+      "column": "gems_awarded",
+      "schema": "public",
+      "default": null,
+      "nullable": "NO"
+    },
+    {
+      "type": "timestamp with time zone",
+      "table": "sent_gifts",
+      "column": "created_at",
+      "schema": "public",
+      "default": "now()",
+      "nullable": "YES"
+    },
+    {
+      "type": "integer",
+      "table": "sent_gifts",
+      "column": "cost",
+      "schema": "public",
+      "default": "0",
+      "nullable": "YES"
+    },
+    {
+      "type": "integer",
+      "table": "sent_gifts",
+      "column": "exp_added",
+      "schema": "public",
+      "default": "0",
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "sent_gifts",
+      "column": "broadcast_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    },
+    {
+      "type": "uuid",
+      "table": "sent_gifts",
+      "column": "channel_id",
+      "schema": "public",
+      "default": null,
+      "nullable": "YES"
+    }
+  ],
+  "request_constraints": [
+    {
+      "name": "gift_requests_pkey",
+      "definition": "PRIMARY KEY (actor_id, request_id)"
+    }
+  ],
+  "source_triggers": [
+    {
+      "name": "live_pk_broadcast_gift_provenance",
+      "table": "sent_gifts",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER live_pk_broadcast_gift_provenance AFTER INSERT ON public.sent_gifts FOR EACH ROW WHEN ((new.broadcast_id IS NOT NULL)) EXECUTE FUNCTION famo_private.live_pk_record_broadcast_gift()"
+    },
+    {
+      "name": "trg_create_gift_message_from_sent_gift",
+      "table": "sent_gifts",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER trg_create_gift_message_from_sent_gift AFTER INSERT ON public.sent_gifts FOR EACH ROW EXECUTE FUNCTION create_gift_message_from_sent_gift()"
+    },
+    {
+      "name": "trg_record_agency_gift_event",
+      "table": "sent_gifts",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER trg_record_agency_gift_event AFTER INSERT ON public.sent_gifts FOR EACH ROW EXECUTE FUNCTION trg_record_agency_gift_event()"
+    },
+    {
+      "name": "phase_a_pk_gift",
+      "table": "live_room_gift_events",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER phase_a_pk_gift AFTER INSERT ON public.live_room_gift_events FOR EACH ROW EXECUTE FUNCTION famo_private.apply_pk_gift_event()"
+    },
+    {
+      "name": "trg_mic_session_earnings",
+      "table": "live_room_gift_events",
+      "enabled": "O",
+      "definition": "CREATE TRIGGER trg_mic_session_earnings AFTER INSERT ON public.live_room_gift_events FOR EACH ROW EXECUTE FUNCTION trg_update_mic_session_earnings()"
+    }
+  ],
+  "findings": [
+    {
+      "function": "famo_private.legacy_gift_request(uuid,text,jsonb)",
+      "predicate": "IF v_result IS NULL OR v_result->>'success'='false' THEN RAISE EXCEPTION ...; END IF;",
+      "finding": "The legacy_id overload returns status:error without success:false on failure. This expression is NULL and does not raise; a cached request is not sufficient proof of successful settlement."
+    },
+    {
+      "function": "public.frontend_send_live_room_gift(uuid,uuid,bigint,text,integer)",
+      "finding": "Returns only last receipt; exception block rolls back all earlier units in the batch."
+    }
+  ]
+}

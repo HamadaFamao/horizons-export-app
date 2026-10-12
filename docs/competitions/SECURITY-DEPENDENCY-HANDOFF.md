@@ -68,3 +68,7 @@ Required synthetic checks: unauthenticated/ordinary user/direct write denial; ea
 The user has already settled normal cutoff and stronger-VIP semantics. No new Product approval is needed for routine ranking/UI/rotation decisions in the Foundation Review.
 
 The latest user instruction authorizes continued LOCAL Competition-owned foundation work while preserving these authority boundaries. That independent kernel is implemented in the [local checkpoint](LOCAL-IMPLEMENTATION-CHECKPOINT.md). Resume canonical source integration, public/admin APIs and reward execution only when the relevant owner-approved contracts are available, or the user explicitly revises the authority scope. This file does not authorize Cloud application or changes to Security-owned objects. No request was sent to another chat.
+
+## October 12 design and measured limits
+
+The [Gift/Security integration design](GIFT-SECURITY-INTEGRATION-DESIGN.md) adds fresh source/ACL reconciliation, exact proposed changes, a 24-case future acceptance matrix and six executed local counterexample probes. It identifies the legacy_id status:error receipt mismatch and a commit-metadata visibility gap. It does not approve or implement a new settlement authority, change the cutoff contract, or modify any Security-owned object.

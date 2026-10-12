@@ -1,0 +1,44 @@
+{
+  "date": "2026-10-12",
+  "parent_commit": "62116338dc6e101493aa4ea8caca1b9f0a8c3672",
+  "scope": "Gift/Security local design, read-only source reconciliation and synthetic architecture counterexamples",
+  "tests": {
+    "command": "node --test tests/competitions/settlement-clock-probes.test.mjs",
+    "postgres": "17.11",
+    "total": 7,
+    "behavioral_probes": 6,
+    "passed": 7,
+    "failed": 0,
+    "skipped": 0,
+    "duration_ms": 11100.0805
+  },
+  "lint": {
+    "files": 1,
+    "errors": 0
+  },
+  "source_reconciliation": {
+    "overloads": 15,
+    "function_hashes_consistent_across_reads": true,
+    "planned_acceptance_cases": 24,
+    "approved_source_acceptance_cases_executed": 0
+  },
+  "authority_implemented": false,
+  "authority_closed": false,
+  "production_writes": 0,
+  "gift_functions_modified": 0,
+  "cloud_restart": false,
+  "real_economy_actions": 0,
+  "protected_paths_unchanged": [
+    "src",
+    "supabase",
+    "server",
+    "package.json",
+    "package-lock.json"
+  ],
+  "limits": [
+    "Synthetic SyncRep fault is not current Famo replication configuration",
+    "Predicate experiment is not a paid end-to-end failing Gift reproduction",
+    "Source completeness and successful acceptance mechanism remain an explicit Security-owned dependency",
+    "24 source acceptance cases are a specification, not passed integration tests"
+  ]
+}
