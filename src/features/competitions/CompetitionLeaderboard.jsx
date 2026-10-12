@@ -2,7 +2,7 @@ import React, { useCallback } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useCompetition, useCompetitionQuery } from './CompetitionContext';
 import { Leaderboard, QueryState } from './CompetitionViews';
-import { CLOSED_STATES, rankingPresentation, validateLeaderboardResponse, visibleLeaderboard } from './model';
+import { CLOSED_STATES, leaderboardCycle, rankingPresentation, validateLeaderboardResponse, visibleLeaderboard } from './model';
 
 // Shared read-only surface. The adapter remains responsible for approved reads.
 export default function CompetitionLeaderboard({ cycle, mode }) {
@@ -12,9 +12,10 @@ export default function CompetitionLeaderboard({ cycle, mode }) {
   const enabled = state !== 'draft' && !cancelled;
   const load = useCallback(async signal => {
     const result = await adapter.getLeaderboard(id, mode, { signal });
-    return validateLeaderboardResponse({ state, contract_version }, result, mode);
+    return validateLeaderboardResponse(leaderboardCycle({ id, state, revision, contract_version }, result), result, mode);
   }, [adapter, id, mode, state, revision, contract_version]);
   const query = useCompetitionQuery(load, id + ':' + mode, { enabled, poll: !CLOSED_STATES.includes(state) });
+  const displayedCycle = leaderboardCycle(cycle, query.data);
   const sampledAt = query.data?.server_time;
   const stamp = Number.isFinite(Date.parse(sampledAt)) ? new Intl.DateTimeFormat(ar ? 'ar' : 'en-GB', {
     dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC',
@@ -30,9 +31,9 @@ export default function CompetitionLeaderboard({ cycle, mode }) {
       </button>
     </div>
     <QueryState query={query}>{query.data?.available && <>
-      {['settlement_pending', 'settled', 'archived'].includes(state) && !rankingPresentation(cycle, query.data).final &&
+      {['settlement_pending', 'settled', 'archived'].includes(displayedCycle.state) && !rankingPresentation(displayedCycle, query.data).final &&
         <p className="champ-warning">{ar ? 'الترتيب المتاح مؤقت. لم تصل النتائج النهائية بعد.' : 'Available rankings are provisional. Final results have not arrived yet.'}</p>}
-      <Leaderboard cycle={cycle} mode={mode} result={visibleLeaderboard(query.data, cycle)}/>
+      <Leaderboard cycle={displayedCycle} mode={mode} result={visibleLeaderboard(query.data, displayedCycle)}/>
     </>}</QueryState>
   </div>;
 }

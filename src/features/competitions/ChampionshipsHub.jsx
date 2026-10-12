@@ -18,6 +18,6 @@ export default function ChampionshipsHub() {
     <header className="champ-hub-header"><span className="champ-eyebrow"><Trophy size={17}/>{ar ? 'بطولات FAMO' : 'FAMO CHAMPIONSHIPS'}</span><h1>{ar ? 'هدية صغيرة. لحظة كبيرة.' : 'Small Gifts. Big moments.'}</h1><p>{ar ? 'نافس، شجّع، وشارك في حكاية جديدة كل أسبوع.' : 'Compete, cheer each other on, and be part of a new story every week.'}</p><Sparkles className="champ-header-spark" size={42} aria-hidden="true"/></header>
     <QueryState query={query}>{sections.map(([key, title, eyebrow]) => <section className="champ-hub-section" key={key} aria-label={eyebrow}><header><small className="champ-eyebrow">{eyebrow}</small><h2>{title}</h2></header>
       {groups[key].length ? <div className="champ-cards">{groups[key].map(c => <CompetitionCard key={c.id} cycle={c} now={now}/>)}</div> : <p className="champ-section-empty">{ar ? 'مفيش بطولات في القسم ده حاليًا.' : 'No competitions in this section yet.'}</p>}
-    </section>)}</QueryState>
+    </section>)}{query.data?.history_truncated && <p className="champ-muted">{ar ? 'أحدث 200 بطولة متاحة هنا.' : 'The latest 200 championships are available here.'}</p>}</QueryState>
   </main>;
 }

@@ -1,0 +1,158 @@
+{
+  "localOnly": true,
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "results": [
+    {
+      "name": "verified ordinary account reads published cycles but cannot read drafts or Staff workspace",
+      "passed": true
+    },
+    {
+      "name": "real accepted units drive Top 50, Top 10 prize zone, both modes and own rank 53",
+      "passed": true
+    },
+    {
+      "name": "query actor injection, foreign origin, unsupported mode and mutation routes fail closed",
+      "passed": true
+    },
+    {
+      "name": "blocked, banned and missing profile accounts cannot read; session logout during read is rechecked",
+      "passed": true
+    },
+    {
+      "name": "real AuthContext sign-in opens Hub, featured Gift, countdown and own rank outside Top 50",
+      "passed": true
+    },
+    {
+      "name": "real Gift succeeds once after lost response; retry retains acceptance and one score increment",
+      "passed": true
+    },
+    {
+      "name": "network failure retains marked stale ranks; retry recovers without duplicating rows",
+      "passed": true
+    },
+    {
+      "name": "token refresh reloads authenticated reads; delayed old-account board cannot restore own rank",
+      "passed": true
+    },
+    {
+      "name": "read-only freeze snapshot and cutoff keep missed Gifts settled without late attribution",
+      "passed": true
+    },
+    {
+      "name": "Hub history and frozen Sender/Receiver results fit EN/AR 320, 390 and 1280 widths",
+      "passed": true
+    },
+    {
+      "name": "Admin bridge still preserves dirty draft across refresh; Staff revoke does not invent read permission",
+      "passed": true
+    },
+    {
+      "name": "server-side logout clears stale private rank on the next browser read",
+      "passed": true
+    },
+    {
+      "name": "no Security definition/ACL changes during reads and zero reward grants",
+      "passed": true
+    }
+  ],
+  "layouts": [
+    {
+      "lang": "en",
+      "surface": "hub",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "lang": "en",
+      "surface": "finished",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "lang": "en",
+      "surface": "hub",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "lang": "en",
+      "surface": "finished",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "lang": "en",
+      "surface": "hub",
+      "width": 1280,
+      "scroll": 1280
+    },
+    {
+      "lang": "en",
+      "surface": "finished",
+      "width": 1280,
+      "scroll": 1280
+    },
+    {
+      "lang": "ar",
+      "surface": "hub",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "lang": "ar",
+      "surface": "finished",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "lang": "ar",
+      "surface": "hub",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "lang": "ar",
+      "surface": "finished",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "lang": "ar",
+      "surface": "hub",
+      "width": 1280,
+      "scroll": 1280
+    },
+    {
+      "lang": "ar",
+      "surface": "finished",
+      "width": 1280,
+      "scroll": 1280
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "passed": 13,
+  "failed": 0,
+  "realGiftCalls": true,
+  "profilePresentation": "anonymous placeholders",
+  "productionMutation": false,
+  "rewardGrants": 0,
+  "cleanup": true
+}

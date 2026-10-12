@@ -21,6 +21,19 @@ export function validateLeaderboardResponse(cycle, result, mode) {
   }
   return result;
 }
+// Exact integer text from PostgreSQL; do not round bigint counts through Number.
+export function quantityText(value, ar = false) {
+  if (typeof value === 'number' && !Number.isSafeInteger(value)) throw Error('Unsafe Gift quantity.');
+  if (!/^(0|[1-9][0-9]*)$/.test(String(value))) throw Error('Invalid Gift quantity.');
+  return BigInt(value).toLocaleString(ar ? 'ar' : 'en');
+}
+export function leaderboardCycle(cycle, result) {
+  if (!result?.competition) return cycle; // Existing closed/unavailable adapters.
+  const snapshot = result.competition;
+  if (snapshot.id !== cycle.id || snapshot.contract_version !== cycle.contract_version)
+    throw Error('Leaderboard competition does not match the requested view.');
+  return snapshot;
+}
 export function rankingPresentation(cycle, result) {
   const cancelled = cycle.state === 'cancelled' || Boolean(cycle.cancellation_reason);
   const matching = scoringContract(cycle) !== 'unknown' && (cycle.contract_version ?? null) === (result?.contract_version ?? null);

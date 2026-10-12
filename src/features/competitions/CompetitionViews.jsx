@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Trophy, Gift, Crown, Coins, Car, Gem, Frame, BadgeCheck, ArrowUpRight, Info, Clock3 } from 'lucide-react';
-import { competitionPath, countdown, durationText, periodText, rewardDetail, rewardName, safeArtwork, scoringContract, GIFT_ACCEPTANCE_V1, rankingPresentation, statusText, tierForRank, winnerCount } from './model';
+import { competitionPath, countdown, durationText, periodText, quantityText, rewardDetail, rewardName, safeArtwork, scoringContract, GIFT_ACCEPTANCE_V1, rankingPresentation, statusText, tierForRank, winnerCount } from './model';
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
 const rewardIcons = { coins: Coins, vip: Crown, vehicle: Car, accessory: Gem, profile_frame: Frame, title_badge: BadgeCheck };
@@ -105,7 +105,7 @@ export function Leaderboard({ result, cycle, mode }) {
       <span className={'champ-rank-number' + (r.rank <= 3 ? ' champ-rank-number--podium' : '')}>{r.rank <= 3 ? <><Trophy size={17} aria-hidden="true"/>{r.rank}</> : r.rank}</span>
       <span className="champ-avatar" aria-hidden="true">{name.slice(0, 1)}</span>
       <span className="champ-person"><strong dir="auto">{name}{mine && <span> · {ar ? 'أنت' : 'You'}</span>}</strong><small>{tier ? (final ? (ar ? 'فائز' : 'Winner') : (ar ? 'داخل مراكز الجوائز · مؤقت' : 'Prize position · provisional')) : (ar ? 'خارج مراكز الجوائز' : 'Outside prize positions')}</small></span>
-      <span className="champ-score"><strong>{Number(r.score).toLocaleString(ar ? 'ar' : 'en')}</strong><small>{label}</small></span>
+      <span className="champ-score"><strong>{quantityText(r.score, ar)}</strong><small>{label}</small></span>
     </div>;
   };
   return <div className="champ-board">

@@ -1,6 +1,7 @@
 // LOCAL HTTP boundary. Not imported by api/, the deployed application, or Supabase.
 import { createLocalSessionVerifier, bindLocalSessionPool } from './session-bridge.mjs';
 import { createLocalStaffCompetitionCommands } from './staff-commands.mjs';
+import { createLocalPublishedReads } from './published-reads.mjs';
 const base = '/__competition_local/api';
 function error(status, message) { return Object.assign(new Error(message), { status }); }
 async function body(req) {
@@ -24,7 +25,7 @@ function cycleDTO(c) {
   value.reward_tiers = c.reward_tiers.map(t => pick(t, ['id','mode','rank_from','rank_to','rewards']));
   return value;
 }
-export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origin }) {
+export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origin, enablePublishedReads = false }) {
   const allowed = new URL(origin);
   if (allowed.origin !== origin || allowed.protocol !== 'http:' || allowed.hostname !== '127.0.0.1')
     throw Error('competition_local_origin_required');
@@ -54,11 +55,17 @@ export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origi
       const path = new URL(req.url, origin);
       if (path.search) throw error(400, 'competition_query_not_allowed');
       const route = req.method + ' ' + path.pathname;
-      if (!['GET '+base+'/permissions','GET '+base+'/workspace','POST '+base+'/drafts','POST '+base+'/save'].includes(route))
+      const published = enablePublishedReads && req.method === 'GET' && path.pathname.match(/^\/__competition_local\/api\/competitions(?:\/([0-9a-f-]{36})(?:\/leaderboards\/(sender|receiver))?)?$/i);
+      if (!published && !['GET '+base+'/permissions','GET '+base+'/workspace','POST '+base+'/drafts','POST '+base+'/save'].includes(route))
         throw error(404, 'competition_route_unavailable');
       const authorization = req.headers.authorization;
       const principal = await verify(authorization);
       const bound = bindLocalSessionPool(pool, principal, () => verify(authorization));
+      if (published) {
+        const reads = createLocalPublishedReads({ pool: bound, seriesId });
+        return respond(200, await (published[2] ? reads.leaderboard(published[1], published[2]) :
+          published[1] ? reads.detail(published[1]) : reads.list()));
+      }
       const commands = createLocalStaffCompetitionCommands({ pool: bound, seriesId });
       if (route === 'GET '+base+'/permissions')
         return respond(200, { user_id: principal.userId, session_id: principal.sessionId, permissions: await permissions(bound) });

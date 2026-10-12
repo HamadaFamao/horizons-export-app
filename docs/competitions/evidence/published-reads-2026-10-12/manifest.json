@@ -1,0 +1,136 @@
+{
+  "base": "3361e2a5c4ac987a43248d618e70fa23f007990c",
+  "branch": "codex/weekly-gift-continuation",
+  "tag": "codex/competition-published-reads-local-20261012",
+  "hashScope": "working-tree file bytes; manifest excludes itself",
+  "files": [
+    {
+      "path": "docs/competitions/ADAPTER-INTERFACE.md",
+      "sha256": "9e95e7465998c4974dd5ab4cc6a331d5c55d45c566ca091c95705f9ea5f8463e"
+    },
+    {
+      "path": "docs/competitions/PUBLISHED-READS-LOCAL-CHECKPOINT-2026-10-12.md",
+      "sha256": "03435937a538ebe4108213e56f033147c87e420c5529bda5b2bf2de7386067ba"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/admin-regression/http-results.json",
+      "sha256": "d7466e48139bbe0018553232a4a351cd44f28b73927e333b2e75835586b1de57"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/results.json",
+      "sha256": "8770707d0e9c45b113635b8885069c0823bfe6d25f1535d795f554c722186973"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/screenshots/active-own-rank-53.png",
+      "sha256": "5570a71ad3a5f1743b5368d4e818db2dbd6df474d261f486d3a3af8e2eba6e98"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/screenshots/active-rules.png",
+      "sha256": "549ab4a253aef8f7d410667426538c3dfc32e5b469c9fe422c3c13e99593eb92"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/screenshots/finished-ar-1280.png",
+      "sha256": "311b27b5f4f1c6c0f4e3072654fbb16a1c42e5273d4e6510ec8cf675e41e07ea"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/screenshots/finished-ar-320.png",
+      "sha256": "59bf14f7572edb67b64868ea6f7f48e55e15c17064dd50c40e99f88f9b5794d6"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/screenshots/finished-ar-390.png",
+      "sha256": "0d68213662b85c64cf2fbeb4f0c0e055bd0c3af814aeb71e59803e8f15eb6d4a"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/screenshots/finished-en-1280.png",
+      "sha256": "583ec87eb7f050fb2719c391bc959c2b25324963a75f66da2a7372c6904a37e5"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/screenshots/finished-en-320.png",
+      "sha256": "b58a19f000e01916bca9f6ba9e3d14c673827e63f4370a5cbdbcda4be85c2583"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/screenshots/finished-en-390.png",
+      "sha256": "fd15a5abad3a434fe749ff674cae56f782b1b4faff4661d921a9b90d721aca14"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/screenshots/hub-ar-1280.png",
+      "sha256": "faf0a38d5dfc22445cef35142215071dd0cb41e7dbae9e698b445dc60fa4c65d"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/screenshots/hub-ar-320.png",
+      "sha256": "60690fa1cab73e26ce290e4289ccf2e217d8e21d152b9c9c815b5ec98b79f1ca"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/screenshots/hub-ar-390.png",
+      "sha256": "a31865a7cdf4b8384d9fda1f1c333f9c6dc3d2f48d21bad4baf96f4037384cbe"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/screenshots/hub-en-1280.png",
+      "sha256": "def5eaceeb3678a9f90275c076339ec5faed2f65df0ca189f28e3beedb09486d"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/screenshots/hub-en-320.png",
+      "sha256": "cd94fb9bb7f463dc80a1084ea77ca7c0e7dd4e49c3bbfbe3960b1f2899eedc76"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/screenshots/hub-en-390.png",
+      "sha256": "389542c760ce1548c7f425bcb760e207b03eff39c9a398d7b799dee3e5c5c4d3"
+    },
+    {
+      "path": "docs/competitions/evidence/published-reads-2026-10-12/validation.json",
+      "sha256": "40dfcc41ac5faa82b6f0f661043d383b7bb8f2f1e00fb0acd20e62491755e6fd"
+    },
+    {
+      "path": "server/competitions/local-candidate/authenticated-http.mjs",
+      "sha256": "c2c230cb63ad81becbd5a8b962123b51c53768b67858b12957721512b62b82f8"
+    },
+    {
+      "path": "server/competitions/local-candidate/published-reads.mjs",
+      "sha256": "2d9a2e21a2062600a2ab4768d2cddff898242b6a61382cf6b80ef00e9a653588"
+    },
+    {
+      "path": "src/features/competitions/ChampionshipsHub.jsx",
+      "sha256": "8dd0b0f3ee84e383bde1d6af6e28f817c0842b1f65f413de1db066de8333b500"
+    },
+    {
+      "path": "src/features/competitions/CompetitionLeaderboard.jsx",
+      "sha256": "1579599c0e717bcd541f90eb3c2cb6567c5a942c113ab7ff91f0db7f9b6b0ee5"
+    },
+    {
+      "path": "src/features/competitions/CompetitionReadSession.jsx",
+      "sha256": "0b18aa216f962f85a6a80a013543af3d00456d82650309240b94c052cc764d68"
+    },
+    {
+      "path": "src/features/competitions/CompetitionViews.jsx",
+      "sha256": "4c000706e143aa810c89f4d76b796a82015a10b28337cf426f1c959ae5e5ec8b"
+    },
+    {
+      "path": "src/features/competitions/model.js",
+      "sha256": "7492dd1568984dcb002da5b1bee1e16f2cca1118d4b9ce89f66f34aa752f32b1"
+    },
+    {
+      "path": "src/features/competitions/read-api.js",
+      "sha256": "c659bfd09e8572b3b30655962b925d13e8251b8b89b5a4efa60d262663b4b670"
+    },
+    {
+      "path": "tests/competitions/published-model.test.mjs",
+      "sha256": "8986c67b90adfd8132f8399c982c673c93303229944be439e3190cdc005fb358"
+    },
+    {
+      "path": "tests/competitions/published-read-browser.mjs",
+      "sha256": "7cc85b56b98a292c7d0932120881706d872b4cdc92840ef2a08c94af178172eb"
+    },
+    {
+      "path": "tests/competitions/published-read-fixture.mjs",
+      "sha256": "9b7a77c590423bdc96b86a18bb82838f94a0e97ecfd3256ab89a76485bf9be23"
+    },
+    {
+      "path": "tests/competitions/published-read-preview/index.html",
+      "sha256": "5b67b52989efb4be585daf451f4e218bb85c0adf87f49977e27a4cab17bebccf"
+    },
+    {
+      "path": "tests/competitions/published-read-preview/main.jsx",
+      "sha256": "58898b7ba7fdfb0aec648b00011ceda727bc0da89e4126fad83562ec73d17923"
+    }
+  ]
+}

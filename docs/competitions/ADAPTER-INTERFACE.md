@@ -83,4 +83,24 @@ Cycles without a contract version keep the historical strict settlement rules an
 
 New synthetic scenarios are isolated in `tests/competitions/acceptance-preview-adapter.mjs`, selectable only in the dev-only test entry with `?contract=acceptance-v1`. No app adapter, Auth provider, public endpoint, schema, Staff permission, Gift function or grant adapter is connected or changed here.
 
-Future host work remains: authorization on every read/save, same-snapshot frozen cycle/tier projection, authenticated own-rank identity, approved public-profile projection, and stable raw integer/timestamp serialization. The internal loopback candidate's `viewerId` parameter must never be exposed as client-selected identity.
+The local authenticated read checkpoint now supplies request authorization, a same-statement cycle/tier/board snapshot, server-derived own rank, and lossless integer/timestamp transport. Approved public-profile projection and a target-authorized host remain external gates. The internal loopback candidate's `viewerId` parameter is never exposed as client-selected identity.
+
+## Authenticated published reads — local candidate, 2026-10-12
+
+The HTTP host opts in with `enablePublishedReads: true`; the default is false. The separate test entry supplies an explicit same-origin loopback endpoint to `CompetitionReadSession`. The deployed App still uses the unavailable adapter and has no URL/environment/localStorage switch.
+
+Read routes under `/__competition_local/api`:
+
+- GET `/competitions`: up to 200 latest registered v1 non-draft cycles in the configured series, with an explicit truncation flag.
+- GET `/competitions/:id`: allowlisted cycle plus empty reward catalog; absent, draft and out-of-series cycles return null.
+- GET `/competitions/:id/leaderboards/sender|receiver`: bounded ranking plus the verified caller's own entry, which may be outside the visible rows. Draft, cancelled and out-of-series boards return 404.
+
+All require a real verified local session. The existing session bridge checks ownership, expiry and active refresh family at transaction entry and again before COMMIT. Reads additionally reject missing profiles, profile blocks, Auth bans and active user bans. These are candidate host read restrictions, not newly granted Staff permissions. No anonymous contract or target deployment authority is implied.
+
+Each data projection is one SQL statement under READ COMMITTED in a read-only transaction. Its cycle, tiers, board, closure evidence and server time share a PostgreSQL snapshot; the final session recheck can observe a logout committed during that read. This is not a claim of serialized revocation through response delivery. The UI uses the board's matching cycle snapshot when lifecycle changes between separate detail and board requests.
+
+Rank, score and featured Gift ID are decimal strings. PostgreSQL serializes acceptance/closure timestamps directly into JSON, retaining microseconds. The UI formats score strings with BigInt and never decides cutoff eligibility. Participant names and avatars are deliberately absent; existing anonymous competitor placeholders remain until a profile visibility/deletion contract is approved. No raw Gift source IDs, XIDs, wallet fields, private catalog fields, email or Staff fields enter the read DTO.
+
+On token/account/endpoint changes, prior queries detach immediately. A 401/403 clears the read adapter and personal ranking; a network failure can retain the last valid board with a stale notice. No cache survives account switching. Reads never publish, freeze, grant rewards or call the VIP adapter.
+
+Validation and exact provenance: [published read checkpoint](PUBLISHED-READS-LOCAL-CHECKPOINT-2026-10-12.md).

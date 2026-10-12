@@ -1,0 +1,58 @@
+{
+  "localOnly": true,
+  "build": {
+    "passed": true,
+    "modules": 3219,
+    "assets": [
+      {
+        "path": "dist/assets/index-9d952047.js",
+        "sha256": "7596d22d7e877e4fdb8d2a3dac321b4c251a721b8b01d9927271c83bb38ff592"
+      },
+      {
+        "path": "dist/assets/index-fd62ea8c.js",
+        "sha256": "f4930618e6ced2419b94b2bb1d3e43298115823410ed0df63956d433a40bd167"
+      },
+      {
+        "path": "dist/assets/vision_bundle-f1a6bff6.js",
+        "sha256": "faf3ab3214af5d700bbb55d3e000a39fa8dc63be4324580094997667f2aca107"
+      }
+    ]
+  },
+  "modelTests": {
+    "passed": 29,
+    "failed": 0
+  },
+  "adminHTTP": {
+    "passedEntries": 14,
+    "failed": 0
+  },
+  "lint": {
+    "frontend": true,
+    "server": true
+  },
+  "productionBundleScan": {
+    "passed": true,
+    "excluded": [
+      "Private rival",
+      "Local Weekly Rose",
+      "__readLab",
+      "createLocalPublishedReads",
+      "competition_account_ineligible",
+      "local-authenticated-read",
+      "FAMO · LOCAL GIFT ACCEPTANCE V1"
+    ]
+  },
+  "protectedTrackedPathsChanged": [],
+  "productionDeployment": false,
+  "integration": {
+    "passed": 13,
+    "failed": 0,
+    "layouts": 12,
+    "allWidthsFit": true
+  },
+  "visualReview": [
+    "screenshots/finished-ar-390.png",
+    "screenshots/hub-en-320.png"
+  ],
+  "ownedTemporaryServicesCleaned": true
+}
