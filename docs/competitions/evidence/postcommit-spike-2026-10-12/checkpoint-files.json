@@ -1,0 +1,36 @@
+{
+  "parent_commit": "f063329262d9bcfbc4a48e1fe47dfe4c3cf8bb50",
+  "branch": "codex/weekly-gift-continuation",
+  "tag": "codex/competition-postcommit-spike-local-20261012",
+  "manifest_excludes_itself": true,
+  "files": [
+    {
+      "path": "docs/competitions/GIFT-SECURITY-INTEGRATION-DESIGN.md",
+      "sha256_git_blob": "72e3a5e57337b474585e0dbdc1ae901e9b40f87bd3795edc9f180805d91c2a66"
+    },
+    {
+      "path": "docs/competitions/SETTLED-AT-LOCAL-SPIKE-2026-10-12.md",
+      "sha256_git_blob": "b058f9d57e28b3d34872f34f4e1efce47ccbc2b3c5760a09b12b33cbc53b1750"
+    },
+    {
+      "path": "docs/competitions/evidence/postcommit-spike-2026-10-12/observations.json",
+      "sha256_git_blob": "580326a3b6b77f87291362fb243a4d517337ea566afcb85fc874c27bf6714c55"
+    },
+    {
+      "path": "docs/competitions/evidence/postcommit-spike-2026-10-12/test-output.txt",
+      "sha256_git_blob": "10e69e9ca75b2cd72f5a3c5eb057c00ebe10add7f8e9f811be6f7e787486d599"
+    },
+    {
+      "path": "docs/competitions/evidence/postcommit-spike-2026-10-12/validation-summary.json",
+      "sha256_git_blob": "9bf9e4034da7e34dd69053a29ec2739881965b5eea2e8927741eedcf55a32ed5"
+    },
+    {
+      "path": "tests/competitions/README.md",
+      "sha256_git_blob": "3b53ba5af777c047776a75c6dec82d7038c3c690351fb0e97f0dc3fae399eed1"
+    },
+    {
+      "path": "tests/competitions/postcommit-receipt-spike.test.mjs",
+      "sha256_git_blob": "60f4646d9b895be62cfd0a0d289f22fbbc272a9173be8f0c55483e3ca5743305"
+    }
+  ]
+}

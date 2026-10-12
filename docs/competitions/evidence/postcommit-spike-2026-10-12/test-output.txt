@@ -1,0 +1,20 @@
+▶ Post-COMMIT receipt candidate: behavior and disqualifying failure windows
+  ✔ SQL predicate includes exact start and end minus 1us; excludes exact end and adjacent duplication (4.0586ms)
+  ✔ committed receipt shares one timestamp across quantities and both modes; late replay is unchanged (22.6541ms)
+  ✔ uncommitted source is not accepted; crossing-deadline success is preserved and excluded (56.4354ms)
+  ✔ atomic source rollback leaves no receipt or partial units; successful later attempt gets later time (13.3576ms)
+  ✔ concurrent receipt retries serialize on source identity and conflicting context fails closed (47.376ms)
+  ✔ source success before cutoff plus delayed receipt after cutoff changes membership (9.7882ms)
+  ✔ no-drain cutoff read misses a pending receipt that later backdates itself into the closed interval (14.4083ms)
+  ✔ a finalizer lock behind a pending receipt waits; a receipt-as-acceptance boundary would drain pending acceptance (119.941ms)
+  ✔ backend loss before receipt COMMIT loses sampled time while source success remains durable (24.5425ms)
+  ✔ loss of connection after receipt COMMIT retains the receipt on a fresh connection (10.8447ms)
+✔ Post-COMMIT receipt candidate: behavior and disqualifying failure windows (11256.7967ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 11444.9502

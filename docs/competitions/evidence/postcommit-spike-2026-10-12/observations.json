@@ -1,0 +1,157 @@
+{
+  "observed_at": "2026-10-12T13:25:33.364Z",
+  "postgres": "17.11",
+  "scope": "Isolated disposable PostgreSQL with synthetic sources; no Gift/Security changes",
+  "behavioral_probe_tests_passed": 10,
+  "candidate_satisfies_contract": false,
+  "candidate_disposition": "REJECTED_AS_CANONICAL_SETTLEMENT_AUTHORITY",
+  "accepted_contract_changed": false,
+  "production_mutations": 0,
+  "observations": [
+    {
+      "name": "half_open_predicate_only",
+      "rows": [
+        {
+          "sample_at": "2030-01-07 00:59:59.999999+01",
+          "current": false,
+          "next": false
+        },
+        {
+          "sample_at": "2030-01-07 01:00:00+01",
+          "current": true,
+          "next": false
+        },
+        {
+          "sample_at": "2030-01-14 00:59:59.999999+01",
+          "current": true,
+          "next": false
+        },
+        {
+          "sample_at": "2030-01-14 01:00:00+01",
+          "current": false,
+          "next": true
+        },
+        {
+          "sample_at": "2030-01-14 01:00:00.000001+01",
+          "current": false,
+          "next": true
+        }
+      ],
+      "authority_proof": false
+    },
+    {
+      "name": "normal_and_replay",
+      "original": {
+        "group_id": "normal",
+        "accepted_at": "2026-10-12 15:25:33.057579+02"
+      },
+      "ends": "2026-10-12 15:25:33.059151+02",
+      "replay": {
+        "group_id": "normal",
+        "accepted_at": "2026-10-12 15:25:33.057579+02"
+      },
+      "shared_clock": {
+        "units": 2,
+        "clocks": 1
+      }
+    },
+    {
+      "name": "crossing_source_transaction",
+      "ends": "2026-10-12 15:25:33.107697+02",
+      "receipt": {
+        "group_id": "late",
+        "accepted_at": "2026-10-12 15:25:33.116903+02"
+      },
+      "retained_source_groups": 1,
+      "score": 0
+    },
+    {
+      "name": "rolled_back_source_then_retry",
+      "ends": "2026-10-12 15:25:33.126588+02",
+      "receipt": {
+        "group_id": "failed-batch",
+        "accepted_at": "2026-10-12 15:25:33.133126+02"
+      },
+      "original_failed_attempt_had_receipt": false
+    },
+    {
+      "name": "receipt_retry_conflict",
+      "receipt": {
+        "group_id": "race",
+        "accepted_at": "2026-10-12 15:25:33.141213+02"
+      },
+      "receipt_count": 1,
+      "conflicting_reuse_rejected": true
+    },
+    {
+      "name": "disqualifier_delayed_recorder",
+      "ends": "2026-10-12 15:25:33.188387+02",
+      "receipt": {
+        "group_id": "delayed-recorder",
+        "accepted_at": "2026-10-12 15:25:33.189833+02"
+      },
+      "source_success_observed_before_end": true,
+      "receipt_qualifies": false,
+      "finding": "A separate recorder clock cannot stand for the already successful source COMMIT. Making the recorder the Gift success boundary would be a new authority contract."
+    },
+    {
+      "name": "disqualifier_pending_receipt",
+      "provisional": {
+        "group_id": "late-receipt-commit",
+        "accepted_at": "2026-10-12 15:25:33.198276+02"
+      },
+      "ends": "2026-10-12 15:25:33.198893+02",
+      "commit_observed_after": "2026-10-12 15:25:33.205593+02",
+      "cutoff_snapshot": [],
+      "rebuilt": [
+        {
+          "mode": "receiver",
+          "score": "1"
+        },
+        {
+          "mode": "sender",
+          "score": "1"
+        }
+      ],
+      "recorder_state_during_cutoff": "idle in transaction",
+      "finding": "If receipt COMMIT is acceptance, its timestamp is again pre-commit. If source COMMIT is acceptance, the cutoff source is incomplete."
+    },
+    {
+      "name": "disqualifier_finalizer_lock",
+      "pending_receipt": true,
+      "finalizer_error": "55P03",
+      "finding": "If receipt COMMIT defines acceptance, waiting drains pending acceptance. If the receipt is only transport of an already-accepted fact, catch-up can be legitimate, but does not repair its missing original timestamp. SKIP LOCKED alone proves no completeness."
+    },
+    {
+      "name": "disqualifier_backend_loss",
+      "sample": {
+        "group_id": "receipt-crash",
+        "accepted_at": "2026-10-12 15:25:33.34006+02"
+      },
+      "ends": "2026-10-12 15:25:33.341797+02",
+      "retried": {
+        "group_id": "receipt-crash",
+        "accepted_at": "2026-10-12 15:25:33.349303+02"
+      },
+      "ordering": {
+        "original_before_end": true,
+        "regenerated_after_end": true
+      },
+      "source_retained": true,
+      "scope": "Actual synthetic backend termination; not a database/OS crash or failover.",
+      "finding": "There was no durable original acceptance timestamp to recover. Re-running the recorder samples a later clock."
+    },
+    {
+      "name": "post_receipt_response_loss",
+      "receipt": {
+        "group_id": "after-receipt",
+        "accepted_at": "2026-10-12 15:25:33.358092+02"
+      },
+      "replay": {
+        "group_id": "after-receipt",
+        "accepted_at": "2026-10-12 15:25:33.358092+02"
+      },
+      "limitation": "Passes only after the second transaction committed; does not close the earlier gap."
+    }
+  ]
+}

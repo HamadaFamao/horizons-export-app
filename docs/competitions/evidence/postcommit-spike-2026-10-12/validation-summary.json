@@ -1,0 +1,21 @@
+{
+  "scope": "local synthetic experiment only",
+  "test_command": "node --test tests/competitions/postcommit-receipt-spike.test.mjs",
+  "postgres": "17.11",
+  "tests": 11,
+  "behavioral_probes": 10,
+  "passed": 11,
+  "failed": 0,
+  "duration_ms": 11444.9502,
+  "candidate_satisfies_contract": false,
+  "disposition": "REJECTED_AS_CANONICAL_SETTLEMENT_AUTHORITY",
+  "gift_security_functions_changed": false,
+  "production_mutations": 0,
+  "ui_tests_rerun": false,
+  "initial_run": "SQL alias error corrected; all probes rerun; no positive evidence emitted by failed run",
+  "parent_commit": "f063329262d9bcfbc4a48e1fe47dfe4c3cf8bb50",
+  "observed_at": "2026-10-12T13:25:33.364Z",
+  "focused_lint": "passed",
+  "protected_scope_diff": "empty: src, server, supabase, package.json, package-lock.json",
+  "accepted_fact_transport_catchup": "not prohibited; distinguished from unfinished Gift acceptance"
+}

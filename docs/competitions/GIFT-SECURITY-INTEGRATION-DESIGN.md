@@ -121,3 +121,7 @@ G0 must demonstrate one supported mechanism with a precise successful acceptance
 `VIP GRANT ADAPTER = NOT IMPLEMENTED YET`
 
 `ROOMS LOBBY BANNER SIZING/CROPPING = FINAL POLISH ITEM`
+
+## Continuation: executable post-COMMIT receipt candidate
+
+The [local implementation spike](SETTLED-AT-LOCAL-SPIKE-2026-10-12.md) now tests a concrete second-transaction recorder rather than only clock primitives. Ten behavioral probes reproduced normal-path success and disqualifying persistence/cutoff gaps. The candidate is rejected; G0 remains open. These probes do not modify the 24-case future Gift acceptance matrix or establish an approved Gift/Security adapter.
