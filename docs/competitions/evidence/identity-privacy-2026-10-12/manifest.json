@@ -1,0 +1,142 @@
+{
+  "baseCommit": "9f2c22be5e7948dd1b323b3a73c55f6164773045",
+  "hashKind": "SHA-256 of working-file bytes",
+  "files": [
+    {
+      "path": "docs/competitions/IDENTITY-PRIVACY-LOCAL-CHECKPOINT-2026-10-12.md",
+      "sha256": "9ec82ed28430f038b0e0ada15afffb60a7c7f5f1f7c08ab4b3d9eb310f04db3b"
+    },
+    {
+      "path": "docs/competitions/IDENTITY-SOURCE-SECURITY-DEPENDENCY-2026-10-12.md",
+      "sha256": "0c3f267fc906e2bfb88cf92e55a18292209d6b43002b59a9ee7862775659f8cb"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/attempt-1-startup-timeout.json",
+      "sha256": "740660efae2bc0bbb64bbef14d109a7bcb60f396f6e6718ce4ea98418de22c91"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/authority-audit.json",
+      "sha256": "a2831a82bc8b77eb012dcbad1017882ed8a4c27538acd65c86d0dfaef281193e"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/results.json",
+      "sha256": "057478a1c9279f5a3c3dd732d01c19c262c213da89f940ebbe78c971efcae121"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/screenshots/identities-ar-1280.png",
+      "sha256": "987744ed1d3f09e45eed118c640a98bb7794947701d8a2e18d39ab0895c1ad58"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/screenshots/identities-ar-320.png",
+      "sha256": "4a541264163db287de722052b3e621e7b7a08319e120cc5f12f9bbe77f713288"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/screenshots/identities-ar-390.png",
+      "sha256": "91259f25945ca096e5005156954e1034a1be42e60cd6c5d136d974e7f52701d9"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/screenshots/identities-en-1280.png",
+      "sha256": "7d0b77a0df953a478a2d4c81890b52b692a0c3897c67b452af2091bc8b1f2d2f"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/screenshots/identities-en-320.png",
+      "sha256": "13ad11a0cc28f18e81dc6f662d1acdd03346fdf82cfb2c8379a2a8fe6acb2513"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/screenshots/identities-en-390.png",
+      "sha256": "30319249c80d6db4cf766071800fb484bbedfc3df00baeb1fa6b2119b9ddf341"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/screenshots/identity-detail-ar-1280.png",
+      "sha256": "8eaaa8985422b2cbc999f96c9cdcc978f76eed7d849ef830a4a0b7d984602c4d"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/screenshots/identity-detail-ar-320.png",
+      "sha256": "f6ad0e0a631d8fd2dc961da01454169696c19bb81f968809987e7e430e6cdb4a"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/screenshots/identity-detail-ar-390.png",
+      "sha256": "9e2d874a0a2e2f5423d083a176ee32239cad4b7c3a92efe72d6a3bf947e3a203"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/screenshots/identity-detail-en-1280.png",
+      "sha256": "ff08d2ee3cf0021f5b8389aa5f9ff9329bec704468b7c8c8d23644828c05a4b6"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/screenshots/identity-detail-en-320.png",
+      "sha256": "65e1b59c6948849736b48f909f3330f68f2315c6df483b383d80d351c48ab069"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/screenshots/identity-detail-en-390.png",
+      "sha256": "ca37955d1d32ec8076c32cf3f7b31d5989b87e7a8526cad55555e97101d95f18"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/screenshots/names-avatars-desktop.png",
+      "sha256": "fd53dd6f3ee5697af446b8131906315bcadb5949b28ca5b8ceb15ce08c96dc62"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/screenshots/opaque-preserved-ranks.png",
+      "sha256": "23df3bf6c3d25d73f136316ac35e5105d6001ec4fd97bb813848dc1af01a4cf9"
+    },
+    {
+      "path": "docs/competitions/evidence/identity-privacy-2026-10-12/validation.json",
+      "sha256": "9d21ae7b4e3d4c6e0424ea65c3f587810d96c4d2febfb739b025f9aae09a0eda"
+    },
+    {
+      "path": "src/features/competitions/CompetitionLeaderboard.jsx",
+      "sha256": "fba10923d08efe03a0fe06fe18727b61417ee470580beec164416e173b201a40"
+    },
+    {
+      "path": "src/features/competitions/CompetitionReadSession.jsx",
+      "sha256": "5d6ae59d75aa6bd3a8bba8448530354ef895b39fecfd37ea4e7ff977487c9968"
+    },
+    {
+      "path": "src/features/competitions/CompetitionViews.jsx",
+      "sha256": "23a06ea30354227f3de6cf467c23f22e23eeec1c97fa533c0fe5fa974774de4f"
+    },
+    {
+      "path": "src/features/competitions/CompetitorAvatar.jsx",
+      "sha256": "6563fae78adf46c570f0c83bc82e2d2895f59d938209b4cc5e1905bf44817908"
+    },
+    {
+      "path": "src/features/competitions/competitions.css",
+      "sha256": "5a6ad115313b4d8d2e430af8dfb02ccacb30166bd61304c27c15294ac50ae763"
+    },
+    {
+      "path": "src/features/competitions/identities.js",
+      "sha256": "dac494992343b90692e09ea98fce9e413f9f992a374da1712afc0398a29c2cc6"
+    },
+    {
+      "path": "src/features/competitions/read-api.js",
+      "sha256": "9c36395052f07215b77e79f0536e7de8515b366fbb4612470a357c0cc2552ae9"
+    },
+    {
+      "path": "src/features/competitions/useIdentityFreshness.js",
+      "sha256": "43f20416f3bdf6b3f93307e05b529f51b94b0a68aa51c1b81636f83e20fa5aac"
+    },
+    {
+      "path": "tests/competitions/identities.test.mjs",
+      "sha256": "525ba2fbea26d6ef68a51ca71b224a6516226a544fd3f24dc6eab1c5978aa6b3"
+    },
+    {
+      "path": "tests/competitions/identity-browser.mjs",
+      "sha256": "e3fd2444c181c248487660e48a396187ac8cda0583796472632084871d407808"
+    },
+    {
+      "path": "tests/competitions/identity-preview/identity-lab.js",
+      "sha256": "edb26254ab5007265024c9f4649da50a230d914d124ea170dfd2063ad6750e00"
+    },
+    {
+      "path": "tests/competitions/identity-preview/index.html",
+      "sha256": "5b67b52989efb4be585daf451f4e218bb85c0adf87f49977e27a4cab17bebccf"
+    },
+    {
+      "path": "tests/competitions/identity-preview/main.jsx",
+      "sha256": "3f959dd5440f960dbf2cd6a6d3d2260f4349678d263b2e87e4a65d4d4f438681"
+    },
+    {
+      "path": "tests/competitions/published-read-fixture.mjs",
+      "sha256": "d1cbe489eb618093a5c6b865ffa07fb9116a289185066fdf5da2e27396be0506"
+    }
+  ]
+}

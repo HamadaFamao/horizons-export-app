@@ -4,6 +4,7 @@ import { Trophy, Gift, Crown, Coins, Car, Gem, Frame, BadgeCheck, ArrowUpRight, 
 import { competitionPath, countdown, durationText, periodText, quantityText, rewardDetail, rewardName, safeArtwork, scoringContract, GIFT_ACCEPTANCE_V1, rankingPresentation, statusText, tierForRank, winnerCount } from './model';
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
+import CompetitorAvatar from './CompetitorAvatar';
 const rewardIcons = { coins: Coins, vip: Crown, vehicle: Car, accessory: Gem, profile_frame: Frame, title_badge: BadgeCheck };
 export function PreviewNotice() {
   const { adapter, arabic: ar } = useCompetition();
@@ -103,8 +104,8 @@ export function Leaderboard({ result, cycle, mode }) {
     const tier = tierForRank(cycle.reward_tiers, mode, r.rank), name = r.display_name || (ar ? 'مشارك' : 'Competitor');
     return <div key={r.user_id} className={'champ-rank-row' + (tier ? ' champ-rank-row--prize' : '') + (mine ? ' champ-rank-row--mine' : '')} data-rank={r.rank} data-prize={Boolean(tier)}>
       <span className={'champ-rank-number' + (r.rank <= 3 ? ' champ-rank-number--podium' : '')}>{r.rank <= 3 ? <><Trophy size={17} aria-hidden="true"/>{r.rank}</> : r.rank}</span>
-      <span className="champ-avatar" aria-hidden="true">{name.slice(0, 1)}</span>
-      <span className="champ-person"><strong dir="auto">{name}{mine && <span> · {ar ? 'أنت' : 'You'}</span>}</strong><small>{tier ? (final ? (ar ? 'فائز' : 'Winner') : (ar ? 'داخل مراكز الجوائز · مؤقت' : 'Prize position · provisional')) : (ar ? 'خارج مراكز الجوائز' : 'Outside prize positions')}</small></span>
+      <CompetitorAvatar name={name} src={result.identity_state === 'available' ? r.avatar_url : null}/>
+      <span className="champ-person"><strong><bdi dir="auto">{name}</bdi>{mine && <span> · {ar ? 'أنت' : 'You'}</span>}</strong><small>{tier ? (final ? (ar ? 'فائز' : 'Winner') : (ar ? 'داخل مراكز الجوائز · مؤقت' : 'Prize position · provisional')) : (ar ? 'خارج مراكز الجوائز' : 'Outside prize positions')}</small></span>
       <span className="champ-score"><strong>{quantityText(r.score, ar)}</strong><small>{label}</small></span>
     </div>;
   };

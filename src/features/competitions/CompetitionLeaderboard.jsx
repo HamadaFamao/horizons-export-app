@@ -1,4 +1,6 @@
 import React, { useCallback } from 'react';
+import {redactCompetitorIdentities} from './identities';
+import {useIdentityFreshness} from './useIdentityFreshness';
 import { RefreshCw } from 'lucide-react';
 import { useCompetition, useCompetitionQuery } from './CompetitionContext';
 import { Leaderboard, QueryState } from './CompetitionViews';
@@ -14,8 +16,10 @@ export default function CompetitionLeaderboard({ cycle, mode }) {
     const result = await adapter.getLeaderboard(id, mode, { signal });
     return validateLeaderboardResponse(leaderboardCycle({ id, state, revision, contract_version }, result), result, mode);
   }, [adapter, id, mode, state, revision, contract_version]);
-  const query = useCompetitionQuery(load, id + ':' + mode, { enabled, poll: !CLOSED_STATES.includes(state) });
+  const query = useCompetitionQuery(load, id + ':' + mode, { enabled, poll: adapter.liveIdentities || !CLOSED_STATES.includes(state) });
+  const identityFresh = useIdentityFreshness(query);
   const displayedCycle = leaderboardCycle(cycle, query.data);
+  const displayedBoard = query.data?.identity_state && !identityFresh ? redactCompetitorIdentities(query.data) : query.data;
   const sampledAt = query.data?.server_time;
   const stamp = Number.isFinite(Date.parse(sampledAt)) ? new Intl.DateTimeFormat(ar ? 'ar' : 'en-GB', {
     dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC',
@@ -33,7 +37,10 @@ export default function CompetitionLeaderboard({ cycle, mode }) {
     <QueryState query={query}>{query.data?.available && <>
       {['settlement_pending', 'settled', 'archived'].includes(displayedCycle.state) && !rankingPresentation(displayedCycle, query.data).final &&
         <p className="champ-warning">{ar ? 'الترتيب المتاح مؤقت. لم تصل النتائج النهائية بعد.' : 'Available rankings are provisional. Final results have not arrived yet.'}</p>}
-      <Leaderboard cycle={displayedCycle} mode={mode} result={visibleLeaderboard(query.data, displayedCycle)}/>
+      {query.data.identity_state && !identityFresh && <p className="champ-muted" data-identity-state="unavailable">{ar
+        ? 'تفاصيل المنافسين غير متاحة حاليًا. الترتيب والنقاط محفوظان.'
+        : 'Competitor details are currently unavailable. Ranks and scores are preserved.'}</p>}
+      <Leaderboard cycle={displayedCycle} mode={mode} result={visibleLeaderboard(displayedBoard, displayedCycle)}/>
     </>}</QueryState>
   </div>;
 }

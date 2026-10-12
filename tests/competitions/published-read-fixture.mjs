@@ -4,7 +4,7 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {fullAuthFixture} from './full-auth-fixture.mjs';
 import {installGiftAcceptance,functionSnapshotSQL,existingAuthoritySQL} from '../../server/competitions/local-candidate/install-gift-acceptance.mjs';
 import {createLocalAcceptedCompetitionAdapter} from '../../server/competitions/local-candidate/accepted-adapter.mjs';
-export async function publishedReadFixture(){
+export async function publishedReadFixture({activeDurationMs=90000}={}){
  const f=await fullAuthFixture(),q=(s,p)=>f.db.pool.query(s,p);
  try{
   const installed=await installGiftAcceptance(f.db);
@@ -41,7 +41,7 @@ export async function publishedReadFixture(){
     await c.query('commit');return id;
    }catch(e){await c.query('rollback');throw e;}finally{c.release();}
   };
-  const active=await cycle({title:'Local Weekly Rose',date:'2031-01-05',end:90000});
+  const active=await cycle({title:'Local Weekly Rose',date:'2031-01-05',end:activeDurationMs});
   const upcoming=await cycle({title:'Next week · Star',state:'scheduled',start:3600000,end:7200000,gift:2,date:'2031-01-12'});
   const send=async(actor,key=randomUUID(),{gift=1,rollback=false}={})=>{
    const c=await f.db.pool.connect();

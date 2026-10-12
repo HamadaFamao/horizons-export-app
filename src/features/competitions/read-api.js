@@ -1,5 +1,6 @@
+import {readCompetitorIdentities} from './identities';
 // Explicit local transport; no endpoint discovery or mock fallback.
-export function createCompetitionReadAPI({ endpoint, accessToken, userId, onDenied = () => {} }) {
+export function createCompetitionReadAPI({ endpoint, accessToken, userId, onDenied = () => {}, identitySource = null }) {
  const url=new URL(endpoint,location.origin);
  if(location.hostname!=='127.0.0.1'||url.origin!==location.origin||url.pathname!=='/__competition_local/api')
   throw Error('Local Competition endpoint required.');
@@ -16,8 +17,11 @@ export function createCompetitionReadAPI({ endpoint, accessToken, userId, onDeni
  }
  return Object.freeze({
   kind:'local-authenticated-read',
+  liveIdentities:Boolean(identitySource),
   listCompetitions:({signal}={})=>get('',signal),
   getCompetition:(id,{signal}={})=>get('/'+encodeURIComponent(id),signal),
-  getLeaderboard:(id,mode,{signal}={})=>get('/'+encodeURIComponent(id)+'/leaderboards/'+encodeURIComponent(mode),signal),
+  getLeaderboard:async(id,mode,{signal}={})=>readCompetitorIdentities(
+   await get('/'+encodeURIComponent(id)+'/leaderboards/'+encodeURIComponent(mode),signal),
+   {source:identitySource,viewerId:userId,signal,onDenied}),
  });
 }

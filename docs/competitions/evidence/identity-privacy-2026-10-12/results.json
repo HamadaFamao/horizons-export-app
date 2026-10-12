@@ -1,0 +1,122 @@
+{
+  "localOnly": true,
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "results": [
+    {
+      "name": "actual local authority has no social identity RPC; authenticated HTTP contains no profile details",
+      "passed": true
+    },
+    {
+      "name": "existing bilateral block and blocked-profile guards deny connections; synthetic profile deletion preserves score facts",
+      "passed": true
+    },
+    {
+      "name": "synthetic approved/opaque identity decisions render names and avatars beside real Top 50/10 and own rank 53",
+      "passed": true
+    },
+    {
+      "name": "opaque block/deletion decisions remove names and image URLs without changing placement or winner zone (UI fixture)",
+      "passed": true
+    },
+    {
+      "name": "failed image uses a letter fallback; unapproved external media is never requested",
+      "passed": true
+    },
+    {
+      "name": "failed ranking refresh preserves scores but immediately removes stale personal details",
+      "passed": true
+    },
+    {
+      "name": "identity source outage, wrong viewer and ignored-abort timeout fail closed while ranking remains available",
+      "passed": true
+    },
+    {
+      "name": "late Sender identities cannot paint the Receiver tab",
+      "passed": true
+    },
+    {
+      "name": "real token refresh discards a delayed identity response from the previous token",
+      "passed": true
+    },
+    {
+      "name": "real account switch and logout reject delayed prior-account identities and clear own rank",
+      "passed": true
+    },
+    {
+      "name": "final rankings retain points while current opaque identity decisions remain changeable",
+      "passed": true
+    },
+    {
+      "name": "English/Arabic identity layouts fit 320, 390 and 1280 pixels with long names and opaque rows",
+      "passed": true
+    },
+    {
+      "name": "identity-source session denial clears the owning read surface (UI boundary); real token refresh can reverify",
+      "passed": true
+    },
+    {
+      "name": "existing server ban guard clears actual authenticated leaderboard; Security hashes unchanged and zero grants",
+      "passed": true
+    }
+  ],
+  "layouts": [
+    {
+      "lang": "en",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "lang": "en",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "lang": "en",
+      "width": 1280,
+      "scroll": 1280
+    },
+    {
+      "lang": "ar",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "lang": "ar",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "lang": "ar",
+      "width": 1280,
+      "scroll": 1280
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "passed": 14,
+  "failed": 0,
+  "identityAuthorityInstalled": false,
+  "identityRPCMissing": true,
+  "identityPresentation": "explicit synthetic decisions only; no fabricated Security function",
+  "realGiftAndAuth": true,
+  "productionMutation": false,
+  "rewardGrants": 0,
+  "cleanup": true
+}

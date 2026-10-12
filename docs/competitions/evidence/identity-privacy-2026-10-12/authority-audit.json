@@ -1,0 +1,39 @@
+{
+  "localOnly": true,
+  "cloudReadPerformed": false,
+  "securityAuthorityChanged": false,
+  "checkedOn": "2026-10-12",
+  "sources": [
+    {
+      "path": "C:/Users/Yousef/.codex/worktrees/weekly-gift-continuation/horizons-export-app/src/lib/socialIdentity.js",
+      "sha256": "9fc64521bcd25c369143ac73501974d7e8d3b34aba10cdb431d52ce268dc99a9"
+    },
+    {
+      "path": "C:/Users/Yousef/.codex/worktrees/weekly-gift-continuation/horizons-export-app/supabase/migrations/20260930061631_security_phase4_content_authority.sql",
+      "sha256": "810e5c07f49948d1cbac422efc09357b05241333d0566f6303dcc3314cdd11eb"
+    },
+    {
+      "path": "C:/Users/Yousef/.codex/worktrees/weekly-gift-continuation/horizons-export-app/tests/security-phase4/readers-predecessors.json",
+      "sha256": "05c8b12a12832af85de4f23149a15bb5712c35f431a1f2fad39db2b5ac04dd43"
+    },
+    {
+      "path": "C:/Users/Yousef/Desktop/Famo webs/Singles app/My app/horizons-export-app/docs/security-review/task3b/backend-implementation-plan.md",
+      "sha256": "1fa55c509272ec900fd68506ce72e1f78a644e3319ead8929462724595bf030c"
+    },
+    {
+      "path": "C:/Users/Yousef/Desktop/Famo webs/Singles app/My app/horizons-export-app/docs/security-review/task3b/catalog-snapshot.json",
+      "sha256": "2de86f180684d20728f068e3dfdbf61006a6ece33c4ca41686838b34e0a369bb"
+    },
+    {
+      "path": "C:/Users/Yousef/Desktop/Famo webs/Singles app/My app/horizons-export-app/docs/security-review/task3/README.md",
+      "sha256": "2c77d8dcb654ec4d05add0224e3f623bcf41320a53063ca207bce04ed5ff33b8"
+    }
+  ],
+  "findings": [
+    "No social_identities_v1 definition in the restored local baseline; asserted by integration suite.",
+    "Accepted v_user_profile_public checks quality_can_read_profile, not a complete profile privacy projection.",
+    "connections_allowed checks both block directions and missing/blocked profiles; it is not a media disclosure authority.",
+    "September 8 Task 3B plan explicitly supersedes the old candidate and prohibits activating it as-is.",
+    "No conclusion about current Production catalog was inferred from archived files."
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "localOnly": true,
+  "baseCommit": "9f2c22be5e7948dd1b323b3a73c55f6164773045",
+  "build": {
+    "passed": true,
+    "modules": 3222,
+    "assets": [
+      {
+        "path": "dist/assets/index-1c548ae3.js",
+        "sha256": "52ed8d305ccc3acfb4a21cfc7ad0f684423febbdfbc0cfc7095abffdef06c452"
+      },
+      {
+        "path": "dist/assets/index-8a381a01.js",
+        "sha256": "7121b87fc55467faa5ab9e798e48393e2e770483b807a93bd6ab42d722add94e"
+      },
+      {
+        "path": "dist/assets/vision_bundle-f1a6bff6.js",
+        "sha256": "faf3ab3214af5d700bbb55d3e000a39fa8dc63be4324580094997667f2aca107"
+      }
+    ]
+  },
+  "focusedTests": {
+    "passed": 41,
+    "failed": 0,
+    "identityCases": 12
+  },
+  "integration": {
+    "passed": 14,
+    "failed": 0,
+    "actualAuthAndGift": true,
+    "identityDecisions": "synthetic UI fixtures only",
+    "identityAuthorityInstalled": false
+  },
+  "lint": {
+    "frontend": true,
+    "testHarness": true
+  },
+  "diffCheck": true,
+  "layouts": [
+    {
+      "lang": "en",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "lang": "en",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "lang": "en",
+      "width": 1280,
+      "scroll": 1280
+    },
+    {
+      "lang": "ar",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "lang": "ar",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "lang": "ar",
+      "width": 1280,
+      "scroll": 1280
+    }
+  ],
+  "visualReview": [
+    "screenshots/identity-detail-ar-390.png",
+    "screenshots/identity-detail-en-320.png",
+    "screenshots/names-avatars-desktop.png"
+  ],
+  "productionBundleScan": {
+    "passed": true,
+    "excluded": [
+      "__identityLab",
+      "Synthetic identity session denial",
+      "Real local Gift and Auth",
+      "Private rival",
+      "local-authenticated-read",
+      "Identity read timed out.",
+      "source.read(ids",
+      "Competition session identity changed."
+    ],
+    "existingAdminTransport": "Local endpoint string retained from unchanged Admin transport; App passes no endpoint and default remains null. New read transport excluded."
+  },
+  "protectedTrackedPathsChanged": [],
+  "productionMutation": false,
+  "deployed": false,
+  "ownedTemporaryServicesCleaned": true,
+  "securityDependency": "Approved current-viewer identity projection and media delivery contract; not implemented",
+  "grants": 0,
+  "firstAttempt": "Retained startup connection timeout; successful retries did not weaken guards"
+}
