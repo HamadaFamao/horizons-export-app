@@ -1,0 +1,47 @@
+diff --git a/docs/competitions/evidence/gift-integration-2026-10-12/gift-functions-before.sql b/docs/competitions/evidence/gift-integration-2026-10-12/gift-functions-after.sql
+index 143edb2..2b2c50f 100644
+--- a/docs/competitions/evidence/gift-integration-2026-10-12/gift-functions-before.sql
++++ b/docs/competitions/evidence/gift-integration-2026-10-12/gift-functions-after.sql
+@@ -46 +46 @@ BEGIN
+- IF v_result IS NULL OR v_result->>'success'='false' THEN RAISE EXCEPTION '%',coalesce(v_result->>'error','gift_delivery_failed');END IF;
++ IF v_result IS NULL OR (CASE WHEN p_operation='legacy_id' THEN v_result->>'status' IS DISTINCT FROM 'ok' ELSE v_result->>'success' IS DISTINCT FROM 'true' END) THEN RAISE EXCEPTION '%',coalesce(v_result->>'error',v_result->>'error_message','gift_delivery_failed');END IF;
+@@ -140,0 +141 @@ BEGIN
++  PERFORM famo_gift_acceptance.capture_unit('sent_gifts',v_sent_gift_id,p_gift_id,v_sender_id,p_receiver_id);
+@@ -159,0 +161 @@ DECLARE
++  v_competition_source bigint;
+@@ -182 +184,2 @@ BEGIN
+-  VALUES (p_sender_id, p_receiver_id, p_gift_type, p_coins_spent);
++  VALUES (p_sender_id, p_receiver_id, p_gift_type, p_coins_spent) RETURNING id INTO v_competition_source;
++  PERFORM famo_gift_acceptance.capture_unit('legacy_gifts',v_competition_source,v_catalog_id,p_sender_id,p_receiver_id);
+@@ -311,0 +315 @@ BEGIN
++  PERFORM famo_gift_acceptance.capture_unit('sent_gifts',v_sent_gift.id,p_gift_id,p_sender,p_receiver);
+@@ -347 +351,2 @@ AS $function$
+-declare
++DECLARE
++  v_competition_source bigint;
+@@ -419 +424 @@ BEGIN
+-  );
++  ) RETURNING id INTO v_competition_source;
+@@ -421,0 +427 @@ BEGIN
++  PERFORM famo_gift_acceptance.capture_unit('sent_gifts',v_competition_source,p_gift_id,p_sender_id,p_recipient_id);
+@@ -436,0 +443 @@ DECLARE
++  v_competition_source bigint;
+@@ -485 +492 @@ BEGIN
+-  VALUES (p_post_id, v_sender_id, p_gift_id, v_gift.gems_awarded, v_gift.cost);
++  VALUES (p_post_id, v_sender_id, p_gift_id, v_gift.gems_awarded, v_gift.cost) RETURNING id INTO v_competition_source;
+@@ -491,0 +499 @@ BEGIN
++  PERFORM famo_gift_acceptance.capture_unit('post_gifts',v_competition_source,p_gift_id,v_sender_id,v_post.user_id);
+@@ -506,0 +515 @@ DECLARE
++  v_competition_source bigint;
+@@ -547 +556 @@ BEGIN
+-  VALUES (v_sender_id, p_receiver_id, p_gift_id, v_gift.cost, v_gift.gems_awarded, p_message);
++  VALUES (v_sender_id, p_receiver_id, p_gift_id, v_gift.cost, v_gift.gems_awarded, p_message) RETURNING id INTO v_competition_source;
+@@ -552,0 +562 @@ BEGIN
++  PERFORM famo_gift_acceptance.capture_unit('sent_gifts',v_competition_source,p_gift_id,v_sender_id,p_receiver_id);
+@@ -567,0 +578 @@ DECLARE
++  v_competition_source bigint;
+@@ -613 +624 @@ BEGIN
+-  );
++  ) RETURNING id INTO v_competition_source;
+@@ -614,0 +626 @@ BEGIN
++  PERFORM famo_gift_acceptance.capture_unit('bag_event',v_competition_source,p_gift_id,p_user_id,p_receiver_id);

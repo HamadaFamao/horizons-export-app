@@ -1,0 +1,69 @@
+{
+  "scope": "LOCAL only",
+  "parent": "07425d422013208758e7ddbf28d5fbb1e5660b8a",
+  "tag": "codex/competition-gift-acceptance-v1-local-20261012",
+  "files": [
+    {
+      "path": "docs/competitions/GIFT-ACCEPTANCE-V1-LOCAL-CHECKPOINT-2026-10-12.md",
+      "sha256": "275e88ed3d637adde7a45bdf0916a0c9dd518add95929e61faa36713b1126c41"
+    },
+    {
+      "path": "server/competitions/local-candidate/accepted-adapter.mjs",
+      "sha256": "e745c4fe7d26fd9faa00966800916a72413ba43e6e3083e3fb4b20c991658a7b"
+    },
+    {
+      "path": "server/competitions/local-candidate/gift-acceptance-v1.sql",
+      "sha256": "a4dfffafede62fc3d99827162b0d6b09262436151ea0321b0486c5b5f2ab7752"
+    },
+    {
+      "path": "server/competitions/local-candidate/install-gift-acceptance.mjs",
+      "sha256": "50132a421dfef2f0592bd97c54a43974893d54d1642971d89661afc692d7b756"
+    },
+    {
+      "path": "tests/competitions/gift-security-baseline.mjs",
+      "sha256": "a381ab0bd7ad160797956a98b91f8b7dca9dd69575604c393ea0a3cf0d51c302"
+    },
+    {
+      "path": "tests/competitions/gift-broadcast-baseline.mjs",
+      "sha256": "3f6c593e9c8cb3bf786c4ebc4ec4c3c242227e4cacb96cfa0f384c4e09ee85b8"
+    },
+    {
+      "path": "tests/competitions/gift-integration.fixture.mjs",
+      "sha256": "eb311651d70d0de119263c7e7ff57569b13f530954ea77a6294240c898541608"
+    },
+    {
+      "path": "tests/competitions/gift-integration.test.mjs",
+      "sha256": "b29ef12f81be2dfe1363e876da4b4c96a743021997acb0ad84a172db2307833d"
+    },
+    {
+      "path": "docs/competitions/evidence/gift-integration-2026-10-12/function-verification.json",
+      "sha256": "59506fe9070c36a4b86bc4a6339a2a55953d2a3cf27fd5afcd8d2138866b633d"
+    },
+    {
+      "path": "docs/competitions/evidence/gift-integration-2026-10-12/gift-functions-after.sql",
+      "sha256": "851337f209461af2f129fa41de02e29e9b181af317859cfadfe2e512975db628"
+    },
+    {
+      "path": "docs/competitions/evidence/gift-integration-2026-10-12/gift-functions-before.sql",
+      "sha256": "4c197f37e2b77590bace3cc97cc61c948616da3061bec8921d83e6e84a97f1e8"
+    },
+    {
+      "path": "docs/competitions/evidence/gift-integration-2026-10-12/gift-functions.patch",
+      "sha256": "485e072c9cc4e58afa9817f122d7138ca42bbcc4a58a3d30f6679eab290d7de5"
+    },
+    {
+      "path": "docs/competitions/evidence/gift-integration-2026-10-12/integration-results.json",
+      "sha256": "2affe3adfc3798f66d1dcc8ef8fac64514e4d8eadd85ea95380638a6ecf45019"
+    }
+  ],
+  "checks": {
+    "behavioralCases": 28,
+    "nodeTestEntries": 29,
+    "passed": 29,
+    "failed": 0,
+    "durationMs": 43153.8125,
+    "focusedLint": "PASS",
+    "oldMigrationOrApplicationFilesChanged": false
+  },
+  "hashEncoding": "UTF-8 text with CRLF normalized to LF for reproducible Windows/Git verification"
+}
