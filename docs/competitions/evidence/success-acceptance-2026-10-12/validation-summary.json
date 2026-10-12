@@ -1,0 +1,43 @@
+{
+  "checkpoint": "Gift success acceptance local",
+  "parent": "5a26302a922b713b641f780f61d9b29ac2329853",
+  "tests": {
+    "command": "node --test --test-reporter=spec tests/competitions/success-acceptance.test.mjs",
+    "behavioral_cases": 12,
+    "entries_including_parent": 13,
+    "passed": 13,
+    "failed": 0,
+    "duration_ms": 14201.3964,
+    "scope": "Synthetic source/request fixture in a fresh loopback PostgreSQL 17.11 cluster"
+  },
+  "faults": {
+    "actual_tcp_disconnect_before_commit": true,
+    "actual_commit_reply_held_and_dropped": true,
+    "concurrent_same_key_retries": 4,
+    "owned_database_immediate_stop_restart": true,
+    "os_power_loss_tested": false
+  },
+  "lint": {
+    "errors": 0,
+    "warnings": 0,
+    "results": [
+      {
+        "file": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\tests\\competitions\\loopback-pg-proxy.mjs",
+        "messages": []
+      },
+      {
+        "file": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\tests\\competitions\\success-acceptance.test.mjs",
+        "messages": []
+      }
+    ],
+    "method": "Installed ESLint 8 API with useEslintrc=false; Node/es2022, no-undef and no-unused-vars explicitly enabled"
+  },
+  "settled_at_provider_implemented": false,
+  "real_gift_acceptance_integration_tested": false,
+  "cutoff_scenarios": "Observed causal order and pure interval predicate; no authoritative scoring/finalization adapter",
+  "source_authority_acl_tested": false,
+  "production_mutations": 0,
+  "protected_gift_changes": 0,
+  "note": "No UI/build regression run: only new test helpers, synthetic acceptance tests and documentation changed.",
+  "protected_paths_diff": []
+}

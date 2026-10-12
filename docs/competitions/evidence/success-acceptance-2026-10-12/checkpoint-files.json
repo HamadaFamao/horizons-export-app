@@ -1,0 +1,42 @@
+{
+  "parent": "5a26302a922b713b641f780f61d9b29ac2329853",
+  "tag": "codex/competition-success-acceptance-local-20261012",
+  "self_excluded": true,
+  "files": [
+    {
+      "path": "docs/competitions/GIFT-SECURITY-INTEGRATION-DESIGN.md",
+      "git_blob": "fab29b2b0b1802f313b088392f8e0877317fc109",
+      "working_tree_sha256": "0bb93cb4e8fa4e5ef3c654755fef5c2c467b412bcfd3199e95e9bfe9917e6c1e"
+    },
+    {
+      "path": "docs/competitions/SUCCESS-ACCEPTANCE-LOCAL-CHECKPOINT-2026-10-12.md",
+      "git_blob": "38a7684e0b79d95ed1973bf77c450192683328c6",
+      "working_tree_sha256": "92fe9b1aee3436ea9804d979da789d7769e734a9a763aa5961f8dc7eff73b039"
+    },
+    {
+      "path": "docs/competitions/evidence/success-acceptance-2026-10-12/observations.json",
+      "git_blob": "b12aefb220231482bd9ad3234c033a66255007ba",
+      "working_tree_sha256": "a188ec0558d2553d223304bebb7e32de132532d8cf789d36762cc1ba0b863929"
+    },
+    {
+      "path": "docs/competitions/evidence/success-acceptance-2026-10-12/test-output.txt",
+      "git_blob": "9238e05646796cadf255e72295a4385dae8c80b4",
+      "working_tree_sha256": "2b6672be84c199b09204ff61638134e1b361135919b4ecec315ca6e2b4a26f8b"
+    },
+    {
+      "path": "docs/competitions/evidence/success-acceptance-2026-10-12/validation-summary.json",
+      "git_blob": "94604391a50c7f5419565a7a3e96f0f97d876551",
+      "working_tree_sha256": "5b0828aba946b35babc69b813b4582ee42956eff49e4887969af31c1d1f12ce3"
+    },
+    {
+      "path": "tests/competitions/loopback-pg-proxy.mjs",
+      "git_blob": "f5e1331f91e1d97804d3eb5abfb64d59c3c0483e",
+      "working_tree_sha256": "fb1542803e2c64ebf230d84e5e0f05022bd3b51c686c250fdbed80c3aae08685"
+    },
+    {
+      "path": "tests/competitions/success-acceptance.test.mjs",
+      "git_blob": "a81e1475c4423846ae2c5034f9173218365712f0",
+      "working_tree_sha256": "77d0414db65e6219299916949a51819129d37e792748097da14141730e97017f"
+    }
+  ]
+}

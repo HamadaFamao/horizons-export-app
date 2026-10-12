@@ -129,3 +129,8 @@ The [local implementation spike](SETTLED-AT-LOCAL-SPIKE-2026-10-12.md) now tests
 ## WAL alternative continuation
 
 The [WAL experiment](WAL-SETTLEMENT-ALTERNATIVE-2026-10-12.md) proved durable original-value reconstruction and idempotent projection in tested backend/database interruption cases. It also reproduced a cutoff gap before local WAL flush with no synchronous standby, as well as during SyncRep. Raw WAL time is therefore not accepted as canonical successful acceptance time; G0 remains open. Capture/replication changes to Gift/Security are documented and unimplemented.
+
+
+## Successful-outcome acceptance continuation
+
+The [success-acceptance checkpoint](SUCCESS-ACCEPTANCE-LOCAL-CHECKPOINT-2026-10-12.md) tests actual loopback COMMIT-response loss, atomic source/request recovery, concurrent replay and database restart. Twelve synthetic behavioral cases passed. This establishes outcome reconciliation for the tested schedules, not original successful-completion time. The remaining dependency is the completion/timestamp primitive itself; adding another receipt or observer clock does not close it. Protected Gift/Security changes remain described and unimplemented.

@@ -1,0 +1,22 @@
+▶ Successful Gift outcome vs canonical acceptance time: local wire faults and retry
+  ✔ internal success and full manifest are provisional until the containing transaction commits (168.8397ms)
+  ✔ deferred commit failure removes the returned success, request receipt and all units atomically (15.2882ms)
+  ✔ COMMIT on an aborted transaction resolves with ROLLBACK; promise success is not settlement (11.071ms)
+  ✔ actual socket loss before COMMIT rolls back; same-key retry creates one complete success (96.4827ms)
+  ✔ lost COMMIT reply is unknown to caller; exact durable manifest survives concurrent same-key retries (182.8856ms)
+  ✔ source completed before cutoff while COMMIT response is held until after cutoff (104.237ms)
+  ✔ pending transaction at cutoff does not block the read; later success is retained with no backdating (20.7077ms)
+  ✔ failed batch retry after cutoff has no successful first attempt or original timestamp to reuse (16.2617ms)
+  ✔ stale repeatable-read absence must not be treated as a failed Gift or new request identity (10.2771ms)
+  ✔ legacy error cache or incomplete manifest cannot supply proof of successful acceptance (12.4819ms)
+  ✔ microsecond half-open predicate and adjacent cycles remain unchanged; clock authority is not faked (2.5808ms)
+  ✔ real database crash after lost acknowledgement retains original identity and complete quantity exactly once (1165.1483ms)
+✔ Successful Gift outcome vs canonical acceptance time: local wire faults and retry (13698.181ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 14201.3964

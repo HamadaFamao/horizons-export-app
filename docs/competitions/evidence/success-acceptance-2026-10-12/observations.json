@@ -1,0 +1,250 @@
+{
+  "observed_at": "2026-10-12T14:07:50.328Z",
+  "version": "17.11",
+  "synchronous_commit": "on",
+  "synchronous_standby_names": "",
+  "scope": "Disposable local PostgreSQL and loopback TCP only; synthetic source units, no Famo schema or authority",
+  "behavioral_cases_passed": 12,
+  "outcome_reconciliation_proven_for_tested_schedules": true,
+  "canonical_settled_at_contract_closed": false,
+  "gift_security_changes": 0,
+  "production_mutations": 0,
+  "observations": [
+    {
+      "name": "internal_success_is_provisional",
+      "candidate_units": 2,
+      "after_rollback": {
+        "requests": 0,
+        "units": 0,
+        "quantity": 0
+      }
+    },
+    {
+      "name": "failure_at_commit",
+      "returned_success": true,
+      "commit_error": "23503",
+      "after": {
+        "requests": 0,
+        "units": 0,
+        "quantity": 0
+      }
+    },
+    {
+      "name": "resolved_rollback",
+      "end_command": "ROLLBACK",
+      "after": {
+        "requests": 0,
+        "units": 0,
+        "quantity": 0
+      }
+    },
+    {
+      "name": "socket_loss_before_commit",
+      "retry_id": "dd9711b8-6cf2-422a-b50e-2d36a4380581",
+      "after": {
+        "requests": 1,
+        "units": 2,
+        "quantity": 15
+      }
+    },
+    {
+      "name": "lost_commit_ack_and_concurrent_retry",
+      "droppedTags": [
+        "COMMIT"
+      ],
+      "caller": {
+        "error": "Connection terminated unexpectedly"
+      },
+      "original": {
+        "outcome": "committed",
+        "id": "b067d863-7fc6-4e9c-80f9-83192d2c5bf3",
+        "units": [
+          {
+            "id": "64f2ecba-6fc5-4188-9a73-70264e9c8aa8",
+            "gift": "synthetic-weekly",
+            "sender": "synthetic-sender",
+            "ordinal": 0,
+            "quantity": 10,
+            "receiver": "synthetic-receiver"
+          },
+          {
+            "id": "57196ae7-5e7c-4a1f-af0c-abf32e766b58",
+            "gift": "synthetic-weekly",
+            "sender": "synthetic-sender",
+            "ordinal": 1,
+            "quantity": 5,
+            "receiver": "synthetic-receiver"
+          }
+        ],
+        "timestamp_authority": "unavailable"
+      },
+      "concurrent_retries": 4,
+      "after": {
+        "requests": 1,
+        "units": 2,
+        "quantity": 15
+      }
+    },
+    {
+      "name": "late_response_not_late_settlement",
+      "starts": "2026-10-12 16:07:49.06584+02",
+      "completedObserved": "2026-10-12 16:07:49.105461+02",
+      "ends": "2026-10-12 16:07:49.106065+02",
+      "responseObserved": "2026-10-12 16:07:49.107103+02",
+      "relations": {
+        "source_seen_before_end": true,
+        "response_after_end": true
+      },
+      "expected_product_outcome": "count this already completed source",
+      "exact_settled_at_available": false
+    },
+    {
+      "name": "pending_does_not_reserve_eligibility",
+      "ends": "2026-10-12 16:07:49.122578+02",
+      "beforeCommit": "2026-10-12 16:07:49.126325+02",
+      "at_end_visible": false,
+      "after": {
+        "requests": 1,
+        "units": 2,
+        "quantity": 15
+      },
+      "expected_product_outcome": "exclude successful late source",
+      "exact_settled_at_available": false
+    },
+    {
+      "name": "failed_then_late_retry",
+      "ends": "2026-10-12 16:07:49.141455+02",
+      "beforeRetry": "2026-10-12 16:07:49.141963+02",
+      "after": {
+        "requests": 1,
+        "units": 2,
+        "quantity": 15
+      },
+      "expected_product_outcome": "later successful attempt only; exclude from ended cycle"
+    },
+    {
+      "name": "fresh_primary_reconciliation",
+      "stale_visible": false,
+      "fresh": {
+        "outcome": "committed",
+        "id": "d7473042-5997-4ef0-b913-02bf15762e00",
+        "units": [
+          {
+            "id": "025a1dc3-61b5-478d-871c-2a501d6a6409",
+            "gift": "synthetic-weekly",
+            "sender": "synthetic-sender",
+            "ordinal": 0,
+            "quantity": 10,
+            "receiver": "synthetic-receiver"
+          },
+          {
+            "id": "2de912da-f084-46bc-9d5c-21645ad58e51",
+            "gift": "synthetic-weekly",
+            "sender": "synthetic-sender",
+            "ordinal": 1,
+            "quantity": 5,
+            "receiver": "synthetic-receiver"
+          }
+        ],
+        "timestamp_authority": "unavailable"
+      },
+      "absence_means_failure": false
+    },
+    {
+      "name": "receipt_not_success_by_itself",
+      "error_cache": "rejected: incomplete unit manifest",
+      "conflicting_key": "rejected without overwrite"
+    },
+    {
+      "name": "predicate_fixture_not_timestamp_provider",
+      "rows": [
+        {
+          "t": "2030-01-07 00:59:59.999999+01",
+          "current": false,
+          "next": false
+        },
+        {
+          "t": "2030-01-07 01:00:00+01",
+          "current": true,
+          "next": false
+        },
+        {
+          "t": "2030-01-14 00:59:59.999999+01",
+          "current": true,
+          "next": false
+        },
+        {
+          "t": "2030-01-14 01:00:00+01",
+          "current": false,
+          "next": true
+        },
+        {
+          "t": "2030-01-14 01:00:00.000001+01",
+          "current": false,
+          "next": true
+        }
+      ],
+      "canonical_authority_proven": false
+    },
+    {
+      "name": "database_crash_after_unknown_reply",
+      "recovery": {
+        "stop_mode": "immediate",
+        "recovery_log": [
+          "2026-10-12 16:07:48.189 CEST [26460] LOG:  database system is ready to accept connections",
+          "2026-10-12 16:07:49.682 CEST [70052] LOG:  database system was interrupted; last known up at 2026-10-12 16:07:48 CEST",
+          "2026-10-12 16:07:49.935 CEST [70052] LOG:  redo starts at 0/156A4D0",
+          "2026-10-12 16:07:49.980 CEST [70052] LOG:  redo done at 0/15B73F8 system usage: CPU: user: 0.00 s, system: 0.01 s, elapsed: 0.04 s",
+          "2026-10-12 16:07:50.222 CEST [28316] LOG:  database system is ready to accept connections"
+        ]
+      },
+      "original": {
+        "outcome": "committed",
+        "id": "b067d863-7fc6-4e9c-80f9-83192d2c5bf3",
+        "units": [
+          {
+            "id": "64f2ecba-6fc5-4188-9a73-70264e9c8aa8",
+            "gift": "synthetic-weekly",
+            "sender": "synthetic-sender",
+            "ordinal": 0,
+            "quantity": 10,
+            "receiver": "synthetic-receiver"
+          },
+          {
+            "id": "57196ae7-5e7c-4a1f-af0c-abf32e766b58",
+            "gift": "synthetic-weekly",
+            "sender": "synthetic-sender",
+            "ordinal": 1,
+            "quantity": 5,
+            "receiver": "synthetic-receiver"
+          }
+        ],
+        "timestamp_authority": "unavailable"
+      },
+      "after": {
+        "outcome": "committed",
+        "id": "b067d863-7fc6-4e9c-80f9-83192d2c5bf3",
+        "units": [
+          {
+            "id": "64f2ecba-6fc5-4188-9a73-70264e9c8aa8",
+            "gift": "synthetic-weekly",
+            "sender": "synthetic-sender",
+            "ordinal": 0,
+            "quantity": 10,
+            "receiver": "synthetic-receiver"
+          },
+          {
+            "id": "57196ae7-5e7c-4a1f-af0c-abf32e766b58",
+            "gift": "synthetic-weekly",
+            "sender": "synthetic-sender",
+            "ordinal": 1,
+            "quantity": 5,
+            "receiver": "synthetic-receiver"
+          }
+        ],
+        "timestamp_authority": "unavailable"
+      },
+      "reconstructed_original_time": false
+    }
+  ]
+}
