@@ -1,0 +1,37 @@
+{
+  "localOnly": true,
+  "passed": 0,
+  "failed": 1,
+  "failure": "Expected values to be strictly deep-equal:\n+ actual - expected\n... Skipped lines\n\n  [\n    {\n+     cmd: 'UPDATE',\n+     permissive: 'PERMISSIVE',\n+     policyname: 'Users can update their own profile',\n+     qual: '(auth.uid() = id)',\n+     roles: '{public}',\n+     schemaname: 'public',\n+     tablename: 'profiles',\n+     with_check: '(auth.uid() = id)'\n+   },\n+   {\n      cmd: 'SELECT',\n      permissive: 'PERMISSIVE',\n      policyname: 'profiles_select_auth',\n      qual: 'true',\n+     roles: '{authenticated}',\n-     roles: [\n-       'authenticated'\n-     ],\n      schemaname: 'public',\n      tablename: 'profiles',\n      with_check: null\n    },\n    {\n...\n      qual: 'famo_private.quality_can_read_profile(id)',\n+     roles: '{anon,authenticated}',\n-     roles: [\n-       'anon',\n-       'authenticated'\n-     ],\n      schemaname: 'public',\n      tablename: 'profiles',\n      with_check: null\n    },\n-   {\n-     cmd: 'UPDATE',\n-     permissive: 'PERMISSIVE',\n-     policyname: 'Users can update their own profile',\n-     qual: '(auth.uid() = id)',\n-     roles: [\n-       'public'\n-     ],\n-     schemaname: 'public',\n-     tablename: 'profiles',\n-     with_check: '(auth.uid() = id)'\n-   }\n  ]\n",
+  "results": [],
+  "layouts": [],
+  "errors": [],
+  "external": [],
+  "installed": {
+    "existingFunctionsUnchanged": 303,
+    "identityFunctionsUnchanged": 18,
+    "policiesUnchanged": true
+  },
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "productionMutation": false,
+  "realDataMigration": false,
+  "rewardGrants": 0,
+  "cleanup": true
+}

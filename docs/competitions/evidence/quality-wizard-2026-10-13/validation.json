@@ -1,0 +1,169 @@
+{
+  "baseCommit": "9633b032e7de5cae2a346d78af0320c14d687869",
+  "tag": "codex/competition-quality-wizard-local-20261013",
+  "localOnly": true,
+  "browser": {
+    "passed": 14,
+    "failed": 0,
+    "engine": "Edge headless",
+    "layouts": [
+      {
+        "width": 320,
+        "scroll": 320
+      },
+      {
+        "width": 390,
+        "scroll": 390
+      },
+      {
+        "width": 1280,
+        "scroll": 1280
+      }
+    ],
+    "arabicRTL": true,
+    "visualInspection": [
+      "wizard-320.png",
+      "wizard-ar-390.png"
+    ],
+    "errors": 0,
+    "externalRequests": 0,
+    "physicalDevices": false
+  },
+  "authority": {
+    "existingFunctionsUnchanged": 303,
+    "identityFunctionsUnchanged": 18,
+    "policiesUnchanged": true,
+    "selfEdit": {
+      "source": {
+        "path": "tests/a11-user-bans/poststate.json",
+        "gitCommit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+        "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833",
+        "scope": "Archived A11 self-edit slice only; not full A11 composition and not current Production verification"
+      },
+      "profilePolicies": [
+        {
+          "schemaname": "public",
+          "tablename": "profiles",
+          "policyname": "Users can update their own profile",
+          "permissive": "PERMISSIVE",
+          "roles": [
+            "public"
+          ],
+          "cmd": "UPDATE",
+          "qual": "(auth.uid() = id)",
+          "with_check": "(auth.uid() = id)"
+        },
+        {
+          "schemaname": "public",
+          "tablename": "profiles",
+          "policyname": "profiles_select_auth",
+          "permissive": "PERMISSIVE",
+          "roles": [
+            "authenticated"
+          ],
+          "cmd": "SELECT",
+          "qual": "true",
+          "with_check": null
+        },
+        {
+          "schemaname": "public",
+          "tablename": "profiles",
+          "policyname": "quality_profile_read",
+          "permissive": "RESTRICTIVE",
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "cmd": "SELECT",
+          "qual": "famo_private.quality_can_read_profile(id)",
+          "with_check": null
+        }
+      ],
+      "scope": "existing self-edit policies; strict subset of archived column privileges"
+    }
+  },
+  "fixtureScope": "Real GoTrue and Storage; archived self-edit policy slice with strict subset column grants, not full A11 composition",
+  "checks": {
+    "syntax": "passed",
+    "eslint": {
+      "errors": 0,
+      "existingWarning": "QualityGateContext effect cleanup ref warning"
+    },
+    "diff": "passed",
+    "productionBuild": {
+      "command": "node node_modules/vite/bin/vite.js build",
+      "passed": true,
+      "postBrowserEdit": "error copy only; lint and final build rerun"
+    }
+  },
+  "buildAssets": [
+    {
+      "path": "dist/assets/index-a3f93bca.js",
+      "sha256": "9f0d3311ec1c85400c34da6750a27cc78f16739129467204171f55f58a6feb0a"
+    },
+    {
+      "path": "dist/assets/index-bc54baed.js",
+      "sha256": "daa4eae8012c2570b35ad2759cd48b6e3cf08e48e31265042ed7522d8c838fcc"
+    },
+    {
+      "path": "dist/assets/vision_bundle-f1a6bff6.js",
+      "sha256": "faf3ab3214af5d700bbb55d3e000a39fa8dc63be4324580094997667f2aca107"
+    }
+  ],
+  "productionBoundary": {
+    "protectedFilesUnchanged": [
+      "src/App.jsx",
+      "src/contexts/AuthContext.jsx",
+      "src/lib/qualityGate.js",
+      "supabase/migrations"
+    ],
+    "legacyWizardBodyUnchanged": true,
+    "newAdapterScan": [
+      {
+        "pattern": "/identity/profile",
+        "hits": []
+      },
+      {
+        "pattern": "/identity/avatar/image/",
+        "hits": []
+      },
+      {
+        "pattern": "Local Quality endpoint required",
+        "hits": []
+      },
+      {
+        "pattern": "local-auth-test-public-placeholder",
+        "hits": []
+      },
+      {
+        "pattern": "famo_identity_host",
+        "hits": []
+      },
+      {
+        "pattern": "Synthetic accounts",
+        "hits": []
+      }
+    ],
+    "existingLocalAdminEndpoint": "Existing closed admin-api factory string remains in bundle; no App wiring change",
+    "adapterEnabledInApp": false
+  },
+  "advisors": {
+    "counts": {
+      "ERROR": 11,
+      "WARN": 170
+    },
+    "identityFindings": 0,
+    "additionalWarning": "auth_rls_initplan on archived Users can update their own profile policy",
+    "wholeApplicationClean": false
+  },
+  "boundaries": {
+    "productionMutation": false,
+    "cloudMutation": false,
+    "realDataMigration": false,
+    "deploy": false,
+    "push": false,
+    "rewardGrants": 0,
+    "globalProfileMissingCreation": false
+  },
+  "cleanup": true
+}

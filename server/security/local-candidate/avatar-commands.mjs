@@ -18,6 +18,13 @@ export function createLocalAvatarCommands({pool,store}){
  const head=()=>run('select famo_identity.my_avatar() value',[]);
  return Object.freeze({
   head,
+  async image(asset){
+   const sql='select famo_identity.read_my_avatar_object($1) value';
+   const before=await run(sql,[asset]);if(!before)return null;
+   const png=await store.read(before.object_key),after=await run(sql,[asset]);
+   if(!after||after.object_key!==before.object_key||after.sha256!==before.sha256||sha256(png)!==after.sha256)return null;
+   return png;
+  },
   async upload({bytes,type,key,expected}){
    await head();
    const png=await normalizeAvatar(bytes,type),digest=sha256(png);

@@ -1,0 +1,49 @@
+{
+  "localOnly": true,
+  "passed": 0,
+  "failed": 1,
+  "failure": "Expected values to be strictly equal:\n\n403 !== 200\n",
+  "results": [
+    {
+      "name": "existing profile RLS saves only the verified owner; status and image API reject guests and forged fields",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n\n403 !== 200\n"
+    }
+  ],
+  "layouts": [],
+  "errors": [],
+  "external": [],
+  "installed": {
+    "existingFunctionsUnchanged": 303,
+    "identityFunctionsUnchanged": 18,
+    "policiesUnchanged": true
+  },
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "storage": {
+    "image": "supabase/storage-api@sha256:f1546fac6d1c7e345428ac904bfaa7be7cecd50a1f549fe1cf38c628a7b15c85",
+    "privateBucket": "competition-private-avatars",
+    "workerRole": "famo_media_worker",
+    "workerBypassesRLS": false
+  },
+  "productionMutation": false,
+  "realDataMigration": false,
+  "rewardGrants": 0,
+  "cleanup": true
+}

@@ -1,3 +1,4 @@
+import PrivateQualityWizard from '@/features/profile/PrivateQualityWizard';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Camera, Check, Loader2 } from 'lucide-react';
@@ -5,7 +6,10 @@ import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { compressImage } from '@/utils/imageUtils';
 
-export default function QualityWizard({ status, userId, onComplete, onLater }) {
+export default function QualityWizard(props) {
+  return props.profileAdapter ? <PrivateQualityWizard {...props}/> : <LegacyQualityWizard {...props}/>;
+}
+function LegacyQualityWizard({ status, userId, onComplete, onLater }) {
   const { i18n } = useTranslation();
   const ar = i18n.language.startsWith('ar');
   const { signOut, refreshUserProfile } = useAuth();

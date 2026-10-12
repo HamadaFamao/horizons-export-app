@@ -1,0 +1,158 @@
+{
+  "baseCommit": "9633b032e7de5cae2a346d78af0320c14d687869",
+  "tag": "codex/competition-quality-wizard-local-20261013",
+  "hashType": "SHA-256 local file bytes before Git newline normalization",
+  "excludedSelf": "docs/competitions/evidence/quality-wizard-2026-10-13/manifest.json",
+  "files": [
+    {
+      "path": "docs/competitions/QUALITY-WIZARD-LOCAL-CHECKPOINT-2026-10-13.md",
+      "bytes": 12449,
+      "sha256": "7283fd4b81099a6ad3aa917ec6f2f4b8ee5985d51d1d21a0b8ee74033ce66a08"
+    },
+    {
+      "path": "docs/competitions/evidence/quality-wizard-2026-10-13/attempt-1.json",
+      "bytes": 1533,
+      "sha256": "64d38b0a67b801366ee17a3b2e57bff7d7505b0404562fd2782f6cd6784621a9"
+    },
+    {
+      "path": "docs/competitions/evidence/quality-wizard-2026-10-13/attempt-2.json",
+      "bytes": 1533,
+      "sha256": "64d38b0a67b801366ee17a3b2e57bff7d7505b0404562fd2782f6cd6784621a9"
+    },
+    {
+      "path": "docs/competitions/evidence/quality-wizard-2026-10-13/attempt-3.json",
+      "bytes": 2247,
+      "sha256": "31c65ad04d92290920ed576587ee915a046c97f6d8f729ce9ddd51d5f351f471"
+    },
+    {
+      "path": "docs/competitions/evidence/quality-wizard-2026-10-13/attempt-4-refresh-closed.json",
+      "bytes": 4015,
+      "sha256": "600434e7122c8b3877a2eb6077948cfc35169bf418ca4bd29d5f9781198d770d"
+    },
+    {
+      "path": "docs/competitions/evidence/quality-wizard-2026-10-13/failure-refresh-closed.png",
+      "bytes": 15391,
+      "sha256": "2621d48b72ef6e87afad7ddebb4161b67861738bcc4e34ad6f49bd1d2881d1d6"
+    },
+    {
+      "path": "docs/competitions/evidence/quality-wizard-2026-10-13/failure.png",
+      "bytes": 15391,
+      "sha256": "2621d48b72ef6e87afad7ddebb4161b67861738bcc4e34ad6f49bd1d2881d1d6"
+    },
+    {
+      "path": "docs/competitions/evidence/quality-wizard-2026-10-13/local-advisors.json",
+      "bytes": 181712,
+      "sha256": "c2f2bf008094fa0551395f798f014c7e2e68d4b47f1dc49ec97c49a282ce8414"
+    },
+    {
+      "path": "docs/competitions/evidence/quality-wizard-2026-10-13/results.json",
+      "bytes": 4959,
+      "sha256": "55255548867aff9fe341b8245f817112599c798ae2d163f5860e3e9c56fc6cab"
+    },
+    {
+      "path": "docs/competitions/evidence/quality-wizard-2026-10-13/screenshots/wizard-1280.png",
+      "bytes": 187219,
+      "sha256": "d174219e80e19e7e6b5ece1a5a31edc08cf90dd2a85eda4ca96b8e041c8a25d5"
+    },
+    {
+      "path": "docs/competitions/evidence/quality-wizard-2026-10-13/screenshots/wizard-320.png",
+      "bytes": 53906,
+      "sha256": "cd00e3f5bdf52dc2571ade544caf129a099fa26a2688b521bb4ffc0547a76629"
+    },
+    {
+      "path": "docs/competitions/evidence/quality-wizard-2026-10-13/screenshots/wizard-390.png",
+      "bytes": 57081,
+      "sha256": "2b55386c34a9afc78390c59b6ab0654790936568619231f202355779b32fc5b0"
+    },
+    {
+      "path": "docs/competitions/evidence/quality-wizard-2026-10-13/screenshots/wizard-ar-390.png",
+      "bytes": 54339,
+      "sha256": "2b02d46f79fc6af4826fd6fbefefe521f0e5e74dc8ffa7431a4e179ab9c252c9"
+    },
+    {
+      "path": "docs/competitions/evidence/quality-wizard-2026-10-13/validation.json",
+      "bytes": 4650,
+      "sha256": "c70f857d5b3d18d7b78db265d7b2695bd42de302caf60e87ce1ba9bd1f24e57c"
+    },
+    {
+      "path": "server/competitions/local-candidate/authenticated-http.mjs",
+      "bytes": 10183,
+      "sha256": "196b229aa1dc4af0ce79fe0d3f7048d111b4cb0f0aa5b3d8e4bb36d016607a4f"
+    },
+    {
+      "path": "server/security/local-candidate/20261012223658_private_quality_wizard_owner_read_local_candidate.sql",
+      "bytes": 709,
+      "sha256": "0e97624e544b5a931e55793b2bb24910580ba65c6bc3098183d51b5349f65c41"
+    },
+    {
+      "path": "server/security/local-candidate/avatar-commands.mjs",
+      "bytes": 3110,
+      "sha256": "e6bd330175368fa48fee0e01a505764fdf69da0796119d48f27a043fb597993b"
+    },
+    {
+      "path": "server/security/local-candidate/install-quality-wizard.mjs",
+      "bytes": 1636,
+      "sha256": "42ef28914230fa4dcf2186618c904791825e03a58821d1b37f6d33093cdc884e"
+    },
+    {
+      "path": "server/security/local-candidate/quality-wizard.mjs",
+      "bytes": 1350,
+      "sha256": "a4891c7c120f60d9b1af18dd13ffcf6cf3731f1e267488f8436e5d4932bcbcfa"
+    },
+    {
+      "path": "src/components/QualityWizard.jsx",
+      "bytes": 6396,
+      "sha256": "bc0583a3d6773eaac6d0c987b91cba8ab97f5e14d6474adf58d27b20750d64bc"
+    },
+    {
+      "path": "src/contexts/QualityGateContext.jsx",
+      "bytes": 5278,
+      "sha256": "7e227244116d657cae9296e4aa6b66abb1c51a462182b51a21832893e960e008"
+    },
+    {
+      "path": "src/features/profile/PrivateQualitySession.jsx",
+      "bytes": 2443,
+      "sha256": "bdf33febe8521f15130ac513852d25146c221a0c9d19968bd138014f5f1a5a82"
+    },
+    {
+      "path": "src/features/profile/PrivateQualityWizard.jsx",
+      "bytes": 7387,
+      "sha256": "8f49e925d9d16dada1a4319a50d7236140d03930c1b62bb8f2804e55ef79bdb5"
+    },
+    {
+      "path": "src/features/profile/private-quality-api.js",
+      "bytes": 1838,
+      "sha256": "5a410a55f9846f4c5f837f239d7204b9531e5dcbfefd23385033d90cd719d118"
+    },
+    {
+      "path": "tests/competitions/quality-wizard-browser.mjs",
+      "bytes": 19006,
+      "sha256": "7c31f0c9c1b526b802a1c72e9c466706b19e3b873e61d9cb0c010a695473a6c8"
+    },
+    {
+      "path": "tests/competitions/quality-wizard-preview/index.html",
+      "bytes": 252,
+      "sha256": "24b588d96057d0f04ddf9eff3a2d24042d942c06ac57104e43a80ba13cb9e08f"
+    },
+    {
+      "path": "tests/competitions/quality-wizard-preview/main.jsx",
+      "bytes": 3084,
+      "sha256": "0c997f1b4db1a097ca3af77736121ac016c43a7dd553876ad2227fc1f87a1892"
+    },
+    {
+      "path": "tests/competitions/quality-wizard-preview/style.css",
+      "bytes": 188,
+      "sha256": "be5c98ffca9c44573c35ae6ce3cbe4fd4319acaccab6fbc4420d3032b3f00458"
+    },
+    {
+      "path": "tests/competitions/quality-wizard-self-edit-fixture.mjs",
+      "bytes": 2255,
+      "sha256": "a412e470156df40e46dd3bfdb6f3487e1add40e572759fee90a3d7cf0779f2ec"
+    },
+    {
+      "path": "tests/competitions/quality-wizard-self-edit-snapshot.json",
+      "bytes": 1741,
+      "sha256": "d0873bb464a0c3362e6b3b73cd9c7ab3f766d54ce5684b5ca27e7d0a19bb4332"
+    }
+  ]
+}

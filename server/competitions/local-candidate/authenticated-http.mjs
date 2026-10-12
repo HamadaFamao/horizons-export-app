@@ -26,7 +26,7 @@ function cycleDTO(c) {
   value.reward_tiers = c.reward_tiers.map(t => pick(t, ['id','mode','rank_from','rank_to','rewards']));
   return value;
 }
-export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origin, enablePublishedReads = false, enableIdentitySource = false, privateStorage = null }) {
+export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origin, enablePublishedReads = false, enableIdentitySource = false, privateStorage = null, enableQualityWizard = false }) {
   const allowed = new URL(origin);
   if (allowed.origin !== origin || allowed.protocol !== 'http:' || allowed.hostname !== '127.0.0.1')
     throw Error('competition_local_origin_required');
@@ -61,11 +61,25 @@ export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origi
       const media = enableIdentitySource && req.method === 'GET' && path.pathname.match(/^\/competition-identity-media\/([0-9a-f-]{36})\/(sender|receiver)\/([0-9a-f-]{36})\/([0-9a-f-]{36})\.png$/i);
       const privacy = enableIdentitySource && ['GET','POST'].includes(req.method) && path.pathname === base+'/identity/privacy';
       const avatarWrite = enableIdentitySource && privateStorage && ['GET','POST','DELETE'].includes(req.method) && path.pathname === base+'/identity/avatar';
-      if (!published && !identity && !media && !privacy && !avatarWrite && !['GET '+base+'/permissions','GET '+base+'/workspace','POST '+base+'/drafts','POST '+base+'/save'].includes(route))
+      const qualityProfile = enableQualityWizard && ['GET','POST'].includes(req.method) && path.pathname === base+'/identity/profile';
+      const ownImage = enableQualityWizard && privateStorage && req.method === 'GET' && path.pathname.match(/^\/__competition_local\/api\/identity\/avatar\/image\/([0-9a-f-]{36})\.png$/i);
+      if (!qualityProfile && !ownImage && !published && !identity && !media && !privacy && !avatarWrite && !['GET '+base+'/permissions','GET '+base+'/workspace','POST '+base+'/drafts','POST '+base+'/save'].includes(route))
         throw error(404, 'competition_route_unavailable');
       const authorization = req.headers.authorization;
       const principal = await verify(authorization);
       const bound = bindLocalSessionPool(pool, principal, () => verify(authorization));
+      if (qualityProfile) {
+        const {createLocalQualityProfile}=await import('../../security/local-candidate/quality-wizard.mjs');
+        let name;if(req.method==='POST'){const input=await body(req);keys(input,['name']);if(typeof input.name!=='string')throw error(400,'invalid_name');name=input.name;}
+        const value=await createLocalQualityProfile({pool:bound})(name);
+        return respond(200,{...value,viewer_id:principal.userId,session_id:principal.sessionId});
+      }
+      if (ownImage) {
+        const {createLocalAvatarCommands}=await import('../../security/local-candidate/avatar-commands.mjs');
+        const png=await createLocalAvatarCommands({pool:bound,store:privateStorage}).image(ownImage[1]);
+        if(!png)throw error(404,'identity_image_unavailable');
+        res.writeHead(200,{'Content-Type':'image/png','Content-Length':png.length,'Cache-Control':'private, no-store','Content-Security-Policy':"default-src 'none'; sandbox"});res.end(png);return;
+      }
       if (avatarWrite) {
         const {handleLocalAvatarRequest} = await import('../../security/local-candidate/avatar-http.mjs');
         return respond(200, await handleLocalAvatarRequest(req, {pool:bound,store:privateStorage}));

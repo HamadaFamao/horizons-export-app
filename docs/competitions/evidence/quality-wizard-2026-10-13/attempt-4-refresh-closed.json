@@ -1,0 +1,117 @@
+{
+  "localOnly": true,
+  "passed": 5,
+  "failed": 1,
+  "failure": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('textbox', { name: 'Display name', exact: true }) to be visible\u001b[22m\n",
+  "results": [
+    {
+      "name": "existing profile RLS saves only the verified owner; status and image API reject guests and forged fields",
+      "passed": true
+    },
+    {
+      "name": "same verified session refresh preserves the unsaved display name and selected File",
+      "passed": true
+    },
+    {
+      "name": "Wizard reopens with protected owner image without leaderboard membership; other users cannot fetch it",
+      "passed": true
+    },
+    {
+      "name": "replace and delete use the accepted revision; deletion revokes Quality and old image bytes",
+      "passed": true
+    },
+    {
+      "name": "lost Storage response retains the same idempotency key through token refresh and retry",
+      "passed": true
+    },
+    {
+      "name": "refresh during an actual upload suspends old UI and safely replays its original command",
+      "passed": false,
+      "error": "locator.waitFor: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('textbox', { name: 'Display name', exact: true }) to be visible\u001b[22m\n"
+    }
+  ],
+  "layouts": [],
+  "errors": [],
+  "external": [],
+  "installed": {
+    "existingFunctionsUnchanged": 303,
+    "identityFunctionsUnchanged": 18,
+    "policiesUnchanged": true,
+    "selfEdit": {
+      "source": {
+        "path": "tests/a11-user-bans/poststate.json",
+        "gitCommit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+        "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833",
+        "scope": "Archived A11 self-edit slice only; not full A11 composition and not current Production verification"
+      },
+      "profilePolicies": [
+        {
+          "schemaname": "public",
+          "tablename": "profiles",
+          "policyname": "Users can update their own profile",
+          "permissive": "PERMISSIVE",
+          "roles": [
+            "public"
+          ],
+          "cmd": "UPDATE",
+          "qual": "(auth.uid() = id)",
+          "with_check": "(auth.uid() = id)"
+        },
+        {
+          "schemaname": "public",
+          "tablename": "profiles",
+          "policyname": "profiles_select_auth",
+          "permissive": "PERMISSIVE",
+          "roles": [
+            "authenticated"
+          ],
+          "cmd": "SELECT",
+          "qual": "true",
+          "with_check": null
+        },
+        {
+          "schemaname": "public",
+          "tablename": "profiles",
+          "policyname": "quality_profile_read",
+          "permissive": "RESTRICTIVE",
+          "roles": [
+            "anon",
+            "authenticated"
+          ],
+          "cmd": "SELECT",
+          "qual": "famo_private.quality_can_read_profile(id)",
+          "with_check": null
+        }
+      ],
+      "scope": "existing self-edit policies; strict subset of archived column privileges"
+    }
+  },
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "storage": {
+    "image": "supabase/storage-api@sha256:f1546fac6d1c7e345428ac904bfaa7be7cecd50a1f549fe1cf38c628a7b15c85",
+    "privateBucket": "competition-private-avatars",
+    "workerRole": "famo_media_worker",
+    "workerBypassesRLS": false
+  },
+  "productionMutation": false,
+  "realDataMigration": false,
+  "rewardGrants": 0,
+  "cleanup": true
+}

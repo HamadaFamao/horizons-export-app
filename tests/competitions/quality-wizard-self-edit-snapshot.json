@@ -1,0 +1,73 @@
+{
+  "source": {
+    "path": "tests/a11-user-bans/poststate.json",
+    "gitCommit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+    "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833",
+    "scope": "Archived A11 self-edit slice only; not full A11 composition and not current Production verification"
+  },
+  "policies": [
+    {
+      "cmd": "UPDATE",
+      "qual": "(auth.uid() = id)",
+      "roles": [
+        "public"
+      ],
+      "tablename": "profiles",
+      "permissive": "PERMISSIVE",
+      "policyname": "Users can update their own profile",
+      "schemaname": "public",
+      "with_check": "(auth.uid() = id)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "profiles",
+      "permissive": "PERMISSIVE",
+      "policyname": "profiles_select_auth",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "famo_private.quality_can_read_profile(id)",
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "tablename": "profiles",
+      "permissive": "RESTRICTIVE",
+      "policyname": "quality_profile_read",
+      "schemaname": "public",
+      "with_check": null
+    }
+  ],
+  "columns": [
+    {
+      "acl": [
+        "authenticated=ar/postgres",
+        "anon=r/postgres"
+      ],
+      "name": "id",
+      "type": "uuid",
+      "default": null,
+      "notnull": true
+    },
+    {
+      "acl": [
+        "authenticated=arw/postgres",
+        "anon=r/postgres"
+      ],
+      "name": "name",
+      "type": "text",
+      "default": null,
+      "notnull": false
+    }
+  ],
+  "table": [
+    "postgres=arwdDxtm/postgres",
+    "service_role=arwdDxtm/postgres"
+  ]
+}
