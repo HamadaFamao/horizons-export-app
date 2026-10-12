@@ -1,0 +1,14 @@
+{
+  "scope": "Documentation/schema validation only; no new runtime scenario executed",
+  "candidateCount": 4,
+  "qualifiedCandidates": 0,
+  "newRuntimeTestsRun": 0,
+  "primarySourceUrls": 11,
+  "localReportLinks": 4,
+  "localLinksValidated": true,
+  "contractChanged": false,
+  "protectedImplementation": false,
+  "cloudProjectStateRead": false,
+  "cloudMutation": false,
+  "productionDeployment": false
+}

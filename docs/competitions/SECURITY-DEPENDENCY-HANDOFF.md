@@ -76,3 +76,7 @@ The [Gift/Security integration design](GIFT-SECURITY-INTEGRATION-DESIGN.md) adds
 ## Native source qualification — 2026-10-12
 
 [Direct source qualification](SETTLED-AT-SOURCE-DECISION-2026-10-12.md) now compares pg_xact_commit_timestamp with decoded WAL across actual response loss, retry and database crash recovery. Six behavioral cases passed, including an explicit cutoff counterexample: both sources preserve a timestamp written before an unfinished local synchronous commit. Enabling tracking cannot close S1/G0. The missing dependency is a proven durable successful-completion event from the runtime, not only a Gift column or dispatcher change. The accepted cutoff remains unchanged; protected source integration is blocked, and no Cloud or Gift/Security object was modified.
+
+## Runtime feasibility review — 2026-10-12
+
+[The bounded runtime review](RUNTIME-FEASIBILITY-REVIEW-2026-10-12.md) screened PostgreSQL prepared commit, Spanner commit timestamps, TigerBeetle transfer timestamps and Supabase transport capabilities using primary documentation/source. None qualified for the accepted physical successful-completion cutoff. No new prototype or runtime test was run, and no platform migration or protected change was selected. G0 remains blocked. A logical commit-decision alternative would require explicit Product review of both changed eligibility and finalization completeness; permission to continue does not amend those rules.

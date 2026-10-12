@@ -1,0 +1,112 @@
+{
+  "review_date": "2026-10-12",
+  "scope": "Read-only primary-source capability review. Local documentation only. No runtime was installed or changed.",
+  "current_checkpoint": "5364d528e6850cf55437ceb28e69ffa6ea5738f0",
+  "contract_unchanged": true,
+  "qualified_candidates": 0,
+  "new_runtime_tests_run": 0,
+  "candidates": [
+    {
+      "id": "postgres_prepared_commit",
+      "mechanism": "PostgreSQL 17 PREPARE TRANSACTION / COMMIT PREPARED",
+      "observed_documented_facts": [
+        "Prepared state can survive a crash but can still be rolled back.",
+        "pg_prepared_xacts.prepared is preparation time, and the row disappears after commit/rollback.",
+        "RecordTransactionCommitPrepared samples committs, records commit metadata, then calls XLogFlush and SyncRepWaitForLSN."
+      ],
+      "cutoff_assessment": "Prepared time is not success; native prepared-commit timestamp is still sampled before durable completion. Rejected at source review.",
+      "integration_impact": "An external transaction manager, recovery ownership and preserved wallet locks would be needed. Existing RPC transaction ownership and all Gift paths would need review. None authorized for implementation here.",
+      "runtime_test_status": "NOT_RUN_SOURCE_ORDER_DISQUALIFIES",
+      "sources": [
+        {
+          "url": "https://www.postgresql.org/docs/17/sql-prepare-transaction.html",
+          "locator": "Description; Notes"
+        },
+        {
+          "url": "https://www.postgresql.org/docs/17/view-pg-prepared-xacts.html",
+          "locator": "prepared column; row lifecycle"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/postgres/postgres/REL_17_STABLE/src/backend/access/transam/twophase.c",
+          "locator": "RecordTransactionCommitPrepared: clock sample at line 2167, WAL record at 2186, flush at 2219, replication wait at 2234. Branch is mutable; function ordering, not line numbers, is authority."
+        }
+      ]
+    },
+    {
+      "id": "spanner_commit_timestamp",
+      "mechanism": "Spanner native commit timestamp / TrueTime / external consistency",
+      "observed_documented_facts": [
+        "Spanner can persist a system-assigned commit timestamp with a transaction.",
+        "The single-split protocol assigns timestamp before replication to stable storage and commit wait.",
+        "For multiple splits, coordinator timestamps the decision before quorum durability; subsequent readers may wait for application."
+      ],
+      "cutoff_assessment": "External consistency orders transactions; it does not make the assigned timestamp the later physical completion instant. A deadline between assignment and durable completion remains a disqualifying possible schedule. This is an inference from official protocol ordering, not an observed Spanner incident.",
+      "integration_impact": "To be canonical Gift settlement, the authoritative economic transaction would have to use the chosen authority; adding a second database receipt does not atomically bind it to current PostgreSQL settlement. Broad economy/platform migration is outside scope.",
+      "runtime_test_status": "NOT_RUN_NO_QUALIFIED_MECHANISM_NO_CLOUD_RESOURCES",
+      "sources": [
+        {
+          "url": "https://docs.cloud.google.com/spanner/docs/commit-timestamp",
+          "locator": "Write a commit timestamp using a DML statement"
+        },
+        {
+          "url": "https://docs.cloud.google.com/spanner/docs/whitepapers/life-of-reads-and-writes",
+          "locator": "Life of writes: single-split steps 5-9; multi-split coordinator steps 10-13"
+        },
+        {
+          "url": "https://docs.cloud.google.com/spanner/docs/true-time-external-consistency",
+          "locator": "External consistency; Timestamps and MVCC"
+        }
+      ]
+    },
+    {
+      "id": "tigerbeetle_transfer_timestamp",
+      "mechanism": "TigerBeetle immutable transfer timestamp",
+      "observed_documented_facts": [
+        "Transfers are immutable and have unique identities.",
+        "The transfer timestamp reference describes system assignment when the transfer arrives at the cluster.",
+        "Imported timestamps are externally supplied rather than a new successful-completion primitive."
+      ],
+      "cutoff_assessment": "Arrival timestamp is expressly not the accepted Gift success clock. Idempotency and immutability do not establish the required timestamp meaning.",
+      "integration_impact": "Would introduce a separate ledger and change economy authority. No client, binary, account, ledger or transfer created.",
+      "runtime_test_status": "NOT_RUN_DOCUMENTED_SEMANTICS_DISQUALIFY",
+      "sources": [
+        {
+          "url": "https://docs.tigerbeetle.com/reference/transfer/",
+          "locator": "Guarantees; timestamp; flags.imported"
+        },
+        {
+          "url": "https://docs.tigerbeetle.com/coding/time/",
+          "locator": "Logical Time; Physical Time"
+        }
+      ]
+    },
+    {
+      "id": "supabase_managed_transport",
+      "mechanism": "Supabase replication/read replicas/recent platform changes",
+      "observed_documented_facts": [
+        "Read replica documentation describes asynchronous replication and lag.",
+        "Replication documentation describes transport of PostgreSQL changes.",
+        "The reviewed documentation did not establish a separately durable successful-completion clock."
+      ],
+      "cutoff_assessment": "Not a demonstrated new timestamp source. This review/search result is not proof that no vendor capability could ever exist.",
+      "integration_impact": "No publication, slot, replica, pipeline, provider setting or project state inspected or changed.",
+      "runtime_test_status": "NOT_RUN_NO_NEW_TIMESTAMP_PRIMITIVE_IDENTIFIED",
+      "sources": [
+        {
+          "url": "https://supabase.com/docs/guides/platform/read-replicas",
+          "locator": "About Read Replicas"
+        },
+        {
+          "url": "https://supabase.com/docs/guides/database/replication/pipelines-faq",
+          "locator": "Managed replication description; search result only; availability labels not used"
+        },
+        {
+          "url": "https://supabase.com/changelog",
+          "locator": "Reviewed recent entries; markdown endpoint unsupported, used HTML fallback"
+        }
+      ]
+    }
+  ],
+  "decision": "RETAIN_ACCEPTED_CONTRACT_G0_BLOCKED_NO_SOURCE_PATCH",
+  "resume_gate": "A concretely identified successful-completion primitive with durable original-time recovery and no-drain cutoff completeness, or explicit Product revision describing changed eligibility and finalization. Approval to continue is not such a revision."
+}

@@ -1,0 +1,24 @@
+{
+  "parent": "5364d528e6850cf55437ceb28e69ffa6ea5738f0",
+  "branch": "codex/weekly-gift-continuation",
+  "tag": "codex/competition-runtime-review-local-20261012",
+  "manifest_excludes_itself": true,
+  "files": [
+    {
+      "path": "docs/competitions/SECURITY-DEPENDENCY-HANDOFF.md",
+      "sha256": "a4aa5a22d837671547773d8cabb57367284a98975d00bf2cc9cc60acf37b2a44"
+    },
+    {
+      "path": "docs/competitions/RUNTIME-FEASIBILITY-REVIEW-2026-10-12.md",
+      "sha256": "b45136b66c41007cadc6d3320a810511a591c3abb1eeee2e33cf0877e37a5e96"
+    },
+    {
+      "path": "docs/competitions/evidence/runtime-review-2026-10-12/candidates.json",
+      "sha256": "085101c1a86db058d2cc9b865d290987c6f9fcbfef38902b0b1de66b1f3b44ba"
+    },
+    {
+      "path": "docs/competitions/evidence/runtime-review-2026-10-12/validation.json",
+      "sha256": "1d8b24665f3ae01116027c9048ea9ea4962578e9a93c86d225472c9bde847335"
+    }
+  ]
+}
