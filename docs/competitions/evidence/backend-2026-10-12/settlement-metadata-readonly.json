@@ -1,0 +1,51 @@
+{
+  "scope": "Read-only settings and limited name-based catalog inspection of public/famo_private; no user rows, credentials, mutation or exhaustive authority audit.",
+  "wal_level": "logical",
+  "slot_count": 2,
+  "observed_at": "2026-10-12T12:35:55.652529+00:00",
+  "server_version": "17.6",
+  "candidate_columns": [
+    {
+      "type": "timestamp with time zone",
+      "table": "family_meeting_screen_grants",
+      "column": "accepted_at",
+      "schema": "famo_private"
+    },
+    {
+      "type": "timestamp with time zone",
+      "table": "live_pk_gifts",
+      "column": "accepted_at",
+      "schema": "famo_private"
+    },
+    {
+      "type": "timestamp with time zone",
+      "table": "live_pk_team_gifts",
+      "column": "accepted_at",
+      "schema": "famo_private"
+    },
+    {
+      "type": "timestamp with time zone",
+      "table": "live_pk_team_slots",
+      "column": "accepted_at",
+      "schema": "famo_private"
+    },
+    {
+      "type": "timestamp with time zone",
+      "table": "withdrawal_cycle_settlements",
+      "column": "settled_at",
+      "schema": "famo_private"
+    },
+    {
+      "type": "timestamp with time zone",
+      "table": "withdrawal_settlements",
+      "column": "settled_at",
+      "schema": "famo_private"
+    }
+  ],
+  "synchronous_commit": "on",
+  "candidate_functions": [
+    "famo_private.settle_stage_gift"
+  ],
+  "max_replication_slots": "10",
+  "track_commit_timestamp": "off"
+}

@@ -1,0 +1,11 @@
+{
+  "name": "famo-competition-local-repository",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test ../../tests/competitions/repository.test.mjs"
+  },
+  "devDependencies": {
+    "pg": "8.16.3"
+  }
+}

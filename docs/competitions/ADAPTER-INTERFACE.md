@@ -62,3 +62,9 @@ User and Admin now share the same read-only leaderboard component. No adapter me
 Admin editor state unmounts when its loader/adapter workspace changes or becomes unavailable. A completed save from an obsolete editor is ignored, and cycle/new-draft navigation is disabled during a save. This is client state isolation only; the future approved adapter must still authorize every read/write and provide server-side transaction/concurrency guarantees. Dataset replacement in the test harness is not an authentication or permission test.
 
 See [continuation evidence](CONTINUATION-2026-10-12.md).
+
+## Internal repository continuation
+
+As of the [October 12 backend checkpoint](BACKEND-LOCAL-CHECKPOINT-2026-10-12.md), the existing foundation has a locally tested internal PostgreSQL repository under `server/competitions`. It implements atomic editing of an existing draft aggregate, weekly draft creation via the existing core, private workspace reads and raw ranking reads. It changes no schema or authority contract.
+
+It is not installed into `CompetitionProvider`: the browser adapter and the in-memory preview are unchanged. It returns no Staff capability decision. The future approved host must authorize requests, validate catalog references, derive caller identity and apply public profile projection. New draft creation requires the existing weekly anchor; translating form state into that server command remains part of the host adapter. No HTTP endpoint, publish/grant action or real settlement was added.

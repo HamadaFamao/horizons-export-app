@@ -1,0 +1,50 @@
+{
+  "basis": "staged Git blobs, not worktree line endings",
+  "parent": "c86f2f6d8d9d4887351b40678f47fa83be7dc93b",
+  "files": [
+    {
+      "path": "docs/competitions/ADAPTER-INTERFACE.md",
+      "sha256": "8d6a3872a0d3305d30fb204114f4a31d1de1b6e1bb07e51a0c4924689865d6f3"
+    },
+    {
+      "path": "docs/competitions/BACKEND-LOCAL-CHECKPOINT-2026-10-12.md",
+      "sha256": "00aea25ebb67996d91175378c97401c5ebe73041f436d19d798ed8a2a9244dcf"
+    },
+    {
+      "path": "docs/competitions/evidence/backend-2026-10-12/settlement-metadata-readonly.json",
+      "sha256": "215f43e7a5362c9b495af9c1f8d4ca24ae2114ec188efc0b17ab0b9f361abeab"
+    },
+    {
+      "path": "docs/competitions/evidence/backend-2026-10-12/validation-summary.json",
+      "sha256": "f61320956fb44774e5c2f830c0ae5a7e56856d205388b7757de0a0ea34751e9f"
+    },
+    {
+      "path": "server/competitions/README.md",
+      "sha256": "4e82318bebab49dfd62765e230a224c9dbc430abb28a8383feaa486235516f0b"
+    },
+    {
+      "path": "server/competitions/package-lock.json",
+      "sha256": "662b4c10642aecdfb6e6b792ecbfd93e1778b03a17c0027105fa07152d104479"
+    },
+    {
+      "path": "server/competitions/package.json",
+      "sha256": "33a780b82be9e910fd2c42110ff4cc7a21eea13cd856f9ff32a9ef5d76c99bc2"
+    },
+    {
+      "path": "server/competitions/repository.mjs",
+      "sha256": "9cad26ec5bbff819bd44b106099ebd131c5123be73c9e7d0511af04a160c7f39"
+    },
+    {
+      "path": "tests/competitions/README.md",
+      "sha256": "44a3fd2f4764910b54d050536fb3d2bce98ebf6640315bb9d854af499b4c60ca"
+    },
+    {
+      "path": "tests/competitions/local-postgres.mjs",
+      "sha256": "e14435c4fbc6ca7903c8d1d5a2e9e3ee781f13f357f2eeee0eae5ba15567ca2a"
+    },
+    {
+      "path": "tests/competitions/repository.test.mjs",
+      "sha256": "ff298af18415c9fef75361d5b44f45c8144de553024f8099dc3ab6137f5310de"
+    }
+  ]
+}

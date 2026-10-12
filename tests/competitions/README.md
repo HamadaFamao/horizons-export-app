@@ -68,3 +68,17 @@ With the local preview running, use the same COMPETITION_PLAYWRIGHT and COMPETIT
 The continuation runner covers read-only Admin results, final/provisional/cancelled states, refresh failure/retry, wrong-mode responses, stale read completion, pending-save navigation and duplicate-submit protection, and adapter replacement during a save. Its extra layout checks cover Admin results at 320/390/1280 and Arabic RTL at 320.
 
 Only the test entry recognizes ?lab=1 and exposes __competitionPreviewLab for deterministic fault injection. It changes synthetic data/response timing, never Auth/Staff/settlement authority. Neither the lab module nor its controls are imported by the application entry. Fresh evidence is kept separately from the October 6 checkpoint.
+
+## Internal PostgreSQL repository
+
+Install its isolated, pinned test driver, then run against a newly created loopback cluster:
+
+```powershell
+npm ci --prefix server/competitions --ignore-scripts --no-audit --no-fund
+$env:COMPETITION_PG_BIN = 'C:\path\to\pgsql\bin'
+node --test tests/competitions/foundation.test.mjs tests/competitions/repository.test.mjs
+```
+
+The repository tests use a real database to check aggregate rollback, concurrent cycle/pool conflicts, rotation/retry, server-side validation and raw ranking. `local-postgres.mjs` accepts no remote connection URL. It cleans up only its own uniquely created cluster after stopping it, including test failures. Its synthetic reward catalog validates test references, not production rewards or Staff permissions.
+
+The UI preview remains in-memory. See [the backend checkpoint](../../docs/competitions/BACKEND-LOCAL-CHECKPOINT-2026-10-12.md) for the distinction between a tested internal repository and a connected, authorized application adapter.

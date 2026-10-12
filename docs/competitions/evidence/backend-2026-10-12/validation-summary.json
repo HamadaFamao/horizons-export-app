@@ -1,0 +1,41 @@
+{
+  "date": "2026-10-12",
+  "scope": "local synthetic PostgreSQL repository and unchanged accepted foundation",
+  "parent_commit": "c86f2f6d8d9d4887351b40678f47fa83be7dc93b",
+  "postgres_version": "17.11",
+  "node_version": "24.14.1",
+  "command": "node --test tests/competitions/repository.test.mjs tests/competitions/foundation.test.mjs",
+  "tests": {
+    "total": 30,
+    "passed": 30,
+    "failed": 0,
+    "skipped": 0,
+    "behavioral_subtests": 28,
+    "parent_suites": 2,
+    "foundation": 16,
+    "repository": 14,
+    "duration_ms": 67229.1276
+  },
+  "lint": {
+    "files": 3,
+    "errors": 0,
+    "warnings": 0
+  },
+  "schema_changed": false,
+  "application_source_changed": false,
+  "root_dependencies_changed": false,
+  "production_mutations": 0,
+  "real_gift_sends": 0,
+  "real_settlements": 0,
+  "real_reward_grants": 0,
+  "production_server_adapter_connected": false,
+  "browser_evidence": "../ui-2026-10-12/validation-summary.json",
+  "browser_retested": false,
+  "limitations": [
+    "No approved Staff integration",
+    "No canonical Gift settlement ingress",
+    "No real reward execution or VIP adapter",
+    "Internal raw ranking requires approved public projection",
+    "No authenticated application/device evidence"
+  ]
+}
