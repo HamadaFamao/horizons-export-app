@@ -1,5 +1,7 @@
 # FAMO WEEKLY GIFT CHAMPIONSHIP — UI / ADMIN LOCAL CHECKPOINT
 
+> October 12 follow-up: see [local continuation](CONTINUATION-2026-10-12.md) for Admin leaderboards, refresh/race handling, Gmail findings and fresh browser evidence. The original checkpoint below remains historical evidence.
+
 2026-10-06 · LOCAL ONLY · Branch: `codex/weekly-gift-championship`
 
 `WEEKLY GIFT CHAMPIONSHIP FOUNDATION = LOCAL CORE READY`

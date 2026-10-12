@@ -6,7 +6,7 @@ export function CompetitionProvider({ adapter = unavailableCompetitionAdapter, l
 }
 export const useCompetition = () => useContext(Context);
 export function useCompetitionQuery(load, key, { poll = true, enabled = true } = {}) {
-  const [state, setState] = useState({ key: null, owner: null, data: null, error: null, loading: true, receivedAt: null });
+  const [state, setState] = useState({ key: null, owner: null, data: null, error: null, loading: true, refreshing: false, receivedAt: null });
   const [attempt, setAttempt] = useState(0);
   const refresh = useCallback(() => setAttempt(n => n + 1), []);
   useEffect(() => {
@@ -15,11 +15,14 @@ export function useCompetitionQuery(load, key, { poll = true, enabled = true } =
     const request = async () => {
       if (!alive || busy || document.visibilityState === 'hidden') return;
       busy = true; clearTimeout(timer); controller = new AbortController();
+      setState(old => old.key === key && old.owner === load
+        ? { ...old, refreshing: true }
+        : { key, owner: load, data: null, error: null, loading: true, refreshing: true, receivedAt: null });
       try {
         const data = await load(controller.signal);
-        if (alive) setState({ key, owner: load, data, error: null, loading: false, receivedAt: performance.now() });
+        if (alive) setState({ key, owner: load, data, error: null, loading: false, refreshing: false, receivedAt: performance.now() });
       } catch (error) {
-        if (alive && error.name !== 'AbortError') setState(old => ({ key, owner: load, data: old.key === key && old.owner === load ? old.data : null, error, loading: false, receivedAt: old.key === key && old.owner === load ? old.receivedAt : null }));
+        if (alive && error.name !== 'AbortError') setState(old => ({ key, owner: load, data: old.key === key && old.owner === load ? old.data : null, error, loading: false, refreshing: false, receivedAt: old.key === key && old.owner === load ? old.receivedAt : null }));
       } finally {
         busy = false;
         if (alive && poll) timer = setTimeout(request, 30000);
@@ -29,7 +32,7 @@ export function useCompetitionQuery(load, key, { poll = true, enabled = true } =
     request(); document.addEventListener('visibilitychange', resume);
     return () => { alive = false; clearTimeout(timer); controller?.abort(); document.removeEventListener('visibilitychange', resume); };
   }, [load, key, attempt, poll, enabled]);
-  return { ...(state.key === key && state.owner === load ? state : { data: null, error: null, loading: enabled, receivedAt: null }), refresh };
+  return { ...(enabled && state.key === key && state.owner === load ? state : { data: null, error: null, loading: enabled, refreshing: false, receivedAt: null }), refresh };
 }
 export function useServerNow(serverTime, receivedAt) {
   const [tick, setTick] = useState(0);

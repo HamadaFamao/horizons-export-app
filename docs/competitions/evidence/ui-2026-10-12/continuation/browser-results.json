@@ -1,0 +1,85 @@
+{
+  "scope": "LOCAL synthetic component tests; no security authority emulation",
+  "generatedAt": "2026-10-12T12:18:10.891Z",
+  "browser": "155.0.4283.45",
+  "passed": 12,
+  "results": [
+    {
+      "name": "Admin reads final Sender/Receiver rankings and configured rewards without grant actions",
+      "passed": true
+    },
+    {
+      "name": "Admin preserves pending and archived cancellation states without announcing winners",
+      "passed": true
+    },
+    {
+      "name": "refresh failure keeps explicitly stale rankings and successful retry restores them",
+      "passed": true
+    },
+    {
+      "name": "wrong-mode response cannot display Sender data as Receiver data",
+      "passed": true
+    },
+    {
+      "name": "late Sender refresh response is ignored after switching to Receiver",
+      "passed": true
+    },
+    {
+      "name": "closed lifecycle does not turn a provisional response into final winners",
+      "passed": true
+    },
+    {
+      "name": "pending draft save locks cycle switching and duplicate form submissions",
+      "passed": true
+    },
+    {
+      "name": "replaced adapter discards old drafts and ignores a late old save result",
+      "passed": true
+    },
+    {
+      "name": "Admin results fit 320px",
+      "passed": true
+    },
+    {
+      "name": "Admin results fit 390px",
+      "passed": true
+    },
+    {
+      "name": "Admin results fit 1280px",
+      "passed": true
+    },
+    {
+      "name": "Arabic RTL Admin results fit 320px",
+      "passed": true
+    }
+  ],
+  "layouts": [
+    {
+      "surface": "admin-results",
+      "width": 320,
+      "documentWidth": 320,
+      "overflow": false
+    },
+    {
+      "surface": "admin-results",
+      "width": 390,
+      "documentWidth": 390,
+      "overflow": false
+    },
+    {
+      "surface": "admin-results",
+      "width": 1280,
+      "documentWidth": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "admin-results-rtl",
+      "width": 320,
+      "documentWidth": 320,
+      "overflow": false
+    }
+  ],
+  "browserErrors": [],
+  "externalRequests": [],
+  "productionMutations": 0
+}

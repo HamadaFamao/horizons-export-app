@@ -54,3 +54,11 @@ External gates remain:
 `VIP COMPETITION REWARD CONTRACT = CLOSED`
 
 `VIP GRANT ADAPTER = NOT IMPLEMENTED YET`
+
+## October 12 local continuation
+
+User and Admin now share the same read-only leaderboard component. No adapter method or authority contract was added. A mismatched response mode is rejected; failed refreshes keep the last successful response with explicit stale feedback. The displayed update time is the returned server_time sample, not a client settlement clock. A settled/archived lifecycle alone cannot turn a non-final response into winners.
+
+Admin editor state unmounts when its loader/adapter workspace changes or becomes unavailable. A completed save from an obsolete editor is ignored, and cycle/new-draft navigation is disabled during a save. This is client state isolation only; the future approved adapter must still authorize every read/write and provide server-side transaction/concurrency guarantees. Dataset replacement in the test harness is not an authentication or permission test.
+
+See [continuation evidence](CONTINUATION-2026-10-12.md).

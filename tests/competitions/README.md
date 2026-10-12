@@ -56,3 +56,15 @@ node node_modules/vite/bin/vite.js build
 The existing `npm run build` wrapper cannot complete on this Windows checkout because its optional missing `tools/generate-llms.js` fallback uses shell command `true`. The direct Vite/PWA build passes; package scripts and dependencies were not changed.
 
 The browser evidence is for isolated components with synthetic data, not real authenticated application navigation, physical devices, successful Gift settlement or granted rewards. Adapter integration requirements are documented in `docs/competitions/ADAPTER-INTERFACE.md`.
+
+## October 12 continuation checks
+
+With the local preview running, use the same COMPETITION_PLAYWRIGHT and COMPETITION_BROWSER paths above:
+
+    $env:COMPETITION_UI_EVIDENCE_DIR = 'docs/competitions/evidence/ui-2026-10-12/regression'
+    node tests/competitions/ui-browser.mjs
+    node tests/competitions/ui-continuation-browser.mjs
+
+The continuation runner covers read-only Admin results, final/provisional/cancelled states, refresh failure/retry, wrong-mode responses, stale read completion, pending-save navigation and duplicate-submit protection, and adapter replacement during a save. Its extra layout checks cover Admin results at 320/390/1280 and Arabic RTL at 320.
+
+Only the test entry recognizes ?lab=1 and exposes __competitionPreviewLab for deterministic fault injection. It changes synthetic data/response timing, never Auth/Staff/settlement authority. Neither the lab module nor its controls are imported by the application entry. Fresh evidence is kept separately from the October 6 checkpoint.

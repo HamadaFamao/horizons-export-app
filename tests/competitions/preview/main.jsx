@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { CompetitionProvider } from '@/features/competitions/CompetitionContext';
@@ -9,16 +9,20 @@ import CompetitionRoomsCarousel from '@/features/competitions/CompetitionRoomsBa
 import { HomeShowcaseView } from '@/components/home/HomeShowcaseView';
 import { unavailableCompetitionAdapter } from '@/features/competitions/adapter';
 import { createMockCompetitionAdapter } from '../mock-adapter.mjs';
+import { createPreviewLab } from './adapter-lab';
 import '@/pages/home-experience.css';
 import './preview.css';
 if (!import.meta.env.DEV) throw new Error('The synthetic Competition entry is for local development only.');
 const params = new URLSearchParams(location.search);
-const adapter = params.get('adapter') === 'unavailable' ? unavailableCompetitionAdapter : createMockCompetitionAdapter({ failure: params.get('adapter') === 'error' });
+const lab = params.get('lab') === '1' ? createPreviewLab() : null;
+const initialAdapter = lab?.initial || (params.get('adapter') === 'unavailable' ? unavailableCompetitionAdapter : createMockCompetitionAdapter({ failure: params.get('adapter') === 'error' }));
 const homeItems = [
   { id: 'sample-rooms', key: 'rooms', title: 'Voice Rooms', title_ar: 'غرف صوتية', description: 'Find your people.', cta: 'Join the conversation', destination: '/rooms', accent: '#8b6381' },
   { id: 'sample-championships', key: 'championships', title: 'Championships', title_ar: 'البطولات', description: 'Your week. Your moment.', cta: 'Explore championships', cta_ar: 'اكتشف البطولات', destination: null, accent: '#b27d35' },
 ];
 function Preview() {
+  const [adapter, setAdapter] = useState(initialAdapter);
+  useEffect(() => lab?.connect(setAdapter), []);
   const [arabic, setArabic] = useState(params.get('lang') === 'ar');
   return <BrowserRouter><CompetitionProvider adapter={adapter} locale={arabic ? 'ar' : 'en'}>
     <header className="local-preview-nav" dir={arabic ? 'rtl' : 'ltr'}><Link to="/" className="local-preview-brand">famo<span>LOCAL STUDIO</span></Link><nav aria-label="Preview navigation"><Link to="/championships">{arabic ? 'البطولات' : 'Championships'}</Link><Link to="/rooms">{arabic ? 'الغرف' : 'Rooms'}</Link><Link to="/admin/competitions">{arabic ? 'الإدارة' : 'Admin'}</Link><button type="button" onClick={() => { setArabic(v => !v); document.documentElement.lang = arabic ? 'en' : 'ar'; }}>{arabic ? 'English' : 'العربية'}</button></nav></header>
