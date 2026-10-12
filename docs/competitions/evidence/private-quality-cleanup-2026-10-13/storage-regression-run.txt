@@ -1,0 +1,46 @@
+Booting real local Auth and Storage
+READY real private Storage
+CHECK local candidate preserves existing Security/identity functions; write/cleanup capabilities cannot be called by clients
+PASS local candidate preserves existing Security/identity functions; write/cleanup capabilities cannot be called by clients
+CHECK upload is owner/session bound; malformed image, SVG, MIME mismatch, oversized body/pixels and injected target fail closed
+PASS upload is owner/session bound; malformed image, SVG, MIME mismatch, oversized body/pixels and injected target fail closed
+CHECK PNG upload stores actual private bytes and an atomic current reference; exact retry retains identity and conflicting key fails
+PASS PNG upload stores actual private bytes and an atomic current reference; exact retry retains identity and conflicting key fails
+CHECK raw private bucket, listing, signed URLs and direct authenticated writes cannot bypass identity authorization
+PASS raw private bucket, listing, signed URLs and direct authenticated writes cannot bypass identity authorization
+CHECK JPEG and WebP replacements strip EXIF, resize on server and revoke old URLs; stale revision cannot replace a newer image
+PASS JPEG and WebP replacements strip EXIF, resize on server and revoke old URLs; stale revision cannot replace a newer image
+CHECK simultaneous replacements resolve one revision; simultaneous retry of one key reuses one object and receipt
+PASS simultaneous replacements resolve one revision; simultaneous retry of one key reuses one object and receipt
+CHECK lost Storage response after successful PUT leaves the old image active; retry safely completes the same object
+PASS lost Storage response after successful PUT leaves the old image active; retry safely completes the same object
+CHECK block in either direction and privacy hiding deny private media; a block during download also denies response bytes
+PASS block in either direction and privacy hiding deny private media; a block during download also denies response bytes
+CHECK replacement while bytes are in flight cannot return the prior avatar
+PASS replacement while bytes are in flight cannot return the prior avatar
+CHECK logout after object upload denies commit; abandoned pending objects remain private and are collected
+PASS logout after object upload denies commit; abandoned pending objects remain private and are collected
+CHECK delete is idempotent and changes revision; old upload retry cannot resurrect it; cleanup retries and late orphan writes are collected
+PASS delete is idempotent and changes revision; old upload retry cannot resurrect it; cleanup retries and late orphan writes are collected
+CHECK new deletion work is not starved by old cleanup tombstones
+PASS new deletion work is not starved by old cleanup tombstones
+CHECK pending upload quota is bounded; expired staged uploads cannot later publish and cleanup removes them
+PASS pending upload quota is bounded; expired staged uploads cannot later publish and cleanup removes them
+CHECK private objects persist across a real Storage process restart
+PASS private objects persist across a real Storage process restart
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+CHECK browser upload/replace/remove uses real Auth and private Storage; leaderboard shows the new protected image
+(node:89264) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS browser upload/replace/remove uses real Auth and private Storage; leaderboard shows the new protected image
+CHECK browser stale revision conflict is visible and refreshes state without claiming upload success
+PASS browser stale revision conflict is visible and refreshes state without claiming upload success
+CHECK account switch during actual upload cannot attach the prior account mutation or file to the new editor
+PASS account switch during actual upload cannot attach the prior account mutation or file to the new editor
+CHECK upload controls and protected leaderboard fit mobile 320/390 and desktop 1280
+PASS upload controls and protected leaderboard fit mobile 320/390 and desktop 1280
+CHECK profile deletion, Auth soft deletion and Auth hard deletion purge owned private objects without changing competition scores
+PASS profile deletion, Auth soft deletion and Auth hard deletion purge owned private objects without changing competition scores

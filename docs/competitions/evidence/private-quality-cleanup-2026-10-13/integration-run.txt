@@ -1,0 +1,35 @@
+Booting isolated real Auth and Storage
+CHECK installer rejects Quality drift before changing Security
+PASS installer rejects Quality drift before changing Security
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+CHECK name-only is incomplete; public Quality RPC and owner status agree without exposing a public image URL
+PASS name-only is incomplete; public Quality RPC and owner status agree without exposing a public image URL
+CHECK clients cannot forge a private photo, invoke its helper or trigger cleanup
+PASS clients cannot forge a private photo, invoke its helper or trigger cleanup
+CHECK failed or staged uploads do not satisfy Quality; successful acceptance and exact retry do
+PASS failed or staged uploads do not satisfy Quality; successful acceptance and exact retry do
+CHECK database contention after upload returns unavailable without granting Quality; retry of the same key safely completes
+PASS database contention after upload returns unavailable without granting Quality; retry of the same key safely completes
+CHECK image readiness requires name plus matching active receipt, head and reference; rollback cannot grant it
+PASS image readiness requires name plus matching active receipt, head and reference; rollback cannot grant it
+CHECK completion does not disclose a hidden image or bypass bilateral blocks and account bans
+PASS completion does not disclose a hidden image or bypass bilateral blocks and account bans
+CHECK replacement preserves completion until accepted; delete revokes it and replay cannot restore it; legacy behavior remains
+PASS replacement preserves completion until accepted; delete revokes it and replay cannot restore it; legacy behavior remains
+CHECK periodic worker automatically removes obsolete files, keeps current images, and stops without another sweep
+PASS periodic worker automatically removes obsolete files, keeps current images, and stops without another sweep
+CHECK cleanup outage is observable, uses backoff and durable lease, then retries after recovery
+PASS cleanup outage is observable, uses backoff and durable lease, then retries after recovery
+CHECK two periodic workers cannot overlap a leased object; graceful stop waits for in-flight IO
+PASS two periodic workers cannot overlap a leased object; graceful stop waits for in-flight IO
+CHECK real worker process interruption after claim recovers through the durable lease without deleting the active avatar
+PASS real worker process interruption after claim recovers through the durable lease without deleting the active avatar
+CHECK browser updates Quality after upload/delete and account switch; local mobile layouts show completed data
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+(node:89032) [DEP0060] DeprecationWarning: The `util._extend` API is deprecated. Please use Object.assign() instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+PASS browser updates Quality after upload/delete and account switch; local mobile layouts show completed data
+CHECK profile/Auth deletion revokes private-only completion immediately and periodic sweep removes the physical files
+PASS profile/Auth deletion revokes private-only completion immediately and periodic sweep removes the physical files

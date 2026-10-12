@@ -33,17 +33,19 @@ export function createLocalMediaCleanup({pool,store}){
  local(pool);
  async function run(sql,args=[]){
   const c=await pool.connect();try{
-   await c.query('begin;set local role famo_identity_gc');
+   await c.query("begin;set local statement_timeout='5s';set local lock_timeout='3s';set local role famo_identity_gc");
    const value=(await c.query(sql,args)).rows[0]?.value;
    await c.query('commit');return value;
   }catch(e){await c.query('rollback');throw e;}finally{c.release();}
  }
- return async()=>{
-  const rows=await run('select famo_identity.claim_media_cleanup() value');let removed=0;
+ return async({signal}={})=>{
+  if(signal?.aborted)return {claimed:0,removed:0,failed:0};
+  const rows=await run('select famo_identity.claim_media_cleanup() value');let removed=0,failed=0;
   for(const row of rows){
+   if(signal?.aborted)break; // Unprocessed claims retain their durable retry lease.
    try{await store.remove(row.object_key);await run('select famo_identity.finish_media_cleanup($1)',[row.asset_id]);removed++;}
-   catch{/* Durable lease is retried; no current reference is resurrected. */}
+   catch{failed++;/* Durable lease is retried; no current reference is resurrected. */}
   }
-  return {claimed:rows.length,removed};
+  return {claimed:rows.length,removed,failed};
  };
 }

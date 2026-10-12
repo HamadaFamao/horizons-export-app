@@ -45,6 +45,7 @@ export default function AvatarEditor({session}){
   <div><button disabled={!owned?.head||!file||owned?.busy} onClick={()=>mutate('upload')}>Save private image</button>
    <button disabled={!owned?.head?.asset_id||owned?.busy} onClick={()=>mutate('delete')}>Remove private image</button>
    <button disabled={owned?.busy} onClick={()=>{retry.current=null;load();}}>Reload image state</button></div>
+  {typeof owned?.head?.profile_complete==='boolean'&&<p aria-label="Profile quality">{owned.head.profile_complete?'Profile complete':'Profile incomplete · add your name and an accepted image'}</p>}
   <p role="status">{owned?.busy?'Saving private image…':owned?.error||owned?.message||'Checking session…'}</p>
  </section>;
 }

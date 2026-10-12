@@ -37,7 +37,8 @@ export async function privateStorageFixture({jwks={keys:[]}}={}){
   await installLocalStoragePolicy(db);
   // No authenticated/anon Storage policies. Runtime worker is NOT service_role.
   const store=createPrivateObjectStore({url,token});
-  return {url,db,store,stop,files:async()=>{const output=await docker(['exec',name,'find','/tmp/private-storage','-type','f']);return output?output.split('\n'):[];},restart:async()=>{await docker(['restart',name]);
+  return {url,db,store,stop,workerEnvironment:{COMPETITION_MEDIA_STORAGE_URL:url,COMPETITION_MEDIA_STORAGE_TOKEN:token},
+   pause:()=>docker(['pause',name]),resume:()=>docker(['unpause',name]),files:async()=>{const output=await docker(['exec',name,'find','/tmp/private-storage','-type','f']);return output?output.split('\n'):[];},restart:async()=>{await docker(['restart',name]);
     for(let n=0;n<300;n++){try{if((await fetch(url+'/status',{signal:AbortSignal.timeout(1000)})).ok)return;}catch{/* restarted provider booting */}await delay(200);}
     throw Error('Storage restart health check failed');},
    evidence:{image:storageImage,privateBucket:PRIVATE_AVATAR_BUCKET,workerRole:'famo_media_worker',workerBypassesRLS:false},

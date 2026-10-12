@@ -55,7 +55,8 @@ export async function localPostgres(root, { trackCommitTimestamp = false, logica
     rmSync(target,{recursive:true,force:true});
   }
   try {
-    exec('initdb',['-D',data,'-U','competition_test','-A','trust','--encoding=UTF8','--no-locale']);
+    // Windows fixture initialization can exceed 30s under host load; no request/SQL timeout is changed.
+    exec('initdb',['-D',data,'-U','competition_test','-A','trust','--encoding=UTF8','--no-locale'],{timeout:120000});
     start();
     return {get pool() { return pool; }, stop, crashRestart};
   } catch (error) { await stop(); throw error; }

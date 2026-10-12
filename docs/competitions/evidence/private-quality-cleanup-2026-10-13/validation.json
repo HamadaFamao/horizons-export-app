@@ -1,0 +1,127 @@
+{
+  "localOnly": true,
+  "baseCommit": "830a945cedad5a13a519875cfb558636f3a47ae8",
+  "tag": "codex/competition-private-quality-cleanup-local-20261013",
+  "integration": {
+    "passed": 14,
+    "failed": 0,
+    "result": "results.json",
+    "installed": {
+      "changedExistingFunctions": [
+        "famo_private.quality_complete(uuid)",
+        "famo_identity.my_avatar()"
+      ],
+      "unchangedPublicPrivateFunctions": 302,
+      "unchangedIdentityFunctions": 16,
+      "aclUnchanged": true,
+      "policiesAndTriggersUnchanged": true
+    }
+  },
+  "storageRegression": {
+    "passed": 19,
+    "failed": 0,
+    "result": "storage-regression/results.json",
+    "sqlFailures": [],
+    "transientRetries": []
+  },
+  "browser": {
+    "engine": "Edge headless",
+    "layouts": [
+      {
+        "width": 320,
+        "scroll": 320,
+        "complete": "Profile complete"
+      },
+      {
+        "width": 390,
+        "scroll": 390,
+        "complete": "Profile complete"
+      },
+      {
+        "width": 1280,
+        "scroll": 1280,
+        "complete": "Profile complete"
+      }
+    ],
+    "visualInspection": [
+      320,
+      390
+    ],
+    "javascriptErrors": 0,
+    "externalRequests": 0,
+    "physicalMobileDevice": false
+  },
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "storage": {
+    "image": "supabase/storage-api@sha256:f1546fac6d1c7e345428ac904bfaa7be7cecd50a1f549fe1cf38c628a7b15c85",
+    "privateBucket": "competition-private-avatars",
+    "workerRole": "famo_media_worker",
+    "workerBypassesRLS": false
+  },
+  "advisors": {
+    "counts": {
+      "ERROR": 11,
+      "WARN": 169
+    },
+    "newIdentityFindings": 0,
+    "wholeApplicationClean": false
+  },
+  "validationChecks": {
+    "syntax": "passed",
+    "eslint": "passed",
+    "gitDiffCheck": "passed",
+    "protectedTreesUnchanged": [
+      "src",
+      "supabase/migrations",
+      "server/competitions"
+    ],
+    "productionBuild": "not rerun; actual Vite preview browser exercised"
+  },
+  "earlierAttempts": [
+    {
+      "file": "storage-regression-attempt-1-timeout.json",
+      "outcome": "SQLSTATE 57014 finish_avatar_upload 5s statement timeout; original-key retry supported, limits preserved"
+    },
+    {
+      "file": "storage-regression-attempt-2-initdb.json",
+      "outcome": "fixture initdb ETIMEDOUT 30s; setup-only timeout raised to 120s"
+    }
+  ],
+  "faultCoverage": {
+    "databaseContention": "actual advisory lock plus original-key retry",
+    "workerCrash": "actual child process killed after durable claim; own Storage container paused and resumed",
+    "storageDeleteFailure": "injected transport failure",
+    "leaseRecovery": "synthetic timestamps accelerated",
+    "periodicity": "actual process loop; no OS supervisor installed"
+  },
+  "boundaries": {
+    "productionMutation": false,
+    "cloudMutation": false,
+    "realDataMigration": false,
+    "rewardGrants": 0,
+    "deploy": false,
+    "push": false,
+    "globalQualityWizardPrivateUploader": false
+  },
+  "cleanup": {
+    "integration": true,
+    "storageRegression": true
+  }
+}

@@ -1,4 +1,5 @@
 import {execFile} from 'node:child_process';
+import {createServer as createHTTPServer} from 'node:http';
 import {promisify} from 'node:util';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,10 +18,10 @@ import {PRIVATE_AVATAR_BUCKET,sha256} from '../../server/security/local-candidat
 import {createLocalCompetitionHTTP} from '../../server/competitions/local-candidate/authenticated-http.mjs';
 const sharp=createRequire(new URL('../../server/security/package.json',import.meta.url))('sharp');
 const {chromium}=createRequire(import.meta.url)(process.env.COMPETITION_PLAYWRIGHT);
-const out=resolve('docs/competitions/evidence/private-storage-2026-10-12'),cache=resolve('tests/competitions/.runtime/storage-ui-'+randomUUID());
+const out=resolve(process.env.COMPETITION_STORAGE_EVIDENCE_DIR||'docs/competitions/evidence/private-storage-2026-10-12'),cache=resolve('tests/competitions/.runtime/storage-ui-'+randomUUID());
 fs.mkdirSync(out+'/screenshots',{recursive:true});
-const results=[],layouts=[],errors=[],external=[],releases=[],sqlFailures=[];
-let f,storage,vite,browser,page,base,handler,failed,catalog,gate,advisors,failAfterPut=false,failRemove=false;
+const results=[],layouts=[],errors=[],external=[],releases=[],sqlFailures=[],transientRetries=[];
+let f,storage,vite,apiServer,browser,page,base,handler,failed,catalog,gate,advisors,failAfterPut=false,failRemove=false;
 const check=async(name,fn)=>{console.log('CHECK '+name);try{await fn();results.push({name,passed:true});console.log('PASS '+name);}
  catch(e){results.push({name,passed:false,error:e.message});throw e;}};
 function hold(op){let ready,release;const reached=new Promise(r=>ready=r),waiting=new Promise(r=>release=r);gate={op,ready,waiting};releases.push(release);
@@ -53,6 +54,13 @@ try{
   async remove(...args){if(failRemove)throw Error('Simulated Storage deletion outage');return storage.store.remove(...args);},
  };
  const cleanup=createLocalMediaCleanup({pool:f.db.pool,store:wrapped});
+ // HTTP checks use the actual handler without starting the browser bundler concurrently.
+ apiServer=createHTTPServer((req,res)=>handler(req,res));
+ await new Promise((resolve,reject)=>{apiServer.once('error',reject);apiServer.listen(0,'127.0.0.1',resolve);});
+ base='http://127.0.0.1:'+apiServer.address().port;
+ handler=createLocalCompetitionHTTP({...f,pool:f.db.pool,origin:base,enablePublishedReads:true,enableIdentitySource:true,privateStorage:wrapped});
+ const startBrowserServer=async()=>{
+  await new Promise((resolve,reject)=>apiServer.close(e=>e?reject(e):resolve()));apiServer=null;
  vite=await createServer({configFile:false,envDir:false,root:resolve('tests/competitions/storage-preview'),publicDir:resolve('public'),cacheDir:cache,
   plugins:[react(),{name:'local-private-storage',configureServer(s){s.middlewares.use((req,res,next)=>{
    if(req.url.startsWith('/__competition_local/api')||req.url.startsWith('/competition-identity-media/')){handler(req,res);return;}next();
@@ -62,6 +70,7 @@ try{
    '/rest/v1':{target:f.restURL,changeOrigin:true,rewrite:p=>p.replace(/^\/rest\/v1/,'')}}}});
  await vite.listen();base='http://127.0.0.1:'+vite.httpServer.address().port;
  handler=createLocalCompetitionHTTP({...f,pool:f.db.pool,origin:base,enablePublishedReads:true,enableIdentitySource:true,privateStorage:wrapped});
+ };
  const login=async name=>{const s=await f.auth('/token?grant_type=password',{data:f.credentials[name]});assert.equal(s.status,200);return s.data;};
  let editor=await login('editor'),ordinary=await login('ordinary');
  const target=f.users.editor.id,viewer=f.users.ordinary.id,avatar='/__competition_local/api/identity/avatar';
@@ -140,8 +149,17 @@ try{
  });
  await check('simultaneous replacements resolve one revision; simultaneous retry of one key reuses one object and receipt',async()=>{
   const expected=current.revision;
-  const pair=await Promise.all([upload(png,{expected}),upload(blue,{expected})]);assert.deepEqual(pair.map(r=>r.status).sort(),[200,409]);current=pair.find(r=>r.status===200).data;
-  const key=randomUUID(),again=await Promise.all([upload(blue,{expected:current.revision,key}),upload(blue,{expected:current.revision,key})]);
+  // A timed-out statement is a 503/unknown outcome; replay the ORIGINAL request key.
+  // Never accept a 503 as a pass or mint a new operation to make the assertion pass.
+  const retrySame=async(bytes,options)=>{
+   let r;for(let attempt=0;attempt<3;attempt++){
+    r=await upload(bytes,options);if(r.status!==503)return r;
+    transientRetries.push({scenario:'simultaneous replacements',attempt:attempt+1,status:r.status});await delay(100);
+   }return r;
+  };
+  const pair=await Promise.all([retrySame(png,{expected,key:randomUUID()}),retrySame(blue,{expected,key:randomUUID()})]);
+  assert.deepEqual(pair.map(r=>r.status).sort(),[200,409]);current=pair.find(r=>r.status===200).data;
+  const key=randomUUID(),again=await Promise.all([retrySame(blue,{expected:current.revision,key}),retrySame(blue,{expected:current.revision,key})]);
   assert.deepEqual(again.map(r=>r.status),[200,200]);assert.deepEqual(again[0].data,again[1].data);current=again[0].data;
   await due();await cleanup();assert.equal((await objects()).length,1);
  });
@@ -214,6 +232,7 @@ try{
   const r=await upload(png,{expected:current.revision});assert.equal(r.status,200);current=r.data;
   const before=await image(await imageURL());await storage.restart();const after=await image(await imageURL());assert.equal(after.status,200);assert.deepEqual(after.bytes,before.bytes);
  });
+ await startBrowserServer();
  browser=await chromium.launch({executablePath:process.env.COMPETITION_BROWSER,headless:true});
  const context=await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'});page=await context.newPage();
  page.on('pageerror',e=>errors.push(e.message));
@@ -283,9 +302,9 @@ try{
  });
 }catch(e){failed=e;console.error(e.stack);if(page&&!page.isClosed())await page.screenshot({path:out+'/failure.png',fullPage:true});}
 finally{
- releases.forEach(r=>r());if(browser)await browser.close();if(vite)await vite.close();if(storage)await storage.stop();if(f)await f.stop();
+ releases.forEach(r=>r());if(browser)await browser.close();if(apiServer)await new Promise(r=>apiServer.close(r));if(vite)await vite.close();if(storage)await storage.stop();if(f)await f.stop();
  if(fs.existsSync(cache)){assert.ok(cache.startsWith(resolve('tests/competitions/.runtime')+sep));fs.rmSync(cache,{recursive:true,force:true});}
- fs.writeFileSync(out+'/results.json',JSON.stringify({localOnly:true,passed:results.filter(r=>r.passed).length,failed:failed?1:0,failure:failed?{name:failed.name,message:failed.message}:null,results,layouts,errors,external,sqlFailures,
+ fs.writeFileSync(out+'/results.json',JSON.stringify({localOnly:true,passed:results.filter(r=>r.passed).length,failed:failed?1:0,failure:failed?{name:failed.name,message:failed.message}:null,results,layouts,errors,external,sqlFailures,transientRetries,
   provider:f?.evidence,storage:storage?.evidence,decoder:sharp.versions,catalog,advisors,productionMutation:false,realDataMigration:false,rewardGrants:0,cleanup:true},null,2)+'\n');
 }
 if(failed)process.exitCode=1;

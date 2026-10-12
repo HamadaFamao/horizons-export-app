@@ -1,0 +1,1465 @@
+{
+  "localOnly": true,
+  "passed": 13,
+  "failed": 0,
+  "results": [
+    {
+      "name": "installer rejects Quality drift before changing Security",
+      "passed": true
+    },
+    {
+      "name": "name-only is incomplete; public Quality RPC and owner status agree without exposing a public image URL",
+      "passed": true
+    },
+    {
+      "name": "clients cannot forge a private photo, invoke its helper or trigger cleanup",
+      "passed": true
+    },
+    {
+      "name": "failed or staged uploads do not satisfy Quality; successful acceptance and exact retry do",
+      "passed": true
+    },
+    {
+      "name": "image readiness requires name plus matching active receipt, head and reference; rollback cannot grant it",
+      "passed": true
+    },
+    {
+      "name": "completion does not disclose a hidden image or bypass bilateral blocks and account bans",
+      "passed": true
+    },
+    {
+      "name": "replacement preserves completion until accepted; delete revokes it and replay cannot restore it; legacy behavior remains",
+      "passed": true
+    },
+    {
+      "name": "periodic worker automatically removes obsolete files, keeps current images, and stops without another sweep",
+      "passed": true
+    },
+    {
+      "name": "cleanup outage is observable, uses backoff and durable lease, then retries after recovery",
+      "passed": true
+    },
+    {
+      "name": "two periodic workers cannot overlap a leased object; graceful stop waits for in-flight IO",
+      "passed": true
+    },
+    {
+      "name": "real worker process interruption after claim recovers through the durable lease without deleting the active avatar",
+      "passed": true
+    },
+    {
+      "name": "browser updates Quality after upload/delete and account switch; local mobile layouts show completed data",
+      "passed": true
+    },
+    {
+      "name": "profile/Auth deletion revokes private-only completion immediately and periodic sweep removes the physical files",
+      "passed": true
+    }
+  ],
+  "layouts": [
+    {
+      "width": 320,
+      "scroll": 320,
+      "complete": "Profile complete"
+    },
+    {
+      "width": 390,
+      "scroll": 390,
+      "complete": "Profile complete"
+    },
+    {
+      "width": 1280,
+      "scroll": 1280,
+      "complete": "Profile complete"
+    }
+  ],
+  "errors": [],
+  "external": [],
+  "installed": {
+    "changedExistingFunctions": [
+      "famo_private.quality_complete(uuid)",
+      "famo_identity.my_avatar()"
+    ],
+    "unchangedPublicPrivateFunctions": 302,
+    "unchangedIdentityFunctions": 16,
+    "aclUnchanged": true,
+    "policiesAndTriggersUnchanged": true
+  },
+  "workerRuns": [
+    {
+      "running": true,
+      "cycles": 1,
+      "consecutiveFailures": 0,
+      "claimed": 2,
+      "removed": 2,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 2,
+        "removed": 2,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 2,
+      "consecutiveFailures": 0,
+      "claimed": 2,
+      "removed": 2,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 1,
+      "consecutiveFailures": 1,
+      "claimed": 1,
+      "removed": 0,
+      "failed": 1,
+      "lastResult": {
+        "claimed": 1,
+        "removed": 0,
+        "failed": 1
+      },
+      "nextDelayMs": 200
+    },
+    {
+      "running": true,
+      "cycles": 2,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 0,
+      "failed": 1,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 3,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 0,
+      "failed": 1,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 4,
+      "consecutiveFailures": 0,
+      "claimed": 4,
+      "removed": 3,
+      "failed": 1,
+      "lastResult": {
+        "claimed": 3,
+        "removed": 3,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 1,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 2,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 3,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 1,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 1,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 1,
+        "removed": 1,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 1,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 2,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 3,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 4,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 5,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 6,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 7,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 8,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 9,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 10,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 11,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 12,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 13,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 14,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 15,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 16,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 17,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 18,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 19,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 20,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 21,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 22,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 23,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 24,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 25,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 26,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 27,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 28,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 29,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 30,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 31,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 32,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 33,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 34,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 35,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 36,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 37,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 38,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 39,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 40,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 41,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 42,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 43,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 44,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 45,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 46,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 47,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 48,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 49,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 50,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 51,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 52,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 53,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 54,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 55,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 56,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 57,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 58,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 59,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 60,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 61,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 62,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 63,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 64,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 65,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 66,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 67,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 68,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 69,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 70,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 71,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 72,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 73,
+      "consecutiveFailures": 0,
+      "claimed": 0,
+      "removed": 0,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 74,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 1,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 1,
+        "removed": 1,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 75,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 1,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 76,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 1,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 1,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 1,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 1,
+        "removed": 1,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 2,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 1,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 3,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 1,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 4,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 1,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 5,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 1,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 6,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 1,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 7,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 1,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 1,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 1,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 1,
+        "removed": 1,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 1,
+      "consecutiveFailures": 0,
+      "claimed": 1,
+      "removed": 1,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 1,
+        "removed": 1,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    },
+    {
+      "running": true,
+      "cycles": 1,
+      "consecutiveFailures": 0,
+      "claimed": 10,
+      "removed": 3,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 10,
+        "removed": 3,
+        "failed": 0
+      },
+      "nextDelayMs": 100
+    }
+  ],
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "storage": {
+    "image": "supabase/storage-api@sha256:f1546fac6d1c7e345428ac904bfaa7be7cecd50a1f549fe1cf38c628a7b15c85",
+    "privateBucket": "competition-private-avatars",
+    "workerRole": "famo_media_worker",
+    "workerBypassesRLS": false
+  },
+  "advisors": {
+    "completed": true
+  },
+  "realDataMigration": false,
+  "productionMutation": false,
+  "rewardGrants": 0,
+  "cleanup": true
+}

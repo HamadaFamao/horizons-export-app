@@ -1,0 +1,148 @@
+{
+  "baseCommit": "830a945cedad5a13a519875cfb558636f3a47ae8",
+  "tag": "codex/competition-private-quality-cleanup-local-20261013",
+  "hashType": "SHA-256 of local file bytes before Git newline normalization",
+  "excludedSelf": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/manifest.json",
+  "files": [
+    {
+      "path": "docs/competitions/PRIVATE-QUALITY-CLEANUP-LOCAL-CHECKPOINT-2026-10-13.md",
+      "bytes": 13786,
+      "sha256": "b9f1bdff52cc0d93b06f01882a46e0980c681a250ac34473d8487e664c6a716c"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/initial-13-scenarios.json",
+      "bytes": 29264,
+      "sha256": "ff395ecb9e41ea51fccae3e336df294a64052ea52ce3e92897e54b194a9d88db"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/integration-run.txt",
+      "bytes": 3534,
+      "sha256": "69d4776f5d1412655e75ebc685e6d7b262ede02ff7c4411cddddf99ecd4768b5"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/local-advisors.json",
+      "bytes": 180599,
+      "sha256": "2a55cbb80cf38586b8e447ff595a3a2f384781d1006d15b8fb9071b84083f643"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/results.json",
+      "bytes": 25700,
+      "sha256": "963e95a4856c25fdba2e3e074ddca37f620c61749696bea3cd98556a69f005fd"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/screenshots/quality-1280.png",
+      "bytes": 220311,
+      "sha256": "17deac970c209302233027c470f4ae4cb09ff4c29745ef6f9b5684d4aed991a7"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/screenshots/quality-320.png",
+      "bytes": 130747,
+      "sha256": "5b9d6231a6601b28a5a3e8fd4994cc032e71651b7c680f104b9d2ac1e90dc1d1"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/screenshots/quality-390.png",
+      "bytes": 143574,
+      "sha256": "091ad79fc7ada3cb360721a7a50280fcc7d1fcbb458075aa7f10a0a20af60533"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/storage-regression-attempt-1-timeout.json",
+      "bytes": 6913,
+      "sha256": "4172b1f8e3750ac69e98061c9b88c67c306fe6f7e1e37ad212f45d2cb8eda528"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/storage-regression-attempt-2-initdb.json",
+      "bytes": 1180,
+      "sha256": "b02888515fff9a96d19975d7762354634cda73a7d8dc315ffe46903ebbf4f4d8"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/storage-regression-run.txt",
+      "bytes": 4808,
+      "sha256": "16f8a1fa4f7f70aae1114a8f0b3ca6d3fbba945b58ff5124faf9f9fb0ab8798e"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/storage-regression/local-advisors.json",
+      "bytes": 180599,
+      "sha256": "2b2db3d06ddc49a48fef6dc33103f1c96f6e5f64206c903a10a324b7336876f0"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/storage-regression/results.json",
+      "bytes": 8732,
+      "sha256": "295f02c8a6d515976aff1edb6af4ee507bdeaceb53bb4b4a15a3dcea39ae396a"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/storage-regression/screenshots/upload-1280.png",
+      "bytes": 217702,
+      "sha256": "e6d9df76171cf235af6d6c23dc83251efaa1d474d8633b91aee017f3a0580f45"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/storage-regression/screenshots/upload-320.png",
+      "bytes": 128299,
+      "sha256": "4648da56cb976ba88b7ab72f0d41cd30451eedcd923319ba20ecba2afed3884d"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/storage-regression/screenshots/upload-390.png",
+      "bytes": 141662,
+      "sha256": "4cba959e8738ad5a7286975f124055ee6a2767fa07e7a59a7b364b68c756b7fe"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/storage-regression/screenshots/uploaded-desktop.png",
+      "bytes": 218225,
+      "sha256": "405e739e15d12f5a1958c3738bb06dd9981461c20b7bc2dbc1f775b9ecd64ad8"
+    },
+    {
+      "path": "docs/competitions/evidence/private-quality-cleanup-2026-10-13/validation.json",
+      "bytes": 3627,
+      "sha256": "b892b6fed519452446012fca37799e24e9f347a7fb759eb7f0e8fbf454af8687"
+    },
+    {
+      "path": "server/security/local-candidate/20261012221205_private_avatar_profile_quality_local_candidate.sql",
+      "bytes": 2102,
+      "sha256": "c04429712075827fbe7dea995e26c8dbb1a6e51897e88b8a5fa2a8964ab6ad69"
+    },
+    {
+      "path": "server/security/local-candidate/avatar-commands.mjs",
+      "bytes": 2735,
+      "sha256": "23653beea7254edba628d279d85e4f17fd0ff4d3228e7afadeb84cc60bdd43d3"
+    },
+    {
+      "path": "server/security/local-candidate/install-private-quality.mjs",
+      "bytes": 3606,
+      "sha256": "800325e32e87a1fdab857252d12ea7082bb670d8513d8c5e61e7aaa8f5a48058"
+    },
+    {
+      "path": "server/security/local-candidate/media-cleanup-worker.mjs",
+      "bytes": 1825,
+      "sha256": "ad7d6326c681df374dc0f75c748f002878b663011eccbe4b2f40e97539df3231"
+    },
+    {
+      "path": "server/security/local-candidate/run-media-cleanup.mjs",
+      "bytes": 1529,
+      "sha256": "391ce025b91f1d510a8e20bb08cbaeb71c0cbac2c1ac48c31a2f3278c60140e8"
+    },
+    {
+      "path": "tests/competitions/local-postgres.mjs",
+      "bytes": 3729,
+      "sha256": "24fcde0f0b76fddbcb25e7e207a067b509a580bef32d61234091750d036abddc"
+    },
+    {
+      "path": "tests/competitions/private-quality-cleanup.mjs",
+      "bytes": 24390,
+      "sha256": "d5b648b02fad9b5703301aa5ef2f2e7691c940891503b6891b7fb0284e999ff0"
+    },
+    {
+      "path": "tests/competitions/private-storage-browser.mjs",
+      "bytes": 28290,
+      "sha256": "6fd2206d13eebba012ec9145054f11e0f9962d5fb0f3a0fbfe05f5a5ae78e25c"
+    },
+    {
+      "path": "tests/competitions/private-storage-fixture.mjs",
+      "bytes": 4488,
+      "sha256": "2498fde6411657b438df098917499c935bfaae7f8f4cb61e4b88a54baeba6944"
+    },
+    {
+      "path": "tests/competitions/storage-preview/AvatarEditor.jsx",
+      "bytes": 4069,
+      "sha256": "e41d077fe3956aae3a92eca57fe19e84517d64658a623b3e95660970b5e066b5"
+    }
+  ]
+}
