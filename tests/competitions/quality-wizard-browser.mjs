@@ -5,6 +5,8 @@ import {resolve,sep} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import {execFile} from 'node:child_process';
+import {request as proxyRequest} from 'node:http';
+import {startLocalCompetitionService} from '../../server/competitions/local-candidate/local-service.mjs';
 import {promisify} from 'node:util';
 import {createServer} from 'vite';
 import react from '@vitejs/plugin-react';
@@ -20,10 +22,11 @@ import {createLocalCompetitionHTTP} from '../../server/competitions/local-candid
 import {functionSnapshotSQL,existingAuthoritySQL} from '../../server/competitions/local-candidate/install-gift-acceptance.mjs';
 const sharp=createRequire(new URL('../../server/security/package.json',import.meta.url))('sharp');
 const {chromium}=createRequire(import.meta.url)(process.env.COMPETITION_PLAYWRIGHT);
-const out=resolve('docs/competitions/evidence/quality-wizard-2026-10-13'),cache=resolve('tests/competitions/.runtime/wizard-'+randomUUID());
+const managed=process.env.COMPETITION_MANAGED_SERVICE==='true';
+const out=resolve(managed?'docs/competitions/evidence/local-service-2026-10-13/wizard':'docs/competitions/evidence/quality-wizard-2026-10-13'),cache=resolve('tests/competitions/.runtime/wizard-'+randomUUID());
 fs.mkdirSync(out+'/screenshots',{recursive:true});
 const results=[],layouts=[],errors=[],external=[],requests=[],releases=[];
-let f,storage,vite,handler,base,browser,page,failed,installed,advisors,gate,failPut=false,failName=false;
+let f,storage,vite,handler,base,browser,page,failed,installed,advisors,gate,failPut=false,failName=false,managedService;
 const until=async(fn,label,ms=20000)=>{const end=Date.now()+ms;while(Date.now()<end){if(await fn())return;await delay(75);}throw Error('Timed out: '+label);};
 const check=async(name,fn)=>{console.log('CHECK '+name);try{await fn();results.push({name,passed:true});console.log('PASS '+name);}catch(e){results.push({name,passed:false,error:e.message});throw e;}};
 function hold(op){let entered=false,release;const waiting=new Promise(r=>release=r);gate={op,waiting,enter:()=>entered=true};releases.push(release);return {release,reached:()=>until(()=>entered,'held '+op)};}
@@ -50,6 +53,19 @@ try{
  server:{host:'127.0.0.1',port:0,proxy:{'/auth/v1':{target:f.authURL,changeOrigin:true,rewrite:p=>p.replace(/^\/auth\/v1/,'')},'/rest/v1':{target:f.restURL,changeOrigin:true,rewrite:p=>p.replace(/^\/rest\/v1/,'')}}}});
  await vite.listen();base='http://127.0.0.1:'+vite.httpServer.address().port;
  handler=createLocalCompetitionHTTP({...f,pool:f.db.pool,origin:base,enableIdentitySource:true,privateStorage:store,enableQualityWizard:true});
+ if(managed){
+  managedService=await startLocalCompetitionService({localOnly:'synthetic',pgPort:f.db.pool.options.port,
+   seriesId:f.seriesId,issuer:f.issuer,jwks:f.jwks,origin:base,store,enableQualityWizard:true,intervalMs:100});
+  // Same-origin local preview proxy preserves Host/Origin and the actual bearer.
+  // The managed HTTP listener performs the existing Auth/Origin checks.
+  handler=(req,res)=>{
+   const upstream=proxyRequest(managedService.url+req.url,{method:req.method,headers:req.headers},reply=>{
+    res.writeHead(reply.statusCode,reply.headers);reply.pipe(res);
+   });
+   upstream.on('error',()=>{if(!res.headersSent)res.writeHead(503);res.end();});
+   req.on('aborted',()=>upstream.destroy());res.on('close',()=>upstream.destroy());req.pipe(upstream);
+  };
+ }
  const login=async name=>{const r=await f.auth('/token?grant_type=password',{data:f.credentials[name]});assert.equal(r.status,200);return r.data;};
  let editor=await login('editor'),ordinary=await login('ordinary');const target=f.users.editor.id,viewer=f.users.ordinary.id;
  const api=async(path,{session=editor,method='GET',data}={})=>{const r=await fetch(base+'/__competition_local/api'+path,{method,headers:{Origin:base,...(session?{Authorization:'Bearer '+session.access_token}:{}),...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined});const b=Buffer.from(await r.arrayBuffer());return {status:r.status,data:r.headers.get('content-type')?.includes('json')?JSON.parse(b):null,bytes:b,cache:r.headers.get('cache-control')};};
@@ -164,8 +180,8 @@ try{
  fs.writeFileSync(out+'/local-advisors.json',r.stdout);advisors={completed:true};
 }catch(e){failed=e;console.error(e.stack);if(page&&!page.isClosed())await page.screenshot({path:out+'/failure.png',fullPage:true});}
 finally{
- releases.forEach(r=>r());if(browser)await browser.close();if(vite)await vite.close();if(storage)await storage.stop();if(f)await f.stop();
+ releases.forEach(r=>r());if(browser)await browser.close();if(vite)await vite.close();if(managedService)await managedService.stop();if(storage)await storage.stop();if(f)await f.stop();
  if(fs.existsSync(cache)){assert.ok(cache.startsWith(resolve('tests/competitions/.runtime')+sep));fs.rmSync(cache,{recursive:true,force:true});}
- fs.writeFileSync(out+'/results.json',JSON.stringify({localOnly:true,passed:results.filter(r=>r.passed).length,failed:failed?1:0,failure:failed?.message,results,layouts,errors,external,installed,provider:f?.evidence,storage:storage?.evidence,advisors,productionMutation:false,realDataMigration:false,rewardGrants:0,cleanup:true},null,2)+'\n');
+ fs.writeFileSync(out+'/results.json',JSON.stringify({localOnly:true,managedService:managedService?.status()??null,passed:results.filter(r=>r.passed).length,failed:failed?1:0,failure:failed?.message,results,layouts,errors,external,installed,provider:f?.evidence,storage:storage?.evidence,advisors,productionMutation:false,realDataMigration:false,rewardGrants:0,cleanup:true},null,2)+'\n');
 }
 if(failed)process.exitCode=1;

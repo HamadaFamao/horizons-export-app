@@ -1,0 +1,845 @@
+{
+  "localOnly": true,
+  "passed": 14,
+  "failed": 0,
+  "results": [
+    {
+      "name": "local config rejects remote Auth, wrong origin, wrong scope and invalid schedules before cleanup",
+      "passed": true
+    },
+    {
+      "name": "service starts exactly one worker and exposes authenticated owner reads, without cleanup/status/stop client routes",
+      "passed": true
+    },
+    {
+      "name": "port collision cleans only the failed instance and starts no second worker",
+      "passed": true
+    },
+    {
+      "name": "upload and replacement through real HTTP automatically remove the old object and preserve Quality/current image",
+      "passed": true
+    },
+    {
+      "name": "delete revokes Quality and removes bytes automatically; empty cycles retain historical failures without claiming backlog drained",
+      "passed": true
+    },
+    {
+      "name": "Storage failure records a safe reason and durable lease, then retry removes the object after recovery",
+      "passed": true
+    },
+    {
+      "name": "unknown Storage DELETE outcome retries idempotently through the same durable command",
+      "passed": true
+    },
+    {
+      "name": "graceful stop waits for in-flight deletion, rejects new work, is idempotent and closes owned pools",
+      "passed": true
+    },
+    {
+      "name": "HTTP response loss on shutdown keeps a single successful upload receipt; same-key retry after restart cannot duplicate it",
+      "passed": true
+    },
+    {
+      "name": "session revocation during drained upload prevents acceptance and leaves only a cleanup candidate",
+      "passed": true
+    },
+    {
+      "name": "active image survives service restart while cleanup resumes automatically for obsolete images",
+      "passed": true
+    },
+    {
+      "name": "actual service process interruption after durable claim recovers on restart and keeps the active image",
+      "passed": true
+    },
+    {
+      "name": "runner fails closed without synthetic opt-in, and observable events contain no tokens, paths or user IDs",
+      "passed": true
+    },
+    {
+      "name": "all Security/identity definitions, ACLs, policies and triggers remain unchanged; no grants or Production changes",
+      "passed": true
+    }
+  ],
+  "eventExamples": [
+    {
+      "event": "local_service_stopping",
+      "state": "stopping",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": null
+    },
+    {
+      "event": "local_service_stopped",
+      "state": "stopped",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": null
+    },
+    {
+      "event": "local_service_stopping",
+      "state": "stopping",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": null
+    },
+    {
+      "event": "local_service_stopped",
+      "state": "stopped",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": null
+    },
+    {
+      "event": "local_service_started",
+      "url": "http://127.0.0.1:50357",
+      "state": "running",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": true,
+        "cycles": 0,
+        "consecutiveFailures": 0,
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0,
+        "lastResult": null,
+        "nextDelayMs": 0,
+        "lastCycleAt": null,
+        "lastSuccessfulCycleAt": null,
+        "lastRemovalAt": null,
+        "lastFailure": null
+      }
+    },
+    {
+      "event": "local_service_stopping",
+      "state": "stopping",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": null
+    },
+    {
+      "event": "local_service_stopped",
+      "state": "stopped",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": null
+    },
+    {
+      "event": "media_cleanup_cycle",
+      "state": "running",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": true,
+        "cycles": 13,
+        "consecutiveFailures": 1,
+        "claimed": 3,
+        "removed": 2,
+        "failed": 1,
+        "lastResult": {
+          "claimed": 1,
+          "removed": 0,
+          "failed": 1
+        },
+        "nextDelayMs": 200,
+        "lastCycleAt": "2026-10-12T23:04:18.599Z",
+        "lastSuccessfulCycleAt": "2026-10-12T23:04:18.488Z",
+        "lastRemovalAt": "2026-10-12T23:04:18.263Z",
+        "lastFailure": {
+          "at": "2026-10-12T23:04:18.599Z",
+          "reason": "delete_or_ack_failed"
+        }
+      }
+    },
+    {
+      "event": "media_cleanup_cycle",
+      "state": "running",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": true,
+        "cycles": 17,
+        "consecutiveFailures": 1,
+        "claimed": 7,
+        "removed": 5,
+        "failed": 2,
+        "lastResult": {
+          "claimed": 1,
+          "removed": 0,
+          "failed": 1
+        },
+        "nextDelayMs": 200,
+        "lastCycleAt": "2026-10-12T23:04:19.229Z",
+        "lastSuccessfulCycleAt": "2026-10-12T23:04:19.103Z",
+        "lastRemovalAt": "2026-10-12T23:04:18.997Z",
+        "lastFailure": {
+          "at": "2026-10-12T23:04:19.229Z",
+          "reason": "delete_or_ack_failed"
+        }
+      }
+    },
+    {
+      "event": "local_service_stopping",
+      "state": "stopping",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": true,
+        "cycles": 19,
+        "consecutiveFailures": 0,
+        "claimed": 11,
+        "removed": 9,
+        "failed": 2,
+        "lastResult": {
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0
+        },
+        "nextDelayMs": 100,
+        "lastCycleAt": "2026-10-12T23:04:19.655Z",
+        "lastSuccessfulCycleAt": "2026-10-12T23:04:19.655Z",
+        "lastRemovalAt": "2026-10-12T23:04:19.549Z",
+        "lastFailure": {
+          "at": "2026-10-12T23:04:19.229Z",
+          "reason": "delete_or_ack_failed"
+        }
+      }
+    },
+    {
+      "event": "local_service_stopped",
+      "state": "stopped",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": false,
+        "cycles": 20,
+        "consecutiveFailures": 0,
+        "claimed": 12,
+        "removed": 10,
+        "failed": 2,
+        "lastResult": {
+          "claimed": 1,
+          "removed": 1,
+          "failed": 0
+        },
+        "nextDelayMs": 0,
+        "lastCycleAt": "2026-10-12T23:04:19.906Z",
+        "lastSuccessfulCycleAt": "2026-10-12T23:04:19.906Z",
+        "lastRemovalAt": "2026-10-12T23:04:19.906Z",
+        "lastFailure": {
+          "at": "2026-10-12T23:04:19.229Z",
+          "reason": "delete_or_ack_failed"
+        }
+      }
+    },
+    {
+      "event": "local_service_started",
+      "url": "http://127.0.0.1:50398",
+      "state": "running",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": true,
+        "cycles": 0,
+        "consecutiveFailures": 0,
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0,
+        "lastResult": null,
+        "nextDelayMs": 0,
+        "lastCycleAt": null,
+        "lastSuccessfulCycleAt": null,
+        "lastRemovalAt": null,
+        "lastFailure": null
+      }
+    },
+    {
+      "event": "local_service_stopping",
+      "state": "stopping",
+      "activeRequests": 1,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": true,
+        "cycles": 4,
+        "consecutiveFailures": 0,
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0,
+        "lastResult": {
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0
+        },
+        "nextDelayMs": 100,
+        "lastCycleAt": "2026-10-12T23:04:20.568Z",
+        "lastSuccessfulCycleAt": "2026-10-12T23:04:20.568Z",
+        "lastRemovalAt": null,
+        "lastFailure": null
+      }
+    },
+    {
+      "event": "local_service_stopped",
+      "state": "stopped",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": false,
+        "cycles": 4,
+        "consecutiveFailures": 0,
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0,
+        "lastResult": {
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0
+        },
+        "nextDelayMs": 0,
+        "lastCycleAt": "2026-10-12T23:04:20.568Z",
+        "lastSuccessfulCycleAt": "2026-10-12T23:04:20.568Z",
+        "lastRemovalAt": null,
+        "lastFailure": null
+      }
+    },
+    {
+      "event": "local_service_started",
+      "url": "http://127.0.0.1:50404",
+      "state": "running",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": true,
+        "cycles": 0,
+        "consecutiveFailures": 0,
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0,
+        "lastResult": null,
+        "nextDelayMs": 0,
+        "lastCycleAt": null,
+        "lastSuccessfulCycleAt": null,
+        "lastRemovalAt": null,
+        "lastFailure": null
+      }
+    },
+    {
+      "event": "local_service_stopping",
+      "state": "stopping",
+      "activeRequests": 1,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": true,
+        "cycles": 1,
+        "consecutiveFailures": 0,
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0,
+        "lastResult": {
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0
+        },
+        "nextDelayMs": 100,
+        "lastCycleAt": "2026-10-12T23:04:21.489Z",
+        "lastSuccessfulCycleAt": "2026-10-12T23:04:21.489Z",
+        "lastRemovalAt": null,
+        "lastFailure": null
+      }
+    },
+    {
+      "event": "local_service_stopped",
+      "state": "stopped",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": false,
+        "cycles": 2,
+        "consecutiveFailures": 0,
+        "claimed": 1,
+        "removed": 1,
+        "failed": 0,
+        "lastResult": {
+          "claimed": 1,
+          "removed": 1,
+          "failed": 0
+        },
+        "nextDelayMs": 0,
+        "lastCycleAt": "2026-10-12T23:04:21.724Z",
+        "lastSuccessfulCycleAt": "2026-10-12T23:04:21.724Z",
+        "lastRemovalAt": "2026-10-12T23:04:21.724Z",
+        "lastFailure": null
+      }
+    },
+    {
+      "event": "local_service_started",
+      "url": "http://127.0.0.1:50415",
+      "state": "running",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": true,
+        "cycles": 0,
+        "consecutiveFailures": 0,
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0,
+        "lastResult": null,
+        "nextDelayMs": 0,
+        "lastCycleAt": null,
+        "lastSuccessfulCycleAt": null,
+        "lastRemovalAt": null,
+        "lastFailure": null
+      }
+    },
+    {
+      "event": "local_service_stopping",
+      "state": "stopping",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": true,
+        "cycles": 4,
+        "consecutiveFailures": 0,
+        "claimed": 7,
+        "removed": 7,
+        "failed": 0,
+        "lastResult": {
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0
+        },
+        "nextDelayMs": 100,
+        "lastCycleAt": "2026-10-12T23:04:22.395Z",
+        "lastSuccessfulCycleAt": "2026-10-12T23:04:22.395Z",
+        "lastRemovalAt": "2026-10-12T23:04:22.284Z",
+        "lastFailure": null
+      }
+    },
+    {
+      "event": "local_service_stopped",
+      "state": "stopped",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": false,
+        "cycles": 4,
+        "consecutiveFailures": 0,
+        "claimed": 7,
+        "removed": 7,
+        "failed": 0,
+        "lastResult": {
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0
+        },
+        "nextDelayMs": 0,
+        "lastCycleAt": "2026-10-12T23:04:22.395Z",
+        "lastSuccessfulCycleAt": "2026-10-12T23:04:22.395Z",
+        "lastRemovalAt": "2026-10-12T23:04:22.284Z",
+        "lastFailure": null
+      }
+    },
+    {
+      "event": "local_service_started",
+      "url": "http://127.0.0.1:50430",
+      "state": "running",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": true,
+        "cycles": 0,
+        "consecutiveFailures": 0,
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0,
+        "lastResult": null,
+        "nextDelayMs": 0,
+        "lastCycleAt": null,
+        "lastSuccessfulCycleAt": null,
+        "lastRemovalAt": null,
+        "lastFailure": null
+      }
+    },
+    {
+      "event": "local_service_stopping",
+      "state": "stopping",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": true,
+        "cycles": 3,
+        "consecutiveFailures": 0,
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0,
+        "lastResult": {
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0
+        },
+        "nextDelayMs": 100,
+        "lastCycleAt": "2026-10-12T23:04:22.831Z",
+        "lastSuccessfulCycleAt": "2026-10-12T23:04:22.831Z",
+        "lastRemovalAt": null,
+        "lastFailure": null
+      }
+    },
+    {
+      "event": "local_service_stopped",
+      "state": "stopped",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": false,
+        "cycles": 3,
+        "consecutiveFailures": 0,
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0,
+        "lastResult": {
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0
+        },
+        "nextDelayMs": 0,
+        "lastCycleAt": "2026-10-12T23:04:22.831Z",
+        "lastSuccessfulCycleAt": "2026-10-12T23:04:22.831Z",
+        "lastRemovalAt": null,
+        "lastFailure": null
+      }
+    }
+  ],
+  "childEvents": [
+    [
+      {
+        "event": "local_service_started",
+        "url": "http://127.0.0.1:50435",
+        "state": "running",
+        "activeRequests": 0,
+        "requestFailures": 0,
+        "dependencyFailures": 0,
+        "cleanup": {
+          "running": true,
+          "cycles": 0,
+          "consecutiveFailures": 0,
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0,
+          "lastResult": null,
+          "nextDelayMs": 0,
+          "lastCycleAt": null,
+          "lastSuccessfulCycleAt": null,
+          "lastRemovalAt": null,
+          "lastFailure": null
+        }
+      },
+      {
+        "event": "media_cleanup_cycle",
+        "state": "running",
+        "activeRequests": 0,
+        "requestFailures": 0,
+        "dependencyFailures": 0,
+        "cleanup": {
+          "running": true,
+          "cycles": 1,
+          "consecutiveFailures": 0,
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0,
+          "lastResult": {
+            "claimed": 0,
+            "removed": 0,
+            "failed": 0
+          },
+          "nextDelayMs": 100,
+          "lastCycleAt": "2026-10-12T23:04:24.096Z",
+          "lastSuccessfulCycleAt": "2026-10-12T23:04:24.096Z",
+          "lastRemovalAt": null,
+          "lastFailure": null
+        }
+      },
+      {
+        "event": "media_cleanup_cycle",
+        "state": "running",
+        "activeRequests": 1,
+        "requestFailures": 0,
+        "dependencyFailures": 0,
+        "cleanup": {
+          "running": true,
+          "cycles": 2,
+          "consecutiveFailures": 0,
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0,
+          "lastResult": {
+            "claimed": 0,
+            "removed": 0,
+            "failed": 0
+          },
+          "nextDelayMs": 100,
+          "lastCycleAt": "2026-10-12T23:04:24.207Z",
+          "lastSuccessfulCycleAt": "2026-10-12T23:04:24.207Z",
+          "lastRemovalAt": null,
+          "lastFailure": null
+        }
+      },
+      {
+        "event": "media_cleanup_cycle",
+        "state": "running",
+        "activeRequests": 1,
+        "requestFailures": 0,
+        "dependencyFailures": 0,
+        "cleanup": {
+          "running": true,
+          "cycles": 3,
+          "consecutiveFailures": 0,
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0,
+          "lastResult": {
+            "claimed": 0,
+            "removed": 0,
+            "failed": 0
+          },
+          "nextDelayMs": 100,
+          "lastCycleAt": "2026-10-12T23:04:24.317Z",
+          "lastSuccessfulCycleAt": "2026-10-12T23:04:24.317Z",
+          "lastRemovalAt": null,
+          "lastFailure": null
+        }
+      },
+      {
+        "event": "media_cleanup_cycle",
+        "state": "running",
+        "activeRequests": 0,
+        "requestFailures": 0,
+        "dependencyFailures": 0,
+        "cleanup": {
+          "running": true,
+          "cycles": 4,
+          "consecutiveFailures": 0,
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0,
+          "lastResult": {
+            "claimed": 0,
+            "removed": 0,
+            "failed": 0
+          },
+          "nextDelayMs": 100,
+          "lastCycleAt": "2026-10-12T23:04:24.429Z",
+          "lastSuccessfulCycleAt": "2026-10-12T23:04:24.429Z",
+          "lastRemovalAt": null,
+          "lastFailure": null
+        }
+      },
+      {
+        "event": "media_cleanup_cycle",
+        "state": "running",
+        "activeRequests": 0,
+        "requestFailures": 0,
+        "dependencyFailures": 0,
+        "cleanup": {
+          "running": true,
+          "cycles": 5,
+          "consecutiveFailures": 0,
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0,
+          "lastResult": {
+            "claimed": 0,
+            "removed": 0,
+            "failed": 0
+          },
+          "nextDelayMs": 100,
+          "lastCycleAt": "2026-10-12T23:04:24.534Z",
+          "lastSuccessfulCycleAt": "2026-10-12T23:04:24.534Z",
+          "lastRemovalAt": null,
+          "lastFailure": null
+        }
+      },
+      {
+        "event": "media_cleanup_cycle",
+        "state": "running",
+        "activeRequests": 0,
+        "requestFailures": 0,
+        "dependencyFailures": 0,
+        "cleanup": {
+          "running": true,
+          "cycles": 6,
+          "consecutiveFailures": 0,
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0,
+          "lastResult": {
+            "claimed": 0,
+            "removed": 0,
+            "failed": 0
+          },
+          "nextDelayMs": 100,
+          "lastCycleAt": "2026-10-12T23:04:24.639Z",
+          "lastSuccessfulCycleAt": "2026-10-12T23:04:24.639Z",
+          "lastRemovalAt": null,
+          "lastFailure": null
+        }
+      }
+    ],
+    [
+      {
+        "event": "local_service_started",
+        "url": "http://127.0.0.1:50444",
+        "state": "running",
+        "activeRequests": 0,
+        "requestFailures": 0,
+        "dependencyFailures": 0,
+        "cleanup": {
+          "running": true,
+          "cycles": 0,
+          "consecutiveFailures": 0,
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0,
+          "lastResult": null,
+          "nextDelayMs": 0,
+          "lastCycleAt": null,
+          "lastSuccessfulCycleAt": null,
+          "lastRemovalAt": null,
+          "lastFailure": null
+        }
+      },
+      {
+        "event": "local_service_stopping",
+        "state": "stopping",
+        "activeRequests": 0,
+        "requestFailures": 0,
+        "dependencyFailures": 0,
+        "cleanup": {
+          "running": true,
+          "cycles": 0,
+          "consecutiveFailures": 0,
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0,
+          "lastResult": null,
+          "nextDelayMs": 0,
+          "lastCycleAt": null,
+          "lastSuccessfulCycleAt": null,
+          "lastRemovalAt": null,
+          "lastFailure": null
+        }
+      },
+      {
+        "event": "media_cleanup_cycle",
+        "state": "stopping",
+        "activeRequests": 0,
+        "requestFailures": 0,
+        "dependencyFailures": 0,
+        "cleanup": {
+          "running": true,
+          "cycles": 1,
+          "consecutiveFailures": 0,
+          "claimed": 8,
+          "removed": 1,
+          "failed": 0,
+          "lastResult": {
+            "claimed": 8,
+            "removed": 1,
+            "failed": 0
+          },
+          "nextDelayMs": 100,
+          "lastCycleAt": "2026-10-12T23:04:25.965Z",
+          "lastSuccessfulCycleAt": "2026-10-12T23:04:25.965Z",
+          "lastRemovalAt": "2026-10-12T23:04:25.965Z",
+          "lastFailure": null
+        }
+      },
+      {
+        "event": "local_service_stopped",
+        "state": "stopped",
+        "activeRequests": 0,
+        "requestFailures": 0,
+        "dependencyFailures": 0,
+        "cleanup": {
+          "running": false,
+          "cycles": 1,
+          "consecutiveFailures": 0,
+          "claimed": 8,
+          "removed": 1,
+          "failed": 0,
+          "lastResult": {
+            "claimed": 8,
+            "removed": 1,
+            "failed": 0
+          },
+          "nextDelayMs": 0,
+          "lastCycleAt": "2026-10-12T23:04:25.965Z",
+          "lastSuccessfulCycleAt": "2026-10-12T23:04:25.965Z",
+          "lastRemovalAt": "2026-10-12T23:04:25.965Z",
+          "lastFailure": null
+        }
+      }
+    ],
+    []
+  ],
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "storage": {
+    "image": "supabase/storage-api@sha256:f1546fac6d1c7e345428ac904bfaa7be7cecd50a1f549fe1cf38c628a7b15c85",
+    "privateBucket": "competition-private-avatars",
+    "workerRole": "famo_media_worker",
+    "workerBypassesRLS": false
+  },
+  "unchangedFunctions": 303,
+  "unchangedIdentityFunctions": 19,
+  "authorityUnchanged": true,
+  "realDataMigration": false,
+  "productionMutation": false,
+  "rewardGrants": 0,
+  "faultInjection": [
+    "held PUT/DELETE",
+    "Storage transport failure",
+    "lost DELETE reply",
+    "SIGKILL after claim",
+    "synthetic lease expiry"
+  ],
+  "cleanup": true
+}

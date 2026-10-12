@@ -1,0 +1,63 @@
+{
+  "baseCommit": "ad2b9d6c4eea08b2e38a98b91302594385ac482e",
+  "tag": "codex/competition-local-service-cleanup-20261013",
+  "hashScope": "raw local file bytes",
+  "files": [
+    {
+      "path": "docs/competitions/LOCAL-SERVICE-CLEANUP-CHECKPOINT-2026-10-13.md",
+      "sha256": "306698e7c7646825c8338c8ce7a87e9474d1138ce3fdb3e4439f0a5366f7b73f"
+    },
+    {
+      "path": "docs/competitions/evidence/local-service-2026-10-13/results.json",
+      "sha256": "1d875b4a30ad85a97cc0c4bb3466e9aa6cc04d16f66733a499d6386030df6f2e"
+    },
+    {
+      "path": "docs/competitions/evidence/local-service-2026-10-13/validation.json",
+      "sha256": "026a0e510fdf908049f7a82e9f6a901b2adbe994fbc165a169a0f12401e202e2"
+    },
+    {
+      "path": "docs/competitions/evidence/local-service-2026-10-13/wizard/local-advisors.json",
+      "sha256": "c2f2bf008094fa0551395f798f014c7e2e68d4b47f1dc49ec97c49a282ce8414"
+    },
+    {
+      "path": "docs/competitions/evidence/local-service-2026-10-13/wizard/results.json",
+      "sha256": "9df9cccf06c95a964f544701455e96dfcb2798019ef1cd458e177d7faecff90d"
+    },
+    {
+      "path": "docs/competitions/evidence/local-service-2026-10-13/wizard/screenshots/wizard-1280.png",
+      "sha256": "d174219e80e19e7e6b5ece1a5a31edc08cf90dd2a85eda4ca96b8e041c8a25d5"
+    },
+    {
+      "path": "docs/competitions/evidence/local-service-2026-10-13/wizard/screenshots/wizard-320.png",
+      "sha256": "cd00e3f5bdf52dc2571ade544caf129a099fa26a2688b521bb4ffc0547a76629"
+    },
+    {
+      "path": "docs/competitions/evidence/local-service-2026-10-13/wizard/screenshots/wizard-390.png",
+      "sha256": "2b55386c34a9afc78390c59b6ab0654790936568619231f202355779b32fc5b0"
+    },
+    {
+      "path": "docs/competitions/evidence/local-service-2026-10-13/wizard/screenshots/wizard-ar-390.png",
+      "sha256": "2b02d46f79fc6af4826fd6fbefefe521f0e5e74dc8ffa7431a4e179ab9c252c9"
+    },
+    {
+      "path": "server/competitions/local-candidate/local-service.mjs",
+      "sha256": "c8d01b49252236908171c17dd9db645e2e4e197f89dbae9dfba453f4fc067ece"
+    },
+    {
+      "path": "server/competitions/local-candidate/run-local-service.mjs",
+      "sha256": "0cc6e729c4a008335e09bc35a3dd4504e14b792d6640fc9f02a5ef380ab4e00d"
+    },
+    {
+      "path": "server/security/local-candidate/media-cleanup-worker.mjs",
+      "sha256": "6e34ba5296e1c4102d6db1ab58cc003fab4a8b71c8c0b3725145c5648a100658"
+    },
+    {
+      "path": "tests/competitions/local-service.mjs",
+      "sha256": "a14bbfd5358cee1f4180bcb988dc8ec3ad51238a629a8cfb8bffaa152a2acb5b"
+    },
+    {
+      "path": "tests/competitions/quality-wizard-browser.mjs",
+      "sha256": "2a34934620cf7cb1365b49a2b2b2354d82f81f51c978595001b61cdc8c477e43"
+    }
+  ]
+}

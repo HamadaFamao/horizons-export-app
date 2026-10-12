@@ -1,0 +1,158 @@
+{
+  "baseCommit": "ad2b9d6c4eea08b2e38a98b91302594385ac482e",
+  "tag": "codex/competition-local-service-cleanup-20261013",
+  "localOnly": true,
+  "tests": {
+    "lifecycle": {
+      "passed": 14,
+      "failed": 0
+    },
+    "wizard": {
+      "passed": 14,
+      "failed": 0,
+      "engine": "Edge headless",
+      "layouts": [
+        {
+          "width": 320,
+          "scroll": 320
+        },
+        {
+          "width": 390,
+          "scroll": 390
+        },
+        {
+          "width": 1280,
+          "scroll": 1280
+        }
+      ],
+      "arabicRTL": true,
+      "physicalDevices": false,
+      "visualInspection": [
+        "wizard-320.png",
+        "wizard-ar-390.png"
+      ],
+      "errors": 0,
+      "externalRequests": 0
+    }
+  },
+  "authority": {
+    "existingFunctionsUnchanged": 303,
+    "identityFunctionsUnchanged": 19,
+    "policiesAndTriggersUnchanged": true,
+    "sqlAndPrivilegesChanged": false,
+    "fullA11Composition": false
+  },
+  "checks": {
+    "syntax": {
+      "files": [
+        "server/competitions/local-candidate/local-service.mjs",
+        "server/competitions/local-candidate/run-local-service.mjs",
+        "server/security/local-candidate/media-cleanup-worker.mjs",
+        "tests/competitions/local-service.mjs",
+        "tests/competitions/quality-wizard-browser.mjs"
+      ],
+      "passed": true
+    },
+    "eslint": {
+      "files": 5,
+      "errors": 0,
+      "warnings": 0,
+      "configuration": "Repository FlatESLint plus Node globals and no-undef/no-unused-vars; browser globals only inside browser test"
+    },
+    "productionBuild": {
+      "command": "node node_modules/vite/bin/vite.js build",
+      "passed": true
+    },
+    "diff": true
+  },
+  "buildAssets": [
+    {
+      "path": "dist/assets/index-a3f93bca.js",
+      "sha256": "9f0d3311ec1c85400c34da6750a27cc78f16739129467204171f55f58a6feb0a"
+    },
+    {
+      "path": "dist/assets/index-bc54baed.js",
+      "sha256": "daa4eae8012c2570b35ad2759cd48b6e3cf08e48e31265042ed7522d8c838fcc"
+    },
+    {
+      "path": "dist/assets/vision_bundle-f1a6bff6.js",
+      "sha256": "faf3ab3214af5d700bbb55d3e000a39fa8dc63be4324580094997667f2aca107"
+    }
+  ],
+  "bundleUnchangedFromPreviousCheckpoint": true,
+  "bundleScan": [
+    {
+      "pattern": "local_service_started",
+      "hits": []
+    },
+    {
+      "pattern": "media_cleanup_cycle",
+      "hits": []
+    },
+    {
+      "pattern": "competition_local_service_configuration_invalid",
+      "hits": []
+    },
+    {
+      "pattern": "famo_media_worker",
+      "hits": []
+    },
+    {
+      "pattern": "/identity/profile",
+      "hits": []
+    },
+    {
+      "pattern": "/identity/avatar/image/",
+      "hits": []
+    }
+  ],
+  "protectedSourcesUnchanged": [
+    "src",
+    "api",
+    "supabase/migrations"
+  ],
+  "advisors": {
+    "counts": {
+      "ERROR": 11,
+      "WARN": 170
+    },
+    "identityFindings": 0,
+    "wholeApplicationClean": false
+  },
+  "managedService": {
+    "state": "stopped",
+    "activeRequests": 0,
+    "requestFailures": 0,
+    "dependencyFailures": 0,
+    "cleanup": {
+      "running": false,
+      "cycles": 266,
+      "consecutiveFailures": 0,
+      "claimed": 6,
+      "removed": 6,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 0,
+      "lastCycleAt": "2026-10-12T23:06:27.486Z",
+      "lastSuccessfulCycleAt": "2026-10-12T23:06:27.486Z",
+      "lastRemovalAt": "2026-10-12T23:06:16.578Z",
+      "lastFailure": null
+    }
+  },
+  "boundaries": {
+    "productionMutation": false,
+    "cloudMutation": false,
+    "deploy": false,
+    "push": false,
+    "realDataMigration": false,
+    "rewardGrants": 0,
+    "OSServiceInstalled": false,
+    "fullA11Composition": false,
+    "productionAppWiring": false
+  },
+  "cleanup": true
+}
