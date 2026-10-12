@@ -1,0 +1,124 @@
+{
+  "generatedAt": "2026-10-12T18:41:37.111Z",
+  "localOnly": true,
+  "nodeHttpTestEntries": 14,
+  "httpBehavioralCases": 13,
+  "browserCases": 11,
+  "presentationTests": 21,
+  "failed": 0,
+  "layouts": [
+    {
+      "width": 320,
+      "language": "en",
+      "overflow": [],
+      "scroll": 320,
+      "viewport": 320,
+      "editor": true
+    },
+    {
+      "width": 390,
+      "language": "en",
+      "overflow": [],
+      "scroll": 390,
+      "viewport": 390,
+      "editor": true
+    },
+    {
+      "width": 1280,
+      "language": "en",
+      "overflow": [],
+      "scroll": 1280,
+      "viewport": 1280,
+      "editor": true
+    },
+    {
+      "width": 320,
+      "language": "ar",
+      "overflow": [],
+      "scroll": 320,
+      "viewport": 320,
+      "editor": true
+    },
+    {
+      "width": 390,
+      "language": "ar",
+      "overflow": [],
+      "scroll": 390,
+      "viewport": 390,
+      "editor": true
+    },
+    {
+      "width": 1280,
+      "language": "ar",
+      "overflow": [],
+      "scroll": 1280,
+      "viewport": 1280,
+      "editor": true
+    }
+  ],
+  "externalBrowserRequests": 0,
+  "browserRuntimeErrors": 0,
+  "build": {
+    "command": "node node_modules/vite/bin/vite.js build",
+    "exitCode": 0,
+    "durationSeconds": 34.98,
+    "mainAsset": "index-8377521f.js",
+    "mainAssetSha256": "77b2a8ff29484dba6e45e86cd8c90f7dbb1448a9c315afd097cd098b9e9ed8ce"
+  },
+  "lint": "passed for scoped frontend and server/test files; pre-existing App dependency warning unchanged",
+  "serverAndFixtureCodeAbsentFromAppBundle": true,
+  "applicationEndpoint": null,
+  "fullGoTrueProviderTested": false,
+  "jwtVerification": "real JOSE ES256 verification against ephemeral trusted local public key",
+  "identityAndSessionRows": "synthetic local fixture",
+  "oldSQLAuthorityChanged": false,
+  "protectedFiles": [
+    {
+      "path": "src/contexts/AuthContext.jsx",
+      "sha256LF": "4a6e8ad92e33d913f4760664e7864e6023550bed161f04cd5a9887d491f21169"
+    },
+    {
+      "path": "src/contexts/AdminPermissionsContext.jsx",
+      "sha256LF": "8e2f01c570b7ccca23886bb5a7aeea6e6495dfbf2459d3e944139e1120aad1e0"
+    },
+    {
+      "path": "src/components/ProtectedRoute.jsx",
+      "sha256LF": "f4b3de036122644d845db62ed61c6caabaa04a1c5bef2140787421d7f7b27277"
+    },
+    {
+      "path": "src/features/competitions/adapter.js",
+      "sha256LF": "d6d70e1a375d9e30907a7f7a005df70b4772c5d197e06d5adce11e8c93ffe6c2"
+    },
+    {
+      "path": "server/competitions/repository.mjs",
+      "sha256LF": "8a076f132851e5154d0daa75b92a98f93b737af1cbd4fe38dc1b81589a4755fe"
+    },
+    {
+      "path": "server/competitions/local-candidate/staff-commands.mjs",
+      "sha256LF": "9b733c14c6c925ab43a7dd3e3ce4aeeda080b05ea31429d9166b597242518038"
+    },
+    {
+      "path": "server/competitions/local-candidate/staff-authority.sql",
+      "sha256LF": "d6872f8ec85573780876b96a87449af4997f8fdb625eee5d502336ec065b1888"
+    },
+    {
+      "path": "server/competitions/local-candidate/install-staff-authority.mjs",
+      "sha256LF": "bfbcff94e12be73aac64f2d6fcf9a1b420e6047cd3cbd9ba4639e89db0694adb"
+    },
+    {
+      "path": "server/competitions/local-candidate/gift-acceptance-v1.sql",
+      "sha256LF": "a4dfffafede62fc3d99827162b0d6b09262436151ea0321b0486c5b5f2ab7752"
+    },
+    {
+      "path": "server/competitions/local-candidate/install-gift-acceptance.mjs",
+      "sha256LF": "50132a421dfef2f0592bd97c54a43974893d54d1642971d89661afc692d7b756"
+    },
+    {
+      "path": "supabase/migrations/20261006144617_competition_foundation_local.sql",
+      "sha256LF": "4a0bc983315b32ab7076631401974a19cd127c7147bd4131fb7eebab8e6b4ed9"
+    }
+  ],
+  "ownedRuntimeCleanup": true,
+  "productionMutations": 0,
+  "cloudProjectAccess": false
+}

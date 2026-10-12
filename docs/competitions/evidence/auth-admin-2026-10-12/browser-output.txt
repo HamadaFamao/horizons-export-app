@@ -1,0 +1,11 @@
+PASS signed-out state hides Competition navigation and all editor data
+PASS verified editor reads and persists a real PostgreSQL draft from Admin UI
+PASS draft creation uses server rotation and survives workspace reload
+PASS viewer sees read-only draft and cannot create or save
+PASS switching to an ordinary user drops editor and navigation without legacy Admin fallback
+PASS late workspace response from prior user cannot reopen their editor
+PASS late save response cannot restore an old user editor after switching sessions
+PASS permission revocation denies direct save and clears the stale editor
+PASS session removed on the server is rejected and editor state disappears
+PASS Admin remains usable at 320, 390 and 1280 with Arabic RTL
+PASS logout clears unsaved drafts and no publish/grant action exists

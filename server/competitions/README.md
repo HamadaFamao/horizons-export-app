@@ -53,3 +53,13 @@ The repository's optional trusted `authorizeTransaction(client, operation)` runs
 The candidate requires loopback + competition_test in both pool options and actual database identity. It reads auth.uid() from an already established trusted transaction principal; it never sets claims/roles and does not authenticate a JWT. Only the test fixture sets synthetic identities with SET LOCAL. Production principal binding, Admin projection and public DTOs remain unconnected. Current audit records a database actor, not a durable Staff user identity.
 
 See [Staff commands checkpoint](../../docs/competitions/STAFF-COMMANDS-LOCAL-CHECKPOINT-2026-10-12.md) for evidence, concurrency and retry semantics, and the remaining Security dependencies.
+
+## Local verified-session HTTP and Admin integration
+
+The LOCAL-only `session-bridge.mjs` verifies ES256 with pinned JOSE 6.1.3 and trusted public keys, checks issuer/audience/expiry/session identity, reads auth.sessions and binds only verified claims with SET LOCAL. It rechecks token and session before COMMIT; it never switches to service_role. It is restricted to loopback / competition_test. This is not a proposed Production database role.
+
+`authenticated-http.mjs` exposes only permissions, a draft-only workspace, weekly draft creation and draft save, behind the existing real Staff guard. Origin/Host, JSON size, no-store responses and safe DTOs are enforced. Gift acceptance rules are a fixed read-only draft policy; no acceptance window, publish/freeze/grant endpoint is created. Cosmetic catalog authority remains unconnected.
+
+The React Admin session bridge reads the existing AuthContext session; App keeps endpoint=null. Local tests explicitly opt in. Competition flags never use the legacy Admin fallback. The test issuer signs synthetic tokens cryptographically; it does not replace or prove a running GoTrue provider. Actual target Auth configuration/metadata, backend role and provider login/refresh/MFA testing remain review gates.
+
+See [the authenticated Admin checkpoint](../../docs/competitions/AUTH-ADMIN-LOCAL-CHECKPOINT-2026-10-12.md) for tests, screenshots and exact limitations.

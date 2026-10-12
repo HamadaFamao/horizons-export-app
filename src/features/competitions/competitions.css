@@ -32,3 +32,5 @@
 
 .champ-results-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;flex-wrap:wrap}.champ-results-toolbar p{color:var(--champ-muted);font-size:.75rem}.champ-results-toolbar time{font-variant-numeric:tabular-nums}.champ-admin-results{padding:24px;min-width:0}.champ-admin-results>h2{margin-bottom:8px}.champ-admin-results>.champ-muted{margin-bottom:14px}.champ-admin-results>.champ-rewards{margin-top:24px}
 @media(max-width:600px){.champ-admin-results{padding:18px 12px}.champ-results-toolbar{align-items:stretch}.champ-results-toolbar p{font-size:.7rem;flex-basis:100%}.champ-results-toolbar button{width:100%}.champ-admin-results .champ-board{padding-inline:8px}.champ-admin-results .champ-person{min-width:0}}
+
+.champ-session-access{align-items:center;flex-wrap:wrap}.champ-session-access>span{flex:1;min-width:130px}.champ-session-access button{max-width:100%;white-space:normal}

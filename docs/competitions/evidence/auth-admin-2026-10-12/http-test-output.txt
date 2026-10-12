@@ -1,0 +1,23 @@
+▶ Verified local sessions / real Staff guard / HTTP boundary
+  ✔ missing, unsigned, forged and tampered tokens receive 401 (73.5609ms)
+  ✔ issuer, audience, expiry, future issuance, session and subject are validated (73.9567ms)
+  ✔ valid signature with a different session owner cannot impersonate an editor (22.7369ms)
+  ✔ real resolver gives exact view/manage flags; no claims-based Admin fallback (79.117ms)
+  ✔ workspace DTO comes from PostgreSQL and grants view-only access accurately (44.8223ms)
+  ✔ viewer and review/publish-only cannot create or save drafts (119.3101ms)
+  ✔ editor saves an aggregate; stale revision returns 409 (681.1691ms)
+  ✔ weekly draft creation and retry reuse the stored rotation and identity (689.0372ms)
+  ✔ origin, Host, unknown paths, query tokens and actor injection fail closed (37.7122ms)
+  ✔ session deletion, not_after expiry and absent session source are denied (30.1139ms)
+  ✔ permission revocation and account bans affect the next HTTP command (86.1581ms)
+  ✔ session revoked during lock wait rolls back the draft before COMMIT (760.016ms)
+  ✔ pooled connections retain no principal after success or failure (140.9127ms)
+✔ Verified local sessions / real Staff guard / HTTP boundary (20651.1138ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 21055.7123

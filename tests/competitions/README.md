@@ -135,3 +135,11 @@ Run `node --test tests/competitions/staff-commands.test.mjs` with COMPETITION_PG
 Covers the same-transaction guard, independent capabilities, missing real guard, misleading pool role, rollback, concurrent edits, revocation during a real lock wait, principal change, local backend termination, lost COMMIT reply, creation retry, unchanged SQL authority, and client direct-access denial. Lost response injection occurs at the driver return boundary; no Production network or JWT validation is claimed. The fixture establishes synthetic principals only; runtime commands do not write identity claims.
 
 Evidence: docs/competitions/evidence/staff-commands-2026-10-12/. The existing repository and foundation tests cover regression of the shared transaction change. The application adapter and Admin UI remain unchanged.
+
+## Authenticated local Admin
+
+`node --test tests/competitions/authenticated-http.test.mjs` validates signatures, claims, session ownership/revocation, actual Staff permissions, command conflicts and pool cleanup. `node tests/competitions/auth-admin-browser.mjs` uses the existing COMPETITION_PG_BIN / COMPETITION_PLAYWRIGHT / COMPETITION_BROWSER variables, creates its own ephemeral Vite/HTTP/PG environment, tests Admin operations and captures EN/AR screenshots at 320/390/1280. It blocks browser external requests.
+
+`authenticated-fixture.mjs` is a synthetic signed issuer and a relevant auth.sessions schema fixture, not a full GoTrue server. No permissive authorization evaluator is substituted. Fixture setup warms PostgreSQL's timezone catalog on Windows without altering runtime timeouts. The local test chooser is under auth-preview only, outside the deployed entry. The primary app endpoint remains unset.
+
+Evidence is under docs/competitions/evidence/auth-admin-2026-10-12/. No Production credentials/accounts, real Gift sends or reward mutations are used.

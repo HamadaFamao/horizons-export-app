@@ -5,6 +5,7 @@ import { CompetitionProvider } from '@/features/competitions/CompetitionContext'
 import ChampionshipsHub from '@/features/competitions/ChampionshipsHub';
 import WeeklyChampionship from '@/features/competitions/WeeklyChampionship';
 import AdminCompetitions from '@/features/competitions/AdminCompetitions';
+import { CompetitionAdminSessionBridge } from '@/features/competitions/CompetitionAdminSessionBridge';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 
@@ -440,7 +441,7 @@ function AppContent() {
           element={
             <ProtectedRoute adminOnly={true}>
               <AdminErrorBoundary>
-                <AdminLayout />
+                <CompetitionAdminSessionBridge><AdminLayout /></CompetitionAdminSessionBridge>
               </AdminErrorBoundary>
             </ProtectedRoute>
           }

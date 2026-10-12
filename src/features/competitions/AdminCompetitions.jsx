@@ -3,6 +3,7 @@ import { Eye, Plus, Save, Trash2, Trophy, LockKeyhole } from 'lucide-react';
 import { useCompetition, useCompetitionQuery } from './CompetitionContext';
 import { CycleStatus, GiftArtwork, ModeTabs, PreviewNotice, QueryState, RewardsView, RulesView } from './CompetitionViews';
 import CompetitionLeaderboard from './CompetitionLeaderboard';
+import { CompetitionAdminAccessStatus } from './CompetitionAdminSession';
 import { clone, MODES, newDraft, REWARD_KINDS, rewardName, safeArtwork, validateDraft, winnerCount } from './model';
 
 function RewardEditor({ reward, onChange, onRemove, catalog, disabled, label }) {
@@ -32,7 +33,7 @@ export default function AdminCompetitions() {
   const { adapter, arabic: ar } = useCompetition();
   const load = useCallback(signal => adapter.getDraftWorkspace({ signal }), [adapter]);
   const query = useCompetitionQuery(load, 'admin-workspace', { poll: false });
-  return <main className="champ-page champ-admin" dir={ar ? 'rtl' : 'ltr'}><PreviewNotice/>
+  return <main className="champ-page champ-admin" dir={ar ? 'rtl' : 'ltr'}><PreviewNotice/>{adapter.kind !== 'local-preview' && <CompetitionAdminAccessStatus/>}
     <QueryState query={query} admin>{query.data?.available && <AdminWorkspace workspace={query.data} refreshWorkspace={query.refresh}/>}</QueryState>
   </main>;
 }
@@ -43,6 +44,7 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
   const mounted = useRef(true), saveInFlight = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const [results, setResults] = useState(false);
+  const [creating, setCreating] = useState(false), [createDate, setCreateDate] = useState(''), [createOverride, setCreateOverride] = useState('');
   const [draft, setDraft] = useState(null), [original, setOriginal] = useState(''), [expectedPool, setExpectedPool] = useState([]);
   const [mode, setMode] = useState('sender'), [preview, setPreview] = useState(false);
   const [errors, setErrors] = useState([]), [notice, setNotice] = useState(''), [saving, setSaving] = useState(false);
@@ -62,6 +64,7 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
   const patch = fields => { setDraft(old => ({ ...old, ...fields })); setNotice(''); setErrors([]); };
   const create = () => {
     if (!canLeave()) return;
+    if (adapter.createWeeklyDraft) { setCreating(true); setErrors([]); return; }
     const next = newDraft(workspace.server_time, workspace.gift_catalog);
     // Read-only series policy from the adapter; the form cannot choose a scoring contract.
     if (workspace.contract_version != null) next.contract_version = workspace.contract_version;
@@ -83,14 +86,34 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
     } catch (error) { if (mounted.current) setErrors([error.message || 'Draft could not be saved.']); }
     finally { saveInFlight.current = false; if (mounted.current) setSaving(false); }
   };
+  const createOnServer = async event => {
+    event.preventDefault();
+    if (!workspace.can_edit_drafts || saveInFlight.current) return;
+    saveInFlight.current = true; setSaving(true); setErrors([]);
+    try {
+      const result = await adapter.createWeeklyDraft({ cycleDate: createDate, overrideId: createOverride ? Number(createOverride) : null });
+      if (!mounted.current) return;
+      open(result.draft); setCreating(false); refreshWorkspace();
+    } catch (error) { if (mounted.current) setErrors([error.message]); }
+    finally { saveInFlight.current = false; if (mounted.current) setSaving(false); }
+  };
   const gift = draft?.state === 'draft' ? workspace?.gift_catalog?.find(g => g.id === draft?.featured_gift_id) : draft?.gift_snapshot;
   const previewCycle = draft ? { ...draft, gift_snapshot: gift || { name_en: 'Gift not selected' } } : null;
   return <>
     <header className="champ-admin-heading"><div><small className="champ-eyebrow">FAMO / {ar ? 'الإدارة' : 'ADMIN'}</small><h1>{ar ? 'إدارة البطولات' : 'Competition studio'}</h1><p>{ar ? 'جهّز أسبوعًا يستحق المشاركة.' : 'Prepare a week worth being part of.'}</p></div>{workspace?.can_edit_drafts && <button type="button" className="champ-button" onClick={create} disabled={saving}><Plus size={18}/>{ar ? 'مسودة جديدة' : 'New draft'}</button>}</header>
+    {creating && <form className="champ-form-section" onSubmit={createOnServer} aria-label="Create weekly draft">
+      <h2>{ar ? 'اختيار أسبوع جديد' : 'Choose the competition week'}</h2>
+      <p className="champ-muted">{ar ? 'يبدأ الأسبوع في يوم ' : 'The week starts on '}{(ar ? ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'] : ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'])[workspace.series?.week_day]} · {workspace.series?.timezone}</p>
+      <div className="champ-form-grid"><label>{ar ? 'تاريخ بداية الأسبوع' : 'Week start date'}<input type="date" aria-label="Week start date" required value={createDate} disabled={saving} onChange={e => setCreateDate(e.target.value)}/></label>
+      <label>{ar ? 'هدية خاصة للأسبوع' : 'Weekly Gift override'}<select aria-label="Creation Gift override" disabled={saving} value={createOverride} onChange={e => setCreateOverride(e.target.value)}><option value="">{ar ? 'الاختيار بالدوران المعتمد' : 'Use weekly rotation'}</option>{workspace.gift_catalog.filter(g => g.is_active && workspace.gift_pool.some(p => p.enabled && p.gift_id === g.id)).map(g => <option key={g.id} value={g.id}>{g.name_en}</option>)}</select></label></div>
+      {!draft && errors.length > 0 && <p role="alert">{errors.join(' ')}</p>}
+      <button type="submit" className="champ-button" disabled={saving}>{ar ? 'إنشاء المسودة' : 'Create weekly draft'}</button>{' '}
+      <button type="button" className="champ-button champ-button--quiet" disabled={saving} onClick={() => setCreating(false)}>{ar ? 'إلغاء' : 'Cancel'}</button>
+    </form>}
     <div className="champ-admin-layout">
       <aside className="champ-admin-sidebar"><h2>{ar ? 'الدورات' : 'Competition cycles'}</h2><nav aria-label={ar ? 'دورات البطولة' : 'Competition cycles'}>{workspace?.competitions?.map(c => <button type="button" key={c.id} disabled={saving} aria-current={draft?.id === c.id ? 'page' : undefined} onClick={() => { if (canLeave()) open(c); }}><strong>{c.title}</strong><CycleStatus cycle={c}/></button>)}</nav><div className="champ-authority-note"><LockKeyhole size={20}/><strong>{ar ? 'النشر ومنح الجوائز غير متاحين' : 'Publishing & grants unavailable'}</strong><p>{ar ? 'بانتظار عقود Gift وStaff وتسوية الجوائز المعتمدة. يمكنك تجهيز المسودات محليًا.' : 'Trusted Gift timestamps, Staff permissions and server reward execution remain external gates. This preview only prepares drafts.'}</p></div></aside>
       {draft && <section className="champ-admin-editor" aria-label={ar ? 'محرر المسودة' : 'Draft editor'}><div className="champ-editor-top"><CycleStatus cycle={draft}/><span>{ar ? 'إصدار ' : 'Revision '}{draft.revision}{dirty ? (ar ? ' · تعديلات غير محفوظة' : ' · Unsaved changes') : ''}</span><button type="button" className="champ-button champ-button--quiet" disabled={saving} aria-pressed={preview} onClick={() => { setResults(false); setPreview(p => !p); }}><Eye size={16}/>{preview ? (ar ? 'رجوع للتعديل' : 'Back to editor') : (ar ? 'معاينة القواعد والجوائز' : 'Preview rules & rewards')}</button>{draft.state !== 'draft' && <button type="button" className="champ-button champ-button--quiet" aria-pressed={results} onClick={() => { setPreview(false); setResults(r => !r); }}><Trophy size={16}/>{results ? (ar ? 'رجوع للإعدادات' : 'Back to configuration') : (ar ? 'عرض ترتيب المنافسين' : 'View leaderboard')}</button>}</div>
-        {!editable && <p className="champ-warning">{ar ? 'الدورة للعرض فقط. الإعدادات مجمّدة بعد المسودة.' : 'Read-only cycle. Configuration is frozen after the draft stage.'}</p>}
+        {!editable && <p className="champ-warning">{draft.state === 'draft' ? (ar ? 'يمكنك عرض المسودة؛ صلاحية التعديل غير متاحة.' : 'You can view this draft. Editing permission is unavailable.') : (ar ? 'الدورة للعرض فقط. الإعدادات مجمّدة بعد المسودة.' : 'Read-only cycle. Configuration is frozen after the draft stage.')}</p>}
         {errors.length > 0 && <div className="champ-error" role="alert"><strong>{ar ? 'راجع المسودة قبل الحفظ' : 'Check the draft before saving'}</strong><ul>{errors.map(e => <li key={e}>{e}</li>)}</ul></div>}
         {notice && <p className="champ-success" role="status">{notice}</p>}
         {results ? <div className="champ-admin-results"><h2>{draft.title}</h2>

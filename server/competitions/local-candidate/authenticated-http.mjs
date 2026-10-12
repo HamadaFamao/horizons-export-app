@@ -1,0 +1,94 @@
+// LOCAL HTTP boundary. Not imported by api/, the deployed application, or Supabase.
+import { createLocalSessionVerifier, bindLocalSessionPool } from './session-bridge.mjs';
+import { createLocalStaffCompetitionCommands } from './staff-commands.mjs';
+const base = '/__competition_local/api';
+function error(status, message) { return Object.assign(new Error(message), { status }); }
+async function body(req) {
+  if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw error(415, 'competition_json_required');
+  const chunks = []; let size = 0;
+  for await (const chunk of req) {
+    chunks.push(chunk); size += chunk.length;
+    if (size > 256000) throw error(413, 'competition_request_too_large');
+  }
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw error(400, 'competition_invalid_json'); }
+}
+function keys(value, allowed) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      Object.keys(value).some(k => !allowed.includes(k))) throw error(400, 'competition_request_invalid');
+}
+const pick = (value, fields) => Object.fromEntries(fields.map(k => [k, value[k]]));
+const cycleFields = ['id','series_id','competition_type','cycle_date','state','revision','title','timezone','starts_at','ends_at','featured_gift_id','gift_snapshot','gift_override_id','banner','eligibility_text','leaderboard_display_limit','reward_tiers'];
+function cycleDTO(c) {
+  const value = pick(c, cycleFields);
+  value.contract_version = 'gift_acceptance_v1'; // Read-only draft policy; never publish authority.
+  value.reward_tiers = c.reward_tiers.map(t => pick(t, ['id','mode','rank_from','rank_to','rewards']));
+  return value;
+}
+export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origin }) {
+  const allowed = new URL(origin);
+  if (allowed.origin !== origin || allowed.protocol !== 'http:' || allowed.hostname !== '127.0.0.1')
+    throw Error('competition_local_origin_required');
+  const verify = createLocalSessionVerifier({ issuer, jwks });
+  // Validate pool scope even before the first request.
+  createLocalStaffCompetitionCommands({ pool, seriesId });
+  async function permissions(bound) {
+    const c = await bound.connect(); let broken;
+    try {
+      await c.query('begin isolation level read committed read only');
+      const result = await c.query('select famo_private.competition_permissions() as value');
+      await c.query('commit'); return result.rows[0].value;
+    } catch (e) { try { await c.query('rollback'); } catch (r) { broken = r; } throw e; }
+    finally { c.release(broken); }
+  }
+  return async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store'); res.setHeader('Vary', 'Authorization, Origin');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    const respond = (status, value) => {
+      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(value));
+    };
+    try {
+      if (req.socket.remoteAddress !== '127.0.0.1' || req.headers.host !== allowed.host ||
+          (req.headers.origin !== origin && !(req.method === 'GET' && !req.headers.origin && req.headers['sec-fetch-site'] === 'same-origin')))
+        throw error(403, 'competition_origin_denied');
+      const path = new URL(req.url, origin);
+      if (path.search) throw error(400, 'competition_query_not_allowed');
+      const route = req.method + ' ' + path.pathname;
+      if (!['GET '+base+'/permissions','GET '+base+'/workspace','POST '+base+'/drafts','POST '+base+'/save'].includes(route))
+        throw error(404, 'competition_route_unavailable');
+      const authorization = req.headers.authorization;
+      const principal = await verify(authorization);
+      const bound = bindLocalSessionPool(pool, principal, () => verify(authorization));
+      const commands = createLocalStaffCompetitionCommands({ pool: bound, seriesId });
+      if (route === 'GET '+base+'/permissions')
+        return respond(200, { user_id: principal.userId, permissions: await permissions(bound) });
+      if (route === 'GET '+base+'/workspace') {
+        const workspace = await commands.readDraftWorkspace();
+        const access = await permissions(bound);
+        if (access.can_view_competitions !== true) throw error(403, 'competition_not_authorized');
+        return respond(200, { available: true, user_id: principal.userId, server_time: workspace.server_time,
+          can_edit_drafts: access.can_manage_competitions === true, permissions: access,
+          series: pick(workspace.series, ['id','title','timezone','week_day','start_local']),
+          gift_pool: workspace.gift_pool, gift_catalog: workspace.gift_catalog,
+          contract_version: 'gift_acceptance_v1', reward_catalog: [], competitions: workspace.competitions.filter(c => c.state === 'draft').map(cycleDTO) });
+      }
+      const input = await body(req);
+      if (route === 'POST '+base+'/drafts') {
+        keys(input, ['cycleDate','overrideId']);
+        const result = await commands.createWeeklyDraft(input);
+        return respond(200, { draft: { ...cycleDTO(result.draft), gift_pool: result.gift_pool } });
+      }
+      keys(input, ['draft','expectedRevision','expectedPool']);
+      const result = await commands.saveDraft(input.draft, { expectedRevision: input.expectedRevision, expectedPool: input.expectedPool });
+      return respond(200, { draft: { ...cycleDTO(result.draft), gift_pool: result.draft.gift_pool } });
+    } catch (e) {
+      const conflict = /competition_(revision|pool|cycle_request)_conflict/.test(e.code || e.message);
+      const status = e.status || (e.code === '42501' ? 403 : conflict ? 409 :
+        /^competition_/.test(e.code || '') || ['P0001','22007','22023','23514'].includes(e.code) ? 400 : 503);
+      const message = status === 401 ? 'competition_session_invalid' : status === 403 ? 'competition_not_authorized' :
+        status === 409 ? 'competition_conflict_reload' : status === 503 ? 'competition_service_unavailable' :
+        status === 404 ? 'competition_route_unavailable' : 'competition_request_invalid';
+      respond(status, { error: message });
+    }
+  };
+}
