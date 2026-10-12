@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, existsSync, rmSync } from 'node:fs';
+import { mkdirSync, existsSync, rmSync, readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
@@ -9,7 +9,7 @@ const require = createRequire(new URL('../../server/competitions/package.json', 
 const { Pool } = require('pg');
 
 // A new disposable loopback cluster on every invocation. Never accepts a DB URL/credential.
-export async function localPostgres(root, { trackCommitTimestamp = false } = {}) {
+export async function localPostgres(root, { trackCommitTimestamp = false, logicalDecoding = false } = {}) {
   const bin = process.env.COMPETITION_PG_BIN;
   const exe = name => join(bin, name + (process.platform === 'win32' ? '.exe' : ''));
   assert.ok(bin && existsSync(exe('initdb')), 'Set COMPETITION_PG_BIN to existing local PostgreSQL 17 binaries');
@@ -25,6 +25,27 @@ export async function localPostgres(root, { trackCommitTimestamp = false } = {})
   const exec = (name, args, more = {}) => execFileSync(exe(name), args,
     {encoding:'utf8',env,windowsHide:true,stdio:'pipe',timeout:30000,...more});
   let pool;
+  const serverOptions = '-h 127.0.0.1 -p ' + port +
+    (trackCommitTimestamp ? ' -c track_commit_timestamp=on' : '') +
+    (logicalDecoding ? ' -c wal_level=logical -c max_replication_slots=4' : '');
+  const start = () => {
+    exec('pg_ctl',['-D',data,'-l',join(run,'postgres.log'),'-o',serverOptions,
+      '-w','-t','20','start'],{stdio:'ignore'});
+    pool = new Pool({host:'127.0.0.1',port,database:'postgres',user:'competition_test',
+      password:'',ssl:false,max:6,connectionTimeoutMillis:5000,idleTimeoutMillis:1000,
+      application_name:'competition_synthetic_repository_tests'});
+  };
+  async function crashRestart() {
+    assert.ok(logicalDecoding, 'Crash recovery is opt-in for this isolated WAL experiment');
+    assert.ok(resolve(data).startsWith(runtimeRoot + sep) && resolve(run) !== runtimeRoot);
+    assert.equal(pool.totalCount, pool.idleCount, 'Release every borrowed test connection before restart');
+    await pool.end(); pool = null;
+    // Immediate stop exercises database crash recovery, never a user/Production server.
+    exec('pg_ctl',['-D',data,'-m','immediate','-w','-t','20','stop']);
+    start();
+    return { stop_mode: 'immediate', recovery_log: readFileSync(join(run,'postgres.log'),'utf8')
+      .split(/\r?\n/).filter(line => /was interrupted|redo starts|redo done|ready to accept/.test(line)).slice(-5) };
+  }
   async function stop() {
     if (pool) await pool.end();
     if (existsSync(join(data,'postmaster.pid')))
@@ -35,12 +56,7 @@ export async function localPostgres(root, { trackCommitTimestamp = false } = {})
   }
   try {
     exec('initdb',['-D',data,'-U','competition_test','-A','trust','--encoding=UTF8','--no-locale']);
-    exec('pg_ctl',['-D',data,'-l',join(run,'postgres.log'),'-o',
-      '-h 127.0.0.1 -p ' + port + (trackCommitTimestamp ? ' -c track_commit_timestamp=on' : ''),
-      '-w','-t','20','start'],{stdio:'ignore'});
-    pool = new Pool({host:'127.0.0.1',port,database:'postgres',user:'competition_test',
-      password:'',ssl:false,max:6,connectionTimeoutMillis:5000,idleTimeoutMillis:1000,
-      application_name:'competition_synthetic_repository_tests'});
-    return {pool,stop};
+    start();
+    return {get pool() { return pool; }, stop, crashRestart};
   } catch (error) { await stop(); throw error; }
 }

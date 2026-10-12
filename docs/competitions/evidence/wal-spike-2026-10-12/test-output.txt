@@ -1,0 +1,36 @@
+▶ Competition repository — isolated PostgreSQL, no HTTP/Auth or economy
+  ✔ weekly creation rotates once and concurrent retry retains durable selection (1807.5476ms)
+  ✔ atomic draft aggregate persists all six rewards, separate receiver package and catalog snapshot (560.8407ms)
+  ✔ late database constraint failure rolls back cycle, pool, tiers and audit together (400.7673ms)
+  ✔ concurrent edits from the same revision produce one success and one conflict (454.7928ms)
+  ✔ pool changes conflict across different drafts under the shared series lock (393.8661ms)
+  ✔ malformed rewards, absent resolver and invalid pinned revision fail closed (28.964ms)
+  ✔ inactive, missing and duplicate pool Gifts and conflicting override are rejected (22.0311ms)
+  ✔ identity changes and another series cannot overwrite the cycle (16.4969ms)
+  ✔ client mutation while saving cannot change the captured command (395.0791ms)
+  ✔ privileged data remains inaccessible to anon, authenticated and service_role (9.1206ms)
+  ✔ frozen cycle cannot be edited, and publish still rejects authority bypass (419.027ms)
+  ✔ Top 50 vs ten prize positions, own rank 57 and separate receiver quantities (22.0524ms)
+  ✔ readers remain read-only and final data comes from frozen results (14.1661ms)
+✔ Competition repository — isolated PostgreSQL, no HTTP/Auth or economy (22602.6378ms)
+▶ Transactional WAL manifest alternative — local recovery, replay and cutoff
+  ✔ one original WAL timestamp survives delayed consumption and gives Sender/Receiver quantity 15 (72.3837ms)
+  ✔ actual decoded timestamp obeys exact start, end minus 1us and exact end predicate (17.4178ms)
+  ✔ backend interruption before source COMMIT publishes no source manifest (97.9719ms)
+  ✔ lost response and concurrent retry do not create a second source or new timestamp (129.062ms)
+  ✔ consumer dies before projection COMMIT; retained WAL reconstructs original time (61.2839ms)
+  ✔ database immediate-stop recovery before projection preserves original WAL event (1259.1062ms)
+  ✔ projection COMMIT followed by database crash before slot acknowledgement replays without duplication (1053.4871ms)
+  ✔ pending source does not block WAL marker; its later COMMIT is outside cutoff (87.0868ms)
+  ✔ conflicting replay fails atomically without overwriting time or advancing persisted cursor (14.6188ms)
+  ✔ local flush delay crosses cutoff without a synchronous standby; WAL time is already earlier (144.6228ms)
+  ✔ WAL commit time still precedes a configured synchronous acceptance wait across cutoff (192.5932ms)
+✔ Transactional WAL manifest alternative — local recovery, replay and cutoff (19408.5708ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22835.4592

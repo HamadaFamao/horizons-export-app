@@ -1,0 +1,335 @@
+{
+  "observed_at": "2026-10-12T13:39:30.748Z",
+  "postgres": "17.11",
+  "tracking": "off",
+  "wal_level": "logical",
+  "scope": "Local disposable synthetic PostgreSQL only",
+  "behavior_probes_passed": 11,
+  "durable_transport_cases_passed": true,
+  "canonical_settled_at_contract_closed": false,
+  "disposition": "WAL_TRANSPORT_RECOVERY_PROVEN_LOCALLY; RAW_WAL_TIME_REJECTED_AS_COMPLETE_ACCEPTANCE_AUTHORITY",
+  "production_mutations": 0,
+  "gift_security_changes": 0,
+  "observations": [
+    {
+      "name": "delayed_consumption",
+      "facts": [
+        {
+          "id": "synthetic:normal:0",
+          "unit": {
+            "id": "synthetic:normal:0",
+            "group_id": "normal",
+            "gift_id": "weekly",
+            "sender": "synthetic-sender",
+            "receiver": "synthetic-receiver",
+            "quantity": 10
+          },
+          "wal_commit_at": "2026-10-12 15:39:27.627728+02",
+          "commit_lsn": "0/15A9368",
+          "xid": "739"
+        },
+        {
+          "id": "synthetic:normal:1",
+          "unit": {
+            "id": "synthetic:normal:1",
+            "group_id": "normal",
+            "gift_id": "weekly",
+            "sender": "synthetic-sender",
+            "receiver": "synthetic-receiver",
+            "quantity": 5
+          },
+          "wal_commit_at": "2026-10-12 15:39:27.627728+02",
+          "commit_lsn": "0/15A9368",
+          "xid": "739"
+        }
+      ],
+      "ends": "2026-10-12 15:39:27.628796+02",
+      "scores": [
+        {
+          "mode": "receiver",
+          "score": 15
+        },
+        {
+          "mode": "sender",
+          "score": 15
+        }
+      ],
+      "consumed_at": "2026-10-12 15:39:27.686045+02"
+    },
+    {
+      "name": "exact_predicate_on_wal_value",
+      "at": "2026-10-12 15:39:27.627728+02",
+      "boundaries": {
+        "at_start": true,
+        "just_before_end": true,
+        "at_end": false
+      },
+      "timestamp_authority_proven": false
+    },
+    {
+      "name": "interrupted_source",
+      "source_count": 0,
+      "published_units": 0
+    },
+    {
+      "name": "request_replay",
+      "original": [
+        {
+          "id": "synthetic:request-retry:0",
+          "unit": {
+            "id": "synthetic:request-retry:0",
+            "group_id": "request-retry",
+            "gift_id": "weekly",
+            "sender": "synthetic-sender",
+            "receiver": "synthetic-receiver",
+            "quantity": 1
+          },
+          "wal_commit_at": "2026-10-12 15:39:27.810135+02",
+          "commit_lsn": "0/15A9F60",
+          "xid": "743"
+        }
+      ],
+      "ends": "2026-10-12 15:39:27.868507+02",
+      "duplicate_source_count": 0,
+      "conflicting_reuse_rejected": true
+    },
+    {
+      "name": "consumer_rollback_replay",
+      "original": {
+        "id": "synthetic:consumer-crash:0",
+        "unit": {
+          "id": "synthetic:consumer-crash:0",
+          "group_id": "consumer-crash",
+          "gift_id": "weekly",
+          "sender": "synthetic-sender",
+          "receiver": "synthetic-receiver",
+          "quantity": 1
+        },
+        "wal_commit_at": "2026-10-12 15:39:27.938089+02",
+        "commit_lsn": "0/15AA238",
+        "xid": "744"
+      },
+      "restored": [
+        {
+          "id": "synthetic:consumer-crash:0",
+          "wal_commit_at": "2026-10-12 15:39:27.938089+02",
+          "commit_lsn": "0/15AA238",
+          "unit": {
+            "id": "synthetic:consumer-crash:0",
+            "sender": "synthetic-sender",
+            "gift_id": "weekly",
+            "group_id": "consumer-crash",
+            "quantity": 1,
+            "receiver": "synthetic-receiver"
+          }
+        }
+      ]
+    },
+    {
+      "name": "database_crash_before_projection",
+      "before": "2026-10-12 15:39:27.092098+02",
+      "after": "2026-10-12 15:39:28.452928+02",
+      "original": [
+        {
+          "id": "synthetic:database-crash:0",
+          "unit": {
+            "id": "synthetic:database-crash:0",
+            "group_id": "database-crash",
+            "gift_id": "weekly",
+            "sender": "synthetic-sender",
+            "receiver": "synthetic-receiver",
+            "quantity": 1
+          },
+          "wal_commit_at": "2026-10-12 15:39:28.000086+02",
+          "commit_lsn": "0/15AAD10",
+          "xid": "747"
+        }
+      ],
+      "recovery": {
+        "stop_mode": "immediate",
+        "recovery_log": [
+          "2026-10-12 15:39:27.265 CEST [67552] LOG:  database system is ready to accept connections",
+          "2026-10-12 15:39:28.539 CEST [59100] LOG:  database system was interrupted; last known up at 2026-10-12 15:39:27 CEST",
+          "2026-10-12 15:39:28.876 CEST [59100] LOG:  redo starts at 0/15A8E68",
+          "2026-10-12 15:39:28.885 CEST [59100] LOG:  redo done at 0/15AACE0 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.00 s",
+          "2026-10-12 15:39:29.053 CEST [66604] LOG:  database system is ready to accept connections"
+        ]
+      }
+    },
+    {
+      "name": "projection_commit_ack_gap",
+      "original": [
+        {
+          "id": "synthetic:ack-gap:0",
+          "wal_commit_at": "2026-10-12 15:39:29.259045+02",
+          "commit_lsn": "0/15AC3A0",
+          "unit": {
+            "id": "synthetic:ack-gap:0",
+            "sender": "synthetic-sender",
+            "gift_id": "weekly",
+            "group_id": "ack-gap",
+            "quantity": 1,
+            "receiver": "synthetic-receiver"
+          }
+        }
+      ],
+      "slot_before": {
+        "confirmed_flush_lsn": "0/15A8E68"
+      },
+      "acknowledged": "0/15AC5E8",
+      "recovery": {
+        "stop_mode": "immediate",
+        "recovery_log": [
+          "2026-10-12 15:39:29.053 CEST [66604] LOG:  database system is ready to accept connections",
+          "2026-10-12 15:39:29.822 CEST [66956] LOG:  database system was interrupted; last known up at 2026-10-12 15:39:28 CEST",
+          "2026-10-12 15:39:30.010 CEST [66956] LOG:  redo starts at 0/15AAD88",
+          "2026-10-12 15:39:30.021 CEST [66956] LOG:  redo done at 0/15AC5B8 system usage: CPU: user: 0.00 s, system: 0.00 s, elapsed: 0.01 s",
+          "2026-10-12 15:39:30.115 CEST [26488] LOG:  database system is ready to accept connections"
+        ]
+      }
+    },
+    {
+      "name": "pending_cutoff",
+      "ends": "2026-10-12 15:39:30.37248+02",
+      "marker": "0/15AD928",
+      "facts": [
+        {
+          "id": "synthetic:pending-source:0",
+          "unit": {
+            "id": "synthetic:pending-source:0",
+            "group_id": "pending-source",
+            "gift_id": "weekly",
+            "sender": "synthetic-sender",
+            "receiver": "synthetic-receiver",
+            "quantity": 10
+          },
+          "wal_commit_at": "2026-10-12 15:39:30.381175+02",
+          "commit_lsn": "0/15AD958",
+          "xid": "752"
+        },
+        {
+          "id": "synthetic:pending-source:1",
+          "unit": {
+            "id": "synthetic:pending-source:1",
+            "group_id": "pending-source",
+            "gift_id": "weekly",
+            "sender": "synthetic-sender",
+            "receiver": "synthetic-receiver",
+            "quantity": 5
+          },
+          "wal_commit_at": "2026-10-12 15:39:30.381175+02",
+          "commit_lsn": "0/15AD958",
+          "xid": "752"
+        }
+      ],
+      "source_retained": true,
+      "pending_transaction_drained": false
+    },
+    {
+      "name": "projection_conflict",
+      "original": {
+        "id": "synthetic:normal:0",
+        "wal_commit_at": "2026-10-12 15:39:27.627728+02",
+        "commit_lsn": "0/15A9368",
+        "unit": {
+          "id": "synthetic:normal:0",
+          "sender": "synthetic-sender",
+          "gift_id": "weekly",
+          "group_id": "normal",
+          "quantity": 10,
+          "receiver": "synthetic-receiver"
+        }
+      },
+      "conflicting_event_rejected": true,
+      "partial_write_rolled_back": true
+    },
+    {
+      "name": "flush_delay_timestamp_disqualifier",
+      "baseline": {
+        "xid": "755",
+        "pid": 67028,
+        "insert_lsn": "0/15AE840"
+      },
+      "witness": {
+        "ends": "2026-10-12 15:39:30.426115+02",
+        "status": "in progress",
+        "commit_record_inserted": true,
+        "unflushed_wal": true,
+        "standby": "",
+        "visible": 0,
+        "state": "active",
+        "query": "commit"
+      },
+      "facts": [
+        {
+          "id": "synthetic:flush-delay-cutoff:0",
+          "unit": {
+            "id": "synthetic:flush-delay-cutoff:0",
+            "group_id": "flush-delay-cutoff",
+            "gift_id": "weekly",
+            "sender": "synthetic-sender",
+            "receiver": "synthetic-receiver",
+            "quantity": 1
+          },
+          "wal_commit_at": "2026-10-12 15:39:30.419044+02",
+          "commit_lsn": "0/15AE870",
+          "xid": "755"
+        }
+      ],
+      "comparison": {
+        "wal_before_end": true,
+        "committed_afterward": true
+      },
+      "injected_fault": "Local commit_delay=100000 microseconds and commit_siblings=0. No storage failure or Production reproduction claimed.",
+      "finding": "Raw WAL commit time predates even completion of the local synchronous commit; a standby is not necessary for this timing gap."
+    },
+    {
+      "name": "timestamp_authority_disqualifier",
+      "state": {
+        "wait_event": "SyncRep",
+        "state": "active"
+      },
+      "ends": "2026-10-12 15:39:30.640882+02",
+      "during": [
+        {
+          "id": "synthetic:syncrep-cutoff:0",
+          "unit": {
+            "id": "synthetic:syncrep-cutoff:0",
+            "group_id": "syncrep-cutoff",
+            "gift_id": "weekly",
+            "sender": "synthetic-sender",
+            "receiver": "synthetic-receiver",
+            "quantity": 1
+          },
+          "wal_commit_at": "2026-10-12 15:39:30.636798+02",
+          "commit_lsn": "0/15AEB30",
+          "xid": "756"
+        }
+      ],
+      "visible_source_rows": 0,
+      "after": [
+        {
+          "id": "synthetic:syncrep-cutoff:0",
+          "unit": {
+            "id": "synthetic:syncrep-cutoff:0",
+            "group_id": "syncrep-cutoff",
+            "gift_id": "weekly",
+            "sender": "synthetic-sender",
+            "receiver": "synthetic-receiver",
+            "quantity": 1
+          },
+          "wal_commit_at": "2026-10-12 15:39:30.636798+02",
+          "commit_lsn": "0/15AEB30",
+          "xid": "756"
+        }
+      ],
+      "completion_observed": "2026-10-12 15:39:30.723546+02",
+      "gap": {
+        "wal_before_end": true,
+        "completion_after_end": true
+      },
+      "current_famo_syncrep_fault_not_claimed": true,
+      "finding": "WAL fixes durable reconstruction but does not turn the recorded commit timestamp into post-wait successful acceptance time."
+    }
+  ]
+}

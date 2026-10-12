@@ -1,0 +1,19 @@
+{
+  "parent_commit": "ee86633c991c7295946dfa7984589a3af5bfc918",
+  "command": "node --test tests/competitions/wal-commit-journal.test.mjs tests/competitions/repository.test.mjs",
+  "total_entries": 26,
+  "passed": 26,
+  "failed": 0,
+  "wal_behavioral_probes": 11,
+  "repository_behavioral_regressions": 13,
+  "parent_entries": 2,
+  "duration_ms": 22835.4592,
+  "focused_eslint": "passed",
+  "diff_check": "passed",
+  "database_immediate_stop_recoveries": 2,
+  "production_mutations": 0,
+  "gift_security_changes": 0,
+  "settled_at_authority_closed": false,
+  "ui_tests_rerun": false,
+  "limits": "Synthetic source/decoder/sink only; raw WAL commit time fails successful-acceptance cutoff under injected local flush and replication waits."
+}

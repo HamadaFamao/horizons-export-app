@@ -1,0 +1,40 @@
+{
+  "parent_commit": "ee86633c991c7295946dfa7984589a3af5bfc918",
+  "branch": "codex/weekly-gift-continuation",
+  "tag": "codex/competition-wal-spike-local-20261012",
+  "manifest_excludes_itself": true,
+  "files": [
+    {
+      "path": "docs/competitions/GIFT-SECURITY-INTEGRATION-DESIGN.md",
+      "sha256_git_blob": "94b3b7eff6be1d3fa127a05e7bc45e16f26e1d06625d17e50002b72d7af9e2fb"
+    },
+    {
+      "path": "docs/competitions/WAL-SETTLEMENT-ALTERNATIVE-2026-10-12.md",
+      "sha256_git_blob": "3138db1f65d148c356ac5738df375f705a905abcf6fba08cd5784b8636b37e06"
+    },
+    {
+      "path": "docs/competitions/evidence/wal-spike-2026-10-12/observations.json",
+      "sha256_git_blob": "8ac41b12e9bcb3e44dcb886fc264260b7c04119a95b89104426c421d9dbea323"
+    },
+    {
+      "path": "docs/competitions/evidence/wal-spike-2026-10-12/test-output.txt",
+      "sha256_git_blob": "ca518d64b714d52f713a70f37dcfd75a9a43c3e70f8efbfd79d210269a2807e1"
+    },
+    {
+      "path": "docs/competitions/evidence/wal-spike-2026-10-12/validation-summary.json",
+      "sha256_git_blob": "2fd0595e6fb0b2f479c5c5f75cd442c21d4b8e3866a235e9b50846c55cc39c5b"
+    },
+    {
+      "path": "tests/competitions/README.md",
+      "sha256_git_blob": "0d44e56b209e4c35fcc39353ffe9e5bd3d0e5abe53b2b359084516b94136c46d"
+    },
+    {
+      "path": "tests/competitions/local-postgres.mjs",
+      "sha256_git_blob": "1e6e1a881e738e721b7ed70aba3255c8f163e61ab4cf7118fe141006f6af1d57"
+    },
+    {
+      "path": "tests/competitions/wal-commit-journal.test.mjs",
+      "sha256_git_blob": "774489d802d9627cddd41e40451f08aac9d41b4825ea8eeb2fd1e77f6736df66"
+    }
+  ]
+}
