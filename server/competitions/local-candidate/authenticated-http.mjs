@@ -2,6 +2,7 @@
 import { createLocalSessionVerifier, bindLocalSessionPool } from './session-bridge.mjs';
 import { createLocalStaffCompetitionCommands } from './staff-commands.mjs';
 import { createLocalPublishedReads } from './published-reads.mjs';
+import { createLocalIdentityAuthority } from '../../security/local-candidate/identity-source.mjs';
 const base = '/__competition_local/api';
 function error(status, message) { return Object.assign(new Error(message), { status }); }
 async function body(req) {
@@ -25,7 +26,7 @@ function cycleDTO(c) {
   value.reward_tiers = c.reward_tiers.map(t => pick(t, ['id','mode','rank_from','rank_to','rewards']));
   return value;
 }
-export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origin, enablePublishedReads = false }) {
+export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origin, enablePublishedReads = false, enableIdentitySource = false }) {
   const allowed = new URL(origin);
   if (allowed.origin !== origin || allowed.protocol !== 'http:' || allowed.hostname !== '127.0.0.1')
     throw Error('competition_local_origin_required');
@@ -56,11 +57,28 @@ export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origi
       if (path.search) throw error(400, 'competition_query_not_allowed');
       const route = req.method + ' ' + path.pathname;
       const published = enablePublishedReads && req.method === 'GET' && path.pathname.match(/^\/__competition_local\/api\/competitions(?:\/([0-9a-f-]{36})(?:\/leaderboards\/(sender|receiver))?)?$/i);
-      if (!published && !['GET '+base+'/permissions','GET '+base+'/workspace','POST '+base+'/drafts','POST '+base+'/save'].includes(route))
+      const identity = enableIdentitySource && req.method === 'GET' && path.pathname.match(/^\/__competition_local\/api\/competitions\/([0-9a-f-]{36})\/leaderboards\/(sender|receiver)\/identities$/i);
+      const media = enableIdentitySource && req.method === 'GET' && path.pathname.match(/^\/competition-identity-media\/([0-9a-f-]{36})\/(sender|receiver)\/([0-9a-f-]{36})\/([0-9a-f-]{36})\.png$/i);
+      const privacy = enableIdentitySource && ['GET','POST'].includes(req.method) && path.pathname === base+'/identity/privacy';
+      if (!published && !identity && !media && !privacy && !['GET '+base+'/permissions','GET '+base+'/workspace','POST '+base+'/drafts','POST '+base+'/save'].includes(route))
         throw error(404, 'competition_route_unavailable');
       const authorization = req.headers.authorization;
       const principal = await verify(authorization);
       const bound = bindLocalSessionPool(pool, principal, () => verify(authorization));
+      if (identity || media || privacy) {
+        const source = createLocalIdentityAuthority({ pool: bound, seriesId });
+        if (identity) return respond(200, await source.read(identity[1], identity[2]));
+        if (media) {
+          const png = await source.avatar(...media.slice(1));
+          if (!png) throw error(404, 'competition_route_unavailable');
+          res.writeHead(200, {'Content-Type':'image/png', 'Content-Length':png.length,
+            'Cache-Control':'private, no-store', 'Content-Security-Policy':"default-src 'none'; sandbox"});
+          res.end(png); return;
+        }
+        if (req.method === 'GET') return respond(200, await source.privacy());
+        const input = await body(req); keys(input, ['audience','display']);
+        return respond(200, await source.setPrivacy(input));
+      }
       if (published) {
         const reads = createLocalPublishedReads({ pool: bound, seriesId });
         return respond(200, await (published[2] ? reads.leaderboard(published[1], published[2]) :
@@ -90,7 +108,7 @@ export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origi
       return respond(200, { draft: { ...cycleDTO(result.draft), gift_pool: result.draft.gift_pool } });
     } catch (e) {
       const conflict = /competition_(revision|pool|cycle_request)_conflict/.test(e.code || e.message);
-      const status = e.status || (e.code === '42501' ? 403 : conflict ? 409 :
+      const status = e.status || (e.code === '42501' ? 403 : e.code === 'P0002' ? 404 : conflict ? 409 :
         /^competition_/.test(e.code || '') || ['P0001','22007','22023','23514'].includes(e.code) ? 400 : 503);
       const message = status === 401 ? 'competition_session_invalid' : status === 403 ? 'competition_not_authorized' :
         status === 409 ? 'competition_conflict_reload' : status === 503 ? 'competition_service_unavailable' :

@@ -30,7 +30,7 @@ export function normalizeCompetitorIdentities(value, ids, viewerId, allowedOrigi
  }
  return visible;
 }
-export async function readCompetitorIdentities(board,{source=null,viewerId,signal,onDenied=()=>{}}={}) {
+export async function readCompetitorIdentities(board,{source=null,viewerId,signal,onDenied=()=>{},competitionId,mode}={}) {
  const anonymous={...redactCompetitorIdentities(board),identity_state:'unavailable',identity_valid_until:0};
  if(!board?.available)return anonymous;
  if(typeof viewerId!=='string'||!viewerId||!source||source.viewerId!==viewerId||typeof source.read!=='function')return anonymous;
@@ -43,7 +43,7 @@ export async function readCompetitorIdentities(board,{source=null,viewerId,signa
    if(signal?.aborted)onAbort();else signal?.addEventListener('abort',onAbort,{once:true});
    timer=setTimeout(()=>{controller.abort();reject(Error('Identity read timed out.'));},IDENTITY_READ_TIMEOUT_MS);
   });
-  const value=await Promise.race([cancelled,Promise.resolve().then(()=>source.read(ids,{signal:controller.signal}))]);
+  const value=await Promise.race([cancelled,Promise.resolve().then(()=>source.read(ids,{signal:controller.signal,competitionId,mode}))]);
   if(signal?.aborted)throw new DOMException('Identity read cancelled.','AbortError');
   const identities=normalizeCompetitorIdentities(value,ids,viewerId,source.avatarOrigins);
   const add=row=>row?{...row,...identities.get(row.user_id)}:null;

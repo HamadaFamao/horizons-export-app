@@ -1,0 +1,243 @@
+{
+  "localOnly": true,
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "results": [
+    {
+      "name": "identity and media routes are absent unless explicitly enabled",
+      "passed": true
+    },
+    {
+      "name": "private source installs without changing existing Security; no raw/client/service grants",
+      "passed": true
+    },
+    {
+      "name": "missing policy is opaque; own identity and rank 53 are bound to real verified session",
+      "passed": true
+    },
+    {
+      "name": "owner-only saved privacy supports accepted audiences and rejects forged owner/fields/invalid values",
+      "passed": true
+    },
+    {
+      "name": "server projection exposes only board names and protected media; public avatar URLs are never copied",
+      "passed": true
+    },
+    {
+      "name": "PNG requires fresh auth, same origin, same board and current asset; no signed/public bypass",
+      "passed": true
+    },
+    {
+      "name": "hidden, nobody, absent, legacy private and unknown policy deny names/media even to Staff",
+      "passed": true
+    },
+    {
+      "name": "friends means mutual follows; one-way follow and removed friendship do not grant disclosure",
+      "passed": true
+    },
+    {
+      "name": "mutual requires an eligible distinct third friend of both; blocked or deleted third party cannot prove it",
+      "passed": true
+    },
+    {
+      "name": "bilateral blocks, profile ban, Auth ban and active/permanent ban deny identity and bytes, preserving ranks",
+      "passed": true
+    },
+    {
+      "name": "fresh statement rechecks in-flight identity revocation, media block and logout",
+      "passed": true
+    },
+    {
+      "name": "quality guard and deleted viewer fail closed without a Staff privacy bypass",
+      "passed": true
+    },
+    {
+      "name": "profile deletion and Auth soft/hard deletion revoke names and current media while scores survive",
+      "passed": true
+    },
+    {
+      "name": "real source renders protected Blob avatars with actual Top 50, Top 10 winner zone and own rank 53",
+      "passed": true
+    },
+    {
+      "name": "server privacy and block changes redact UI on refresh while frozen rank facts remain",
+      "passed": true
+    },
+    {
+      "name": "late Sender response cannot paint Receiver; Receiver uses separate actual identity",
+      "passed": true
+    },
+    {
+      "name": "revoking media between identity projection and byte response produces initials, never stale image bytes",
+      "passed": true
+    },
+    {
+      "name": "token refresh and account switch reject delayed prior-session image URLs and identities",
+      "passed": true
+    },
+    {
+      "name": "logout clears protected photos and own rank despite a delayed actual media fetch",
+      "passed": true
+    },
+    {
+      "name": "final leaderboard still rechecks identity; no reward settlement executed",
+      "passed": true
+    },
+    {
+      "name": "English/Arabic actual identity source fits 320, 390 and 1280 pixels",
+      "passed": true
+    },
+    {
+      "name": "actual identity-source denial clears read surface; existing Security unchanged and no grants/external calls",
+      "passed": true
+    }
+  ],
+  "layouts": [
+    {
+      "lang": "en",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "lang": "en",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "lang": "en",
+      "width": 1280,
+      "scroll": 1280
+    },
+    {
+      "lang": "ar",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "lang": "ar",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "lang": "ar",
+      "width": 1280,
+      "scroll": 1280
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "passed": 22,
+  "failed": 0,
+  "identityAuthorityInstalled": true,
+  "catalog": {
+    "existingFunctionsUnchanged": 303,
+    "existingAuthorityUnchanged": true,
+    "catalog": [
+      {
+        "proname": "account_ok",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres}",
+        "owner": "postgres"
+      },
+      {
+        "proname": "audience_ok",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres}",
+        "owner": "postgres"
+      },
+      {
+        "proname": "board_users",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres}",
+        "owner": "postgres"
+      },
+      {
+        "proname": "can_disclose",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres}",
+        "owner": "postgres"
+      },
+      {
+        "proname": "my_visibility",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}",
+        "owner": "postgres"
+      },
+      {
+        "proname": "read_avatar",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}",
+        "owner": "postgres"
+      },
+      {
+        "proname": "read_identities",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}",
+        "owner": "postgres"
+      },
+      {
+        "proname": "require_viewer",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres}",
+        "owner": "postgres"
+      },
+      {
+        "proname": "set_visibility",
+        "prosecdef": true,
+        "proconfig": [
+          "search_path=\"\""
+        ],
+        "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}",
+        "owner": "postgres"
+      }
+    ]
+  },
+  "advisors": {
+    "completed": true
+  },
+  "identityPresentation": "actual private Security source over verified GoTrue sessions; synthetic accounts/media only",
+  "relationshipContract": "mutual follows; distinct eligible third friend for shared audience",
+  "productionMutation": false,
+  "rewardGrants": 0,
+  "cleanup": true
+}

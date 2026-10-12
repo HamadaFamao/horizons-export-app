@@ -1,0 +1,176 @@
+{
+  "base": "82ad0eee6384280cda1e58bfc6658709ff2b4aaf",
+  "tag": "codex/competition-security-identity-local-20261012",
+  "paths": [
+    {
+      "path": "docs/competitions/SECURITY-IDENTITY-LOCAL-CHECKPOINT-2026-10-12.md",
+      "sha256": "6da0d831733dd8b6010f21e72af3ff98ce1f0a34e683b662f293058653667330",
+      "bytes": 13447
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/attempt-before-targeted-media-pause-ui.json",
+      "sha256": "086946c42b6b3250bffcd4aec475612283eef852aa7e70e9da6f37870ae82d96",
+      "bytes": 4336
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/attempt-before-targeted-media-pause-ui.png",
+      "sha256": "b502e39fa7cc983f8d42584ee0ebcf9746f1fc3ff8baec0cb5be74c0c1d33c80",
+      "bytes": 524965
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/auth-http-regression/http-results.json",
+      "sha256": "d7466e48139bbe0018553232a4a351cd44f28b73927e333b2e75835586b1de57",
+      "bytes": 1785
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/build.txt",
+      "sha256": "ede0fa1eb67b5ee4cc3764ef3fb1c885eb907e9e20fb5137123e99eebfb975e8",
+      "bytes": 834
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/local-advisors.json",
+      "sha256": "d6d4c41471ad79aaaac7c2d5a3d04d92de3d4e3d8a1bf40e6c91d7c530dd2551",
+      "bytes": 176435
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/model-tests.txt",
+      "sha256": "cb7ad15a37b462880dd87ccee9af5ad022dbaed53e80a17c659d28dc0fee6eb4",
+      "bytes": 3938
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/results.json",
+      "sha256": "971fc8b19ec5a381e11beb61ff5d9ae14870f89e9dd6d27dc40a62db1277089e",
+      "bytes": 6793
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/screenshots/blocked-private-source.png",
+      "sha256": "7bd484a84fac62ff72c39ee8f760f308dc806b3663b8f2e3aad30224914e3600",
+      "bytes": 126717
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/screenshots/real-private-source-desktop.png",
+      "sha256": "2ee34c93d1de641086c1d407375968074be29a4f004f035b13a26e7bb81cb37a",
+      "bytes": 200286
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/screenshots/security-detail-ar-1280.png",
+      "sha256": "7bf664730466009446fa79bd33c2a5e22ded732fa98e110ce90e4bbbc92e6cbf",
+      "bytes": 173760
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/screenshots/security-detail-ar-320.png",
+      "sha256": "37b3f0c1877428c2b673bc1c38f8d8a3306baa976550ec0207ff1aa5e27da5b8",
+      "bytes": 67036
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/screenshots/security-detail-ar-390.png",
+      "sha256": "3e3afaab121704de8c6ed6bffe5ace2b251f4058298367bd7841798b48727a25",
+      "bytes": 84357
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/screenshots/security-detail-en-1280.png",
+      "sha256": "096e73712a984e7203da17937e62d704dfb0d30d8ee381130073840bd67fbafd",
+      "bytes": 183237
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/screenshots/security-detail-en-320.png",
+      "sha256": "75d40a6c84fb510acc5b10c75f480947340149aaa5671f6ec1fbf79a6396df0c",
+      "bytes": 65965
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/screenshots/security-detail-en-390.png",
+      "sha256": "ff19ac08c2523a4b6b1eb0c1e7769edb23a68cf4bc07fdce4189c5818d0282a0",
+      "bytes": 86257
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/screenshots/security-identity-ar-1280.png",
+      "sha256": "d4356e79f9ab3773f0c64f4128dd74e7f6bb7ab079af18666248b5e42709e7f6",
+      "bytes": 505517
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/screenshots/security-identity-ar-320.png",
+      "sha256": "050f43248705b70c334fdbdfe3cc7d54d53949f4633b0b8f1d47f35844d98ed3",
+      "bytes": 290022
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/screenshots/security-identity-ar-390.png",
+      "sha256": "71fee806db8fcf5969e9d6e855b4ede122aba5a971cf24ea20926395695b2a29",
+      "bytes": 318130
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/screenshots/security-identity-en-1280.png",
+      "sha256": "158b065a4f20aa76af884215dc39002dd6f30f125580e6f213baff1284dce48b",
+      "bytes": 524703
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/screenshots/security-identity-en-320.png",
+      "sha256": "bcebc82e1708ab84b19b46d5201f82e3ac3a0429e7b2b5f7859af867010f25fc",
+      "bytes": 307142
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/screenshots/security-identity-en-390.png",
+      "sha256": "518d059f22c621eab8e1c6f21d41e05e86b0193c6c7cd18925947a0842c0bd7d",
+      "bytes": 331009
+    },
+    {
+      "path": "docs/competitions/evidence/security-identity-2026-10-12/validation.json",
+      "sha256": "bd31e8b2505f580c26a1a1f6aaf7db2dce695d46289f9eb2b66cb65a7b3307af",
+      "bytes": 2748
+    },
+    {
+      "path": "server/security/local-candidate/20261012210612_competition_identity_local_candidate.sql",
+      "sha256": "5588b1ccb105bf2a762e682ebdb54e845ba00ff700567cf205b127067c27bb0f",
+      "bytes": 8543
+    },
+    {
+      "path": "server/security/local-candidate/identity-source.mjs",
+      "sha256": "2db480dadfbf63f026e2d54cb22d9e009fb8f49ea642f2ec49463eaea5b7ea66",
+      "bytes": 1551
+    },
+    {
+      "path": "server/security/local-candidate/install-identity.mjs",
+      "sha256": "9cdd05f99c6705dc2e8350f73c3bc42306399ae55222f95a6d26106a635f74a2",
+      "bytes": 2071
+    },
+    {
+      "path": "src/features/competitions/identity-source.js",
+      "sha256": "1f672d3e6fe6c7d2601dc0966fdf0cd0c785fb15a59b537d247d0463a38616c5",
+      "bytes": 1589
+    },
+    {
+      "path": "tests/competitions/security-identity-browser.mjs",
+      "sha256": "148f7ec166316281b8ab05cfee38e97e6cfa88dffd9e20766c89045467e8c89d",
+      "bytes": 26989
+    },
+    {
+      "path": "tests/competitions/security-identity-preview/index.html",
+      "sha256": "5b67b52989efb4be585daf451f4e218bb85c0adf87f49977e27a4cab17bebccf",
+      "bytes": 254
+    },
+    {
+      "path": "tests/competitions/security-identity-preview/main.jsx",
+      "sha256": "cd7e0b33fbc6b558fb42fe8bcda0e19f26e5b7e83026a9344554d82abf19110d",
+      "bytes": 3581
+    },
+    {
+      "path": "server/competitions/local-candidate/authenticated-http.mjs",
+      "sha256": "f18b6a6f3bd59f0846b8d24482d64be6165b3d5f5b0dd285c3d72dcc85fba3ac",
+      "bytes": 8290
+    },
+    {
+      "path": "src/features/competitions/CompetitorAvatar.jsx",
+      "sha256": "66e71b6a407690bb14b5025b00102430cf08810d2e17981d8e9a7e5bb407aaa7",
+      "bytes": 1179
+    },
+    {
+      "path": "src/features/competitions/identities.js",
+      "sha256": "aa22c5391e43d6e956bfa64b0665c53ed7fc985543bf0bcaed6e1c78d5a75167",
+      "bytes": 3768
+    },
+    {
+      "path": "src/features/competitions/read-api.js",
+      "sha256": "76e7b6d611b6fec8380f5303a5649b154f696d2434c582105af18f499196d13e",
+      "bytes": 1675
+    }
+  ]
+}

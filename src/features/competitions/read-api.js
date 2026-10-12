@@ -22,6 +22,9 @@ export function createCompetitionReadAPI({ endpoint, accessToken, userId, onDeni
   getCompetition:(id,{signal}={})=>get('/'+encodeURIComponent(id),signal),
   getLeaderboard:async(id,mode,{signal}={})=>readCompetitorIdentities(
    await get('/'+encodeURIComponent(id)+'/leaderboards/'+encodeURIComponent(mode),signal),
-   {source:identitySource,viewerId:userId,signal,onDenied}),
+   {source:identitySource,viewerId:userId,signal,onDenied,competitionId:id,mode}),
+  getCompetitorAvatar:identitySource?.getAvatar?async(src,options)=>{
+   try{return await identitySource.getAvatar(src,options);}catch(e){if([401,403].includes(e.status))onDenied(e.status);throw e;}
+  }:null,
  });
 }
