@@ -29,7 +29,7 @@ async function ready(url) {
  for(let n=0;n<100;n++){try{const r=await fetch(url,{signal:AbortSignal.timeout(1500)});if(r.ok)return;}catch{/* owned service booting */}await delay(200);}
  throw Error('Local provider failed health check');
 }
-export async function fullAuthFixture() {
+export async function fullAuthFixture({a11FullComposition=false}={}) {
  const db=await localPostgres(process.cwd()),run='competition-full-auth-'+randomUUID();
  const containers=[], credentials={}, users={};let stopped=false;
  const stop=async()=>{if(stopped)return;stopped=true;for(const name of [...containers].reverse()){
@@ -86,7 +86,10 @@ export async function fullAuthFixture() {
     }return c.query(sql,params);
    }};
   }}};
-  await loadStaffBaseline(baselineDB);const installed=await installStaffAuthority(db);
+  let a11,installed;
+  if(a11FullComposition){
+   const {restoreFullA11}=await import('./a11-full-baseline.mjs');a11=await restoreFullA11(db);
+  }else{await loadStaffBaseline(baselineDB);installed=await installStaffAuthority(db);}
   await db.pool.query(fs.readFileSync('supabase/migrations/20261006144617_competition_foundation_local.sql','utf8'));
   const before=(await db.pool.query(staffSnapshotSQL)).rows[0].value;
   const auth=async(path,{data,token,method=data?'POST':'GET'}={})=>{
@@ -104,9 +107,13 @@ export async function fullAuthFixture() {
   }
   const c=await db.pool.connect();
   try{
-   await c.query('begin;set local session_replication_role=replica');
+   await c.query(a11FullComposition?'begin':'begin;set local session_replication_role=replica');
    let n=0;for(const [name,u] of Object.entries(users)) {
-    await c.query('insert into profiles(id,profile_id,name,isadmin,is_blocked,staff_role) values($1,$2,$3,$4,false,$5)',
+    if(a11FullComposition){
+     const r=await c.query('update profiles set name=$2,isadmin=$3,staff_role=$4 where id=$1',
+      [u.id,'Local Auth '+name,name==='owner',['editor','viewer','expiry'].includes(name)?'moderator':null]);
+     assert.equal(r.rowCount,1,'Actual signup triggers must create profile');
+    }else await c.query('insert into profiles(id,profile_id,name,isadmin,is_blocked,staff_role) values($1,$2,$3,$4,false,$5)',
      [u.id,85000+(++n),'Local Auth '+name,name==='owner',['editor','viewer','expiry'].includes(name)?'moderator':null]);
    }
    await c.query("insert into gift_catalog(id,code,name_en,name_ar,cost,gems_awarded,is_active) values(1,'auth-rose','Rose','وردة',10,5,true),(2,'auth-star','Star','نجمة',20,10,true)");
@@ -121,9 +128,11 @@ export async function fullAuthFixture() {
     await c.query('commit');
    }catch(e){await c.query('rollback');throw e;}finally{c.release();}
   };
+  if(!a11FullComposition){
   await setPermission('editor',{can_view_competitions:true,can_manage_competitions:true});
   await setPermission('viewer',{can_view_competitions:true});
   await setPermission('expiry',{can_view_competitions:true});
+  }
   const seriesId=randomUUID();
   await db.pool.query("insert into famo_competitions.series(id,code,title,timezone,week_day,start_local) values($1,'full_auth','Weekly Gift Championship','UTC',0,'00:00')",[seriesId]);
   await db.pool.query('insert into famo_competitions.gift_pool values($1,1,true,1),($1,2,true,2)',[seriesId]);
@@ -132,19 +141,21 @@ export async function fullAuthFixture() {
   const draft=(await repo.createWeeklyDraft({cycleDate:'2030-01-06'})).draft;
   // Test-only bootstrap read model. This is NOT a replacement Staff capability resolver,
   // target v_user_profile_with_wallet, or Family schema. AuthContext code runs unchanged.
+  if(!a11FullComposition){
   await db.pool.query(fs.readFileSync('tests/competitions/full-auth-profile-fixture.sql','utf8'));
   for(const [name,u] of Object.entries(users))await db.pool.query(
    'insert into competition_auth_ui_fixture.v_user_profile_with_wallet(id,name,isadmin,staff_role) values($1,$2,$3,$4)',
    [u.id,'Local Auth '+name,name==='owner',['editor','viewer','expiry'].includes(name)?'moderator':null]);
+  }
   await startContainer(run+'-rest',images.rest,{
    PGRST_DB_URI:'postgres://competition_test@host.docker.internal:'+db.pool.options.port+'/postgres?sslmode=disable',
-   PGRST_DB_SCHEMAS:'competition_auth_ui_fixture',PGRST_DB_ANON_ROLE:'anon',
+   PGRST_DB_SCHEMAS:a11FullComposition?'public':'competition_auth_ui_fixture',PGRST_DB_ANON_ROLE:'anon',
    PGRST_JWT_SECRET:JSON.stringify(jwks),PGRST_JWT_AUD:'authenticated',
    PGRST_DB_POOL:'4',PGRST_SERVER_HOST:'0.0.0.0',PGRST_SERVER_PORT:String(restPort),PGRST_LOG_LEVEL:'error',
   },restPort);
   await ready(restURL+'/');
-  return {db,repo,draft,seriesId,issuer,jwks,authURL,restURL,auth,users,credentials,setPermission,stop,installed,
-   evidence:{images,health,authMigrations:(await db.pool.query('select count(*)::int n from auth.schema_migrations')).rows[0].n,
+  return {db,repo,draft,seriesId,issuer,jwks,authURL,restURL,auth,users,credentials,setPermission,stop,installed,a11,
+   evidence:{images,health,a11,authMigrations:(await db.pool.query('select count(*)::int n from auth.schema_migrations')).rows[0].n,
     staffFunctions:before.functions.length,authVersion:health.version,provider:'real GoTrue',accountProvisioning:'GoTrue signup API',jwtAlgorithm:'ES256',jwtExpirySeconds:120}};
  }catch(e){for(const name of containers){const logs=await exec('docker',['logs','--tail','3',name],{windowsHide:true});console.error(logs.stdout+logs.stderr);}await stop();throw e;}
 }

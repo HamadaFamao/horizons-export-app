@@ -1,0 +1,202 @@
+{
+  "baseCommit": "9aad9509313c0a539840656677db2a7d8d190d2c",
+  "tag": "codex/competition-a11-quality-local-20261013",
+  "localOnly": true,
+  "source": {
+    "sourceCommit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+    "scope": "Archived schema metadata only, no rows or current Production verification",
+    "files": [
+      {
+        "source": "tests/a11-final-authority/cloud-catalog.json",
+        "file": "cloud-catalog.json",
+        "sha256": "6ccb8becd932631f45b2b358227fa565a9386438e6ff48134bf93aeed1056ba6"
+      },
+      {
+        "source": "tests/a11-final-authority/cloud-support.json",
+        "file": "cloud-support.json",
+        "sha256": "f4a1076a7691f1139b932391860030801b73a43d11fd6bd3d2bcfc3341cbdf05"
+      },
+      {
+        "source": "tests/a11-final-authority/sequences-exact.json",
+        "file": "sequences-exact.json",
+        "sha256": "c9007ee7858bdd357dcf8db1ff768fd662262a9ac788618e7e41fba75530cc99"
+      },
+      {
+        "source": "tests/a11-user-bans/poststate.json",
+        "file": "poststate.json",
+        "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833"
+      }
+    ]
+  },
+  "tests": {
+    "permissions": {
+      "passed": 12,
+      "failed": 0
+    },
+    "wizard": {
+      "passed": 14,
+      "failed": 0,
+      "engine": "Edge headless",
+      "layouts": [
+        {
+          "width": 320,
+          "scroll": 320
+        },
+        {
+          "width": 390,
+          "scroll": 390
+        },
+        {
+          "width": 1280,
+          "scroll": 1280
+        }
+      ],
+      "arabicRTL": true,
+      "physicalDevices": false,
+      "errors": 0,
+      "externalRequests": 0,
+      "visualInspection": [
+        "wizard-320.png",
+        "wizard-ar-390.png"
+      ]
+    }
+  },
+  "a11": {
+    "source": {
+      "sourceCommit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+      "scope": "Archived schema metadata only, no rows or current Production verification",
+      "files": [
+        {
+          "source": "tests/a11-final-authority/cloud-catalog.json",
+          "file": "cloud-catalog.json",
+          "sha256": "6ccb8becd932631f45b2b358227fa565a9386438e6ff48134bf93aeed1056ba6"
+        },
+        {
+          "source": "tests/a11-final-authority/cloud-support.json",
+          "file": "cloud-support.json",
+          "sha256": "f4a1076a7691f1139b932391860030801b73a43d11fd6bd3d2bcfc3341cbdf05"
+        },
+        {
+          "source": "tests/a11-final-authority/sequences-exact.json",
+          "file": "sequences-exact.json",
+          "sha256": "c9007ee7858bdd357dcf8db1ff768fd662262a9ac788618e7e41fba75530cc99"
+        },
+        {
+          "source": "tests/a11-user-bans/poststate.json",
+          "file": "poststate.json",
+          "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833"
+        }
+      ]
+    },
+    "functions": 668,
+    "applicationAndStorageTables": 216,
+    "incomingProfileFKs": 169,
+    "profileColumns": 40,
+    "profilePolicies": 9,
+    "storagePolicies": 44,
+    "authTables": "owned by real GoTrue; provider migrations retained",
+    "signupTriggers": "both archived triggers enabled",
+    "rawRealtimePublication": false,
+    "providerRoles": "NOLOGIN/non-superuser for provider administrative roles; archived BYPASSRLS retained; local postgres bootstrap is superuser"
+  },
+  "preservation": {
+    "sourceFunctions": 668,
+    "unchangedFunctions": 667,
+    "acceptedQualityChange": [
+      "famo_private.quality_complete(uuid)",
+      "famo_identity.my_avatar()"
+    ],
+    "policiesTriggersACLUnchanged": true
+  },
+  "checks": {
+    "syntax": {
+      "files": [
+        "tests/competitions/a11-full-baseline.mjs",
+        "tests/competitions/a11-quality-permissions.mjs",
+        "tests/competitions/full-auth-fixture.mjs",
+        "tests/competitions/full-auth-preview/client.js",
+        "tests/competitions/quality-wizard-browser.mjs"
+      ],
+      "passed": true
+    },
+    "eslint": {
+      "files": 5,
+      "errors": 0,
+      "warnings": 0
+    },
+    "diff": true,
+    "productionBuild": {
+      "command": "node node_modules/vite/bin/vite.js build",
+      "passed": true
+    }
+  },
+  "buildAssets": [
+    {
+      "path": "dist/assets/index-a3f93bca.js",
+      "sha256": "9f0d3311ec1c85400c34da6750a27cc78f16739129467204171f55f58a6feb0a"
+    },
+    {
+      "path": "dist/assets/index-bc54baed.js",
+      "sha256": "daa4eae8012c2570b35ad2759cd48b6e3cf08e48e31265042ed7522d8c838fcc"
+    },
+    {
+      "path": "dist/assets/vision_bundle-f1a6bff6.js",
+      "sha256": "faf3ab3214af5d700bbb55d3e000a39fa8dc63be4324580094997667f2aca107"
+    }
+  ],
+  "bundleUnchanged": true,
+  "bundleScan": [
+    {
+      "pattern": "VITE_COMPETITION_A11",
+      "hits": []
+    },
+    {
+      "pattern": "local-auth-test-public-placeholder",
+      "hits": []
+    },
+    {
+      "pattern": "/identity/profile",
+      "hits": []
+    },
+    {
+      "pattern": "/identity/avatar/image/",
+      "hits": []
+    }
+  ],
+  "protectedSourcesUnchanged": [
+    "src",
+    "api",
+    "server",
+    "supabase/migrations"
+  ],
+  "advisors": {
+    "counts": {
+      "ERROR": 28,
+      "WARN": 626
+    },
+    "identityFindings": 0,
+    "wholeApplicationClean": false,
+    "scope": "Expanded archived schema, not comparable to prior reduced fixture; no new global audit closure"
+  },
+  "fixtureLimits": {
+    "sourceArchived": true,
+    "providerInternalACLExactness": false,
+    "nonProfileSequenceACLsCaptured": false,
+    "banInsertExplicitSyntheticID": true,
+    "legacyStorageProviderTransport": false,
+    "competitionStaffCandidateComposed": false,
+    "fullProductionA11Closure": false
+  },
+  "boundaries": {
+    "productionMutation": false,
+    "cloudProjectReads": false,
+    "cloudMutation": false,
+    "deploy": false,
+    "push": false,
+    "realDataMigration": false,
+    "competitionRewardGrants": 0,
+    "syntheticSignupBootstrap": true,
+    "productionAppWiring": false
+  },
+  "cleanup": true
+}

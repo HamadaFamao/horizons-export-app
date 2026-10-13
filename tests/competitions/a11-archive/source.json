@@ -1,0 +1,26 @@
+{
+  "sourceCommit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+  "scope": "Archived schema metadata only, no rows or current Production verification",
+  "files": [
+    {
+      "source": "tests/a11-final-authority/cloud-catalog.json",
+      "file": "cloud-catalog.json",
+      "sha256": "6ccb8becd932631f45b2b358227fa565a9386438e6ff48134bf93aeed1056ba6"
+    },
+    {
+      "source": "tests/a11-final-authority/cloud-support.json",
+      "file": "cloud-support.json",
+      "sha256": "f4a1076a7691f1139b932391860030801b73a43d11fd6bd3d2bcfc3341cbdf05"
+    },
+    {
+      "source": "tests/a11-final-authority/sequences-exact.json",
+      "file": "sequences-exact.json",
+      "sha256": "c9007ee7858bdd357dcf8db1ff768fd662262a9ac788618e7e41fba75530cc99"
+    },
+    {
+      "source": "tests/a11-user-bans/poststate.json",
+      "file": "poststate.json",
+      "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833"
+    }
+  ]
+}

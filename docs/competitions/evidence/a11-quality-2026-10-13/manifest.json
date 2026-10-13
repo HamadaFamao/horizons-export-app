@@ -1,0 +1,87 @@
+{
+  "baseCommit": "9aad9509313c0a539840656677db2a7d8d190d2c",
+  "tag": "codex/competition-a11-quality-local-20261013",
+  "hashScope": "raw local file bytes",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "sha256": "1ecdd17bebce6591d835273d981564582253c6785056b7ea95148f6db7b2cd57"
+    },
+    {
+      "path": "docs/competitions/A11-QUALITY-PRIVATE-MEDIA-LOCAL-CHECKPOINT-2026-10-13.md",
+      "sha256": "4bb3cffd95f97c50ef02ac33a700b8ec3bb27f0a77a210678f893033a5bd72af"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-quality-2026-10-13/permissions.json",
+      "sha256": "63cbc44e0651505945db5674a403ee9bc1deb63779e6c3e56db3b4c50b4170ee"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-quality-2026-10-13/validation.json",
+      "sha256": "01e923cf02aea1a0988c7e55afd67e85080f069155e32efd171d3e5a9fa349e5"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-quality-2026-10-13/wizard/local-advisors.json",
+      "sha256": "bce4d57966a4c93096dd96b85ec7457c7290515b52cd5dc001da03ba412bee64"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-quality-2026-10-13/wizard/results.json",
+      "sha256": "9b24495080c5b795c9ddc2b8187563c057c53063e5785ebcc714db1d0b0a9995"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-quality-2026-10-13/wizard/screenshots/wizard-1280.png",
+      "sha256": "d174219e80e19e7e6b5ece1a5a31edc08cf90dd2a85eda4ca96b8e041c8a25d5"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-quality-2026-10-13/wizard/screenshots/wizard-320.png",
+      "sha256": "cd00e3f5bdf52dc2571ade544caf129a099fa26a2688b521bb4ffc0547a76629"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-quality-2026-10-13/wizard/screenshots/wizard-390.png",
+      "sha256": "2b55386c34a9afc78390c59b6ab0654790936568619231f202355779b32fc5b0"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-quality-2026-10-13/wizard/screenshots/wizard-ar-390.png",
+      "sha256": "2b02d46f79fc6af4826fd6fbefefe521f0e5e74dc8ffa7431a4e179ab9c252c9"
+    },
+    {
+      "path": "tests/competitions/a11-archive/cloud-catalog.json",
+      "sha256": "6ccb8becd932631f45b2b358227fa565a9386438e6ff48134bf93aeed1056ba6"
+    },
+    {
+      "path": "tests/competitions/a11-archive/cloud-support.json",
+      "sha256": "f4a1076a7691f1139b932391860030801b73a43d11fd6bd3d2bcfc3341cbdf05"
+    },
+    {
+      "path": "tests/competitions/a11-archive/poststate.json",
+      "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833"
+    },
+    {
+      "path": "tests/competitions/a11-archive/sequences-exact.json",
+      "sha256": "c9007ee7858bdd357dcf8db1ff768fd662262a9ac788618e7e41fba75530cc99"
+    },
+    {
+      "path": "tests/competitions/a11-archive/source.json",
+      "sha256": "357aff7033db4bf9d6cd45d0ba657ccaebebd7d6e7295a1ef7eff061647b23c9"
+    },
+    {
+      "path": "tests/competitions/a11-full-baseline.mjs",
+      "sha256": "b1063c840076ff279e6354d9fa4d68a04ada95a8770922609aa25a97068e9f9b"
+    },
+    {
+      "path": "tests/competitions/a11-quality-permissions.mjs",
+      "sha256": "9150cb411867aef1b94645d3077cb78879e8c34cd1b3ee1421bba279f894b99a"
+    },
+    {
+      "path": "tests/competitions/full-auth-fixture.mjs",
+      "sha256": "6d8b3ec81aa32e78b4c690ab46f71a092163839ec5c4953e1cf0c6898ed16ab8"
+    },
+    {
+      "path": "tests/competitions/full-auth-preview/client.js",
+      "sha256": "fe2d67b44688f4a461ee1048cdbee4746ec8cf800b446e953178bc67e7fb3113"
+    },
+    {
+      "path": "tests/competitions/quality-wizard-browser.mjs",
+      "sha256": "c67818706dbb714b4e84081927cd17596e9fcc6ee2d5d68669d7f4e3bbcee2a6"
+    }
+  ]
+}

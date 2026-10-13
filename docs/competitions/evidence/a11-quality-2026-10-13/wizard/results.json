@@ -1,0 +1,215 @@
+{
+  "localOnly": true,
+  "managedService": {
+    "state": "stopped",
+    "activeRequests": 0,
+    "requestFailures": 0,
+    "dependencyFailures": 0,
+    "cleanup": {
+      "running": false,
+      "cycles": 393,
+      "consecutiveFailures": 0,
+      "claimed": 6,
+      "removed": 6,
+      "failed": 0,
+      "lastResult": {
+        "claimed": 0,
+        "removed": 0,
+        "failed": 0
+      },
+      "nextDelayMs": 0,
+      "lastCycleAt": "2026-10-12T23:55:41.090Z",
+      "lastSuccessfulCycleAt": "2026-10-12T23:55:41.090Z",
+      "lastRemovalAt": "2026-10-12T23:55:28.016Z",
+      "lastFailure": null
+    }
+  },
+  "passed": 14,
+  "failed": 0,
+  "results": [
+    {
+      "name": "existing profile RLS saves only the verified owner; status and image API reject guests and forged fields",
+      "passed": true
+    },
+    {
+      "name": "same verified session refresh preserves the unsaved display name and selected File",
+      "passed": true
+    },
+    {
+      "name": "Wizard reopens with protected owner image without leaderboard membership; other users cannot fetch it",
+      "passed": true
+    },
+    {
+      "name": "replace and delete use the accepted revision; deletion revokes Quality and old image bytes",
+      "passed": true
+    },
+    {
+      "name": "lost Storage response retains the same idempotency key through token refresh and retry",
+      "passed": true
+    },
+    {
+      "name": "refresh during an actual upload suspends old UI and safely replays its original command",
+      "passed": true
+    },
+    {
+      "name": "name transport failure keeps the file and text; retry completes without claiming early success",
+      "passed": true
+    },
+    {
+      "name": "stale image revision shows conflict and requires a deliberate retry after fresh status",
+      "passed": true
+    },
+    {
+      "name": "account switch during upload does not transfer a draft, command, name or late completion",
+      "passed": true
+    },
+    {
+      "name": "new login session for the same user discards unsaved private draft",
+      "passed": true
+    },
+    {
+      "name": "logout during upload revokes acceptance; new sign-in has no old pending file",
+      "passed": true
+    },
+    {
+      "name": "mobile and desktop actual Wizard render, including Arabic, have no horizontal overflow",
+      "passed": true
+    },
+    {
+      "name": "ban during protected owner download and later session checks removes access and draft",
+      "passed": true
+    },
+    {
+      "name": "saved private reference survives browser reload; legacy path stays unused and authority snapshots unchanged",
+      "passed": true
+    }
+  ],
+  "layouts": [
+    {
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "width": 1280,
+      "scroll": 1280
+    }
+  ],
+  "errors": [],
+  "external": [],
+  "installed": {
+    "existingFunctionsUnchanged": 668,
+    "identityFunctionsUnchanged": 18,
+    "policiesUnchanged": true,
+    "a11": {
+      "source": {
+        "sourceCommit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+        "scope": "Archived schema metadata only, no rows or current Production verification",
+        "files": [
+          {
+            "source": "tests/a11-final-authority/cloud-catalog.json",
+            "file": "cloud-catalog.json",
+            "sha256": "6ccb8becd932631f45b2b358227fa565a9386438e6ff48134bf93aeed1056ba6"
+          },
+          {
+            "source": "tests/a11-final-authority/cloud-support.json",
+            "file": "cloud-support.json",
+            "sha256": "f4a1076a7691f1139b932391860030801b73a43d11fd6bd3d2bcfc3341cbdf05"
+          },
+          {
+            "source": "tests/a11-final-authority/sequences-exact.json",
+            "file": "sequences-exact.json",
+            "sha256": "c9007ee7858bdd357dcf8db1ff768fd662262a9ac788618e7e41fba75530cc99"
+          },
+          {
+            "source": "tests/a11-user-bans/poststate.json",
+            "file": "poststate.json",
+            "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833"
+          }
+        ]
+      },
+      "functions": 668,
+      "applicationAndStorageTables": 216,
+      "incomingProfileFKs": 169,
+      "profileColumns": 40,
+      "profilePolicies": 9,
+      "storagePolicies": 44,
+      "authTables": "owned by real GoTrue; provider migrations retained",
+      "signupTriggers": "both archived triggers enabled",
+      "rawRealtimePublication": false,
+      "providerRoles": "NOLOGIN/non-superuser for provider administrative roles; archived BYPASSRLS retained; local postgres bootstrap is superuser"
+    }
+  },
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "a11": {
+      "source": {
+        "sourceCommit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+        "scope": "Archived schema metadata only, no rows or current Production verification",
+        "files": [
+          {
+            "source": "tests/a11-final-authority/cloud-catalog.json",
+            "file": "cloud-catalog.json",
+            "sha256": "6ccb8becd932631f45b2b358227fa565a9386438e6ff48134bf93aeed1056ba6"
+          },
+          {
+            "source": "tests/a11-final-authority/cloud-support.json",
+            "file": "cloud-support.json",
+            "sha256": "f4a1076a7691f1139b932391860030801b73a43d11fd6bd3d2bcfc3341cbdf05"
+          },
+          {
+            "source": "tests/a11-final-authority/sequences-exact.json",
+            "file": "sequences-exact.json",
+            "sha256": "c9007ee7858bdd357dcf8db1ff768fd662262a9ac788618e7e41fba75530cc99"
+          },
+          {
+            "source": "tests/a11-user-bans/poststate.json",
+            "file": "poststate.json",
+            "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833"
+          }
+        ]
+      },
+      "functions": 668,
+      "applicationAndStorageTables": 216,
+      "incomingProfileFKs": 169,
+      "profileColumns": 40,
+      "profilePolicies": 9,
+      "storagePolicies": 44,
+      "authTables": "owned by real GoTrue; provider migrations retained",
+      "signupTriggers": "both archived triggers enabled",
+      "rawRealtimePublication": false,
+      "providerRoles": "NOLOGIN/non-superuser for provider administrative roles; archived BYPASSRLS retained; local postgres bootstrap is superuser"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "storage": {
+    "image": "supabase/storage-api@sha256:f1546fac6d1c7e345428ac904bfaa7be7cecd50a1f549fe1cf38c628a7b15c85",
+    "privateBucket": "competition-private-avatars",
+    "workerRole": "famo_media_worker",
+    "workerBypassesRLS": false
+  },
+  "advisors": {
+    "completed": true
+  },
+  "productionMutation": false,
+  "realDataMigration": false,
+  "rewardGrants": 0,
+  "cleanup": true
+}

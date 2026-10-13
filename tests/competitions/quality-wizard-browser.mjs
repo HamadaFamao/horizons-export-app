@@ -22,8 +22,9 @@ import {createLocalCompetitionHTTP} from '../../server/competitions/local-candid
 import {functionSnapshotSQL,existingAuthoritySQL} from '../../server/competitions/local-candidate/install-gift-acceptance.mjs';
 const sharp=createRequire(new URL('../../server/security/package.json',import.meta.url))('sharp');
 const {chromium}=createRequire(import.meta.url)(process.env.COMPETITION_PLAYWRIGHT);
-const managed=process.env.COMPETITION_MANAGED_SERVICE==='true';
-const out=resolve(managed?'docs/competitions/evidence/local-service-2026-10-13/wizard':'docs/competitions/evidence/quality-wizard-2026-10-13'),cache=resolve('tests/competitions/.runtime/wizard-'+randomUUID());
+const a11=process.env.COMPETITION_A11_FULL==='true';
+const managed=a11||process.env.COMPETITION_MANAGED_SERVICE==='true';
+const out=resolve(a11?'docs/competitions/evidence/a11-quality-2026-10-13/wizard':managed?'docs/competitions/evidence/local-service-2026-10-13/wizard':'docs/competitions/evidence/quality-wizard-2026-10-13'),cache=resolve('tests/competitions/.runtime/wizard-'+randomUUID());
 fs.mkdirSync(out+'/screenshots',{recursive:true});
 const results=[],layouts=[],errors=[],external=[],requests=[],releases=[];
 let f,storage,vite,handler,base,browser,page,failed,installed,advisors,gate,failPut=false,failName=false,managedService;
@@ -32,8 +33,8 @@ const check=async(name,fn)=>{console.log('CHECK '+name);try{await fn();results.p
 function hold(op){let entered=false,release;const waiting=new Promise(r=>release=r);gate={op,waiting,enter:()=>entered=true};releases.push(release);return {release,reached:()=>until(()=>entered,'held '+op)};}
 try{
  console.log('Booting owned local Auth + Storage');
- f=await fullAuthFixture();await installGiftAcceptance(f.db);await installIdentitySource(f.db);await installPrivateStorage(f.db);await installPrivateQuality(f.db);installed=await installQualityWizard(f.db);
- installed.selfEdit=await restoreWizardSelfEditSlice(f.db);
+ f=await fullAuthFixture({a11FullComposition:a11});if(!a11)await installGiftAcceptance(f.db);await installIdentitySource(f.db);await installPrivateStorage(f.db);await installPrivateQuality(f.db);installed=await installQualityWizard(f.db);
+ if(!a11)installed.selfEdit=await restoreWizardSelfEditSlice(f.db);else installed.a11=f.a11;
  storage=await privateStorageFixture({jwks:f.jwks});const q=(s,p)=>f.db.pool.query(s,p);
  await q("insert into famo_private.quality_gate_config(singleton,enabled,existing_before) values(true,true,'2000-01-01') on conflict(singleton) do update set enabled=true,existing_before='2000-01-01'");
  await q('update profiles set avatar_url=null where id=any($1::uuid[])',[Object.values(f.users).map(u=>u.id)]);
@@ -43,6 +44,7 @@ try{
  const wrap=async(op,args)=>{const value=await storage.store[op](...args);if(gate?.op===op){const g=gate;gate=null;g.enter();await g.waiting;}if(op==='put'&&failPut){failPut=false;throw Error('Injected response lost after PUT');}return value;};
  const store={...storage.store,put:(...a)=>wrap('put',a),read:(...a)=>wrap('read',a)};
  vite=await createServer({configFile:false,envDir:false,root:resolve('tests/competitions/quality-wizard-preview'),publicDir:resolve('public'),cacheDir:cache,
+ define:{'import.meta.env.VITE_COMPETITION_A11':JSON.stringify(a11)},
  plugins:[react(),{name:'local-wizard',configureServer(s){s.middlewares.use((req,res,next)=>{
   if(req.url.startsWith('/__competition_local/api')){
    requests.push({path:req.url,method:req.method,key:req.headers['idempotency-key']||null});
