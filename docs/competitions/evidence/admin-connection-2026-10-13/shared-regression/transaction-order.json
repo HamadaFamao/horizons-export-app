@@ -1,0 +1,112 @@
+[
+  {
+    "sql": "begin isolation level read committed",
+    "pid": 22652,
+    "rowCount": null
+  },
+  {
+    "sql": "set local time zone 'UTC'",
+    "pid": 22652,
+    "rowCount": null
+  },
+  {
+    "sql": "set local statement_timeout='10s'",
+    "pid": 22652,
+    "rowCount": null
+  },
+  {
+    "sql": "set local lock_timeout='5s'",
+    "pid": 22652,
+    "rowCount": null
+  },
+  {
+    "sql": "select inet_server_addr()::text as host,session_user::text,current_user::text,auth.uid()::text as actor_id",
+    "pid": 22652,
+    "rowCount": 1
+  },
+  {
+    "sql": "select famo_private.require_competition_permission($1)",
+    "pid": 22652,
+    "rowCount": 1
+  },
+  {
+    "sql": "select id from famo_competitions.series where id=$1 for update",
+    "pid": 22652,
+    "rowCount": 1
+  },
+  {
+    "sql": "select state,revision,cycle_date::text from famo_competitions.cycles where series_id=$1 and id=$2 for update",
+    "pid": 22652,
+    "rowCount": 1
+  },
+  {
+    "sql": "select coalesce((select jsonb_agg(jsonb_build_object('gift_id',p.gift_id,'enabled',p.enabled,'rotation_order',p.rotation_order) order by p.gift_id) from famo_competitions.gift_pool p where p.series_id=$1),'[]'::jsonb) as value",
+    "pid": 22652,
+    "rowCount": 1
+  },
+  {
+    "sql": "select id::text,name_en,name_ar,icon_url,is_active from public.gift_catalog where id=any($1::bigint[]) order by id for share",
+    "pid": 22652,
+    "rowCount": 2
+  },
+  {
+    "sql": "select famo_competitions.valid_rewards($1::jsonb) as valid",
+    "pid": 22652,
+    "rowCount": 1
+  },
+  {
+    "sql": "select famo_competitions.valid_rewards($1::jsonb) as valid",
+    "pid": 22652,
+    "rowCount": 1
+  },
+  {
+    "sql": "update famo_competitions.cycles set title=$3,timezone=$4,starts_at=$5::timestamptz,ends_at=$6::timestamptz,featured_gift_id=$7,gift_snapshot=$8::jsonb,banner=$9::jsonb,eligibility_text=$10,leaderboard_display_limit=$11 where series_id=$1 and id=$2",
+    "pid": 22652,
+    "rowCount": 1
+  },
+  {
+    "sql": "delete from famo_competitions.gift_pool where series_id=$1",
+    "pid": 22652,
+    "rowCount": 2
+  },
+  {
+    "sql": "insert into famo_competitions.gift_pool(series_id,gift_id,enabled,rotation_order) select $1,p.gift_id,p.enabled,p.rotation_order from jsonb_to_recordset($2::jsonb) as p(gift_id bigint,enabled boolean,rotation_order integer)",
+    "pid": 22652,
+    "rowCount": 2
+  },
+  {
+    "sql": "select id from famo_competitions.reward_tiers where competition_id=$1",
+    "pid": 22652,
+    "rowCount": 4
+  },
+  {
+    "sql": "delete from famo_competitions.reward_tiers where competition_id=$1",
+    "pid": 22652,
+    "rowCount": 4
+  },
+  {
+    "sql": "insert into famo_competitions.reward_tiers(id,competition_id,mode,rank_from,rank_to,rewards) select t.id,$1,t.mode,t.rank_from,t.rank_to,t.rewards from jsonb_to_recordset($2::jsonb) as t(id uuid,mode text,rank_from integer,rank_to integer,rewards jsonb) order by t.mode,t.rank_from",
+    "pid": 22652,
+    "rowCount": 2
+  },
+  {
+    "sql": "select to_jsonb(c) || jsonb_build_object('competition_type',s.competition_type,'gift_override_id',null,'reward_tiers',coalesce((select jsonb_agg(to_jsonb(t)-'competition_id' order by t.mode,t.rank_from) from famo_competitions.reward_tiers t where t.competition_id=c.id),'[]'::jsonb)) as value from famo_competitions.cycles c join famo_competitions.series s on s.id=c.series_id where c.series_id=$1 and c.id=$2",
+    "pid": 22652,
+    "rowCount": 1
+  },
+  {
+    "sql": "select inet_server_addr()::text as host,session_user::text,current_user::text,auth.uid()::text as actor_id",
+    "pid": 22652,
+    "rowCount": 1
+  },
+  {
+    "sql": "select famo_private.require_competition_permission($1)",
+    "pid": 22652,
+    "rowCount": 1
+  },
+  {
+    "sql": "commit",
+    "pid": 22652,
+    "rowCount": null
+  }
+]

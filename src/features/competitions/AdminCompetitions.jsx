@@ -4,6 +4,7 @@ import { useCompetition, useCompetitionQuery } from './CompetitionContext';
 import { CycleStatus, GiftArtwork, ModeTabs, PreviewNotice, QueryState, RewardsView, RulesView } from './CompetitionViews';
 import CompetitionLeaderboard from './CompetitionLeaderboard';
 import AdminOperations from './AdminOperations';
+import { restoreAdminWorkspace } from './admin-continuity';
 import { CompetitionAdminAccessStatus } from './CompetitionAdminSession';
 import { clone, MODES, newDraft, REWARD_KINDS, rewardName, safeArtwork, validateDraft, winnerCount } from './model';
 
@@ -44,7 +45,7 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
   const drafts = adapter.draftContinuity;
   const [restored] = useState(() => {
     const saved = workspace.can_edit_drafts ? drafts?.read() : null;
-    return saved && (!saved.draft || workspace.competitions.some(c => c.id === saved.draft.id && c.state === 'draft')) ? saved : null;
+    return restoreAdminWorkspace(saved,workspace);
   });
   const mounted = useRef(true), saveInFlight = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);

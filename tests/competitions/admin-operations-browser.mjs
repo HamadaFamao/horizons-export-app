@@ -7,7 +7,7 @@ import {createServer} from 'vite';
 import react from '@vitejs/plugin-react';
 import {createLocalCompetitionHTTP} from '../../server/competitions/local-candidate/authenticated-http.mjs';
 const {chromium}=createRequire(import.meta.url)(process.env.COMPETITION_PLAYWRIGHT);
-export async function runOperationsBrowser({f,out,check,until,rewards}){
+export async function runOperationsBrowser({f,out,check,until,rewards,createHTTP=createLocalCompetitionHTTP}){
  const cache=resolve('tests/competitions/.runtime/operations-'+randomUUID());
  let vite,browser,handler,base,page,release;
  const errors=[],external=[],layouts=[];let holdRead=false,held=false,gate;
@@ -26,7 +26,7 @@ export async function runOperationsBrowser({f,out,check,until,rewards}){
    resolve:{alias:[{find:'@/lib/supabaseClient',replacement:resolve('tests/competitions/full-auth-preview/client.js')},{find:'@',replacement:resolve('src')}]},
    server:{host:'127.0.0.1',port:0,proxy:{'/auth/v1':{target:f.authURL,changeOrigin:true,rewrite:p=>p.replace(/^\/auth\/v1/,'')},'/rest/v1':{target:f.restURL,changeOrigin:true,rewrite:p=>p.replace(/^\/rest\/v1/,'')}}}});
   await vite.listen();base='http://127.0.0.1:'+vite.httpServer.address().port;
-  handler=createLocalCompetitionHTTP({...f,pool:f.db.pool,origin:base,enableOperations:true,enablePublishedReads:true});
+  handler=createHTTP({...f,pool:f.db.pool,origin:base,enableOperations:true,enablePublishedReads:true});
   const token=await f.login();
   const request=async(path,data)=>{
    // Global browser logout revokes setup sessions too. Use the current real browser session after login.
@@ -98,7 +98,7 @@ export async function runOperationsBrowser({f,out,check,until,rewards}){
   await check('browser approval, publish, activation and freeze use real server lifecycle',async()=>{
    // Saved future schedule comes through the authenticated API; no disabled trigger or fake state.
    const workspace=await request('/workspace');d={...workspace.competitions.find(c=>c.id===d.id),gift_pool:workspace.gift_pool};
-   d=(await request('/save',{draft:{...d,starts_at:new Date(Date.now()+6500).toISOString(),ends_at:new Date(Date.now()+14000).toISOString()},
+   d=(await request('/save',{draft:{...d,starts_at:new Date(Date.now()+15000).toISOString(),ends_at:new Date(Date.now()+30000).toISOString()},
     expectedRevision:d.revision,expectedPool:d.gift_pool})).draft;
    await refresh();await page.getByTestId('budget-state').filter({hasText:'Approval is stale'}).waitFor();
    await ready('Approve local budget');await button('Approve local budget').click();
@@ -106,6 +106,10 @@ export async function runOperationsBrowser({f,out,check,until,rewards}){
    await page.getByTestId('operation-state').filter({hasText:'scheduled'}).waitFor();
    await ready('Start cycle');await button('Start cycle').click();
    await page.getByTestId('operation-state').filter({hasText:'active'}).waitFor();
+   const activeToken=(await session()).access_token;await button('Refresh token').click();
+   await until(async()=> (await session())?.access_token!==activeToken,'active-cycle token refresh');
+   await page.getByTestId('operation-state').filter({hasText:'active'}).waitFor();
+   assert.equal(await title().inputValue(),'Browser local championship edited');
    const c=await f.db.pool.connect();try{
     await c.query('begin;set local role authenticated');await c.query("select set_config('request.jwt.claim.sub',$1,true)",[f.users.ordinary.id]);
     const r=(await c.query('select send_gift_request($1,$2,$3) value',[randomUUID(),'profile',JSON.stringify({p_gift_id:1,p_receiver_id:f.users.editor.id})])).rows[0].value;

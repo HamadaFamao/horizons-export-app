@@ -1,0 +1,6 @@
+{
+  "waiting": true,
+  "rollback": true,
+  "mutationRolledBack": true,
+  "sameBackend": true
+}

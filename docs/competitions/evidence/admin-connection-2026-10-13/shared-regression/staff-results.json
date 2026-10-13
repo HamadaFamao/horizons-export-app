@@ -1,0 +1,103 @@
+{
+  "scope": "LOCAL command composition; synthetic database principal; no HTTP/JWT provider",
+  "passed": 23,
+  "failed": 0,
+  "staffInstallerOriginalFunctionsUnchanged": 299,
+  "productionMutations": 0,
+  "applicationAdapter": "unavailable / unchanged",
+  "sqlAuthorityChanged": false,
+  "checks": [
+    {
+      "name": "local composition rejects non-loopback, wrong user and missing pool before connecting",
+      "passed": true
+    },
+    {
+      "name": "database role check rejects a pool that advertises the correct local options",
+      "passed": true
+    },
+    {
+      "name": "missing real SQL guard fails closed without reading or mutating Competition data",
+      "passed": true
+    },
+    {
+      "name": "missing identity, ordinary user and Admin without an explicit capability are denied",
+      "passed": true
+    },
+    {
+      "name": "view can read but cannot create; manage can create but cannot read",
+      "passed": true
+    },
+    {
+      "name": "review and publish capabilities do not authorize workspace or draft operations",
+      "passed": true
+    },
+    {
+      "name": "raw rankings, publish, freeze, rewards and Staff mutation are not exposed",
+      "passed": true
+    },
+    {
+      "name": "payload actor and permission flags cannot establish a principal or bypass the guard",
+      "passed": true
+    },
+    {
+      "name": "both authorization checks and draft writes run on one connection inside BEGIN/COMMIT",
+      "passed": true
+    },
+    {
+      "name": "role default and explicit deny are enforced through the command boundary",
+      "passed": true
+    },
+    {
+      "name": "revocation applies to the next command on the same command object",
+      "passed": true
+    },
+    {
+      "name": "late reward-tier failure rolls back draft, shared pool and audit",
+      "passed": true
+    },
+    {
+      "name": "two guarded saves from one revision produce one success and one conflict",
+      "passed": true
+    },
+    {
+      "name": "a foreign series identity cannot escape the server-configured series",
+      "passed": true
+    },
+    {
+      "name": "unconnected cosmetic catalog fails closed and grants stay empty",
+      "passed": true
+    },
+    {
+      "name": "revocation committed while waiting on the series lock vetoes the whole save",
+      "passed": true
+    },
+    {
+      "name": "principal change inside a trusted dependency vetoes the save",
+      "passed": true
+    },
+    {
+      "name": "database disconnect after a draft mutation rolls back every aggregate part",
+      "passed": true
+    },
+    {
+      "name": "lost COMMIT acknowledgment is reconciled by read and stale retry cannot overwrite",
+      "passed": true
+    },
+    {
+      "name": "weekly creation retry after lost COMMIT reply reuses the original rotation",
+      "passed": true
+    },
+    {
+      "name": "account ban blocks the next command and pooled transactions retain no synthetic identity",
+      "passed": true
+    },
+    {
+      "name": "authenticated clients still cannot use raw Competition tables or lifecycle functions",
+      "passed": true
+    },
+    {
+      "name": "all existing SQL functions remain unchanged and no grants were executed",
+      "passed": true
+    }
+  ]
+}

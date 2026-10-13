@@ -1,0 +1,15 @@
+{
+  "localOnly": true,
+  "sqlSuites": {
+    "command": "node --test --test-concurrency=1 tests/competitions/repository.test.mjs tests/competitions/staff-commands.test.mjs tests/competitions/authenticated-http.test.mjs",
+    "passed": 52,
+    "failed": 0,
+    "realPostgres": true,
+    "auth": "This shared regression uses a synthetic signed issuer; the separate 40-check Admin release suite uses actual GoTrue."
+  },
+  "continuity": {
+    "passed": 9,
+    "failed": 0
+  },
+  "initialSetupAttempt": "The first shared-suite command omitted COMPETITION_PG_BIN and exited before fixture creation. Correctly configured rerun passed all 52 tests."
+}

@@ -1,0 +1,21 @@
+{
+  "command": "node node_modules/vite/bin/vite.js build",
+  "exitCode": 0,
+  "modules": 3233,
+  "seconds": 68,
+  "productionDeployment": false,
+  "assets": [
+    {
+      "file": "index-1f6a8de9.js",
+      "sha256": "40a4aa7e2f07e3743f87e48f4d36ee72a94b7e698017b7cf7cfde36303cc8e56"
+    },
+    {
+      "file": "index-5130bfa9.css",
+      "sha256": "5130bfa9b4c86e7f41dd21e83a7aeffa3e6e5e944e0eeb457e0796515efbf938"
+    },
+    {
+      "file": "index-7a2d27a2.js",
+      "sha256": "462243ff476a8266cf820ddf07f83874a4f8ccbd3513cb32b270db9018b74b48"
+    }
+  ]
+}

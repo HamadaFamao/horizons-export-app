@@ -1,0 +1,5 @@
+{
+  "message": "locator.isEnabled: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Freeze results', exact: true })\u001b[22m\n",
+  "visibleText": "FAMO · LOCAL GOTRUE\n\nReal local Auth · synthetic budget and rewards · LOCAL ONLY\n\nowner@competition.test\nTOKEN_REFRESHED\nLocal Auth owner\nSign out\nRefresh token\nOpen Admin\nالعربية / English\nChecking Competition access…\nRefresh access\nChampionships are on their way\n\nDraft management is unavailable until approved Competition authority is connected.\n\nRefresh",
+  "localOnly": true
+}

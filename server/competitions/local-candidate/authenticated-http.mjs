@@ -21,7 +21,7 @@ function keys(value, allowed) {
 }
 const pick = (value, fields) => Object.fromEntries(fields.map(k => [k, value[k]]));
 const cycleFields = ['id','series_id','competition_type','cycle_date','state','revision','title','timezone','starts_at','ends_at','featured_gift_id','gift_snapshot','gift_override_id','banner','eligibility_text','leaderboard_display_limit','reward_tiers'];
-function cycleDTO(c) {
+export function cycleDTO(c) {
   const value = pick(c, cycleFields);
   value.contract_version = 'gift_acceptance_v1'; // Read-only draft policy; never publish authority.
   value.reward_tiers = c.reward_tiers.map(t => pick(t, ['id','mode','rank_from','rank_to','rewards']));

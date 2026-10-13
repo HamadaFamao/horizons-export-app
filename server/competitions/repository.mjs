@@ -14,7 +14,7 @@ function artwork(value) {
   if (value.startsWith('/') && !value.startsWith('//')) return true;
   try { const u = new URL(value); return u.protocol === 'https:' && !u.username && !u.password; } catch { return false; }
 }
-function normalizePool(value) {
+export function normalizePool(value) {
   requireValue(Array.isArray(value) && value.length <= 10000, 'competition_pool_invalid');
   const rows = value.map(p => {
     requireValue(p && integer(p.gift_id, 1, Number.MAX_SAFE_INTEGER) && typeof p.enabled === 'boolean'
@@ -24,7 +24,7 @@ function normalizePool(value) {
   requireValue(new Set(rows.map(p => p.gift_id)).size === rows.length, 'competition_pool_invalid');
   return rows;
 }
-function validateDraft(d) {
+export function validateDraft(d) {
   requireValue(d && typeof d === 'object'); requireId(d.id);
   requireValue(d.state === 'draft', 'competition_config_frozen');
   requireValue(d.competition_type === 'weekly_gift');

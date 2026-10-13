@@ -1,0 +1,80 @@
+// Trusted server-only Admin transport. A restricted credential plus real ES256 Auth.
+import assert from 'node:assert/strict';
+import {importJWK} from 'jose';
+import {createLocalSessionVerifier} from '../local-candidate/session-bridge.mjs';
+import {cycleDTO} from '../local-candidate/authenticated-http.mjs';
+import {normalizePool,validateDraft} from '../repository.mjs';
+import {adminLogin,verifyAdminBoundary} from './admin-boundary.mjs';
+const base='/__competition_local/api',uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
+function keys(x,allowed){if(!x||typeof x!=='object'||Array.isArray(x)||Object.keys(x).some(k=>!allowed.includes(k)))fail(400,'competition_request_invalid');}
+async function body(req){
+ if(req.headers['content-type']?.split(';')[0]!=='application/json')fail(415,'competition_json_required');
+ let size=0;const chunks=[];for await(const c of req){size+=c.length;if(size>256000)fail(413,'competition_request_too_large');chunks.push(c);}
+ try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{fail(400,'competition_invalid_json');}
+}
+export function createIsolatedAdminHTTP({pool,seriesId,issuer,jwks,origin}){
+ assert.equal(pool?.options?.host,'127.0.0.1');assert.equal(pool.options.user,adminLogin);assert.match(seriesId,uuid);
+ const url=new URL(origin);assert.equal(url.origin,origin);assert.equal(url.hostname,'127.0.0.1');assert.equal(url.protocol,'http:');assert.ok(url.port);
+ const verify=createLocalSessionVerifier({issuer,jwks});let active=0;
+ return async(req,res)=>{
+  res.setHeader('Cache-Control','no-store');res.setHeader('Vary','Authorization, Origin');res.setHeader('X-Content-Type-Options','nosniff');
+  const respond=(status,value)=>{if(!res.destroyed){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value));}};
+  let c,broken,entered=false;
+  try{
+   if(req.socket.remoteAddress!=='127.0.0.1'||req.headers.host!==url.host||(req.headers.origin!==origin&&!(req.method==='GET'&&!req.headers.origin&&req.headers['sec-fetch-site']==='same-origin')))fail(403,'competition_origin_denied');
+   const path=new URL(req.url,origin);if(path.search)fail(400,'competition_query_not_allowed');
+   let op,input={};
+   const status=req.method==='GET'&&path.pathname.match(/^\/__competition_local\/api\/operations\/([0-9a-f-]{36})$/i);
+   if(status){op='status';input={competitionId:status[1]};}
+   else if(req.method==='GET'&&['/permissions','/workspace'].includes(path.pathname.slice(base.length))&&path.pathname.startsWith(base))op=path.pathname.slice(base.length+1);
+   else if(req.method==='POST'&&['/drafts','/save','/operations','/machines'].includes(path.pathname.slice(base.length))&&path.pathname.startsWith(base))op=path.pathname.slice(base.length+1);
+   else fail(404,'competition_route_unavailable');
+   const principal=await verify(req.headers.authorization);
+   if(active>=4)fail(429,'competition_busy_retry');active++;entered=true;
+   if(req.method==='POST')input=await body(req);
+   if(op==='drafts')keys(input,['cycleDate','overrideId']);
+   if(op==='save'){keys(input,['draft','expectedRevision','expectedPool']);validateDraft(input.draft);normalizePool(input.expectedPool);if(!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<1||input.expectedRevision>2147483646)fail(400,'competition_request_invalid');}
+   if(op==='machines'){
+    const fields={machine_register:['machineId','keyId','jwk','expiresAt'],machine_delegate:['delegationId','machineId','competitionId','expiresAt'],machine_revoke:['machineId','delegationId']};
+    if(!Object.hasOwn(fields,input.operation))fail(400,'competition_request_invalid');keys(input,['operation',...fields[input.operation]]);op=input.operation;
+    if(!uuid.test(input.machineId)||(op==='machine_register'&&!uuid.test(input.keyId))||(op==='machine_delegate'&&!uuid.test(input.delegationId))||(input.delegationId!=null&&!uuid.test(input.delegationId)))fail(400,'competition_request_invalid');
+    if(op!=='machine_revoke'&&(!input.expiresAt||!Number.isFinite(Date.parse(input.expiresAt))))fail(400,'competition_request_invalid');
+    if(op==='machine_register'){
+     keys(input.jwk,['kty','crv','x','y','alg']);if(input.jwk.kty!=='EC'||input.jwk.crv!=='P-256'||input.jwk.alg!=='ES256')fail(400,'competition_request_invalid');
+     try{await importJWK(input.jwk,'ES256');}catch{fail(400,'competition_request_invalid');}
+    }
+   }
+   if(op==='operations'){
+    keys(input,['competitionId','operation','expectedRevision','coinsLimit','grantId']);op=input.operation;
+    if(!['approve_budget','publish','start','freeze','prepare','grant','finish','archive'].includes(op))fail(400,'competition_request_invalid');
+    if(['approve_budget','publish'].includes(op)&&(!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<1))fail(400,'competition_request_invalid');
+    if(op==='approve_budget'&&!/^\d{1,18}$/.test(String(input.coinsLimit)))fail(400,'competition_request_invalid');
+    if(op==='grant'&&!uuid.test(input.grantId))fail(400,'competition_request_invalid');
+   }
+   if(input.competitionId!==undefined&&!uuid.test(input.competitionId))fail(400,'competition_request_invalid');
+   c=await pool.connect();
+   const identity=(await c.query('select session_user::text,current_user::text,inet_server_addr()::text host')).rows[0];
+   assert.equal(identity.session_user,adminLogin);assert.equal(identity.current_user,adminLogin);assert.ok(['127.0.0.1','127.0.0.1/32'].includes(identity.host));
+   await verifyAdminBoundary(c,{loginEnabled:true});
+   await c.query("begin isolation level read committed;set local time zone 'UTC';set local lock_timeout='1s';set local statement_timeout='10s'");
+   let value=(await c.query('select famo_competition_admin.request($1,$2,$3,$4,$5,$6::jsonb) value',
+    [principal.userId,principal.sessionId,new Date(principal.expiresAt*1000),seriesId,op,JSON.stringify(input)])).rows[0].value;
+   assert.deepEqual(await verify(req.headers.authorization),principal);
+   await c.query('commit'); // deferred live-session/permission seal completes before any response
+   if(op==='permissions')value={user_id:principal.userId,session_id:principal.sessionId,permissions:value};
+   else if(op==='workspace')value={available:true,user_id:principal.userId,server_time:value.server_time,
+    can_edit_drafts:value.permissions.can_manage_competitions===true,permissions:value.permissions,
+    series:Object.fromEntries(['id','title','timezone','week_day','start_local'].map(k=>[k,value.series[k]])),
+    gift_pool:value.gift_pool,gift_catalog:value.gift_catalog,contract_version:'gift_acceptance_v1',operations_available:true,reward_catalog:[],competitions:value.competitions.map(cycleDTO)};
+   else if(op==='drafts'||op==='save')value={draft:{...cycleDTO(value.draft),gift_pool:value.gift_pool??value.draft.gift_pool}};
+   respond(200,value);
+  }catch(e){
+   if(c)try{await c.query('rollback');}catch(r){broken=r;}
+   const status=e.status||(e.code==='28000'&&e.message==='competition_session_invalid'?401:e.code==='42501'?403:['40001','40P01','55P03'].includes(e.code)?409:e.code==='P0002'?404:/^competition_/.test(e.code||'')||['P0001','22007','22023','22P02','22003','23514','23P01'].includes(e.code)?400:503);
+   const allowed=['competition_budget_insufficient','competition_budget_approval_required','competition_budget_conflict','competition_publication_start_passed','competition_gift_snapshot_stale','competition_reward_adapter_unavailable','competition_reward_configuration_required','competition_rewards_incomplete','competition_not_ended','competition_activation_time_invalid','competition_revision_conflict','competition_state_invalid'];
+   const reason=['40P01','55P03'].includes(e.code)?'competition_busy_retry':allowed.includes(e.message)?e.message:null;
+   respond(status,{error:status===401?'competition_session_invalid':status===403?'competition_not_authorized':status===409?'competition_conflict_reload':status===503?'competition_service_unavailable':status===404?'competition_route_unavailable':'competition_request_invalid',...(reason?{reason}:{})});
+  }finally{if(c)c.release(broken);if(entered)active--;}
+ };
+}

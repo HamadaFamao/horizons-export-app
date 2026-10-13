@@ -1,0 +1,24 @@
+{
+  "passed": 18,
+  "failed": 0,
+  "files": [
+    "server/competitions/local-candidate/authenticated-http.mjs",
+    "server/competitions/release-candidate/admin-boundary.mjs",
+    "server/competitions/release-candidate/admin-http.mjs",
+    "server/competitions/release-candidate/admin-quiesce.mjs",
+    "server/competitions/release-candidate/complete-package.mjs",
+    "server/competitions/release-candidate/run-admin.mjs",
+    "server/competitions/repository.mjs",
+    "src/features/competitions/admin-continuity.js",
+    "tests/competitions/admin-connection-checks.mjs",
+    "tests/competitions/admin-continuity.test.mjs",
+    "tests/competitions/admin-machine-checks.mjs",
+    "tests/competitions/admin-operations-browser.mjs",
+    "tests/competitions/admin-process.mjs",
+    "tests/competitions/admin-release.mjs",
+    "tests/competitions/build-complete-package.mjs",
+    "tests/competitions/complete-admin.fixture.mjs",
+    "tests/competitions/full-auth-fixture.mjs",
+    "tests/competitions/gateway-login.fixture.mjs"
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "localOnly": true,
+  "sourceCheckpoint": "56124b71a133bb0e4823902a89c6890a0feec156",
+  "before": "f03a50b1b97e4657fdadd08b6711861a",
+  "mid": "8f9a4c363d975644ad7bca5aa830d9eb",
+  "after": "0df3cd4c69248b9a271ca55d62240eb3",
+  "prerequisite": "Archived A11 metadata and pinned GoTrue local Auth schema only. No real rows. Exact synthetic ownership mapping required. Not an empty-database or Production migration.",
+  "order": "Use this manifest order, never filename glob order. Both files run in one transaction.",
+  "sources": [
+    {
+      "file": "supabase/migrations/20261006144617_competition_foundation_local.sql",
+      "sha256": "c9b7a65e9725902b8ab6b1ce113842a00d169fde38828a96ecf4b879fb84bda7"
+    },
+    {
+      "file": "server/competitions/local-candidate/staff-authority.sql",
+      "sha256": "d6872f8ec85573780876b96a87449af4997f8fdb625eee5d502336ec065b1888"
+    },
+    {
+      "file": "server/security/local-candidate/20261013000939_a11_quality_advisor_local_candidate.sql",
+      "sha256": "68d25ab12e87122fdf13746847c25a462ff9a97c94662771635aa86a81737bbe"
+    },
+    {
+      "file": "server/security/local-candidate/20261013005947_view_disclosure_local_candidate.sql",
+      "sha256": "308e7406d32de4c052dae418793270646b552088000977ff7e916295b6374bd2"
+    },
+    {
+      "file": "server/competitions/local-candidate/gift-acceptance-v1.sql",
+      "sha256": "a4dfffafede62fc3d99827162b0d6b09262436151ea0321b0486c5b5f2ab7752"
+    },
+    {
+      "file": "server/competitions/local-candidate/20261013044135_competition_reward_execution_local_candidate.sql",
+      "sha256": "16cc3832667908df3ca83148dfe04b567aa692827dd7c01db354340304e66b60"
+    },
+    {
+      "file": "server/competitions/local-candidate/20261013071726_competition_admin_operations_local_candidate.sql",
+      "sha256": "6c77ebf1732d7bea893218c3f0e8b9b697b44b7802d4b8d0394e78f7d1a410c3"
+    },
+    {
+      "file": "server/competitions/local-candidate/20261013125705_competition_session_worker_local_candidate.sql",
+      "sha256": "c85d011c9b9b1a878ba1527b864c3242de3e38ac0ff567b96d6c4d3fd64cc501"
+    },
+    {
+      "file": "server/competitions/release-candidate/manifest.json",
+      "sha256": "2a0aaeab437715097cdc99795cf37774118009c97f8d718995d91703ea058238"
+    },
+    {
+      "file": "server/competitions/release-candidate/20261013135555_competition_worker_release_bundle.sql",
+      "sha256": "17c792455fb94a9a1e686b45fa33aff158436cd877b5868eb83825a5285a969c"
+    },
+    {
+      "file": "server/competitions/release-candidate/20261013135557_competition_gateway_boundary.sql",
+      "sha256": "4e7e0359d189fb41564a04c500b0b8f62d6c218e487ca2a24d9644c87ae5ba76"
+    },
+    {
+      "file": "server/competitions/release-candidate/20261013142440_competition_admin_connection.sql",
+      "sha256": "804b7214b4f34b6c38032d1c13cc1446c618cf9cde8e5b8c1dda80b3b3dc34bf"
+    },
+    {
+      "file": "tests/competitions/a11-archive/source.json",
+      "sha256": "357aff7033db4bf9d6cd45d0ba657ccaebebd7d6e7295a1ef7eff061647b23c9"
+    },
+    {
+      "file": "server/competitions/local-candidate/install-gift-acceptance.mjs",
+      "sha256": "50132a421dfef2f0592bd97c54a43974893d54d1642971d89661afc692d7b756"
+    },
+    {
+      "file": "server/competitions/local-candidate/install-operations.mjs",
+      "sha256": "157cf2220629a820405e5507a6b29e8c1c9118f907c74a33ba4f9fa0b4dd8b47"
+    },
+    {
+      "file": "server/competitions/local-candidate/install-independent-worker.mjs",
+      "sha256": "4b279a2df0a8697861ffd3c935b8f9544f411d2328ae7cf8dcea529218eead27"
+    }
+  ],
+  "steps": [
+    {
+      "name": "foundation",
+      "start": "f03a50b1b97e4657fdadd08b6711861a",
+      "end": "1495aec40b73a79b6723b6048908cafb",
+      "changed": []
+    },
+    {
+      "name": "staff",
+      "start": "1495aec40b73a79b6723b6048908cafb",
+      "end": "c6f8edc76200db2cfc2dc5d7e8e2078b",
+      "changed": []
+    },
+    {
+      "name": "a11_advisor",
+      "start": "c6f8edc76200db2cfc2dc5d7e8e2078b",
+      "end": "a2dec3a07d4092bcf505f012c15fa5ec",
+      "changed": [
+        "auto_generate_agent_code_on_update()",
+        "block_referred_by_changes()",
+        "give_referral_rewards()",
+        "is_staff_member()",
+        "profiles_tsv_update()",
+        "set_referral_code()"
+      ]
+    },
+    {
+      "name": "view_disclosure",
+      "start": "a2dec3a07d4092bcf505f012c15fa5ec",
+      "end": "22305ae9e8eb287e017ab79b9671b21b",
+      "changed": []
+    },
+    {
+      "name": "gift_acceptance",
+      "start": "22305ae9e8eb287e017ab79b9671b21b",
+      "end": "536623d3844f5ef7bcba9f9f713709fb",
+      "changed": [
+        "famo_private.legacy_gift_request(uuid,text,jsonb)",
+        "famo_private.settle_stage_gift(uuid,uuid,bigint,text,uuid,uuid)",
+        "send_gift(uuid,uuid,bigint,text)",
+        "send_gift(uuid,uuid,text,integer)",
+        "send_gift_secure(bigint,uuid,uuid)",
+        "send_post_gift(bigint,bigint)",
+        "send_profile_gift(uuid,bigint,text)",
+        "use_bag_gift(uuid,bigint,uuid,uuid)"
+      ]
+    },
+    {
+      "name": "rewards",
+      "start": "536623d3844f5ef7bcba9f9f713709fb",
+      "end": "a8dd2ec51a8f8a7154cbc1be97360c46",
+      "changed": []
+    },
+    {
+      "name": "operations",
+      "start": "a8dd2ec51a8f8a7154cbc1be97360c46",
+      "end": "95bbdc6d12427ca63d2be8a7f1515b7c",
+      "changed": [
+        "famo_competitions.guard_cycle()"
+      ]
+    },
+    {
+      "name": "session_worker",
+      "start": "95bbdc6d12427ca63d2be8a7f1515b7c",
+      "end": "049a88df04f53c5b551bd45c5cae789d",
+      "changed": []
+    },
+    {
+      "name": "20261013135555_competition_worker_release_bundle.sql"
+    },
+    {
+      "name": "20261013135557_competition_gateway_boundary.sql"
+    }
+  ],
+  "migrations": [
+    {
+      "file": "20261013142442_competition_complete_local_stack.sql",
+      "sha256": "37c2fa5d245f9e417f8e69a5ff453c2ff3416f8d46ed6f3145b5528e65327153"
+    },
+    {
+      "file": "20261013142440_competition_admin_connection.sql",
+      "sha256": "804b7214b4f34b6c38032d1c13cc1446c618cf9cde8e5b8c1dda80b3b3dc34bf"
+    }
+  ]
+}
