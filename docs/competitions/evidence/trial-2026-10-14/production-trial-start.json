@@ -1,0 +1,145 @@
+{
+  "verification": {
+    "cycle": {
+      "id": "8247b345-df00-4f04-95fd-7b62ee255197",
+      "state": "active",
+      "title": "Big Heart · Test Championship",
+      "banner": {
+        "alt": "",
+        "image_url": ""
+      },
+      "ends_at": "2026-10-18T22:00:00+00:00",
+      "is_trial": true,
+      "revision": 3,
+      "timezone": "Europe/Oslo",
+      "closed_at": null,
+      "series_id": "b05f87f7-fcc7-4565-91b3-353b22674262",
+      "starts_at": "2026-10-13T23:29:37.37375+00:00",
+      "cycle_date": "2026-10-12",
+      "reward_tiers": [
+        {
+          "id": "295c3dee-82c0-43dc-ac80-631699dd41a8",
+          "mode": "sender",
+          "rank_to": 1,
+          "rewards": [
+            {
+              "kind": "coins",
+              "amount": 10000
+            },
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 4
+            }
+          ],
+          "rank_from": 1
+        },
+        {
+          "id": "8f8e47eb-f3f4-4311-a6bc-45b7674921ef",
+          "mode": "sender",
+          "rank_to": 2,
+          "rewards": [
+            {
+              "kind": "coins",
+              "amount": 8000
+            },
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 3
+            }
+          ],
+          "rank_from": 2
+        },
+        {
+          "id": "0f248de4-2311-449d-9b19-294aee8bbec7",
+          "mode": "sender",
+          "rank_to": 3,
+          "rewards": [
+            {
+              "kind": "coins",
+              "amount": 5000
+            },
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 2
+            }
+          ],
+          "rank_from": 3
+        },
+        {
+          "id": "f534f243-8dca-448b-937b-108b1560815c",
+          "mode": "sender",
+          "rank_to": 10,
+          "rewards": [
+            {
+              "kind": "coins",
+              "amount": 3000
+            },
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 1
+            }
+          ],
+          "rank_from": 4
+        }
+      ],
+      "gift_snapshot": {
+        "id": 2,
+        "cost": 1500,
+        "name_ar": "قلب كبير",
+        "name_en": "Big Heart",
+        "icon_url": "https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/Gifts/Heart.png"
+      },
+      "stop_decision": null,
+      "rewards_granted": false,
+      "competition_type": "weekly_gift",
+      "contract_version": "gift_acceptance_v1",
+      "eligibility_text": "دورة تجريبية. النقاط = عدد هدايا Big Heart المؤهلة التي قبلها السيرفر بنجاح خلال وقت المسابقة. جوائز المُرسلين فقط؛ ترتيب المُستقبلين بلا جوائز. حسابات Staff لا تشارك. إلغاء التجربة يلغي الجوائز. / Trial round. Eligible successfully accepted Big Heart quantity determines the score. Sender rewards only; Receivers have no rewards. Staff cannot compete. Cancellation voids awards.",
+      "featured_gift_id": "2",
+      "cancellation_reason": null,
+      "rewards_completed_at": null,
+      "leaderboard_display_limit": 50
+    },
+    "awards": 0,
+    "coins_budget": 44000,
+    "accepted_gifts": 0,
+    "stop_decisions": 0,
+    "publication_count": 1,
+    "weekly_launch_enabled": false
+  },
+  "browser": {
+    "loadedMain": "assets/index-fa32fcb0.js",
+    "giftImageNaturalWidth": 1024,
+    "senderPrizePositions": 10,
+    "receiverPrizePositions": 0,
+    "stopOptionsInitiallyUnselected": true,
+    "stopConfirmInitiallyDisabled": true,
+    "stopDialogDismissedWithoutMutation": true,
+    "widthChecks": [
+      {
+        "width": 390,
+        "scrollWidth": 375
+      },
+      {
+        "width": 320,
+        "scrollWidth": 305
+      },
+      {
+        "width": 1280,
+        "scrollWidth": 1265
+      }
+    ],
+    "viewportReset": true,
+    "homeCardToHubToActiveTrial": true,
+    "roomsBannerToActiveTrial": true,
+    "liveRewardSummaryMatchesFrozenTiers": true
+  },
+  "limitations": [
+    "No live paid Gift or reward grant was executed in this rollout.",
+    "Both grant/cancel decisions, retry, permission revocation and atomic rollback were executed in the prior local synthetic Auth/SQL/browser test suite.",
+    "Competitor identities remain redacted pending approved identity adapter."
+  ]
+}

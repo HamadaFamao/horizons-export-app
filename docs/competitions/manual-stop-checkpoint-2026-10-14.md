@@ -1,6 +1,6 @@
 # FAMO Weekly Gift Championship — manual stop checkpoint
 
-Status: LOCAL VERIFIED; Production manual reward migration is pending explicit approval.
+Status: PRODUCTION DEPLOYED; Big Heart trial ACTIVE. Awards remain manual-only.
 Date: 2026-10-14 Europe/Oslo.
 
 ## Product and UI
@@ -35,18 +35,26 @@ Date: 2026-10-14 Europe/Oslo.
 - Main bundle: assets/index-fa32fcb0.js; CSS: assets/index-271003eb.css.
 - Expanded Admin suite: 15/15 checks passed. A saved-write refresh race was fixed by periodic authoritative workspace reconciliation; dirty drafts stay protected. Earlier timing/locator diagnostics are retained under earlier-run-failure. The expanded suite also retains explicit token refresh/revocation checks.
 
-## Production boundary
-- Applied: competition_admin_gift_prices (20261013223931) and competition_trial_activation (20261013224113).
-- Actual saved defaults revision 1 matches the requested Big Heart configuration; Big Heart is 1500 Coins.
-- No Production cycle has started and no Competition award has been paid.
-- NOT applied: 20261013225300_competition_manual_trial_stop.sql.
-- No new frontend deployment has been created; getfamo.com remains on dpl_3Mpp7nKedNC5mzMGV8AuvMXL3iGv.
-- Automatic approval review rejected the manual-stop migration because it installs Production Coins/VIP granting and conflicts with an earlier retained instruction prohibiting the VIP grant adapter on Production. No indirect execution or workaround was attempted.
-- Read-only verification after rejection: trial_stops and competition_trial_stop absent, cycles=0, prior trial RPC hash unchanged.
-- Existing Security advisor errors remain 27; trial activation added only expected private-table no-policy notices and explicit guarded RPC exposure notices. This checkpoint is not a blanket platform security clearance.
+## Production release — approved 2026-10-14
+- The user explicitly approved Production Coins/VIP grant deployment, then immediate Big Heart trial start. This supersedes the previous approval-review rejection; no workaround was used.
+- Applied: competition_admin_gift_prices (20261013223931), competition_trial_activation (20261013224113), competition_manual_trial_stop (20261013232619).
+- Exact 10 predecessor definitions, owners and ACLs matched before migration. Existing add_reward, ensure_wallet, activate_vip_plan, is_admin and VIP guard hashes/ACLs remained unchanged afterwards.
+- New trial_stop RPC permits authenticated callers only and rechecks live Auth/Staff/Admin internally. Private trial_stops/trial_awards tables have RLS and owner-only ACLs.
+- Frontend deployment: dpl_GZTVBodt6vC4tgRTQPUtWjskzNFH; getfamo.com alias verified. Rollback frontend: dpl_3Mpp7nKedNC5mzMGV8AuvMXL3iGv.
+- All 144 package files matched their release manifest before upload. Five served asset hashes matched afterwards, and the browser loaded assets/index-fa32fcb0.js after refreshing its old Service Worker cache. Anonymous Admin workspace access was denied.
+- Trial cycle: 8247b345-df00-4f04-95fd-7b62ee255197, active, revision 3. Started 2026-10-13T23:29:37.37375Z (14 October 01:29 Oslo); scheduled end 2026-10-18T22:00:00Z (19 October 00:00 Oslo).
+- Created through the authenticated Admin UI with saved defaults revision 1. One publication, frozen Big Heart id 2 / 1500 Coins, four Sender tiers, no Receiver tiers, exact approved Coins budget 44000.
+- Live evidence at verification: no trial stop decisions, no award receipts, no accepted Gifts. Normal weekly launch remains paused. No live Gift send or reward execution was performed during rollout.
+- Live UI: Big Heart image loaded at natural width 1024; countdown ticks; Sender has 10 prize positions, Receiver has 0. Stop dialog starts with no choice and disabled confirmation; dismissed with Back, preserving active trial.
+- Home Championships card opens the active trial through the Hub; Rooms Lobby banner opens the same live cycle. Both routes were followed in the browser.
+- Public-page width checks passed at 320, 390 and 1280 without horizontal overflow; viewport override reset. Local tests remain the evidence for both completed stop decisions and retry/rollback behavior.
+- Competitor identities remain redacted pending the approved identity adapter; this release does not claim private-photo/name integration.
+- Security advisor delta: no new ERROR/search_path/anonymous-execute findings; two expected private RLS/no-policy notices and one guarded authenticated RPC notice. Existing 27 legacy ERROR findings remain outside this scoped release.
+- Advisor guidance: [private RLS](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy), [guarded authenticated RPC](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable).
+- Detailed evidence: evidence/manual-stop-2026-10-14/production-approved.json and evidence/trial-2026-10-14/production-{deployment,assets,trial-start}.json.
 
-## Concrete approval requested
-Approve deploying the manual-stop Coins/VIP grant capability and its Admin interface to the existing Production project, then starting the requested Big Heart trial. Creating the trial does not grant awards; granting occurs only after the authorized Admin explicitly selects and confirms Finish and grant awards.
+## Manual-only awards
+Creating the trial grants nothing. Its timer ending grants nothing. Only the authorized Admin explicitly selecting and confirming Finish and grant awards invokes the atomic Coins/VIP grant. Cancel without awards closes attribution without granting. Both execution paths were tested locally before release; this live trial remains available for the user.
 
 ## Exact implementation
 - server/competitions/trial-release/manual-stop.sql
