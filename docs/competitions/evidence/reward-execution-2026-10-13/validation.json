@@ -1,0 +1,77 @@
+{
+  "base": "b78a7ef94b0ab39125199d797fddbd39a1e4fdf8",
+  "localOnly": true,
+  "focused": {
+    "passed": 22,
+    "failed": 0
+  },
+  "regression": {
+    "foundationNodeEntries": 16,
+    "repositoryNodeEntries": 14,
+    "giftNodeEntries": 29,
+    "parentEntriesIncluded": true,
+    "foundationInitialBootstrapFailure": "No space left on device during concurrent initdb; sequential rerun passed all 16 entries"
+  },
+  "lint": {
+    "noUndef": true,
+    "noUnusedVars": true,
+    "nodeGlobalsExplicit": true
+  },
+  "syntaxCheck": true,
+  "noFrontendChangeOrNewBrowserBuildClaim": true,
+  "advisors": {
+    "before": {
+      "ERROR": 11,
+      "WARN": 560
+    },
+    "after": {
+      "ERROR": 11,
+      "WARN": 590
+    },
+    "newErrors": 0,
+    "privateSchemaFindings": 0,
+    "retainedPerformanceWarnings": 30,
+    "allListedHostTableAndColumnPrivilegesDenied": true
+  },
+  "protectedSource": [
+    {
+      "path": "src/App.jsx",
+      "sha256LF": "e34b214c0a03503422023bc5be249ca63387ce07ca1277f75c7b950677f7a54c",
+      "unchanged": true
+    },
+    {
+      "path": "src/features/competitions/adapter.js",
+      "sha256LF": "d6d70e1a375d9e30907a7f7a005df70b4772c5d197e06d5adce11e8c93ffe6c2",
+      "unchanged": true
+    },
+    {
+      "path": "server/competitions/local-candidate/session-bridge.mjs",
+      "sha256LF": "d6a3f7021db2afd7855e3e77be55b56ab0e94b63eeb8eef5e52c094ccd661d13",
+      "unchanged": true
+    },
+    {
+      "path": "server/competitions/local-candidate/gift-acceptance-v1.sql",
+      "sha256LF": "a4dfffafede62fc3d99827162b0d6b09262436151ea0321b0486c5b5f2ab7752",
+      "unchanged": true
+    },
+    {
+      "path": "server/competitions/local-candidate/staff-authority.sql",
+      "sha256LF": "d6872f8ec85573780876b96a87449af4997f8fdb625eee5d502336ec065b1888",
+      "unchanged": true
+    },
+    {
+      "path": "supabase/migrations/20261006144617_competition_foundation_local.sql",
+      "sha256LF": "4a0bc983315b32ab7076631401974a19cd127c7147bd4131fb7eebab8e6b4ed9",
+      "unchanged": true
+    },
+    {
+      "path": "supabase/migrations/20260915185137_phase_a_vip_activation_guard.sql",
+      "sha256LF": "198f0d4af8c8fdde8ffa4ee109a1438fc7e600365cc03e52713de09f5e1c116c",
+      "unchanged": true
+    }
+  ],
+  "productionMutation": false,
+  "cloudDeployment": false,
+  "ownedProviderContainersStopped": true,
+  "remainingUnrelatedContainer": "famo-studio-receipts-local"
+}

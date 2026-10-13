@@ -2,6 +2,8 @@
 
 2026-10-06. Accepted Product contract.
 
+2026-10-13 implementation update: [local VIP reward candidate verified](REWARD-EXECUTION-LOCAL-CHECKPOINT-2026-10-13.md). Production adapter remains unconnected. The original implementation status below is historical; Product behavior is unchanged.
+
 `VIP COMPETITION REWARD CONTRACT = CLOSED`
 
 `VIP GRANT ADAPTER = NOT IMPLEMENTED YET`

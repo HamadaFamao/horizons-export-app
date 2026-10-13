@@ -1,0 +1,87 @@
+{
+  "base": "b78a7ef94b0ab39125199d797fddbd39a1e4fdf8",
+  "scope": "LOCAL reward execution candidate; no Production mutation",
+  "hashNormalization": "UTF-8 with LF newlines; manifest excludes itself",
+  "files": [
+    {
+      "path": "docs/competitions/REWARD-EXECUTION-LOCAL-CHECKPOINT-2026-10-13.md",
+      "sha256LF": "9b3dfefc68ab3d652d8e56cc40724346e21d7d9045296b4f90197d92babe6f4b"
+    },
+    {
+      "path": "docs/competitions/REWARD-EXECUTION-SECURITY-NOTICE-2026-10-13.md",
+      "sha256LF": "bad5d4b59a97b07b72e37069a206160af368fadd78fffec43907823aaca94413"
+    },
+    {
+      "path": "docs/competitions/VIP-REWARD-CONTRACT.md",
+      "sha256LF": "4ae546104c9571b5505fd77be11ebdd27edb23cc741a691f6fe16f8d181d408e"
+    },
+    {
+      "path": "docs/competitions/evidence/reward-execution-2026-10-13/advisor-delta.json",
+      "sha256LF": "e4a070cc8803faccc2fe4c322b207bebca385d8f37308e3cf580c1bd80ba4803"
+    },
+    {
+      "path": "docs/competitions/evidence/reward-execution-2026-10-13/advisor-triage.json",
+      "sha256LF": "017085c94aaac8ce28eb5ae1455f03f3ae694ea435ce683921c2a103afd15f70"
+    },
+    {
+      "path": "docs/competitions/evidence/reward-execution-2026-10-13/advisors-before.json",
+      "sha256LF": "7e356d770f388823b309d9b907e61ce8912e6f4cb4bf74b1d9a9d8faa309e7f3"
+    },
+    {
+      "path": "docs/competitions/evidence/reward-execution-2026-10-13/gift-regression/function-verification.json",
+      "sha256LF": "59506fe9070c36a4b86bc4a6339a2a55953d2a3cf27fd5afcd8d2138866b633d"
+    },
+    {
+      "path": "docs/competitions/evidence/reward-execution-2026-10-13/gift-regression/gift-functions-after.sql",
+      "sha256LF": "851337f209461af2f129fa41de02e29e9b181af317859cfadfe2e512975db628"
+    },
+    {
+      "path": "docs/competitions/evidence/reward-execution-2026-10-13/gift-regression/gift-functions-before.sql",
+      "sha256LF": "4c197f37e2b77590bace3cc97cc61c948616da3061bec8921d83e6e84a97f1e8"
+    },
+    {
+      "path": "docs/competitions/evidence/reward-execution-2026-10-13/gift-regression/integration-results.json",
+      "sha256LF": "82a54c57f75b33d32dee4ea5d975df9ec4f1661a3c126b79064aa73cf27e19fc"
+    },
+    {
+      "path": "docs/competitions/evidence/reward-execution-2026-10-13/local-advisors.json",
+      "sha256LF": "060e007cb52b361d9f3a55462518424187427cb9f8a26c6aa571600d2d4bdde5"
+    },
+    {
+      "path": "docs/competitions/evidence/reward-execution-2026-10-13/results.json",
+      "sha256LF": "50fd3aa090ff69bd73dddd94d1930f25b32f63bbe00e6e8c527ecebaed3c626d"
+    },
+    {
+      "path": "docs/competitions/evidence/reward-execution-2026-10-13/source-audit.json",
+      "sha256LF": "a5656971b471f8b9b5fe1a201f6f16bdee67bbd0cb44f0afc76aeba4d33627b7"
+    },
+    {
+      "path": "docs/competitions/evidence/reward-execution-2026-10-13/validation.json",
+      "sha256LF": "1290d81f5d51faffc9c1658a4ca249bd418542ad5a2be05814a764f7838cb3bd"
+    },
+    {
+      "path": "server/competitions/README.md",
+      "sha256LF": "979f0f7416082509ef17ec35ccbb207ba3dd1f4fa53bbaf535b3f80560ed8633"
+    },
+    {
+      "path": "server/competitions/local-candidate/20261013044135_competition_reward_execution_local_candidate.sql",
+      "sha256LF": "16cc3832667908df3ca83148dfe04b567aa692827dd7c01db354340304e66b60"
+    },
+    {
+      "path": "server/competitions/local-candidate/install-rewards.mjs",
+      "sha256LF": "0886c9321af4ba916c319496f7fb1e9dd18acc77d913a43e0923edf40d0201b0"
+    },
+    {
+      "path": "server/competitions/local-candidate/reward-commands.mjs",
+      "sha256LF": "7935c9fb16768b6ed72bcf3d3aed2ed254be0539cf7588d4070ccefad5a09d71"
+    },
+    {
+      "path": "tests/competitions/reward-execution.fixture.mjs",
+      "sha256LF": "113e565d39623d727ac241893c42e2a8e7844b858919822b5eb91402983f636a"
+    },
+    {
+      "path": "tests/competitions/reward-execution.mjs",
+      "sha256LF": "01c51452ec9df68bd1f650e82147267049f1183a77383755d37a2d7cbd1e0bc3"
+    }
+  ]
+}

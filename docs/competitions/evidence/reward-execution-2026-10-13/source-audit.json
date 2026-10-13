@@ -1,0 +1,107 @@
+{
+  "source": "Archived A11 metadata, not fresh Production query",
+  "sourceFiles": [
+    {
+      "path": "tests/competitions/a11-archive/cloud-support.json",
+      "sha256": "f4a1076a7691f1139b932391860030801b73a43d11fd6bd3d2bcfc3341cbdf05"
+    },
+    {
+      "path": "tests/competitions/a11-archive/cloud-catalog.json",
+      "sha256": "6ccb8becd932631f45b2b358227fa565a9386438e6ff48134bf93aeed1056ba6"
+    }
+  ],
+  "functions": [
+    {
+      "signature": "activate_vip_plan(uuid,integer,integer)",
+      "owner": "postgres",
+      "acl": [
+        "postgres=X/postgres",
+        "authenticated=X/postgres",
+        "service_role=X/postgres"
+      ],
+      "definitionSha256": "329113f317f71e0c5c051c195b27061d42a6788bb7d4253fc5e38345440de566",
+      "used": true
+    },
+    {
+      "signature": "guard_profile_vip_authority()",
+      "owner": "postgres",
+      "acl": [
+        "postgres=X/postgres",
+        "service_role=X/postgres"
+      ],
+      "definitionSha256": "f478e8b0248d92a5b14d3a2d68581121c39705edaf0640161585152d3a6d9d27",
+      "used": false
+    },
+    {
+      "signature": "set_vip_status(uuid,integer,interval)",
+      "owner": "postgres",
+      "acl": [
+        "postgres=X/postgres",
+        "authenticated=X/postgres",
+        "service_role=X/postgres"
+      ],
+      "definitionSha256": "bd173e4c4635e0aa896e56c67e2d055a015507056d449adb49809adc7386aa12",
+      "used": false
+    },
+    {
+      "signature": "is_admin(uuid)",
+      "owner": "postgres",
+      "acl": [
+        "=X/postgres",
+        "postgres=X/postgres",
+        "anon=X/postgres",
+        "authenticated=X/postgres",
+        "service_role=X/postgres"
+      ],
+      "definitionSha256": "223c7eddf0cf4bfb9b860871a603076c107837584018866ff14c3a3b4030b4f0",
+      "used": true
+    },
+    {
+      "signature": "ensure_wallet(uuid)",
+      "owner": "postgres",
+      "acl": [
+        "postgres=X/postgres",
+        "service_role=X/postgres"
+      ],
+      "definitionSha256": "ccc22f6a91625a9912cf92c0e9629eaec20a1be559f067d1b961be9056c30b72",
+      "used": true
+    },
+    {
+      "signature": "add_reward(uuid,integer,integer,text,jsonb)",
+      "owner": "postgres",
+      "acl": [
+        "postgres=X/postgres",
+        "service_role=X/postgres"
+      ],
+      "definitionSha256": "ff2bcdf58c9a0cf09ee9c2080862cba59edf8573d23646a65a90f626dc9df08a",
+      "used": true
+    },
+    {
+      "signature": "admin_add_coins_to_user(bigint,integer,text)",
+      "owner": "postgres",
+      "acl": [
+        "postgres=X/postgres",
+        "authenticated=X/postgres",
+        "service_role=X/postgres"
+      ],
+      "definitionSha256": "bfdb8baa81e70faf9903c7ac94c1e7187b3e0b55c5549481d70c93cc742d69c7",
+      "used": false
+    },
+    {
+      "signature": "grant_user_reward(text,integer,boolean)",
+      "owner": "postgres",
+      "acl": [
+        "postgres=X/postgres",
+        "service_role=X/postgres"
+      ],
+      "definitionSha256": "65d7ba2aeab754c737efcb0c6055a898f6d7d476000761cd3c0c2f04f2634095",
+      "used": false
+    }
+  ],
+  "relatedRelations": [
+    "public.gift_catalog",
+    "public.user_bag_items"
+  ],
+  "cosmetics": "No canonical ownership/grant authority established; all four kinds remain unavailable",
+  "coinsFunding": "User approved system promotional Coins with per-cycle approved budget"
+}

@@ -1,0 +1,246 @@
+{
+  "newSecurityErrors": 0,
+  "newPrivateSchemaFindings": 0,
+  "retainedPerformanceWarnings": [
+    {
+      "cache_key": "multiple_permissive_policies_public_agency_invites_famo_competition_grant_host_INSERT",
+      "relation": "public.agency_invites",
+      "action": "INSERT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_agency_invites_famo_competition_grant_host_SELECT",
+      "relation": "public.agency_invites",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_agency_messages_famo_competition_grant_host_INSERT",
+      "relation": "public.agency_messages",
+      "action": "INSERT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_agency_messages_famo_competition_grant_host_SELECT",
+      "relation": "public.agency_messages",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_agency_monthly_earnings_famo_competition_grant_host_SELECT",
+      "relation": "public.agency_monthly_earnings",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_agency_withdrawal_overrides_famo_competition_grant_host_SELECT",
+      "relation": "public.agency_withdrawal_overrides",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_app_settings_famo_competition_grant_host_SELECT",
+      "relation": "public.app_settings",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_balance_audit_famo_competition_grant_host_SELECT",
+      "relation": "public.balance_audit",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_cycle_state_changes_famo_competition_grant_host_SELECT",
+      "relation": "public.cycle_state_changes",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_gem_withdrawal_requests_famo_competition_grant_host_SELECT",
+      "relation": "public.gem_withdrawal_requests",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_live_room_mic_seats_famo_competition_grant_host_SELECT",
+      "relation": "public.live_room_mic_seats",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_live_room_participants_famo_competition_grant_host_SELECT",
+      "relation": "public.live_room_participants",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_live_rooms_famo_competition_grant_host_UPDATE",
+      "relation": "public.live_rooms",
+      "action": "UPDATE",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_member_removal_audit_famo_competition_grant_host_SELECT",
+      "relation": "public.member_removal_audit",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_messages_famo_competition_grant_host_SELECT",
+      "relation": "public.messages",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_photos_famo_competition_grant_host_DELETE",
+      "relation": "public.photos",
+      "action": "DELETE",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_photos_famo_competition_grant_host_INSERT",
+      "relation": "public.photos",
+      "action": "INSERT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_photos_famo_competition_grant_host_SELECT",
+      "relation": "public.photos",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_photos_famo_competition_grant_host_UPDATE",
+      "relation": "public.photos",
+      "action": "UPDATE",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_profiles_famo_competition_grant_host_UPDATE",
+      "relation": "public.profiles",
+      "action": "UPDATE",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_recharge_agent_payout_batches_famo_competition_grant_host_SELECT",
+      "relation": "public.recharge_agent_payout_batches",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_reward_history_famo_competition_grant_host_SELECT",
+      "relation": "public.reward_history",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_rewards_famo_competition_grant_host_SELECT",
+      "relation": "public.rewards",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_threads_famo_competition_grant_host_INSERT",
+      "relation": "public.threads",
+      "action": "INSERT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_threads_famo_competition_grant_host_SELECT",
+      "relation": "public.threads",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_user_bag_items_famo_competition_grant_host_SELECT",
+      "relation": "public.user_bag_items",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_user_bans_famo_competition_grant_host_SELECT",
+      "relation": "public.user_bans",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_wallet_events_famo_competition_grant_host_SELECT",
+      "relation": "public.wallet_events",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_wallets_famo_competition_grant_host_SELECT",
+      "relation": "public.wallets",
+      "action": "SELECT",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    },
+    {
+      "cache_key": "multiple_permissive_policies_public_wallets_famo_competition_grant_host_UPDATE",
+      "relation": "public.wallets",
+      "action": "UPDATE",
+      "table_allowed": false,
+      "column_allowed": false,
+      "disposition": "Existing PUBLIC policy multiplicity enumerated for new role; table and column ACLs deny access. Policies retained unchanged."
+    }
+  ]
+}

@@ -1,0 +1,192 @@
+{
+  "localOnly": true,
+  "passed": 22,
+  "failed": 0,
+  "results": [
+    {
+      "name": "open competition cannot prepare grants; Gift retry creates only original units",
+      "passed": true
+    },
+    {
+      "name": "real Gift freeze produces immutable identities for Sender and Receiver rewards",
+      "passed": true
+    },
+    {
+      "name": "private host privileges deny client roles, direct table writes and public RPC access",
+      "passed": true
+    },
+    {
+      "name": "review permission alone, ordinary user and forged token cannot grant",
+      "passed": true
+    },
+    {
+      "name": "higher current VIP remains higher and expiry extends exactly seven days",
+      "passed": true
+    },
+    {
+      "name": "equal tier extends; higher prize upgrades while preserving remaining time",
+      "passed": true
+    },
+    {
+      "name": "expired and absent entitlement activate using existing model",
+      "passed": true
+    },
+    {
+      "name": "replay and concurrent same-key retry extend only once, distinct grants each extend once",
+      "passed": true
+    },
+    {
+      "name": "conflicting same-key context and cross-series calls fail closed",
+      "passed": true
+    },
+    {
+      "name": "receipt-write failure rolls back VIP mutation; retry applies once",
+      "passed": true
+    },
+    {
+      "name": "disconnect before COMMIT rolls back VIP and receipt, retry succeeds once",
+      "passed": true
+    },
+    {
+      "name": "lost actual COMMIT response returns original receipt on retry",
+      "passed": true
+    },
+    {
+      "name": "concurrent authorized VIP upgrade is observed under the profile lock",
+      "passed": true
+    },
+    {
+      "name": "Admin permission revocation during lock wait rolls back every grant effect",
+      "passed": true
+    },
+    {
+      "name": "logout during profile lock wait prevents commit; new authenticated session can retry",
+      "passed": true
+    },
+    {
+      "name": "invalid entitlement, deleted recipient and unavailable cosmetic authority fail without receipts",
+      "passed": true
+    },
+    {
+      "name": "Coins require approved full configured budget; conflicting budget reuse is rejected",
+      "passed": true
+    },
+    {
+      "name": "concurrent Coins replay credits once with correct immutable wallet and reward history",
+      "passed": true
+    },
+    {
+      "name": "Coins receipt failure rolls back balance, history, wallet event and budget spending",
+      "passed": true
+    },
+    {
+      "name": "Coins lost COMMIT response and parallel distinct grants remain within budget",
+      "passed": true
+    },
+    {
+      "name": "token refresh preserves grant identity; source authority and historical closed results unchanged",
+      "passed": true
+    },
+    {
+      "name": "local database advisors report no findings in the new private reward schema",
+      "passed": true
+    }
+  ],
+  "notes": [
+    {
+      "fault": "COMMIT CommandComplete held then connection cut",
+      "grant_id": "c82bdd5b-020f-484e-b134-ada49319fbaa"
+    }
+  ],
+  "installed": {
+    "localOnly": true,
+    "existingFunctionsPreserved": 672,
+    "existingAuthorityPreserved": true,
+    "proof": [
+      {
+        "signature": "activate_vip_plan(uuid,integer,integer)",
+        "bodyUnchanged": true,
+        "aclUnchanged": true
+      },
+      {
+        "signature": "guard_profile_vip_authority()",
+        "bodyUnchanged": true,
+        "aclUnchanged": true
+      },
+      {
+        "signature": "is_admin(uuid)",
+        "bodyUnchanged": true,
+        "aclUnchanged": true
+      },
+      {
+        "signature": "add_reward(uuid,integer,integer,text,jsonb)",
+        "bodyUnchanged": true,
+        "aclUnchanged": true
+      },
+      {
+        "signature": "ensure_wallet(uuid)",
+        "bodyUnchanged": true,
+        "aclUnchanged": true
+      }
+    ]
+  },
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "a11": {
+      "source": {
+        "sourceCommit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+        "scope": "Archived schema metadata only, no rows or current Production verification",
+        "files": [
+          {
+            "source": "tests/a11-final-authority/cloud-catalog.json",
+            "file": "cloud-catalog.json",
+            "sha256": "6ccb8becd932631f45b2b358227fa565a9386438e6ff48134bf93aeed1056ba6"
+          },
+          {
+            "source": "tests/a11-final-authority/cloud-support.json",
+            "file": "cloud-support.json",
+            "sha256": "f4a1076a7691f1139b932391860030801b73a43d11fd6bd3d2bcfc3341cbdf05"
+          },
+          {
+            "source": "tests/a11-final-authority/sequences-exact.json",
+            "file": "sequences-exact.json",
+            "sha256": "c9007ee7858bdd357dcf8db1ff768fd662262a9ac788618e7e41fba75530cc99"
+          },
+          {
+            "source": "tests/a11-user-bans/poststate.json",
+            "file": "poststate.json",
+            "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833"
+          }
+        ]
+      },
+      "functions": 668,
+      "applicationAndStorageTables": 216,
+      "incomingProfileFKs": 169,
+      "profileColumns": 40,
+      "profilePolicies": 9,
+      "storagePolicies": 44,
+      "authTables": "owned by real GoTrue; provider migrations retained",
+      "signupTriggers": "both archived triggers enabled",
+      "rawRealtimePublication": false,
+      "providerRoles": "NOLOGIN/non-superuser for provider administrative roles; archived BYPASSRLS retained; local postgres bootstrap is superuser"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "productionMutation": false,
+  "realDataUsed": false,
+  "cleanup": true
+}

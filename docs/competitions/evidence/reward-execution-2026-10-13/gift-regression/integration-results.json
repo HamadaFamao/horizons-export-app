@@ -1,0 +1,247 @@
+{
+  "scope": "LOCAL disposable PostgreSQL; synthetic users, restored archived Gift/Security functions",
+  "passed": 28,
+  "notes": [
+    {
+      "name": "15 archived bodies/ACLs checked, only 8 authorized bodies changed; predecessor replay fails closed",
+      "passed": true
+    },
+    {
+      "name": "chat economics identical to unmodified baseline; real sources captured once",
+      "passed": true
+    },
+    {
+      "name": "profile economics identical to unmodified baseline; real sources captured once",
+      "passed": true
+    },
+    {
+      "name": "post economics identical to unmodified baseline; real sources captured once",
+      "passed": true
+    },
+    {
+      "name": "room economics identical to unmodified baseline; real sources captured once",
+      "passed": true
+    },
+    {
+      "name": "bag economics identical to unmodified baseline; real sources captured once",
+      "passed": true
+    },
+    {
+      "name": "legacy economics identical to unmodified baseline; real sources captured once",
+      "passed": true
+    },
+    {
+      "name": "legacy_id economics identical to unmodified baseline; real sources captured once",
+      "passed": true
+    },
+    {
+      "name": "concurrent same request and conflicting reuse preserve original immutable acceptance",
+      "passed": true
+    },
+    {
+      "name": "Legacy status:error produces no successful receipt, timestamp, units or wallet change",
+      "passed": true
+    },
+    {
+      "name": "real guards reject forged sender, self, blocks, missing catalog and unknown Room",
+      "passed": true
+    },
+    {
+      "name": "exact start is included, exact end excluded; PostgreSQL microseconds retained",
+      "passed": true
+    },
+    {
+      "name": "failed later Room quantity rolls back earlier units, wallet effects and pending acceptance",
+      "passed": true
+    },
+    {
+      "name": "client roles cannot set source facts or timestamps, grant, freeze or call protected leaves",
+      "passed": true
+    },
+    {
+      "name": "untrusted timestamp/quantity fields cannot override actual Chat or Bag unit facts",
+      "passed": true
+    },
+    {
+      "name": "immutable accepted group and unit evidence; sealed transaction cannot append another Gift",
+      "passed": true
+    },
+    {
+      "name": "downstream receipt failure and accepted-then-rollback leave no acceptance",
+      "passed": true
+    },
+    {
+      "name": "source snapshot preserves Post recipient even after original Post cascade deletion",
+      "passed": true
+    },
+    {
+      "name": "sender/receiver use same quantity; Top 50 differs from 10 configured winners; own rank beyond 50",
+      "passed": true
+    },
+    {
+      "name": "Classic Broadcast uses real admission and stage quantity without duplicate mirror scoring; PK gate retained",
+      "passed": true
+    },
+    {
+      "name": "disconnect before COMMIT rolls back Gift/acceptance; retry creates first success",
+      "passed": true
+    },
+    {
+      "witness": "PostgreSQL COMMIT CommandComplete held by loopback proxy before socket cut",
+      "request": "f16e72e7-94be-4875-b496-8f9690da73e4",
+      "accepted_at": "2026-10-13 06:58:56.410668+02"
+    },
+    {
+      "name": "actual lost COMMIT reply replays original accepted_at without duplicate money or score",
+      "passed": true
+    },
+    {
+      "name": "pre-end transaction with acceptance only after ends_at is excluded, normal Gift preserved",
+      "passed": true
+    },
+    {
+      "name": "future starts_at excludes early successful Gift without removing its acceptance",
+      "passed": true
+    },
+    {
+      "witness": "Gift blocked in deferred tail after canonical acceptance; finalizer blocked by its shared gate",
+      "accepted_at": "2026-10-13 06:59:02.27061+02",
+      "closed_at": "2026-10-13T06:59:06.527434+02:00",
+      "freezeRetryMs": 96.29230000000098
+    },
+    {
+      "name": "pre-end deferred acceptance with post-end COMMIT counts; bounded freeze retry then fresh final ranks",
+      "passed": true
+    },
+    {
+      "name": "transactions before acceptance do not hold the finalization gate",
+      "passed": true
+    },
+    {
+      "name": "repeatable-read Gift ingestion and finalization fail explicitly",
+      "passed": true
+    },
+    {
+      "witness": "Owned disposable PostgreSQL immediate crash and WAL redo",
+      "recovery": {
+        "stop_mode": "immediate",
+        "recovery_log": [
+          "2026-10-13 06:58:45.794 CEST [94516] LOG:  database system is ready to accept connections",
+          "2026-10-13 06:59:11.368 CEST [97136] LOG:  database system was interrupted; last known up at 2026-10-13 06:58:45 CEST",
+          "2026-10-13 06:59:12.188 CEST [97136] LOG:  redo starts at 0/156A4D0",
+          "2026-10-13 06:59:13.039 CEST [97136] LOG:  redo done at 0/20542A0 system usage: CPU: user: 0.09 s, system: 0.28 s, elapsed: 0.85 s",
+          "2026-10-13 06:59:15.674 CEST [84520] LOG:  database system is ready to accept connections"
+        ]
+      },
+      "accepted_at": "2026-10-13 06:59:10.764456+02"
+    },
+    {
+      "name": "real local immediate crash/recovery retains accepted Gift and original retry timestamp",
+      "passed": true
+    }
+  ],
+  "economicControls": {
+    "chat": {
+      "xp": 10,
+      "bag": 0,
+      "gems": 5,
+      "post": 0,
+      "room": 0,
+      "sent": 1,
+      "coins": -10,
+      "legacy": 0,
+      "messages": 1,
+      "receipts": 1,
+      "agency_gems": 1,
+      "commissions": 1
+    },
+    "profile": {
+      "xp": 10,
+      "bag": 0,
+      "gems": 5,
+      "post": 0,
+      "room": 0,
+      "sent": 1,
+      "coins": -10,
+      "legacy": 0,
+      "messages": 1,
+      "receipts": 1,
+      "agency_gems": 1,
+      "commissions": 1
+    },
+    "post": {
+      "xp": 10,
+      "bag": 0,
+      "gems": 5,
+      "post": 1,
+      "room": 0,
+      "sent": 0,
+      "coins": -10,
+      "legacy": 0,
+      "messages": 0,
+      "receipts": 1,
+      "agency_gems": 0,
+      "commissions": 0
+    },
+    "room": {
+      "xp": 0,
+      "bag": 0,
+      "gems": 15,
+      "post": 0,
+      "room": 3,
+      "sent": 3,
+      "coins": -30,
+      "legacy": 0,
+      "messages": 3,
+      "receipts": 1,
+      "agency_gems": 3,
+      "commissions": 3
+    },
+    "bag": {
+      "xp": 0,
+      "bag": -1,
+      "gems": 5,
+      "post": 0,
+      "room": 1,
+      "sent": 0,
+      "coins": 0,
+      "legacy": 0,
+      "messages": 0,
+      "receipts": 1,
+      "agency_gems": 0,
+      "commissions": 0
+    },
+    "legacy": {
+      "xp": 0,
+      "bag": 0,
+      "gems": 0,
+      "post": 0,
+      "room": 0,
+      "sent": 0,
+      "coins": -10,
+      "legacy": 1,
+      "messages": 0,
+      "receipts": 1,
+      "agency_gems": 0,
+      "commissions": 0
+    },
+    "legacy_id": {
+      "xp": 10,
+      "bag": 0,
+      "gems": 5,
+      "post": 0,
+      "room": 0,
+      "sent": 1,
+      "coins": -10,
+      "legacy": 0,
+      "messages": 1,
+      "receipts": 1,
+      "agency_gems": 1,
+      "commissions": 1
+    }
+  },
+  "noProductionAccess": true,
+  "noRewardExecution": true,
+  "staffAdapter": false,
+  "vipAdapter": false
+}

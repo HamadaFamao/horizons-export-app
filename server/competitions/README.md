@@ -77,3 +77,9 @@ AuthContext now calls the SDK signOut before clearing stored tokens, so an onlin
 The local permissions DTO now includes user_id and session_id from the already verified principal. The UI validates this contract before offering a per-provider, memory-only draft recovery handle. Refreshing a token does not create a new draft ownership scope; a new verified session, account/endpoint change, or observed capability loss does. No role, SQL authority, session source or write guard changes here.
 
 The old adapter/editor callbacks still detach while credentials are checked. Original revision and Gift pool preconditions are preserved, so delayed success or a concurrent edit still conflicts instead of silently rebasing. See [draft refresh checkpoint](../../docs/competitions/DRAFT-REFRESH-LOCAL-CHECKPOINT-2026-10-12.md). Production endpoint stays null.
+
+## Local reward execution candidate (2026-10-13)
+
+The isolated reward-commands.mjs composes verified Auth with a private grant-host role. It prepares frozen gift_acceptance_v1 award identities, approves a promotional Coins budget and executes one VIP/Coins grant atomically with its durable receipt. Existing VIP/Wallet authority is retained. No HTTP route, client grant, Production configuration or whole-cycle completion is exposed. Cosmetic grants remain unavailable. The future Publish path must require budget approval before activation.
+
+Run node tests/competitions/reward-execution.mjs with the existing local PostgreSQL/provider prerequisites. See [checkpoint and remaining gates](../../docs/competitions/REWARD-EXECUTION-LOCAL-CHECKPOINT-2026-10-13.md).
