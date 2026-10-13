@@ -1,4 +1,8 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import AdminChampionshipsHub, { championshipAdminLink } from './AdminChampionshipsHub';
+import WeeklyDefaultsEditor from './WeeklyDefaultsEditor';
+import { periodText } from './model';
 import { Eye, Plus, Save, Trash2, Trophy, LockKeyhole } from 'lucide-react';
 import { useCompetition, useCompetitionQuery } from './CompetitionContext';
 import { CycleStatus, GiftArtwork, ModeTabs, PreviewNotice, QueryState, RewardsView, RulesView } from './CompetitionViews';
@@ -18,7 +22,7 @@ function RewardEditor({ reward, onChange, onRemove, catalog, disabled, label }) 
         <div className="champ-form-grid"><label>{ar ? 'عنصر الكتالوج' : 'Catalog item'}<select aria-label={'Catalog item ' + label} value={reward.item_id || ''} onChange={e => { const item = catalog.find(x => x.id === e.target.value); onChange({ ...reward, item_id: item?.id || '', revision: item?.revision ?? null }); }}><option value="">{ar ? 'اختر عنصرًا معتمدًا' : 'Choose a catalog item'}</option>{catalog.filter(x => x.kind === reward.kind).map(x => <option key={x.id} value={x.id}>{ar ? x.name_ar || x.name : x.name}</option>)}</select></label><label>{ar ? 'مدة اختيارية بالأيام' : 'Duration days (optional)'}<input aria-label={'Duration days ' + label} type="number" min="1" max="9999" value={reward.duration_days ?? ''} onChange={e => { const next = { ...reward }; if (!e.target.value) delete next.duration_days; else next.duration_days = number(e); onChange(next); }}/></label></div>}
   </div>;
 }
-function TierEditor({ tier, index, onChange, onRemove, catalog, disabled, kind, onKindChange }) {
+export function TierEditor({ tier, index, onChange, onRemove, catalog, disabled, kind, onKindChange }) {
   const { arabic: ar } = useCompetition();
   const label = tier.mode + ' tier ' + (index + 1);
   const changeReward = (i, reward) => onChange({ ...tier, rewards: tier.rewards.map((r, at) => at === i ? reward : r) });
@@ -26,15 +30,22 @@ function TierEditor({ tier, index, onChange, onRemove, catalog, disabled, kind, 
   return <fieldset className="champ-tier-editor" disabled={disabled}><legend>{ar ? 'فئة الجوائز ' : 'Reward tier '}{index + 1}</legend>
     <div className="champ-tier-range"><label>{ar ? 'من المركز' : 'From rank'}<input aria-label={'From rank ' + label} type="number" min="1" max="10000" value={tier.rank_from} onChange={e => onChange({ ...tier, rank_from: Number(e.target.value) })}/></label><label>{ar ? 'إلى المركز' : 'Through rank'}<input aria-label={'Through rank ' + label} type="number" min="1" max="10000" value={tier.rank_to} onChange={e => onChange({ ...tier, rank_to: Number(e.target.value) })}/></label><button className="champ-icon-button" type="button" aria-label={'Remove ' + label} onClick={onRemove}><Trash2 size={17}/></button></div>
     {tier.rewards.map((reward, i) => <RewardEditor key={i} reward={reward} label={label + ' reward ' + (i + 1)} catalog={catalog} disabled={disabled} onChange={r => changeReward(i, r)} onRemove={() => onChange({ ...tier, rewards: tier.rewards.filter((_, n) => i !== n) })}/>)}
+    {tier.rewards.some(r => catalog.some(item => item.id === r.item_id && item.grant_available === false)) && <p className="champ-warning">{ar ? 'يمكن حفظ هذه الجوائز في الإعدادات. تشغيلها ينتظر توصيل مسار الصرف المعتمد.' : 'These rewards can be configured. Execution awaits the approved grant adapter.'}</p>}
     {!tier.rewards.length && <p className="champ-muted">{ar ? 'مسودة بدون جوائز حتى الآن.' : 'Draft has no rewards yet.'}</p>}
-    <div className="champ-add-reward"><select aria-label={'Reward type ' + label} value={kind} onChange={e => onKindChange(e.target.value)}>{REWARD_KINDS.map(k => <option key={k} value={k}>{rewardName({ kind: k }, ar)}</option>)}</select><button type="button" className="champ-button champ-button--quiet" onClick={add} disabled={disabled || tier.rewards.length >= 32}><Plus size={16}/>{ar ? 'أضف جائزة' : 'Add reward'}</button></div>
+    <div className="champ-add-reward"><select aria-label={'Reward type ' + label} value={kind} onChange={e => onKindChange(e.target.value)}>{REWARD_KINDS.map(k => <option key={k} value={k} disabled={!['coins','vip'].includes(k) && !catalog.some(item => item.kind === k)}>{rewardName({ kind: k }, ar)}</option>)}</select><button type="button" className="champ-button champ-button--quiet" onClick={add} disabled={disabled || tier.rewards.length >= 32}><Plus size={16}/>{ar ? 'أضف جائزة' : 'Add reward'}</button></div>
   </fieldset>;
 }
 export default function AdminCompetitions() {
+ const {search}=useLocation();
+ if(new URLSearchParams(search).get('competition')!=='weekly-gift') return <AdminChampionshipsHub/>;
+ return <WeeklyAdmin/>;
+}
+function WeeklyAdmin() {
+  const {search}=useLocation();
   const { adapter, arabic: ar } = useCompetition();
   const load = useCallback(signal => adapter.getDraftWorkspace({ signal }), [adapter]);
   const query = useCompetitionQuery(load, 'admin-workspace', { poll: false });
-  return <main className="champ-page champ-admin" dir={ar ? 'rtl' : 'ltr'}><PreviewNotice/>{adapter.kind !== 'local-preview' && <CompetitionAdminAccessStatus/>}
+  return <main className="champ-page champ-admin" dir={ar ? 'rtl' : 'ltr'}><Link className="champ-back" to={championshipAdminLink(search,null)}>{ar ? '← البطولات والجوائز' : '← Championships & Rewards'}</Link><PreviewNotice/>{adapter.kind !== 'local-preview' && <CompetitionAdminAccessStatus/>}
     <QueryState query={query} admin>{query.data?.available && <AdminWorkspace key={String(query.data.can_edit_drafts)} workspace={query.data} refreshWorkspace={query.refresh}/>}</QueryState>
   </main>;
 }
@@ -57,7 +68,7 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
   const [rewardKinds, setRewardKinds] = useState(restored?.rewardKinds ?? {});
   useLayoutEffect(() => {
     if (!workspace.can_edit_drafts) { drafts?.discard(); return; }
-    drafts?.write({ draft, original, expectedPool, mode, preview, rewardKinds, creating, createDate, createOverride });
+    drafts?.write({ ...drafts?.read(), draft, original, expectedPool, mode, preview, rewardKinds, creating, createDate, createOverride });
   }, [drafts, workspace.can_edit_drafts, draft, original, expectedPool, mode, preview, rewardKinds, creating, createDate, createOverride]);
   const [errors, setErrors] = useState([]), [notice, setNotice] = useState(''), [saving, setSaving] = useState(false);
   const dirty = draft && JSON.stringify(draft) !== original;
@@ -116,7 +127,8 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
   const gift = draft?.state === 'draft' ? workspace?.gift_catalog?.find(g => g.id === draft?.featured_gift_id) : draft?.gift_snapshot;
   const previewCycle = draft ? { ...draft, gift_snapshot: gift || { name_en: 'Gift not selected' } } : null;
   return <>
-    <header className="champ-admin-heading"><div><small className="champ-eyebrow">FAMO / {ar ? 'الإدارة' : 'ADMIN'}</small><h1>{ar ? 'إدارة البطولات' : 'Competition studio'}</h1><p>{ar ? 'جهّز أسبوعًا يستحق المشاركة.' : 'Prepare a week worth being part of.'}</p></div>{workspace?.can_edit_drafts && <button type="button" className="champ-button" onClick={create} disabled={saving}><Plus size={18}/>{ar ? 'مسودة جديدة' : 'New draft'}</button>}</header>
+    <header className="champ-admin-heading"><div><small className="champ-eyebrow">FAMO / {ar ? 'الإدارة' : 'ADMIN'}</small><h1>{ar ? 'بطولة الهدايا الأسبوعية' : 'Weekly Gift Championship'}</h1><p>{ar ? 'جهّز أسبوعًا يستحق المشاركة.' : 'Prepare a week worth being part of.'}</p></div>{workspace?.can_edit_drafts && <button type="button" className="champ-button" onClick={create} disabled={saving}><Plus size={18}/>{ar ? 'مسودة جديدة' : 'New draft'}</button>}</header>
+    {workspace.weekly_settings && <WeeklyDefaultsEditor workspace={workspace} sourceDraft={draft} sourceDirty={dirty} onSaved={refreshWorkspace}/>}
     {creating && <form className="champ-form-section" onSubmit={createOnServer} aria-label="Create weekly draft">
       <h2>{ar ? 'اختيار أسبوع جديد' : 'Choose the competition week'}</h2>
       <p className="champ-muted">{ar ? 'يبدأ الأسبوع في يوم ' : 'The week starts on '}{(ar ? ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'] : ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'])[workspace.series?.week_day]} · {workspace.series?.timezone}</p>
@@ -129,7 +141,7 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
     <div className="champ-admin-layout">
       <aside className="champ-admin-sidebar"><h2>{ar ? 'الدورات' : 'Competition cycles'}</h2><nav aria-label={ar ? 'دورات البطولة' : 'Competition cycles'}>{workspace?.competitions?.map(c => <button type="button" key={c.id} disabled={saving} aria-current={draft?.id === c.id ? 'page' : undefined} onClick={() => { if (canLeave()) open(c); }}><strong>{c.title}</strong><CycleStatus cycle={c}/></button>)}</nav><div className="champ-authority-note"><LockKeyhole size={20}/><strong>{workspace.operations_available ? (ar ? 'تشغيل محلي موثّق' : 'Authenticated local operations') : (ar ? 'النشر ومنح الجوائز غير متاحين' : 'Publishing & grants unavailable')}</strong><p>{workspace.operations_available ? (ar ? 'اعتماد الميزانية والنشر والصرف على السيرفر المحلي فقط. لا يوجد نشر Production.' : 'Budget approval, publication and rewards run only on the local server. Production is disconnected.') : (ar ? 'بانتظار عقود Gift وStaff وتسوية الجوائز المعتمدة. يمكنك تجهيز المسودات محليًا.' : 'Trusted Gift timestamps, Staff permissions and server reward execution remain external gates. This preview only prepares drafts.')}</p></div></aside>
       {draft && <section className="champ-admin-editor" aria-label={ar ? 'محرر المسودة' : 'Draft editor'}><div className="champ-editor-top"><CycleStatus cycle={draft}/><span>{ar ? 'إصدار ' : 'Revision '}{draft.revision}{dirty ? (ar ? ' · تعديلات غير محفوظة' : ' · Unsaved changes') : ''}</span><button type="button" className="champ-button champ-button--quiet" disabled={saving} aria-pressed={preview} onClick={() => { setResults(false); setPreview(p => !p); }}><Eye size={16}/>{preview ? (ar ? 'رجوع للتعديل' : 'Back to editor') : (ar ? 'معاينة القواعد والجوائز' : 'Preview rules & rewards')}</button>{draft.state !== 'draft' && <button type="button" className="champ-button champ-button--quiet" aria-pressed={results} onClick={() => { setPreview(false); setResults(r => !r); }}><Trophy size={16}/>{results ? (ar ? 'رجوع للإعدادات' : 'Back to configuration') : (ar ? 'عرض ترتيب المنافسين' : 'View leaderboard')}</button>}</div>
-        {workspace.operations_available && <AdminOperations key={draft.id + ':' + draft.revision} cycle={draft} dirty={dirty} disabled={saving} onBusy={setOperationBusy} onChanged={refreshWorkspace}/>}
+        {workspace.operations_available && <AdminOperations launchPaused={workspace.weekly_settings?.launch_enabled === false} key={draft.id + ':' + draft.revision} cycle={draft} dirty={dirty} disabled={saving} onBusy={setOperationBusy} onChanged={refreshWorkspace}/>}
         {!editable && <p className="champ-warning">{draft.state === 'draft' ? (ar ? 'يمكنك عرض المسودة؛ صلاحية التعديل غير متاحة.' : 'You can view this draft. Editing permission is unavailable.') : (ar ? 'الدورة للعرض فقط. الإعدادات مجمّدة بعد المسودة.' : 'Read-only cycle. Configuration is frozen after the draft stage.')}</p>}
         {errors.length > 0 && <div className="champ-error" role="alert"><strong>{ar ? 'راجع المسودة قبل الحفظ' : 'Check the draft before saving'}</strong><ul>{errors.map(e => <li key={e}>{e}</li>)}</ul></div>}
         {notice && <p className="champ-success" role="status">{notice}</p>}
@@ -145,9 +157,10 @@ function AdminWorkspace({ workspace, refreshWorkspace }) {
             <section className="champ-form-section"><h2>{ar ? 'التفاصيل والتوقيت' : 'Details & schedule'}</h2><div className="champ-form-grid">
               <label>{ar ? 'عنوان البطولة' : 'Competition title'}<input name="title" maxLength={160} value={draft.title} onChange={e => patch({ title: e.target.value })}/></label>
               <label>{ar ? 'نوع البطولة' : 'Competition type'}<select value="weekly_gift" disabled><option value="weekly_gift">Weekly Gift Championship</option></select></label>
-              <label>{ar ? 'البداية (UTC)' : 'Starts at (UTC)'}<input type="datetime-local" value={draft.starts_at?.slice(0, 16) || ''} onChange={e => patch({ starts_at: e.target.value ? e.target.value + ':00.000Z' : '' })}/></label>
+              {workspace.weekly_settings ? <div className="champ-wide champ-weekly-schedule"><strong>{ar ? 'كل اثنين 00:00 بتوقيت أوسلو' : 'Every Monday at 00:00, Europe/Oslo'}</strong><p>{periodText(draft,ar)}</p><small>{ar ? 'الأسبوع ينتهي عند بداية الاثنين التالي. يظهر للمشارك عداد تنازلي فقط.' : 'Ends at the following Monday. Participants see a countdown.'}</small></div> : <>              <label>{ar ? 'البداية (UTC)' : 'Starts at (UTC)'}<input type="datetime-local" value={draft.starts_at?.slice(0, 16) || ''} onChange={e => patch({ starts_at: e.target.value ? e.target.value + ':00.000Z' : '' })}/></label>
               <label>{ar ? 'النهاية (UTC)' : 'Ends at (UTC)'}<input type="datetime-local" value={draft.ends_at?.slice(0, 16) || ''} onChange={e => patch({ ends_at: e.target.value ? e.target.value + ':00.000Z' : '' })}/></label>
               <label>{ar ? 'المنطقة الزمنية للعرض' : 'Display timezone'}<input value={draft.timezone} onChange={e => patch({ timezone: e.target.value })}/></label>
+</>}
               <label>{ar ? 'عدد المنافسين المعروضين' : 'Leaderboard display limit'}<input type="number" min="50" max="200" value={draft.leaderboard_display_limit} onChange={e => patch({ leaderboard_display_limit: Number(e.target.value) })}/></label>
               <label className="champ-wide">{ar ? 'شروط المشاركة' : 'Eligibility / rules notes'}<textarea rows={3} value={draft.eligibility_text || ''} onChange={e => patch({ eligibility_text: e.target.value })}/></label>
             </div></section>

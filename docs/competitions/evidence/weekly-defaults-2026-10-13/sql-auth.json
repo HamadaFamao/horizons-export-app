@@ -1,0 +1,83 @@
+{
+  "localOnly": true,
+  "checks": [
+    {
+      "name": "draft before defaults initializes the paused calendar and still permits later configuration",
+      "passed": true
+    },
+    {
+      "name": "empty settings are visible before any cycle; private tables and old entry are inaccessible",
+      "passed": true
+    },
+    {
+      "name": "ordinary, viewer and forged JWT cannot save recurring configuration",
+      "passed": true
+    },
+    {
+      "name": "lost success response retains one durable settings revision and retry returns it",
+      "passed": true
+    },
+    {
+      "name": "conflicting stale settings and client launch flag fail closed",
+      "passed": true
+    },
+    {
+      "name": "Monday calendar matches Oslo DST: spring 167 hours and autumn 169 hours",
+      "passed": true
+    },
+    {
+      "name": "new cycles inherit both reward lists but rotate Gifts; repeat week reuses frozen choice",
+      "passed": true
+    },
+    {
+      "name": "future template edits do not rewrite stored cycles or approval state",
+      "passed": true
+    },
+    {
+      "name": "first cycle cannot publish/start through a direct lifecycle path while paused",
+      "passed": true
+    },
+    {
+      "name": "edited UTC boundaries are rejected server side without modifying a draft",
+      "passed": true
+    },
+    {
+      "name": "permission revocation before commit rolls recurring settings and pool back",
+      "passed": true
+    },
+    {
+      "name": "active catalog supports all four cosmetic types with pinned revisions; retired and forged types fail",
+      "passed": true
+    },
+    {
+      "name": "local advisors record the post-install security and performance findings",
+      "passed": true
+    },
+    {
+      "name": "browser preserves recurring edits through a real GoTrue token refresh and saves once",
+      "passed": true
+    },
+    {
+      "name": "revoking edit permission discards unsaved recurring data while retaining read-only access",
+      "passed": true
+    },
+    {
+      "name": "account switching clears recurring form buffers",
+      "passed": true
+    },
+    {
+      "name": "Admin hub and recurring settings fit English/Arabic at 320, 390 and 1280",
+      "passed": true
+    },
+    {
+      "name": "real refresh preserves authority; logout invalidates the settings endpoint",
+      "passed": true
+    },
+    {
+      "name": "no published cycle, promotional budget, grant or protected commit-check row was created",
+      "passed": true
+    }
+  ],
+  "passed": 19,
+  "failed": null
+}

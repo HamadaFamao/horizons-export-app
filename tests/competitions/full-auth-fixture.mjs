@@ -29,7 +29,7 @@ async function ready(url) {
  for(let n=0;n<100;n++){try{const r=await fetch(url,{signal:AbortSignal.timeout(1500)});if(r.ok)return;}catch{/* owned service booting */}await delay(200);}
  throw Error('Local provider failed health check');
 }
-export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=false,viewDisclosureFixes=false,realtimeProvider=false,installCompetition}={}) {
+export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=false,viewDisclosureFixes=false,realtimeProvider=false,installCompetition,initialCycleDate='2030-01-06',authAlgorithm='ES256',issuerOverride}={}) {
  const db=realtimeProvider?await (await import('./realtime-postgres.mjs')).realtimePostgres():await localPostgres(process.cwd()),run='competition-full-auth-'+randomUUID();
  const containers=[], credentials={}, users={};let stopped=false;
  const stop=async()=>{if(stopped)return;stopped=true;for(const name of [...containers].reverse()){
@@ -49,13 +49,14 @@ export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=
   const privateJWK={...await exportJWK(privateKey),kid:randomUUID(),alg:'ES256',use:'sig',key_ops:['sign','verify']};
   const authPort=await freePort(),restPort=await freePort();
   const authURL='http://127.0.0.1:'+authPort,restURL='http://127.0.0.1:'+restPort;
-  const issuer=authURL;
+  assert.ok(['ES256','HS256'].includes(authAlgorithm));
+  const issuer=issuerOverride||authURL,sharedSecret=randomBytes(40).toString('hex');
   await startContainer(run+'-auth',images.auth,{
    GOTRUE_API_HOST:'0.0.0.0',GOTRUE_API_PORT:String(authPort),API_EXTERNAL_URL:authURL,
    GOTRUE_SITE_URL:'http://127.0.0.1',GOTRUE_URI_ALLOW_LIST:'http://127.0.0.1/**',
    GOTRUE_DB_DRIVER:'postgres',GOTRUE_DB_DATABASE_URL:'postgres://competition_test@host.docker.internal:'+db.pool.options.port+'/postgres?sslmode=disable&search_path=auth',
-   GOTRUE_DB_NAMESPACE:'auth',GOTRUE_DB_MAX_POOL_SIZE:'5',GOTRUE_DB_MAX_IDLE_POOL_SIZE:'5',GOTRUE_JWT_SECRET:randomBytes(40).toString('hex'),
-   GOTRUE_JWT_KEYS:JSON.stringify([privateJWK]),GOTRUE_JWT_KEY_ID:privateJWK.kid,
+   GOTRUE_DB_NAMESPACE:'auth',GOTRUE_DB_MAX_POOL_SIZE:'5',GOTRUE_DB_MAX_IDLE_POOL_SIZE:'5',GOTRUE_JWT_SECRET:sharedSecret,
+   ...(authAlgorithm==='ES256'?{GOTRUE_JWT_KEYS:JSON.stringify([privateJWK]),GOTRUE_JWT_KEY_ID:privateJWK.kid}:{}),
    GOTRUE_JWT_ISSUER:issuer,GOTRUE_JWT_AUD:'authenticated',GOTRUE_JWT_DEFAULT_GROUP_NAME:'authenticated',GOTRUE_JWT_EXP:'120',
    GOTRUE_EXTERNAL_EMAIL_ENABLED:'true',GOTRUE_MAILER_AUTOCONFIRM:'true',
    GOTRUE_DISABLE_SIGNUP:'false',GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED:'true',
@@ -65,7 +66,7 @@ export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=
   await ready(authURL+'/health');
   const health=await (await fetch(authURL+'/health')).json();
   const jwks=await (await fetch(authURL+'/.well-known/jwks.json')).json();
-  assert.equal(jwks.keys.length,1);assert.equal(jwks.keys[0].alg,'ES256');assert.equal(jwks.keys[0].d,undefined);
+  if(authAlgorithm==='ES256'){assert.equal(jwks.keys.length,1);assert.equal(jwks.keys[0].alg,'ES256');assert.equal(jwks.keys[0].d,undefined);}else assert.deepEqual(jwks.keys,[]);
   // GoTrue owns auth from an empty schema; omit only the old fixture Auth bootstrap.
   // Every public/famo_private Security definition and predecessor check is unchanged.
   const fixturePrefix = [
@@ -141,7 +142,7 @@ export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=
   await db.pool.query('insert into famo_competitions.gift_pool values($1,1,true,1),($1,2,true,2)',[seriesId]);
   await db.pool.query('select count(*) from pg_catalog.pg_timezone_names');
   const repo=createCompetitionRepository({pool:db.pool,seriesId});
-  const draft=(await repo.createWeeklyDraft({cycleDate:'2030-01-06'})).draft;
+  const draft=(await repo.createWeeklyDraft({cycleDate:initialCycleDate})).draft;
   // Test-only bootstrap read model. This is NOT a replacement Staff capability resolver,
   // target v_user_profile_with_wallet, or Family schema. AuthContext code runs unchanged.
   if(!a11FullComposition){
@@ -153,12 +154,12 @@ export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=
   await startContainer(run+'-rest',images.rest,{
    PGRST_DB_URI:'postgres://competition_test@host.docker.internal:'+db.pool.options.port+'/postgres?sslmode=disable',
    PGRST_DB_SCHEMAS:a11FullComposition?'public':'competition_auth_ui_fixture',PGRST_DB_ANON_ROLE:'anon',
-   PGRST_JWT_SECRET:JSON.stringify(jwks),PGRST_JWT_AUD:'authenticated',
+   PGRST_JWT_SECRET:authAlgorithm==='ES256'?JSON.stringify(jwks):sharedSecret,PGRST_JWT_AUD:'authenticated',
    PGRST_DB_POOL:'4',PGRST_SERVER_HOST:'0.0.0.0',PGRST_SERVER_PORT:String(restPort),PGRST_LOG_LEVEL:'error',
   },restPort);
   await ready(restURL+'/');
   return {db,repo,draft,seriesId,issuer,jwks,authURL,restURL,auth,users,credentials,setPermission,stop,installed,a11,
    evidence:{images,health,a11,authMigrations:(await db.pool.query('select count(*)::int n from auth.schema_migrations')).rows[0].n,
-    staffFunctions:before.functions.length,authVersion:health.version,provider:'real GoTrue',accountProvisioning:'GoTrue signup API',jwtAlgorithm:'ES256',jwtExpirySeconds:120}};
+    staffFunctions:before.functions.length,authVersion:health.version,provider:'real GoTrue',accountProvisioning:'GoTrue signup API',jwtAlgorithm:authAlgorithm,jwtExpirySeconds:120}};
  }catch(e){for(const name of containers){const logs=await exec('docker',['logs','--tail','3',name],{windowsHide:true});console.error(logs.stdout+logs.stderr);}await stop();throw e;}
 }

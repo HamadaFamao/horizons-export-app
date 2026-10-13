@@ -1,3 +1,4 @@
+import { weeklyWindow, recurringConfiguration } from '../../src/features/competitions/weekly-calendar.js';
 // Synthetic presentation adapter, imported ONLY by the separate local preview/test entry.
 // No Auth context, Supabase client, RPC, ledger, VIP mutation or fake Staff verification.
 import { clone, newDraft, validateDraft } from '../../src/features/competitions/model.js';
@@ -43,6 +44,7 @@ export function createMockCompetitionAdapter({ failure = false, delay = 30 } = {
   const draft = { ...newDraft('2026-10-18T00:00:00Z', SAMPLE_GIFTS), id: 'local-draft-week', revision: 1, title: 'Prepare the next chapter', gift_snapshot: clone(SAMPLE_GIFTS[0]), series_id: 'local-weekly-series' };
   delete draft.gift_pool;
   cycles.push(draft);
+  let weeklySettings={revision:0,configuration:null,launch_enabled:false};
   const names = ['Maya', 'Omar', 'Lina', 'Youssef', 'Nour', 'Adam', 'Salma', 'Rayan', 'Jana', 'Amir', 'Sara', 'Ziad'];
   const rows = (mode, ownRank) => Array.from({ length: 65 }, (_, i) => ({
     user_id: i + 1 === ownRank ? 'local-viewer' : 'local-' + mode + '-' + (i + 1),
@@ -72,7 +74,23 @@ export function createMockCompetitionAdapter({ failure = false, delay = 30 } = {
       return response({ mode, final, rows: ranking.slice(0, c.leaderboard_display_limit), my_entry: ranking.find(r => r.user_id === 'local-viewer') || null });
     },
     async getDraftWorkspace({ signal } = {}) {
-      await wait(signal); return response({ can_edit_drafts: true, competitions: cycles, gift_pool: pool, gift_catalog: SAMPLE_GIFTS, reward_catalog: SAMPLE_REWARDS });
+      await wait(signal); return response({ can_edit_drafts: true, weekly_settings:weeklySettings,series:{timezone:'Europe/Oslo',week_day:1,start_local:'00:00'},competitions: cycles, gift_pool: pool, gift_catalog: SAMPLE_GIFTS, reward_catalog: SAMPLE_REWARDS });
+    },
+    async saveWeeklyDefaults(input) {
+      await wait();
+      if(weeklySettings.revision!==input.expectedRevision||JSON.stringify(pool)!==JSON.stringify(input.expectedPool))throw Error('Settings changed. Reload before saving.');
+      weeklySettings={revision:weeklySettings.revision+1,configuration:clone(input.configuration),launch_enabled:false};pool=clone(input.gift_pool);
+      return clone({...weeklySettings,gift_pool:pool});
+    },
+    async createWeeklyDraft({cycleDate,overrideId}) {
+      await wait();const dates=weeklyWindow(cycleDate), prior=cycles.find(c=>c.cycle_date===cycleDate);
+      if(prior){if(overrideId&&prior.featured_gift_id!==overrideId)throw Error('Weekly Gift conflict.');return {draft:{...clone(prior),gift_pool:clone(pool)}};}
+      const eligible=pool.filter(p=>p.enabled&&SAMPLE_GIFTS.some(g=>g.id===p.gift_id&&g.is_active)).sort((a,b)=>a.rotation_order-b.rotation_order||a.gift_id-b.gift_id);
+      const previous=cycles.filter(c=>c.starts_at<dates.starts_at&&c.state!=='cancelled').sort((a,b)=>b.starts_at.localeCompare(a.starts_at))[0];
+      const next=eligible[(eligible.findIndex(p=>p.gift_id===previous?.featured_gift_id)+1)%eligible.length];
+      const gift=SAMPLE_GIFTS.find(g=>g.id===(overrideId||next?.gift_id));if(!gift)throw Error('Select an active Gift pool.');
+      const d={...newDraft(new Date(now()).toISOString(),SAMPLE_GIFTS),...clone(weeklySettings.configuration||{}),...dates,id:'local-draft-'+crypto.randomUUID(),series_id:'local-weekly-series',revision:1,defaults_revision:weeklySettings.revision,featured_gift_id:gift.id,gift_snapshot:clone(gift),gift_override_id:overrideId||null};
+      d.reward_tiers=d.reward_tiers.map(t=>({...t,id:crypto.randomUUID()}));delete d.gift_pool;cycles.push(d);return {draft:{...clone(d),gift_pool:clone(pool)}};
     },
     async saveDraft(input, { expectedRevision, expectedPool } = {}) {
       await wait(); const current = cycles.find(c => c.id === input.id);

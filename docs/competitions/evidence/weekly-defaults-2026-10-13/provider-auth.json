@@ -1,0 +1,35 @@
+{
+  "localOnly": true,
+  "realProvider": true,
+  "algorithm": "HS256",
+  "hostedTLSVerified": false,
+  "productionMutation": false,
+  "checks": [
+    {
+      "name": "real HS256 GoTrue with empty JWKS establishes identity through its user endpoint",
+      "passed": true
+    },
+    {
+      "name": "forged signatures and actor/session edits cannot pass the real Auth provider",
+      "passed": true
+    },
+    {
+      "name": "issuer, role and timing rejection cannot select a remote endpoint",
+      "passed": true
+    },
+    {
+      "name": "provider outage fails closed and a retry re-verifies rather than trusting a cache",
+      "passed": true
+    },
+    {
+      "name": "SQL retains live permission revocation and the commit fence after provider verification",
+      "passed": true
+    },
+    {
+      "name": "refresh works and logout removes SQL access even if the JWT has not expired",
+      "passed": true
+    }
+  ],
+  "passed": 6,
+  "failure": null
+}

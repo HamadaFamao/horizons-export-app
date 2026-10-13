@@ -1,3 +1,4 @@
+import { nextWeeklyDate, weeklyWindow } from './weekly-calendar.js';
 export const MODES = ['sender', 'receiver'];
 export const REWARD_KINDS = ['coins', 'vip', 'vehicle', 'accessory', 'profile_frame', 'title_badge'];
 export const CLOSED_STATES = ['settled', 'archived', 'cancelled'];
@@ -102,10 +103,10 @@ export function visibleLeaderboard(result, cycle) {
   return { ...result, rows: (result?.rows || []).filter(r => r.rank > 0 && r.rank <= limit).sort((a, b) => a.rank - b.rank) };
 }
 export function newDraft(serverTime, catalog = []) {
-  const start = new Date(Date.parse(serverTime) + 7 * 86400000), end = new Date(start.getTime() + 7 * 86400000);
+  const calendar = weeklyWindow(nextWeeklyDate(serverTime));
   return {
     id: null, revision: 0, state: 'draft', title: 'Weekly Gift Championship', competition_type: 'weekly_gift',
-    cycle_date: start.toISOString().slice(0, 10), timezone: 'UTC', starts_at: start.toISOString(), ends_at: end.toISOString(),
+    ...calendar,
     featured_gift_id: catalog.find(g => g.is_active)?.id ?? null, gift_override_id: null,
     gift_pool: catalog.filter(g => g.is_active).map((g, i) => ({ gift_id: g.id, enabled: true, rotation_order: i })),
     banner: { image_url: '', alt: '' }, eligibility_text: '', leaderboard_display_limit: 50,

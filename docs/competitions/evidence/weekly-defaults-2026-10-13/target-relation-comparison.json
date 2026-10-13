@@ -1,0 +1,411 @@
+{
+  "structureOnly": true,
+  "productionMutation": false,
+  "capturedTargetRelations": 325,
+  "localApplicationRelations": 316,
+  "differences": [
+    {
+      "relation": "famo_private.profile_cover_operations",
+      "targetOnly": true
+    },
+    {
+      "relation": "famo_private.profile_photo_preferences",
+      "targetOnly": true
+    },
+    {
+      "relation": "famo_private.studio_publication_receipts",
+      "targetOnly": true
+    },
+    {
+      "relation": "public.agency_chat_admins_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.agency_earnings_snapshots_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.agency_gift_events_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.agency_join_requests_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.agency_member_monthly_gems_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.agency_memberships_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.agency_messages_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.agency_monthly_earnings_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.agency_payout_tiers_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.agency_referral_earnings_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.agency_referrals_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.agency_withdrawal_cycles_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.agency_withdrawal_overrides_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.audit_log_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.balance_audit_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.blocks_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.counters",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.cycle_state_changes_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.daily_rewards_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.gem_conversions_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.gem_to_coin_conversions_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.gem_withdrawal_requests_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.gem_withdrawal_splits_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.gift_catalog_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.gifts_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.likes_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.live_room_gift_events_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.live_room_kicks_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.live_room_messages_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.live_room_mic_requests_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.live_room_mic_sessions_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.live_room_participants_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.live_room_public_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.live_rooms_public_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.member_removal_audit_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.messages_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.notifications_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.post_comments_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.post_gifts_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.post_likes_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.post_reports_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.post_saves_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.post_shares_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.post_views_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.posts",
+      "fields": [
+        "columns",
+        "constraints",
+        "indexes"
+      ]
+    },
+    {
+      "relation": "public.posts_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.profile_covers",
+      "targetOnly": true
+    },
+    {
+      "relation": "public.recharge_agent_discount_tiers_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.recharge_agent_payout_batches_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.recharge_agent_topups_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.recharge_agent_transfers_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.recharge_agents_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.recharge_package_purchases_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.recharge_packages_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.reward_history_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.room_lobby_banners_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.sent_gifts_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.slot_spins_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.trigger_debug_logs_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.user_bag_items_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.user_bans_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.user_follows_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.user_friends_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.wallet_events_id_seq",
+      "fields": [
+        "acl"
+      ]
+    },
+    {
+      "relation": "public.withdrawal_history_id_seq",
+      "fields": [
+        "acl"
+      ]
+    }
+  ],
+  "archiveOnly": []
+}

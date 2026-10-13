@@ -28,11 +28,12 @@ export function createIsolatedAdminHTTP({pool,seriesId,issuer,jwks,origin}){
    const status=req.method==='GET'&&path.pathname.match(/^\/__competition_local\/api\/operations\/([0-9a-f-]{36})$/i);
    if(status){op='status';input={competitionId:status[1]};}
    else if(req.method==='GET'&&['/permissions','/workspace'].includes(path.pathname.slice(base.length))&&path.pathname.startsWith(base))op=path.pathname.slice(base.length+1);
-   else if(req.method==='POST'&&['/drafts','/save','/operations','/machines'].includes(path.pathname.slice(base.length))&&path.pathname.startsWith(base))op=path.pathname.slice(base.length+1);
+   else if(req.method==='POST'&&['/drafts','/save','/defaults','/operations','/machines'].includes(path.pathname.slice(base.length))&&path.pathname.startsWith(base))op=path.pathname.slice(base.length+1);
    else fail(404,'competition_route_unavailable');
    const principal=await verify(req.headers.authorization);
    if(active>=4)fail(429,'competition_busy_retry');active++;entered=true;
    if(req.method==='POST')input=await body(req);
+   if(op==='defaults'){keys(input,['configuration','gift_pool','expectedRevision','expectedPool']);normalizePool(input.gift_pool);normalizePool(input.expectedPool);if(!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<0||input.expectedRevision>2147483646)fail(400,'competition_request_invalid');}
    if(op==='drafts')keys(input,['cycleDate','overrideId']);
    if(op==='save'){keys(input,['draft','expectedRevision','expectedPool']);validateDraft(input.draft);normalizePool(input.expectedPool);if(!Number.isSafeInteger(input.expectedRevision)||input.expectedRevision<1||input.expectedRevision>2147483646)fail(400,'competition_request_invalid');}
    if(op==='machines'){
@@ -66,13 +67,13 @@ export function createIsolatedAdminHTTP({pool,seriesId,issuer,jwks,origin}){
    else if(op==='workspace')value={available:true,user_id:principal.userId,server_time:value.server_time,
     can_edit_drafts:value.permissions.can_manage_competitions===true,permissions:value.permissions,
     series:Object.fromEntries(['id','title','timezone','week_day','start_local'].map(k=>[k,value.series[k]])),
-    gift_pool:value.gift_pool,gift_catalog:value.gift_catalog,contract_version:'gift_acceptance_v1',operations_available:true,reward_catalog:[],competitions:value.competitions.map(cycleDTO)};
+    weekly_settings:value.weekly_settings??null,gift_pool:value.gift_pool,gift_catalog:value.gift_catalog,contract_version:'gift_acceptance_v1',operations_available:true,reward_catalog:value.reward_catalog??[],competitions:value.competitions.map(cycleDTO)};
    else if(op==='drafts'||op==='save')value={draft:{...cycleDTO(value.draft),gift_pool:value.gift_pool??value.draft.gift_pool}};
    respond(200,value);
   }catch(e){
    if(c)try{await c.query('rollback');}catch(r){broken=r;}
    const status=e.status||(e.code==='28000'&&e.message==='competition_session_invalid'?401:e.code==='42501'?403:['40001','40P01','55P03'].includes(e.code)?409:e.code==='P0002'?404:/^competition_/.test(e.code||'')||['P0001','22007','22023','22P02','22003','23514','23P01'].includes(e.code)?400:503);
-   const allowed=['competition_budget_insufficient','competition_budget_approval_required','competition_budget_conflict','competition_publication_start_passed','competition_gift_snapshot_stale','competition_reward_adapter_unavailable','competition_reward_configuration_required','competition_rewards_incomplete','competition_not_ended','competition_activation_time_invalid','competition_revision_conflict','competition_state_invalid'];
+   const allowed=['competition_launch_paused','competition_oslo_week_required','competition_reward_catalog_not_connected','competition_defaults_invalid','competition_budget_insufficient','competition_budget_approval_required','competition_budget_conflict','competition_publication_start_passed','competition_gift_snapshot_stale','competition_reward_adapter_unavailable','competition_reward_configuration_required','competition_rewards_incomplete','competition_not_ended','competition_activation_time_invalid','competition_revision_conflict','competition_state_invalid'];
    const reason=['40P01','55P03'].includes(e.code)?'competition_busy_retry':allowed.includes(e.message)?e.message:null;
    respond(status,{error:status===401?'competition_session_invalid':status===403?'competition_not_authorized':status===409?'competition_conflict_reload':status===503?'competition_service_unavailable':status===404?'competition_route_unavailable':'competition_request_invalid',...(reason?{reason}:{})});
   }finally{if(c)c.release(broken);if(entered)active--;}

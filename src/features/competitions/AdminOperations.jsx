@@ -18,7 +18,7 @@ const actions = {
  prepare: ['تجهيز سجل الجوائز', 'Prepare reward records'], finish: ['تأكيد اكتمال الصرف', 'Confirm rewards complete'],
  archive: ['أرشفة الدورة', 'Archive cycle'],
 };
-export default function AdminOperations({ cycle, dirty, disabled, onChanged, onBusy }) {
+export default function AdminOperations({ cycle, dirty, disabled, onChanged, onBusy, launchPaused = false }) {
  const { adapter, arabic: ar } = useCompetition();
  const load = useCallback(signal => adapter.getOperations(cycle.id, { signal }), [adapter, cycle.id, cycle.revision]);
  const query = useCompetitionQuery(load, 'operations:' + cycle.id);
@@ -31,7 +31,7 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
  const stale = !s || s.revision !== cycle.revision || s.state !== cycle.state;
  const blocked = busy || disabled || dirty || stale || !!query.error || query.refreshing;
  const execute = async (operation, grantId) => {
-  if (blocked || inFlight.current) return;
+  if (blocked || inFlight.current || launchPaused && ['publish','start'].includes(operation)) return;
   inFlight.current = true; setBusy(true); onBusy(true); setError(''); setNotice('');
   try {
    await adapter.executeOperation({ competitionId: cycle.id, operation,
@@ -46,7 +46,7 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
    if (active.current) { setBusy(false); onBusy(false); query.refresh(); }
   }
  };
- const button = (op, enabled = true) => <button type="button" className="champ-button champ-button--quiet" disabled={blocked || !enabled} onClick={() => execute(op)}>{actions[op][ar ? 0 : 1]}</button>;
+ const button = (op, enabled = true) => <button type="button" className="champ-button champ-button--quiet" disabled={blocked || !enabled || launchPaused && ['publish','start'].includes(op)} onClick={() => execute(op)}>{actions[op][ar ? 0 : 1]}</button>;
  const paid = s?.grants.filter(g => g.state === 'granted').length ?? 0;
  return <section className="champ-form-section champ-operations" aria-label="Competition operations">
   <div className="champ-operations-heading"><div><small className="champ-eyebrow">LOCAL ONLY</small><h2>{ar ? 'اعتماد الميزانية وتشغيل البطولة' : 'Budget approval & competition operations'}</h2></div>

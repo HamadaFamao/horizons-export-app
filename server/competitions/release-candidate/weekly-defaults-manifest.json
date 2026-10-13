@@ -1,0 +1,12 @@
+{
+  "localOnly": true,
+  "file": "20261013165406_competition_weekly_defaults.sql",
+  "sha256": "f889b4cab28fa453aa5e0119bb42947a2deefb3defde235b59f6183eebc0cbd0",
+  "before": "b3a5bcdf3fe7d8cb2227ffd77a2ccb4f",
+  "after": "42dc44b37e2b98198d2d1dbdd8e61865",
+  "clientGrants": 0,
+  "launchDefault": false,
+  "catalogFamilyAdded": "accessory",
+  "cosmeticGrantsEnabled": false,
+  "calendar": "Europe/Oslo Monday 00:00 to next Monday 00:00"
+}

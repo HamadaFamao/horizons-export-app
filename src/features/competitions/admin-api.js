@@ -33,6 +33,7 @@ export function createCompetitionAdminAPI({ endpoint, accessToken, userId, onDen
     getDraftWorkspace: ({ signal } = {}) => request('/workspace', { signal }),
     getOperations: (competitionId, { signal } = {}) => request('/operations/' + encodeURIComponent(competitionId), { signal }),
     executeOperation: input => request('/operations', { body: input }),
+    saveWeeklyDefaults: input => request('/defaults', { body: input }),
     createWeeklyDraft: input => request('/drafts', { body: input }),
     saveDraft: (draft, { expectedRevision, expectedPool }) => request('/save', { body: { draft, expectedRevision, expectedPool } }),
     listCompetitions: reads.listCompetitions, getCompetition: reads.getCompetition, getLeaderboard: reads.getLeaderboard,

@@ -21,7 +21,8 @@ await context.route('**/*', route => {
 const check = async (name, work) => {
   await work(); results.push({ name, passed: true }); console.log('PASS ' + name);
 };
-const visit = async path => { await page.goto(base + path); };
+const visit = async path => { await page.goto(base + path); if(path.startsWith('/admin/competitions')) await page.locator('.champ-admin-hub .champ-admin-hub-card').click(); };
+const editor=()=>page.locator('.champ-admin-editor');
 const loadedBoard = async () => { await page.locator('.champ-rank-list>li').first().waitFor(); };
 const capture = async (name, fullPage = false) => page.screenshot({ path: out + '/screenshots/' + name + '.png', fullPage });
 const layout = async (surface, width) => {
@@ -75,6 +76,8 @@ try {
     await page.getByRole('tab',{name:'Senders',exact:true}).click(); await loadedBoard();
     await page.locator('.champ-info summary').click();
     assert.match(await page.locator('.champ-rules').innerText(),/x10.*10 points/);
+    assert.doesNotMatch(await page.locator('.champ-hero').innerText(),/Oslo|UTC|GMT|2026-10/);
+    assert.doesNotMatch(await page.locator('.champ-rules').innerText(),/Oslo|UTC|GMT|2026-10/);
     assert.match(await page.locator('.champ-rules').innerText(),/settlement succeeds afterwards/);
     assert.equal(await page.getByRole('heading',{name:'Rank 4–10',exact:true}).count(),1);
     assert.match(await page.locator('[data-reward-kind=vip]').first().innerText(),/7 days/);
@@ -107,11 +110,11 @@ try {
     await page.getByLabel('Leaderboard display limit',{exact:true}).fill('75');
     await page.getByLabel('Banner image URL',{exact:true}).fill('/creator-photos/competitions.webp');
     await page.getByLabel('Banner artwork description',{exact:true}).fill('Sample local banner');
-    await page.getByRole('checkbox',{name:/Rose/}).uncheck();
-    assert.equal(await page.getByRole('checkbox',{name:/Sunflower/}).isDisabled(),true);
+    await editor().getByRole('checkbox',{name:/Rose/}).uncheck();
+    assert.equal(await editor().getByRole('checkbox',{name:/Sunflower/}).isDisabled(),true);
     await page.getByLabel('Specific-week Gift override',{exact:true}).selectOption('910002');
     assert.equal(await page.getByLabel('Featured Gift',{exact:true}).inputValue(),'910002');
-    const first=page.locator('.champ-tier-editor').first();
+    const first=editor().locator('.champ-tier-editor').first();
     for (const [index,kind] of ['coins','vip','vehicle','accessory','profile_frame','title_badge'].entries()) {
       await first.getByLabel('Reward type sender tier 1',{exact:true}).selectOption(kind);
       await first.getByRole('button',{name:'Add reward',exact:true}).click();
@@ -133,14 +136,14 @@ try {
     await page.getByRole('button',{name:'Back to editor',exact:true}).click();
   });
   await check('Admin rejects overlapping reward ranges and preserves separate Receiver editor', async () => {
-    await page.getByLabel('Through rank sender tier 1',{exact:true}).fill('2');
+    await editor().getByLabel('Through rank sender tier 1',{exact:true}).fill('2');
     await page.getByRole('button',{name:'Save draft',exact:true}).click();
     await page.getByRole('alert').filter({hasText:/cannot overlap/}).waitFor();
-    await page.getByLabel('Through rank sender tier 1',{exact:true}).fill('1');
+    await editor().getByLabel('Through rank sender tier 1',{exact:true}).fill('1');
     await page.getByRole('button',{name:'Receiver rewards',exact:true}).click();
-    assert.equal(await page.locator('.champ-tier-editor').count(),0);
+    assert.equal(await editor().locator('.champ-tier-editor').count(),0);
     await page.getByRole('button',{name:'Add winner tier',exact:true}).click();
-    const tier=page.locator('.champ-tier-editor').first();
+    const tier=editor().locator('.champ-tier-editor').first();
     await tier.getByLabel('Reward type receiver tier 1',{exact:true}).selectOption('title_badge');
     await tier.getByRole('button',{name:'Add reward',exact:true}).click();
     const catalog=tier.getByLabel('Catalog item receiver tier 1 reward 1',{exact:true});
@@ -154,6 +157,8 @@ try {
     assert.equal(await page.getByLabel('Competition title',{exact:true}).isDisabled(),true);
     assert.equal(await page.getByRole('button',{name:/^(Publish|Grant|Settle)( |$)/}).count(),0);
     await page.getByRole('button',{name:'New draft',exact:true}).click();
+    await page.getByLabel('Week start date',{exact:true}).fill('2026-11-02');
+    await page.getByRole('button',{name:'Create weekly draft',exact:true}).click();
     await page.getByLabel('Competition title',{exact:true}).fill('Another local draft');
     await page.getByRole('button',{name:'Save draft',exact:true}).click();
     await page.getByRole('status').filter({hasText:'Saved in local preview memory only.'}).waitFor();

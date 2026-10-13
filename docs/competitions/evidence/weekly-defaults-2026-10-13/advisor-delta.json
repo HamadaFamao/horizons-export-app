@@ -1,0 +1,12 @@
+{
+  "before": {
+    "ERROR": 11,
+    "WARN": 861
+  },
+  "after": {
+    "ERROR": 11,
+    "WARN": 861
+  },
+  "added": [],
+  "removed": []
+}

@@ -25,7 +25,7 @@ Only catalog metadata was queried. No real accounts, messages, Gift rows, object
 
 The real target has no Competition/Identity schemas yet. Of 668 archived application-function definitions/owners/ACLs compared, 14 differ: thirteen definitions have explicit schema/search_path hardening and the allocator `next_profile_id()` has narrower execute privileges. Whitespace/schema/search_path-normalized comparison matched the old bodies; this is diagnostic, not permission to overwrite or ignore target changes. Gift settlement and VIP functions in the focused set match the archived predecessor. The current compiled local package still cannot be applied directly to this target: its exact archived catalog/provider checks intentionally fail on drift.
 
-Evidence stores only counts, function identities and MD5 comparison fingerprints. Automatic approval review rejected exporting full Production function definitions and ACLs to the workspace; none were saved. The safer summary was approved. A target-aware incremental migration must preserve current hardening and all unrelated changes. Full roles/extensions/relations/provider/data-constraint preflight remains pending.
+The first export was rejected because the earlier authorization was read-only inspection. The user subsequently explicitly approved structure metadata. The 14 definitions/ACLs and 325 relation structures have now been saved in the Git-ignored release-preflight directory, without account rows or credentials. A target-aware incremental migration must preserve current hardening and all unrelated changes. Full roles/extensions/relations/provider/data-constraint preflight remains pending.
 
 ## Release sequence still required
 
@@ -33,7 +33,7 @@ Evidence stores only counts, function identities and MD5 comparison fingerprints
 2. Reconcile an incremental package against the real target without restoring archived functions, old privileges, Auth/Storage schema or real data. Rehearse the combined provider/Realtime path and preserve private-room admission.
 3. Assemble an isolated frontend/API release against the current served version; the primary checkout contains unrelated concurrent changes and must not be deployed wholesale.
 4. Configure real host, trusted secrets/TLS, independent worker and observable rollback; validate a closed test before public launch. Preserve immutable receipts and already accepted awards during withdrawal.
-5. Supply the first campaign's Gift, exact start/end/timezone, Sender and Receiver tiers, and approved promotional Coins budget. Those values were requested in chat; they are not inferred from test fixtures. Cosmetic grant support still fails closed.
+5. The user will configure the first cycle themselves after deployment. Deploy with launch disabled, no scheduled/active first cycle and no worker delegation. The calendar is Monday 00:00 Europe/Oslo to the next Monday. Do not ask for campaign values before the Admin deployment. Cosmetic execution still fails closed.
 6. Publish and verify the exact served assets and authenticated end-to-end behavior. No real paid Gift or reward is implied by a local test.
 
 VIP COMPETITION REWARD CONTRACT = CLOSED
@@ -51,4 +51,4 @@ ROOMS LOBBY BANNER SIZING/CROPPING = FINAL POLISH ITEM
 
 Implementation files are the six `server/security/release-candidate/member-*` files (manifest plus boundary/client/installer/http/service), the CLI-reserved SQL file in that directory, `server/security/local-candidate/media-cleanup-worker.mjs`, and the six test/build/fixture files in `tests/competitions`: `build-member-connections.mjs`, `member-connections.fixture.mjs`, `member-connections.mjs`, `admin-release.mjs`, `quality-wizard-browser.mjs`, `gateway-login.fixture.mjs`. The complete exact inventory is the checkpoint commit diff.
 
-Publication is NOT complete. Pending user inputs are the first campaign configuration/budget (or closed test first) and permission for the narrowly scoped target-definition export rejected by automatic approval review. A successful local rehearsal does not establish real-host TLS/secrets, current target/schema migration compatibility or Production browser delivery.
+Publication is NOT complete. The user subsequently explicitly approved structure metadata only. Exactly 14 current function definitions and ACLs were captured read-only under the Git-ignored .vercel/competition-release/target-preflight/approved-functions-20261013.json; no account rows or secrets were copied and no Cloud writes occurred. Campaign configuration/budget will be entered by the user after the paused Admin release. A successful local rehearsal does not establish real-host TLS/secrets, current target/schema migration compatibility or Production browser delivery.

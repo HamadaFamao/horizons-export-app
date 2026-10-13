@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Trophy, Gift, Crown, Coins, Car, Gem, Frame, BadgeCheck, ArrowUpRight, Info, Clock3 } from 'lucide-react';
-import { competitionPath, countdown, durationText, periodText, quantityText, rewardDetail, rewardName, safeArtwork, scoringContract, GIFT_ACCEPTANCE_V1, rankingPresentation, statusText, tierForRank, winnerCount } from './model';
+import { competitionPath, countdown, durationText, quantityText, rewardDetail, rewardName, safeArtwork, scoringContract, GIFT_ACCEPTANCE_V1, rankingPresentation, statusText, tierForRank, winnerCount } from './model';
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
 import CompetitorAvatar from './CompetitorAvatar';
@@ -79,7 +79,7 @@ export function RulesView({ cycle }) {
       <p>{ar ? 'تُحتسب هدية الأسبوع إذا قبلها السيرفر من بداية البطولة وحتى قبل لحظة النهاية، بشرط نجاح حفظ العملية. القبول قبل النهاية يُحتسب حتى لو اكتمل الحفظ بعدها. بدء الإرسال وحده لا يكفي.' : 'The weekly Gift counts if the server accepts it from the start until, but not including, the deadline, and the transaction succeeds. Acceptance before the deadline counts even if saving completes afterwards. Starting the send alone is not enough.'}</p>
       <p>{ar ? 'يظل الترتيب مؤقتًا حتى تنتهي عمليات الهدايا التي دخلت مرحلة القبول، بالنجاح أو الفشل. تثبيت الترتيب لا يعني صرف الجوائز.' : 'Rankings remain provisional until Gifts already in acceptance have succeeded or failed. Finalizing rankings does not mean rewards have been granted.'}</p>
     </> : scoringContract(cycle) === 'settled_at' ? <p>{ar ? 'تُحسب التسوية الناجحة من بداية البطولة وحتى قبل لحظة النهاية. بدء الإرسال قبل النهاية لا يكفي إذا اكتملت التسوية بعدها.' : 'Successful settlements count from the start until, but not including, the end. Starting a send before the deadline does not qualify it if settlement succeeds afterwards.'}</p> : <p className="champ-warning">{ar ? 'قواعد احتساب هذه البطولة غير متاحة حاليًا.' : 'Scoring rules for this competition are currently unavailable.'}</p>}
-    <p>{periodText(cycle, ar)}</p>
+
     <p>{ar ? 'عند التعادل: الأسبق للوصول للنقاط النهائية، ثم مُعرّف ثابت للمشارك. المراكز المعروضة منفصلة عن مراكز الجوائز.' : 'Ties: earliest to reach the final score, then stable participant ID. Displayed ranks and prize positions are separate.'}</p>
     <p>{ar ? 'VIP: يحتفظ المستوى الأعلى بمدته المتبقية ويُمدّد بمدة الجائزة. الترقية لا تُنقص الوقت المتبقي.' : 'VIP: keep a higher active level and add the reward duration. Upgrades preserve remaining active time.'}</p>
     {cycle.eligibility_text && <p>{cycle.eligibility_text}</p>}
