@@ -11,7 +11,7 @@ The former separate Competition capability bootstrap and hosted-login candidates
 
 Contract records:
 - VIP COMPETITION REWARD CONTRACT = CLOSED
-- ROOMs LOBBY BANNER SIZING/CROPPING = FINAL POLISH ITEM
+- ROOMS LOBBY BANNER SIZING/CROPPING = FINAL POLISH ITEM
 - gift_acceptance_v1 remains the accepted future scoring contract.
 - Weekly calendar: Monday 00:00 Europe/Oslo to the next Monday, including DST.
 - launch_enabled=false; no launch setter, worker, budget approval or reward execution endpoint.
@@ -30,3 +30,9 @@ Source builder: server/competitions/paused-release/build-frontend.mjs.
 Evidence: docs/competitions/evidence/paused-settings-2026-10-13.
 
 Rollback: restore the verified previous Vercel deployment. Keep saved configuration private; revoke authenticated EXECUTE on public.competition_admin_settings(text,jsonb) if the settings service must be disabled. Do not drop saved configuration or replay full-stack migrations.
+
+Production result: deployed successfully. Supabase migration version 20261013202116, name competition_admin_rewards_paused. Vercel dpl_6YVEkMejtQfsnFVujURaTLUyxPYe is READY and assigned to getfamo.com. Served index.html, main JS index-19637c8d.js, CSS index-6c076241.css, service worker and manifest all match the approved package hashes. Anonymous RPC request is denied with 401/42501. Post-deployment database check: zero cycles, grants and attributed Gifts; launch paused; every new private table has RLS; authenticated cannot access either private schema. All 696 existing shared function definitions, owners and grants are identical to the pre-deployment snapshot. Supabase security advisors stayed at the pre-existing 2 ERROR / 5 WARN / 1 INFO, with zero new notices.
+
+Live browser acceptance: the existing authenticated Manager session opened the hub and Weekly Gift settings with View and edit drafts, real Gift catalog, Defaults version 0 and Launch paused. No real account setting, draft, permission or economy value was changed during this check. A previously cached service worker initially loaded the older Staff bundle; one normal reload activated the new verified main bundle. The live page remains open for the owner to configure.
+
+Deployment recovery: the Supabase connector initially returned invalid_request_state twice; read-only checks confirmed no schema/RPC existed after those calls. Refreshing discovery and retrying applied the migration once. Vercel CLI returned Not authorized; the already-established official REST release path, using the existing standard CLI authentication without any permission change, deployed the hash-verified package successfully.

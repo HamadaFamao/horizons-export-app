@@ -1,0 +1,45 @@
+{
+  "project": "wymywyrdahtahkfxxkkt",
+  "migration": {
+    "source": "20261013195134_competition_admin_rewards_paused.sql",
+    "appliedVersion": "20261013202116",
+    "name": "competition_admin_rewards_paused",
+    "sha256": "2a7f5dc95a150df45b03ecca128b487fb557d97e0dd77f6104f33ec3971d08d5"
+  },
+  "sharedFunctionsPreserved": 696,
+  "securityAdvisors": {
+    "before": {
+      "ERROR": 2,
+      "WARN": 5,
+      "INFO": 1
+    },
+    "after": {
+      "ERROR": 2,
+      "WARN": 5,
+      "INFO": 1
+    },
+    "newNotices": 0
+  },
+  "permission": "can_manage_rewards",
+  "admin200152EffectiveAccess": true,
+  "accountPermissionMutations": 0,
+  "launchPaused": true,
+  "configurationRevision": 0,
+  "configuration": null,
+  "cycles": 0,
+  "selectedGifts": 0,
+  "rewardGrants": 0,
+  "attributedGifts": 0,
+  "tablesWithoutRLS": 0,
+  "clientPrivateSchemaAccess": false,
+  "clientAdminSchemaAccess": false,
+  "liveBrowser": {
+    "authenticatedManager": true,
+    "hub": true,
+    "settings": true,
+    "realGiftCatalog": true,
+    "mainBundle": "index-19637c8d.js",
+    "settingsSaved": false,
+    "normalReloadResolvedOldServiceWorker": true
+  }
+}

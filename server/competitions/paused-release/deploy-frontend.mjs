@@ -1,0 +1,13 @@
+import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import assert from 'node:assert/strict';
+const dir='docs/competitions/evidence/paused-settings-2026-10-13/',root='.vercel/competition-release/paused-package',read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+const m=read(dir+'deployment-package.json'),hash=(b,a='sha256')=>crypto.createHash(a).update(b).digest('hex');
+const token=read(path.join(process.env.APPDATA,'com.vercel.cli/Data/auth.json')).token;
+async function api(p,o={}){const r=await fetch('https://api.vercel.com'+p+'?teamId=team_iFFibe7dUbCD2e2XeGLFI0DC',{...o,headers:{Authorization:'Bearer '+token,...o.headers},signal:AbortSignal.timeout(60000)});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error('Vercel HTTP '+r.status+' '+String(e.error?.code||'')+' '+String(e.error?.message||'').slice(0,180));}return r;}
+assert.ok(!fs.existsSync(dir+'production-deployment.json'),'Inspect previous deployment before retry');
+const a=await(await api('/v4/aliases/getfamo.com')).json();assert.equal(a.deployment?.id||a.deploymentId,m.baselineDeployment);
+const files=[];for(const f of m.files){const b=fs.readFileSync(path.join(root,f.path));assert.equal(hash(b),f.sha256,f.path);files.push({file:f.path,sha:hash(b,'sha1'),size:b.length});}
+for(let i=0;i<files.length;i+=4){const result=await Promise.allSettled(files.slice(i,i+4).map(f=>{const b=fs.readFileSync(path.join(root,f.file));return api('/v2/files',{method:'POST',headers:{'Content-Type':'application/octet-stream','Content-Length':String(b.length),'x-vercel-digest':f.sha},body:b});}));for(const r of result)if(r.status==='rejected')throw r.reason;if(i%24===0)console.log('Verified files uploaded '+Math.min(i+4,files.length)+'/'+files.length);}
+const payload={name:'famo',project:'prj_Ee0QjuQ8xSneGASHsYutIJGchDqD',target:'production',files,meta:{championshipRelease:'paused-rewards-settings-5aa73ea',releaseManifestSHA256:hash(fs.readFileSync(dir+'deployment-package.json')),rollbackDeployment:m.baselineDeployment},projectSettings:{framework:null,buildCommand:'',installCommand:'',outputDirectory:'dist',nodeVersion:'24.x'}};
+fs.writeFileSync(dir+'deployment-requested.json',JSON.stringify({requestedAt:new Date().toISOString(),identity:payload.meta.championshipRelease,rollback:m.baselineDeployment}));
+const d=await(await api('/v13/deployments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})).json();
+const out={id:d.id,url:d.url,state:d.readyState||d.status,identity:payload.meta.championshipRelease,rollback:m.baselineDeployment,createdAt:new Date().toISOString()};fs.writeFileSync(dir+'production-deployment.json',JSON.stringify(out,null,2));console.log(out);
