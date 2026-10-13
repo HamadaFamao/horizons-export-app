@@ -1,0 +1,19 @@
+{
+  "localOnly": true,
+  "passed": 3,
+  "checks": [
+    {
+      "name": "application order and all pinned application/provider reference files are exact",
+      "passed": true
+    },
+    {
+      "name": "compiled package contains all six accepted SQL sources without body rewriting",
+      "passed": true
+    },
+    {
+      "name": "package is local-only, remains outside deployment migrations, and separates runtime/provider gates",
+      "passed": true
+    }
+  ],
+  "sha256": "7ca4ae8ba0b3cc6230b82610864fbcb4e297d3a51f9f1403b6c599417c27d25b"
+}

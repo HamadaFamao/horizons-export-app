@@ -23,7 +23,8 @@ import {functionSnapshotSQL,existingAuthoritySQL} from '../../server/competition
 const sharp=createRequire(new URL('../../server/security/package.json',import.meta.url))('sharp');
 const {chromium}=createRequire(import.meta.url)(process.env.COMPETITION_PLAYWRIGHT);
 const a11=process.env.COMPETITION_A11_FULL==='true';
-const management=process.env.COMPETITION_MANAGEMENT_SESSION_GUARD==='true';
+const identityRooms=process.env.COMPETITION_IDENTITY_ROOMS_PACKAGE==='true';
+const management=identityRooms||process.env.COMPETITION_MANAGEMENT_SESSION_GUARD==='true';
 assert.ok(!management||a11,'Management composition requires full A11');
 const advisorFixes=a11&&process.env.COMPETITION_A11_ADVISOR_FIXES==='true';
 const managed=a11||process.env.COMPETITION_MANAGED_SERVICE==='true';
@@ -38,7 +39,7 @@ function hold(op){let entered=false,release;const waiting=new Promise(r=>release
 try{
  console.log('Booting owned local Auth + Storage');
  f=await fullAuthFixture({a11FullComposition:a11,a11AdvisorFixes:management?false:advisorFixes,viewDisclosureFixes:management?false:viewFixes,
-  installCompetition:management?async db=>{const {installCompletePackage}=await import('../../server/competitions/release-candidate/complete-package.mjs');const {installManagementSession}=await import('../../server/security/local-candidate/install-management-session.mjs');await installCompletePackage(db);await installManagementSession(db);}:undefined});if(!a11)await installGiftAcceptance(f.db);await installIdentitySource(f.db);await installPrivateStorage(f.db);await installPrivateQuality(f.db);installed=await installQualityWizard(f.db);
+  installCompetition:management?async db=>{const {installCompletePackage}=await import('../../server/competitions/release-candidate/complete-package.mjs');const {installManagementSession}=await import('../../server/security/local-candidate/install-management-session.mjs');await installCompletePackage(db);await installManagementSession(db);if(identityRooms){const {installIdentityRoomsPackage}=await import('../../server/security/release-candidate/identity-rooms-package.mjs');await installIdentityRoomsPackage(db);}}:undefined});if(!a11)await installGiftAcceptance(f.db);if(identityRooms){installed={compiledIdentityRoomsPackage:true};}else{await installIdentitySource(f.db);await installPrivateStorage(f.db);await installPrivateQuality(f.db);installed=await installQualityWizard(f.db);}
  if(!a11)installed.selfEdit=await restoreWizardSelfEditSlice(f.db);else installed.a11=f.a11;
  storage=await privateStorageFixture({jwks:f.jwks});const q=(s,p)=>f.db.pool.query(s,p);
  await q("insert into famo_private.quality_gate_config(singleton,enabled,existing_before) values(true,true,'2000-01-01') on conflict(singleton) do update set enabled=true,existing_before='2000-01-01'");
@@ -52,7 +53,7 @@ try{
  define:{'import.meta.env.VITE_COMPETITION_A11':JSON.stringify(a11)},
  plugins:[react(),{name:'local-wizard',configureServer(s){s.middlewares.use((req,res,next)=>{
   if(req.url.startsWith('/__competition_local/api')){
-   requests.push({path:req.url,method:req.method,key:req.headers['idempotency-key']||null});
+   const logged={path:req.url,method:req.method,key:req.headers['idempotency-key']||null};requests.push(logged);res.once('finish',()=>{logged.status=res.statusCode;});
    if(failName&&req.method==='POST'&&req.url.endsWith('/identity/profile')){failName=false;res.writeHead(503,{'Content-Type':'application/json'});res.end('{"error":"injected_transport_failure"}');return;}
    return handler(req,res);
   }next();
@@ -99,7 +100,7 @@ try{
  const ready=()=>page.getByRole('heading',{name:'Profile ready',exact:true}).waitFor();
  const edit=async()=>{await page.getByRole('button',{name:'Edit profile',exact:true}).click();await name().waitFor();};
  const session=async()=>page.evaluate(async()=>(await window.__wizardLab.getSession()).data.session);
- const refresh=async()=>{const before=(await session()).access_token;await delay(1100);await page.getByRole('button',{name:'Refresh token',exact:true}).click();await until(async()=>(await session()).access_token!==before,'token rotation');await name().waitFor();};
+ const refresh=async()=>{const before=(await session()).access_token;await delay(1100);await page.getByRole('button',{name:'Refresh token',exact:true}).click();await until(async()=>(await session()).access_token!==before,'token rotation');await page.waitForFunction(()=>window.__wizardLab.isBoundToCurrentSession());await name().waitFor();};
  const imageReady=async()=>{await until(()=>page.getByAltText('Your photo',{exact:true}).evaluate(el=>el.complete&&el.naturalWidth>0).catch(()=>false),'private preview');};
  await check('same verified session refresh preserves the unsaved display name and selected File',async()=>{
   await name().fill('Unsaved Wizard Name');await pick(png);await refresh();
@@ -189,6 +190,6 @@ try{
 finally{
  releases.forEach(r=>r());if(browser)await browser.close();if(vite)await vite.close();if(managedService)await managedService.stop();if(storage)await storage.stop();if(f)await f.stop();
  if(fs.existsSync(cache)){assert.ok(cache.startsWith(resolve('tests/competitions/.runtime')+sep));fs.rmSync(cache,{recursive:true,force:true});}
- fs.writeFileSync(out+'/results.json',JSON.stringify({localOnly:true,managedService:managedService?.status()??null,passed:results.filter(r=>r.passed).length,failed:failed?1:0,failure:failed?.message,results,layouts,errors,external,installed,provider:f?.evidence,storage:storage?.evidence,advisors,productionMutation:false,realDataMigration:false,rewardGrants:0,cleanup:true},null,2)+'\n');
+ fs.writeFileSync(out+'/results.json',JSON.stringify({localOnly:true,managedService:managedService?.status()??null,passed:results.filter(r=>r.passed).length,failed:failed?1:0,failure:failed?.message,results,layouts,errors,external,requests,installed,provider:f?.evidence,storage:storage?.evidence,advisors,productionMutation:false,realDataMigration:false,rewardGrants:0,cleanup:true},null,2)+'\n');
 }
 if(failed)process.exitCode=1;

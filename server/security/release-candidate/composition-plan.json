@@ -1,0 +1,88 @@
+{
+  "localOnly": true,
+  "applicationOrder": [
+    "installCompletePackage(db)",
+    "installManagementSession(db)",
+    "installIdentityRoomsPackage(db)",
+    "Provision approved restricted runtime logins only after all catalog checks"
+  ],
+  "applicationFiles": [
+    {
+      "file": "server/competitions/release-candidate/complete-manifest.json",
+      "sha256": "75445c87b93555e3598c2bc3b5d017dba58b1c235c5b177424ea916ca88c49a2"
+    },
+    {
+      "file": "server/competitions/release-candidate/20261013142442_competition_complete_local_stack.sql",
+      "sha256": "37c2fa5d245f9e417f8e69a5ff453c2ff3416f8d46ed6f3145b5528e65327153"
+    },
+    {
+      "file": "server/competitions/release-candidate/20261013142440_competition_admin_connection.sql",
+      "sha256": "804b7214b4f34b6c38032d1c13cc1446c618cf9cde8e5b8c1dda80b3b3dc34bf"
+    },
+    {
+      "file": "server/security/local-candidate/management-session-manifest.json",
+      "sha256": "843923566ae4bae811281707fcfaecffcda54e8d969cca6e55c63dcf9f427614"
+    },
+    {
+      "file": "server/security/local-candidate/20261013150252_management_view_session_local_candidate.sql",
+      "sha256": "c271329f14fd818932d82d4e0722a289c81ee489d5f85932681c651c41d385b1"
+    },
+    {
+      "file": "server/security/release-candidate/identity-rooms-manifest.json",
+      "sha256": "1c1eee1f4534f55ac1a5c1f7dd575dff819b0708b5e58d538a90615f5d14da8c"
+    },
+    {
+      "file": "server/security/release-candidate/20261013152847_competition_identity_rooms_local_package.sql",
+      "sha256": "7ca4ae8ba0b3cc6230b82610864fbcb4e297d3a51f9f1403b6c599417c27d25b"
+    }
+  ],
+  "providerReferences": [
+    {
+      "file": "server/security/local-candidate/20261012214639_competition_private_bucket_local_candidate.sql",
+      "sha256": "9ed521bfa431886ae2f10fd661dc6c599018020da60b47abe2b7522e955475b2"
+    },
+    {
+      "file": "server/security/local-candidate/install-storage-policy.mjs",
+      "sha256": "6ffcba632e123b4dcd8feff4275c557eac7bf4bed4bdd141f8bfe2e17597596c"
+    },
+    {
+      "file": "tests/competitions/private-storage-fixture.mjs",
+      "sha256": "2498fde6411657b438df098917499c935bfaae7f8f4cb61e4b88a54baeba6944"
+    },
+    {
+      "file": "tests/competitions/realtime-postgres.mjs",
+      "sha256": "b3f08169dd6be9059feefe94d16cc232418a2955ed94ff30363e3e41fdbac5aa"
+    },
+    {
+      "file": "tests/competitions/realtime-provider.mjs",
+      "sha256": "f2c9ad812ae8b37e92ca04d076049c3788d0c1e438d71e7fec75a4228ab31cbc"
+    },
+    {
+      "file": "tests/competitions/approved-room-events.mjs",
+      "sha256": "95b8fce0ad94a4c1d772234ba4ef8bdf6e0197293d2f7b5648734be0829a1d0a"
+    }
+  ],
+  "storage": {
+    "separateDisposableDatabase": true,
+    "requiresEmptyBucketsAndObjects": true,
+    "bucket": "competition-private-avatars",
+    "public": false,
+    "workerRole": "famo_media_worker",
+    "workerBypassesRLS": false,
+    "clientPolicies": 0,
+    "importExistingMedia": false
+  },
+  "realtime": {
+    "providerOwnsSchema": true,
+    "allowedChanges": "Reviewed policies on realtime.messages only; verify provider RLS rather than ALTER provider tables",
+    "publication": "INSERT only: approved_gift_activity, live_room_gift_events, approved_room_events",
+    "privateOnlyImpact": "Family/Community/DM legacy channels are a separate compatibility gate; no global tenant change authorized",
+    "integrationEvidence": "Compiled package PostgreSQL/GoTrue/PostgREST and Wizard/Storage tested locally. Combined compiled package plus WebSocket provider remains a separate rehearsal."
+  },
+  "runtime": {
+    "admin": "Existing independent restricted login retained",
+    "rewardWorker": "Existing signed worker and restricted gateway retained",
+    "identityAndCleanup": "Still loopback competition_test pools with SET ROLE in local harness. Must introduce dedicated least-privilege connections before release; not production credentials."
+  },
+  "productionReady": false
+}

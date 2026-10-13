@@ -1,0 +1,15 @@
+{
+  "baseline": "docs/competitions/evidence/management-session-2026-10-13/wizard/local-advisors.json",
+  "current": "docs/competitions/evidence/identity-rooms-package-2026-10-13/wizard-confirmed/local-advisors.json",
+  "before": {
+    "ERROR": 11,
+    "WARN": 740
+  },
+  "after": {
+    "ERROR": 11,
+    "WARN": 740
+  },
+  "added": [],
+  "removed": [],
+  "note": "Compared with prior Management + Wizard/Identity/Media composition. Room/activity package adds no advisor keys. Existing 11 errors and 740 warnings remain; no global clean claim."
+}

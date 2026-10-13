@@ -1,0 +1,144 @@
+{
+  "emojiIds": [
+    "fist",
+    "imp_smile",
+    "kissing_cl",
+    "kissing_he",
+    "biting_lip",
+    "blush",
+    "clap",
+    "dancer",
+    "donkey",
+    "grin_sweat",
+    "grinning",
+    "happy_cry",
+    "heart_eye",
+    "heart_eyes",
+    "heart_face",
+    "heart_hand",
+    "joy",
+    "kiss",
+    "kissing",
+    "laughing",
+    "loudly",
+    "money_face",
+    "partying_fa",
+    "peeking",
+    "pensive",
+    "rage",
+    "rofl",
+    "rose",
+    "salute",
+    "see_no_e",
+    "shushing",
+    "sleep",
+    "smile",
+    "sneeze",
+    "star_struck",
+    "sunglass",
+    "thermom",
+    "thinking",
+    "revolving_heart",
+    "wink",
+    "yawn",
+    "yum",
+    "zany_face",
+    "zipper_face",
+    "clinking_short",
+    "running",
+    "alarm_clock",
+    "bomb",
+    "bottle",
+    "clinking"
+  ],
+  "localOnly": true,
+  "sourceCheckpoint": "49978b71da8cf63e390140ec1d5ebfd0ac7b3ba4",
+  "before": "14eec477de636cb09b3df0c3a245b9a8",
+  "after": "6b93dabb1a11793a5271f3a2b9764399",
+  "file": "20261013152847_competition_identity_rooms_local_package.sql",
+  "sha256": "7ca4ae8ba0b3cc6230b82610864fbcb4e297d3a51f9f1403b6c599417c27d25b",
+  "sources": [
+    {
+      "file": "server/security/local-candidate/management-session-manifest.json",
+      "sha256": "843923566ae4bae811281707fcfaecffcda54e8d969cca6e55c63dcf9f427614"
+    },
+    {
+      "file": "server/security/local-candidate/20261012210612_competition_identity_local_candidate.sql",
+      "sha256": "5588b1ccb105bf2a762e682ebdb54e845ba00ff700567cf205b127067c27bb0f"
+    },
+    {
+      "file": "server/security/local-candidate/20261012213031_competition_private_storage_local_candidate.sql",
+      "sha256": "60093b93c50ad6331a368cf44ecc163c00fb5de38b08d8342dbf9255326b78f6"
+    },
+    {
+      "file": "server/security/local-candidate/20261012221205_private_avatar_profile_quality_local_candidate.sql",
+      "sha256": "c04429712075827fbe7dea995e26c8dbb1a6e51897e88b8a5fa2a8964ab6ad69"
+    },
+    {
+      "file": "server/security/local-candidate/20261012223658_private_quality_wizard_owner_read_local_candidate.sql",
+      "sha256": "0e97624e544b5a931e55793b2bb24910580ba65c6bc3098183d51b5349f65c41"
+    },
+    {
+      "file": "server/security/local-candidate/20261013013924_approved_gift_activity_local_candidate.sql",
+      "sha256": "573d3ea945664188a52bacf48e01e3763eb3e3cacbfd42b80210bbfb3e4471c7"
+    },
+    {
+      "file": "server/security/local-candidate/20261013022647_approved_room_events_local_candidate.sql",
+      "sha256": "d49b88009bb3c1fd80029d6d3b15c9e48c7f9d43ce7b3841839ed48ef1cdcf5c"
+    },
+    {
+      "file": "src/lib/roomEmojis.js",
+      "sha256": "d36da341de6f0b6e66e46839bc348cb4be1f315b2b178684d6cfa810b0d5b797"
+    }
+  ],
+  "steps": [
+    {
+      "name": "identity",
+      "before": "14eec477de636cb09b3df0c3a245b9a8",
+      "after": "a81369388c418e0b943d5a0f6fe9d250",
+      "source": "20261012210612_competition_identity_local_candidate.sql"
+    },
+    {
+      "name": "private_storage_reference",
+      "before": "a81369388c418e0b943d5a0f6fe9d250",
+      "after": "a1b0bb28e3d3f3d6ffed26c527a22be0",
+      "source": "20261012213031_competition_private_storage_local_candidate.sql"
+    },
+    {
+      "name": "private_quality",
+      "before": "a1b0bb28e3d3f3d6ffed26c527a22be0",
+      "after": "940d34867877282a020b527dbe48cd81",
+      "source": "20261012221205_private_avatar_profile_quality_local_candidate.sql"
+    },
+    {
+      "name": "wizard_owner_read",
+      "before": "940d34867877282a020b527dbe48cd81",
+      "after": "7fabd38792f7cc2697585aebc4fc00f1",
+      "source": "20261012223658_private_quality_wizard_owner_read_local_candidate.sql"
+    },
+    {
+      "name": "gift_activity",
+      "before": "7fabd38792f7cc2697585aebc4fc00f1",
+      "after": "a84ea01d9388ecde80a158d50fd09948",
+      "source": "20261013013924_approved_gift_activity_local_candidate.sql"
+    },
+    {
+      "name": "room_events",
+      "before": "a84ea01d9388ecde80a158d50fd09948",
+      "after": "6b93dabb1a11793a5271f3a2b9764399",
+      "source": "20261013022647_approved_room_events_local_candidate.sql"
+    }
+  ],
+  "prerequisite": "Exact accepted complete Competition/Admin package plus management-session addon, before runtime login activation. Disposable local A11/Auth database only.",
+  "existingFunctionsPreserved": 745,
+  "changedExistingFunctions": [
+    "famo_private.quality_complete(uuid)"
+  ],
+  "giftContract": "gift_acceptance_v1: unchanged bodies, ACLs and owners",
+  "excluded": [
+    "Provider-owned Storage database and private bucket policy",
+    "Realtime provider schema, publication and tenant configuration",
+    "Runtime login provisioning and credentials",
+    "Production migration or real data import"
+  ]
+}

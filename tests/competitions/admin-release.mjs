@@ -48,7 +48,7 @@ const send=async({key=randomUUID(),client}={})=>{
 };
 try{
  const disk=fs.statfsSync(resolve('.'));assert.ok(disk.bavail*disk.bsize>=512*1024*1024,'Local full-stack test requires at least 512 MB free disk space');
- f=await completeAdminFixture(check,{afterComplete:process.env.COMPETITION_MANAGEMENT_SESSION_GUARD==='true'?async db=>{const {installManagementSession}=await import('../../server/security/local-candidate/install-management-session.mjs');await check('management view session guard composes with restricted Admin stack',()=>installManagementSession(db));}:undefined});installed=f.installed;advisorsBefore=await advisors();
+ f=await completeAdminFixture(check,{afterComplete:(process.env.COMPETITION_MANAGEMENT_SESSION_GUARD==='true'||process.env.COMPETITION_IDENTITY_ROOMS_PACKAGE==='true')?async db=>{const {installManagementSession}=await import('../../server/security/local-candidate/install-management-session.mjs');await check('management view session guard composes with restricted Admin stack',()=>installManagementSession(db));if(process.env.COMPETITION_IDENTITY_ROOMS_PACKAGE==='true'){const {installIdentityRoomsPackage}=await import('../../server/security/release-candidate/identity-rooms-package.mjs');await check('compiled identity and room package composes before restricted Admin login activation',()=>installIdentityRoomsPackage(db));}}:undefined});installed=f.installed;advisorsBefore=await advisors();
  const createHTTP=config=>{
   const admin=createIsolatedAdminHTTP({...config,pool:f.adminPool});
   const published=createLocalCompetitionHTTP({...config,pool:f.db.pool,enableOperations:true,enablePublishedReads:true});

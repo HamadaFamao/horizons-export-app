@@ -1,0 +1,527 @@
+{
+  "layouts": [
+    {
+      "language": "en",
+      "width": 320,
+      "scroll": 320,
+      "boxes": [
+        {
+          "left": 29,
+          "right": 170.15625,
+          "width": 141.15625
+        },
+        {
+          "left": 29,
+          "right": 291,
+          "width": 262
+        },
+        {
+          "left": 29,
+          "right": 291,
+          "width": 262
+        },
+        {
+          "left": 29,
+          "right": 291,
+          "width": 262
+        }
+      ]
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "scroll": 390,
+      "boxes": [
+        {
+          "left": 29,
+          "right": 170.15625,
+          "width": 141.15625
+        },
+        {
+          "left": 29,
+          "right": 231,
+          "width": 202
+        },
+        {
+          "left": 29,
+          "right": 217.328125,
+          "width": 188.328125
+        },
+        {
+          "left": 29,
+          "right": 168.390625,
+          "width": 139.390625
+        }
+      ]
+    },
+    {
+      "language": "en",
+      "width": 1280,
+      "scroll": 1280,
+      "boxes": [
+        {
+          "left": 1097.84375,
+          "right": 1239,
+          "width": 141.15625
+        },
+        {
+          "left": 295,
+          "right": 497,
+          "width": 202
+        },
+        {
+          "left": 509,
+          "right": 697.328125,
+          "width": 188.328125
+        },
+        {
+          "left": 709.328125,
+          "right": 848.71875,
+          "width": 139.390625
+        }
+      ]
+    },
+    {
+      "language": "ar",
+      "width": 320,
+      "scroll": 320,
+      "boxes": [
+        {
+          "left": 187.359375,
+          "right": 291,
+          "width": 103.640625
+        },
+        {
+          "left": 29,
+          "right": 291,
+          "width": 262
+        },
+        {
+          "left": 29,
+          "right": 291,
+          "width": 262
+        },
+        {
+          "left": 29,
+          "right": 291,
+          "width": 262
+        }
+      ]
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "scroll": 390,
+      "boxes": [
+        {
+          "left": 29,
+          "right": 132.640625,
+          "width": 103.640625
+        },
+        {
+          "left": 159,
+          "right": 361,
+          "width": 202
+        },
+        {
+          "left": 215.640625,
+          "right": 361,
+          "width": 145.359375
+        },
+        {
+          "left": 74.796875,
+          "right": 203.640625,
+          "width": 128.84375
+        }
+      ]
+    },
+    {
+      "language": "ar",
+      "width": 1280,
+      "scroll": 1280,
+      "boxes": [
+        {
+          "left": 41,
+          "right": 144.640625,
+          "width": 103.640625
+        },
+        {
+          "left": 783,
+          "right": 985,
+          "width": 202
+        },
+        {
+          "left": 625.640625,
+          "right": 771,
+          "width": 145.359375
+        },
+        {
+          "left": 484.796875,
+          "right": 613.640625,
+          "width": 128.84375
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "external": [],
+  "requests": [
+    {
+      "path": "/__competition_local/api/drafts",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/save",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/415d58f2-a785-4267-8ede-c0298546efe3",
+      "method": "GET"
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/save",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET"
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET"
+    },
+    {
+      "path": "/__competition_local/api/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/415d58f2-a785-4267-8ede-c0298546efe3",
+      "method": "GET"
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/415d58f2-a785-4267-8ede-c0298546efe3",
+      "method": "GET"
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/save",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET"
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET"
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/permissions",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations",
+      "method": "POST",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/workspace",
+      "method": "GET",
+      "status": 200
+    },
+    {
+      "path": "/__competition_local/api/competitions/6a2c6959-9e64-40e6-929d-3cd2ea887a43/leaderboards/sender",
+      "method": "GET"
+    },
+    {
+      "path": "/__competition_local/api/operations/6a2c6959-9e64-40e6-929d-3cd2ea887a43",
+      "method": "GET",
+      "status": 403
+    },
+    {
+      "path": "/__competition_local/api/permissions",
+      "method": "GET"
+    }
+  ],
+  "localOnly": true
+}

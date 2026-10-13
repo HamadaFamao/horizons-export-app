@@ -1,0 +1,17 @@
+{
+  "localOnly": true,
+  "syntaxChecks": 7,
+  "jsxParseChecks": 1,
+  "secretLikeEvidenceFiles": [],
+  "advisorsUnchangedDuringRuntime": true,
+  "successfulScreenshots": 13,
+  "visuallyInspected": [
+    "wizard-320.png",
+    "wizard-ar-390.png",
+    "wizard-1280.png",
+    "budget-ar-320.png",
+    "receipts-390.png",
+    "receipts-1280.png"
+  ],
+  "productSourceChanged": false
+}

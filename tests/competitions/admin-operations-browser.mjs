@@ -10,13 +10,14 @@ const {chromium}=createRequire(import.meta.url)(process.env.COMPETITION_PLAYWRIG
 export async function runOperationsBrowser({f,out,check,until,rewards,createHTTP=createLocalCompetitionHTTP}){
  const cache=resolve('tests/competitions/.runtime/operations-'+randomUUID());
  let vite,browser,handler,base,page,release;
- const errors=[],external=[],layouts=[];let holdRead=false,held=false,gate;
+ const errors=[],external=[],layouts=[],requests=[];let holdRead=false,held=false,gate;
  fs.mkdirSync(out+'/screenshots',{recursive:true});
  try{
   vite=await createServer({configFile:false,envDir:false,root:resolve('tests/competitions/full-auth-preview'),publicDir:resolve('public'),cacheDir:cache,
    define:{'import.meta.env.VITE_COMPETITION_A11':'true','import.meta.env.VITE_COMPETITION_OPERATIONS':'true'},
    plugins:[react(),{name:'local-admin-operations',configureServer(server){server.middlewares.use((req,res,next)=>{
     if(req.url.startsWith('/__competition_local/api')){
+     const logged={path:req.url,method:req.method};requests.push(logged);res.once('finish',()=>{logged.status=res.statusCode;});
      if(holdRead&&req.method==='GET'&&req.url.includes('/operations/')){
       holdRead=false;held=true;const end=res.end.bind(res);res.end=(...args)=>{gate.then(()=>{if(!res.destroyed)end(...args);});return res;};
      }
@@ -43,6 +44,7 @@ export async function runOperationsBrowser({f,out,check,until,rewards,createHTTP
   const operations=()=>page.getByRole('region',{name:'Competition operations'}); // section has an accessible label.
   const button=name=>page.getByRole('button',{name,exact:true});
   const session=()=>page.evaluate(async()=>(await window.__fullAuthLab.getSession()).data.session);
+  const waitBoundSession=()=>page.waitForFunction(async()=>{const sdk=(await window.__fullAuthLab.getSession()).data.session;return !!sdk&&window.__fullAuthLab.getContextSession()?.access_token===sdk.access_token&&window.__fullAuthAccess?.status==='ready'&&window.__fullAuthAccess.owner?.token===sdk.access_token;});
   const signIn=async name=>{
    await page.getByLabel('Email',{exact:true}).fill(f.credentials[name].email);
    await page.getByLabel('Password',{exact:true}).fill(f.credentials[name].password);
@@ -64,7 +66,7 @@ export async function runOperationsBrowser({f,out,check,until,rewards,createHTTP
    await title().fill('Browser local championship edited');
    assert.equal(await button('Publish locally').isEnabled(),false);
    const before=await session();await button('Refresh token').click();
-   await until(async()=> (await session())?.access_token!==before.access_token,'new provider access token');
+   await until(async()=> (await session())?.access_token!==before.access_token,'new provider access token');await waitBoundSession();
    await until(async()=> await title().inputValue()==='Browser local championship edited','restored dirty title');
    assert.equal(await button('Publish locally').isEnabled(),false);
    await button('Save draft').click();await page.getByText('Draft saved.',{exact:true}).waitFor();
@@ -96,6 +98,10 @@ export async function runOperationsBrowser({f,out,check,until,rewards,createHTTP
    await button('Sign out').click();await page.getByLabel('Email',{exact:true}).waitFor();await signIn('owner');
   });
   await check('browser approval, publish, activation and freeze use real server lifecycle',async()=>{
+   // Renew the real session before this timed lifecycle scenario; prior layout/account tests
+   // may consume most of the short fixture JWT lifetime. Wait for the verified UI lease.
+   const priorToken=(await session()).access_token;await button('Refresh token').click();
+   await until(async()=>(await session())?.access_token!==priorToken,'lifecycle session refresh');await waitBoundSession();
    // Saved future schedule comes through the authenticated API; no disabled trigger or fake state.
    const workspace=await request('/workspace');d={...workspace.competitions.find(c=>c.id===d.id),gift_pool:workspace.gift_pool};
    d=(await request('/save',{draft:{...d,starts_at:new Date(Date.now()+15000).toISOString(),ends_at:new Date(Date.now()+30000).toISOString()},
@@ -107,7 +113,7 @@ export async function runOperationsBrowser({f,out,check,until,rewards,createHTTP
    await ready('Start cycle');await button('Start cycle').click();
    await page.getByTestId('operation-state').filter({hasText:'active'}).waitFor();
    const activeToken=(await session()).access_token;await button('Refresh token').click();
-   await until(async()=> (await session())?.access_token!==activeToken,'active-cycle token refresh');
+   await until(async()=> (await session())?.access_token!==activeToken,'active-cycle token refresh');await waitBoundSession();
    await page.getByTestId('operation-state').filter({hasText:'active'}).waitFor();
    assert.equal(await title().inputValue(),'Browser local championship edited');
    const c=await f.db.pool.connect();try{
@@ -154,7 +160,7 @@ export async function runOperationsBrowser({f,out,check,until,rewards,createHTTP
   throw error;
  }finally{
   release?.();
-  fs.writeFileSync(out+'/browser.json',JSON.stringify({layouts,errors,external,localOnly:true},null,2));
+  fs.writeFileSync(out+'/browser.json',JSON.stringify({layouts,errors,external,requests,localOnly:true},null,2));
   if(page&&errors.length)await page.screenshot({path:out+'/screenshots/error.png',fullPage:true}).catch(()=>{});
   await browser?.close();await vite?.close();
   assert.ok(cache.startsWith(resolve('tests/competitions/.runtime')+sep));fs.rmSync(cache,{recursive:true,force:true});

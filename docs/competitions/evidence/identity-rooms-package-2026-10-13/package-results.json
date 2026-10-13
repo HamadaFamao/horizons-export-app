@@ -1,0 +1,120 @@
+{
+  "localOnly": true,
+  "complete": true,
+  "setup_error": null,
+  "checks": [
+    {
+      "name": "remote targets and arbitrary users fail before opening a database connection",
+      "passed": true
+    },
+    {
+      "name": "unexpected predecessor fails before adding identity tables or roles",
+      "passed": true
+    },
+    {
+      "name": "interruption after private media but before room installation rolls back all six stages",
+      "passed": true
+    },
+    {
+      "name": "lost commit acknowledgement followed by retry retains one exact installed package",
+      "passed": true
+    },
+    {
+      "name": "retry rejects reference-data drift even when catalog fingerprint is unchanged",
+      "passed": true
+    },
+    {
+      "name": "accepted Gift VIP Staff Admin worker and management functions remain byte-exact",
+      "passed": true
+    },
+    {
+      "name": "client roles receive no identity media or cleanup capability and no direct event writes",
+      "passed": true
+    },
+    {
+      "name": "actual Gift acceptance and approved public activity coexist; retry retains the original timestamp",
+      "passed": true
+    },
+    {
+      "name": "locked room Gift has a settlement receipt but no global attribution and outsiders cannot read history",
+      "passed": true
+    },
+    {
+      "name": "approved room commands keep server actor, original receipt, and reject conflicting key reuse",
+      "passed": true
+    },
+    {
+      "name": "withdrawn admission blocks existing token reads and room command replay",
+      "passed": true
+    },
+    {
+      "name": "rollback removes Gift settlement receipts, global activity and room notifications together",
+      "passed": true
+    },
+    {
+      "name": "Auth ban and logout deny the existing session without changing the approved read contract",
+      "passed": true
+    }
+  ],
+  "passed": 13,
+  "failed": 0,
+  "preserved": 745,
+  "manifestSHA": "7ca4ae8ba0b3cc6230b82610864fbcb4e297d3a51f9f1403b6c599417c27d25b",
+  "provider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "a11": {
+      "source": {
+        "sourceCommit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+        "scope": "Archived schema metadata only, no rows or current Production verification",
+        "files": [
+          {
+            "source": "tests/a11-final-authority/cloud-catalog.json",
+            "file": "cloud-catalog.json",
+            "sha256": "6ccb8becd932631f45b2b358227fa565a9386438e6ff48134bf93aeed1056ba6"
+          },
+          {
+            "source": "tests/a11-final-authority/cloud-support.json",
+            "file": "cloud-support.json",
+            "sha256": "f4a1076a7691f1139b932391860030801b73a43d11fd6bd3d2bcfc3341cbdf05"
+          },
+          {
+            "source": "tests/a11-final-authority/sequences-exact.json",
+            "file": "sequences-exact.json",
+            "sha256": "c9007ee7858bdd357dcf8db1ff768fd662262a9ac788618e7e41fba75530cc99"
+          },
+          {
+            "source": "tests/a11-user-bans/poststate.json",
+            "file": "poststate.json",
+            "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833"
+          }
+        ]
+      },
+      "functions": 668,
+      "applicationAndStorageTables": 216,
+      "incomingProfileFKs": 169,
+      "profileColumns": 40,
+      "profilePolicies": 9,
+      "storagePolicies": 44,
+      "authTables": "owned by real GoTrue; provider migrations retained",
+      "signupTriggers": "both archived triggers enabled",
+      "rawRealtimePublication": false,
+      "providerRoles": "NOLOGIN/non-superuser for provider administrative roles; archived BYPASSRLS retained; local postgres bootstrap is superuser"
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "scope": "Actual PostgreSQL/GoTrue/PostgREST composition; no WebSocket delivery claim"
+}

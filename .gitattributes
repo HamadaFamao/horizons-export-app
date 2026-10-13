@@ -6,3 +6,24 @@ server/competitions/release-candidate/*.sql -text whitespace=cr-at-eol
 
 # Preserve additive local Security candidate fingerprint bytes.
 server/security/local-candidate/20261013150252_management_view_session_local_candidate.sql -text whitespace=cr-at-eol
+
+# Keep the reviewed identity/room package byte-exact.
+server/security/release-candidate/*.sql -text whitespace=cr-at-eol
+server/security/release-candidate/*.json -text
+
+# Frozen source/provider references in the identity/room composition manifest.
+server/competitions/release-candidate/complete-manifest.json -text
+server/security/local-candidate/management-session-manifest.json -text
+server/security/local-candidate/20261012214639_competition_private_bucket_local_candidate.sql -text
+server/security/local-candidate/install-storage-policy.mjs -text
+tests/competitions/private-storage-fixture.mjs -text
+tests/competitions/realtime-postgres.mjs -text
+tests/competitions/realtime-provider.mjs -text
+tests/competitions/approved-room-events.mjs -text
+server/security/local-candidate/20261012210612_competition_identity_local_candidate.sql -text
+server/security/local-candidate/20261012213031_competition_private_storage_local_candidate.sql -text
+server/security/local-candidate/20261012221205_private_avatar_profile_quality_local_candidate.sql -text
+server/security/local-candidate/20261012223658_private_quality_wizard_owner_read_local_candidate.sql -text
+server/security/local-candidate/20261013013924_approved_gift_activity_local_candidate.sql -text
+server/security/local-candidate/20261013022647_approved_room_events_local_candidate.sql -text
+src/lib/roomEmojis.js -text

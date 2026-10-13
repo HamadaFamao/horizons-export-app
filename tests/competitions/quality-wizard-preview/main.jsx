@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {BrowserRouter} from 'react-router-dom';
 import i18n from 'i18next';
@@ -16,9 +16,15 @@ function Ready({adapter}){
  return editing?<QualityWizard profileAdapter={adapter} status={status} userId={session.user.id} onComplete={async()=>{await refresh();setEditing(false);}}/>:
  <section className="p-6 text-center"><h1>Profile ready</h1><p>Your name and accepted image are ready.</p><button className="p-4 underline" onClick={()=>setEditing(true)}>Edit profile</button></section>;
 }
+// Test-only readiness probe: wait for the newly verified adapter to mount, not just
+// the Auth SDK token to change. No bearer is written into the DOM or evidence.
+function BoundProfile({adapter,token,bound}){
+ useEffect(()=>{bound.current=token;return()=>{if(bound.current===token)bound.current=null;};},[token,bound]);
+ return <QualityGateProvider profileAdapter={adapter}><Ready adapter={adapter}/></QualityGateProvider>;
+}
 function Shell(){
- const {session,signOut}=useAuth(),[error,setError]=useState('');
- useEffect(()=>{window.__wizardLab={getSession:()=>supabase.auth.getSession(),setSession:s=>supabase.auth.setSession(s),language:l=>i18n.changeLanguage(l)};
+ const {session,signOut}=useAuth(),[error,setError]=useState(''),bound=useRef(null);
+ useEffect(()=>{window.__wizardLab={isBoundToCurrentSession:async()=>!!bound.current&&bound.current===(await supabase.auth.getSession()).data.session?.access_token,getSession:()=>supabase.auth.getSession(),setSession:s=>supabase.auth.setSession(s),language:l=>i18n.changeLanguage(l)};
  return()=>{delete window.__wizardLab;};},[]);
  async function login(e){e.preventDefault();const d=new FormData(e.currentTarget);const {error}=await supabase.auth.signInWithPassword({email:d.get('email'),password:d.get('password')});setError(error?.message||'');}
  return <><header className="p-4 border-b bg-white flex flex-wrap gap-3 items-center">
@@ -28,7 +34,7 @@ function Shell(){
  <form onSubmit={login} className="flex flex-wrap gap-2"><label>Email<input className="border max-w-full" name="email" aria-label="Email" type="email" required autoComplete="username"/></label>
  <label>Password<input className="border max-w-full" name="password" aria-label="Password" type="password" required autoComplete="current-password"/></label><button className="p-2 border">Sign in</button></form>}
  {error&&<p role="alert">{error}</p>}</header>
- <PrivateQualitySession endpoint="/__competition_local/api">{adapter=><QualityGateProvider key={session.access_token} profileAdapter={adapter}><Ready adapter={adapter}/></QualityGateProvider>}</PrivateQualitySession>
+ <PrivateQualitySession endpoint="/__competition_local/api">{adapter=><BoundProfile key={session.access_token} adapter={adapter} token={session.access_token} bound={bound}/>}</PrivateQualitySession>
  </>;
 }
 createRoot(document.getElementById('root')).render(<BrowserRouter><AuthProvider><Shell/></AuthProvider></BrowserRouter>);
