@@ -1,0 +1,10 @@
+{
+  "docs/competitions/WORKER-HOST-SECURITY-CONTRACT-2026-10-13.md": "5a1caf1d0b2fab2fedc33a6f0066c5fbdecb4d92c2f4e9ecc3e0351a595a3102",
+  "server/competitions/local-candidate/20261013125705_competition_session_worker_local_candidate.sql": "c85d011c9b9b1a878ba1527b864c3242de3e38ac0ff567b96d6c4d3fd64cc501",
+  "server/competitions/local-candidate/install-worker.mjs": "f97fabbb60e7aed973301097b981ffbf9d35f7fe2ebd83e6dd6735d8e3eb6edc",
+  "server/competitions/local-candidate/worker-commands.mjs": "12f4448ffb5ec7e8d7fbacb5345954262ea81776f2af7417157d070761351167",
+  "server/competitions/local-candidate/competition-worker.mjs": "852fa7b939148e99ef02f7713de6db234b121fa2714d0d3f4cbb1b4396497d3e",
+  "server/competitions/local-candidate/run-local-competition-worker.mjs": "89731378206435b2e43954c5670da3a179a250a6f23afa4808e7d2a5a3fe4cc9",
+  "tests/competitions/session-worker.mjs": "c3faf9541479579e1f54faa20418b6ad770a6a6412c1590d89924db11b18e817",
+  "tests/competitions/session-worker-browser.mjs": "a3ab3d0f06d577f3308ccc709440a08df236cf6e72f1c478551a276dc0c0dc1e"
+}

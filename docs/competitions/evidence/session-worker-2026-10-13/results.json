@@ -1,0 +1,108 @@
+{
+  "localOnly": true,
+  "complete": true,
+  "checks": [
+    {
+      "name": "local configuration and forged tokens fail closed",
+      "passed": true
+    },
+    {
+      "name": "clients/service-role cannot access jobs or worker functions; trusted host has no table writes",
+      "passed": true
+    },
+    {
+      "name": "worker never publishes or approves budget; enrollment requires an existing publication",
+      "passed": true
+    },
+    {
+      "name": "concurrent enrollment and pause/resume replay preserve one durable job and audit identity",
+      "passed": true
+    },
+    {
+      "name": "server clock schedules a future cycle and two workers skip the same locked job",
+      "passed": true
+    },
+    {
+      "name": "worker activates only after server start; real Gift replay counts once",
+      "passed": true
+    },
+    {
+      "name": "accepted Gift lock delays freeze safely; durable bounded retry retains cutoff attribution",
+      "passed": true
+    },
+    {
+      "name": "worker prepares the frozen Sender Coins and Receiver VIP identities",
+      "passed": true
+    },
+    {
+      "name": "killing the real worker process before COMMIT rolls back reward and job progress together",
+      "passed": true
+    },
+    {
+      "name": "domain failure rolls back reward, blocks the job, and requires explicit resume",
+      "passed": true
+    },
+    {
+      "name": "revoking authority during reward lock wait rolls back every effect including job progress",
+      "passed": true
+    },
+    {
+      "name": "real TCP disconnect after COMMIT preserves receipt and progress with no duplicate grant",
+      "passed": true
+    },
+    {
+      "name": "two restarted worker processes finish once, preserve higher VIP and respect approved Coins budget",
+      "passed": true
+    },
+    {
+      "name": "crossing ends_at while activation waits retries into freeze and finishes a missed empty cycle",
+      "passed": true
+    },
+    {
+      "name": "provider refresh keeps the pinned session, observer failure cannot interrupt work",
+      "passed": true
+    },
+    {
+      "name": "switching account halts a running worker and leaks no principal or tokens to logs",
+      "passed": true
+    },
+    {
+      "name": "new session needs explicit same-operator resume; old-session worker halts",
+      "passed": true
+    },
+    {
+      "name": "provider logout halts the worker even while its JWT remains cryptographically valid",
+      "passed": true
+    },
+    {
+      "name": "real Auth session expiry halts the worker without changing grants",
+      "passed": true
+    },
+    {
+      "name": "real runner graceful stop and immediate startup stop leave no worker connections",
+      "passed": true
+    },
+    {
+      "name": "real Auth browser Admin shows worker-produced completion and separate Sender/Receiver receipts",
+      "passed": true
+    },
+    {
+      "name": "worker receipt Admin layout fits English/Arabic at 320/390/1280 with no external calls or page errors",
+      "passed": true
+    },
+    {
+      "name": "existing function owners/ACLs/guards unchanged; worker adds no advisor findings or sensitive logs",
+      "passed": true
+    }
+  ],
+  "passed": 23,
+  "failed": 0,
+  "setup_error": null,
+  "installed": {
+    "existingFunctionsPreserved": 717,
+    "existingAuthorityPreserved": true,
+    "newSchema": "famo_competition_worker",
+    "newRoles": 0,
+    "replacedFunctions": 0
+  }
+}
