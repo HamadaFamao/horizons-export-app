@@ -1,3 +1,4 @@
+import {createRoomEventChannel,removeRoomEventChannel} from '@/lib/approvedRoomEvents';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Loader2, X, Plus, Trash2, BrainCircuit, Target, Trophy, Sparkles, Timer } from 'lucide-react';
@@ -81,8 +82,7 @@ export default function TriviaGame({
   useEffect(() => {
     if (!open || !roomId) return;
 
-    const channel = supabase
-      .channel(`trivia_${roomId}`)
+    const channel = createRoomEventChannel(supabase, roomId)
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
@@ -103,11 +103,11 @@ export default function TriviaGame({
       }, () => {
         if (currentSession?.id) loadPlayers(currentSession.id);
       })
-      .subscribe();
+      .subscribe(status=>{if(status==='SUBSCRIBED')void loadSession();});
 
-    // Listen for all trivia broadcasts
-    if (channelRef?.current) {
-      channelRef.current.on?.('broadcast', { event: 'trivia_session_created' }, ({ payload }) => {
+    // Bind canonical semantic events to this view subscription so cleanup retires them.
+    if (channel) {
+      channel.on('broadcast', { event: 'trivia_session_created' }, ({ payload }) => {
         if (String(payload.room_id) !== String(roomId)) return;
         setCurrentSession(payload.session);
         setPlayers([]);
@@ -117,12 +117,12 @@ export default function TriviaGame({
         if (payload.session.mode === 'team') loadTeams(payload.session.id);
       });
 
-      channelRef.current.on?.('broadcast', { event: 'trivia_player_joined' }, ({ payload }) => {
+      channel.on('broadcast', { event: 'trivia_player_joined' }, ({ payload }) => {
         if (String(payload.room_id) !== String(roomId)) return;
         loadPlayers(payload.session_id);
       });
 
-      channelRef.current.on?.('broadcast', { event: 'trivia_question' }, ({ payload }) => {
+      channel.on('broadcast', { event: 'trivia_question' }, ({ payload }) => {
         if (String(payload.room_id) !== String(roomId)) return;
         setCurrentSession(prev => prev ? { ...prev, status: 'active' } : prev);
         setCurrentQIndex(payload.question_order);
@@ -136,28 +136,18 @@ export default function TriviaGame({
         startTimer(payload.time_per_question);
       });
 
-      channelRef.current.on?.('broadcast', { event: 'trivia_answer_submitted' }, ({ payload }) => {
-        if (String(payload.room_id) !== String(roomId)) return;
-        setPlayerAnswerCounts(prev => {
-          const key = payload.user_id;
-          const current = prev[key] || { correct: 0, wrong: 0 };
-          return {
-            ...prev,
-            [key]: {
-              correct: current.correct + (payload.is_correct ? 1 : 0),
-              wrong: current.wrong + (!payload.is_correct ? 1 : 0),
-            }
-          };
-        });
+      channel.on('broadcast', { event: 'trivia_counts' }, ({ payload }) => {
+        if(String(payload.room_id)!==String(roomId))return;
+        setPlayerAnswerCounts(Object.fromEntries((payload.counts||[]).map(p=>[p.user_id,{correct:p.correct,wrong:p.wrong}])));
       });
 
-      channelRef.current.on?.('broadcast', { event: 'trivia_team_updated' }, ({ payload }) => {
+      channel.on('broadcast', { event: 'trivia_team_updated' }, ({ payload }) => {
         if (String(payload.room_id) !== String(roomId)) return;
         loadTeams(payload.session_id);
         loadPlayers(payload.session_id);
       });
 
-      channelRef.current.on?.('broadcast', { event: 'trivia_ended' }, ({ payload }) => {
+      channel.on('broadcast', { event: 'trivia_ended' }, ({ payload }) => {
         if (String(payload.room_id) !== String(roomId)) return;
         handleSessionFinished(payload);
       });
@@ -166,7 +156,7 @@ export default function TriviaGame({
     channelSubscriptionRef.current = channel;
     return () => {
       clearInterval(timerRef.current);
-      supabase.removeChannel(channel);
+      removeRoomEventChannel(supabase,channel);
     };
   }, [open, roomId, currentSession?.id]);
 
@@ -320,7 +310,14 @@ export default function TriviaGame({
       setCurrentSession(data || null);
       if (data?.id) {
         await loadPlayers(data.id);
-        await loadQuestions(data.id);
+        const qs=await loadQuestions(data.id);
+        const counts=await supabase.rpc('approved_trivia_counts',{p_session_id:data.id});
+        if(!counts.error)setPlayerAnswerCounts(Object.fromEntries((counts.data||[]).map(p=>[p.user_id,{correct:p.correct,wrong:p.wrong}])));
+        if(data.status==='active'){
+          const question=qs.find(q=>q.question_order===data.current_question);
+          if(question){setCurrentQuestion(question);setCurrentQIndex(data.current_question);setQuestionStartedAt(Date.parse(data.question_started_at));
+            startTimer(Math.max(0,data.time_per_question-(Date.now()-Date.parse(data.question_started_at))/1000));}
+        }
         if (data.mode === 'team') await loadTeams(data.id);
       }
     } finally {

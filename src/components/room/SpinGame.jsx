@@ -1,3 +1,4 @@
+import {createRoomEventChannel,removeRoomEventChannel} from '@/lib/approvedRoomEvents';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Loader2, X, Settings } from 'lucide-react';
@@ -173,8 +174,7 @@ export default function SpinGame({
   useEffect(() => {
     if (!open || !roomId) return;
 
-    const channel = supabase
-      .channel(`spin_${roomId}`)
+    const channel = createRoomEventChannel(supabase, roomId)
       .on('broadcast', { event: 'spin_started' }, ({ payload }) => {
         if (!payload) return;
         const { sessionId, targetRotation, duration } = payload;
@@ -198,13 +198,13 @@ export default function SpinGame({
         schema: 'public',
         table: 'room_spin_players',
       }, () => loadPlayers(currentSession?.id))
-      .subscribe();
+      .subscribe(status=>{if(status==='SUBSCRIBED')void loadSession();});
 
     channelRef.current = channel;
 
     return () => {
       channelRef.current = null;
-      supabase.removeChannel(channel);
+      removeRoomEventChannel(supabase,channel);
     };
   }, [open, roomId, currentSession?.id]);
 

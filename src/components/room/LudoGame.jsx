@@ -1,3 +1,4 @@
+import {createRoomEventChannel,removeRoomEventChannel} from '@/lib/approvedRoomEvents';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Loader2, X, Settings } from 'lucide-react';
@@ -605,8 +606,7 @@ const LUDO_EMOJIS = LUDO_EMOJI_IDS
   useEffect(() => {
     if (!roomId) return;
 
-    const channel = supabase
-      .channel(`ludo_${roomId}`)
+    const channel = createRoomEventChannel(supabase, roomId)
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
@@ -755,10 +755,10 @@ const LUDO_EMOJIS = LUDO_EMOJI_IDS
   }, 3000);
 })
 
-      .subscribe();
+      .subscribe(status=>{if(status==='SUBSCRIBED')void loadSession();});
 
     channelRef.current = channel;
-    return () => supabase.removeChannel(channel);
+    return () => removeRoomEventChannel(supabase,channel);
   }, [roomId, currentSession?.id]);
 
   // FIX #5: drawBoard depends on movablePieces, selectedPiece, user too

@@ -1,6 +1,10 @@
+import {requiresApprovedRealtime} from '@/lib/realtimeCapabilities';
+import {roomGameResult} from '@/lib/roomGameResult';
+import ApprovedRoomBoundary, {useRoomRetirement} from '@/components/room/ApprovedRoomBoundary';
+import {createRoomEventChannel,removeRoomEventChannel,hasApprovedRoomEvents} from '@/lib/approvedRoomEvents';
 import useRoomGiftActivity from '@/hooks/useRoomGiftActivity';
 import GiftPresentation from '@/components/gifts/GiftPresentation';
-import { createChatInvalidator, readCanonicalChat, roomBroadcastFields } from '@/lib/messageAuthority';
+import { createChatInvalidator, readCanonicalChat } from '@/lib/messageAuthority';
 import { createVoiceSeatCleanupGate } from '@/lib/voiceSeatCleanup';
 import { createRoomMessageReader } from '@/lib/roomMessageReader';
 import { admitVoiceRoom, publicVoiceRoomFields } from '@/lib/voiceRoomAdmission';
@@ -298,12 +302,15 @@ const PK_AUDIO_TRACKS = [
   '/sounds/pk-audio/crowd.mp3',
 ];
 
-export default function LiveRoomPage() {
+export default function LiveRoomPage(){return <ApprovedRoomBoundary><LiveRoomContent/></ApprovedRoomBoundary>;}
+function LiveRoomContent() {
   // ==========================================
   // 1. Contexts & Router
   // ==========================================
   const { roomId } = useParams();
   const navigate = useNavigate();
+  const retirement=useRoomRetirement();
+  const registerRetirement=retirement?.register;
   const { user } = useAuth();
   const { setMiniRoomActive, setRoomData, miniRoomActive } = useMiniRoom();
 
@@ -549,6 +556,7 @@ export default function LiveRoomPage() {
   }, [addToGlobalMsgQueue]);
 
   useEffect(() => {
+    if(requiresApprovedRealtime(supabase))return;
     const channel = supabase
       .channel('global_messages_rt')
       .on(
@@ -1618,6 +1626,7 @@ useEffect(() => {
           room_id: roomId,
           action: 'play',
           song_title: song.title,
+          song_id: song.id,
           song_index: index,
           started_by: user?.id,
           ts: Date.now(),
@@ -2559,6 +2568,15 @@ useEffect(() => {
       setVoiceError(e?.message || "stop voice failed");
     }
   };
+
+  useEffect(()=>{
+    if(!registerRetirement)return;
+    return registerRetirement(()=>{
+      miniRoomActiveRef.current=false;
+      setMiniRoomActive(false);setRoomData(null);
+      void stopVoice();roomMusicPlayer.stop();
+    });
+  },[registerRetirement]);
 
   const openProfile = (userId) => {
   if (!userId) return;
@@ -3860,6 +3878,7 @@ console.log("MODERATORS MAP:", nextMap);
     try {
       const {data, error} = await admitVoiceRoom(supabase, roomId, candidatePin);
       if (error || data?.success !== true) throw error || new Error(data?.error || 'Failed to join room');
+      retirement?.onAdmission();
       setIsJoinedToRoom(true);
       seatCleanupGateRef.current.accept(cleanupTicket);
       setAdmittedContext(`${roomId}:${user.id}`);
@@ -5077,14 +5096,7 @@ if (!confirmed) return;
   })).catch(() => { /* The authoritative lock already succeeded; a broadcast is best effort. */ });
 }
 
-// broadcast global for lobby
-const globalChannel = supabase.channel('rooms_lobby_lock_rt');
-await Promise.resolve().then(() => globalChannel.send({
-  type: "broadcast",
-  event: "room_locked",
-  payload: { room_id: roomId, is_locked: result.is_locked },
-})).catch(() => { /* Do not present a completed charge as a failed operation. */ });
-supabase.removeChannel(globalChannel).catch(() => { });
+// Lobby readers reconcile canonical room state; no client publish.
 
       if (cost > 0) {
         fetchUserWallet(user.id).catch(() => { });
@@ -5125,14 +5137,7 @@ supabase.removeChannel(globalChannel).catch(() => { });
         });
       }
 
-      // broadcast global for lobby
-const globalChannel = supabase.channel('rooms_lobby_lock_rt');
-await globalChannel.send({
-  type: "broadcast",
-  event: "room_unlocked",
-  payload: { room_id: roomId, is_locked: false, lock_expires_at: room?.lock_expires_at },
-});
-supabase.removeChannel(globalChannel);
+      // Lobby readers reconcile canonical room state; no client publish.
 
 toastSuccess("✅ Room unlocked", 1400);
 
@@ -6080,767 +6085,73 @@ useEffect(() => {
   }, [roomId]);
 
   useEffect(() => {
-    if (!roomId) return;
-
-    mountedRef.current = true;
-
-    const stopPolling = () => {
-      if (pollRef.current) {
-        clearInterval(pollRef.current);
-        pollRef.current = null;
-      }
+    if (!roomId || !user?.id) return;
+    let stopped = false;
+    const ch = createRoomEventChannel(supabase, roomId);
+    channelRef.current = ch;
+    const listen = (table, callback) => ch.on('postgres_changes', {event:'*',table}, callback);
+    const refreshPeople = async () => {
+      const people = await loadActiveParticipants();
+      if(stopped)return;
+      const previous=lastJoinIdsRef.current||new Set();
+      for(const p of people||[])if(!previous.has(String(p.user_id))&&String(p.user_id)!==String(user.id))pushJoinNotif(p);
+      lastJoinIdsRef.current=new Set((people||[]).map(p=>String(p.user_id)));
     };
-
-    const startPolling = () => {
-      if (pollRef.current) return;
-      pollRef.current = setInterval(async () => {
-        try {
-          const ppl = await loadActiveParticipants();
-          const [, req, , mutes] = await Promise.all([
-            loadMicSeats(),
-            loadMicRequests(),
-            fetchMessages(),
-            fetchMutes(),
-          ]);
-          if (!mountedRef.current) return;
-          setMicRequests(req);
-
-          setMutesMap(mutes);
-
-          const currentIds = new Set((ppl || []).map((x) => String(x.user_id)));
-          const prevIds = lastJoinIdsRef.current || new Set();
-
-          (ppl || []).forEach((p) => {
-            const id = String(p.user_id);
-            if (!prevIds.has(id)) {
-              if (user?.id && String(user.id) !== id) {
-                try { pushJoinNotif(p); } catch { }
-              }
-            }
-          });
-
-          lastJoinIdsRef.current = currentIds;
-        } catch {
-        }
-      }, 2500);
+    listen('live_rooms', async ({new:row}) => {
+      if(stopped)return;
+      setRoom(prev=>prev?{...prev,...publicVoiceRoomFields(row)}:prev);
+      await fetchMessages();
+      if(row.gift_counters_reset_at){setMicGiftTotals({});await loadMicSeats();}
+    });
+    listen('live_room_gift_events', async ({new:row})=>{
+      if(row.id&&!processedRoomGiftIdsRef.current.has(row.id))
+        await handleIncomingRoomGiftEvent(row.id,0,null,false);
+      scheduleLeaderboardRefresh(300);
+    });
+    listen('live_room_messages',()=>fetchMessages());
+    listen('live_room_participants',refreshPeople);
+    listen('live_room_presence',refreshPeople);
+    listen('live_room_mic_seats',()=>loadMicSeats());
+    listen('live_room_mic_requests',()=>refreshMicRequestsState());
+    listen('live_room_mutes',async()=>{const m=await fetchMutes();if(!stopped)setMutesMap(m);});
+    listen('live_room_roles',()=>loadRoomRole());
+    listen('live_room_follows',()=>fetchRoomFollowState());
+    listen('room_songs',()=>fetchPlaylist());
+    for(const table of ['live_room_pk_sessions','live_room_pk_participants'])
+      listen(table,async()=>{await loadPkState();await loadCurrentPkSession();});
+    listen('room_spin_sessions',({new:s})=>setActiveSpinSession(['waiting','spinning'].includes(s.status)?s:null));
+    listen('room_trivia_sessions',({new:s})=>{if(['waiting','active'].includes(s.status))setShowTriviaGame(true);});
+    for(const game of ['spin','race','ludo','trivia'])listen('room_'+game+'_sessions',({new:s})=>{
+      const message=roomGameResult(game,s);if(!message)return;
+      setRoomGiftMessages(prev=>prev.some(m=>m.id===message.id)?prev:[...prev,message]);
+    });
+    const musicState=async()=>{
+      const {data,error}=await supabase.from('room_music_state').select('song_id,started_by,playing').eq('room_id',roomId).maybeSingle();
+      if(stopped||error)return;
+      setMusicPlaying(!!(data?.playing&&data?.song_id));setMusicStartedBy(data?.playing&&data?.song_id?data.started_by:null);
+      if(!data?.playing||!data?.song_id){roomMusicPlayer.stop();setCurrentSongIndex(null);setMusicProgress(0);clearInterval(musicProgressIntervalRef.current);}
     };
-
-    const cleanupChannel = async () => {
-      try {
-        if (channelRef.current) {
-          try { await channelRef.current.unsubscribe(); } catch { }
-          try { await supabase.removeChannel(channelRef.current); } catch { }
-          channelRef.current = null;
-        }
-
-        if (participantsChannelRef.current) {
-          try { await participantsChannelRef.current.unsubscribe(); } catch { }
-          try { await supabase.removeChannel(participantsChannelRef.current); } catch { }
-          participantsChannelRef.current = null;
-        }
-        if (micSeatsChannelRef.current) {
-          try { await micSeatsChannelRef.current.unsubscribe(); } catch { }
-          try { await supabase.removeChannel(micSeatsChannelRef.current); } catch { }
-          micSeatsChannelRef.current = null;
-        }
-        if (micRequestsChannelRef.current) {
-          try { await micRequestsChannelRef.current.unsubscribe(); } catch { }
-          try { await supabase.removeChannel(micRequestsChannelRef.current); } catch { }
-          micRequestsChannelRef.current = null;
-        }
-        if (roomSongsChannelRef.current) {
-          try { await roomSongsChannelRef.current.unsubscribe(); } catch { }
-          try { await supabase.removeChannel(roomSongsChannelRef.current); } catch { }
-          roomSongsChannelRef.current = null;
-        }
-      } catch { }
+    listen('room_music_state',musicState);
+    ch.on('broadcast',{event:'room_emoji'},({payload})=>{
+      if(String(payload.user_id)!==String(user.id))showEmojiEffect(payload.user_id,payload.emoji_src,payload.is_on_seat,payload.emoji_flip);
+    });
+    ch.subscribe(status=>{if(!stopped)setRtStatus(status);});
+    let reconciling=false;
+    const reconcile=async()=>{
+      if(reconciling||stopped)return;reconciling=true;
+      try{
+        const {data,error}=await supabase.rpc('approved_room_access',{p_room_id:roomId});
+        if(stopped||error||data!==true)return;
+        await Promise.all([loadRoomCore(),refreshPeople(),loadMicSeats(),fetchMessages(),refreshMicRequestsState(),fetchPlaylist(),musicState()]);
+      }finally{reconciling=false;}
     };
-
-    const run = async () => {
-      if (rtRoomIdRef.current !== roomId) {
-        rtRoomIdRef.current = roomId;
-        rtStartedRef.current = false;
-        lastJoinIdsRef.current = new Set();
-      }
-
-      startPolling();
-
-      if (rtStartedRef.current) return;
-      rtStartedRef.current = true;
-
-      await cleanupChannel();
-
-      console.log('[CHANNEL_SETUP]', roomId);
-      const ch = supabase.channel(`lr_${roomId}`, {
-        config: {
-          broadcast: { self: true },
-        },
-      });
-
-      console.log("[ROOM_GIFT_RT_MODE]", {
-        mode: "broadcast_only",
-        roomId
-      });
-
-      console.log("[ROOM_GIFT_PK_MODE]", {
-        roomId,
-        giftBroadcastMode: "ui_only_for_receivers",
-        localSendMode: "authoritative_pk_write",
-      });
-
-      ch.on("broadcast", { event: "kick" }, async ({ payload }) => {
-        try {
-          const targetId = payload?.user_id;
-          if (!targetId || !user?.id) return;
-          if (String(targetId) !== String(user.id)) return;
-
-          await leaveRoomPresence();
-
-          if (payload?.isBan) setErr("⛔ You have been banned from this room.");
-          else if (payload?.until) setErr(`👢 You were kicked until ${new Date(payload.until).toLocaleString()}`);
-          else setErr("👢 You were kicked.");
-
-          setTimeout(() => navigate("/rooms", { replace: true }), 600);
-        } catch { }
-      });
-
-      ch.on("broadcast", { event: "gift" }, async ({ payload }) => {
-        try {
-          console.log("[ROOM_GIFT_BROADCAST_RECEIVED]", payload);
-
-          const eventId = payload?.event_id;
-          const payloadRoomId = payload?.room_id;
-          const qty = payload?.quantity || 1;
-          const broadcastEffectLevel = payload?.effect_level || null;
-          const broadcastAnimationType = payload?.animation_type || null;
-
-          if (!eventId) return;
-          if (payloadRoomId && String(payloadRoomId) !== String(roomId)) return;
-          if (processedRoomGiftIdsRef.current.has(eventId)) return;
-
-          // PK score always affects DB regardless of who sent the gift
-          await handleIncomingRoomGiftEvent(eventId, 0, qty, true, true, false);
-        } catch (err) {
-          console.error("[ROOM_GIFT_BROADCAST_ERROR]", err);
-        }
-      });
-
-      ch.on("broadcast", { event: "gift_counters_reset" }, async ({ payload }) => {
-        try {
-          if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
-
-          const resetAt = payload?.reset_at || new Date().toISOString();
-
-          setMicGiftTotals({});
-          setMicGiftTotalsReady(true);
-          setRoom((prev) => ({
-            ...(prev || {}),
-            gift_counters_reset_at: resetAt
-          }));
-
-          try {
-            sessionStorage.removeItem(getMicGiftTotalsStorageKey(roomId));
-          } catch { }
-
-          await fetchAll();
-        } catch (err) {
-          console.error("[ROOM_GIFT_COUNTERS_RESET_BROADCAST_ERROR]", err);
-        }
-      });
-
-      ch.on("broadcast", { event: "gift_sent" }, ({ payload }) => {
-        try {
-          if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
-
-          // Show gift overlay
-          setGiftOverlay({
-            senderName: payload.sender_name,
-            senderAvatar: payload.sender_avatar,
-            receiverName: payload.receiver_name || 'Everyone',
-            receiverAvatar: payload.receiver_avatar || null,
-            isToAll: !!payload.is_to_all,
-            giftName: payload.gift_name,
-            giftIcon: payload.gift_icon,
-            quantity: payload.quantity,
-            coinsSpent: payload.coins_spent,
-          });
-          if (giftOverlayTimerRef.current) clearTimeout(giftOverlayTimerRef.current);
-          giftOverlayTimerRef.current = setTimeout(() => setGiftOverlay(null), 4000);
-
-          // Add gift notification to room chat
-          const giftNotifMsg = {
-            id: `gift_notif_${payload.ts || Date.now()}_${payload.sender_id}`,
-            type: 'gift_notification',
-            sender_id: payload.sender_id,
-            sender_name: payload.sender_name,
-            sender_avatar: payload.sender_avatar,
-            receiver_id: payload.receiver_id,
-            receiver_name: payload.receiver_name || 'User',
-            is_to_all: payload.is_to_all || false,
-            gift_name: payload.gift_name,
-            gift_icon: payload.gift_icon,
-            quantity: payload.quantity,
-            created_at: new Date(payload.ts || Date.now()).toISOString(),
-          };
-          setRoomGiftMessages(prev => {
-            if ((prev || []).some(m => m.id === giftNotifMsg.id)) return prev;
-            return [...(prev || []), giftNotifMsg];
-          });
-
-          // Animation is admitted only through the confirmed `gift` event or
-          // postgres listener below. gift_sent is a compatibility banner, not
-          // a second price-selected renderer. Old clients already send both.
-          const tier = getGiftTier(Number(payload?.coins_spent || 0));
-          if (['large', 'global'].includes(tier)) {
-            const globalPayload = {
-              ...payload, event_id: payload.event_id ? 'room:' + roomId + ':' + payload.event_id : undefined,
-              animation_url: payload.gift_animation_url || payload.gift_icon,
-              is_global: tier === 'global',
-            };
-            // Keep the origin-room banner. Cross-room publication requires a
-            // trusted public event source; raw client payloads are never relayed.
-            receiveGlobalGiftRef.current?.({ payload: globalPayload });
-
-          }
-
-          // Schedule leaderboard refresh
-          scheduleLeaderboardRefresh(400);
-        } catch (err) {
-          console.error("[GIFT_SENT_BROADCAST_ERROR]", err);
-        }
-      });
-
-      ch.on("broadcast", { event: "trivia_session_created" }, ({ payload }) => {
-        if (String(payload.room_id) !== String(roomId)) return;
-        // Auto-open trivia for all users in room
-        setShowTriviaGame(true);
-      });
-
-      ch.on("broadcast", { event: "trivia_question" }, ({ payload }) => {
-        if (String(payload.room_id) !== String(roomId)) return;
-        setShowTriviaGame(true);
-      });
-
-      ch.on("broadcast", { event: "spin_result" }, ({ payload }) => {
-        if (!payload) return;
-        if (String(payload.room_id) !== String(roomId)) return;
-
-        const resultMsg = {
-          id: payload.id || `result_${payload.winner_id}_${payload.room_id}`,
-          type: 'spin_result',
-          winner_name: payload.winner_name,
-          winner_avatar: payload.winner_avatar,
-          winner_id: payload.winner_id,
-          winner_coins: payload.winner_coins,
-          total_players: payload.total_players,
-          game_type: payload.game_type || 'spin',
-          team_mode: !!payload.team_mode,
-          winner_team: payload.winner_team || null,
-          winning_team_names: payload.winning_team_names || null,
-          winning_team_avatars: payload.winning_team_avatars || null,
-          per_player_prize: payload.per_player_prize || null,
-          total_team_prize: payload.total_team_prize || null,
-          announcement_text: payload.announcement_text || null,
-          entry_cost: payload.entry_cost,
-          created_at: new Date((payload.ts || Date.now()) + 1000).toISOString(),
-        };
-
-        setRoomGiftMessages(prev => {
-          if (prev.some(m => m.id === resultMsg.id)) return prev;
-          return [...prev, resultMsg];
-        });
-      });
-
-      ch.on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'live_room_gift_events',
-          filter: `room_id=eq.${roomId}`,
-        },
-        async (payload) => {
-          try {
-            if (!payload?.new) return;
-            const event = payload.new;
-            console.log('[GIFT_EVENT_RT]', event);
-            // The broadcast "gift" listener (shouldAffectPkDb=true) is authoritative for PK scoring.
-            // This postgres_changes listener is unreliable (often doesn't fire), so display-only (shouldAffectPkDb=false).
-            if (processedRoomGiftIdsRef.current.has(event.id)) return;
-            await handleIncomingRoomGiftEvent(event.id, 0, null, false);
-          } catch (err) {
-            console.error('[GIFT_EVENT_RT_ERROR]', err);
-          }
-        }
-      );
-
-      ch.on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'room_spin_sessions',
-          filter: `room_id=eq.${roomId}`,
-        },
-        async (payload) => {
-          const session = payload?.new;
-          if (session?.status === 'waiting' ||
-              session?.status === 'spinning') {
-            setActiveSpinSession(session);
-          } else {
-            setActiveSpinSession(null);
-          }
-        }
-      );
-
-      ch.on("broadcast", { event: "pk_score_updated" }, async ({ payload }) => {
-        try {
-          if (payload?.room_id && String(payload.room_id) === String(roomId)) {
-            setPkScores({
-              A: Number(payload?.score_a || 0),
-              B: Number(payload?.score_b || 0),
-            });
-
-            // Refresh leaderboard if open
-            if (showLeaderboard) {
-              scheduleLeaderboardRefresh(300);
-            }
-          }
-        } catch (err) {
-          console.error("[PK_SCORE_UPDATED_BROADCAST_ERROR]", err);
-        }
-      });
-
-      ch.on("broadcast", { event: "pk_updated" }, async ({ payload }) => {
-        try {
-          if (payload?.room_id && String(payload.room_id) === String(roomId)) {
-            console.log("[PK_BROADCAST_DISPLAY_SYNC]", {
-              hasDisplaySides: !!payload?.display_sides,
-              displaySides: payload?.display_sides || null
-            });
-            if (payload?.display_sides) {
-              setPkDisplaySides(payload.display_sides);
-            }
-            await loadPkState();
-            await loadCurrentPkSession();
-          }
-        } catch (err) {
-          console.error("[PK_UPDATED_BROADCAST_ERROR]", err);
-        }
-      });
-
-      ch.on("broadcast", { event: "pk_result" }, async ({ payload }) => {
-        if (String(payload?.room_id) === String(roomId)) await loadPkState();
-      });
-
-      ch.on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "live_room_mic_seats", filter: `room_id=eq.${roomId}` },
-        async () => {
-          try {
-            await loadMicSeats();
-          } catch { }
-        }
-      );
-
-      ch.on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "live_room_presence", filter: `room_id=eq.${roomId}` },
-        async (payload) => {
-          try {
-            const ppl = await loadActiveParticipants();
-
-            if (payload?.eventType === "INSERT") {
-              const uid = payload?.new?.user_id;
-              if (uid) {
-                const joined = ppl.find((x) => String(x.user_id) === String(uid));
-                if (joined) pushJoinNotif(joined);
-              }
-            }
-          } catch { }
-        }
-      );
-
-      ch.on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "live_room_mutes", filter: `room_id=eq.${roomId}` },
-        async () => {
-          try {
-            const m = await fetchMutes();
-            if (mountedRef.current) setMutesMap(m);
-          } catch { }
-        }
-      );
-
-      ch.on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "live_room_roles", filter: `room_id=eq.${roomId}` },
-        async (payload) => {
-          try {
-            await loadRoomRole();
-          } catch { }
-        }
-      );
-
-      ch.on("broadcast", { event: "chat_cleared" }, ({ payload }) => {
-  void chatInvalidatorRef.current?.hint(payload);
-});
-
-      ch.on("broadcast", { event: "chat_toggled" }, ({ payload }) => {
-  void chatInvalidatorRef.current?.hint(payload);
-});
-
-      ch.on("broadcast", { event: "room_locked" }, ({ payload }) => {
-  if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
-  setRoom((prev) => ({
-    ...prev,
-    is_locked: payload?.is_locked ?? true,
-    lock_expires_at: payload?.lock_expires_at ?? prev?.lock_expires_at,
-  }));
-});
-
-      ch.on("broadcast", { event: "room_unlocked" }, ({ payload }) => {
-  if (String(payload?.room_id) === String(roomId)) {
-    setRoom((prev) => ({
-      ...prev,
-      is_locked: false,
-      lock_expires_at: payload?.lock_expires_at ?? prev?.lock_expires_at,
-    }));
-  }
-});
-
-      ch.on("broadcast", { event: "admin_room_update" }, ({ payload }) => {
-  if (!payload || String(payload.room_id) !== String(roomId)) return;
-  setRoom(prev => prev ? { ...prev, ...roomBroadcastFields(payload) } : prev);
-  void chatInvalidatorRef.current?.hint(payload);
-  if (payload.action === 'ban' || payload.is_active === false) {
-    toast('⛔ This room has been closed by admin');
-    setTimeout(() => navigate('/rooms', { replace: true }), 2000);
-  }
-  if (payload.action === 'clear_background') {
-    setRoom(prev => prev ? { ...prev, background_url: null } : prev);
-  }
-});
-
-      ch.on("broadcast", { event: "background_changed" }, ({ payload }) => {
-        if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
-        if (payload?.background_url !== undefined) {
-          setRoom(prev => prev ? { ...prev, background_url: payload.background_url } : prev);
-        }
-      });
-
-      ch.on("broadcast", { event: "room_emoji" }, ({ payload }) => {
-        if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
-        if (payload?.user_id && String(payload.user_id) === String(user?.id)) return;
-        if (payload?.emoji_src) {
-          showEmojiEffect(
-            payload.user_id,
-            payload.emoji_src,
-            payload.is_on_seat,
-            payload.emoji_flip,
-            payload.emoji_animation
-          );
-        }
-      });
-
-      ch.on("broadcast", { event: "room_follow_changed" }, ({ payload }) => {
-        if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
-
-        if (payload?.action === 'follow') {
-          setFollowsCount((prev) => prev + 1);
-
-          if (payload?.profile) {
-            setFollowersList((prev) => {
-              const exists = prev.some(
-                (f) => String(f.user_id) === String(payload.user_id)
-              );
-              if (exists) return prev;
-              return [{
-                user_id: payload.user_id,
-                name: payload.profile.name || 'User',
-                avatar_url: payload.profile.avatar_url || null,
-                is_vip: !!payload.profile.is_vip,
-                vip_number: payload.profile.vip_number || null,
-                followed_at: new Date().toISOString(),
-              }, ...prev];
-            });
-          }
-
-          if (String(payload.user_id) === String(user?.id)) {
-            setIsFollowingRoom(true);
-          }
-        }
-
-        if (payload?.action === 'unfollow') {
-          setFollowsCount((prev) => Math.max(0, prev - 1));
-
-          setFollowersList((prev) =>
-            prev.filter((f) =>
-              String(f.user_id) !== String(payload.user_id)
-            )
-          );
-
-          if (String(payload.user_id) === String(user?.id)) {
-            setIsFollowingRoom(false);
-          }
-        }
-      });
-
-      ch.on('broadcast', { event: 'music_playing' }, ({ payload }) => {
-        if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
-        if (payload?.action === 'stop') {
-          roomMusicPlayer.stop();
-          setMusicPlaying(false);
-          setMusicStartedBy(null);
-          setCurrentSongIndex(null);
-          setMusicProgress(0);
-          clearInterval(musicProgressIntervalRef.current);
-          toast('🎵 Music stopped', 1200);
-        }
-
-        if (payload?.action === 'play') {
-          setMusicPlaying(true);
-          setCurrentSongIndex(payload?.song_index ?? null);
-          setMusicStartedBy(payload?.started_by ?? null);
-          if (String(payload?.started_by) !== String(user?.id)) {
-            toast(`🎵 Now playing: ${payload?.song_title}`, 2000);
-          }
-        }
-      });
-
-      ch.on(
-  "postgres_changes",
-  { event: "UPDATE", schema: "public", table: "live_rooms", filter: `id=eq.${roomId}` },
-  (payload) => {
-    if (!payload?.new) return;
-    const updated = publicVoiceRoomFields(payload.new);
-
-    // حدّث كل التغييرات دفعة واحدة
-    setRoom(prev => prev ? { ...prev, ...updated } : prev);
-
-    // لو الغرفة اتحظرت - اطرد الكل
-    if (updated.is_active === false) {
-      setTimeout(() => navigate('/rooms', { replace: true }), 2000);
-    }
-  }
-);
-
-      channelRef.current = ch;
-
-      ch.subscribe((status) => {
-        if (!mountedRef.current) return;
-
-        if (status === "SUBSCRIBED") {
-          setRtStatus("SUBSCRIBED");
-          stopPolling();
-        } else if (status === "CLOSED") {
-          setRtStatus("CLOSED");
-          startPolling();
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          setRtStatus("ERROR");
-          startPolling();
-        }
-      });
-
-      const participantsChannel = supabase
-        .channel(`live-room-participants-${roomId}`)
-        .on(
-          'postgres_changes',
-          {
-            event: 'INSERT',
-            schema: 'public',
-            table: 'live_room_participants',
-            filter: `room_id=eq.${roomId}`
-          },
-          async (payload) => {
-            const userId = payload.new?.user_id;
-            await loadActiveParticipants();
-
-            let displayName = "User";
-            let avatarUrl = null;
-
-            if (userId) {
-              const joinedUser =
-                participantsMapRef.current?.[String(userId)] ||
-                activeParticipantsRef.current.find(p => String(p.user_id) === String(userId)) ||
-                null;
-
-              let profileRow = null;
-              if (!joinedUser) {
-                const { data } = await supabase
-                  .from('v_user_profile_public')
-                  .select('id, name, avatar_url')
-                  .eq('id', userId)
-                  .limit(1)
-                  .maybeSingle();
-                profileRow = data;
-              }
-
-              displayName =
-                joinedUser?.display_name ||
-                joinedUser?.full_name ||
-                joinedUser?.raw_profile?.name ||
-                profileRow?.name ||
-                'User';
-
-              avatarUrl =
-                joinedUser?.avatar_url ||
-                joinedUser?.raw_profile?.avatar_url ||
-                profileRow?.avatar_url ||
-                null;
-            }
-
-            if (userId && (!user?.id || String(userId) !== String(user.id))) {
-                pushJoinNotif({ user_id: userId, display_name: displayName, avatar_url: avatarUrl });
-                
-                const joinMsg = {
-                  id: `join_${userId}_${Date.now()}`,
-                  type: 'join_notification',
-                  name: displayName,
-                  avatar: avatarUrl,
-                  created_at: new Date().toISOString(),
-                };
-                setMessages((prev) => [...prev, joinMsg]);
-              }
-            }
-          )
-        .on(
-          'postgres_changes',
-          {
-            event: 'UPDATE',
-            schema: 'public',
-            table: 'live_room_participants',
-            filter: `room_id=eq.${roomId}`
-          },
-          async (payload) => {
-            if (payload.new?.left_at === null && payload.old?.left_at !== null) {
-              const userId = payload.new?.user_id;
-              await loadActiveParticipants();
-
-              let displayName = "User";
-              let avatarUrl = null;
-
-              if (userId) {
-                const joinedUser =
-                  participantsMapRef.current?.[String(userId)] ||
-                  activeParticipantsRef.current.find(p => String(p.user_id) === String(userId)) ||
-                  null;
-
-                let profileRow = null;
-                if (!joinedUser) {
-                  const { data } = await supabase
-                    .from('v_user_profile_public')
-                    .select('id, name, avatar_url')
-                    .eq('id', userId)
-                    .limit(1)
-                    .maybeSingle();
-                  profileRow = data;
-                }
-
-                displayName =
-                  joinedUser?.display_name ||
-                  joinedUser?.full_name ||
-                  joinedUser?.raw_profile?.name ||
-                  profileRow?.name ||
-                  'User';
-
-                avatarUrl =
-                  joinedUser?.avatar_url ||
-                  joinedUser?.raw_profile?.avatar_url ||
-                  profileRow?.avatar_url ||
-                  null;
-              }
-
-              if (userId && (!user?.id || String(userId) !== String(user.id))) {
-                pushJoinNotif({ user_id: userId, display_name: displayName, avatar_url: avatarUrl });
-                setMessages((prev) => [...prev, {
-                  id: `join_${userId}_${Date.now()}`,
-                  type: 'join_notification',
-                  name: displayName,
-                  avatar: avatarUrl,
-                  created_at: new Date().toISOString(),
-                }]);
-              }
-            } else if (payload.new?.left_at && !payload.old?.left_at) {
-              await loadActiveParticipants();
-            }
-          }
-        )
-        .subscribe();
-
-      participantsChannelRef.current = participantsChannel;
-
-      const micSeatsChannel = supabase
-        .channel(`live-room-mic-seats-${roomId}`)
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'live_room_mic_seats',
-            filter: `room_id=eq.${roomId}`
-          },
-          async () => {
-            try {
-              await loadMicSeats();
-            } catch { }
-          }
-        )
-        .subscribe();
-
-      micSeatsChannelRef.current = micSeatsChannel;
-
-      const micRequestsChannel = supabase
-        .channel(`live-room-mic-requests-${roomId}`)
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'live_room_mic_requests',
-            filter: `room_id=eq.${roomId}`
-          },
-          async () => {
-            await refreshMicRequestsState();
-          }
-        )
-        .subscribe();
-
-      micRequestsChannelRef.current = micRequestsChannel;
-
-      const roomSongsChannel = supabase
-        .channel(`live-room-songs-${roomId}`)
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'room_songs',
-            filter: `room_id=eq.${roomId}`
-          },
-          async () => {
-            try {
-              await fetchPlaylist();
-            } catch {}
-          }
-        )
-        .subscribe();
-
-      roomSongsChannelRef.current = roomSongsChannel;
+    void reconcile();
+    const timer=setInterval(reconcile,5000);
+    return()=>{
+      stopped=true;clearInterval(timer);void removeRoomEventChannel(supabase,ch);
+      if(channelRef.current===ch)channelRef.current=null;
     };
-
-    run();
-
-    return () => {
-      mountedRef.current = false;
-      stopPolling();
-      if (largeGiftBannerTimerRef.current) {
-        clearTimeout(largeGiftBannerTimerRef.current);
-      }
-      if (miniRoomActiveRef.current) return;
-      cleanupChannel();
-    };
-  }, [roomId, user?.id]);
+  }, [roomId,user?.id]);
 
   useEffect(() => {
     if (!roomId || !user?.id) return;
@@ -6864,6 +6175,7 @@ useEffect(() => {
 
   useEffect(() => {
     if (!user?.id) return;
+    if(requiresApprovedRealtime(supabase))return;
     const msgChannel = supabase
       .channel(`private_msgs_notif_${user.id}`)
       .on(
@@ -6981,6 +6293,7 @@ useEffect(() => {
         }, 150);
       });
 
+    if(requiresApprovedRealtime(supabase))return;
     const channel = supabase
       .channel(`mini_chat_${inRoomChatThreadId}`)
       .on(
@@ -7883,7 +7196,7 @@ useEffect(() => {
           />
 
           {/* Side action column */}
-          <div className="absolute right-0 bottom-16 z-30 flex flex-col gap-2 pr-1.5">
+          <div className="absolute right-0 bottom-28 sm:bottom-16 z-30 flex flex-col gap-2 pr-1.5">
             {/* Follow */}
             <button
               onClick={toggleFollowRoom}
@@ -8617,7 +7930,7 @@ useEffect(() => {
             console.log('[SPIN_RESULT_MSG]', resultMsg);
 
             // Add locally
-            setRoomGiftMessages(prev => {
+            if(!hasApprovedRoomEvents(supabase))setRoomGiftMessages(prev => {
               if (prev.some(m => m.id === resultMsg.id)) return prev;
               return [...prev, resultMsg];
             });
@@ -8701,7 +8014,7 @@ useEffect(() => {
             created_at: new Date(now + 1000).toISOString(),
           };
 
-          setRoomGiftMessages(prev => {
+          if(!hasApprovedRoomEvents(supabase))setRoomGiftMessages(prev => {
             if (prev.some(m => m.id === resultMsg.id)) return prev;
             return [...prev, resultMsg];
           });
@@ -8804,7 +8117,7 @@ useEffect(() => {
             created_at: new Date(now + 1000).toISOString(),
           };
 
-          setRoomGiftMessages(prev => {
+          if(!hasApprovedRoomEvents(supabase))setRoomGiftMessages(prev => {
             if (prev.some(m => m.id === resultMsg.id)) return prev;
             return [...prev, resultMsg];
           });
@@ -9058,7 +8371,7 @@ useEffect(() => {
             created_at: new Date(now + 1000).toISOString(),
           };
 
-          setRoomGiftMessages(prev => {
+          if(!hasApprovedRoomEvents(supabase))setRoomGiftMessages(prev => {
             if (prev.some(m => m.id === resultMsg.id)) return prev;
             return [...prev, resultMsg];
           });

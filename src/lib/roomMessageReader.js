@@ -1,3 +1,4 @@
+import {createRoomEventChannel,removeRoomEventChannel} from './approvedRoomEvents.js';
 // Voice Room chat is protected by current trusted admission, including after INSERT.
 // No payload is rendered directly and stale asynchronous results cannot repopulate it.
 export function createRoomMessageReader({ client, roomId, onMessages, intervalMs = 5000 }) {
@@ -5,7 +6,7 @@ export function createRoomMessageReader({ client, roomId, onMessages, intervalMs
   const retire = () => {
     if (timer) clearInterval(timer);
     timer = null;
-    if (channel) { void client.removeChannel(channel); channel = null; }
+    if (channel) { void removeRoomEventChannel(client,channel); channel = null; }
   };
   const stop = () => { stopped = true; generation++; retire(); onMessages([]); };
   const refresh = () => {
@@ -35,7 +36,7 @@ export function createRoomMessageReader({ client, roomId, onMessages, intervalMs
   const start = async () => {
     await refresh();
     if (stopped) return;
-    channel = client.channel('admitted-room-messages-' + roomId)
+    channel = createRoomEventChannel(client,roomId)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'live_room_messages', filter: 'room_id=eq.' + roomId }, () => { void refresh(); })
       .subscribe();
     timer = setInterval(() => { void refresh(); }, intervalMs);

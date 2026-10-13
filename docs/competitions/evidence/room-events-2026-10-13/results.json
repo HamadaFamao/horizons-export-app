@@ -1,0 +1,56 @@
+{
+  "localOnly": true,
+  "actualProviders": true,
+  "preservation": {
+    "existingFunctionsPreserved": 669,
+    "emojiCatalogSize": 50
+  },
+  "passed": 11,
+  "failed": 0,
+  "results": [
+    {
+      "name": "real private CDC gives admitted members opaque notifications only",
+      "passed": true
+    },
+    {
+      "name": "non-admitted clients cannot read source rows or forge server notifications",
+      "passed": true
+    },
+    {
+      "name": "music authority derives actor and song; replay is stable; conflicting key rejected",
+      "passed": true
+    },
+    {
+      "name": "emoji derives actor, validates installed catalog and rate limits; rollback emits nothing",
+      "passed": true
+    },
+    {
+      "name": "source INSERT UPDATE DELETE all become opaque INSERT; no deleted content or trivia answers",
+      "passed": true
+    },
+    {
+      "name": "chat, mic decisions and Spin results originate in unchanged trusted RPCs",
+      "passed": true
+    },
+    {
+      "name": "Trivia correctness counts come from accepted answers; options stay private and retries do not inflate",
+      "passed": true
+    },
+    {
+      "name": "revocation on an open socket stops new events and REST; readmission uses trusted RPC",
+      "passed": true
+    },
+    {
+      "name": "room ban on existing socket denies reads, commands and trusted rejoin",
+      "passed": true
+    },
+    {
+      "name": "full application Room page: actual Auth, CDC, mobile, revoke, ban, refresh and account switch",
+      "passed": true
+    },
+    {
+      "name": "local advisors",
+      "passed": true
+    }
+  ]
+}

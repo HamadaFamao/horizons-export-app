@@ -46,12 +46,10 @@ await test('canonical read admission before and after; exact room and Gift readb
 await test('canonical denial does not even query message state',async()=>{
  await assert.rejects(()=>readCanonicalChat({rpc:async()=>({data:false}),from:()=>{throw Error('unexpected');}},'a'),/admission denied/);
 });
-await test('actual handlers only invalidate protected state',()=>{
- for(const event of ['chat_cleared','chat_toggled']) {
-  const start=page.indexOf('ch.on("broadcast", { event: "'+event+'" }');const block=page.slice(start,page.indexOf('});',start)+3);
-  assert.match(block,/chatInvalidatorRef.current\?\.hint\(payload\)/);assert.doesNotMatch(block,/setMessages|setRoomGiftMessages|setRoom\(/);
- }
- assert.match(page,/\.\.\.roomBroadcastFields\(payload\)/);assert.doesNotMatch(page,/\.\.\.prev, \.\.\.payload/);
+await test('Room chat uses canonical sources; Legacy Broadcast cannot clear or replace it',()=>{
+ assert.doesNotMatch(page,/ch\.on\("broadcast", \{ event: "chat_(cleared|toggled)"/);
+ assert.match(page,/listen\('live_rooms'/);assert.match(page,/listen\('live_room_messages',\(\)=>fetchMessages\(\)\)/);
+ assert.doesNotMatch(page,/\.\.\.prev, \.\.\.payload/);
  assert.match(page,/const leaveRoomPresence = async \(\) => \{[\s\S]{0,180}chatInvalidatorRef.current\?\.stop\(\)/);
 });
 await test('Gift settlement UI never inserts a duplicate envelope',async()=>{

@@ -438,9 +438,9 @@ export default function RoomChat({
                             )}
                             <span className="text-amber-300 font-black break-words">{announcementText}</span>
                           </div>
-                          <div className="text-white/30 text-[10px] shrink-0">
+                          {m.total_players != null && <div className="text-white/30 text-[10px] shrink-0">
                             {m.total_players} players
-                          </div>
+                          </div>}
                         </div>
                       );
                     }
@@ -473,9 +473,9 @@ export default function RoomChat({
                             🪙 {(m.winner_coins || 0).toLocaleString()}
                           </span>
                         </div>
-                        <div className="text-white/30 text-[10px] shrink-0">
+                        {m.total_players != null && <div className="text-white/30 text-[10px] shrink-0">
                           {m.total_players} players
-                        </div>
+                        </div>}
                       </div>
                     );
                   }
@@ -818,7 +818,7 @@ export default function RoomChat({
         ) : null}
           {isGlobalMsgMode ? (<GlobalMessageComposer {...{globalMsgText,setGlobalMsgText,sendingGlobalMsg,sendGlobalMessage,showTemplates,setShowTemplates,globalMsgCooldown,setIsGlobalMsgMode}}/>
           ) : (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {((effectiveSeats || []).some((s) => s.user_id && String(s.user_id) === String(user?.id))) ? (
               <button
                 type="button"
@@ -847,7 +847,8 @@ export default function RoomChat({
             ) : null}
 
             <Input
-              className="flex-1"
+              className="order-first min-w-0 flex-none w-full sm:order-none sm:flex-1 sm:w-auto"
+              aria-label="Room message"
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={

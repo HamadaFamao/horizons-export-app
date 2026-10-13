@@ -1,3 +1,4 @@
+import {createRoomEventChannel,removeRoomEventChannel} from '@/lib/approvedRoomEvents';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Loader2, X, Settings } from 'lucide-react';
@@ -227,8 +228,7 @@ export default function RaceGame({
   // Realtime
   useEffect(() => {
     if (!open || !roomId) return;
-    const channel = supabase
-      .channel(`race_${roomId}`)
+    const channel = createRoomEventChannel(supabase, roomId)
       .on('broadcast', { event: 'player_move' }, ({ payload }) => {
         if (!payload) return;
         const { userId, position, isDone, soundType } = payload;
@@ -309,10 +309,10 @@ export default function RaceGame({
       }, () => {
         if (currentSession?.id) loadPlayers(currentSession.id);
       })
-      .subscribe();
+      .subscribe(status=>{if(status==='SUBSCRIBED')void loadSession();});
 
     channelRef.current = channel;
-    return () => supabase.removeChannel(channel);
+    return () => removeRoomEventChannel(supabase,channel);
   }, [open, roomId, currentSession?.id]);
 
   useEffect(() => {

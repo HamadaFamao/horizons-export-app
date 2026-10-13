@@ -1,0 +1,188 @@
+{
+  "branch": "codex/weekly-gift-continuation",
+  "baseline": "3f95f766c519bdb457b8c0fb9dd89aea3a7c2df7",
+  "tag": "codex/room-events-local-20261013",
+  "hashMeaning": "Workspace bytes; manifest excludes itself. Build hashes are in validation.json.",
+  "files": [
+    {
+      "file": "docs/competitions/ROOM-EVENTS-LOCAL-CHECKPOINT-2026-10-13.md",
+      "bytes": 7514,
+      "sha256": "9faa6d41018b6167e5b85b256b2a0265c952cd162942553125666a864fb7deae"
+    },
+    {
+      "file": "docs/competitions/ROOM-EVENTS-SECURITY-CHANGE-NOTICE-2026-10-13.md",
+      "bytes": 2603,
+      "sha256": "19c4107ce3b596e4d6ade92db06c0f5886cb5bbe206f4b109bc665af14667537"
+    },
+    {
+      "file": "docs/competitions/evidence/room-events-2026-10-13/adapter.json",
+      "bytes": 1083,
+      "sha256": "fe06f3e9dc3fdbb5a49dbb040d26468ce555e1e345f9620a1d58bfa467bf9025"
+    },
+    {
+      "file": "docs/competitions/evidence/room-events-2026-10-13/browser.json",
+      "bytes": 10557,
+      "sha256": "1bf582de2529287d48d5455bc0c9bec85e18f5b0b053ade466c8ae9da386938f"
+    },
+    {
+      "file": "docs/competitions/evidence/room-events-2026-10-13/companion.json",
+      "bytes": 204,
+      "sha256": "ea1185825e3d390c34a39193e35be29dc6f314201015092ef581f3e22ad6524e"
+    },
+    {
+      "file": "docs/competitions/evidence/room-events-2026-10-13/local-advisors.json",
+      "bytes": 598481,
+      "sha256": "3834f0e13b98c6fa48ab84a8883929431e13d2e48ef63e10935b92da8fe95619"
+    },
+    {
+      "file": "docs/competitions/evidence/room-events-2026-10-13/results.json",
+      "bytes": 1595,
+      "sha256": "072578906fb6b540f767e128974b990520fc614962e4a575d1fabeb83d0ddc44"
+    },
+    {
+      "file": "docs/competitions/evidence/room-events-2026-10-13/screenshots/admission-revoked.png",
+      "bytes": 12006,
+      "sha256": "ee7a4c28b2f39462e1f2fb65d798291cb20f11e72fc358e0af5c1e277b51f5e9"
+    },
+    {
+      "file": "docs/competitions/evidence/room-events-2026-10-13/screenshots/full-room-1280.png",
+      "bytes": 91191,
+      "sha256": "e7ca0c0cff2acf234e40ade00c6a8dd62088a6217b35f64dec5587b835e83b72"
+    },
+    {
+      "file": "docs/competitions/evidence/room-events-2026-10-13/screenshots/full-room-320.png",
+      "bytes": 75703,
+      "sha256": "faf31ae3da1839dbad17dcfa1f1dbfb9e51b6fd952a713d44048d57a4d36cacb"
+    },
+    {
+      "file": "docs/competitions/evidence/room-events-2026-10-13/screenshots/full-room-390.png",
+      "bytes": 74242,
+      "sha256": "f6a1e68db5eb9917654a909589c3be6e4219605dfe4d699230d323516b5cd403"
+    },
+    {
+      "file": "docs/competitions/evidence/room-events-2026-10-13/screenshots/room-ban.png",
+      "bytes": 11978,
+      "sha256": "98cc8ca54bc4b2f0c9cc29b3015b67822b1b807fa6d88e926b6544534739c198"
+    },
+    {
+      "file": "docs/competitions/evidence/room-events-2026-10-13/validation.json",
+      "bytes": 3089,
+      "sha256": "67299afc25220cc777a4fc4b3d6ed48e9279f25f5627e4511995472abac03307"
+    },
+    {
+      "file": "server/security/local-candidate/20261013022647_approved_room_events_local_candidate.sql",
+      "bytes": 20781,
+      "sha256": "d49b88009bb3c1fd80029d6d3b15c9e48c7f9d43ce7b3841839ed48ef1cdcf5c"
+    },
+    {
+      "file": "server/security/local-candidate/install-approved-room-events.mjs",
+      "bytes": 1423,
+      "sha256": "f5114a44dedcd729f07ec51fe3c8562771884683afbd455100f22e2aec07fbee"
+    },
+    {
+      "file": "src/components/room/ApprovedRoomBoundary.jsx",
+      "bytes": 2311,
+      "sha256": "be9ce12af0265969b2e3fb316357482ba432a81f8754793c9330f1ced10afed9"
+    },
+    {
+      "file": "src/components/room/LudoGame.jsx",
+      "bytes": 134390,
+      "sha256": "f5435b1a0f40f05bddbbd6227c5954a6ef6b06dd92b369f33cba1ada145b269b"
+    },
+    {
+      "file": "src/components/room/RaceGame.jsx",
+      "bytes": 66821,
+      "sha256": "f8305fca8f9f3bf3a6d34dcb9ab8aba39b6265ed1971c9f617ff635757ec323a"
+    },
+    {
+      "file": "src/components/room/RoomChat.jsx",
+      "bytes": 40346,
+      "sha256": "26d25a215cfaafe235c2d2ea63a3edac536a8b4d6bd410ae59ed403fa8cb0669"
+    },
+    {
+      "file": "src/components/room/SpinGame.jsx",
+      "bytes": 40385,
+      "sha256": "9eadf417cc862e4bb4999650f5673607b164344b0adf4f373921effbb6b24199"
+    },
+    {
+      "file": "src/components/room/TriviaGame.jsx",
+      "bytes": 71451,
+      "sha256": "3976840ef285d52e96eb8b9ec6a4c6540a87aa761ea25855432e90e70addf5a8"
+    },
+    {
+      "file": "src/lib/approvedRoomEvents.js",
+      "bytes": 8971,
+      "sha256": "e3f41000617b6c5b222ceb1de1006e0c2a31bf572cbd44e0d134958c9d1a820e"
+    },
+    {
+      "file": "src/lib/currentFamily.js",
+      "bytes": 3290,
+      "sha256": "46cbb44f2b9de6ca48c5c4990e4000216635e13650b41a4c57a2cafabd3eef53"
+    },
+    {
+      "file": "src/lib/realtimeCapabilities.js",
+      "bytes": 310,
+      "sha256": "4f03e05fa9c5f1e8e5c7bef1047104486b225fac856a646e261166d532e22cba"
+    },
+    {
+      "file": "src/lib/roomEventSources.js",
+      "bytes": 4804,
+      "sha256": "102364815358c7c56185ef98e35060a9edb60d2b5f83894c1414c5d442aae8fc"
+    },
+    {
+      "file": "src/lib/roomGameResult.js",
+      "bytes": 707,
+      "sha256": "d79a2afc8299df3c8f93460912805cc1dcb66f2597f0b8bb63e345ba5a6bb4e5"
+    },
+    {
+      "file": "src/lib/roomMessageReader.js",
+      "bytes": 2472,
+      "sha256": "9ac9df0d3941c5018b88b7a907ba62766ea76e7ab39b6a9b2c38c3d05cd06623"
+    },
+    {
+      "file": "src/pages/LiveRoomPage.jsx",
+      "bytes": 290746,
+      "sha256": "43cedadfaca496a8d1ea4f712d239cf28f0b63345f707fbfc47eb8ba3fefabdc"
+    },
+    {
+      "file": "tests/competitions/approved-room-events.mjs",
+      "bytes": 16945,
+      "sha256": "95b8fce0ad94a4c1d772234ba4ef8bdf6e0197293d2f7b5648734be0829a1d0a"
+    },
+    {
+      "file": "tests/competitions/room-events-adapter.mjs",
+      "bytes": 6413,
+      "sha256": "3daf7c0057b931e5d827a7c6eb495f213352eeee425541f29d292462e5f58e78"
+    },
+    {
+      "file": "tests/competitions/room-events-browser.mjs",
+      "bytes": 10177,
+      "sha256": "b96f36da725ab2f7cd7d3fe258edbb0011e6ef4065e4a9e4318209e87adb5abe"
+    },
+    {
+      "file": "tests/competitions/room-events-preview/client.js",
+      "bytes": 647,
+      "sha256": "30607ee3ec2be9cf4ff5c4950c60a4c72d2a29c0123ed4e8c58bd3a6cd959f05"
+    },
+    {
+      "file": "tests/competitions/room-events-preview/index.html",
+      "bytes": 192,
+      "sha256": "b7edbc0c6877d672cac85ef71625b460f696378c57d9cea8446533aede0de468"
+    },
+    {
+      "file": "tests/competitions/room-events-preview/main.jsx",
+      "bytes": 2231,
+      "sha256": "d08b81ea4702062c03869e12abc5aa00987655c0756271e8d290abe3f8374797"
+    },
+    {
+      "file": "tests/competitions/room-events-validation.mjs",
+      "bytes": 3950,
+      "sha256": "87d846aedb60e4152e91938a4abbd94fa3f4b3461cbb3bed77f7cb737f1eeff9"
+    },
+    {
+      "file": "tests/message-authority/frontend.mjs",
+      "bytes": 6435,
+      "sha256": "de4c5ae4cb6e3305db9babe512d5c0284c69b6cc9e10fb699b9684bd2f2dacab"
+    }
+  ]
+}

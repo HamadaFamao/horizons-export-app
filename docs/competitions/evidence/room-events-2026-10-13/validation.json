@@ -1,0 +1,102 @@
+{
+  "baseline": "3f95f766c519bdb457b8c0fb9dd89aea3a7c2df7",
+  "localOnly": true,
+  "rpcPreservation": [
+    {
+      "file": "src/pages/LiveRoomPage.jsx",
+      "existingCalls": 44,
+      "argumentsPreserved": true
+    },
+    {
+      "file": "src/components/room/SpinGame.jsx",
+      "existingCalls": 8,
+      "argumentsPreserved": true
+    },
+    {
+      "file": "src/components/room/RaceGame.jsx",
+      "existingCalls": 11,
+      "argumentsPreserved": true
+    },
+    {
+      "file": "src/components/room/LudoGame.jsx",
+      "existingCalls": 18,
+      "argumentsPreserved": true
+    },
+    {
+      "file": "src/components/room/TriviaGame.jsx",
+      "existingCalls": 10,
+      "argumentsPreserved": true
+    }
+  ],
+  "unchanged": [
+    {
+      "file": "src/lib/giftRequest.js",
+      "comparison": "Git content with CRLF normalized",
+      "sha256": "4356c30f2e98b575ba93d0bfb2a0067aaad4f494db3453711b8fb6ee34e5535d"
+    },
+    {
+      "file": "src/lib/liveRoomGiftService.js",
+      "comparison": "Git content with CRLF normalized",
+      "sha256": "5d41bc73c2d67b68db31eef2da464fdc0b4b45b93e943fe2dab24f70b6485367"
+    },
+    {
+      "file": "src/lib/voiceRoomAdmission.js",
+      "comparison": "Git content with CRLF normalized",
+      "sha256": "dfe16014939f31fdb9123fd1e93d6b037a7dc2ecc98aee493d25a541dfd4909c"
+    },
+    {
+      "file": "src/lib/roomGiftTier.js",
+      "comparison": "Git content with CRLF normalized",
+      "sha256": "cd514d9fe0a7399f22e84db2fcd923b49363fdb4c3bdd5621cab877ee68f4b77"
+    },
+    {
+      "file": "src/contexts/AuthContext.jsx",
+      "comparison": "Git content with CRLF normalized",
+      "sha256": "f98b2023b4e082879f01adc54a18dc10d6aeda749423dbf705664eb1721dffb8"
+    },
+    {
+      "file": "src/features/profile/PrivateQualityWizard.jsx",
+      "comparison": "Git content with CRLF normalized",
+      "sha256": "8f49e925d9d16dada1a4319a50d7236140d03930c1b62bb8f2804e55ef79bdb5"
+    },
+    {
+      "file": "src/components/QualityWizard.jsx",
+      "comparison": "Git content with CRLF normalized",
+      "sha256": "bc0583a3d6773eaac6d0c987b91cba8ab97f5e14d6474adf58d27b20750d64bc"
+    },
+    {
+      "file": "src/utils/vip.js",
+      "comparison": "Git content with CRLF normalized",
+      "sha256": "3c65c2d0d986b0f3ab28810e54201bc3df5b2624f8cd8800606e0b60e1317ce5"
+    },
+    {
+      "file": "server/competitions/local-candidate/gift-acceptance-v1.sql",
+      "comparison": "Git content with CRLF normalized",
+      "sha256": "a4dfffafede62fc3d99827162b0d6b09262436151ea0321b0486c5b5f2ab7752"
+    }
+  ],
+  "actualProviderChecks": 11,
+  "adapterChecks": 8,
+  "chatCompanionChecks": 15,
+  "advisors": {
+    "before": {
+      "ERROR": 11,
+      "WARN": 590
+    },
+    "after": {
+      "ERROR": 11,
+      "WARN": 590
+    },
+    "added": []
+  },
+  "buildAssets": [
+    {
+      "url": "/assets/index-1bb62dd7.js",
+      "sha256": "e62cf18611d80e6a5d83655abd3e3c7623e470b217e7f694b58b732452be86c0"
+    },
+    {
+      "url": "/assets/index-3e959e64.css",
+      "sha256": "3e959e645eab86a104384ef46f462521c96a75867fb31a017afa6c0bec891de5"
+    }
+  ]
+}

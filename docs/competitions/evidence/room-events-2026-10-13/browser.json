@@ -1,0 +1,351 @@
+{
+  "surface": "actual LiveRoomPage with AuthProvider/MiniRoomProvider",
+  "actualAuth": true,
+  "actualCDC": true,
+  "layouts": [
+    {
+      "width": 320,
+      "scroll": 320,
+      "room": true,
+      "inputWidth": 296,
+      "gameBottom": 732,
+      "inputTop": 748
+    },
+    {
+      "width": 390,
+      "scroll": 390,
+      "room": true,
+      "inputWidth": 366,
+      "gameBottom": 732,
+      "inputTop": 748
+    },
+    {
+      "width": 1280,
+      "scroll": 1280,
+      "room": true,
+      "inputWidth": 478.984375,
+      "gameBottom": 763,
+      "inputTop": 779
+    }
+  ],
+  "errors": [],
+  "blockedExternalOrigins": [
+    "https://fonts.googleapis.com"
+  ],
+  "requests": [
+    {
+      "path": "/rest/v1/rpc/read_approved_room_events",
+      "status": 403
+    },
+    {
+      "path": "/rest/v1/rpc/read_approved_room_events",
+      "status": 403
+    },
+    {
+      "path": "/rest/v1/room_ludo_sessions",
+      "status": 401
+    },
+    {
+      "path": "/rest/v1/rpc/leave_live_room",
+      "status": 401
+    },
+    {
+      "path": "/rest/v1/live_room_participants",
+      "status": 401
+    },
+    {
+      "path": "/rest/v1/live_room_presence",
+      "status": 401
+    },
+    {
+      "path": "/rest/v1/live_room_participants",
+      "status": 401
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "[VOICE] startVoice failed FunctionsHttpError: Edge Function returned a non-2xx status code\n    at FunctionsClient.<anonymous> (http://127.0.0.1:49545/@fs/C:/Users/Yousef/.codex/worktrees/weekly-gift-continuation/horizons-export-app/tests/competitions/.runtime/room-browser-cache/deps/@supabase_supaba",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "[VOICE] startVoice failed FunctionsHttpError: Edge Function returned a non-2xx status code\n    at FunctionsClient.<anonymous> (http://127.0.0.1:49545/@fs/C:/Users/Yousef/.codex/worktrees/weekly-gift-continuation/horizons-export-app/tests/competitions/.runtime/room-browser-cache/deps/@supabase_supaba",
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "[VOICE] startVoice failed FunctionsHttpError: Edge Function returned a non-2xx status code\n    at FunctionsClient.<anonymous> (http://127.0.0.1:49545/@fs/C:/Users/Yousef/.codex/worktrees/weekly-gift-continuation/horizons-export-app/tests/competitions/.runtime/room-browser-cache/deps/@supabase_supaba",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "[ROOM_ACTIVE_PARTICIPANTS_ERROR] {code: PGRST301, details: No suitable key was found to decode the JWT, hint: null, message: No suitable key or wrong key type}"
+  ],
+  "frames": [
+    {},
+    {
+      "event": "phx_reply",
+      "status": "ok",
+      "topic": "realtime:approved_gifts_v1",
+      "postgres": [
+        {
+          "id": 46217292,
+          "event": "INSERT",
+          "schema": "public",
+          "table": "approved_gift_activity"
+        }
+      ]
+    },
+    {
+      "event": "phx_reply",
+      "status": "ok",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b",
+      "postgres": [
+        {
+          "id": 61008531,
+          "event": "INSERT",
+          "schema": "public",
+          "table": "approved_room_events"
+        }
+      ]
+    },
+    {
+      "event": "system",
+      "status": "ok",
+      "topic": "realtime:approved_gifts_v1",
+      "system": {
+        "message": "Subscribed to PostgreSQL",
+        "status": "ok",
+        "extension": "postgres_changes",
+        "channel": "approved_gifts_v1"
+      }
+    },
+    {
+      "event": "system",
+      "status": "ok",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b",
+      "system": {
+        "message": "Subscribed to PostgreSQL",
+        "status": "ok",
+        "extension": "postgres_changes",
+        "channel": "approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+      }
+    },
+    {
+      "event": "postgres_changes",
+      "table": "approved_room_events",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+    },
+    {
+      "event": "postgres_changes",
+      "table": "approved_room_events",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+    },
+    {
+      "event": "postgres_changes",
+      "table": "approved_room_events",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+    },
+    {
+      "event": "postgres_changes",
+      "table": "approved_room_events",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+    },
+    {
+      "event": "postgres_changes",
+      "table": "approved_room_events",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+    },
+    {
+      "event": "phx_reply",
+      "status": "ok",
+      "topic": "phoenix"
+    },
+    {
+      "event": "phx_reply",
+      "status": "ok",
+      "topic": "realtime:approved_gifts_v1",
+      "postgres": [
+        {
+          "id": 46217292,
+          "event": "INSERT",
+          "schema": "public",
+          "table": "approved_gift_activity"
+        }
+      ]
+    },
+    {
+      "event": "phx_reply",
+      "status": "ok",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b",
+      "postgres": [
+        {
+          "id": 61008531,
+          "event": "INSERT",
+          "schema": "public",
+          "table": "approved_room_events"
+        }
+      ]
+    },
+    {
+      "event": "phx_close",
+      "topic": "realtime:approved_gifts_v1"
+    },
+    {
+      "event": "phx_reply",
+      "status": "ok",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+    },
+    {
+      "event": "phx_close",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+    },
+    {
+      "event": "system",
+      "status": "ok",
+      "topic": "realtime:approved_gifts_v1",
+      "system": {
+        "message": "Subscribed to PostgreSQL",
+        "status": "ok",
+        "extension": "postgres_changes",
+        "channel": "approved_gifts_v1"
+      }
+    },
+    {
+      "event": "system",
+      "status": "ok",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b",
+      "system": {
+        "message": "Subscribed to PostgreSQL",
+        "status": "ok",
+        "extension": "postgres_changes",
+        "channel": "approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+      }
+    },
+    {
+      "event": "phx_reply",
+      "status": "ok",
+      "topic": "realtime:approved_gifts_v1",
+      "postgres": [
+        {
+          "id": 46217292,
+          "event": "INSERT",
+          "schema": "public",
+          "table": "approved_gift_activity"
+        }
+      ]
+    },
+    {
+      "event": "phx_reply",
+      "status": "ok",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b",
+      "postgres": [
+        {
+          "id": 61008531,
+          "event": "INSERT",
+          "schema": "public",
+          "table": "approved_room_events"
+        }
+      ]
+    },
+    {
+      "event": "system",
+      "status": "ok",
+      "topic": "realtime:approved_gifts_v1",
+      "system": {
+        "message": "Subscribed to PostgreSQL",
+        "status": "ok",
+        "extension": "postgres_changes",
+        "channel": "approved_gifts_v1"
+      }
+    },
+    {
+      "event": "system",
+      "status": "ok",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b",
+      "system": {
+        "message": "Subscribed to PostgreSQL",
+        "status": "ok",
+        "extension": "postgres_changes",
+        "channel": "approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+      }
+    },
+    {
+      "event": "postgres_changes",
+      "table": "approved_room_events",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+    },
+    {
+      "event": "phx_reply",
+      "status": "ok",
+      "topic": "realtime:approved_gifts_v1",
+      "postgres": [
+        {
+          "id": 46217292,
+          "event": "INSERT",
+          "schema": "public",
+          "table": "approved_gift_activity"
+        }
+      ]
+    },
+    {
+      "event": "phx_reply",
+      "status": "ok",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b",
+      "postgres": [
+        {
+          "id": 61008531,
+          "event": "INSERT",
+          "schema": "public",
+          "table": "approved_room_events"
+        }
+      ]
+    },
+    {
+      "event": "system",
+      "status": "ok",
+      "topic": "realtime:approved_gifts_v1",
+      "system": {
+        "message": "Subscribed to PostgreSQL",
+        "status": "ok",
+        "extension": "postgres_changes",
+        "channel": "approved_gifts_v1"
+      }
+    },
+    {
+      "event": "system",
+      "status": "ok",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b",
+      "system": {
+        "message": "Subscribed to PostgreSQL",
+        "status": "ok",
+        "extension": "postgres_changes",
+        "channel": "approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+      }
+    },
+    {
+      "event": "postgres_changes",
+      "table": "approved_room_events",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+    },
+    {
+      "event": "postgres_changes",
+      "table": "approved_room_events",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+    },
+    {
+      "event": "postgres_changes",
+      "table": "approved_room_events",
+      "topic": "realtime:approved_room_v1:80dfa6ac-ac97-4d6e-ba06-1bd2dc43137b"
+    }
+  ],
+  "revocation": true,
+  "ban": true,
+  "refresh": true,
+  "accountSwitch": true,
+  "roster": true,
+  "chat": true,
+  "canonicalGift": true,
+  "gamesMenu": true,
+  "ownerSettings": true,
+  "ownerPlaylist": true,
+  "media": "SFU not provisioned; local endpoint returns 503, no live audio claim"
+}

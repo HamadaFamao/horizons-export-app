@@ -1,0 +1,6 @@
+{
+  "runner": "node tests/message-authority/frontend.mjs",
+  "passed": 15,
+  "failed": 0,
+  "scope": "Existing chat/Gift frontend authority regression; observed successful execution for this checkpoint"
+}

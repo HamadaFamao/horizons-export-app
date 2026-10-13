@@ -1,0 +1,38 @@
+{
+  "scope": "presentation races only",
+  "passed": 8,
+  "results": [
+    {
+      "name": "unregistered production client has no publish or read transport",
+      "passed": true
+    },
+    {
+      "name": "forged semantic state is ignored; only specific presentation commands call the server",
+      "passed": true
+    },
+    {
+      "name": "revocation after manifest but before hydration prevents rendering",
+      "passed": true
+    },
+    {
+      "name": "account switch retires a delayed canonical read",
+      "passed": true
+    },
+    {
+      "name": "same session refresh drops old response and reconciliation renders current state once",
+      "passed": true
+    },
+    {
+      "name": "unmount removes consumer before delayed response; no old payload renders",
+      "passed": true
+    },
+    {
+      "name": "canonical finished results retain team prize semantics and stable session identity",
+      "passed": true
+    },
+    {
+      "name": "approved-only capability skips unsupported public joins while preserving Family reconciliation",
+      "passed": true
+    }
+  ]
+}
