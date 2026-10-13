@@ -1,0 +1,103 @@
+{
+  "base": "4f6aa1aa0417dac82c7fde7eff05bd9d78b560a8",
+  "tag": "codex/global-gift-realtime-local-20261013",
+  "localOnly": true,
+  "results": [
+    {
+      "name": "Room Gift and economy call expressions preserved",
+      "passed": true
+    },
+    {
+      "name": "Existing Gift service, request identity and presentation tier contracts unchanged",
+      "passed": true
+    },
+    {
+      "name": "No deployment migration, Cloud workflow, reward adapter or original Security function changed",
+      "passed": true
+    },
+    {
+      "name": "Untrusted Global publisher remains quarantined",
+      "passed": true
+    },
+    {
+      "name": "Existing 11 advisor errors unchanged; no new candidate warnings",
+      "passed": true
+    },
+    {
+      "name": "Real provider and actual browser CDC evidence passes",
+      "passed": true
+    }
+  ],
+  "build": {
+    "success": true,
+    "modules": 3225,
+    "bundle": "dist/assets/index-6abbca22.js",
+    "sha256": "96783c97e812f1516d4ceabf5924ad49c81c390ea498133177280fa47bc76f5e"
+  },
+  "files": [
+    {
+      "path": "server/security/local-candidate/20261013013924_approved_gift_activity_local_candidate.sql",
+      "sha256": "573d3ea945664188a52bacf48e01e3763eb3e3cacbfd42b80210bbfb3e4471c7"
+    },
+    {
+      "path": "server/security/local-candidate/install-approved-gift-activity.mjs",
+      "sha256": "37afa9eeea918a73b26e5c9c4e185bd93b13ada31d83a9a0935e1d8cccb66b0b"
+    },
+    {
+      "path": "src/lib/approvedGlobalGiftActivity.js",
+      "sha256": "584e3e7334fd104ae5a175e4a1f8107469667d3f14e80fd3ba137e9cf6b69224"
+    },
+    {
+      "path": "src/lib/createApprovedGiftActivityAdapter.js",
+      "sha256": "d6fc9cbb3258e3b1bd2f87473ff7880bb20b2e3dd1ebc7c1fe5410dd0bd6fc1e"
+    },
+    {
+      "path": "src/hooks/useRoomGiftActivity.js",
+      "sha256": "2b31b73601bb931f11652abed65ecbd666bd57c4a2343fdebc307fa1784f733c"
+    },
+    {
+      "path": "src/components/broadcast/LiveActivityBar.jsx",
+      "sha256": "a5cc6d42ad25c7e8617c467a16397cd216bd4b86f2bcc878e62b7c59f9e2a74a"
+    },
+    {
+      "path": "src/pages/LiveRoomPage.jsx",
+      "sha256": "795ca8708b81e291728312996a5517949df3cc01f71e18bec47f2c2bd45f93f2"
+    },
+    {
+      "path": "tests/competitions/full-auth-fixture.mjs",
+      "sha256": "27a419e139f344663a537d2ff5f993a4df994ede5026f84576aa4b1ac6c6d125"
+    },
+    {
+      "path": "tests/competitions/realtime-postgres.mjs",
+      "sha256": "b3f08169dd6be9059feefe94d16cc232418a2955ed94ff30363e3e41fdbac5aa"
+    },
+    {
+      "path": "tests/competitions/realtime-provider.mjs",
+      "sha256": "f2c9ad812ae8b37e92ca04d076049c3788d0c1e438d71e7fec75a4228ab31cbc"
+    },
+    {
+      "path": "tests/competitions/approved-gift-realtime.mjs",
+      "sha256": "cc45669579df19ce55055ad827728e1ef7df3a685683f6ed3a73f5d40ffd79b8"
+    },
+    {
+      "path": "tests/competitions/approved-gift-adapter.mjs",
+      "sha256": "2f3d4ac007a9d06b2f9716183387b4d6dc5f0de2a16d2c0d275c96d42dee05c2"
+    },
+    {
+      "path": "tests/competitions/approved-gift-browser.mjs",
+      "sha256": "b1a00ca947e510cf919ebf220462300779fdbb8aa48db43c08ef44d6ce6163df"
+    },
+    {
+      "path": "tests/competitions/approved-gift-preview/index.html",
+      "sha256": "03afd6609fb7be654edfc20b85bda20c9f0e9a10bab692f6dc8ee17ffeecd5fe"
+    },
+    {
+      "path": "tests/competitions/approved-gift-preview/client.js",
+      "sha256": "7514568af7ac4e31b9761e2b5a23a9209e78bec97e991d8dd2dd12950f68d08f"
+    },
+    {
+      "path": "tests/competitions/approved-gift-preview/main.jsx",
+      "sha256": "f1e1176c8e2783194f6db7ef232568b3d99424c1ac348bc7bdd35a8c20b4f84c"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "scope": "presentation unit tests, not Security evidence",
+  "results": [
+    {
+      "name": "deployment remains unavailable and cannot be locally enabled from a production entry",
+      "passed": true
+    },
+    {
+      "name": "opaque Realtime data causes a server read; never renders its payload",
+      "passed": true
+    },
+    {
+      "name": "account change discards an old in-flight response and resets presentation",
+      "passed": true
+    },
+    {
+      "name": "token refresh preserves event deduplication and removes the old channel",
+      "passed": true
+    },
+    {
+      "name": "logout and unsubscribe reject late responses",
+      "passed": true
+    },
+    {
+      "name": "stale and invalid DTOs are not displayed",
+      "passed": true
+    }
+  ]
+}

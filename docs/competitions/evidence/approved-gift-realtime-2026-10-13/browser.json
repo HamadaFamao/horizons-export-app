@@ -1,0 +1,39 @@
+{
+  "actualProviders": true,
+  "surface": "local harness uses application hook, adapter and GiftActivityBanner",
+  "layouts": [
+    {
+      "width": 320,
+      "scroll": 320,
+      "items": 1
+    },
+    {
+      "width": 390,
+      "scroll": 390,
+      "items": 1
+    },
+    {
+      "width": 1280,
+      "scroll": 1280,
+      "items": 1
+    }
+  ],
+  "errors": [],
+  "external": [],
+  "realtimeFrames": [
+    {},
+    {
+      "event": "phx_reply",
+      "status": "ok"
+    },
+    {
+      "event": "system",
+      "status": "ok"
+    },
+    {
+      "event": "postgres_changes"
+    }
+  ],
+  "actualBrowserCDC": true,
+  "logoutCleared": true
+}

@@ -1,0 +1,88 @@
+{
+  "localOnly": true,
+  "realData": false,
+  "provider": "actual Supabase Realtime + GoTrue + PostgREST",
+  "images": {
+    "realtime": "supabase/realtime@sha256:cbcc6a7986fc28b6dcffa798b077d5fb9c69cd25500371ab49147a86d7edbb03",
+    "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+    "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+  },
+  "preservation": {
+    "existingFunctionsPreserved": 668,
+    "admissionPolicyPreserved": true,
+    "source": "trusted canonical room/broadcast rows",
+    "cutoffAuthorityUnchanged": true
+  },
+  "passed": 17,
+  "failed": 0,
+  "results": [
+    {
+      "name": "real provider admits authenticated CDC and rejects public/legacy topic downgrades",
+      "passed": true
+    },
+    {
+      "name": "locked room event reaches admitted member; non-admitted websocket and REST see no event",
+      "passed": true
+    },
+    {
+      "name": "trusted public success produces one opaque notification and privacy-safe server DTO",
+      "passed": true
+    },
+    {
+      "name": "admission revocation is enforced on an already-connected subscription",
+      "passed": true
+    },
+    {
+      "name": "rollback and failed settlement publish no Global notification",
+      "passed": true
+    },
+    {
+      "name": "clients cannot insert approved events, call capture, or forge a private/public Broadcast",
+      "passed": true
+    },
+    {
+      "name": "current room lock hides old approved DTO; unlocking never promotes a private Gift",
+      "passed": true
+    },
+    {
+      "name": "active room ban stops events for a previously admitted open socket",
+      "passed": true
+    },
+    {
+      "name": "blocking and account deletion state suppress Global delivery and current reads",
+      "passed": true
+    },
+    {
+      "name": "accepted identity privacy resolves names; private image URLs never enter the DTO",
+      "passed": true
+    },
+    {
+      "name": "catalog revocation and non-approved Gifts cannot produce eligible Global activity",
+      "passed": true
+    },
+    {
+      "name": "token refresh and reconnect retain server enforcement; request replay does not duplicate",
+      "passed": true
+    },
+    {
+      "name": "logout invalidates reads and delivery even when the old JWT and socket remain",
+      "passed": true
+    },
+    {
+      "name": "anonymous and tampered JWTs cannot join the private CDC channel",
+      "passed": true
+    },
+    {
+      "name": "public Broadcast Gifts use the same trusted source; private Broadcast Gifts stay excluded",
+      "passed": true
+    },
+    {
+      "name": "real browser Global adapter at 320, 390 and 1280 clears on logout",
+      "passed": true
+    },
+    {
+      "name": "local security and performance advisors complete on the final composition",
+      "passed": true
+    }
+  ]
+}

@@ -18,7 +18,7 @@ export default function LiveActivityBar({state,following,pkActive=false}){
  const previousFollowing=useRef(following);
  const identityFor=useParticipantIdentities([...(state.audience||[]).map(p=>({id:p.user_id,name:p.name,avatar_url:p.avatar_url})),...(state.giftEvents||[]).flatMap(g=>[{id:g.sender_id,name:g.sender_name},{id:g.recipient_id,name:g.recipient_name}]),...(announcement?[{id:announcement.user_id}]:[])]);
  const [queue,setQueue]=useState([]);
- useRoomGiftActivity(!ended,p=>{if(p.broadcast_id===state.broadcast.id)return;setQueue(v=>[...v,{key:p.event_id||'global:'+p.ts,global:p}].slice(-20));});
+ useRoomGiftActivity(!ended,p=>{if(p.broadcast_id===state.broadcast.id)return;setQueue(v=>[...v,{key:p.event_id||'global:'+p.ts,global:p}].slice(-20));},()=>{setQueue(v=>v.filter(event=>!event.global));setActivity(event=>event?.global?null:event);});
  useEffect(()=>{
   if(previousFollowing.current===false&&following===true)setActivity({key:'follow:'+Date.now(),text:'You are following this Channel'});
   previousFollowing.current=following;

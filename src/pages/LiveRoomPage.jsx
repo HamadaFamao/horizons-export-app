@@ -587,7 +587,9 @@ export default function LiveRoomPage() {
 
   const globalGiftSeenRef = useRef(new Set());
   const receiveGlobalGiftRef = useRef(null);
-  useRoomGiftActivity(Boolean(roomId), payload => receiveGlobalGiftRef.current?.({ payload }));
+  useRoomGiftActivity(Boolean(roomId), payload => receiveGlobalGiftRef.current?.({ payload }), () => {
+    setLargeGiftBanner(null);setRoomGiftEffects([]);globalGiftSeenRef.current.clear();
+  });
   useEffect(() => {
     const receiveGlobalGift = ({ payload }) => {
           if (!payload) return;
