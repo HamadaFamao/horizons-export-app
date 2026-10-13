@@ -34,7 +34,7 @@ function Shell(){
  }
  return <>
   <header className="local-preview-nav"><div className="local-preview-brand">FAMO · LOCAL GOTRUE</div>
-   <p>Real local Auth provider · test accounts · no publishing or rewards</p>
+   <p>{import.meta.env.VITE_COMPETITION_OPERATIONS ? 'Real local Auth · synthetic budget and rewards · LOCAL ONLY' : 'Real local Auth provider · test accounts · no publishing or rewards'}</p>
    <output aria-label="Auth identity">{session?.user?.email||'Signed out'}</output>
    <output aria-label="Auth event" data-refreshes={refreshes}>{event}</output>
    <output aria-label="Profile identity">{user?.name||''}</output>

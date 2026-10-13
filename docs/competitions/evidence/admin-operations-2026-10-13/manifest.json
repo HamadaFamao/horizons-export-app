@@ -1,0 +1,90 @@
+{
+  "status": "candidate_not_runtime_verified",
+  "baseline": "1a05424b598cf518da6110e5d51a51775425f4fb",
+  "files": [
+    {
+      "path": "docs/competitions/ADMIN-OPERATIONS-LOCAL-CANDIDATE-2026-10-13.md",
+      "sha256": "fdf34760fa815e66c9b8e4584a4a691828d9c2a62dacc38927997d775ba3dd0e"
+    },
+    {
+      "path": "docs/competitions/ADMIN-OPERATIONS-SECURITY-NOTICE-2026-10-13.md",
+      "sha256": "253f5403a1aa8ae0395ff11171e6250a0af4d6755160ff0c5377531669e7ec97"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/results.json",
+      "sha256": "e0e6dbb5e42230b2c727f86fd97c8d90a5560f4ee1e128ecf07033c0cba78c7f"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/verification.json",
+      "sha256": "7643764218e1d5eac5f31d89f7cb70d4ce004f432ca07ec4b4874f6a4dd937b5"
+    },
+    {
+      "path": "server/competitions/local-candidate/20261013071726_competition_admin_operations_local_candidate.sql",
+      "sha256": "6c77ebf1732d7bea893218c3f0e8b9b697b44b7802d4b8d0394e78f7d1a410c3"
+    },
+    {
+      "path": "server/competitions/local-candidate/authenticated-http.mjs",
+      "sha256": "7a8fee99d8310e3ff89dd3e29694c7ec120af0200f15fdb0b04f84f61fb658a2"
+    },
+    {
+      "path": "server/competitions/local-candidate/install-operations.mjs",
+      "sha256": "157cf2220629a820405e5507a6b29e8c1c9118f907c74a33ba4f9fa0b4dd8b47"
+    },
+    {
+      "path": "server/competitions/local-candidate/local-service.mjs",
+      "sha256": "5a9a68df72b435dabd31767e0e2ccbe91a9dfe2c74a2ffb3b465b3529d4cdfe8"
+    },
+    {
+      "path": "server/competitions/local-candidate/operation-commands.mjs",
+      "sha256": "a7bd1f9d1c2049e62badc48cb4e03e27d862d59f8ee2b8146827560025f78715"
+    },
+    {
+      "path": "server/competitions/local-candidate/published-reads.mjs",
+      "sha256": "546ba6701fd192916e3834b86cb1dec09f71f8813db91d4e702be4e71303b2af"
+    },
+    {
+      "path": "src/features/competitions/AdminCompetitions.jsx",
+      "sha256": "11b1ef1ddffef4b1086b4d3757275b1b62ba8826c49345864731959ebf72c88b"
+    },
+    {
+      "path": "src/features/competitions/AdminOperations.jsx",
+      "sha256": "4272ec3595656447ea05021e948e3ce35e3f3375bc51133bac29de904ad1c3ae"
+    },
+    {
+      "path": "src/features/competitions/CompetitionViews.jsx",
+      "sha256": "e20fc4b93b3eb1620122b4d67a77aa5b670f024af84e8079978192121bf8185d"
+    },
+    {
+      "path": "src/features/competitions/admin-api.js",
+      "sha256": "e6bb9e11691d0e1a262891756b336bbe6378b5fe4cb1353b7b21470e3f762577"
+    },
+    {
+      "path": "src/features/competitions/competitions.css",
+      "sha256": "90070e5e2ad3704f73f30061cfce055dca71147658c4d858cde266297e2ffb7b"
+    },
+    {
+      "path": "src/features/competitions/model.js",
+      "sha256": "f042c44c5f90b38ceb59d6d29a846cc41ec0eed8bf94eda5842157c9a5bb072c"
+    },
+    {
+      "path": "tests/competitions/admin-operations-browser.mjs",
+      "sha256": "901d5481f619fdb128db812452ebfe5f907c08bc1decaa513c0cfd083e420c52"
+    },
+    {
+      "path": "tests/competitions/admin-operations.mjs",
+      "sha256": "30318ad906695030c1ba2cd872fcfd66329dca50acd9cf8d66bfd5eae20ffd1e"
+    },
+    {
+      "path": "tests/competitions/full-auth-preview/main.jsx",
+      "sha256": "5d70952d981f92f3d691fec86e613986b223c24ad0a658f9cff2907459d8592c"
+    },
+    {
+      "path": "tests/competitions/operations-model.test.mjs",
+      "sha256": "cbbf6ecf05ba51d30f74fadd2262fd435c541ae91dad3dbe1472a79010a609ec"
+    },
+    {
+      "path": "tests/competitions/reward-execution.fixture.mjs",
+      "sha256": "fdbb73e9af800c4edcefadd2fca09bbb970770c19a82f5d73fb6a53de006fba3"
+    }
+  ]
+}

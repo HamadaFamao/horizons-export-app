@@ -14,8 +14,11 @@ export function validateLeaderboardResponse(cycle, result, mode) {
   if (contract === 'unknown' || (cycle.contract_version ?? null) !== (result.contract_version ?? null))
     throw new Error('Leaderboard scoring contract does not match this competition.');
   if (contract === GIFT_ACCEPTANCE_V1) {
-    if (result.state !== cycle.state || typeof result.final !== 'boolean' || result.rewards_granted !== false)
+    if (result.state !== cycle.state || typeof result.final !== 'boolean' || typeof result.rewards_granted !== 'boolean')
       throw new Error('Leaderboard state is not supported by the acceptance contract.');
+    if (result.rewards_granted && (!['settled','archived'].includes(cycle.state) || cycle.cancellation_reason ||
+      !result.final || !Number.isFinite(Date.parse(result.rewards_completed_at))))
+      throw new Error('Leaderboard reward completion evidence is inconsistent.');
     if (result.final ? !Number.isFinite(Date.parse(result.closed_at)) : result.closed_at !== null)
       throw new Error('Leaderboard closure evidence is inconsistent.');
   }
@@ -41,8 +44,10 @@ export function rankingPresentation(cycle, result) {
   const eligible = (accepted ? ['settlement_pending', 'settled', 'archived'] : ['settled', 'archived']).includes(cycle.state);
   const closure = !accepted || (result?.state === cycle.state && Number.isFinite(Date.parse(result?.closed_at)));
   const final = !cancelled && matching && eligible && closure && result?.final === true;
-  // No current v1 grant implementation exists. Never infer delivery from final/state.
-  return { final, rewards: final && accepted && result.rewards_granted === false ? 'pending' : 'unconfirmed' };
+  // Only an explicit completion assertion from the read authority can confirm rewards.
+  const granted = final && accepted && ['settled','archived'].includes(cycle.state) &&
+    result.rewards_granted === true && Number.isFinite(Date.parse(result.rewards_completed_at));
+  return { final, rewards: granted ? 'granted' : final && accepted && result.rewards_granted === false ? 'pending' : 'unconfirmed' };
 }
 export const competitionPath = id => '/championships/' + encodeURIComponent(id);
 export const clone = value => structuredClone(value);

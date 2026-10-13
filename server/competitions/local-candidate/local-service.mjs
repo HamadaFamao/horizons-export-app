@@ -9,7 +9,7 @@ function portValid(n,ephemeral=false){return Number.isSafeInteger(n)&&((ephemera
 export async function startLocalCompetitionService({
  localOnly,pgPort,seriesId,issuer,jwks,store,port=0,origin,
  intervalMs=30000,maxBackoffMs=300000,shutdownGraceMs=20000,onEvent=()=>{},
- enablePublishedReads=false,enableQualityWizard=false,
+ enablePublishedReads=false,enableQualityWizard=false,enableOperations=false,
 }={}){
  if(localOnly!=='synthetic'||!portValid(pgPort)||!portValid(port,true)||!uuid.test(seriesId||'')||
   !Number.isSafeInteger(shutdownGraceMs)||shutdownGraceMs<100||shutdownGraceMs>60000||
@@ -63,7 +63,7 @@ export async function startLocalCompetitionService({
  try{
   // Validate Auth, origin and pool contracts before listening or starting deletion.
   handler=createLocalCompetitionHTTP({pool,seriesId,issuer,jwks,origin:origin||'http://127.0.0.1:1',
-   enablePublishedReads,enableIdentitySource:true,privateStorage:store,enableQualityWizard});
+   enablePublishedReads,enableIdentitySource:true,privateStorage:store,enableQualityWizard,enableOperations});
   const current=(await pool.query('select inet_server_addr()::text host,session_user::text,current_user::text')).rows[0];
   if(!['127.0.0.1','127.0.0.1/32'].includes(current.host)||current.session_user!=='competition_test'||current.current_user!=='competition_test')
    throw Error('competition_local_candidate_only');
@@ -73,7 +73,7 @@ export async function startLocalCompetitionService({
   });
   url='http://127.0.0.1:'+server.address().port;
   handler=createLocalCompetitionHTTP({pool,seriesId,issuer,jwks,origin:origin||url,
-   enablePublishedReads,enableIdentitySource:true,privateStorage:store,enableQualityWizard});
+   enablePublishedReads,enableIdentitySource:true,privateStorage:store,enableQualityWizard,enableOperations});
   server.on('error',()=>{dependencyError();void stop();});
   state='running';
   worker=startLocalMediaCleanupWorker({pool:cleanupPool,store,intervalMs,maxBackoffMs,

@@ -1,3 +1,4 @@
+import { createCompetitionReadAPI } from './read-api';
 // Transport only: token possession is not permission. Every endpoint checks on the server.
 export function createCompetitionAdminAPI({ endpoint, accessToken, userId, onDenied = () => {} }) {
   const url = new URL(endpoint, location.origin);
@@ -10,14 +11,15 @@ export function createCompetitionAdminAPI({ endpoint, accessToken, userId, onDen
     if (!response.ok) {
       if ([401, 403].includes(response.status)) onDenied(response.status);
       const messages = { 401: 'Your session is no longer valid. Sign in again.', 403: 'Competition permission is no longer available.',
-        409: 'This draft changed. Reload the workspace before saving again.', 503: 'Competition service is unavailable.' };
-      throw Object.assign(new Error(messages[response.status] || 'The request was rejected. Check the draft.'), { status: response.status });
+        409: 'The operation conflicted or is busy. Refresh the status before retrying.', 503: 'Competition service is unavailable.' };
+      const failure = await response.json().catch(() => ({}));
+      throw Object.assign(new Error(messages[response.status] || 'The request was rejected. Check the saved configuration.'), { status: response.status, reason: failure.reason });
     }
     const value = await response.json();
     if (value.user_id && value.user_id !== userId) { onDenied(401); throw Error('Session identity changed.'); }
     return value;
   }
-  const unavailable = async () => ({ available: false, reason: 'authority_unavailable' });
+  const reads = createCompetitionReadAPI({ endpoint, accessToken, userId, onDenied });
   return Object.freeze({
     kind: 'local-authenticated',
     async getPermissions({ signal } = {}) {
@@ -29,8 +31,10 @@ export function createCompetitionAdminAPI({ endpoint, accessToken, userId, onDen
       return value;
     },
     getDraftWorkspace: ({ signal } = {}) => request('/workspace', { signal }),
+    getOperations: (competitionId, { signal } = {}) => request('/operations/' + encodeURIComponent(competitionId), { signal }),
+    executeOperation: input => request('/operations', { body: input }),
     createWeeklyDraft: input => request('/drafts', { body: input }),
     saveDraft: (draft, { expectedRevision, expectedPool }) => request('/save', { body: { draft, expectedRevision, expectedPool } }),
-    listCompetitions: unavailable, getCompetition: unavailable, getLeaderboard: unavailable,
+    listCompetitions: reads.listCompetitions, getCompetition: reads.getCompetition, getLeaderboard: reads.getLeaderboard,
   });
 }

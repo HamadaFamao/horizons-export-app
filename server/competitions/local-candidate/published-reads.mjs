@@ -27,7 +27,10 @@ const cycleDTO = `jsonb_build_object('id',c.id,'series_id',c.series_id,'competit
  'contract_version',c.contract_version,'closed_at',c.closed_at,'rewards_granted',false)`;
 const rowDTO = alias => `jsonb_build_object('user_id',${alias}->>'user_id','rank',${alias}->>'rank',
  'score',${alias}->>'score','rule_id',${alias}->>'rule_id','last_accepted_at',${alias}->>'last_accepted_at')`;
-export function createLocalPublishedReads({ pool, seriesId }) {
+export function createLocalPublishedReads({ pool, seriesId, enableRewardStatus = false }) {
+ const rewardComplete = enableRewardStatus ? "exists(select 1 from famo_competition_ops.events e where e.competition_id=c.id and e.operation='finish')" : 'false';
+ const completedAt = enableRewardStatus ? "(select e.occurred_at from famo_competition_ops.events e where e.competition_id=c.id and e.operation='finish')" : 'null';
+ const projection = cycleDTO.replace("'rewards_granted',false", "'rewards_granted'," + rewardComplete + ",'rewards_completed_at'," + completedAt);
  if (pool?.options?.host !== '127.0.0.1' || pool.options.user !== 'competition_test' || !uuid.test(seriesId))
   throw Error('competition_local_candidate_only');
  async function read(sql, params) {
@@ -47,12 +50,12 @@ export function createLocalPublishedReads({ pool, seriesId }) {
   list: () => read(`with visible as (${cycles}), selected as
    (select * from visible order by starts_at desc,id limit 200)
    select jsonb_build_object(${envelope},'competitions',
-   coalesce((select jsonb_agg(${cycleDTO} order by c.starts_at desc,c.id) from selected c),'[]'),
+   coalesce((select jsonb_agg(${projection} order by c.starts_at desc,c.id) from selected c),'[]'),
    'history_truncated',(select count(*)>200 from visible)) as value`,[seriesId]),
   detail: id => {
    if(!uuid.test(id))fail(404,'competition_not_found');
    return read(`with visible as (${cycles} and c.id=$2)
-    select jsonb_build_object(${envelope},'competition',(select ${cycleDTO} from visible c),
+    select jsonb_build_object(${envelope},'competition',(select ${projection} from visible c),
     'reward_catalog','[]'::jsonb) as value`,[seriesId,id]);
   },
   leaderboard: (id,mode) => {
@@ -61,9 +64,9 @@ export function createLocalPublishedReads({ pool, seriesId }) {
    return read(`with visible as (${cycles} and c.id=$2 and c.state<>'cancelled'
     and c.cancellation_reason is null), source as materialized
     (select c.*,famo_competitions.accepted_leaderboard(c.id,$3,auth.uid()) board from visible c)
-    select (select jsonb_build_object(${envelope},'competition',${cycleDTO},
+    select (select jsonb_build_object(${envelope},'competition',${projection},
      'contract_version',c.contract_version,'state',c.state,'mode',$3::text,
-     'final',c.board->'final','closed_at',c.board->'closed_at','rewards_granted',false,
+     'final',c.board->'final','closed_at',c.board->'closed_at','rewards_granted',${rewardComplete},'rewards_completed_at',${completedAt},
      'leaderboard_display_limit',c.leaderboard_display_limit,'winner_tiers',c.tiers,
      'rows',coalesce((select jsonb_agg(${rowDTO('r')} order by (r->>'rank')::bigint)
        from jsonb_array_elements(c.board->'rows') r),'[]'),

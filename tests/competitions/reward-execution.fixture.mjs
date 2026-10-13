@@ -11,7 +11,7 @@ const canonical=value=>{
  if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,k==='acl'&&typeof v==='string'?'{' + v.slice(1,-1).split(',').sort().join(',')+'}':canonical(v)]));
  return value;
 };
-export async function rewardFixture({beforeRewards}={}){
+export async function rewardFixture({beforeRewards,seedCycle=true}={}){
  const f=await fullAuthFixture({a11FullComposition:true}),q=(s,p)=>f.db.pool.query(s,p);
  try{
   // Full A11 has an additional authentic FK missing from the older partial Staff fixture.
@@ -41,6 +41,8 @@ export async function rewardFixture({beforeRewards}={}){
   const login=async(name='owner')=>{const r=await f.auth('/token?grant_type=password',{data:f.credentials[name]});assert.equal(r.status,200);sessions[name]=r.data;return 'Bearer '+r.data.access_token;};
   await login();await login('viewer');await login('ordinary');
   const commands=createLocalRewardCommands({pool:f.db.pool,seriesId:f.seriesId,issuer:f.issuer,jwks:f.jwks});
+  if(!seedCycle)return {...f,q,installed,commands,sessions,login,
+   assertAuthority:async()=>{assert.deepEqual((await q(functionSnapshotSQL)).rows,functions);assert.deepEqual((await q(existingAuthoritySQL)).rows[0].value,rights);}};
   const cycleId=randomUUID();
   // Actual settled Gift units drive the results. Only publication is an explicit owner fixture.
   const vipRewards=Array.from({length:22},(_,i)=>({kind:'vip',tier:i===2?4:2,days:7}));

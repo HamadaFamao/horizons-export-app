@@ -34,3 +34,18 @@
 @media(max-width:600px){.champ-admin-results{padding:18px 12px}.champ-results-toolbar{align-items:stretch}.champ-results-toolbar p{font-size:.7rem;flex-basis:100%}.champ-results-toolbar button{width:100%}.champ-admin-results .champ-board{padding-inline:8px}.champ-admin-results .champ-person{min-width:0}}
 
 .champ-session-access{align-items:center;flex-wrap:wrap}.champ-session-access>span{flex:1;min-width:130px}.champ-session-access button{max-width:100%;white-space:normal}
+
+/* Local authenticated operations reuse the Competition form system. */
+.champ-operations-heading,.champ-operations-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.champ-operations-heading h2{margin:6px 0}
+.champ-operations-actions{justify-content:flex-start;margin:16px 0}
+.champ-operations-actions label{display:grid;gap:6px;min-width:0;max-width:100%}
+.champ-operations-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.champ-operations-metrics>div{display:grid;gap:6px;padding:12px;border:1px solid #ffffff20;border-radius:12px;overflow-wrap:anywhere}
+.champ-operations-metrics span{font-size:.82rem;opacity:.75}
+.champ-grant-status ul{list-style:none;padding:0;display:grid;gap:10px}
+.champ-grant-status li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid #ffffff20;border-radius:12px}
+.champ-grant-status li>div{display:grid;gap:5px;flex:1;min-width:130px}
+.champ-grant-status time,.champ-operations details{font-size:.8rem;overflow-wrap:anywhere}
+.champ-operations button{white-space:normal;max-width:100%}
+@media(max-width:380px){.champ-operations-metrics{grid-template-columns:1fr}.champ-operations-actions>*{width:100%}}

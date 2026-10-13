@@ -1,0 +1,38 @@
+{
+  "localOnly": true,
+  "date": "2026-10-13",
+  "status": "source_candidate_runtime_blocked",
+  "baseline": "1a05424b598cf518da6110e5d51a51775425f4fb",
+  "pureTests": {
+    "passed": 31,
+    "failed": 0,
+    "files": [
+      "draft-continuity.test.mjs",
+      "published-model.test.mjs",
+      "acceptance-ui.test.mjs",
+      "ui-model.test.mjs",
+      "operations-model.test.mjs"
+    ]
+  },
+  "syntax": "passed",
+  "newModuleLint": "passed",
+  "jsxTransform": {
+    "files": [
+      "AdminCompetitions.jsx",
+      "AdminOperations.jsx",
+      "CompetitionViews.jsx"
+    ],
+    "warnings": 0
+  },
+  "runtime": {
+    "candidateInstalled": false,
+    "fullA11Restore": "failed with SQLSTATE 53100: No space left on device",
+    "newSQLTests": "not run",
+    "newBrowserTests": "not run",
+    "newScreenshots": 0,
+    "newAdvisors": "not run",
+    "fullBuild": "not run"
+  },
+  "productionMutated": false,
+  "freeDiskBytesAtCheckpoint": 56274944
+}

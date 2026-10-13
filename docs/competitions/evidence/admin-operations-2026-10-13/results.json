@@ -1,0 +1,8 @@
+{
+  "localOnly": true,
+  "complete": false,
+  "setup_error": "Local full-stack test requires at least 512 MB free disk space",
+  "checks": [],
+  "passed": 0,
+  "failed": 0
+}

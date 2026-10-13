@@ -2,6 +2,7 @@
 import { createLocalSessionVerifier, bindLocalSessionPool } from './session-bridge.mjs';
 import { createLocalStaffCompetitionCommands } from './staff-commands.mjs';
 import { createLocalPublishedReads } from './published-reads.mjs';
+import { createLocalCompetitionOperations } from './operation-commands.mjs';
 import { createLocalIdentityAuthority } from '../../security/local-candidate/identity-source.mjs';
 const base = '/__competition_local/api';
 function error(status, message) { return Object.assign(new Error(message), { status }); }
@@ -26,11 +27,12 @@ function cycleDTO(c) {
   value.reward_tiers = c.reward_tiers.map(t => pick(t, ['id','mode','rank_from','rank_to','rewards']));
   return value;
 }
-export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origin, enablePublishedReads = false, enableIdentitySource = false, privateStorage = null, enableQualityWizard = false }) {
+export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origin, enablePublishedReads = false, enableIdentitySource = false, privateStorage = null, enableQualityWizard = false, enableOperations = false }) {
   const allowed = new URL(origin);
   if (allowed.origin !== origin || allowed.protocol !== 'http:' || allowed.hostname !== '127.0.0.1')
     throw Error('competition_local_origin_required');
   const verify = createLocalSessionVerifier({ issuer, jwks });
+  const operations = enableOperations ? createLocalCompetitionOperations({ pool, seriesId, issuer, jwks }) : null;
   // Validate pool scope even before the first request.
   createLocalStaffCompetitionCommands({ pool, seriesId });
   async function permissions(bound) {
@@ -56,6 +58,8 @@ export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origi
       const path = new URL(req.url, origin);
       if (path.search) throw error(400, 'competition_query_not_allowed');
       const route = req.method + ' ' + path.pathname;
+      const operationStatus = enableOperations && req.method === 'GET' && path.pathname.match(/^\/__competition_local\/api\/operations\/([0-9a-f-]{36})$/i);
+      const operationWrite = enableOperations && route === 'POST '+base+'/operations';
       const published = enablePublishedReads && req.method === 'GET' && path.pathname.match(/^\/__competition_local\/api\/competitions(?:\/([0-9a-f-]{36})(?:\/leaderboards\/(sender|receiver))?)?$/i);
       const identity = enableIdentitySource && req.method === 'GET' && path.pathname.match(/^\/__competition_local\/api\/competitions\/([0-9a-f-]{36})\/leaderboards\/(sender|receiver)\/identities$/i);
       const media = enableIdentitySource && req.method === 'GET' && path.pathname.match(/^\/competition-identity-media\/([0-9a-f-]{36})\/(sender|receiver)\/([0-9a-f-]{36})\/([0-9a-f-]{36})\.png$/i);
@@ -63,11 +67,16 @@ export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origi
       const avatarWrite = enableIdentitySource && privateStorage && ['GET','POST','DELETE'].includes(req.method) && path.pathname === base+'/identity/avatar';
       const qualityProfile = enableQualityWizard && ['GET','POST'].includes(req.method) && path.pathname === base+'/identity/profile';
       const ownImage = enableQualityWizard && privateStorage && req.method === 'GET' && path.pathname.match(/^\/__competition_local\/api\/identity\/avatar\/image\/([0-9a-f-]{36})\.png$/i);
-      if (!qualityProfile && !ownImage && !published && !identity && !media && !privacy && !avatarWrite && !['GET '+base+'/permissions','GET '+base+'/workspace','POST '+base+'/drafts','POST '+base+'/save'].includes(route))
+      if (!operationStatus && !operationWrite && !qualityProfile && !ownImage && !published && !identity && !media && !privacy && !avatarWrite && !['GET '+base+'/permissions','GET '+base+'/workspace','POST '+base+'/drafts','POST '+base+'/save'].includes(route))
         throw error(404, 'competition_route_unavailable');
       const authorization = req.headers.authorization;
       const principal = await verify(authorization);
       const bound = bindLocalSessionPool(pool, principal, () => verify(authorization));
+      if (operationStatus) return respond(200, await operations.status(authorization, operationStatus[1]));
+      if (operationWrite) {
+        const input = await body(req); keys(input, ['competitionId','operation','expectedRevision','coinsLimit','grantId']);
+        return respond(200, await operations.execute(authorization, input));
+      }
       if (qualityProfile) {
         const {createLocalQualityProfile}=await import('../../security/local-candidate/quality-wizard.mjs');
         let name;if(req.method==='POST'){const input=await body(req);keys(input,['name']);if(typeof input.name!=='string')throw error(400,'invalid_name');name=input.name;}
@@ -99,7 +108,7 @@ export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origi
         return respond(200, await source.setPrivacy(input));
       }
       if (published) {
-        const reads = createLocalPublishedReads({ pool: bound, seriesId });
+        const reads = createLocalPublishedReads({ pool: bound, seriesId, enableRewardStatus: enableOperations });
         return respond(200, await (published[2] ? reads.leaderboard(published[1], published[2]) :
           published[1] ? reads.detail(published[1]) : reads.list()));
       }
@@ -114,7 +123,7 @@ export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origi
           can_edit_drafts: access.can_manage_competitions === true, permissions: access,
           series: pick(workspace.series, ['id','title','timezone','week_day','start_local']),
           gift_pool: workspace.gift_pool, gift_catalog: workspace.gift_catalog,
-          contract_version: 'gift_acceptance_v1', reward_catalog: [], competitions: workspace.competitions.filter(c => c.state === 'draft').map(cycleDTO) });
+          contract_version: 'gift_acceptance_v1', operations_available: enableOperations, reward_catalog: [], competitions: workspace.competitions.filter(c => enableOperations || c.state === 'draft').map(cycleDTO) });
       }
       const input = await body(req);
       if (route === 'POST '+base+'/drafts') {
@@ -132,7 +141,8 @@ export function createLocalCompetitionHTTP({ pool, seriesId, issuer, jwks, origi
       const message = status === 401 ? 'competition_session_invalid' : status === 403 ? 'competition_not_authorized' :
         status === 409 ? 'competition_conflict_reload' : status === 503 ? 'competition_service_unavailable' :
         status === 404 ? 'competition_route_unavailable' : 'competition_request_invalid';
-      respond(status, { error: message });
+      const allowedReasons = ['competition_busy_retry','competition_budget_insufficient','competition_budget_approval_required','competition_budget_conflict','competition_publication_start_passed','competition_gift_snapshot_stale','competition_reward_adapter_unavailable','competition_reward_configuration_required','competition_rewards_incomplete','competition_not_ended','competition_activation_time_invalid','competition_revision_conflict','competition_state_invalid'];
+      respond(status, { error: message, ...(enableOperations && allowedReasons.includes(e.message) ? { reason: e.message } : {}) });
     }
   };
 }
