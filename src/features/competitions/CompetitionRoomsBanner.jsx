@@ -1,24 +1,24 @@
 import React, { useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { Trophy, ArrowUpRight } from 'lucide-react';
 import RoomsBannerCarousel from '@/components/visual/RoomsBannerCarousel';
-import { useCompetition, useCompetitionQuery, useServerNow } from './CompetitionContext';
-import { BannerArtwork, GiftArtwork } from './CompetitionViews';
+import { useCompetition, useCompetitionQuery, useServerNow, useDeadlineRefresh } from './CompetitionContext';
+import { ChampionshipHero, ChampionshipInfo, featuredWeekly, WEEKLY_PATH } from './ChampionshipPresentation';
 import { competitionPath } from './model';
-export function CompetitionBanner({ cycle, arabic = false }) {
-  const { adapter } = useCompetition();
-  return <Link to={competitionPath(cycle.id)} className="competition-banner">
-    <BannerArtwork banner={cycle.banner} className="competition-banner-backdrop"/><div className="competition-banner-copy"><small><Trophy size={15}/>{adapter.kind === 'local-preview' ? (arabic ? 'بطولة تجريبية محلية' : 'LOCAL CHAMPIONSHIP PREVIEW') : (arabic ? 'بطولة الأسبوع' : 'THIS WEEK’S CHAMPIONSHIP')}</small><strong>{cycle.title}</strong><span>{arabic ? 'هدية الأسبوع: ' : 'This week’s Gift: '}{arabic ? cycle.gift_snapshot.name_ar || cycle.gift_snapshot.name_en : cycle.gift_snapshot.name_en}</span><b>{arabic ? 'اكتشف ترتيبك' : 'Find your place'} <ArrowUpRight size={17}/></b></div><GiftArtwork gift={cycle.gift_snapshot} small/>
-  </Link>;
+export function CompetitionBanner({ cycle = null, now }) {
+  return <article className="competition-promotion">
+    <Link to={cycle ? competitionPath(cycle.id) : WEEKLY_PATH} className="competition-banner"><ChampionshipHero cycle={cycle} now={now} compact/></Link>
+    <div className="competition-promotion-info"><ChampionshipInfo cycle={cycle}/></div>
+  </article>;
 }
-// Same RoomsBannerCarousel used by DisplayLocation. Only this new card gets safe composition.
 export default function CompetitionRoomsCarousel({ items = [], arabic = false, renderCard }) {
   const { adapter } = useCompetition();
   const load = useCallback(signal => adapter.listCompetitions({ signal }), [adapter]);
   const query = useCompetitionQuery(load, 'rooms-promotion');
   const now = useServerNow(query.data?.server_time, query.receivedAt);
-  const active = !query.error && query.data?.competitions?.find(c => c.state === 'active' && c.competition_type === 'weekly_gift' && now >= Date.parse(c.starts_at) && now < Date.parse(c.ends_at));
-  const slides = active ? [{ id: 'competition:' + active.id, competition: active }, ...items] : items;
-  if (!slides.length) return null;
-  return <RoomsBannerCarousel items={slides} arabic={arabic} renderCard={item => item.competition ? <CompetitionBanner cycle={item.competition} arabic={arabic}/> : renderCard(item)}/>;
+  const cycle = !query.error ? featuredWeekly(query.data?.competitions) : null;
+  useDeadlineRefresh(cycle, now, query.refresh);
+  // The public introduction remains reachable before the first cycle is published.
+  // Errors never transform stale data into an announced date, Gift or score.
+  const slides = [{ id: 'competition:weekly-gift', championship: true }, ...items];
+  return <RoomsBannerCarousel items={slides} arabic={arabic} renderCard={item => item.championship ? <CompetitionBanner cycle={cycle} now={now}/> : renderCard(item)}/>;
 }

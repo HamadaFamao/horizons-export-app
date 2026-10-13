@@ -1,49 +1,38 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {AnimatePresence, motion, useReducedMotion} from 'framer-motion';
+import {ChevronLeft, ChevronRight, Pause, Play} from 'lucide-react';
 import './rooms-banner-carousel.css';
-
 export default function RoomsBannerCarousel({items, arabic, renderCard}) {
  const [selection,setSelection]=useState({id:null,direction:1});
- const [wake,setWake]=useState(0);
+ const [focused,setFocused]=useState(false),[hovered,setHovered]=useState(false),[paused,setPaused]=useState(false);
  const [visible,setVisible]=useState(()=>document.visibilityState!=='hidden');
- const held=useRef(false), dragged=useRef(false), origin=useRef(null), timer=useRef(null), idleUntil=useRef(0);
- const reduced=useReducedMotion();
+ const reduced=useReducedMotion(), origin=useRef(null),dragged=useRef(false);
  const index=Math.max(0,items.findIndex(item=>item.id===selection.id));
- const active=items[index], multiple=items.length>1;
- const signature=items.map(item=>item.id).join('|');
- const latestItems=useRef(items);
- latestItems.current=items;
- const move=(step)=>setSelection({id:items[(index+step+items.length)%items.length].id,direction:step*(arabic?-1:1)});
- useEffect(()=>{
-  const update=()=>setVisible(document.visibilityState!=='hidden');
-  document.addEventListener('visibilitychange',update);
-  return()=>document.removeEventListener('visibilitychange',update);
- },[]);
- useEffect(()=>{
-  if(!multiple||!visible||held.current)return;
-  timer.current=setTimeout(()=>{const current=latestItems.current;setSelection({id:current[(index+1)%current.length].id,direction:arabic?-1:1});},idleUntil.current>Date.now()?idleUntil.current-Date.now():5500);
-  return()=>clearTimeout(timer.current);
- },[signature,index,multiple,visible,wake,arabic]);
- const pause=()=>{held.current=true;clearTimeout(timer.current);};
- const resume=()=>{held.current=false;idleUntil.current=Date.now()+2500;setWake(value=>value+1);};
+ const active=items[index],multiple=items.length>1,signature=items.map(x=>x.id).join('|');
+ const move=step=>{if(items.length)setSelection({id:items[(index+step+items.length)%items.length].id,direction:step*(arabic?-1:1)});};
+ useEffect(()=>{const update=()=>setVisible(document.visibilityState!=='hidden');document.addEventListener('visibilitychange',update);return()=>document.removeEventListener('visibilitychange',update);},[]);
+ useEffect(()=>{if(!multiple||!visible||paused||focused||hovered||reduced)return;const timer=setTimeout(()=>move(1),7000);return()=>clearTimeout(timer);},[signature,index,multiple,visible,paused,focused,hovered,reduced,arabic]);
  if(!active)return null;
  return <div className="rooms-banner-carousel" dir={arabic?'rtl':'ltr'} role="region" aria-roledescription="carousel" aria-label={arabic?'بانرات الغرف':'Room banners'}
-  onFocusCapture={pause} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget))resume();}}
-  onPointerDownCapture={event=>{if(!multiple)return;dragged.current=false;origin.current={x:event.clientX,y:event.clientY};pause();}}
-  onPointerMoveCapture={event=>{if(origin.current&&Math.abs(event.clientX-origin.current.x)>10)dragged.current=true;}}
-  onPointerUpCapture={event=>{if(!origin.current)return;const dx=event.clientX-origin.current.x,dy=event.clientY-origin.current.y;origin.current=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))move((dx<0?1:-1)*(arabic?-1:1));resume();}}
-  onPointerCancel={()=>{origin.current=null;resume();}}
-  onPointerLeave={()=>{if(origin.current){origin.current=null;resume();}}}
-  onClickCapture={event=>{if(dragged.current){event.preventDefault();event.stopPropagation();dragged.current=false;}}}>
-  <div className="rooms-banner-window">
-   <AnimatePresence initial={false} custom={selection.direction} mode="popLayout">
-    <motion.div key={active.id} className="rooms-banner-slide" custom={selection.direction}
-     variants={{enter:d=>({x:reduced?0:`${d*100}%`,opacity:reduced?0:1}),center:{x:0,opacity:1},exit:d=>({x:reduced?0:`${d*-100}%`,opacity:reduced?0:1})}}
-     initial="enter" animate="center" exit="exit" transition={{duration:reduced?0:0.4,ease:[0.22,1,0.36,1]}}>
-     {renderCard(active)}
-    </motion.div>
-   </AnimatePresence>
-  </div>
-  {multiple&&<div className="rooms-banner-dots" aria-label={arabic?'اختيار بانر':'Choose banner'}>{items.map((item,i)=><button key={item.id} type="button" aria-label={`${arabic?'بانر':'Banner'} ${i+1}`} aria-current={i===index?'true':undefined} onClick={()=>{setSelection({id:item.id,direction:(i>index?1:-1)*(arabic?-1:1)});resume();}}><span/></button>)}</div>}
+ onFocusCapture={()=>setFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}
+ onPointerEnter={e=>{if(e.pointerType==='mouse')setHovered(true);}} onPointerLeave={()=>{setHovered(false);origin.current=null;}}
+ onPointerDownCapture={e=>{dragged.current=false;if(multiple&&!e.target.closest('button'))origin.current={x:e.clientX,y:e.clientY};}}
+ onPointerUpCapture={e=>{if(!origin.current)return;const dx=e.clientX-origin.current.x,dy=e.clientY-origin.current.y;origin.current=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){dragged.current=true;move((dx<0?1:-1)*(arabic?-1:1));}}}
+ onPointerCancel={()=>{origin.current=null;}}
+ onClickCapture={e=>{if(dragged.current){e.preventDefault();e.stopPropagation();dragged.current=false;}}}>
+ <div className="rooms-banner-window" aria-live={paused||focused?'polite':'off'}>
+ <AnimatePresence initial={false} mode="wait">
+ <motion.div key={active.id} className="rooms-banner-slide" role="group" aria-roledescription="slide" aria-label={(index+1)+' / '+items.length}
+ initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:reduced?0:.16}}>
+ {renderCard(active)}
+ </motion.div>
+ </AnimatePresence>
+ </div>
+ {multiple&&<div className="rooms-banner-controls">
+ <button type="button" onClick={()=>move(-1)} aria-label={arabic?'البانر السابق':'Previous banner'}>{arabic?<ChevronRight size={17}/>:<ChevronLeft size={17}/>}</button>
+ <div className="rooms-banner-dots" aria-label={arabic?'اختيار بانر':'Choose banner'}>{items.map((item,i)=><button key={item.id} type="button" aria-label={(arabic?'بانر ':'Banner ')+(i+1)} aria-current={i===index?'true':undefined} onClick={()=>setSelection({id:item.id,direction:1})}><span/></button>)}</div>
+ <button type="button" onClick={()=>move(1)} aria-label={arabic?'البانر التالي':'Next banner'}>{arabic?<ChevronLeft size={17}/>:<ChevronRight size={17}/>}</button>
+ {!reduced&&<button type="button" onClick={()=>setPaused(v=>!v)} aria-label={paused?(arabic?'تشغيل تبديل البانرات':'Play banners'):(arabic?'إيقاف تبديل البانرات':'Pause banners')}>{paused?<Play size={15}/>:<Pause size={15}/>}</button>}
+ </div>}
  </div>;
 }

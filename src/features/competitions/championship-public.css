@@ -1,0 +1,123 @@
+/* Public Championship surfaces; Admin styles stay separate. */
+.champ-public-page{--champ-ink:#29243e;--champ-muted:#716b81;--champ-rose:#7250a4;--champ-line:#e9e4f0;max-width:1180px;padding-top:24px}
+.champ-public-page .champ-back{margin-bottom:20px}
+.champ-public-page .champ-hero{display:block;padding:0;border:0;background:transparent;overflow:visible}
+.champ-showcase{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(160px,1fr);gap:20px;align-items:center;overflow:hidden;border-radius:28px;background:radial-gradient(ellipse at 82% 34%,#6c498475,transparent 53%),linear-gradient(115deg,#211c3c,#403058 65%,#211f3e);color:#fff8ee;padding:40px 44px;min-height:354px;box-sizing:border-box}
+.champ-showcase *{box-sizing:border-box}
+.champ-showcase:after{content:"";position:absolute;z-index:-1;width:390px;height:390px;border:1px solid #edd6a81c;border-radius:50%;inset-inline-end:-80px;top:-140px;pointer-events:none}
+.champ-showcase-backdrop{position:absolute;inset:0;height:100%;width:100%;object-fit:cover;opacity:.15;z-index:-1}
+.champ-showcase-copy{min-width:0;position:relative;z-index:1}
+.champ-showcase-eyebrow{display:flex;gap:9px;align-items:center;color:#e7ce9d;font-size:10px;font-weight:750;letter-spacing:.16em}
+.champ-showcase-status{margin:18px 0 15px}
+.champ-coming{display:inline-flex;align-items:center;gap:8px;color:#e8dff3;font-size:12px;line-height:1.6}
+.champ-coming>span{width:6px;height:6px;flex-shrink:0;background:#e7c891;border-radius:50%}
+.champ-showcase h1,.champ-showcase h2{font-size:clamp(27px,3.5vw,45px);line-height:1.19;font-weight:750;letter-spacing:-.025em;margin:0;max-width:600px;color:#fff8ee}
+.champ-showcase[dir=rtl] h1,[dir=rtl] .champ-showcase h1,[dir=rtl] .champ-showcase h2{letter-spacing:0;line-height:1.4}
+.champ-showcase-copy>p{font-size:14px;line-height:1.8;color:#d8cfe4;margin:15px 0 0}
+.champ-showcase-time{margin-top:24px}
+.champ-showcase-time .champ-countdown{display:flex;flex-wrap:wrap;background:#ffffff0a;color:#e9ddf2;border:1px solid #ffffff20;border-radius:13px;padding:12px 15px;font-size:12px;gap:10px;width:fit-content;max-width:100%}
+.champ-showcase-time .champ-countdown strong{color:#ffe1a9;font-size:21px;font-variant-numeric:tabular-nums;letter-spacing:.025em}
+.champ-waiting-time{display:flex;flex-direction:column;gap:5px;border-inline-start:2px solid #d9bd90;padding-inline-start:13px;line-height:1.6}
+.champ-waiting-time>span{font-size:10px;letter-spacing:.08em;color:#c9b9d6}
+.champ-waiting-time>strong{font-size:13px;color:#f1e5d6;font-weight:550}
+.champ-showcase-gift{display:grid;justify-items:center;align-content:center;text-align:center;min-width:0;position:relative}
+.champ-gift-halo{position:relative;width:210px;height:210px;display:grid;place-items:center;background:radial-gradient(circle,#d6a5b92b,transparent 69%)}
+.champ-gift-orbit{position:absolute;inset:7px;border:1px solid #f5d29440;border-radius:50%;box-shadow:0 0 0 16px #e8c0c005,0 0 0 17px #e2c7a512}
+.champ-gift-orbit:after{content:"";position:absolute;width:6px;height:6px;top:27px;right:24px;border-radius:50%;background:#f6dca4;box-shadow:0 0 14px #ffd18a}
+.champ-gift-spark{position:absolute;left:13px;bottom:23px;color:#efca85;transform:rotate(-12deg)}
+.champ-showcase .champ-gift-art{position:relative;width:145px;height:145px;min-width:0;flex-basis:auto;background:transparent;border:0;box-shadow:none;color:#f4d6a2;transform:rotate(-8deg);border-radius:0}
+.champ-showcase .champ-gift-art img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 14px #110c295e)}
+.champ-showcase .champ-gift-symbol{font-size:94px;filter:drop-shadow(0 10px 12px #10092555)}
+.champ-featured-label{display:flex;flex-direction:column;gap:7px;margin-top:9px;max-width:100%}
+.champ-featured-label small{color:#c5b5d2;font-size:10px;letter-spacing:.1em}
+.champ-featured-label strong{color:#f3ddb6;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.champ-detail-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 20px}
+.champ-detail-intro p{color:var(--champ-muted);font-size:14px;margin-top:5px}
+.champ-how-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#62507e;background:#f4f0f8;border:1px solid #e9e0f1;border-radius:99px;min-height:42px;padding:9px 13px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+.champ-how-button:focus-visible{outline:3px solid #b993e3;outline-offset:3px}
+.champ-public-page .champ-tabs{display:flex;padding:5px;background:#eeeaf3;border:1px solid #e6deed;border-radius:15px;gap:5px;margin-bottom:22px}
+.champ-public-page .champ-tabs button{flex:1;border:0;border-radius:10px;min-height:48px;color:#736781;background:transparent;font-size:15px}
+.champ-public-page .champ-tabs button[aria-selected=true]{background:#fff;color:#46315f;box-shadow:0 2px 7px #33204312}
+.champ-preparing-board{background:#fff;border:1px solid #e8e1ee;border-radius:22px;padding:22px;text-align:center}
+.champ-preparing-board>header{display:flex;justify-content:space-between;align-items:center;text-align:start;gap:12px}
+.champ-preparing-board>header h2{font-size:17px}
+.champ-preparing-board>header>span{border:1px solid #eadfc8;background:#fcf8ef;color:#80673b;font-size:10px;font-weight:750;padding:5px 9px;border-radius:6px;white-space:nowrap}
+.champ-podium-preview{display:flex;align-items:flex-end;justify-content:center;gap:8px;height:135px;margin-top:15px}
+.champ-podium-preview>span{display:flex;align-items:center;justify-content:center;width:67px;height:52px;border-radius:12px 12px 3px 3px;background:linear-gradient(#eee9f4,#f8f6fa);border:1px solid #eae2f0;color:#ab9aba;font-size:22px}
+.champ-podium-preview>span:nth-child(2){height:87px;flex-direction:column;gap:8px;background:linear-gradient(#f8edd5,#fcf9f1);border-color:#f0e4c9;color:#af8b45}
+.champ-podium-preview>span:nth-child(3){height:40px}
+.champ-preparing-board>h3{font-size:21px;margin:22px 0 9px}
+.champ-preparing-board>p{max-width:470px;color:var(--champ-muted);font-size:14px;line-height:1.85;margin:0 auto}
+.champ-preparing-own{display:flex;justify-content:center;align-items:center;gap:8px;border-top:1px solid #f0eaf4;color:#8b779b;margin-top:28px;padding-top:18px;font-size:12px}
+.champ-rewards-soon{display:flex;justify-content:space-between;align-items:center;gap:22px;padding:27px;border:1px solid #eae1ed;border-radius:22px;background:linear-gradient(110deg,#faf6fc,#fff9ed);margin-top:20px}
+.champ-rewards-soon>div{max-width:560px}.champ-rewards-soon svg{color:#a183aa}
+.champ-rewards-soon h2{font-size:18px;margin:10px 0 7px}
+.champ-rewards-soon p{font-size:13px;color:var(--champ-muted);line-height:1.9}
+.champ-rewards-soon>span{display:flex;flex-direction:column;align-items:center;gap:9px;color:#9a7b49;text-align:center;font-size:11px;min-width:80px}
+.champ-rewards-soon>span svg{color:#ae8a51}
+.champ-intro-link{display:block;border-radius:28px;text-decoration:none;color:inherit}
+.competition-promotion{position:relative;border-radius:24px;overflow:hidden}
+.competition-promotion .competition-banner{display:block;padding:0;background:transparent;min-height:0;border:0;border-radius:24px;color:inherit}
+.competition-promotion .champ-showcase{border-radius:24px;min-height:310px;padding:30px 38px}
+.competition-promotion .champ-showcase h2{font-size:clamp(24px,3vw,36px)}
+.champ-showcase-cta{display:flex;align-items:center;gap:12px;color:#f7ddb2;font-size:12px;font-weight:650;margin-top:21px}
+.competition-promotion-info{position:absolute;inset-inline-end:16px;top:15px;z-index:2}
+.competition-promotion-info .champ-how-button{min-height:34px;width:34px;padding:7px;border-color:#e5d8f033;background:#ffffff0c;color:#f8e6c7}
+.competition-promotion-info .champ-how-button>span{display:none}
+.champ-intro-link .champ-showcase-cta svg,.competition-banner .champ-showcase-cta svg{transition:transform .2s}
+.champ-intro-link:hover .champ-showcase-cta svg,.competition-banner:hover .champ-showcase-cta svg{transform:translate(3px,-3px)}
+.champ-dialog-overlay{position:fixed;inset:0;background:#1611248c;backdrop-filter:blur(4px);z-index:100}
+.champ-explainer{position:fixed;z-index:101;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100vw - 28px));max-height:calc(100dvh - 40px);overflow-y:auto;border:1px solid #e6ddef;border-radius:24px;background:#fffcff;color:#30243e;padding:30px;box-shadow:0 25px 90px #17092a33;outline:0}
+.champ-explainer *{box-sizing:border-box}.champ-explainer-icon{display:grid;place-items:center;width:55px;height:55px;border-radius:17px;background:#f4e9d3;color:#a48343;margin-bottom:19px}
+.champ-explainer-title{font-size:24px;line-height:1.4;font-weight:750;margin:0 0 10px}
+.champ-explainer-description{font-size:14px;color:#817088;line-height:1.8;margin:0}
+.champ-explainer-steps{list-style:none;padding:0;margin:22px 0;display:grid;gap:20px}
+.champ-explainer-steps li{display:flex;gap:14px;align-items:flex-start}.champ-explainer-steps svg{color:#886496;flex-shrink:0;margin-top:4px}
+.champ-explainer-steps h3{font-size:14px;margin:0 0 5px;font-weight:750}.champ-explainer-steps p{font-size:13px;line-height:1.8;color:#7b6d85;margin:0}
+.champ-explainer-note{padding:12px;border-radius:10px;background:#f7f2fa;color:#786482;font-size:11px;line-height:1.9;margin:0 0 20px}
+.champ-explainer-done{width:100%;min-height:45px;background:#493258;color:white;border:0;border-radius:12px;font-size:14px;cursor:pointer;margin-top:10px}
+.champ-explainer-close{position:absolute;top:17px;inset-inline-end:17px;display:grid;place-items:center;width:38px;height:38px;border:0;background:#f4eff7;border-radius:50%;cursor:pointer;color:#715c80}
+.champ-explainer button:focus-visible{outline:3px solid #ae89ca;outline-offset:3px}
+@media(max-width:640px){
+ .champ-public-page{padding:20px 14px 84px}
+ .champ-showcase{grid-template-columns:minmax(0,1fr) 108px;gap:10px;padding:25px 21px;min-height:295px;border-radius:22px}
+ .champ-showcase h1,.champ-showcase h2{font-size:25px}.champ-showcase-copy>p{font-size:12px;line-height:1.85}
+ .champ-showcase-eyebrow{font-size:8px;letter-spacing:.09em;gap:6px}.champ-showcase-eyebrow svg{width:13px}
+ .champ-showcase-status{margin:15px 0 10px}.champ-coming{font-size:10px;gap:6px}
+ .champ-gift-halo{width:110px;height:130px}.champ-gift-orbit{inset:12px 0}.champ-gift-orbit:after{top:10px;right:14px;width:4px;height:4px}
+ .champ-gift-spark{left:0;bottom:16px;width:15px}
+ .champ-showcase .champ-gift-art{width:85px;height:85px}.champ-showcase .champ-gift-art>svg{width:55px}.champ-showcase .champ-gift-symbol{font-size:62px}
+ .champ-featured-label small{font-size:8px;letter-spacing:.03em}.champ-featured-label strong{font-size:11px;line-height:1.6}
+ .champ-showcase-time{margin-top:19px}.champ-waiting-time{gap:6px}.champ-waiting-time>span{font-size:9px}.champ-waiting-time>strong{font-size:11px}
+ .champ-showcase-time .champ-countdown{padding:9px 10px;font-size:10px;gap:4px}.champ-showcase-time .champ-countdown strong{font-size:15px;display:block;flex-basis:100%}
+ .champ-detail-intro{margin:22px 0 16px}.champ-detail-intro .champ-eyebrow{font-size:9px;letter-spacing:.05em}.champ-detail-intro p{font-size:11px}
+ .champ-how-button{padding:9px;min-height:40px;font-size:10px;gap:5px}
+ .champ-public-page .champ-tabs button{font-size:14px;min-height:43px}
+ .champ-preparing-board{padding:18px 15px}.champ-preparing-board>header h2{font-size:15px}.champ-preparing-board>header>span{font-size:9px}
+ .champ-preparing-board>h3{font-size:19px}.champ-preparing-board>p{font-size:12px}.champ-preparing-own{font-size:10px}
+ .champ-rewards-soon{padding:21px 18px;gap:14px}.champ-rewards-soon h2{font-size:16px}.champ-rewards-soon p{font-size:12px}.champ-rewards-soon>span{min-width:52px;font-size:10px}
+ .competition-promotion .champ-showcase{min-height:290px;padding:23px 20px;grid-template-columns:minmax(0,1fr) 100px}
+ .competition-promotion .champ-showcase h2{font-size:23px}
+ .competition-promotion .champ-showcase-gift{margin-top:30px}
+ .competition-promotion-info{inset-inline-end:12px;top:12px}
+ .champ-showcase-cta{font-size:11px;gap:8px;margin-top:17px}
+ .champ-explainer{padding:25px 22px}.champ-explainer-title{font-size:21px}
+}
+@media(max-width:350px){
+ .champ-showcase,.competition-promotion .champ-showcase{grid-template-columns:minmax(0,1fr) 82px;gap:7px;padding:22px 16px}
+ .champ-showcase h1,.champ-showcase h2,.competition-promotion .champ-showcase h2{font-size:21px}
+ .champ-gift-halo{width:82px;height:100px}.champ-showcase .champ-gift-art{width:66px;height:66px}.champ-gift-orbit{inset:6px 0}
+ .champ-showcase .champ-gift-art>svg{width:46px}.champ-showcase .champ-gift-symbol{font-size:52px}
+ .champ-featured-label strong{font-size:10px}.champ-showcase-copy>p{font-size:11px}
+ .champ-how-button>span{display:none}.champ-detail-intro .champ-how-button{width:40px}
+}
+@media(prefers-reduced-motion:reduce){.champ-intro-link *,.competition-banner *{transition:none!important}}
+
+.competition-promotion a{color:inherit;text-decoration:none}
+.champ-public-page .champ-hero h1{font-size:clamp(27px,3.5vw,45px);margin:0;line-height:1.25}
+.champ-public-page .champ-hero .champ-showcase-copy>p{font-size:14px;margin:15px 0 0;line-height:1.85}
+.champ-public-page .champ-hero .champ-countdown{margin:0}
+.champ-public-page[dir=rtl] .champ-hero h1{line-height:1.4}
+.champ-showcase .champ-status{font-size:11px}
+@media(max-width:640px){.champ-public-page .champ-hero h1{font-size:25px}.champ-public-page .champ-hero .champ-showcase-copy>p{font-size:12px}}
+@media(max-width:350px){.champ-public-page .champ-hero h1{font-size:21px}}
