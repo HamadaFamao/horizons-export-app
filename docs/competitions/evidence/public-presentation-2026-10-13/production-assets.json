@@ -1,0 +1,40 @@
+{
+  "deployment": "dpl_3Mpp7nKedNC5mzMGV8AuvMXL3iGv",
+  "state": "READY",
+  "main": "assets/index-b0eccd1c.js",
+  "css": "assets/index-fee772b5.css",
+  "alias": "https://getfamo.com",
+  "evidence": [
+    {
+      "path": "index.html",
+      "sha256": "afe0ced3fe64b3e1e5465c9533c4751333412f360204d709d32e95d6025050bf",
+      "match": true
+    },
+    {
+      "path": "assets/index-b0eccd1c.js",
+      "sha256": "23bd9c448ef22bc2ee85d82e22695a8afe3871833febc7b18062226212899921",
+      "match": true
+    },
+    {
+      "path": "assets/index-fee772b5.css",
+      "sha256": "fee772b56fd0d3c8a35f54074792d850fb418bc8dfac0422a5159c6791e5b67a",
+      "match": true
+    },
+    {
+      "path": "sw.js",
+      "sha256": "656e662a12217cdde2bbe93b047a1980dfb57ca934417143e7fd500d7796bf26",
+      "match": true
+    },
+    {
+      "path": "manifest.webmanifest",
+      "sha256": "137c48c2f46cd3842fa9fe92ab3f9970a61406b2b88f2e72de1d9d9ed66bdbcd",
+      "match": true
+    }
+  ],
+  "anonymousRPC": {
+    "status": 401,
+    "code": "42501",
+    "denied": true
+  },
+  "realAccountMutation": false
+}

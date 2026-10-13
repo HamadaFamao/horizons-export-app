@@ -1,0 +1,58 @@
+{
+  "baselineDeployment": "dpl_6YVEkMejtQfsnFVujURaTLUyxPYe",
+  "changes": [
+    {
+      "path": "src/App.jsx",
+      "sha256": "e7edf135089887a0821ad1687c3c79a6fa887ee8c3a1c50f9090144679af9a51"
+    },
+    {
+      "path": "src/components/home/ManagedHomeShowcase.jsx",
+      "sha256": "42e11ff9c00f4a7a07bdb20dcf2e47eee3fc8b64bc2ea1f179a55bc08b152f2e"
+    },
+    {
+      "path": "src/components/visual/DisplayLocation.jsx",
+      "sha256": "59669019f8d524bb2d2473a27223588905e26344566f05f7d56e16dcae1f80eb"
+    },
+    {
+      "path": "src/components/visual/rooms-banner-carousel.css",
+      "sha256": "4d32047201df2c651ac6e6c662bff7e57231b781a572303787f9a2efd3d5d7df"
+    },
+    {
+      "path": "src/components/visual/RoomsBannerCarousel.jsx",
+      "sha256": "b9393599543c92d6752d09db2d2f16e16ff4371dd7ec4b3c4b8ba788b474e050"
+    },
+    {
+      "path": "src/features/competitions/championship-public.css",
+      "sha256": "42dfb6b0ec37a96d97c74c49cb25db4017d8176b31a649fad8db0aa886fd0d34"
+    },
+    {
+      "path": "src/features/competitions/ChampionshipPresentation.jsx",
+      "sha256": "be2cf7b7ad2f0837f958a5698264a75e03f204aeecc0183cae95c2e9a59d3b92"
+    },
+    {
+      "path": "src/features/competitions/ChampionshipsHub.jsx",
+      "sha256": "b61c491b3ea78a42d45b1117c7134177d88115cbd17558c8d040dbe8192bcf7b"
+    },
+    {
+      "path": "src/features/competitions/CompetitionPublicBridge.jsx",
+      "sha256": "bce4ed2cb5a75cb17a71b0f379fc8e5b20f3b069d903c9c5e9caf83d33fa3398"
+    },
+    {
+      "path": "src/features/competitions/CompetitionRoomsBanner.jsx",
+      "sha256": "f51fbbea0b61be5c6c9c3af08e9511081ad5905ecd100cc1bd3f3ab7cd19f2b3"
+    },
+    {
+      "path": "src/features/competitions/competitions.css",
+      "sha256": "4acb0d107cf97ca7a992fa8f23b4225bb4e8213c172b4051613cc97b75973848"
+    },
+    {
+      "path": "src/features/competitions/public-selection.js",
+      "sha256": "576093f54d2cb83f8ec00f2540e39fab90ccd44b788ad53e68ae83d87f72ceff"
+    },
+    {
+      "path": "src/features/competitions/WeeklyChampionship.jsx",
+      "sha256": "5741956ec8221df5c7df53cf4a6f7b0e3a53be66f222675636e45fe929997e9d"
+    }
+  ],
+  "backendChanged": false
+}

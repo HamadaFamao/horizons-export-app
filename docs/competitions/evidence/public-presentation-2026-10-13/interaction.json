@@ -1,0 +1,9 @@
+{
+  "passed": [
+    "Countdown ticks from the supplied server time",
+    "Opening the guide holds the carousel without losing the modal",
+    "Pause persists after focus leaves the carousel",
+    "Play resumes automatic navigation",
+    "Countdown stops exactly at the half-open deadline"
+  ]
+}

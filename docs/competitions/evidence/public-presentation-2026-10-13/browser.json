@@ -1,0 +1,225 @@
+{
+  "results": [
+    {
+      "name": "Home card opens hub and Weekly Gift introduction",
+      "passed": true
+    },
+    {
+      "name": "Sender and Receiver waiting boards switch with keyboard",
+      "passed": true
+    },
+    {
+      "name": "Guide has accessible modal, keyboard dismissal and restored focus",
+      "passed": true
+    },
+    {
+      "name": "Rooms banner navigates and info button never navigates",
+      "passed": true
+    },
+    {
+      "name": "Carousel preserves other banners, manual controls and full artwork",
+      "passed": true
+    },
+    {
+      "name": "Active Gift, server countdown, Top 50 vs prize positions, own rank",
+      "passed": true
+    },
+    {
+      "name": "Upcoming countdown and finished reward status stay truthful",
+      "passed": true
+    },
+    {
+      "name": "Draft cycle never becomes the featured public cycle",
+      "passed": true
+    },
+    {
+      "name": "36 responsive layouts in Arabic and English at 320 / 390 / 1280",
+      "passed": true
+    }
+  ],
+  "layouts": [
+    {
+      "surface": "waiting-ar",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "surface": "active-ar",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "surface": "rooms-ar",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "surface": "rooms-active-ar",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "surface": "hub-ar",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "surface": "guide-ar",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "surface": "waiting-en",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "surface": "active-en",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "surface": "rooms-en",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "surface": "rooms-active-en",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "surface": "hub-en",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "surface": "guide-en",
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "surface": "waiting-ar",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "surface": "active-ar",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "surface": "rooms-ar",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "surface": "rooms-active-ar",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "surface": "hub-ar",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "surface": "guide-ar",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "surface": "waiting-en",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "surface": "active-en",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "surface": "rooms-en",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "surface": "rooms-active-en",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "surface": "hub-en",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "surface": "guide-en",
+      "width": 390,
+      "overflow": false
+    },
+    {
+      "surface": "waiting-ar",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "active-ar",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "rooms-ar",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "rooms-active-ar",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "hub-ar",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "guide-ar",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "waiting-en",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "active-en",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "rooms-en",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "rooms-active-en",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "hub-en",
+      "width": 1280,
+      "overflow": false
+    },
+    {
+      "surface": "guide-en",
+      "width": 1280,
+      "overflow": false
+    }
+  ],
+  "errors": [],
+  "realMutations": false,
+  "syntheticDataOnly": true
+}

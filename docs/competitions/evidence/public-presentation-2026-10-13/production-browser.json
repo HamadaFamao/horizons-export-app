@@ -1,0 +1,36 @@
+{
+  "deployment": "dpl_3Mpp7nKedNC5mzMGV8AuvMXL3iGv",
+  "sourceCommit": "6b8682f",
+  "loadedScript": "https://getfamo.com/assets/index-b0eccd1c.js",
+  "homePath": [
+    "/",
+    "/championships",
+    "/championships/weekly-gift"
+  ],
+  "roomsPath": [
+    "/rooms",
+    "/championships/weekly-gift"
+  ],
+  "observed": {
+    "managedHomeCard": true,
+    "roomsCarouselSlide": true,
+    "receiversSelected": true,
+    "explanationDialog": true,
+    "firstCycle": "preparing",
+    "realMutation": false
+  },
+  "viewports": [
+    {
+      "width": 390,
+      "documentWidth": 375,
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "documentWidth": 305,
+      "overflow": false
+    }
+  ],
+  "serviceWorker": "Prior cached bundle replaced after one normal reload",
+  "viewportOverrideRestored": true
+}
