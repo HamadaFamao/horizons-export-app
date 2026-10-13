@@ -66,9 +66,9 @@ export function RewardsView({ cycle, mode, catalog = [] }) {
   const { arabic: ar } = useCompetition();
   const tiers = (cycle.reward_tiers || []).filter(t => t.mode === mode);
   return <div className="champ-rewards"><h3>{mode === 'sender' ? (ar ? 'جوائز المُرسلين' : 'Sender rewards') : (ar ? 'جوائز المُستقبلين' : 'Receiver rewards')}</h3>
-    {mode === 'receiver' && <p className="champ-muted">{ar ? 'جوائز مستقلة؛ ليس شرطًا أن تشمل Coins.' : 'A separate reward collection. Coins are not required.'}</p>}
+    {mode === 'receiver' && tiers.length > 0 && <p className="champ-muted">{ar ? 'جوائز مستقلة؛ ليس شرطًا أن تشمل Coins.' : 'A separate reward collection. Coins are not required.'}</p>}
     <div className="champ-reward-tiers">{tiers.map(t => <section className="champ-reward-tier" key={t.id}><h4><Trophy size={16} aria-hidden="true"/>{ar ? 'المركز ' : 'Rank '}{t.rank_from === t.rank_to ? t.rank_from : t.rank_from + '–' + t.rank_to}</h4><RewardPackage rewards={t.rewards} catalog={catalog}/></section>)}</div>
-    {!tiers.length && <p className="champ-muted">{ar ? 'مراكز الفوز لم تُحدد بعد.' : 'Winner positions have not been configured.'}</p>}
+    {!tiers.length && <p className="champ-muted">{cycle.is_trial ? (ar?'هذا الترتيب بلا جوائز في دورة التجربة.':'This leaderboard has no rewards in the trial round.') : (ar ? 'مراكز الفوز لم تُحدد بعد.' : 'Winner positions have not been configured.')}</p>}
   </div>;
 }
 export function RulesView({ cycle }) {
@@ -111,7 +111,7 @@ export function Leaderboard({ result, cycle, mode }) {
     </div>;
   };
   return <div className="champ-board">
-    <div className="champ-board-heading"><div><h2>{final ? (ar ? 'الترتيب النهائي' : 'Final leaderboard') : (ar ? 'ترتيب المنافسين' : 'Leaderboard')}</h2><p>{ar ? 'أول ' : 'Top '}{cycle.leaderboard_display_limit}{ar ? ' مشارك ظاهر' : ' visible competitors'} · {count}{ar ? ' مركز جوائز' : ' prize positions'}</p></div><span className="champ-board-caption"><Trophy size={15}/>{ar ? 'مراكز الجوائز' : 'Prize zone'}</span></div>
+    <div className="champ-board-heading"><div><h2>{final ? (ar ? 'الترتيب النهائي' : 'Final leaderboard') : (ar ? 'ترتيب المنافسين' : 'Leaderboard')}</h2><p>{ar ? 'أول ' : 'Top '}{cycle.leaderboard_display_limit}{ar ? ' مشارك ظاهر' : ' visible competitors'} · {count}{ar ? ' مركز جوائز' : ' prize positions'}</p></div><span className="champ-board-caption"><Trophy size={15}/>{count ? (ar ? 'مراكز الجوائز' : 'Prize zone') : (ar?'ترتيب بلا جوائز':'Ranking only')}</span></div>
     {final && <p className="champ-final-note" data-reward-status={rewards}>{rewards === 'granted' ? (ar ? 'الترتيب نهائي · تم تأكيد صرف الجوائز.' : 'Rankings are final · reward execution is confirmed.') : rewards === 'pending' ? (ar ? 'الترتيب نهائي · الجوائز لم تُصرف بعد. علامة الفائز تؤكد المركز فقط.' : 'Rankings are final · rewards have not been granted. Winner labels confirm placement only.') : (ar ? 'الترتيب نهائي · حالة صرف الجوائز غير مؤكدة هنا.' : 'Rankings are final · reward delivery is not confirmed here.')}</p>}
     <p className="champ-quantity-note">{ar ? 'النقاط = كمية الهدايا المُسوّاة بنجاح. الظهور في القائمة لا يعني الفوز.' : 'Score = settled Gift quantity. Appearing in this list does not make you a winner.'}</p>
     {own ? <section className="champ-own-rank" aria-label={ar ? 'ترتيبك' : 'Your rank'}><h3>{ar ? 'مكانك في المنافسة' : 'Your place in the championship'}</h3>{row(own, true)}{own.rank > cycle.leaderboard_display_limit && <p>{ar ? 'ترتيبك خارج القائمة المعروضة؛ نقاطك لسه محسوبة.' : 'Your rank is outside the visible list. Your points still count.'}</p>}</section> : <p className="champ-muted">{ar ? 'ترتيبك سيظهر بعد احتساب أول هدية مؤهلة، عند توفر حسابك.' : 'Your rank appears after your first eligible Gift, when your account is available.'}</p>}

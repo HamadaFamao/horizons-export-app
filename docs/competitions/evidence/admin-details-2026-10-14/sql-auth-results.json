@@ -1,0 +1,81 @@
+{
+  "localOnly": true,
+  "realAuth": true,
+  "checks": [
+    {
+      "name": "existing Staff Rewards setter grants access; ordinary and missing permission are denied",
+      "passed": true
+    },
+    {
+      "name": "workspace uses actual catalogs and starts empty, paused, with no fabricated cycle",
+      "passed": true
+    },
+    {
+      "name": "accepted save whose response is discarded can be retried without a second revision",
+      "passed": true
+    },
+    {
+      "name": "Monday Oslo calendar, DST week, Gift rotation and draft retry preserve identity",
+      "passed": true
+    },
+    {
+      "name": "lifecycle, economy, actor spoofing and private tables have no caller capability",
+      "passed": true
+    },
+    {
+      "name": "Staff override false revokes inherited access and ordinary users cannot grant it",
+      "passed": true
+    },
+    {
+      "name": "concurrent permission withdrawal before deferred commit rolls back the complete save",
+      "passed": true
+    },
+    {
+      "name": "blocking and logout revoke an unexpired JWT; refresh remains usable",
+      "passed": true
+    },
+    {
+      "name": "all real shared function definitions and grants are preserved; no cycle can run",
+      "passed": true
+    },
+    {
+      "name": "actual Staff page exposes Championships & Rewards and saves its existing Rewards permission",
+      "passed": true
+    },
+    {
+      "name": "real Admin form survives token refresh, then saves with the Staff-granted permission",
+      "passed": true
+    },
+    {
+      "name": "Gift name, image fallback and price; prominent per-position cards keep edits isolated",
+      "passed": true
+    },
+    {
+      "name": "mobile 320/390 and desktop keep real settings usable in Arabic and English",
+      "passed": true
+    },
+    {
+      "name": "revoked Rewards removes the form and buffers; regrant starts from saved data",
+      "passed": true
+    },
+    {
+      "name": "account switch denies ordinary user and clears the previous draft",
+      "passed": true
+    }
+  ],
+  "passed": 15,
+  "installed": {
+    "overlay": {
+      "addedRelations": [
+        "famo_private.profile_cover_operations",
+        "famo_private.profile_photo_preferences",
+        "famo_private.studio_publication_receipts",
+        "public.profile_covers",
+        "staff_fairness_lab.staff_periods"
+      ],
+      "overlaidFunctions": 55,
+      "installerSuperuser": false
+    },
+    "preservedFunctions": 696
+  }
+}

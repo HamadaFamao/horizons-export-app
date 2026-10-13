@@ -1,0 +1,44 @@
+{
+  "localOnly": true,
+  "realAuth": true,
+  "actualStaffPage": true,
+  "layouts": [
+    {
+      "lang": "en",
+      "viewport": 320,
+      "scroll": 320,
+      "over": 0
+    },
+    {
+      "lang": "en",
+      "viewport": 390,
+      "scroll": 390,
+      "over": 0
+    },
+    {
+      "lang": "en",
+      "viewport": 1280,
+      "scroll": 1280,
+      "over": 0
+    },
+    {
+      "lang": "ar",
+      "viewport": 320,
+      "scroll": 320,
+      "over": 0
+    },
+    {
+      "lang": "ar",
+      "viewport": 390,
+      "scroll": 390,
+      "over": 0
+    },
+    {
+      "lang": "ar",
+      "viewport": 1280,
+      "scroll": 1280,
+      "over": 0
+    }
+  ],
+  "errors": []
+}

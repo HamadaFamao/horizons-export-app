@@ -29,7 +29,7 @@ async function ready(url) {
  for(let n=0;n<100;n++){try{const r=await fetch(url,{signal:AbortSignal.timeout(1500)});if(r.ok)return;}catch{/* owned service booting */}await delay(200);}
  throw Error('Local provider failed health check');
 }
-export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=false,viewDisclosureFixes=false,realtimeProvider=false,installCompetition,initialCycleDate='2030-01-06',authAlgorithm='ES256',issuerOverride}={}) {
+export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=false,viewDisclosureFixes=false,realtimeProvider=false,installCompetition,initialCycleDate='2030-01-06',authAlgorithm='ES256',jwtExpirySeconds=120,issuerOverride}={}) {
  const db=realtimeProvider?await (await import('./realtime-postgres.mjs')).realtimePostgres():await localPostgres(process.cwd()),run='competition-full-auth-'+randomUUID();
  const containers=[], credentials={}, users={};let stopped=false;
  const stop=async()=>{if(stopped)return;stopped=true;for(const name of [...containers].reverse()){
@@ -57,7 +57,7 @@ export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=
    GOTRUE_DB_DRIVER:'postgres',GOTRUE_DB_DATABASE_URL:'postgres://competition_test@host.docker.internal:'+db.pool.options.port+'/postgres?sslmode=disable&search_path=auth',
    GOTRUE_DB_NAMESPACE:'auth',GOTRUE_DB_MAX_POOL_SIZE:'5',GOTRUE_DB_MAX_IDLE_POOL_SIZE:'5',GOTRUE_JWT_SECRET:sharedSecret,
    ...(authAlgorithm==='ES256'?{GOTRUE_JWT_KEYS:JSON.stringify([privateJWK]),GOTRUE_JWT_KEY_ID:privateJWK.kid}:{}),
-   GOTRUE_JWT_ISSUER:issuer,GOTRUE_JWT_AUD:'authenticated',GOTRUE_JWT_DEFAULT_GROUP_NAME:'authenticated',GOTRUE_JWT_EXP:'120',
+   GOTRUE_JWT_ISSUER:issuer,GOTRUE_JWT_AUD:'authenticated',GOTRUE_JWT_DEFAULT_GROUP_NAME:'authenticated',GOTRUE_JWT_EXP:String(jwtExpirySeconds),
    GOTRUE_EXTERNAL_EMAIL_ENABLED:'true',GOTRUE_MAILER_AUTOCONFIRM:'true',
    GOTRUE_DISABLE_SIGNUP:'false',GOTRUE_SECURITY_REFRESH_TOKEN_ROTATION_ENABLED:'true',
    GOTRUE_SECURITY_REFRESH_TOKEN_REUSE_INTERVAL:'1',GOTRUE_RATE_LIMIT_TOKEN_REFRESH:'1000',
@@ -160,6 +160,6 @@ export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=
   await ready(restURL+'/');
   return {db,repo,draft,seriesId,issuer,jwks,authURL,restURL,auth,users,credentials,setPermission,stop,installed,a11,
    evidence:{images,health,a11,authMigrations:(await db.pool.query('select count(*)::int n from auth.schema_migrations')).rows[0].n,
-    staffFunctions:before.functions.length,authVersion:health.version,provider:'real GoTrue',accountProvisioning:'GoTrue signup API',jwtAlgorithm:authAlgorithm,jwtExpirySeconds:120}};
+    staffFunctions:before.functions.length,authVersion:health.version,provider:'real GoTrue',accountProvisioning:'GoTrue signup API',jwtAlgorithm:authAlgorithm,jwtExpirySeconds}};
  }catch(e){for(const name of containers){const logs=await exec('docker',['logs','--tail','3',name],{windowsHide:true});console.error(logs.stdout+logs.stderr);}await stop();throw e;}
 }

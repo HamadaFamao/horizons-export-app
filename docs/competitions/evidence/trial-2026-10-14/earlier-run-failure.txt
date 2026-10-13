@@ -1,0 +1,212 @@
+FAMO · LOCAL GOTRUE
+
+Real local Auth provider · test accounts · no publishing or rewards
+
+editor@competition.test
+INITIAL_SESSION
+Local Auth editor
+Sign out
+Refresh token
+Open Admin
+العربية / English
+Competitions
+Admin Panel
+
+Welcome, Local Auth editor
+
+MODERATOR
+📊
+Overview
+🏆
+Championships & Rewards
+Back to Site
+← Championships & Rewards
+View and edit drafts
+Refresh access
+FAMO / ADMIN
+Weekly Gift Championship
+
+Prepare a week worth being part of.
+
+New draft
+Run a trial competition
+
+Starts immediately and ends next Monday at 00:00 Oslo. Participants see a countdown. Cancellation preserves history and voids awards. Regular weekly launch is separate.
+
+Trial Gift
+Choose Gift
+Star · 20 Coins
+Star
+20 Coins
+Review saved settings before starting
+
+Promotional Coins budget: 44,000 Coins
+
+I reviewed the saved settings and this cycle’s budget.
+Publish and start trial now
+
+The request was rejected. Check the configuration and try again.
+
+Weekly launch is paused. Saving does not start a cycle; use trial controls to start a separate test.
+
+Defaults for every cycle · Version 1
+Competition cycles
+Big Heart test
+Cancelled
+Big Heart test
+Cancelled
+Big Heart test
+Draft
+Authenticated trial
+
+Start and cancel through Championships & Rewards. Cancellation never grants awards.
+
+Draft
+Revision 2
+Preview rules & rewards
+Details & schedule
+Competition title
+Competition type
+Weekly Gift Championship
+Every Monday at 00:00, Europe/Oslo
+
+12 Oct 2026, 00:00 — 19 Oct 2026, 00:00 · Europe/Oslo
+
+Ends at the following Monday. Participants see a countdown.
+Leaderboard display limit
+Eligibility / rules notes
+Banner artwork
+
+Keep important text in the interface and leave generous safe margins around the artwork.
+
+Banner image URL
+Banner artwork description
+Weekly Gift pool
+
+Choices for future cycles. Past cycles keep their original Gift.
+
+Rose
+10 Coins
+Star
+20 Coins
+Featured Gift
+Select Gift
+Rose · 10 Coins
+Star · 20 Coins
+Star
+20 Coins
+Specific-week Gift override
+No new override · keep selected Gift
+Star · 20 Coins
+Winner positions & rewards
+Sender rewards
+Receiver rewards
+
+10 prize positions · leaderboard displays 50.
+
+Reward tier 1
+Winner position 1
+Sender rewards
+
+Every field and reward in this card applies only to the positions shown above.
+
+From rank
+Through rank
+Coins
+Coin amount
+VIP
+VIP level
+Choose level
+1
+2
+3
+4
+Duration in days
+Coins
+VIP
+Vehicle
+Accessory
+Profile frame
+Title / badge
+Add reward
+Reward tier 2
+Winner position 2
+Sender rewards
+
+Every field and reward in this card applies only to the positions shown above.
+
+From rank
+Through rank
+Coins
+Coin amount
+VIP
+VIP level
+Choose level
+1
+2
+3
+4
+Duration in days
+Coins
+VIP
+Vehicle
+Accessory
+Profile frame
+Title / badge
+Add reward
+Reward tier 3
+Winner position 3
+Sender rewards
+
+Every field and reward in this card applies only to the positions shown above.
+
+From rank
+Through rank
+Coins
+Coin amount
+VIP
+VIP level
+Choose level
+1
+2
+3
+4
+Duration in days
+Coins
+VIP
+Vehicle
+Accessory
+Profile frame
+Title / badge
+Add reward
+Reward tier 4
+Winner position 4–10
+Sender rewards
+
+Every field and reward in this card applies only to the positions shown above.
+
+From rank
+Through rank
+Coins
+Coin amount
+VIP
+VIP level
+Choose level
+1
+2
+3
+4
+Duration in days
+Coins
+VIP
+Vehicle
+Accessory
+Profile frame
+Title / badge
+Add reward
+Add winner tier
+
+VIP contract closed: preserve the higher active tier and extend remaining time. VIP granting is not connected.
+
+Drafts do not publish a competition or grant rewards.
+Save draft

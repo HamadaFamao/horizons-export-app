@@ -1,0 +1,184 @@
+[
+  {
+    "name": "auth_users_exposed",
+    "level": "ERROR",
+    "count": 1,
+    "entities": [
+      {
+        "name": "v_users_admin",
+        "type": "view",
+        "schema": "public",
+        "exposed_to": [
+          "authenticated"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "rls_enabled_no_policy",
+    "level": "INFO",
+    "count": 124
+  },
+  {
+    "name": "security_definer_view",
+    "level": "ERROR",
+    "count": 26,
+    "entities": [
+      {
+        "name": "v_room_top_receivers_24h",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_profiles_discover",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_active_recharge_agents_dropdown",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_rooms_by_gift_activity_24h",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_room_top_senders_alltime",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_room_top_receivers_alltime",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "vw_discover",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_agency_chat_map",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_live_room_mic_requests",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_gift_catalog",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_live_room_mic_seat_earnings",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_active_vip",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_live_room_messages",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_live_rooms_rank_1h",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_room_top_senders_24h",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_user_agency",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_live_room_participants",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_live_rooms_rank_24h",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_staff_users",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_users_admin",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_active_gift_catalog",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_agencies_with_members_count",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_live_room_gift_events_full",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_user_profile_with_wallet",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_posts_with_stats",
+        "type": "view",
+        "schema": "public"
+      },
+      {
+        "name": "v_user_profile_public",
+        "type": "view",
+        "schema": "public"
+      }
+    ]
+  },
+  {
+    "name": "function_search_path_mutable",
+    "level": "WARN",
+    "count": 91
+  },
+  {
+    "name": "extension_in_public",
+    "level": "WARN",
+    "count": 1
+  },
+  {
+    "name": "anon_security_definer_function_executable",
+    "level": "WARN",
+    "count": 136
+  },
+  {
+    "name": "authenticated_security_definer_function_executable",
+    "level": "WARN",
+    "count": 274
+  },
+  {
+    "name": "auth_leaked_password_protection",
+    "level": "WARN",
+    "count": 1
+  }
+]

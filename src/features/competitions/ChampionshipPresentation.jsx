@@ -37,7 +37,7 @@ export function ChampionshipHero({ cycle = null, now, compact = false }) {
     {cycle && <BannerArtwork banner={cycle.banner} className="champ-showcase-backdrop"/>}
     <div className="champ-showcase-copy">
       <span className="champ-showcase-eyebrow"><Trophy size={16}/>{ar ? 'بطولات FAMO' : 'FAMO CHAMPIONSHIPS'}</span>
-      <div className="champ-showcase-status">{cycle ? <CycleStatus cycle={cycle}/> : <span className="champ-coming"><span/>{ar ? 'قريبًا · نستعد للجولة الأولى' : 'Coming soon · preparing the first round'}</span>}</div>
+      <div className="champ-showcase-status">{cycle?.is_trial&&<span className="champ-coming">{ar?'دورة تجريبية':'Trial round'}</span>}{cycle ? <CycleStatus cycle={cycle}/> : <span className="champ-coming"><span/>{ar ? 'قريبًا · نستعد للجولة الأولى' : 'Coming soon · preparing the first round'}</span>}</div>
       {compact ? <h2>{title}</h2> : <h1>{title}</h1>}
       <p>{cycle ? (ar ? 'أرسل، استقبل، وخلّي لك مكان بين الأبطال.' : 'Send, receive, and make your way up.') : (ar ? 'هدية تتغيّر. منافسة تتجدّد. ومكان يستناك.' : 'A new Gift. A fresh challenge. A place for you.')}</p>
       <div className="champ-showcase-time">{cycle ? <Countdown cycle={cycle} now={now}/> : <div className="champ-waiting-time"><span>{ar ? 'العد التنازلي' : 'THE COUNTDOWN'}</span><strong>{ar ? 'يبدأ مع إعلان الموعد' : 'Begins when the date is announced'}</strong></div>}</div>

@@ -24,6 +24,7 @@ export default function CompetitionLeaderboard({ cycle, mode }) {
   const stamp = Number.isFinite(Date.parse(sampledAt)) ? new Intl.DateTimeFormat(ar ? 'ar' : 'en-GB', {
     dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC',
   }).format(new Date(sampledAt)) : null;
+  if(adapter.signedOut) return <p className="champ-empty">{ar?'سجّل الدخول لعرض ترتيب المنافسين وترتيبك.':'Sign in to see the leaderboard and your rank.'}</p>;
   if (!enabled) return <div className="champ-empty">{cancelled
     ? (ar ? 'تاريخ البطولة محفوظ، من غير توزيع جوائز.' : 'Competition history is preserved without awarding prizes.')
     : (ar ? 'المسودة ليس لها ترتيب منافسين.' : 'Drafts do not have a leaderboard.')}</div>;
@@ -37,7 +38,7 @@ export default function CompetitionLeaderboard({ cycle, mode }) {
     <QueryState query={query}>{query.data?.available && <>
       {['settlement_pending', 'settled', 'archived'].includes(displayedCycle.state) && !rankingPresentation(displayedCycle, query.data).final &&
         <p className="champ-warning">{ar ? 'الترتيب المتاح مؤقت. لم تصل النتائج النهائية بعد.' : 'Available rankings are provisional. Final results have not arrived yet.'}</p>}
-      {query.data.identity_state && !identityFresh && <p className="champ-muted" data-identity-state="unavailable">{ar
+      {query.data.identity_state && !identityFresh && Boolean(query.data.rows?.length || query.data.my_entry) && <p className="champ-muted" data-identity-state="unavailable">{ar
         ? 'تفاصيل المنافسين غير متاحة حاليًا. الترتيب والنقاط محفوظان.'
         : 'Competitor details are currently unavailable. Ranks and scores are preserved.'}</p>}
       <Leaderboard cycle={displayedCycle} mode={mode} result={visibleLeaderboard(displayedBoard, displayedCycle)}/>

@@ -1,0 +1,53 @@
+{
+  "baselineDeployment": "dpl_3Mpp7nKedNC5mzMGV8AuvMXL3iGv",
+  "changed": [
+    {
+      "path": "src/features/competitions/AdminCompetitions.jsx",
+      "sha256": "5327ebc33728c1995c9ab9da7621699f3ed2834246e1b368576b6ca2387a6f95"
+    },
+    {
+      "path": "src/features/competitions/AdminGiftIdentity.jsx",
+      "sha256": "42a9c5e52aa4f8df6fbf5f1783dd9844a9400dfb7b94c6fcfe390ca768d76c2c"
+    },
+    {
+      "path": "src/features/competitions/AdminTrialControls.jsx",
+      "sha256": "8f0a7288e1547596a25cea1df5b45f661da8ce56376442241729c1e1599a5f23"
+    },
+    {
+      "path": "src/features/competitions/AdminTrialStopChoice.jsx",
+      "sha256": "9cf1a5fb8d6b2d265a43c7654c017d65cbda57a854efdd13d4fcbfdd29b6ee52"
+    },
+    {
+      "path": "src/features/competitions/ChampionshipPresentation.jsx",
+      "sha256": "d32e4d2e6f792b32213ef185f2a1a166fc4bd715f68a1a00450dd205b22a805d"
+    },
+    {
+      "path": "src/features/competitions/competition-admin-details.css",
+      "sha256": "a9e898d62288bc4207f12914cc8260084cfc66af90561e03b8528743ec9915b2"
+    },
+    {
+      "path": "src/features/competitions/CompetitionLeaderboard.jsx",
+      "sha256": "85926a89b4352ead9f3db28d090c731b6b8cf7427408e1d37a8af9aa77da3544"
+    },
+    {
+      "path": "src/features/competitions/CompetitionPublicBridge.jsx",
+      "sha256": "a12f410ea6ff432caf0b6e970ee419bba5330c3b6a05edac763267b3bde15544"
+    },
+    {
+      "path": "src/features/competitions/CompetitionViews.jsx",
+      "sha256": "b6b475d7684a1a1e2a70aa0bd2d279b5a0b34384f58222fc168132123fb85535"
+    },
+    {
+      "path": "src/features/competitions/public-rpc-api.js",
+      "sha256": "19fff420d9b955195ce0e4fe2ce0dde52812c06a9df4f313b6bcb642d665ce48"
+    },
+    {
+      "path": "src/features/competitions/settings-rpc-api.js",
+      "sha256": "94567b2d59456624339b52bd339731307a0b88d326f10892c9c0437e89ac4d65"
+    },
+    {
+      "path": "src/features/competitions/WeeklyDefaultsEditor.jsx",
+      "sha256": "f27360172d8c5a4ca3038556658e2cfd55b0666b2de56a4109ab8ade5c0e38c6"
+    }
+  ]
+}

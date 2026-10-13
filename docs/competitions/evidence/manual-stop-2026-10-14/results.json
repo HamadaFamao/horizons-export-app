@@ -1,0 +1,60 @@
+{
+  "localOnly": true,
+  "realAuth": true,
+  "installation": {
+    "existingFunctionsChecked": 697,
+    "existingACLsPreserved": true,
+    "staffWalletVIPPreserved": true
+  },
+  "checks": [
+    {
+      "name": "unauthorized callers, non-Admin award execution and client reward/timestamp injection fail closed",
+      "passed": true
+    },
+    {
+      "name": "cancel with a real Gift preserves all balances and VIP; retries cannot create awards",
+      "passed": true
+    },
+    {
+      "name": "late entitlement failure rolls back earlier Coins awards, frozen results, stop receipt and state",
+      "passed": true
+    },
+    {
+      "name": "permission withdrawal while an award waits rolls back Coins, VIP and the manual stop",
+      "passed": true
+    },
+    {
+      "name": "finish now grants exactly 44000 Coins and ten VIP awards; Receiver and ranks 11/12 receive nothing",
+      "passed": true
+    },
+    {
+      "name": "lost-response replay and competing stop choices cannot double-pay or change the completed decision",
+      "passed": true
+    },
+    {
+      "name": "current permission revocation blocks replay; finished trial permits another immediate test in the same week",
+      "passed": true
+    },
+    {
+      "name": "real Admin publishes reviewed trial and freezes the selected Gift and rewards",
+      "passed": true
+    },
+    {
+      "name": "published Gift, Sender/Receiver awards, hub and Rooms banner share real reads",
+      "passed": true
+    },
+    {
+      "name": "mobile 320/390 and desktop preserve tier boundaries, Gift labels and countdown in both languages",
+      "passed": true
+    },
+    {
+      "name": "manual dialog requires a choice; cancellation through the real UI grants nothing",
+      "passed": true
+    },
+    {
+      "name": "manual grant choice works at mobile widths and pays exactly once through Admin",
+      "passed": true
+    }
+  ],
+  "passed": 12
+}

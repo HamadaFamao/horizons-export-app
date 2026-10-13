@@ -1,0 +1,37 @@
+.champ-gift-pool .champ-pool-item{align-items:flex-start;justify-content:flex-start;gap:10px;text-align:start;padding:14px;background:#fff;border:1px solid #e4dbe8;border-radius:15px}
+.champ-gift-pool .champ-pool-item:has(input:checked){border-color:#9672ad;background:#f8f3fc;box-shadow:0 0 0 1px #9672ad}
+.champ-gift-pool .champ-pool-item>input{width:17px;height:17px;min-height:0;flex:0 0 17px;margin-top:23px;accent-color:#81559d}
+.champ-gift-identity{display:flex;align-items:center;gap:12px;min-width:0;max-width:100%;width:100%;text-align:start}
+.champ-admin-gift-image{display:grid;place-items:center;width:64px;height:64px;flex:0 0 64px;background:linear-gradient(140deg,#faf4fa,#fff5e7);border:1px solid #f0e4ed;border-radius:14px;color:#a77eaa}
+.champ-admin-gift-image img{width:100%;height:100%;object-fit:contain;padding:5px;border-radius:14px}
+.champ-admin-gift-copy{display:flex;flex-direction:column;gap:7px;min-width:0}
+.champ-pool-item .champ-admin-gift-copy strong,.champ-admin-gift-copy strong{font-size:14px;line-height:1.5;overflow-wrap:anywhere;color:#413247}
+.champ-admin-gift-copy .champ-admin-gift-price{display:flex;align-items:center;flex-wrap:wrap;gap:5px;color:#87622b;font-size:12px;font-weight:650;line-height:1.4}
+.champ-admin-gift-copy small{color:#897b8d;font-size:11px}
+.champ-selected-gift{padding:14px;margin:10px 0 18px;border-radius:14px;background:#f9f5fc;border:1px solid #e9dfef;max-width:430px}
+.champ-page .champ-tier-editor{position:relative;margin:25px 0;border:2px solid #d2bbdf;border-radius:17px;background:#fffdff;padding:22px 20px;box-shadow:0 5px 15px #53366305;min-width:0}
+.champ-page .champ-tier-editor>legend{padding:10px 17px;border-radius:11px;background:#51345f;color:#fff;font-size:23px;line-height:1.3;font-weight:800;max-width:100%;box-shadow:0 3px 7px #51345f12}
+.champ-page .champ-tier-editor>legend .champ-tier-number{display:block}
+.champ-tier-context{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:17px;padding-bottom:14px;border-bottom:1px solid #eadfed}
+.champ-tier-position{font-size:18px;font-weight:750;color:#573464}
+.champ-tier-mode{padding:5px 10px;border-radius:20px;background:#f4eaf7;color:#755284;font-size:12px;font-weight:650}
+.champ-tier-help{font-size:12px;color:#7b687f;margin:0 0 18px!important;line-height:1.7}
+.champ-page .champ-tier-editor:focus-within{border-color:#8c59aa;box-shadow:0 0 0 3px #a87abe12}
+.champ-page .champ-tier-editor .champ-reward-editor{background:#fcf9fd;border-color:#ebdfef}
+@media(max-width:640px){
+ .champ-gift-pool{grid-template-columns:1fr}
+ .champ-gift-pool .champ-pool-item{padding:12px}
+ .champ-page .champ-tier-editor{padding:16px 12px;margin:23px 0}
+ .champ-page .champ-tier-editor>legend{font-size:21px;padding:9px 14px}
+ .champ-tier-position{font-size:17px}.champ-tier-context{gap:8px}
+}
+
+.champ-trial-controls{border:2px solid #bfa7d0;background:#faf7fd}.champ-trial-controls p{line-height:1.8}.champ-trial-review{display:flex!important;align-items:flex-start;gap:9px;margin:18px 0}.champ-trial-review input{width:18px!important;min-height:18px!important;flex:0 0 18px;margin-top:4px}.champ-trial-controls select{max-width:100%;width:100%}.champ-trial-controls details{margin:16px 0}.champ-trial-controls>button{margin-top:10px}
+
+.champ-stop-dialog{max-height:90vh;overflow-y:auto}
+.champ-stop-options{border:0;padding:0;display:grid;gap:12px;margin:20px 0}
+.champ-stop-options legend{font-weight:700;margin-bottom:12px}
+.champ-stop-options label{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid #a78bfa55;border-radius:14px;cursor:pointer;background:#f6effb;color:#382940}
+.champ-stop-options input{width:18px;height:18px;flex:none;margin-top:4px;accent-color:#a78bfa}
+.champ-stop-options span{display:grid;gap:6px;min-width:0}.champ-stop-options strong{font-size:18px}.champ-stop-options small{line-height:1.6;color:#705d7c}
+.champ-stop-actions{display:flex;flex-wrap:wrap;gap:10px}.champ-stop-actions button{white-space:normal}

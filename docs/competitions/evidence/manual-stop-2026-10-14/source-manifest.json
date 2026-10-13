@@ -1,0 +1,32 @@
+{
+  "status": "local_verified_pending_production_approval",
+  "giftStaffWalletVIPFunctionsChangedByManualStop": false,
+  "publicRPC": "competition_trial_stop(jsonb)",
+  "productionManualRewardCapability": false,
+  "files": [
+    {
+      "path": "server/competitions/trial-release/manual-stop.sql",
+      "sha256": "8e0f35447fe742b1109d1871d7d7c7314e9e4167d64cd5932c3b3c6c005493c7"
+    },
+    {
+      "path": "server/competitions/trial-release/build-manual-stop.mjs",
+      "sha256": "0b11d13b308a7df6727319d3dae91e990995f5b27a62d1bca4e5e12153c374bc"
+    },
+    {
+      "path": "supabase/migrations/20261013225300_competition_manual_trial_stop.sql",
+      "sha256": "7695249546db34e0719c2c730ed4c2ffa82f1218a6996c0e3011408e8856bdb6"
+    },
+    {
+      "path": "src/features/competitions/AdminTrialStopChoice.jsx",
+      "sha256": "9cf1a5fb8d6b2d265a43c7654c017d65cbda57a854efdd13d4fcbfdd29b6ee52"
+    },
+    {
+      "path": "src/features/competitions/AdminTrialControls.jsx",
+      "sha256": "8f0a7288e1547596a25cea1df5b45f661da8ce56376442241729c1e1599a5f23"
+    },
+    {
+      "path": "src/features/competitions/AdminCompetitions.jsx",
+      "sha256": "5327ebc33728c1995c9ab9da7621699f3ed2834246e1b368576b6ca2387a6f95"
+    }
+  ]
+}

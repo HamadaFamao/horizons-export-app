@@ -1,0 +1,151 @@
+{
+  "realAuth": true,
+  "localOnly": true,
+  "layouts": [
+    {
+      "route": "/admin/competitions?competition=weekly-gift",
+      "lang": "en",
+      "viewport": 320,
+      "scroll": 320
+    },
+    {
+      "route": "/admin/competitions?competition=weekly-gift",
+      "lang": "en",
+      "viewport": 390,
+      "scroll": 390
+    },
+    {
+      "route": "/admin/competitions?competition=weekly-gift",
+      "lang": "en",
+      "viewport": 1280,
+      "scroll": 1280
+    },
+    {
+      "route": "/championships/weekly-gift",
+      "lang": "en",
+      "viewport": 320,
+      "scroll": 320
+    },
+    {
+      "route": "/championships/weekly-gift",
+      "lang": "en",
+      "viewport": 390,
+      "scroll": 390
+    },
+    {
+      "route": "/championships/weekly-gift",
+      "lang": "en",
+      "viewport": 1280,
+      "scroll": 1280
+    },
+    {
+      "route": "/rooms",
+      "lang": "en",
+      "viewport": 320,
+      "scroll": 320
+    },
+    {
+      "route": "/rooms",
+      "lang": "en",
+      "viewport": 390,
+      "scroll": 390
+    },
+    {
+      "route": "/rooms",
+      "lang": "en",
+      "viewport": 1280,
+      "scroll": 1280
+    },
+    {
+      "route": "/admin/competitions?competition=weekly-gift",
+      "lang": "ar",
+      "viewport": 320,
+      "scroll": 320
+    },
+    {
+      "route": "/admin/competitions?competition=weekly-gift",
+      "lang": "ar",
+      "viewport": 390,
+      "scroll": 390
+    },
+    {
+      "route": "/admin/competitions?competition=weekly-gift",
+      "lang": "ar",
+      "viewport": 1280,
+      "scroll": 1280
+    },
+    {
+      "route": "/championships/weekly-gift",
+      "lang": "ar",
+      "viewport": 320,
+      "scroll": 320
+    },
+    {
+      "route": "/championships/weekly-gift",
+      "lang": "ar",
+      "viewport": 390,
+      "scroll": 390
+    },
+    {
+      "route": "/championships/weekly-gift",
+      "lang": "ar",
+      "viewport": 1280,
+      "scroll": 1280
+    },
+    {
+      "route": "/rooms",
+      "lang": "ar",
+      "viewport": 320,
+      "scroll": 320
+    },
+    {
+      "route": "/rooms",
+      "lang": "ar",
+      "viewport": 390,
+      "scroll": 390
+    },
+    {
+      "route": "/rooms",
+      "lang": "ar",
+      "viewport": 1280,
+      "scroll": 1280
+    },
+    {
+      "route": "manual-stop-dialog",
+      "lang": "en",
+      "viewport": 320,
+      "scroll": 320
+    },
+    {
+      "route": "manual-stop-dialog",
+      "lang": "en",
+      "viewport": 390,
+      "scroll": 390
+    },
+    {
+      "route": "manual-stop-dialog",
+      "lang": "en",
+      "viewport": 1280,
+      "scroll": 1280
+    },
+    {
+      "route": "manual-stop-dialog",
+      "lang": "ar",
+      "viewport": 320,
+      "scroll": 320
+    },
+    {
+      "route": "manual-stop-dialog",
+      "lang": "ar",
+      "viewport": 390,
+      "scroll": 390
+    },
+    {
+      "route": "manual-stop-dialog",
+      "lang": "ar",
+      "viewport": 1280,
+      "scroll": 1280
+    }
+  ],
+  "errors": []
+}

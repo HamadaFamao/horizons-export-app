@@ -1,0 +1,111 @@
+FAMO · LOCAL GOTRUE
+
+Real local Auth provider · test accounts · no publishing or rewards
+
+editor@competition.test
+TOKEN_REFRESHED
+Local Auth editor
+Sign out
+Refresh token
+Open Admin
+العربية / English
+Competitions
+Admin Panel
+
+Welcome, Local Auth editor
+
+MODERATOR
+📊
+Overview
+🏆
+Championships & Rewards
+Back to Site
+← Championships & Rewards
+View and edit drafts
+Refresh access
+FAMO / ADMIN
+Weekly Gift Championship
+
+Prepare a week worth being part of.
+
+New draft
+
+Weekly launch is paused. Saving does not start a cycle; use trial controls to start a separate test.
+
+Defaults for every cycle · Version 1 · Unsaved changes
+Competition cycles
+Championship test
+Draft
+Championship test
+Draft
+Publishing & grants unavailable
+
+Settings are saved on the server through Staff’s Championships & Rewards permission. Launch remains paused.
+
+Draft
+Revision 2
+Preview rules & rewards
+Details & schedule
+Competition title
+Competition type
+Weekly Gift Championship
+Every Monday at 00:00, Europe/Oslo
+
+1 Apr 2030, 00:00 — 8 Apr 2030, 00:00 · Europe/Oslo
+
+Ends at the following Monday. Participants see a countdown.
+Leaderboard display limit
+Eligibility / rules notes
+Banner artwork
+
+Keep important text in the interface and leave generous safe margins around the artwork.
+
+Banner image URL
+Banner artwork description
+Weekly Gift pool
+
+Choices for future cycles. Past cycles keep their original Gift.
+
+Rose
+10 Coins
+Star
+20 Coins
+Featured Gift
+Select Gift
+Rose · 10 Coins
+Star · 20 Coins
+Star
+20 Coins
+Specific-week Gift override
+No new override · keep selected Gift
+Rose · 10 Coins
+Star · 20 Coins
+Winner positions & rewards
+Sender rewards
+Receiver rewards
+
+10 prize positions · leaderboard displays 50.
+
+Reward tier 1
+Winner position 1–10
+Sender rewards
+
+Every field and reward in this card applies only to the positions shown above.
+
+From rank
+Through rank
+Coins
+Coin amount
+Coins
+VIP
+Vehicle
+Accessory
+Profile frame
+Title / badge
+Add reward
+Add winner tier
+
+VIP contract closed: preserve the higher active tier and extend remaining time. VIP granting is not connected.
+
+Drafts do not publish a competition or grant rewards.
+Save draft

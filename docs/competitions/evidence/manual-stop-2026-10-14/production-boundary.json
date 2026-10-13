@@ -1,0 +1,126 @@
+{
+  "manualStopProduction": "not applied",
+  "reason": "Automatic approval review rejected Production Coins/VIP grant capability because a retained earlier instruction prohibited deploying the VIP grant adapter. No workaround attempted.",
+  "verifiedProduction": {
+    "cycles": 0,
+    "manualStopTable": null,
+    "manualStopRPC": null,
+    "trialRPCHash": "c86c13d3293bea551ba355718bd4d89d"
+  },
+  "appliedMigrations": [
+    "competition_admin_gift_prices",
+    "competition_trial_activation"
+  ],
+  "pendingMigration": "competition_manual_trial_stop",
+  "frontendDeployment": "not started",
+  "securityAdvisorDelta": [
+    {
+      "name": "rls_enabled_no_policy",
+      "level": "INFO",
+      "count": 131,
+      "added": [
+        {
+          "detail": "Table \\`famo_competitions.acceptance_windows\\` has RLS enabled, but no policies exist",
+          "metadata": {
+            "name": "acceptance_windows",
+            "type": "table",
+            "schema": "famo_competitions"
+          }
+        },
+        {
+          "detail": "Table \\`famo_competitions.accepted_gift_entries\\` has RLS enabled, but no policies exist",
+          "metadata": {
+            "name": "accepted_gift_entries",
+            "type": "table",
+            "schema": "famo_competitions"
+          }
+        },
+        {
+          "detail": "Table \\`famo_competitions.accepted_results\\` has RLS enabled, but no policies exist",
+          "metadata": {
+            "name": "accepted_results",
+            "type": "table",
+            "schema": "famo_competitions"
+          }
+        },
+        {
+          "detail": "Table \\`famo_competitions.trial_publications\\` has RLS enabled, but no policies exist",
+          "metadata": {
+            "name": "trial_publications",
+            "type": "table",
+            "schema": "famo_competitions"
+          }
+        },
+        {
+          "detail": "Table \\`famo_gift_acceptance.groups\\` has RLS enabled, but no policies exist",
+          "metadata": {
+            "name": "groups",
+            "type": "table",
+            "schema": "famo_gift_acceptance"
+          }
+        },
+        {
+          "detail": "Table \\`famo_gift_acceptance.requests\\` has RLS enabled, but no policies exist",
+          "metadata": {
+            "name": "requests",
+            "type": "table",
+            "schema": "famo_gift_acceptance"
+          }
+        },
+        {
+          "detail": "Table \\`famo_gift_acceptance.units\\` has RLS enabled, but no policies exist",
+          "metadata": {
+            "name": "units",
+            "type": "table",
+            "schema": "famo_gift_acceptance"
+          }
+        }
+      ]
+    },
+    {
+      "name": "anon_security_definer_function_executable",
+      "level": "WARN",
+      "count": 137,
+      "added": [
+        {
+          "detail": "Function `public.competition_public_read(p_op text, p_input jsonb)` can be executed by the `anon` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/competition_public_read`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional.",
+          "metadata": {
+            "name": "competition_public_read",
+            "schema": "public",
+            "language": "plpgsql",
+            "arguments": "p_op text, p_input jsonb",
+            "security_definer": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "authenticated_security_definer_function_executable",
+      "level": "WARN",
+      "count": 276,
+      "added": [
+        {
+          "detail": "Function `public.competition_public_read(p_op text, p_input jsonb)` can be executed by the `authenticated` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/competition_public_read`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional.",
+          "metadata": {
+            "name": "competition_public_read",
+            "schema": "public",
+            "language": "plpgsql",
+            "arguments": "p_op text, p_input jsonb",
+            "security_definer": true
+          }
+        },
+        {
+          "detail": "Function `public.competition_trial_admin(p_op text, p_input jsonb)` can be executed by the `authenticated` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/competition_trial_admin`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional.",
+          "metadata": {
+            "name": "competition_trial_admin",
+            "schema": "public",
+            "language": "plpgsql",
+            "arguments": "p_op text, p_input jsonb",
+            "security_definer": true
+          }
+        }
+      ]
+    }
+  ],
+  "priorErrors": 27
+}

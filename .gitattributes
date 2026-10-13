@@ -36,3 +36,9 @@ server/competitions/hosted-candidate/certs/*.crt -text
 tests/competitions/fixtures/staff-policy-canonical.sql -text whitespace=cr-at-eol,-blank-at-eof
 server/competitions/paused-release/*.sql -text
 supabase/migrations/20261013195134_competition_admin_rewards_paused.sql -text
+
+# Keep reviewed function bodies byte-exact for Competition predecessor checks.
+server/competitions/trial-release/*.sql -text
+supabase/migrations/20261013220542_competition_admin_gift_prices.sql -text
+supabase/migrations/20261013222432_competition_trial_activation.sql -text
+supabase/migrations/20261013225300_competition_manual_trial_stop.sql -text
