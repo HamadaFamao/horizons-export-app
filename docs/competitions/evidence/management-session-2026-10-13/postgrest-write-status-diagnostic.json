@@ -1,0 +1,85 @@
+{
+  "localOnly": true,
+  "complete": false,
+  "passed": 15,
+  "failed": "{\"status\":500,\"data\":{\"code\":\"55000\",\"details\":\"Views that do not select from a single table or view are not automatically updatable.\",\"hint\":\"To enable inserting into the view, provide an INSTEAD OF INSERT trigger or an unconditional ON INSERT DO INSTEAD rule.\",\"message\":\"cannot insert into view \\\"v_users_admin\\\"\"}}",
+  "checks": [
+    {
+      "name": "exact predecessor rejects view drift before adding any authority",
+      "passed": true
+    },
+    {
+      "name": "interruption after SQL execution rolls back helper and all three view changes",
+      "passed": true
+    },
+    {
+      "name": "additive local migration is atomic and an exact retry is a no-op",
+      "passed": true
+    },
+    {
+      "name": "only three read definitions and one private helper change; columns grants and existing functions stay exact",
+      "passed": true
+    },
+    {
+      "name": "anonymous ordinary and unprivileged Staff cannot acquire the Admin email/photo reader",
+      "passed": true
+    },
+    {
+      "name": "current approved Admin Staff and Family owner retain their exact projection and aggregates",
+      "passed": true
+    },
+    {
+      "name": "capability withdrawal and role loss take effect using the existing access token and after refresh",
+      "passed": true
+    },
+    {
+      "name": "profile block denies all management reads and unblocking restores only existing authority",
+      "passed": true
+    },
+    {
+      "name": "Auth ban and soft deletion deny management reads even while signed access tokens remain valid",
+      "passed": true
+    },
+    {
+      "name": "application ban denies reads; expired ban does not revoke a valid session",
+      "passed": true
+    },
+    {
+      "name": "session expiry and revoked refresh family deny old tokens without changing account capabilities",
+      "passed": true
+    },
+    {
+      "name": "provider refresh preserves the same authorized session and original token while the session is active",
+      "passed": true
+    },
+    {
+      "name": "real provider local logout rejects every replay of that session and keeps the other device session",
+      "passed": true
+    },
+    {
+      "name": "real global logout denies both old Admin sessions; fresh sign-in restores current rights",
+      "passed": true
+    },
+    {
+      "name": "missing malformed expired or mismatched session claims fail closed in the private helper",
+      "passed": true
+    },
+    {
+      "name": "private helper is not exposed as RPC and client roles gain no management mutations or Auth table access",
+      "passed": false,
+      "error": "{\"status\":500,\"data\":{\"code\":\"55000\",\"details\":\"Views that do not select from a single table or view are not automatically updatable.\",\"hint\":\"To enable inserting into the view, provide an INSTEAD OF INSERT trigger or an unconditional ON INSERT DO INSTEAD rule.\",\"message\":\"cannot insert into view \\\"v_users_admin\\\"\"}}"
+    }
+  ],
+  "installed": {
+    "localOnly": true,
+    "alreadyInstalled": false,
+    "before": "0df3cd4c69248b9a271ca55d62240eb3",
+    "after": "14eec477de636cb09b3df0c3a245b9a8",
+    "views": [
+      "v_users_admin",
+      "v_staff_users",
+      "v_agencies_with_members_count"
+    ]
+  },
+  "cleanup": true
+}

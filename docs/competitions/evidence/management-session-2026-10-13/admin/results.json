@@ -1,0 +1,189 @@
+{
+  "localOnly": true,
+  "complete": true,
+  "setup_error": null,
+  "checks": [
+    {
+      "name": "full package rejects catalog drift before creating any new authority",
+      "passed": true
+    },
+    {
+      "name": "interruption between complete stack and Admin boundary rolls all schema and role changes back",
+      "passed": true
+    },
+    {
+      "name": "complete SQL installs atomically from fresh A11/Auth and exact replay is a no-op",
+      "passed": true
+    },
+    {
+      "name": "management view session guard composes with restricted Admin stack",
+      "passed": true
+    },
+    {
+      "name": "restricted SCRAM login has one private API, no tables or role escalation",
+      "passed": true
+    },
+    {
+      "name": "operations are opt-in and enforce origin, verified session and private SQL ACLs",
+      "passed": true
+    },
+    {
+      "name": "permissions separate view, publish, budget approval and real Admin reward authority",
+      "passed": true
+    },
+    {
+      "name": "publication requires sufficient budget before any lifecycle or wallet effect",
+      "passed": true
+    },
+    {
+      "name": "concurrent approval retry returns the original receipt and conflicting reuse fails closed",
+      "passed": true
+    },
+    {
+      "name": "saving a new draft revision invalidates approval, including unchanged Coin liability",
+      "passed": true
+    },
+    {
+      "name": "unavailable cosmetic authority and inactive Gift block publication",
+      "passed": true
+    },
+    {
+      "name": "publication rollback is atomic and a lost HTTP success retries without a second budget/window/event",
+      "passed": true
+    },
+    {
+      "name": "revoking publish permission during a real lock wait rolls the operation back",
+      "passed": true
+    },
+    {
+      "name": "server time gates activation and cutoff with real successful Gift units",
+      "passed": true
+    },
+    {
+      "name": "acceptance lock timeout is retryable and freeze replays the same final results",
+      "passed": true
+    },
+    {
+      "name": "completion detects unprepared rewards and review Staff cannot prepare or execute grants",
+      "passed": true
+    },
+    {
+      "name": "reward failure rolls back balance and receipt; lost HTTP success plus concurrent retry pays Coins once",
+      "passed": true
+    },
+    {
+      "name": "authority revocation while VIP waits prevents extension; restored authority can retry once",
+      "passed": true
+    },
+    {
+      "name": "all receipts permit finish/archive; retries and published status retain durable completion",
+      "passed": true
+    },
+    {
+      "name": "provider token refresh preserves authority and provider logout rejects operation replay",
+      "passed": true
+    },
+    {
+      "name": "worker registration/delegation require real Admin plus publish/review authority through restricted login",
+      "passed": true
+    },
+    {
+      "name": "restricted human approval connects to the real isolated signed worker; revocation blocks replay",
+      "passed": true
+    },
+    {
+      "name": "Admin grant authority withdrawn before worker registration COMMIT leaves no machine or event",
+      "passed": true
+    },
+    {
+      "name": "private draft creation retries preserve rotation; stale save cannot overwrite a newer revision",
+      "passed": true
+    },
+    {
+      "name": "revocation committed after SQL success but before COMMIT rolls draft and revision back",
+      "passed": true
+    },
+    {
+      "name": "provider logout between SQL result and COMMIT vetoes all writes",
+      "passed": true
+    },
+    {
+      "name": "final seal checks expiry and rolls back instead of accepting an expired trusted deadline",
+      "passed": true
+    },
+    {
+      "name": "mismatched real session ownership and attempts to call unknown private operations fail closed",
+      "passed": true
+    },
+    {
+      "name": "profile blocking invalidates a still-signed session and restoration permits safe retry",
+      "passed": true
+    },
+    {
+      "name": "disabling the Admin credential terminates pooled transactions, preserves receipts, and restored access can retry",
+      "passed": true
+    },
+    {
+      "name": "private commit-check rows are consumed atomically; no Auth token or persistent session context is stored",
+      "passed": true
+    },
+    {
+      "name": "standalone Admin refuses broad database login and remote origin/issuer without logging credentials",
+      "passed": true
+    },
+    {
+      "name": "real standalone Admin process reconnects after restart and preserves draft/approval retry receipts",
+      "passed": true
+    },
+    {
+      "name": "browser real password login exposes local budget approval and blocks publishing an unapproved draft",
+      "passed": true
+    },
+    {
+      "name": "browser preserves dirty draft through provider refresh and invalidates approval after save",
+      "passed": true
+    },
+    {
+      "name": "Admin budget and lifecycle layout fits 320/390/1280 in English and Arabic",
+      "passed": true
+    },
+    {
+      "name": "browser account switch discards a delayed privileged operation status",
+      "passed": true
+    },
+    {
+      "name": "browser approval, publish, activation and freeze use real server lifecycle",
+      "passed": true
+    },
+    {
+      "name": "browser shows separate Sender/Receiver pending receipts then actual Coins/VIP grants and archive",
+      "passed": true
+    },
+    {
+      "name": "browser permission revocation removes local operations and cannot resurrect old draft state",
+      "passed": true
+    },
+    {
+      "name": "restricted transport preserves all installed Gift/VIP/Staff guards and adds no runtime advisor drift",
+      "passed": true
+    }
+  ],
+  "passed": 41,
+  "failed": 0,
+  "installed": {
+    "localOnly": true,
+    "alreadyInstalled": false,
+    "migrations": [
+      {
+        "file": "20261013142442_competition_complete_local_stack.sql",
+        "sha256": "37c2fa5d245f9e417f8e69a5ff453c2ff3416f8d46ed6f3145b5528e65327153"
+      },
+      {
+        "file": "20261013142440_competition_admin_connection.sql",
+        "sha256": "804b7214b4f34b6c38032d1c13cc1446c618cf9cde8e5b8c1dda80b3b3dc34bf"
+      }
+    ],
+    "before": "f03a50b1b97e4657fdadd08b6711861a",
+    "after": "0df3cd4c69248b9a271ca55d62240eb3"
+  }
+}

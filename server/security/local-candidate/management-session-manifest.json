@@ -1,0 +1,16 @@
+{
+  "localOnly": true,
+  "sourceCheckpoint": "803396866ef6116ba0df135e653ec6c26c801a93",
+  "before": "0df3cd4c69248b9a271ca55d62240eb3",
+  "after": "14eec477de636cb09b3df0c3a245b9a8",
+  "file": "20261013150252_management_view_session_local_candidate.sql",
+  "sha256": "c271329f14fd818932d82d4e0722a289c81ee489d5f85932681c651c41d385b1",
+  "views": [
+    "v_users_admin",
+    "v_staff_users",
+    "v_agencies_with_members_count"
+  ],
+  "helper": "famo_private.management_session_active()",
+  "prerequisite": "Exact complete package, before restricted credential activation. LOCAL synthetic database only.",
+  "scope": "Three read views only. Existing capabilities, projections, Auth mutations, Gift and VIP function bodies unchanged."
+}

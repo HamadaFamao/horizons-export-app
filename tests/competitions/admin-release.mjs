@@ -13,7 +13,7 @@ import {runAdminProcess} from './admin-process.mjs';
 import {checkRestrictedMachineAdmin} from './admin-machine-checks.mjs';
 import {createLocalCompetitionHTTP} from '../../server/competitions/local-candidate/authenticated-http.mjs';
 import {runOperationsBrowser} from './admin-operations-browser.mjs';
-const out='docs/competitions/evidence/admin-connection-2026-10-13';
+const out=process.env.COMPETITION_ADMIN_EVIDENCE_DIR||'docs/competitions/evidence/admin-connection-2026-10-13';
 fs.mkdirSync(out,{recursive:true});
 const checks=[];let f,server,handler,base,failed,dropReply=false,disableOperations=false,installed,advisorsBefore,advisorsAfter;
 const check=async(name,fn)=>{console.log('CHECK '+name);try{await fn();checks.push({name,passed:true});console.log('PASS '+name);}catch(e){checks.push({name,passed:false,error:e.message});throw e;}};
@@ -48,7 +48,7 @@ const send=async({key=randomUUID(),client}={})=>{
 };
 try{
  const disk=fs.statfsSync(resolve('.'));assert.ok(disk.bavail*disk.bsize>=512*1024*1024,'Local full-stack test requires at least 512 MB free disk space');
- f=await completeAdminFixture(check);installed=f.installed;advisorsBefore=await advisors();
+ f=await completeAdminFixture(check,{afterComplete:process.env.COMPETITION_MANAGEMENT_SESSION_GUARD==='true'?async db=>{const {installManagementSession}=await import('../../server/security/local-candidate/install-management-session.mjs');await check('management view session guard composes with restricted Admin stack',()=>installManagementSession(db));}:undefined});installed=f.installed;advisorsBefore=await advisors();
  const createHTTP=config=>{
   const admin=createIsolatedAdminHTTP({...config,pool:f.adminPool});
   const published=createLocalCompetitionHTTP({...config,pool:f.db.pool,enableOperations:true,enablePublishedReads:true});

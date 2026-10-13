@@ -1,0 +1,14 @@
+{
+  "passed": 9,
+  "files": [
+    "server/security/local-candidate/install-management-session.mjs",
+    "tests/competitions/management-session-probe.mjs",
+    "tests/competitions/build-management-session.mjs",
+    "tests/competitions/management-session.test.mjs",
+    "tests/competitions/management-session-triage.mjs",
+    "tests/competitions/view-security-fixture.mjs",
+    "tests/competitions/complete-admin.fixture.mjs",
+    "tests/competitions/admin-release.mjs",
+    "tests/competitions/quality-wizard-browser.mjs"
+  ]
+}

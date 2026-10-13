@@ -1,0 +1,200 @@
+{
+  "localOnly": true,
+  "sourceCheckpoint": "803396866ef6116ba0df135e653ec6c26c801a93",
+  "results": [
+    {
+      "phase": "active",
+      "view": "v_users_admin",
+      "result": {
+        "status": 200,
+        "rows": 5
+      }
+    },
+    {
+      "phase": "active",
+      "view": "v_staff_users",
+      "result": {
+        "status": 200,
+        "rows": 3
+      }
+    },
+    {
+      "phase": "active",
+      "view": "v_agencies_with_members_count",
+      "result": {
+        "status": 200,
+        "rows": 1
+      }
+    },
+    {
+      "phase": "provider_logout_old_access_token",
+      "view": "v_users_admin",
+      "result": {
+        "status": 200,
+        "rows": 5
+      }
+    },
+    {
+      "phase": "soft_deleted_account",
+      "view": "v_users_admin",
+      "result": {
+        "status": 200,
+        "rows": 5
+      }
+    },
+    {
+      "phase": "blocked_account",
+      "view": "v_users_admin",
+      "result": {
+        "status": 403,
+        "rows": null,
+        "code": "42501"
+      }
+    },
+    {
+      "phase": "blocked_account",
+      "view": "v_staff_users",
+      "result": {
+        "status": 200,
+        "rows": 3
+      }
+    },
+    {
+      "phase": "blocked_account",
+      "view": "v_agencies_with_members_count",
+      "result": {
+        "status": 200,
+        "rows": 1
+      }
+    }
+  ],
+  "views": [
+    {
+      "name": "v_agencies_with_members_count",
+      "definition": " SELECT a.id,\n    a.name,\n    a.owner_user_id,\n    a.is_active,\n    a.created_at,\n    a.agency_code,\n    a.banned_at,\n    a.ban_reason,\n    count(m.id) FILTER (WHERE (m.left_at IS NULL)) AS members_count\n   FROM (agencies a\n     LEFT JOIN agency_memberships m ON ((m.agency_id = a.id)))\n  WHERE ((auth.uid() IS NOT NULL) AND ((a.owner_user_id = auth.uid()) OR is_staff_member()))\n  GROUP BY a.id;",
+      "options": [
+        "security_barrier=true",
+        "security_invoker=false"
+      ],
+      "acl": [
+        "postgres=arwdDxtm/postgres",
+        "service_role=arwdDxtm/postgres",
+        "authenticated=r/postgres"
+      ]
+    },
+    {
+      "name": "v_agency_chat_map",
+      "definition": " SELECT c.id AS chat_id,\n    a.id AS agency_id,\n    a.owner_user_id\n   FROM (agency_chats c\n     JOIN agencies a ON ((a.id = c.agency_id)))\n  WHERE ((auth.uid() IS NOT NULL) AND (famo_private.chat_role(c.id) IS NOT NULL));",
+      "options": [
+        "security_barrier=true",
+        "security_invoker=false"
+      ],
+      "acl": [
+        "postgres=arwdDxtm/postgres",
+        "service_role=arwdDxtm/postgres",
+        "authenticated=r/postgres"
+      ]
+    },
+    {
+      "name": "v_live_room_messages",
+      "definition": " SELECT m.id,\n    m.room_id,\n    m.sender_user_id,\n    COALESCE(p.name, 'User'::text) AS sender_name,\n    p.avatar_url AS sender_avatar_url,\n    m.content_type,\n    m.content,\n    m.created_at,\n    m.deleted_at,\n    m.attachment_url\n   FROM (live_room_messages m\n     LEFT JOIN v_user_profile_public p ON ((p.id = m.sender_user_id)))\n  WHERE ((m.deleted_at IS NULL) AND room_admission_access(m.room_id));",
+      "options": [
+        "security_barrier=true",
+        "security_invoker=false"
+      ],
+      "acl": [
+        "postgres=arwdDxtm/postgres",
+        "service_role=arwdDxtm/postgres",
+        "authenticated=r/postgres"
+      ]
+    },
+    {
+      "name": "v_posts_with_stats",
+      "definition": " SELECT p.id,\n    p.user_id,\n    p.type,\n    p.caption,\n    p.media_url,\n    p.thumbnail_url,\n    p.duration_seconds,\n    p.is_public,\n    p.view_count,\n    p.created_at,\n    pr.name AS user_name,\n    pr.avatar_url AS user_avatar,\n    pr.profile_id AS user_profile_id,\n    count(DISTINCT pl.id) AS like_count,\n    count(DISTINCT pc.id) AS comment_count,\n    count(DISTINCT ps.id) AS save_count,\n    count(DISTINCT psh.id) AS share_count,\n    count(DISTINCT pg.id) AS gift_count,\n    COALESCE(sum(pg.gems_awarded), (0)::bigint) AS total_gems_from_gifts\n   FROM ((((((posts p\n     LEFT JOIN v_user_profile_public pr ON ((pr.id = p.user_id)))\n     LEFT JOIN post_likes pl ON ((pl.post_id = p.id)))\n     LEFT JOIN post_comments pc ON (((pc.post_id = p.id) AND (pc.is_active = true))))\n     LEFT JOIN post_saves ps ON ((ps.post_id = p.id)))\n     LEFT JOIN post_shares psh ON ((psh.post_id = p.id)))\n     LEFT JOIN post_gifts pg ON ((pg.post_id = p.id)))\n  WHERE ((p.is_active = true) AND famo_private.shared_post_visible(p.id))\n  GROUP BY p.id, pr.name, pr.avatar_url, pr.profile_id;",
+      "options": [
+        "security_barrier=true",
+        "security_invoker=false"
+      ],
+      "acl": [
+        "postgres=arwdDxtm/postgres",
+        "service_role=arwdDxtm/postgres",
+        "anon=r/postgres",
+        "authenticated=r/postgres"
+      ]
+    },
+    {
+      "name": "v_profiles_discover",
+      "definition": " SELECT profile_id,\n    name,\n    gender,\n    age,\n    avatar_url,\n    living_in,\n    \"from\",\n    created_at\n   FROM profiles pr\n  WHERE (famo_private.quality_can_browse() AND ((NOT famo_private.quality_enabled()) OR famo_private.quality_complete(id)) AND (COALESCE(is_blocked, false) = false))\n  ORDER BY created_at DESC NULLS LAST;",
+      "options": null,
+      "acl": [
+        "postgres=arwdDxtm/postgres",
+        "anon=r/postgres",
+        "authenticated=r/postgres",
+        "service_role=arwdDxtm/postgres"
+      ]
+    },
+    {
+      "name": "v_staff_users",
+      "definition": " SELECT p.id,\n    p.name,\n    p.avatar_url,\n    p.staff_role,\n    p.profile_id,\n    COALESCE(sup.can_manage_agencies, rp.can_manage_agencies, false) AS can_manage_agencies,\n    COALESCE(sup.can_manage_withdrawals, rp.can_manage_withdrawals, false) AS can_manage_withdrawals,\n    COALESCE(sup.can_manage_rooms, rp.can_manage_rooms, false) AS can_manage_rooms,\n    COALESCE(sup.can_manage_users, rp.can_manage_users, false) AS can_manage_users,\n    COALESCE(sup.can_manage_banners, rp.can_manage_banners, false) AS can_manage_banners,\n    COALESCE(sup.can_send_notifications, rp.can_send_notifications, false) AS can_send_notifications,\n    COALESCE(sup.can_manage_finance, rp.can_manage_finance, false) AS can_manage_finance,\n    COALESCE(sup.can_manage_gifts, rp.can_manage_gifts, false) AS can_manage_gifts,\n    COALESCE(sup.can_manage_rewards, rp.can_manage_rewards, false) AS can_manage_rewards,\n    COALESCE(sup.can_manage_plans, rp.can_manage_plans, false) AS can_manage_plans,\n    COALESCE(sup.can_manage_coins, rp.can_manage_coins, false) AS can_manage_coins,\n    COALESCE(sup.can_manage_reports, rp.can_manage_reports, false) AS can_manage_reports,\n    COALESCE(sup.can_manage_settings, rp.can_manage_settings, false) AS can_manage_settings,\n    COALESCE(sup.can_manage_seed, rp.can_manage_seed, false) AS can_manage_seed,\n    COALESCE(sup.can_manage_tools, rp.can_manage_tools, false) AS can_manage_tools,\n    COALESCE(sup.can_manage_staff, rp.can_manage_staff, false) AS can_manage_staff,\n    (sup.user_id IS NOT NULL) AS has_individual_permissions\n   FROM ((profiles p\n     LEFT JOIN admin_role_permissions rp ON ((rp.role = p.staff_role)))\n     LEFT JOIN staff_user_permissions sup ON ((sup.user_id = p.id)))\n  WHERE ((p.staff_role IS NOT NULL) AND (auth.uid() IS NOT NULL) AND ((p.id = auth.uid()) OR is_staff_member()));",
+      "options": [
+        "security_barrier=true"
+      ],
+      "acl": [
+        "postgres=arwdDxtm/postgres",
+        "service_role=arwdDxtm/postgres",
+        "authenticated=r/postgres"
+      ]
+    },
+    {
+      "name": "v_user_agency",
+      "definition": " SELECT am.user_id,\n    am.agency_id,\n    a.name AS agency_name\n   FROM (agency_memberships am\n     JOIN agencies a ON ((a.id = am.agency_id)))\n  WHERE ((am.left_at IS NULL) AND a.is_active AND (a.banned_at IS NULL) AND famo_private.quality_can_read_profile(am.user_id));",
+      "options": [
+        "security_barrier=true",
+        "security_invoker=false"
+      ],
+      "acl": [
+        "postgres=arwdDxtm/postgres",
+        "service_role=arwdDxtm/postgres",
+        "anon=r/postgres",
+        "authenticated=r/postgres"
+      ]
+    },
+    {
+      "name": "v_user_profile_public",
+      "definition": " SELECT p.id,\n    p.profile_id,\n    p.name,\n    p.gender,\n    p.age,\n    p.\"from\",\n    p.bio,\n    p.interests,\n    p.plan,\n    p.verified,\n    p.last_seen,\n    p.avatar_url,\n    p.occupation,\n    p.lookingfor,\n    p.living_in,\n    p.country,\n    p.marital_status,\n    p.from_country_code,\n    p.living_in_country_code,\n    p.living_in_code,\n    p.from_code,\n    p.marital,\n    p.is_active_at,\n    p.vip_number,\n    p.is_vip,\n    p.vip_until,\n    p.last_seen_at,\n    w.level,\n    w.xp,\n        CASE\n            WHEN (p.staff_role = ANY (ARRAY['manager'::text, 'admin'::text, 'moderator'::text])) THEN p.staff_role\n            WHEN p.isadmin THEN 'admin'::text\n            ELSE NULL::text\n        END AS public_badge,\n        CASE\n            WHEN (p.staff_role = ANY (ARRAY['manager'::text, 'admin'::text])) THEN p.staff_role\n            WHEN (p.staff_role IS NOT NULL) THEN 'moderator'::text\n            ELSE NULL::text\n        END AS room_badge\n   FROM (profiles p\n     LEFT JOIN wallets w ON ((w.user_id = p.id)))\n  WHERE famo_private.quality_can_read_profile(p.id);",
+      "options": [
+        "security_barrier=true"
+      ],
+      "acl": [
+        "postgres=arwdDxtm/postgres",
+        "service_role=arwdDxtm/postgres",
+        "anon=r/postgres",
+        "authenticated=r/postgres"
+      ]
+    },
+    {
+      "name": "v_user_profile_with_wallet",
+      "definition": " SELECT p.id,\n    p.profile_id,\n    p.name,\n    p.gender,\n    p.age,\n    p.\"from\",\n    p.bio,\n    p.interests,\n    p.plan,\n    p.verified,\n    p.last_seen,\n    p.settings,\n    p.referral_code,\n    p.referred_by,\n    p.created_at,\n    p.updated_at,\n    p.avatar_url,\n    p.isadmin,\n    p.occupation,\n    p.lookingfor,\n    p.living_in,\n    p.country,\n    p.search_tsv,\n    p.marital_status,\n    p.from_country_code,\n    p.living_in_country_code,\n    p.living_in_code,\n    p.from_code,\n    p.marital,\n    p.is_active_at,\n    p.is_blocked,\n    p.vip_number,\n    p.is_vip,\n    p.vip_until,\n    p.last_seen_at,\n    p.is_agent,\n    p.staff_role,\n    w.coins,\n    w.gems,\n    w.level,\n    w.xp,\n    p.admin_role,\n    p.do_not_disturb,\n    p.last_read_agency_at\n   FROM (profiles p\n     LEFT JOIN wallets w ON ((w.user_id = p.id)))\n  WHERE ((p.id = auth.uid()) AND famo_private.quality_can_read_profile(p.id));",
+      "options": [
+        "security_barrier=true"
+      ],
+      "acl": [
+        "postgres=arwdDxtm/postgres",
+        "service_role=arwdDxtm/postgres",
+        "authenticated=r/postgres"
+      ]
+    },
+    {
+      "name": "v_users_admin",
+      "definition": " SELECT p.id AS user_uuid,\n    au.email,\n    p.profile_id,\n    p.name,\n    p.gender,\n    p.age,\n    p.bio,\n    p.occupation,\n    p.avatar_url,\n    p.marital_status,\n    p.lookingfor,\n    p.interests,\n    p.staff_role,\n    p.from_code,\n    p.living_in_code,\n    p.is_vip,\n    p.vip_number,\n    p.plan,\n    p.verified,\n    p.isadmin,\n    cf.name_en AS from_country,\n    cl.name_en AS living_in_country,\n    p.created_at AS profile_created_at,\n    ( SELECT count(*) AS count\n           FROM photos ph\n          WHERE (ph.user_id = p.id)) AS photos_count,\n    COALESCE(( SELECT json_agg(json_build_object('id', ph.id, 'url', ph.url, 'is_primary', ph.is_primary, 'is_public', ph.is_public, 'caption', ph.caption, 'created_at', ph.created_at)) AS json_agg\n           FROM ( SELECT photos.id,\n                    photos.user_id,\n                    photos.profile_id,\n                    photos.url,\n                    photos.caption,\n                    photos.is_primary,\n                    photos.is_public,\n                    photos.created_at\n                   FROM photos\n                  WHERE (photos.user_id = p.id)\n                  ORDER BY photos.is_primary DESC, photos.created_at) ph), '[]'::json) AS photos\n   FROM (((profiles p\n     LEFT JOIN auth.users au ON ((au.id = p.id)))\n     LEFT JOIN countries cf ON ((cf.code = p.from_code)))\n     LEFT JOIN countries cl ON ((cl.code = p.living_in_code)))\n  WHERE ( SELECT famo_private.require_user_management_access() AS require_user_management_access);",
+      "options": [
+        "security_barrier=true"
+      ],
+      "acl": [
+        "postgres=arwdDxtm/postgres",
+        "service_role=arwdDxtm/postgres",
+        "authenticated=r/postgres"
+      ]
+    }
+  ]
+}

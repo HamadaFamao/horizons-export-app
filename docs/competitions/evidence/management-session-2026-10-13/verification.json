@@ -1,0 +1,45 @@
+{
+  "localOnly": true,
+  "management": 19,
+  "restrictedAdmin": 41,
+  "privateQualityWizard": 14,
+  "total": 74,
+  "basePackage": [
+    {
+      "file": "20261013142442_competition_complete_local_stack.sql",
+      "unchanged": true
+    },
+    {
+      "file": "20261013142440_competition_admin_connection.sql",
+      "unchanged": true
+    }
+  ],
+  "screenshots": [
+    "admin\\screenshots\\budget-ar-1280.png",
+    "admin\\screenshots\\budget-ar-320.png",
+    "admin\\screenshots\\budget-ar-390.png",
+    "admin\\screenshots\\budget-en-1280.png",
+    "admin\\screenshots\\budget-en-320.png",
+    "admin\\screenshots\\budget-en-390.png",
+    "admin\\screenshots\\receipts-1280.png",
+    "admin\\screenshots\\receipts-320.png",
+    "admin\\screenshots\\receipts-390.png",
+    "wizard\\screenshots\\wizard-1280.png",
+    "wizard\\screenshots\\wizard-320.png",
+    "wizard\\screenshots\\wizard-390.png",
+    "wizard\\screenshots\\wizard-ar-390.png"
+  ],
+  "visuallyInspected": [
+    "admin/screenshots/budget-ar-320.png",
+    "admin/screenshots/budget-en-1280.png",
+    "admin/screenshots/receipts-320.png",
+    "wizard/screenshots/wizard-320.png",
+    "wizard/screenshots/wizard-ar-390.png"
+  ],
+  "secretScan": {
+    "jsonFiles": 18,
+    "passed": true
+  },
+  "sourceBuild": "Not rerun: no frontend source or dependency changes. Real-source browser regressions passed.",
+  "productionAccess": false
+}

@@ -3,3 +3,6 @@ tests/competitions/a11-archive/*.json -text whitespace=blank-at-eol,blank-at-eof
 
 # Candidate SQL contains byte-sensitive predecessor fingerprints; preserve release bytes.
 server/competitions/release-candidate/*.sql -text whitespace=cr-at-eol
+
+# Preserve additive local Security candidate fingerprint bytes.
+server/security/local-candidate/20261013150252_management_view_session_local_candidate.sql -text whitespace=cr-at-eol

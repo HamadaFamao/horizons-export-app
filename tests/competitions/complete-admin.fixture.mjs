@@ -5,7 +5,7 @@ import {fingerprint} from '../../server/competitions/release-candidate/catalog.m
 import {workerPredecessorsSQL} from '../../server/competitions/local-candidate/install-worker.mjs';
 import {adminLogin,verifyAdminBoundary} from '../../server/competitions/release-candidate/admin-boundary.mjs';
 import {provisionLocalGateway} from './gateway-login.fixture.mjs';
-export async function completeAdminFixture(check){
+export async function completeAdminFixture(check,{afterComplete}={}){
  let installed;const f=await fullAuthFixture({a11FullComposition:true,installCompetition:async db=>{
   const q=(s,p)=>db.pool.query(s,p);const original=await fingerprint({query:q});
   await check('full package rejects catalog drift before creating any new authority',async()=>{
@@ -25,6 +25,7 @@ export async function completeAdminFixture(check){
    installed=await installCompletePackage(db);assert.equal(installed.alreadyInstalled,false);
    assert.deepEqual(await installCompletePackage(db),{alreadyInstalled:true});await verifyAdminBoundary({query:q});
   });
+  if(afterComplete)await afterComplete(db);
  }});
  try{
   f.q=(s,p)=>f.db.pool.query(s,p);f.sessions={};f.installed=installed;

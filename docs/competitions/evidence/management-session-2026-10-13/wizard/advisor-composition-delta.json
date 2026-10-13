@@ -1,0 +1,1098 @@
+{
+  "base": {
+    "ERROR": 11,
+    "WARN": 680
+  },
+  "withExistingIdentityStorageQuality": {
+    "ERROR": 11,
+    "WARN": 740
+  },
+  "addedByRole": {
+    "famo_identity_gc": 30,
+    "famo_identity_host": 30
+  },
+  "added": [
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.agency_invites` has multiple permissive policies for role `famo_identity_gc` for action `INSERT`. Policies include `{\"Agents can delete/update own invites\",\"Agents can insert invites\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "agency_invites",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_agency_invites_famo_identity_gc_INSERT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.agency_invites` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{\"Agents can delete/update own invites\",\"Agents can view invites for their agency\",\"Agents can view their own invites\",\"Users can view invites sent to them\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "agency_invites",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_agency_invites_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.agency_invites` has multiple permissive policies for role `famo_identity_host` for action `INSERT`. Policies include `{\"Agents can delete/update own invites\",\"Agents can insert invites\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "agency_invites",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_agency_invites_famo_identity_host_INSERT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.agency_invites` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{\"Agents can delete/update own invites\",\"Agents can view invites for their agency\",\"Agents can view their own invites\",\"Users can view invites sent to them\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "agency_invites",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_agency_invites_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.agency_messages` has multiple permissive policies for role `famo_identity_gc` for action `INSERT`. Policies include `{agency_messages_insert,insert_agency_messages}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "agency_messages",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_agency_messages_famo_identity_gc_INSERT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.agency_messages` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{agency_messages_select,select_agency_messages}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "agency_messages",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_agency_messages_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.agency_messages` has multiple permissive policies for role `famo_identity_host` for action `INSERT`. Policies include `{agency_messages_insert,insert_agency_messages}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "agency_messages",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_agency_messages_famo_identity_host_INSERT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.agency_messages` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{agency_messages_select,select_agency_messages}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "agency_messages",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_agency_messages_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.agency_monthly_earnings` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{\"Admin view all monthly earnings\",\"Agency view own monthly earnings\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "agency_monthly_earnings",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_agency_monthly_earnings_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.agency_monthly_earnings` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{\"Admin view all monthly earnings\",\"Agency view own monthly earnings\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "agency_monthly_earnings",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_agency_monthly_earnings_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.agency_withdrawal_overrides` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{\"Admin manage overrides\",\"Agency view own overrides\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "agency_withdrawal_overrides",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_agency_withdrawal_overrides_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.agency_withdrawal_overrides` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{\"Admin manage overrides\",\"Agency view own overrides\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "agency_withdrawal_overrides",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_agency_withdrawal_overrides_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.app_settings` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{\"Allow admin all app_settings\",\"Allow public read app_settings\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "app_settings",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_app_settings_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.app_settings` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{\"Allow admin all app_settings\",\"Allow public read app_settings\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "app_settings",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_app_settings_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.balance_audit` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{\"Admin view all balance audit\",\"User view own balance audit\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "balance_audit",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_balance_audit_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.balance_audit` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{\"Admin view all balance audit\",\"User view own balance audit\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "balance_audit",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_balance_audit_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.cycle_state_changes` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{\"Admin view all cycle logs\",\"Agency view own cycle logs\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "cycle_state_changes",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_cycle_state_changes_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.cycle_state_changes` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{\"Admin view all cycle logs\",\"Agency view own cycle logs\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "cycle_state_changes",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_cycle_state_changes_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.gem_withdrawal_requests` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{gwr_recharge_agent_select,gwr_select_admin}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "gem_withdrawal_requests",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_gem_withdrawal_requests_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.gem_withdrawal_requests` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{gwr_recharge_agent_select,gwr_select_admin}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "gem_withdrawal_requests",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_gem_withdrawal_requests_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.live_room_mic_seats` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{live_room_mic_seats_select_any_joined,live_room_mic_seats_select_joined,live_room_mic_seats_select_open_room,live_room_mic_seats_select_owner}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "live_room_mic_seats",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_live_room_mic_seats_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.live_room_mic_seats` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{live_room_mic_seats_select_any_joined,live_room_mic_seats_select_joined,live_room_mic_seats_select_open_room,live_room_mic_seats_select_owner}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "live_room_mic_seats",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_live_room_mic_seats_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.live_room_participants` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{live_room_participants_select,live_room_participants_select_in_room,live_room_participants_select_joined,live_room_participants_select_open_room}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "live_room_participants",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_live_room_participants_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.live_room_participants` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{live_room_participants_select,live_room_participants_select_in_room,live_room_participants_select_joined,live_room_participants_select_open_room}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "live_room_participants",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_live_room_participants_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.live_rooms` has multiple permissive policies for role `famo_identity_gc` for action `UPDATE`. Policies include `{\"Owners can update their room background\",live_rooms_update_owner}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "live_rooms",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_live_rooms_famo_identity_gc_UPDATE"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.live_rooms` has multiple permissive policies for role `famo_identity_host` for action `UPDATE`. Policies include `{\"Owners can update their room background\",live_rooms_update_owner}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "live_rooms",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_live_rooms_famo_identity_host_UPDATE"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.member_removal_audit` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{\"Admins can view all removal logs\",\"Agents can view their own removal logs\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "member_removal_audit",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_member_removal_audit_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.member_removal_audit` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{\"Admins can view all removal logs\",\"Agents can view their own removal logs\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "member_removal_audit",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_member_removal_audit_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.messages` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{\"Users can select own messages\",\"Users can view messages in their threads\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "messages",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_messages_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.messages` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{\"Users can select own messages\",\"Users can view messages in their threads\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "messages",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_messages_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.photos` has multiple permissive policies for role `famo_identity_gc` for action `DELETE`. Policies include `{photos_delete_own,staff_can_delete_photos}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "photos",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_photos_famo_identity_gc_DELETE"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.photos` has multiple permissive policies for role `famo_identity_gc` for action `INSERT`. Policies include `{photos_insert_own,staff_can_insert_photos}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "photos",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_photos_famo_identity_gc_INSERT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.photos` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{photos_public_read,photos_public_select,photos_select_public_or_own}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "photos",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_photos_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.photos` has multiple permissive policies for role `famo_identity_gc` for action `UPDATE`. Policies include `{photos_update_own,staff_can_update_photos}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "photos",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_photos_famo_identity_gc_UPDATE"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.photos` has multiple permissive policies for role `famo_identity_host` for action `DELETE`. Policies include `{photos_delete_own,staff_can_delete_photos}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "photos",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_photos_famo_identity_host_DELETE"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.photos` has multiple permissive policies for role `famo_identity_host` for action `INSERT`. Policies include `{photos_insert_own,staff_can_insert_photos}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "photos",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_photos_famo_identity_host_INSERT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.photos` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{photos_public_read,photos_public_select,photos_select_public_or_own}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "photos",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_photos_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.photos` has multiple permissive policies for role `famo_identity_host` for action `UPDATE`. Policies include `{photos_update_own,staff_can_update_photos}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "photos",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_photos_famo_identity_host_UPDATE"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.profiles` has multiple permissive policies for role `famo_identity_gc` for action `UPDATE`. Policies include `{\"Users can update their own profile\",staff_can_update_profiles}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "profiles",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_profiles_famo_identity_gc_UPDATE"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.profiles` has multiple permissive policies for role `famo_identity_host` for action `UPDATE`. Policies include `{\"Users can update their own profile\",staff_can_update_profiles}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "profiles",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_profiles_famo_identity_host_UPDATE"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.recharge_agent_payout_batches` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{\"admin reads batches\",\"agent reads own batches\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "recharge_agent_payout_batches",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_recharge_agent_payout_batches_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.recharge_agent_payout_batches` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{\"admin reads batches\",\"agent reads own batches\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "recharge_agent_payout_batches",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_recharge_agent_payout_batches_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.reward_history` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{\"Users can read own reward history\",reward_history_self_read}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "reward_history",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_reward_history_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.reward_history` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{\"Users can read own reward history\",reward_history_self_read}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "reward_history",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_reward_history_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.rewards` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{\"Users can read own rewards\",rewards_self_read}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "rewards",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_rewards_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.rewards` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{\"Users can read own rewards\",rewards_self_read}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "rewards",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_rewards_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.threads` has multiple permissive policies for role `famo_identity_gc` for action `INSERT`. Policies include `{\"Users can create threads\",threads_participants_insert}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "threads",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_threads_famo_identity_gc_INSERT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.threads` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{\"Users can view their threads\",threads_participants_read}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "threads",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_threads_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.threads` has multiple permissive policies for role `famo_identity_host` for action `INSERT`. Policies include `{\"Users can create threads\",threads_participants_insert}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "threads",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_threads_famo_identity_host_INSERT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.threads` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{\"Users can view their threads\",threads_participants_read}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "threads",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_threads_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.user_bag_items` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{\"Users can update own bag\",\"Users can view own bag\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "user_bag_items",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_user_bag_items_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.user_bag_items` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{\"Users can update own bag\",\"Users can view own bag\"}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "user_bag_items",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_user_bag_items_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.user_bans` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{staff_can_manage_bans,staff_can_read_all_bans,users_can_read_own_ban}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "user_bans",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_user_bans_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.user_bans` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{staff_can_manage_bans,staff_can_read_all_bans,users_can_read_own_ban}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "user_bans",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_user_bans_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.wallet_events` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{wallet_events_select_own,wallet_events_service_all}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "wallet_events",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_wallet_events_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.wallet_events` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{wallet_events_select_own,wallet_events_service_all}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "wallet_events",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_wallet_events_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.wallets` has multiple permissive policies for role `famo_identity_gc` for action `SELECT`. Policies include `{\"Users can select own wallet\",wallets_service_all}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "wallets",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_wallets_famo_identity_gc_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.wallets` has multiple permissive policies for role `famo_identity_gc` for action `UPDATE`. Policies include `{\"Users can update own wallet\",wallets_service_all}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "wallets",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_wallets_famo_identity_gc_UPDATE"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.wallets` has multiple permissive policies for role `famo_identity_host` for action `SELECT`. Policies include `{\"Users can select own wallet\",wallets_service_all}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "wallets",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_wallets_famo_identity_host_SELECT"
+    },
+    {
+      "name": "multiple_permissive_policies",
+      "title": "Multiple Permissive Policies",
+      "level": "WARN",
+      "facing": "EXTERNAL",
+      "categories": [
+        "PERFORMANCE"
+      ],
+      "description": "Detects if multiple permissive row level security policies are present on a table for the same `role` and `action` (e.g. insert). Multiple permissive policies are suboptimal for performance as each policy must be executed for every relevant query.",
+      "detail": "Table `public.wallets` has multiple permissive policies for role `famo_identity_host` for action `UPDATE`. Policies include `{\"Users can update own wallet\",wallets_service_all}`",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0006_multiple_permissive_policies",
+      "metadata": {
+        "name": "wallets",
+        "type": "table",
+        "schema": "public"
+      },
+      "cache_key": "multiple_permissive_policies_public_wallets_famo_identity_host_UPDATE"
+    }
+  ],
+  "removed": [],
+  "note": "Additional findings arise when composing the already existing private-image/Quality roles, not from the new management session predicate. No warning suppressed."
+}

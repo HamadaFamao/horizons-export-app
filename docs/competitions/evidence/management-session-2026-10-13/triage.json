@@ -1,0 +1,110 @@
+{
+  "localOnly": true,
+  "countsBefore": {
+    "ERROR": 11,
+    "WARN": 680,
+    "INFO": 0
+  },
+  "countsAfter": {
+    "ERROR": 11,
+    "WARN": 680,
+    "INFO": 0
+  },
+  "added": [],
+  "removed": [],
+  "ledger": [
+    {
+      "finding": "auth_users_exposed",
+      "entity": "v_users_admin",
+      "cache_key": "auth_users_exposed_public_v_users_admin",
+      "disposition": "session_guard_added",
+      "reason": "Existing live user-management capability plus new session/account guard; only authorized users can read email/photo projection. Auth join warning remains.",
+      "releaseDisposition": "Requires explicit target review; static finding retained, not waived."
+    },
+    {
+      "finding": "security_definer_view",
+      "entity": "v_profiles_discover",
+      "cache_key": "security_definer_view_public_v_profiles_discover",
+      "disposition": "existing_guard_retained",
+      "reason": "Existing Quality browse/complete and blocked-subject exclusion. Broader legacy discovery semantics remain separate review.",
+      "releaseDisposition": "Requires explicit target review; static finding retained, not waived."
+    },
+    {
+      "finding": "security_definer_view",
+      "entity": "v_agency_chat_map",
+      "cache_key": "security_definer_view_public_v_agency_chat_map",
+      "disposition": "existing_guard_retained",
+      "reason": "Existing current membership/chat_role gate, correct agency mapping and no recursion through agency_chats RLS.",
+      "releaseDisposition": "Requires explicit target review; static finding retained, not waived."
+    },
+    {
+      "finding": "security_definer_view",
+      "entity": "v_live_room_messages",
+      "cache_key": "security_definer_view_public_v_live_room_messages",
+      "disposition": "existing_guard_retained",
+      "reason": "Existing room admission and nondeleted-message gate, approved profile projection.",
+      "releaseDisposition": "Requires explicit target review; static finding retained, not waived."
+    },
+    {
+      "finding": "security_definer_view",
+      "entity": "v_user_agency",
+      "cache_key": "security_definer_view_public_v_user_agency",
+      "disposition": "existing_guard_retained",
+      "reason": "Public active/unbanned Family badge with Quality-visible subject; membership table stays private.",
+      "releaseDisposition": "Requires explicit target review; static finding retained, not waived."
+    },
+    {
+      "finding": "security_definer_view",
+      "entity": "v_users_admin",
+      "cache_key": "security_definer_view_public_v_users_admin",
+      "disposition": "session_guard_added",
+      "reason": "Existing live user-management capability plus new session/account guard; only authorized users can read email/photo projection. Auth join warning remains.",
+      "releaseDisposition": "Requires explicit target review; static finding retained, not waived."
+    },
+    {
+      "finding": "security_definer_view",
+      "entity": "v_staff_users",
+      "cache_key": "security_definer_view_public_v_staff_users",
+      "disposition": "session_guard_added",
+      "reason": "Existing Staff/self rule preserved; new session/account guard closes logged-out, blocked or deleted Staff reads.",
+      "releaseDisposition": "Requires explicit target review; static finding retained, not waived."
+    },
+    {
+      "finding": "security_definer_view",
+      "entity": "v_agencies_with_members_count",
+      "cache_key": "security_definer_view_public_v_agencies_with_members_count",
+      "disposition": "session_guard_added",
+      "reason": "Existing Family owner/Staff rule and member aggregate preserved; new session/account guard.",
+      "releaseDisposition": "Requires explicit target review; static finding retained, not waived."
+    },
+    {
+      "finding": "security_definer_view",
+      "entity": "v_user_profile_with_wallet",
+      "cache_key": "security_definer_view_public_v_user_profile_with_wallet",
+      "disposition": "existing_guard_retained",
+      "reason": "Self-only trusted reader, Quality gate, security barrier. Broader role/column grants would defeat A11 private projection.",
+      "releaseDisposition": "Requires explicit target review; static finding retained, not waived."
+    },
+    {
+      "finding": "security_definer_view",
+      "entity": "v_posts_with_stats",
+      "cache_key": "security_definer_view_public_v_posts_with_stats",
+      "disposition": "existing_guard_retained",
+      "reason": "Existing visible-post/privacy/block predicate and approved profile projection; aggregate semantics preserved.",
+      "releaseDisposition": "Requires explicit target review; static finding retained, not waived."
+    },
+    {
+      "finding": "security_definer_view",
+      "entity": "v_user_profile_public",
+      "cache_key": "security_definer_view_public_v_user_profile_public",
+      "disposition": "existing_guard_retained",
+      "reason": "Existing Quality-filtered public projection and derived badges; no private object-key join. Not a general block/deletion privacy redesign.",
+      "releaseDisposition": "Requires explicit target review; static finding retained, not waived."
+    }
+  ],
+  "coverage": "Real local GoTrue/PostgREST and synthetic rows. Seven unchanged flagged views and three hardened management views exercised. No live Production access.",
+  "limits": [
+    "No blanket clearance of legacy public profile/discovery privacy, unrelated RPC/table paths or in-flight response cancellation.",
+    "Owner-context warnings remain visible; no linter suppression or broad underlying grants."
+  ]
+}

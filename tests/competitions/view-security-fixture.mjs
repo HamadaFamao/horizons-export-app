@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {fullAuthFixture} from './full-auth-fixture.mjs';
-export async function viewSecurityFixture(){
- const f=await fullAuthFixture({a11FullComposition:true,a11AdvisorFixes:true});
+export async function viewSecurityFixture(options={}){
+ const f=await fullAuthFixture({a11FullComposition:true,a11AdvisorFixes:true,...options});
  try{
   const ids={rooms:{public:randomUUID(),locked:randomUUID(),hidden:randomUUID(),archived:randomUUID()},family:randomUUID(),bannedFamily:randomUUID(),chat:randomUUID()};
   const c=await f.db.pool.connect();
