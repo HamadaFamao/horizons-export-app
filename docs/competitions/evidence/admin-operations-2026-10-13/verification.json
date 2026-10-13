@@ -1,38 +1,71 @@
 {
   "localOnly": true,
   "date": "2026-10-13",
-  "status": "source_candidate_runtime_blocked",
-  "baseline": "1a05424b598cf518da6110e5d51a51775425f4fb",
+  "status": "local_full_stack_verified",
+  "baseline": "6617e4e18f53a10afad332f01a2b9328653db8cc",
+  "tag": "codex/competition-admin-operations-local-20261013",
   "pureTests": {
     "passed": 31,
+    "failed": 0
+  },
+  "postgresRegression": {
+    "passed": 30,
     "failed": 0,
-    "files": [
-      "draft-continuity.test.mjs",
-      "published-model.test.mjs",
-      "acceptance-ui.test.mjs",
-      "ui-model.test.mjs",
-      "operations-model.test.mjs"
-    ]
+    "cases": 28,
+    "parentTests": 2
+  },
+  "httpRegression": {
+    "passed": 14,
+    "failed": 0,
+    "cases": 13,
+    "parentTests": 1,
+    "provider": "signed local fixture; full suite separately uses real GoTrue"
+  },
+  "integration": {
+    "passed": 23,
+    "failed": 0,
+    "provider": "real local GoTrue and PostgREST",
+    "syntheticAccounts": true,
+    "fullA11": true
+  },
+  "screenshots": 9,
+  "viewports": [
+    320,
+    390,
+    1280
+  ],
+  "budgetLanguages": [
+    "en",
+    "ar"
+  ],
+  "receiptLanguage": "en",
+  "browserErrors": 0,
+  "externalBrowserRequests": 0,
+  "security": {
+    "existingFunctionsPreserved": 672,
+    "existingAuthorityPreserved": true,
+    "additionalAuthorityChangesThisVerification": false,
+    "advisorsBefore": {
+      "ERROR": 11,
+      "WARN": 590
+    },
+    "advisorsAfter": {
+      "ERROR": 11,
+      "WARN": 590
+    },
+    "newAdvisorFindings": 0
+  },
+  "build": {
+    "command": "node node_modules/vite/bin/vite.js build",
+    "passed": true,
+    "modules": 3232,
+    "precacheEntries": 32
   },
   "syntax": "passed",
-  "newModuleLint": "passed",
   "jsxTransform": {
-    "files": [
-      "AdminCompetitions.jsx",
-      "AdminOperations.jsx",
-      "CompetitionViews.jsx"
-    ],
     "warnings": 0
   },
-  "runtime": {
-    "candidateInstalled": false,
-    "fullA11Restore": "failed with SQLSTATE 53100: No space left on device",
-    "newSQLTests": "not run",
-    "newBrowserTests": "not run",
-    "newScreenshots": 0,
-    "newAdvisors": "not run",
-    "fullBuild": "not run"
-  },
-  "productionMutated": false,
-  "freeDiskBytesAtCheckpoint": 56274944
+  "freeDiskBytesAtStart": 35920400384,
+  "freeDiskBytesAtVerification": 35683262464,
+  "productionMutated": false
 }

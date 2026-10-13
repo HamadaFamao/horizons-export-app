@@ -70,7 +70,7 @@ export default function AdminOperations({ cycle, dirty, disabled, onChanged, onB
     {s.state === 'draft' && <>
      {s.can_approve_budget && <label>{ar ? 'حد ميزانية Coins' : 'Coin budget limit'}<input aria-label="Coin budget limit" inputMode="numeric" pattern="[0-9]+" value={limit} disabled={blocked} onChange={e => setLimit(e.target.value)}/></label>}
      {s.can_approve_budget && button('approve_budget', /^\d{1,18}$/.test(limit))}
-     {s.can_publish && button('publish', s.approval?.current && s.unsupported_rewards.length === 0 && now < Date.parse(s.starts_at))}
+     {s.can_publish && button('publish', s.approval?.current === true && s.unsupported_rewards.length === 0 && now < Date.parse(s.starts_at))}
     </>}
     {s.state === 'scheduled' && s.can_publish && now < Date.parse(s.ends_at) && button('start', now >= Date.parse(s.starts_at))}
     {['scheduled','active'].includes(s.state) && s.can_review && button('freeze', now >= Date.parse(s.ends_at))}

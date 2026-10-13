@@ -151,8 +151,13 @@ try{
   const c=await f.db.pool.connect();
   try{
    await send({client:c});
+   // Enter the real deferred acceptance phase, then hold its transaction before COMMIT.
+   await c.query('set constraints all immediate');
+   await c.query('reset role'); // Fixture inspection only; API roles cannot read the private entries.
+   assert.equal((await c.query('select count(*)::int n from famo_competitions.accepted_gift_entries where competition_id=$1',[live.id])).rows[0].n,2);
    await until(()=>Promise.resolve(Date.now()>Date.parse(live.ends_at)+30),'cycle end');
-   assert.equal((await op('freeze',live.id)).data.reason,'competition_busy_retry');
+   const blocked=await op('freeze',live.id);
+   assert.equal(blocked.data.reason,'competition_busy_retry',JSON.stringify(blocked));
    assert.equal((await status(live.id)).closed_at,null);
    await c.query('commit');
   }finally{await c.query('rollback');c.release();}
@@ -197,7 +202,7 @@ try{
   }finally{await c.query('rollback');c.release();if(pending)await pending;}
   assert.deepEqual(await vip(),before);await f.setPermission('owner',{can_review_competition_results:true});
   assert.equal((await op('grant',live.id,{grantId:vipGrant.grant_id})).status,200);
-  const after=await vip();assert.equal(after.vip_number,4);assert.ok(after.vip_until>before.vip_until);
+  const after=await vip();assert.equal(after.vip_number,'4');assert.ok(after.vip_until>before.vip_until);
   assert.equal((await op('grant',live.id,{grantId:vipGrant.grant_id})).status,200);assert.deepEqual(await vip(),after);
  });
  await check('all receipts permit finish/archive; retries and published status retain durable completion',async()=>{

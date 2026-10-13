@@ -1,8 +1,109 @@
 {
   "localOnly": true,
-  "complete": false,
-  "setup_error": "Local full-stack test requires at least 512 MB free disk space",
-  "checks": [],
-  "passed": 0,
-  "failed": 0
+  "complete": true,
+  "setup_error": null,
+  "checks": [
+    {
+      "name": "operations are opt-in and enforce origin, verified session and private SQL ACLs",
+      "passed": true
+    },
+    {
+      "name": "permissions separate view, publish, budget approval and real Admin reward authority",
+      "passed": true
+    },
+    {
+      "name": "publication requires sufficient budget before any lifecycle or wallet effect",
+      "passed": true
+    },
+    {
+      "name": "concurrent approval retry returns the original receipt and conflicting reuse fails closed",
+      "passed": true
+    },
+    {
+      "name": "saving a new draft revision invalidates approval, including unchanged Coin liability",
+      "passed": true
+    },
+    {
+      "name": "unavailable cosmetic authority and inactive Gift block publication",
+      "passed": true
+    },
+    {
+      "name": "publication rollback is atomic and a lost HTTP success retries without a second budget/window/event",
+      "passed": true
+    },
+    {
+      "name": "revoking publish permission during a real lock wait rolls the operation back",
+      "passed": true
+    },
+    {
+      "name": "server time gates activation and cutoff with real successful Gift units",
+      "passed": true
+    },
+    {
+      "name": "acceptance lock timeout is retryable and freeze replays the same final results",
+      "passed": true
+    },
+    {
+      "name": "completion detects unprepared rewards and review Staff cannot prepare or execute grants",
+      "passed": true
+    },
+    {
+      "name": "reward failure rolls back balance and receipt; lost HTTP success plus concurrent retry pays Coins once",
+      "passed": true
+    },
+    {
+      "name": "authority revocation while VIP waits prevents extension; restored authority can retry once",
+      "passed": true
+    },
+    {
+      "name": "all receipts permit finish/archive; retries and published status retain durable completion",
+      "passed": true
+    },
+    {
+      "name": "provider token refresh preserves authority and provider logout rejects operation replay",
+      "passed": true
+    },
+    {
+      "name": "browser real password login exposes local budget approval and blocks publishing an unapproved draft",
+      "passed": true
+    },
+    {
+      "name": "browser preserves dirty draft through provider refresh and invalidates approval after save",
+      "passed": true
+    },
+    {
+      "name": "Admin budget and lifecycle layout fits 320/390/1280 in English and Arabic",
+      "passed": true
+    },
+    {
+      "name": "browser account switch discards a delayed privileged operation status",
+      "passed": true
+    },
+    {
+      "name": "browser approval, publish, activation and freeze use real server lifecycle",
+      "passed": true
+    },
+    {
+      "name": "browser shows separate Sender/Receiver pending receipts then actual Coins/VIP grants and archive",
+      "passed": true
+    },
+    {
+      "name": "browser permission revocation removes local operations and cannot resurrect old draft state",
+      "passed": true
+    },
+    {
+      "name": "new operations preserve Gift/VIP/Staff guards and add no advisor findings",
+      "passed": true
+    }
+  ],
+  "passed": 23,
+  "failed": 0,
+  "installed": {
+    "existingFunctionsPreserved": 672,
+    "existingAuthorityPreserved": true,
+    "changed": [
+      "famo_competitions.guard_cycle(): scheduled + settled gates"
+    ],
+    "newSchema": "famo_competition_ops"
+  }
 }

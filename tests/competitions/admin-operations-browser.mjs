@@ -28,8 +28,11 @@ export async function runOperationsBrowser({f,out,check,until,rewards}){
   await vite.listen();base='http://127.0.0.1:'+vite.httpServer.address().port;
   handler=createLocalCompetitionHTTP({...f,pool:f.db.pool,origin:base,enableOperations:true,enablePublishedReads:true});
   const token=await f.login();
-  const request=async(path,data)=>{const r=await fetch(base+'/__competition_local/api'+path,{method:data?'POST':'GET',
-   headers:{Origin:base,Authorization:token,...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined});assert.equal(r.status,200,await r.clone().text());return r.json();};
+  const request=async(path,data)=>{
+   // Global browser logout revokes setup sessions too. Use the current real browser session after login.
+   const authorization=page?await page.evaluate(async()=>'Bearer '+(await window.__fullAuthLab.getSession()).data.session.access_token):token;
+   const r=await fetch(base+'/__competition_local/api'+path,{method:data?'POST':'GET',
+   headers:{Origin:base,Authorization:authorization,...(data?{'Content-Type':'application/json'}:{})},body:data?JSON.stringify(data):undefined});assert.equal(r.status,200,await r.clone().text());return r.json();};
   let created=(await request('/drafts',{cycleDate:'2030-01-20'})).draft;
   let d=(await request('/save',{draft:{...created,title:'Browser local championship',featured_gift_id:1,gift_override_id:1,reward_tiers:rewards()},expectedRevision:created.revision,expectedPool:created.gift_pool})).draft;
   browser=await chromium.launch({executablePath:process.env.COMPETITION_BROWSER,headless:true});
@@ -115,7 +118,8 @@ export async function runOperationsBrowser({f,out,check,until,rewards}){
   await check('browser shows separate Sender/Receiver pending receipts then actual Coins/VIP grants and archive',async()=>{
    await ready('Prepare reward records');await button('Prepare reward records').click();
    await page.getByTestId('grant-count').filter({hasText:'0 / 2'}).waitFor();
-   assert.equal(await button('Grant locally / retry').count(),2);
+   // The expected total exists before preparation; wait for the server-created grant rows.
+   await until(async()=>await button('Grant locally / retry').count()===2,'prepared grant rows');
    await until(()=>button('Grant locally / retry').first().isEnabled(),'grant enabled');await button('Grant locally / retry').first().click();
    await page.getByTestId('grant-count').filter({hasText:'1 / 2'}).waitFor();
    await until(()=>button('Grant locally / retry').isEnabled(),'last grant enabled');await button('Grant locally / retry').click();
@@ -138,6 +142,12 @@ export async function runOperationsBrowser({f,out,check,until,rewards}){
    await f.setPermission('owner',{can_view_competitions:true});
   });
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }catch(error){
+  if(page){
+   await page.screenshot({path:out+'/screenshots/failure.png',fullPage:true}).catch(()=>{});
+   fs.writeFileSync(out+'/browser-failure.json',JSON.stringify({message:error.message,visibleText:await page.locator('body').innerText().catch(()=>''),localOnly:true},null,2));
+  }
+  throw error;
  }finally{
   release?.();
   fs.writeFileSync(out+'/browser.json',JSON.stringify({layouts,errors,external,localOnly:true},null,2));

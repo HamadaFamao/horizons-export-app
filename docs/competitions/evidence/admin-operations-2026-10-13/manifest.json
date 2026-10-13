@@ -1,22 +1,84 @@
 {
-  "status": "candidate_not_runtime_verified",
-  "baseline": "1a05424b598cf518da6110e5d51a51775425f4fb",
+  "status": "local_full_stack_verified",
+  "baseline": "6617e4e18f53a10afad332f01a2b9328653db8cc",
+  "tag": "codex/competition-admin-operations-local-20261013",
+  "hashScope": "Working-tree file bytes at verification",
   "files": [
     {
       "path": "docs/competitions/ADMIN-OPERATIONS-LOCAL-CANDIDATE-2026-10-13.md",
-      "sha256": "fdf34760fa815e66c9b8e4584a4a691828d9c2a62dacc38927997d775ba3dd0e"
+      "sha256": "950f271b21c48deb28045bcc0004eb4e4eefcd721d01b2c0abef0e1d711a3263"
+    },
+    {
+      "path": "docs/competitions/ADMIN-OPERATIONS-LOCAL-CHECKPOINT-2026-10-13.md",
+      "sha256": "b69c24f70df46a0b2cdd420b8578b03cde2244590ffd7ed03a1505b8dbc35b54"
     },
     {
       "path": "docs/competitions/ADMIN-OPERATIONS-SECURITY-NOTICE-2026-10-13.md",
       "sha256": "253f5403a1aa8ae0395ff11171e6250a0af4d6755160ff0c5377531669e7ec97"
     },
     {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/advisors-after.json",
+      "sha256": "520add7407d28866358ba7f6d7b8e04b98bdab3f8e33eb8223b9b427c552a8d2"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/advisors-before.json",
+      "sha256": "060e007cb52b361d9f3a55462518424187427cb9f8a26c6aa571600d2d4bdde5"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/auth-regression/http-results.json",
+      "sha256": "d7466e48139bbe0018553232a4a351cd44f28b73927e333b2e75835586b1de57"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/browser.json",
+      "sha256": "746954dcc1ae6cec789049993d0da2ec2b6eb86486b621ce65a24022ffcce012"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/build-artifacts.json",
+      "sha256": "430381c8a8e4cf0d8fb58cd334ea2506db847abf556eda19ad3b3b70da7ca5d9"
+    },
+    {
       "path": "docs/competitions/evidence/admin-operations-2026-10-13/results.json",
-      "sha256": "e0e6dbb5e42230b2c727f86fd97c8d90a5560f4ee1e128ecf07033c0cba78c7f"
+      "sha256": "7623aad8576ce796c680e54f3716bfb40002d21fd19813cb42607ab351378562"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/screenshots/budget-ar-1280.png",
+      "sha256": "9519b73167d45a874b36b49b5e2a60c7df2c31d3a148ae68e4a99270827c01b8"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/screenshots/budget-ar-320.png",
+      "sha256": "046d8eb9327d92f39176f1c718104196bb9cadf4fbabd627d61246eaf3df3648"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/screenshots/budget-ar-390.png",
+      "sha256": "b6e124311f027a7aaa827054289ecd550da2cc40e53a2b05b2284c2787831e11"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/screenshots/budget-en-1280.png",
+      "sha256": "8209af6bd97eac3e12130798429a0f2760b1077474358ec837e2a0f2552ce223"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/screenshots/budget-en-320.png",
+      "sha256": "095bf9b4943d15ca72ccc0d4bc3d231d606965cf40c36fa85ce57bb4ac3a67e7"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/screenshots/budget-en-390.png",
+      "sha256": "91315704f93bdabb329272fbbba0c9b1f0419f5a70322f10fb4a9e215d134821"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/screenshots/receipts-1280.png",
+      "sha256": "d3ca4d14950c3d5a2cbbe40f44ded37f409df992b5a76f03f2345e2bfce5f1be"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/screenshots/receipts-320.png",
+      "sha256": "aeea899de5724c33df0d08b2325e970ddd1d9ca8e2eaa260823321c34960f150"
+    },
+    {
+      "path": "docs/competitions/evidence/admin-operations-2026-10-13/screenshots/receipts-390.png",
+      "sha256": "6ca6a5e778a42dfc7a00b0b5a2a1e66c06f9bbc4580e86e71e86c3ffcbb0054a"
     },
     {
       "path": "docs/competitions/evidence/admin-operations-2026-10-13/verification.json",
-      "sha256": "7643764218e1d5eac5f31d89f7cb70d4ce004f432ca07ec4b4874f6a4dd937b5"
+      "sha256": "baf2e6d3ee5710a3eb9bb37ab2b9f04f23b4680d02ac67977f59ccc7d74c91e6"
     },
     {
       "path": "server/competitions/local-candidate/20261013071726_competition_admin_operations_local_candidate.sql",
@@ -48,7 +110,7 @@
     },
     {
       "path": "src/features/competitions/AdminOperations.jsx",
-      "sha256": "4272ec3595656447ea05021e948e3ce35e3f3375bc51133bac29de904ad1c3ae"
+      "sha256": "30abf9298fe0a55103949692fc085e1b378fb70e310dcf336f3c45d53606d71d"
     },
     {
       "path": "src/features/competitions/CompetitionViews.jsx",
@@ -68,11 +130,11 @@
     },
     {
       "path": "tests/competitions/admin-operations-browser.mjs",
-      "sha256": "901d5481f619fdb128db812452ebfe5f907c08bc1decaa513c0cfd083e420c52"
+      "sha256": "6aa8ce99430b6ba1f40c9ccc09ef085cd7210a0d34114bad08a77bd13014d38e"
     },
     {
       "path": "tests/competitions/admin-operations.mjs",
-      "sha256": "30318ad906695030c1ba2cd872fcfd66329dca50acd9cf8d66bfd5eae20ffd1e"
+      "sha256": "2a142424e90359dd9a5aab2a491605a2caec4b4e34b7ca22e4ba2699084f3e60"
     },
     {
       "path": "tests/competitions/full-auth-preview/main.jsx",

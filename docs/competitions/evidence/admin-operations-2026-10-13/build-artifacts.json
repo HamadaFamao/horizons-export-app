@@ -1,0 +1,27 @@
+{
+  "localOnly": true,
+  "passed": true,
+  "testFixtureMarkersAbsent": true,
+  "artifacts": [
+    {
+      "path": "dist/index.html",
+      "sha256": "18484f5c650653d94f2ec67faa58876a17669c34a29eb562e354075f7315ab10",
+      "bytes": 7778
+    },
+    {
+      "path": "dist/sw.js",
+      "sha256": "0f65b1648db6b5dfdf237c59442ff5fc0713e4b2416d415dd9d80ee7d7429216",
+      "bytes": 3949
+    },
+    {
+      "path": "dist/assets/index-bc0a7488.js",
+      "sha256": "78b515b2e04ee0329bdf6dda524a40e0eb57229bca0e161275961cc17bb8d97b",
+      "bytes": 27293
+    },
+    {
+      "path": "dist/assets/index-c1699719.js",
+      "sha256": "5ce17483dbcb03d6592436dc8f76dd691f41d06dc5dce354966a1f6d1a5e69e6",
+      "bytes": 4572232
+    }
+  ]
+}
