@@ -25,7 +25,8 @@ const {chromium}=createRequire(import.meta.url)(process.env.COMPETITION_PLAYWRIG
 const a11=process.env.COMPETITION_A11_FULL==='true';
 const advisorFixes=a11&&process.env.COMPETITION_A11_ADVISOR_FIXES==='true';
 const managed=a11||process.env.COMPETITION_MANAGED_SERVICE==='true';
-const out=resolve(advisorFixes?'docs/competitions/evidence/a11-advisor-2026-10-13/wizard':a11?'docs/competitions/evidence/a11-quality-2026-10-13/wizard':managed?'docs/competitions/evidence/local-service-2026-10-13/wizard':'docs/competitions/evidence/quality-wizard-2026-10-13'),cache=resolve('tests/competitions/.runtime/wizard-'+randomUUID());
+const viewFixes=process.env.COMPETITION_VIEW_DISCLOSURE_FIXES==='true';
+const out=resolve(viewFixes?'docs/competitions/evidence/view-security-2026-10-13/wizard':advisorFixes?'docs/competitions/evidence/a11-advisor-2026-10-13/wizard':a11?'docs/competitions/evidence/a11-quality-2026-10-13/wizard':managed?'docs/competitions/evidence/local-service-2026-10-13/wizard':'docs/competitions/evidence/quality-wizard-2026-10-13'),cache=resolve('tests/competitions/.runtime/wizard-'+randomUUID());
 fs.mkdirSync(out+'/screenshots',{recursive:true});
 const results=[],layouts=[],errors=[],external=[],requests=[],releases=[];
 let f,storage,vite,handler,base,browser,page,failed,installed,advisors,gate,failPut=false,failName=false,managedService;
@@ -34,7 +35,7 @@ const check=async(name,fn)=>{console.log('CHECK '+name);try{await fn();results.p
 function hold(op){let entered=false,release;const waiting=new Promise(r=>release=r);gate={op,waiting,enter:()=>entered=true};releases.push(release);return {release,reached:()=>until(()=>entered,'held '+op)};}
 try{
  console.log('Booting owned local Auth + Storage');
- f=await fullAuthFixture({a11FullComposition:a11,a11AdvisorFixes:advisorFixes});if(!a11)await installGiftAcceptance(f.db);await installIdentitySource(f.db);await installPrivateStorage(f.db);await installPrivateQuality(f.db);installed=await installQualityWizard(f.db);
+ f=await fullAuthFixture({a11FullComposition:a11,a11AdvisorFixes:advisorFixes,viewDisclosureFixes:viewFixes});if(!a11)await installGiftAcceptance(f.db);await installIdentitySource(f.db);await installPrivateStorage(f.db);await installPrivateQuality(f.db);installed=await installQualityWizard(f.db);
  if(!a11)installed.selfEdit=await restoreWizardSelfEditSlice(f.db);else installed.a11=f.a11;
  storage=await privateStorageFixture({jwks:f.jwks});const q=(s,p)=>f.db.pool.query(s,p);
  await q("insert into famo_private.quality_gate_config(singleton,enabled,existing_before) values(true,true,'2000-01-01') on conflict(singleton) do update set enabled=true,existing_before='2000-01-01'");

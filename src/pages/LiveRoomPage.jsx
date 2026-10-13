@@ -1,3 +1,4 @@
+import useRoomGiftActivity from '@/hooks/useRoomGiftActivity';
 import GiftPresentation from '@/components/gifts/GiftPresentation';
 import { createChatInvalidator, readCanonicalChat, roomBroadcastFields } from '@/lib/messageAuthority';
 import { createVoiceSeatCleanupGate } from '@/lib/voiceSeatCleanup';
@@ -584,10 +585,9 @@ export default function LiveRoomPage() {
     };
   }, [addToGlobalMsgQueue]);
 
-  const globalGiftChannelRef = useRef(null);
   const globalGiftSeenRef = useRef(new Set());
   const receiveGlobalGiftRef = useRef(null);
-  const publishedGlobalGiftIdsRef = useRef(new Set());
+  useRoomGiftActivity(Boolean(roomId), payload => receiveGlobalGiftRef.current?.({ payload }));
   useEffect(() => {
     const receiveGlobalGift = ({ payload }) => {
           if (!payload) return;
@@ -633,15 +633,7 @@ export default function LiveRoomPage() {
           }, 10000);
         };
     receiveGlobalGiftRef.current = receiveGlobalGift;
-    const globalGiftChannel = supabase.channel('global_large_gifts')
-      .on('broadcast', { event: 'large_gift_banner' }, receiveGlobalGift).subscribe();
-
-    globalGiftChannelRef.current = globalGiftChannel;
-    return () => {
-      receiveGlobalGiftRef.current = null;
-      globalGiftChannelRef.current = null;
-      supabase.removeChannel(globalGiftChannel);
-    };
+    return () => { receiveGlobalGiftRef.current = null; };
   }, [roomId]);
 
   const fetchRoomFollowState = async () => {
@@ -6303,18 +6295,10 @@ useEffect(() => {
               animation_url: payload.gift_animation_url || payload.gift_icon,
               is_global: tier === 'global',
             };
-            // The Global transport does not echo to its sender by default.
-            // Every origin viewer admits its banner locally; media still enters
-            // only through the canonical confirmed event. Network echoes dedupe.
+            // Keep the origin-room banner. Cross-room publication requires a
+            // trusted public event source; raw client payloads are never relayed.
             receiveGlobalGiftRef.current?.({ payload: globalPayload });
-            const publicationId = globalPayload.event_id || [roomId, payload.ts, payload.sender_id, payload.gift_id].join(':');
-            if (String(payload.sender_id) === String(user?.id) && !publishedGlobalGiftIdsRef.current.has(publicationId)) {
-              publishedGlobalGiftIdsRef.current.add(publicationId);
-              while (publishedGlobalGiftIdsRef.current.size > 200) publishedGlobalGiftIdsRef.current.delete(publishedGlobalGiftIdsRef.current.values().next().value);
-              void supabase.channel('global_large_gifts').send({
-                type: 'broadcast', event: 'large_gift_banner', payload: globalPayload,
-              });
-            }
+
           }
 
           // Schedule leaderboard refresh
@@ -8670,25 +8654,6 @@ useEffect(() => {
               setLargeGiftBanner(null);
             }, 10000);
 
-            if (globalGiftChannelRef.current) {
-              globalGiftChannelRef.current.send({
-                type: 'broadcast',
-                event: 'large_gift_banner',
-                payload: {
-                  room_id: roomId,
-                  sender_name: winnerName,
-                  sender_avatar: winnerAvatar,
-                  receiver_name: `🪙 ${winnerCoins.toLocaleString()}`,
-                  receiver_avatar: null,
-                  gift_name: '🎡 Spin Winner',
-                  gift_icon: null,
-                  animation_url: null,
-                  is_to_all: false,
-                  is_global: winnerCoins >= 50000,
-                  ts: Date.now(),
-                },
-              });
-            }
           }
         }}
         onCoinsUpdated={() => {
@@ -8774,25 +8739,6 @@ useEffect(() => {
               setLargeGiftBanner(null);
             }, 10000);
 
-            if (globalGiftChannelRef.current) {
-              globalGiftChannelRef.current.send({
-                type: 'broadcast',
-                event: 'large_gift_banner',
-                payload: {
-                  room_id: roomId,
-                  sender_name: winnerName,
-                  sender_avatar: winnerAvatar,
-                  receiver_name: `🪙 ${winnerCoins.toLocaleString()}`,
-                  receiver_avatar: null,
-                  gift_name: '🎲 Race Winner',
-                  gift_icon: null,
-                  animation_url: null,
-                  is_to_all: false,
-                  is_global: winnerCoins >= 50000,
-                  ts: Date.now(),
-                },
-              });
-            }
           }
         }}
       />
@@ -8910,26 +8856,6 @@ useEffect(() => {
               setLargeGiftBanner(null);
             }, 10000);
 
-            if (globalGiftChannelRef.current) {
-              globalGiftChannelRef.current.send({
-                type: 'broadcast',
-                event: 'large_gift_banner',
-                payload: {
-                  room_id: roomId,
-                  sender_name: bannerSenderName,
-                  sender_avatar: bannerSenderAvatar,
-                  receiver_name: bannerReceiverName,
-                  team_winner_names: teamMode ? teamNames : null,
-                  team_winner_avatars: teamMode ? teamAvatars : null,
-                  gift_name: '🎯 Ludo Winner',
-                  gift_icon: null,
-                  animation_url: null,
-                  is_to_all: false,
-                  is_global: isGlobalBanner,
-                  ts: Date.now(),
-                },
-              });
-            }
           }
         }}
       />
@@ -8969,14 +8895,6 @@ useEffect(() => {
             ts: Date.now(),
           };
 
-          // Send via the already-subscribed global channel
-          if (globalGiftChannelRef.current) {
-            globalGiftChannelRef.current.send({
-              type: 'broadcast',
-              event: 'large_gift_banner',
-              payload: bannerPayload,
-            });
-          }
 
           // Show locally for sender immediately (listener filters out same room)
           if (largeGiftBannerTimerRef.current) clearTimeout(largeGiftBannerTimerRef.current);
@@ -9032,26 +8950,6 @@ useEffect(() => {
             });
             largeGiftBannerTimerRef.current = setTimeout(() => setLargeGiftBanner(null), 10000);
 
-            // بعت لباقي اللاعبين
-            if (globalGiftChannelRef.current) {
-              globalGiftChannelRef.current.send({
-                type: 'broadcast',
-                event: 'large_gift_banner',
-                payload: {
-                  room_id: roomId,
-                  sender_name: currentUserProfile?.name || 'Player',
-                  sender_avatar: currentUserProfile?.avatar_url || null,
-                  receiver_name: receiverName,
-                  receiver_avatar: null,
-                  gift_name: '🎰 Slot Machine',
-                  gift_icon: giftIcon || null,
-                  animation_url: null,
-                  is_to_all: false,
-                  is_global: isGlobal,
-                  ts: Date.now(),
-                },
-              });
-            }
           }
         }}
       />

@@ -14,12 +14,13 @@ import {functionSnapshotSQL,existingAuthoritySQL} from '../../server/competition
 import {readA11} from './a11-full-baseline.mjs';
 const sharp=createRequire(new URL('../../server/security/package.json',import.meta.url))('sharp');
 const advisorFixes=process.env.COMPETITION_A11_ADVISOR_FIXES==='true';
-const out=resolve(advisorFixes?'docs/competitions/evidence/a11-advisor-2026-10-13':'docs/competitions/evidence/a11-quality-2026-10-13');fs.mkdirSync(out,{recursive:true});
+const viewFixes=process.env.COMPETITION_VIEW_DISCLOSURE_FIXES==='true';
+const out=resolve(viewFixes?'docs/competitions/evidence/view-security-2026-10-13/a11':advisorFixes?'docs/competitions/evidence/a11-advisor-2026-10-13':'docs/competitions/evidence/a11-quality-2026-10-13');fs.mkdirSync(out,{recursive:true});
 const results=[],releases=[];let f,storage,service,failed,gate,preservation;
 const check=async(name,fn)=>{console.log('CHECK '+name);try{await fn();results.push({name,passed:true});console.log('PASS '+name);}catch(e){results.push({name,passed:false,error:e.message});throw e;}};
 function hold(op){let enter,release;const reached=new Promise(r=>enter=r),wait=new Promise(r=>release=r);gate={op,enter,wait};releases.push(release);return {reached,release};}
 try{
- f=await fullAuthFixture({a11FullComposition:true,a11AdvisorFixes:advisorFixes});
+ f=await fullAuthFixture({a11FullComposition:true,a11AdvisorFixes:advisorFixes,viewDisclosureFixes:viewFixes});
  const q=(s,p)=>f.db.pool.query(s,p);
  const before=(await q(functionSnapshotSQL)).rows,authority=(await q(existingAuthoritySQL)).rows;
  await installIdentitySource(f.db);await installPrivateStorage(f.db);const quality=await installPrivateQuality(f.db);await installQualityWizard(f.db);

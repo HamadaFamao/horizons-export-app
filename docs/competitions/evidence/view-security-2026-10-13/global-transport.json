@@ -1,0 +1,34 @@
+{
+  "localOnly": true,
+  "base": "2e38d4261045e9d729d3559536a7b5dce5e24fb6",
+  "checks": [
+    {
+      "name": "No app subscriber or publisher uses the untrusted global gift channel",
+      "passed": true
+    },
+    {
+      "name": "Unavailable adapter does not manufacture approved events or expose a publish method",
+      "passed": true
+    },
+    {
+      "name": "All Room Gift/economy RPC and wallet call expressions are byte-equivalent",
+      "passed": true
+    },
+    {
+      "name": "Room-local messages, visual banners and media enqueue calls are preserved",
+      "passed": true
+    },
+    {
+      "name": "Canonical Gift/Bag service and trusted Security settlement code remain unchanged",
+      "passed": true
+    },
+    {
+      "name": "Edited React sources and read-only adapter parse",
+      "passed": true
+    }
+  ],
+  "limitations": [
+    "No server-approved public feed is implemented; global cross-room announcements are unavailable.",
+    "Client quarantine is not a Realtime server authorization policy and does not revoke old clients."
+  ]
+}

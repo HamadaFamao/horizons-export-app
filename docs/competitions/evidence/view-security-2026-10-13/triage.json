@@ -1,0 +1,1388 @@
+{
+  "localOnly": true,
+  "archivedBaselineNotProduction": true,
+  "baseline": {
+    "path": "docs/competitions/evidence/a11-advisor-2026-10-13/wizard/local-advisors.json",
+    "sha256": "7f461bb2fad65a2fb4296afea21bb256f2beb01f59e5eb74618734080ddd0d96",
+    "counts": {
+      "ERROR": 27,
+      "WARN": 620
+    }
+  },
+  "after": {
+    "counts": {
+      "ERROR": 11,
+      "WARN": 620
+    }
+  },
+  "removed": [
+    {
+      "name": "security_definer_view",
+      "entity": "v_gift_catalog",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "v_live_rooms_rank_1h",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "v_live_room_mic_seat_earnings",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "v_room_top_receivers_24h",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "v_room_top_senders_24h",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "v_active_vip",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "v_live_room_participants",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "v_live_rooms_rank_24h",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "v_rooms_by_gift_activity_24h",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "vw_discover",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "v_room_top_senders_alltime",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "v_active_recharge_agents_dropdown",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "v_live_room_gift_events_full",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "v_active_gift_catalog",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "v_room_top_receivers_alltime",
+      "level": "ERROR"
+    },
+    {
+      "name": "security_definer_view",
+      "entity": "v_live_room_mic_requests",
+      "level": "ERROR"
+    }
+  ],
+  "newFindings": [],
+  "nonErrorChanges": {
+    "before": 620,
+    "after": 620
+  },
+  "ledger": [
+    {
+      "name": "auth_users_exposed",
+      "title": "Exposed Auth Users",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects if auth.users is exposed to anon or authenticated roles via a view or materialized view in schemas exposed to PostgREST, potentially compromising user data security.",
+      "detail": "View/Materialized View \"v_users_admin\" in the public schema may expose `auth.users` data to anon or authenticated roles.",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0002_auth_users_exposed",
+      "metadata": {
+        "name": "v_users_admin",
+        "type": "view",
+        "schema": "public",
+        "exposed_to": [
+          "authenticated"
+        ]
+      },
+      "cache_key": "auth_users_exposed_public_v_users_admin",
+      "disposition": "accepted_reader_retained_tested",
+      "stillReported": true,
+      "reason": "Retained A11 require_user_management_access, owner context and security_barrier. Auth email/photo reader denies guest, ordinary and unprivileged Staff, grants current approved capability, and denies after revocation/refresh. Static auth_users_exposed also retained; no universal safety claim.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 403,
+          "code": "42501"
+        },
+        "owner": {
+          "status": 200,
+          "rows": 5
+        },
+        "editor": {
+          "status": 403,
+          "code": "42501"
+        },
+        "viewer": {
+          "status": 403,
+          "code": "42501"
+        },
+        "expiry": {
+          "status": 403,
+          "code": "42501"
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_user_agency` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_user_agency",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_user_agency",
+      "disposition": "guard_hardened_owner_context_retained",
+      "stillReported": true,
+      "reason": "Preserved public Family badge; now active/unbanned Family and A11 Quality-visible subject only. Owner context preserves public badge use despite private membership RLS.",
+      "localAccess": {
+        "anon": {
+          "status": 200,
+          "rows": 2
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 2
+        },
+        "owner": {
+          "status": 200,
+          "rows": 2
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 2
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_gift_catalog` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_gift_catalog",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_gift_catalog",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Public active catalog, invoker and read-only client grants; positive guest/member reads tested.",
+      "localAccess": {
+        "anon": {
+          "status": 200,
+          "rows": 2
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 2
+        },
+        "owner": {
+          "status": 200,
+          "rows": 2
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 2
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 2
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_profiles_discover` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_profiles_discover",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_profiles_discover",
+      "disposition": "accepted_reader_retained_tested",
+      "stillReported": true,
+      "reason": "Retained existing Quality-browse/complete and is_blocked predicates. No uncovered row bypass in tested Quality cases. Legacy discovery privacy/deletion/block semantics remain the accepted existing model; this review is not a global privacy clearance.",
+      "localAccess": {
+        "anon": {
+          "status": 200,
+          "rows": 4
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 4
+        },
+        "owner": {
+          "status": 200,
+          "rows": 4
+        },
+        "editor": {
+          "status": 200,
+          "rows": 4
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 4
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_agencies_with_members_count` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_agencies_with_members_count",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_agencies_with_members_count",
+      "disposition": "guard_hardened_owner_context_retained",
+      "stillReported": true,
+      "reason": "Staff or Family owner only, using existing is_staff_member predicate. Exact active member count retained; outsiders no longer see ban reasons and management fields.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 0
+        },
+        "owner": {
+          "status": 200,
+          "rows": 2
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 2
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 2
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_live_rooms_rank_1h` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_live_rooms_rank_1h",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_live_rooms_rank_1h",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Invoker, read-only authenticated grants, and existing room_admission_access for history/ranking. Added restrictive base-event SELECT policy prevents permissive OR policies from reopening history. Explicit admission filters protect room/seat aggregates. No event/settlement mutation.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 0
+        },
+        "owner": {
+          "status": 200,
+          "rows": 1
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_users_admin` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_users_admin",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_users_admin",
+      "disposition": "accepted_reader_retained_tested",
+      "stillReported": true,
+      "reason": "Retained A11 require_user_management_access, owner context and security_barrier. Auth email/photo reader denies guest, ordinary and unprivileged Staff, grants current approved capability, and denies after revocation/refresh. Static auth_users_exposed also retained; no universal safety claim.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 403,
+          "code": "42501"
+        },
+        "owner": {
+          "status": 200,
+          "rows": 5
+        },
+        "editor": {
+          "status": 403,
+          "code": "42501"
+        },
+        "viewer": {
+          "status": 403,
+          "code": "42501"
+        },
+        "expiry": {
+          "status": 403,
+          "code": "42501"
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_posts_with_stats` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_posts_with_stats",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_posts_with_stats",
+      "disposition": "guard_hardened_owner_context_retained",
+      "stillReported": true,
+      "reason": "Existing shared_post_visible row gate, privacy/block and aggregate semantics preserved. Identity now comes from approved A11 public projection, hiding Quality-ineligible names/avatars.",
+      "localAccess": {
+        "anon": {
+          "status": 200,
+          "rows": 1
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 1
+        },
+        "owner": {
+          "status": 200,
+          "rows": 1
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 1
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_agency_chat_map` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_agency_chat_map",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_agency_chat_map",
+      "disposition": "guard_hardened_owner_context_retained",
+      "stillReported": true,
+      "reason": "Authenticated existing chat_role required; mapping uses the actual chat agency_id rather than all Families owned by the same legacy agent. Same-owner historical Family regression tested. Owner context is intentionally retained because agency_chats policies refer back to this map; blindly making it invoker would recurse. Real API membership loss/rejoin tested.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 0
+        },
+        "owner": {
+          "status": 200,
+          "rows": 1
+        },
+        "editor": {
+          "status": 200,
+          "rows": 1
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 0
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_live_room_mic_seat_earnings` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_live_room_mic_seat_earnings",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_live_room_mic_seat_earnings",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Invoker, read-only authenticated grants, and existing room_admission_access for history/ranking. Added restrictive base-event SELECT policy prevents permissive OR policies from reopening history. Explicit admission filters protect room/seat aggregates. No event/settlement mutation.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 6
+        },
+        "owner": {
+          "status": 200,
+          "rows": 6
+        },
+        "editor": {
+          "status": 200,
+          "rows": 12
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 6
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_room_top_receivers_24h` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_room_top_receivers_24h",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_room_top_receivers_24h",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Invoker, read-only authenticated grants, and existing room_admission_access for history/ranking. Added restrictive base-event SELECT policy prevents permissive OR policies from reopening history. Explicit admission filters protect room/seat aggregates. No event/settlement mutation.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 1
+        },
+        "owner": {
+          "status": 200,
+          "rows": 1
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_room_top_senders_24h` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_room_top_senders_24h",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_room_top_senders_24h",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Invoker, read-only authenticated grants, and existing room_admission_access for history/ranking. Added restrictive base-event SELECT policy prevents permissive OR policies from reopening history. Explicit admission filters protect room/seat aggregates. No event/settlement mutation.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 1
+        },
+        "owner": {
+          "status": 200,
+          "rows": 1
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_active_vip` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_active_vip",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_active_vip",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Invoker plus A11 public reader closes the alternative Quality bypass. No entitlement or VIP grant changes.",
+      "localAccess": {
+        "anon": {
+          "status": 200,
+          "rows": 0
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 0
+        },
+        "owner": {
+          "status": 200,
+          "rows": 1
+        },
+        "editor": {
+          "status": 200,
+          "rows": 1
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 1
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_live_room_participants` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_live_room_participants",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_live_room_participants",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Invoker and approved identity source restore existing room visibility RLS; anonymous access removed. Public-room roster access retains existing policy (not changed to Gift admission semantics).",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 3
+        },
+        "owner": {
+          "status": 200,
+          "rows": 3
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 2
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 2
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_live_rooms_rank_24h` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_live_rooms_rank_24h",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_live_rooms_rank_24h",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Invoker, read-only authenticated grants, and existing room_admission_access for history/ranking. Added restrictive base-event SELECT policy prevents permissive OR policies from reopening history. Explicit admission filters protect room/seat aggregates. No event/settlement mutation.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 0
+        },
+        "owner": {
+          "status": 200,
+          "rows": 1
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_rooms_by_gift_activity_24h` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_rooms_by_gift_activity_24h",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_rooms_by_gift_activity_24h",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Invoker, read-only authenticated grants, and existing room_admission_access for history/ranking. Added restrictive base-event SELECT policy prevents permissive OR policies from reopening history. Explicit admission filters protect room/seat aggregates. No event/settlement mutation.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 0
+        },
+        "owner": {
+          "status": 200,
+          "rows": 1
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.vw_discover` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "vw_discover",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_vw_discover",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Invoker preserves Quality filter and now also applies original profile column grants/RLS.",
+      "localAccess": {
+        "anon": {
+          "status": 200,
+          "rows": 4
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 4
+        },
+        "owner": {
+          "status": 200,
+          "rows": 4
+        },
+        "editor": {
+          "status": 200,
+          "rows": 4
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 4
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_room_top_senders_alltime` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_room_top_senders_alltime",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_room_top_senders_alltime",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Invoker, read-only authenticated grants, and existing room_admission_access for history/ranking. Added restrictive base-event SELECT policy prevents permissive OR policies from reopening history. Explicit admission filters protect room/seat aggregates. No event/settlement mutation.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 1
+        },
+        "owner": {
+          "status": 200,
+          "rows": 1
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_live_room_messages` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_live_room_messages",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_live_room_messages",
+      "disposition": "guard_hardened_owner_context_retained",
+      "stillReported": true,
+      "reason": "Existing room_admission_access and deleted-message gate retained. Identity joins now use the A11 public reader.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 0
+        },
+        "owner": {
+          "status": 200,
+          "rows": 0
+        },
+        "editor": {
+          "status": 200,
+          "rows": 1
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_active_recharge_agents_dropdown` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_active_recharge_agents_dropdown",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_active_recharge_agents_dropdown",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Invoker and authenticated read-only privileges enforce the existing own-agent RLS. Private contact no longer anonymous/outsider-readable. Existing contact-free agent RPC remains usable.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 0
+        },
+        "owner": {
+          "status": 200,
+          "rows": 0
+        },
+        "editor": {
+          "status": 200,
+          "rows": 1
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 0
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_live_room_gift_events_full` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_live_room_gift_events_full",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_live_room_gift_events_full",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Invoker, read-only authenticated grants, and existing room_admission_access for history/ranking. Added restrictive base-event SELECT policy prevents permissive OR policies from reopening history. Explicit admission filters protect room/seat aggregates. No event/settlement mutation.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 1
+        },
+        "owner": {
+          "status": 200,
+          "rows": 1
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_user_profile_public` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_user_profile_public",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_user_profile_public",
+      "disposition": "accepted_reader_retained_tested",
+      "stillReported": true,
+      "reason": "Retained approved public projection/derived badges with Quality filter and barrier. This is the legacy public-profile contract, not the private-avatar authorization contract. No private object key joins.",
+      "localAccess": {
+        "anon": {
+          "status": 200,
+          "rows": 4
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 4
+        },
+        "owner": {
+          "status": 200,
+          "rows": 5
+        },
+        "editor": {
+          "status": 200,
+          "rows": 5
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 1
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 5
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_staff_users` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_staff_users",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_staff_users",
+      "disposition": "accepted_reader_retained_tested",
+      "stillReported": true,
+      "reason": "Retained previous checkpoint guard: current Staff/self reader and no anonymous or client write grants. No new Staff capability invented.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 0
+        },
+        "owner": {
+          "status": 200,
+          "rows": 3
+        },
+        "editor": {
+          "status": 200,
+          "rows": 3
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 3
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 3
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_user_profile_with_wallet` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_user_profile_with_wallet",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_user_profile_with_wallet",
+      "disposition": "accepted_reader_retained_tested",
+      "stillReported": true,
+      "reason": "Retained self-only auth.uid and Quality gate. Owner context is intentional for private self columns and existing policy dependencies; converting to invoker would break the accepted A11 contract.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 1
+        },
+        "owner": {
+          "status": 200,
+          "rows": 1
+        },
+        "editor": {
+          "status": 200,
+          "rows": 1
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 1
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_active_gift_catalog` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_active_gift_catalog",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_active_gift_catalog",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Public active catalog, invoker and read-only client grants; positive guest/member reads tested.",
+      "localAccess": {
+        "anon": {
+          "status": 200,
+          "rows": 2
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 2
+        },
+        "owner": {
+          "status": 200,
+          "rows": 2
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 2
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 2
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_room_top_receivers_alltime` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_room_top_receivers_alltime",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_room_top_receivers_alltime",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Invoker, read-only authenticated grants, and existing room_admission_access for history/ranking. Added restrictive base-event SELECT policy prevents permissive OR policies from reopening history. Explicit admission filters protect room/seat aggregates. No event/settlement mutation.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 1
+        },
+        "owner": {
+          "status": 200,
+          "rows": 1
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 0
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 1
+        }
+      }
+    },
+    {
+      "name": "security_definer_view",
+      "title": "Security Definer View",
+      "level": "ERROR",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects views defined with the SECURITY DEFINER property. These views enforce Postgres permissions and row level security policies (RLS) of the view creator, rather than that of the querying user",
+      "detail": "View `public.v_live_room_mic_requests` is defined with the SECURITY DEFINER property",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0010_security_definer_view",
+      "metadata": {
+        "name": "v_live_room_mic_requests",
+        "type": "view",
+        "schema": "public"
+      },
+      "cache_key": "security_definer_view_public_v_live_room_mic_requests",
+      "disposition": "fixed_invoker_local",
+      "stillReported": false,
+      "reason": "Invoker and approved identity source restore existing room visibility RLS; anonymous access removed. Existing policies still permit registered viewers to inspect requests/notes of active public rooms, including locked rooms. Restricting notes further needs its own Product decision.",
+      "localAccess": {
+        "anon": {
+          "status": 401,
+          "code": "42501"
+        },
+        "ordinary": {
+          "status": 200,
+          "rows": 3
+        },
+        "owner": {
+          "status": 200,
+          "rows": 4
+        },
+        "editor": {
+          "status": 200,
+          "rows": 2
+        },
+        "viewer": {
+          "status": 200,
+          "rows": 2
+        },
+        "expiry": {
+          "status": 200,
+          "rows": 2
+        }
+      }
+    }
+  ],
+  "boundaries": [
+    "No Cloud query/migration/deployment or real data.",
+    "No Gift settlement, economy, VIP, Staff capability, private media or Auth function body changed.",
+    "Global client broadcast quarantined; trusted public feed and server Realtime authorization remain absent. Older clients are not revoked by a UI patch.",
+    "Mic-note access and broader legacy public discovery/privacy remain separate contracts.",
+    "Internal lr_ room Broadcast is still configured without private:true in source; actual provider authorization is unverified and is not proved by SQL/Data API RLS.",
+    "No actual Realtime transport, physical device, or paid send evidence.",
+    "Retained owner-context warnings were not suppressed; only tested caller paths are verified."
+  ]
+}

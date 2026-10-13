@@ -1,0 +1,215 @@
+{
+  "localOnly": true,
+  "validatedAt": "2026-10-13T01:23:11.463Z",
+  "base": "2e38d4261045e9d729d3559536a7b5dce5e24fb6",
+  "branch": "codex/weekly-gift-continuation",
+  "tag": "codex/competition-view-security-local-20261013",
+  "passed": 47,
+  "failed": 0,
+  "tests": {
+    "viewPermissions": 15,
+    "globalTransportAndPreservation": 6,
+    "a11Permissions": 12,
+    "wizardBrowser": 14
+  },
+  "advisors": {
+    "before": {
+      "ERROR": 27,
+      "WARN": 620
+    },
+    "after": {
+      "ERROR": 11,
+      "WARN": 620
+    },
+    "removed": 16,
+    "newFindings": 0
+  },
+  "build": {
+    "command": "node node_modules/vite/bin/vite.js build",
+    "exitCode": 0,
+    "modules": 3224,
+    "mainAsset": "dist/assets/index-36cf56b1.js",
+    "sha256": "ca8c982111ea678d86a3dc99987636dfaf4dc0bb7ed06ef7eaa90c1f6263a625",
+    "pwaEntries": 32
+  },
+  "browser": {
+    "engine": "local Edge via Playwright",
+    "layouts": [
+      {
+        "width": 320,
+        "scroll": 320
+      },
+      {
+        "width": 390,
+        "scroll": 390
+      },
+      {
+        "width": 1280,
+        "scroll": 1280
+      }
+    ],
+    "arabicRTL390": true,
+    "jsErrors": 0,
+    "externalRequests": 0,
+    "physicalDevice": false
+  },
+  "authorityPreservation": {
+    "functions": 668,
+    "columns": 3114,
+    "otherViews": 11,
+    "allTriggers": true,
+    "existingPolicies": true
+  },
+  "globalFeed": "unavailable; untrusted client broadcast quarantined; no server Realtime authorization implemented",
+  "productionMutation": false,
+  "realDataMigration": false,
+  "deployment": false,
+  "push": false,
+  "files": [
+    {
+      "path": "docs/competitions/A11-VIEW-SECURITY-LOCAL-CHECKPOINT-2026-10-13.md",
+      "sha256": "a0abf8f34542aff369af80c24a29fa5a1a6192ae1396d1e3681e89a6c2de083a",
+      "bytes": 14232
+    },
+    {
+      "path": "docs/competitions/evidence/view-security-2026-10-13/a11/permissions.json",
+      "sha256": "487b6b2245594c23bf34a1cf4bc839247ab65b60b8a6bdf07a499a47d38c9e55",
+      "bytes": 73941
+    },
+    {
+      "path": "docs/competitions/evidence/view-security-2026-10-13/after-probe.json",
+      "sha256": "e807e3665fccabc0c776aa7d1357aefa73cd630a59e4ed9f7608705e49f39104",
+      "bytes": 156245
+    },
+    {
+      "path": "docs/competitions/evidence/view-security-2026-10-13/baseline-probe.json",
+      "sha256": "b31365cf6e755ca1356c65ffa5f521c34bca7593864108c4fd9d551e1fcac6b0",
+      "bytes": 219610
+    },
+    {
+      "path": "docs/competitions/evidence/view-security-2026-10-13/global-transport.json",
+      "sha256": "049a6c8f051df2cab0d8c816ee23b5acba64070660593f161fbcba603a552713",
+      "bytes": 1064
+    },
+    {
+      "path": "docs/competitions/evidence/view-security-2026-10-13/local-advisors-without-media.json",
+      "sha256": "cae4a3cd683260fbdd1fc763d27021d81a6647242ece62f08ab9e4ba0b179d61",
+      "bytes": 560414
+    },
+    {
+      "path": "docs/competitions/evidence/view-security-2026-10-13/results.json",
+      "sha256": "3bc455306ac4c60cf19b5d89fccb6571b0696efd73a5c437f9d3960476e76ad9",
+      "bytes": 33900
+    },
+    {
+      "path": "docs/competitions/evidence/view-security-2026-10-13/triage.json",
+      "sha256": "25667d9ee99b461c4bc050c7a23ea4e0e76f08040f38629b6eac1abe3847123e",
+      "bytes": 47366
+    },
+    {
+      "path": "docs/competitions/evidence/view-security-2026-10-13/wizard/local-advisors.json",
+      "sha256": "5215f804f39049687f02d1b8afc42ee4787130323ab5b4563bd5325d0244e5e1",
+      "bytes": 628348
+    },
+    {
+      "path": "docs/competitions/evidence/view-security-2026-10-13/wizard/results.json",
+      "sha256": "13d748c60f0a3e06ef848a5f896958aecc28e3b67ed37e312673bc86328ee9c2",
+      "bytes": 75539
+    },
+    {
+      "path": "docs/competitions/evidence/view-security-2026-10-13/wizard/screenshots/wizard-1280.png",
+      "sha256": "d174219e80e19e7e6b5ece1a5a31edc08cf90dd2a85eda4ca96b8e041c8a25d5",
+      "bytes": 187219
+    },
+    {
+      "path": "docs/competitions/evidence/view-security-2026-10-13/wizard/screenshots/wizard-320.png",
+      "sha256": "cd00e3f5bdf52dc2571ade544caf129a099fa26a2688b521bb4ffc0547a76629",
+      "bytes": 53906
+    },
+    {
+      "path": "docs/competitions/evidence/view-security-2026-10-13/wizard/screenshots/wizard-390.png",
+      "sha256": "2b55386c34a9afc78390c59b6ab0654790936568619231f202355779b32fc5b0",
+      "bytes": 57081
+    },
+    {
+      "path": "docs/competitions/evidence/view-security-2026-10-13/wizard/screenshots/wizard-ar-390.png",
+      "sha256": "2b02d46f79fc6af4826fd6fbefefe521f0e5e74dc8ffa7431a4e179ab9c252c9",
+      "bytes": 54339
+    },
+    {
+      "path": "server/security/local-candidate/20261013005947_view_disclosure_local_candidate.sql",
+      "sha256": "308e7406d32de4c052dae418793270646b552088000977ff7e916295b6374bd2",
+      "bytes": 14099
+    },
+    {
+      "path": "server/security/local-candidate/install-view-disclosure.mjs",
+      "sha256": "c6ab63294c5eee6cfe0c29ed372e84304da5ce2809634bae761260856dab9533",
+      "bytes": 5035
+    },
+    {
+      "path": "server/security/local-candidate/view-disclosure-scope.json",
+      "sha256": "83d6666882087abdbdcbfd94824f6b38d398ba5e1062ca266142aa9006967066",
+      "bytes": 828
+    },
+    {
+      "path": "src/components/broadcast/LiveActivityBar.jsx",
+      "sha256": "cdedb3a4397869b92a2570f2e3bed650925bdf14c7c66f92d715f5eb96fc1373",
+      "bytes": 5246
+    },
+    {
+      "path": "src/hooks/useRoomGiftActivity.js",
+      "sha256": "cddce223e776d82f8d63128fa5ce811cd2b78e1bdb0ecc6d385ab3266bfb78fa",
+      "bytes": 616
+    },
+    {
+      "path": "src/lib/approvedGlobalGiftActivity.js",
+      "sha256": "6f26ecfb3476af2150b05053276d8532a978bcf197113de6c38e5c4b854997aa",
+      "bytes": 363
+    },
+    {
+      "path": "src/pages/LiveRoomPage.jsx",
+      "sha256": "616037a08e4b887eb632261f2d87ae3ba9b494f1b7e1f682edfd60cdea3aa0c0",
+      "bytes": 312266
+    },
+    {
+      "path": "tests/competitions/a11-quality-permissions.mjs",
+      "sha256": "9ead5b5e70d88e8bae26a497efb39fd60279dd8647eeebf1a3ef39b9302b072d",
+      "bytes": 15929
+    },
+    {
+      "path": "tests/competitions/full-auth-fixture.mjs",
+      "sha256": "95c4e1b9b64957d195bc4eb04ec4449ea8e58752963c5ec8a7333433b1b5943a",
+      "bytes": 12184
+    },
+    {
+      "path": "tests/competitions/global-gift-quarantine.mjs",
+      "sha256": "ac7c2403ba3a60949d8c1aefa6efa85829bdabafdcaf33eb73b8f5c08d9f6ed9",
+      "bytes": 3403
+    },
+    {
+      "path": "tests/competitions/quality-wizard-browser.mjs",
+      "sha256": "dfc448d8ce68476a711c963a28cb6c24e4df0298c13a1d5ba105bb2620fe93d9",
+      "bytes": 20792
+    },
+    {
+      "path": "tests/competitions/view-security-fixture.mjs",
+      "sha256": "345060d2b58f90a66349c2d71d02e685373629344958f52309edaab2f1886f8b",
+      "bytes": 4064
+    },
+    {
+      "path": "tests/competitions/view-security-permissions.mjs",
+      "sha256": "e43bf72e6667586273c8241e5fdb8a7f1de43c3b99193b08e233235462ac0be0",
+      "bytes": 15711
+    },
+    {
+      "path": "tests/competitions/view-security-probe.mjs",
+      "sha256": "cc836b353c6ca1a37e8c1251ceb7411fb2268b0a63aa9ed0c1be9420d5c87fa1",
+      "bytes": 1030
+    },
+    {
+      "path": "tests/competitions/view-security-triage.mjs",
+      "sha256": "26dea6d0d5e280ebc5896fca3174a373192f0754e03c4f63f0e76953e9a552c6",
+      "bytes": 6922
+    }
+  ]
+}

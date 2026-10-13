@@ -1,0 +1,1156 @@
+{
+  "localOnly": true,
+  "passed": 12,
+  "failed": 0,
+  "results": [
+    {
+      "name": "full archived A11 columns, native signup triggers and allocator survive real GoTrue setup",
+      "passed": true
+    },
+    {
+      "name": "real Data API denies protected fields for ordinary, Staff and anonymous while trusted self view stays caller-bound",
+      "passed": true
+    },
+    {
+      "name": "incomplete self can save name through real A11 RLS, while VIP/roles/identity writes remain denied",
+      "passed": true
+    },
+    {
+      "name": "private acceptance enables Quality and allowed browsing; cross-account writes stay denied and Staff presentation remains accepted",
+      "passed": true
+    },
+    {
+      "name": "private image bytes and references remain inaccessible through public schema or another verified account",
+      "passed": true
+    },
+    {
+      "name": "real user_bans compatibility allows Staff management and own bootstrap, and denies ordinary management/cross-user reads",
+      "passed": true
+    },
+    {
+      "name": "active permanent and temporary bans block Wizard and protected photos; expired/inactive bans retain access",
+      "passed": true
+    },
+    {
+      "name": "token refresh retains current rights and session; a ban committed during protected image read suppresses bytes",
+      "passed": true
+    },
+    {
+      "name": "ban during upload prevents acceptance despite a completed private PUT, and retry after unban cannot bypass the current revision",
+      "passed": true
+    },
+    {
+      "name": "Staff revocation takes effect with the old token and remains denied after refresh",
+      "passed": true
+    },
+    {
+      "name": "logout revokes the old access token at the private boundary, and delete immediately revokes Quality",
+      "passed": true
+    },
+    {
+      "name": "all full A11 authority remains intact except the previously accepted private Quality predicate; no Competition rewards run",
+      "passed": true
+    }
+  ],
+  "fullA11": {
+    "source": {
+      "sourceCommit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+      "scope": "Archived schema metadata only, no rows or current Production verification",
+      "files": [
+        {
+          "source": "tests/a11-final-authority/cloud-catalog.json",
+          "file": "cloud-catalog.json",
+          "sha256": "6ccb8becd932631f45b2b358227fa565a9386438e6ff48134bf93aeed1056ba6"
+        },
+        {
+          "source": "tests/a11-final-authority/cloud-support.json",
+          "file": "cloud-support.json",
+          "sha256": "f4a1076a7691f1139b932391860030801b73a43d11fd6bd3d2bcfc3341cbdf05"
+        },
+        {
+          "source": "tests/a11-final-authority/sequences-exact.json",
+          "file": "sequences-exact.json",
+          "sha256": "c9007ee7858bdd357dcf8db1ff768fd662262a9ac788618e7e41fba75530cc99"
+        },
+        {
+          "source": "tests/a11-user-bans/poststate.json",
+          "file": "poststate.json",
+          "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833"
+        }
+      ]
+    },
+    "functions": 668,
+    "applicationAndStorageTables": 216,
+    "incomingProfileFKs": 169,
+    "profileColumns": 40,
+    "profilePolicies": 9,
+    "storagePolicies": 44,
+    "authTables": "owned by real GoTrue; provider migrations retained",
+    "signupTriggers": "both archived triggers enabled",
+    "rawRealtimePublication": false,
+    "providerRoles": "NOLOGIN/non-superuser for provider administrative roles; archived BYPASSRLS retained; local postgres bootstrap is superuser",
+    "advisorFixes": {
+      "pinnedFunctions": [
+        "auto_generate_agent_code_on_update",
+        "block_referred_by_changes",
+        "give_referral_rewards",
+        "profiles_tsv_update",
+        "set_referral_code",
+        "is_staff_member"
+      ],
+      "restrictedView": "public.v_staff_users",
+      "closedLegacyAllocator": [
+        "public.counters",
+        "public.next_profile_id()"
+      ],
+      "preserved": {
+        "functionBodies": 668,
+        "unmodifiedFunctions": 661,
+        "otherViews": 31,
+        "policies": true,
+        "triggers": true,
+        "profileColumnGrants": true
+      },
+      "localOnly": true
+    },
+    "viewDisclosureFixes": {
+      "localOnly": true,
+      "viewsChanged": 21,
+      "invokerViews": [
+        "v_gift_catalog",
+        "v_active_gift_catalog",
+        "vw_discover",
+        "v_active_vip",
+        "v_active_recharge_agents_dropdown",
+        "v_live_room_participants",
+        "v_live_room_mic_requests",
+        "v_live_room_mic_seat_earnings",
+        "v_live_room_gift_events_full",
+        "v_room_top_receivers_24h",
+        "v_room_top_senders_24h",
+        "v_room_top_senders_alltime",
+        "v_room_top_receivers_alltime",
+        "v_live_rooms_rank_1h",
+        "v_live_rooms_rank_24h",
+        "v_rooms_by_gift_activity_24h"
+      ],
+      "guardedOwnerViews": [
+        "v_user_agency",
+        "v_agencies_with_members_count",
+        "v_agency_chat_map",
+        "v_posts_with_stats",
+        "v_live_room_messages"
+      ],
+      "addedPolicy": "competition_room_gift_history_admission",
+      "preserved": {
+        "functions": 668,
+        "columns": 3114,
+        "otherViews": 11,
+        "allTriggers": true,
+        "existingPolicies": true
+      },
+      "views": [
+        {
+          "name": "v_active_gift_catalog",
+          "definition": " SELECT id,\n    code,\n    name_en,\n    name_ar,\n    icon_url,\n    cost,\n    gems_awarded AS reward_gems,\n    reward_level,\n    sort_order,\n    is_active,\n    created_at,\n    is_profile_gift_enabled,\n    is_room_gift_enabled,\n    category,\n    bag_only,\n    is_vip_only,\n    is_lucky,\n    animation_type,\n    effect_level,\n    animation_asset_url,\n    animation_duration_ms\n   FROM gift_catalog\n  WHERE is_active = true;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "anon=r/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_active_recharge_agents_dropdown",
+          "definition": " SELECT ra.id,\n    ra.profile_id,\n    COALESCE(p.name, ra.name) AS name,\n    ra.country_code,\n    ra.contact_info\n   FROM recharge_agents ra\n     LEFT JOIN profiles p ON p.profile_id = ra.profile_id\n  WHERE ra.is_active = true\n  ORDER BY (COALESCE(p.name, ra.name));",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_active_vip",
+          "definition": " SELECT id AS user_id,\n    vip_number,\n    vip_until,\n    vip_until > now() AS is_active_vip\n   FROM v_user_profile_public\n  WHERE is_vip = true;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "anon=r/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_agencies_with_members_count",
+          "definition": " SELECT a.id,\n    a.name,\n    a.owner_user_id,\n    a.is_active,\n    a.created_at,\n    a.agency_code,\n    a.banned_at,\n    a.ban_reason,\n    count(m.id) FILTER (WHERE m.left_at IS NULL) AS members_count\n   FROM agencies a\n     LEFT JOIN agency_memberships m ON m.agency_id = a.id\n  WHERE auth.uid() IS NOT NULL AND (a.owner_user_id = auth.uid() OR is_staff_member())\n  GROUP BY a.id;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=false"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_agency_chat_map",
+          "definition": " SELECT c.id AS chat_id,\n    a.id AS agency_id,\n    a.owner_user_id\n   FROM agency_chats c\n     JOIN agencies a ON a.id = c.agency_id\n  WHERE auth.uid() IS NOT NULL AND famo_private.chat_role(c.id) IS NOT NULL;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=false"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_agency_member_dashboard",
+          "definition": " WITH active_members AS (\n         SELECT am.agency_id,\n            am.user_id,\n            am.joined_at,\n            am.left_at\n           FROM agency_memberships am\n          WHERE am.left_at IS NULL\n        ), gifts AS (\n         SELECT m_1.agency_id,\n            m_1.user_id,\n            COALESCE(sum(age.display_gems), 0::bigint) AS gifts_total,\n            COALESCE(sum(\n                CASE\n                    WHEN age.created_at >= date_trunc('month'::text, now()) AND age.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval) THEN age.display_gems\n                    ELSE 0\n                END), 0::bigint) AS gifts_this_month,\n            max(age.created_at) AS last_gift_at\n           FROM active_members m_1\n             LEFT JOIN agency_gift_events age ON age.agency_id = m_1.agency_id AND age.client_user_id = m_1.user_id AND age.created_at >= m_1.joined_at\n          GROUP BY m_1.agency_id, m_1.user_id\n        ), conversions AS (\n         SELECT m_1.agency_id,\n            m_1.user_id,\n            COALESCE(sum(gc.gems_converted), 0::bigint) AS converted_total,\n            COALESCE(sum(\n                CASE\n                    WHEN gc.created_at >= date_trunc('month'::text, now()) AND gc.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval) THEN gc.gems_converted\n                    ELSE 0\n                END), 0::bigint) AS converted_this_month,\n            count(gc.id) AS conversions_total,\n            count(gc.id) FILTER (WHERE gc.created_at >= date_trunc('month'::text, now()) AND gc.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval)) AS conversions_this_month,\n            max(gc.created_at) AS last_conversion_at\n           FROM active_members m_1\n             LEFT JOIN gem_to_coin_conversions gc ON gc.user_id = m_1.user_id AND gc.created_at >= m_1.joined_at\n          GROUP BY m_1.agency_id, m_1.user_id\n        )\n SELECT m.agency_id,\n    m.user_id,\n    m.joined_at,\n    p.profile_id,\n    p.name AS display_name,\n    p.avatar_url,\n    GREATEST(g.gifts_this_month - c.converted_this_month, 0::bigint) AS gems_this_month,\n    c.conversions_this_month,\n    GREATEST(g.gifts_total - c.converted_total, 0::bigint) AS gems_total,\n    c.conversions_total,\n    GREATEST(COALESCE(g.last_gift_at, '1970-01-01 01:00:00+01'::timestamp with time zone), COALESCE(c.last_conversion_at, '1970-01-01 01:00:00+01'::timestamp with time zone), m.joined_at) AS last_activity_at,\n    c.last_conversion_at\n   FROM active_members m\n     LEFT JOIN profiles p ON p.id = m.user_id\n     LEFT JOIN gifts g ON g.agency_id = m.agency_id AND g.user_id = m.user_id\n     LEFT JOIN conversions c ON c.agency_id = m.agency_id AND c.user_id = m.user_id\n  ORDER BY (GREATEST(g.gifts_this_month - c.converted_this_month, 0::bigint)) DESC, m.joined_at DESC;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "options": null,
+          "owner": "postgres"
+        },
+        {
+          "name": "v_agent_client_earnings",
+          "definition": " SELECT ar.agent_profile_id,\n    ar.client_profile_id,\n    ar.client_name,\n    COALESCE(sum(rh.gems_delta), 0::bigint) AS total_gems_from_client,\n    max(rh.created_at) AS last_earning_at\n   FROM v_agent_referrals ar\n     LEFT JOIN reward_history rh ON rh.user_profile_id = ar.agent_profile_id AND rh.source_profile_id = ar.client_profile_id AND rh.type = 'gift_agent_share'::text\n  GROUP BY ar.agent_profile_id, ar.client_profile_id, ar.client_name\n  ORDER BY ar.agent_profile_id, (COALESCE(sum(rh.gems_delta), 0::bigint)) DESC;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "options": null,
+          "owner": "postgres"
+        },
+        {
+          "name": "v_agent_clients",
+          "definition": " SELECT p_agent.id AS agent_id,\n    p_agent.profile_id AS agent_profile_id,\n    p_client.id AS client_id,\n    p_client.profile_id AS client_profile_id,\n    p_client.name AS client_name,\n    p_client.avatar_url AS client_avatar,\n    p_client.referred_by AS client_referred_by,\n    0::bigint AS client_total_agent_gems,\n    NULL::timestamp with time zone AS client_last_earning_at\n   FROM profiles p_agent\n     JOIN profiles p_client ON p_client.referred_by = p_agent.referral_code\n  WHERE p_agent.is_agent = true;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "options": null,
+          "owner": "postgres"
+        },
+        {
+          "name": "v_agent_earnings_summary",
+          "definition": " SELECT a.profile_id AS agent_profile_id,\n    a.name AS agent_name,\n    COALESCE(count(DISTINCT ar.client_profile_id), 0::bigint) AS total_referrals,\n    COALESCE(sum(rh.gems_delta), 0::bigint) AS total_agent_gems,\n    max(rh.created_at) AS last_earning_at\n   FROM profiles a\n     LEFT JOIN v_agent_referrals ar ON ar.agent_profile_id = a.profile_id\n     LEFT JOIN reward_history rh ON rh.user_profile_id = a.profile_id AND rh.type = 'gift_agent_share'::text\n  WHERE a.referral_code IS NOT NULL\n  GROUP BY a.profile_id, a.name\n  ORDER BY (COALESCE(sum(rh.gems_delta), 0::bigint)) DESC;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "options": null,
+          "owner": "postgres"
+        },
+        {
+          "name": "v_agent_referrals",
+          "definition": " SELECT a.profile_id AS agent_profile_id,\n    a.name AS agent_name,\n    c.profile_id AS client_profile_id,\n    c.name AS client_name,\n    c.created_at AS client_created_at\n   FROM profiles a\n     JOIN profiles c ON c.referred_by = a.referral_code\n  WHERE a.referral_code IS NOT NULL\n  ORDER BY a.profile_id, c.created_at DESC;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "options": null,
+          "owner": "postgres"
+        },
+        {
+          "name": "v_gift_catalog",
+          "definition": " SELECT id,\n    code,\n    name_en,\n    name_ar,\n    icon_url,\n    cost,\n    gems_awarded AS reward_gems,\n    reward_level,\n    is_active,\n    sort_order,\n    created_at\n   FROM gift_catalog\n  WHERE is_active = true\n  ORDER BY sort_order, id;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "anon=r/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_live_room_gift_events_full",
+          "definition": " SELECT e.id,\n    e.room_id,\n    e.sender_id,\n    e.receiver_id,\n    e.gift_id,\n    e.sent_gift_id,\n    e.coins_spent,\n    e.gems_awarded,\n    e.created_at,\n    g.code AS gift_code,\n    g.name_en AS gift_name_en,\n    g.name_ar AS gift_name_ar,\n    g.icon_url,\n    g.animation_type,\n    g.animation_asset_url,\n    g.animation_asset_type,\n    g.animation_duration_ms,\n    g.effect_level,\n    g.display_size,\n    g.show_in_room_chat,\n    g.show_in_room_overlay,\n    g.show_in_global_ticker,\n    g.overlay_image_url,\n    g.ticker_image_url,\n    g.sound_key,\n    sp.name AS sender_name,\n    sp.avatar_url AS sender_avatar,\n    rp.name AS receiver_name,\n    rp.avatar_url AS receiver_avatar\n   FROM live_room_gift_events e\n     LEFT JOIN gift_catalog g ON g.id = e.gift_id\n     LEFT JOIN v_user_profile_public sp ON sp.id = e.sender_id\n     LEFT JOIN v_user_profile_public rp ON rp.id = e.receiver_id;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_live_room_messages",
+          "definition": " SELECT m.id,\n    m.room_id,\n    m.sender_user_id,\n    COALESCE(p.name, 'User'::text) AS sender_name,\n    p.avatar_url AS sender_avatar_url,\n    m.content_type,\n    m.content,\n    m.created_at,\n    m.deleted_at,\n    m.attachment_url\n   FROM live_room_messages m\n     LEFT JOIN v_user_profile_public p ON p.id = m.sender_user_id\n  WHERE m.deleted_at IS NULL AND room_admission_access(m.room_id);",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=false"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_live_room_mic_requests",
+          "definition": " SELECT r.id,\n    r.room_id,\n    r.user_id,\n    r.status,\n    r.created_at,\n    r.decided_at,\n    r.decided_by,\n    r.note,\n    COALESCE(NULLIF(pr.name, ''::text), 'User'::text) AS requester_name,\n    pr.avatar_url AS requester_avatar\n   FROM live_room_mic_requests r\n     LEFT JOIN v_user_profile_public pr ON pr.id = r.user_id;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_live_room_mic_seat_earnings",
+          "definition": " SELECT s.room_id,\n    s.seat_no,\n    s.user_id,\n    s.occupied_at,\n    COALESCE(sum(e.coins_spent), 0::bigint) AS coins_received_since_seat,\n    COALESCE(sum(e.gems_awarded), 0::bigint) AS gems_received_since_seat,\n    count(e.id) AS gifts_count_since_seat\n   FROM live_room_mic_seats s\n     LEFT JOIN live_room_gift_events e ON e.room_id = s.room_id AND e.receiver_id = s.user_id AND s.user_id IS NOT NULL AND s.occupied_at IS NOT NULL AND e.created_at >= s.occupied_at\n  WHERE room_admission_access(s.room_id)\n  GROUP BY s.room_id, s.seat_no, s.user_id, s.occupied_at;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_live_room_participants",
+          "definition": " SELECT p.room_id,\n    p.user_id,\n    p.joined_at,\n    p.last_seen_at,\n    p.left_at,\n    COALESCE(pr.name, 'User'::text) AS display_name,\n    pr.avatar_url\n   FROM live_room_participants p\n     LEFT JOIN v_user_profile_public pr ON pr.id = p.user_id;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_live_rooms_rank_1h",
+          "definition": " SELECT r.id AS room_id,\n    r.title,\n    r.avatar_url,\n    r.owner_user_id,\n    r.is_locked,\n    r.max_mics,\n    r.is_active,\n    COALESCE(sum(e.coins_spent), 0::bigint) AS coins_1h,\n    COALESCE(sum(e.gems_awarded), 0::bigint) AS gems_1h,\n    max(e.created_at) AS last_gift_at\n   FROM live_rooms r\n     LEFT JOIN live_room_gift_events e ON e.room_id = r.id AND e.created_at >= (now() - '01:00:00'::interval)\n  WHERE r.is_active = true AND r.visibility = 'public'::text AND room_admission_access(r.id)\n  GROUP BY r.id;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_live_rooms_rank_24h",
+          "definition": " SELECT r.id AS room_id,\n    r.title,\n    r.avatar_url,\n    r.owner_user_id,\n    r.is_locked,\n    r.max_mics,\n    r.is_active,\n    COALESCE(sum(e.coins_spent), 0::bigint) AS coins_24h,\n    COALESCE(sum(e.gems_awarded), 0::bigint) AS gems_24h,\n    max(e.created_at) AS last_gift_at\n   FROM live_rooms r\n     LEFT JOIN live_room_gift_events e ON e.room_id = r.id AND e.created_at >= (now() - '24:00:00'::interval)\n  WHERE r.is_active = true AND r.visibility = 'public'::text AND room_admission_access(r.id)\n  GROUP BY r.id;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_posts_with_stats",
+          "definition": " SELECT p.id,\n    p.user_id,\n    p.type,\n    p.caption,\n    p.media_url,\n    p.thumbnail_url,\n    p.duration_seconds,\n    p.is_public,\n    p.view_count,\n    p.created_at,\n    pr.name AS user_name,\n    pr.avatar_url AS user_avatar,\n    pr.profile_id AS user_profile_id,\n    count(DISTINCT pl.id) AS like_count,\n    count(DISTINCT pc.id) AS comment_count,\n    count(DISTINCT ps.id) AS save_count,\n    count(DISTINCT psh.id) AS share_count,\n    count(DISTINCT pg.id) AS gift_count,\n    COALESCE(sum(pg.gems_awarded), 0::bigint) AS total_gems_from_gifts\n   FROM posts p\n     LEFT JOIN v_user_profile_public pr ON pr.id = p.user_id\n     LEFT JOIN post_likes pl ON pl.post_id = p.id\n     LEFT JOIN post_comments pc ON pc.post_id = p.id AND pc.is_active = true\n     LEFT JOIN post_saves ps ON ps.post_id = p.id\n     LEFT JOIN post_shares psh ON psh.post_id = p.id\n     LEFT JOIN post_gifts pg ON pg.post_id = p.id\n  WHERE p.is_active = true AND famo_private.shared_post_visible(p.id)\n  GROUP BY p.id, pr.name, pr.avatar_url, pr.profile_id;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "anon=r/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=false"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_profiles_discover",
+          "definition": " SELECT profile_id,\n    name,\n    gender,\n    age,\n    avatar_url,\n    living_in,\n    \"from\",\n    created_at\n   FROM profiles pr\n  WHERE famo_private.quality_can_browse() AND (NOT famo_private.quality_enabled() OR famo_private.quality_complete(id)) AND COALESCE(is_blocked, false) = false\n  ORDER BY created_at DESC NULLS LAST;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "anon=r/postgres",
+            "authenticated=r/postgres",
+            "service_role=arwdDxtm/postgres"
+          ],
+          "options": null,
+          "owner": "postgres"
+        },
+        {
+          "name": "v_room_top_receivers_24h",
+          "definition": " SELECT room_id,\n    receiver_id AS user_id,\n    sum(COALESCE(gems_awarded, 0)) AS gems_received_24h,\n    sum(COALESCE(coins_spent, 0)) AS coins_caused_24h,\n    max(created_at) AS last_at\n   FROM live_room_gift_events e\n  WHERE created_at >= (now() - '24:00:00'::interval)\n  GROUP BY room_id, receiver_id;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_room_top_receivers_alltime",
+          "definition": " SELECT room_id,\n    receiver_id,\n    COALESCE(sum(gems_awarded), 0::bigint) AS total_gems,\n    count(*) AS gifts_count,\n    max(created_at) AS last_at\n   FROM live_room_gift_events\n  GROUP BY room_id, receiver_id;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_room_top_senders_24h",
+          "definition": " SELECT room_id,\n    sender_id AS user_id,\n    sum(COALESCE(coins_spent, 0)) AS coins_sent_24h,\n    sum(COALESCE(gems_awarded, 0)) AS gems_generated_24h,\n    max(created_at) AS last_at\n   FROM live_room_gift_events e\n  WHERE created_at >= (now() - '24:00:00'::interval)\n  GROUP BY room_id, sender_id;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_room_top_senders_alltime",
+          "definition": " SELECT room_id,\n    sender_id,\n    COALESCE(sum(coins_spent), 0::bigint) AS total_coins,\n    count(*) AS gifts_count,\n    max(created_at) AS last_at\n   FROM live_room_gift_events\n  GROUP BY room_id, sender_id;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_rooms_by_gift_activity_24h",
+          "definition": " SELECT r.id AS room_id,\n    r.title,\n    r.avatar_url,\n    r.owner_user_id,\n    r.max_mics,\n    r.is_locked,\n    r.is_active,\n    COALESCE(sum(e.coins_spent), 0::bigint) AS coins_24h,\n    count(e.id) AS gifts_24h,\n    max(e.created_at) AS last_gift_at\n   FROM live_rooms r\n     LEFT JOIN live_room_gift_events e ON e.room_id = r.id AND e.created_at >= (now() - '24:00:00'::interval)\n  WHERE r.is_active = true AND r.visibility = 'public'::text AND room_admission_access(r.id)\n  GROUP BY r.id;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_staff_users",
+          "definition": " SELECT p.id,\n    p.name,\n    p.avatar_url,\n    p.staff_role,\n    p.profile_id,\n    COALESCE(sup.can_manage_agencies, rp.can_manage_agencies, false) AS can_manage_agencies,\n    COALESCE(sup.can_manage_withdrawals, rp.can_manage_withdrawals, false) AS can_manage_withdrawals,\n    COALESCE(sup.can_manage_rooms, rp.can_manage_rooms, false) AS can_manage_rooms,\n    COALESCE(sup.can_manage_users, rp.can_manage_users, false) AS can_manage_users,\n    COALESCE(sup.can_manage_banners, rp.can_manage_banners, false) AS can_manage_banners,\n    COALESCE(sup.can_send_notifications, rp.can_send_notifications, false) AS can_send_notifications,\n    COALESCE(sup.can_manage_finance, rp.can_manage_finance, false) AS can_manage_finance,\n    COALESCE(sup.can_manage_gifts, rp.can_manage_gifts, false) AS can_manage_gifts,\n    COALESCE(sup.can_manage_rewards, rp.can_manage_rewards, false) AS can_manage_rewards,\n    COALESCE(sup.can_manage_plans, rp.can_manage_plans, false) AS can_manage_plans,\n    COALESCE(sup.can_manage_coins, rp.can_manage_coins, false) AS can_manage_coins,\n    COALESCE(sup.can_manage_reports, rp.can_manage_reports, false) AS can_manage_reports,\n    COALESCE(sup.can_manage_settings, rp.can_manage_settings, false) AS can_manage_settings,\n    COALESCE(sup.can_manage_seed, rp.can_manage_seed, false) AS can_manage_seed,\n    COALESCE(sup.can_manage_tools, rp.can_manage_tools, false) AS can_manage_tools,\n    COALESCE(sup.can_manage_staff, rp.can_manage_staff, false) AS can_manage_staff,\n    sup.user_id IS NOT NULL AS has_individual_permissions\n   FROM profiles p\n     LEFT JOIN admin_role_permissions rp ON rp.role = p.staff_role\n     LEFT JOIN staff_user_permissions sup ON sup.user_id = p.id\n  WHERE p.staff_role IS NOT NULL AND auth.uid() IS NOT NULL AND (p.id = auth.uid() OR is_staff_member());",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_user_agency",
+          "definition": " SELECT am.user_id,\n    am.agency_id,\n    a.name AS agency_name\n   FROM agency_memberships am\n     JOIN agencies a ON a.id = am.agency_id\n  WHERE am.left_at IS NULL AND a.is_active AND a.banned_at IS NULL AND famo_private.quality_can_read_profile(am.user_id);",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "anon=r/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=false"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_user_profile_public",
+          "definition": " SELECT p.id,\n    p.profile_id,\n    p.name,\n    p.gender,\n    p.age,\n    p.\"from\",\n    p.bio,\n    p.interests,\n    p.plan,\n    p.verified,\n    p.last_seen,\n    p.avatar_url,\n    p.occupation,\n    p.lookingfor,\n    p.living_in,\n    p.country,\n    p.marital_status,\n    p.from_country_code,\n    p.living_in_country_code,\n    p.living_in_code,\n    p.from_code,\n    p.marital,\n    p.is_active_at,\n    p.vip_number,\n    p.is_vip,\n    p.vip_until,\n    p.last_seen_at,\n    w.level,\n    w.xp,\n        CASE\n            WHEN p.staff_role = ANY (ARRAY['manager'::text, 'admin'::text, 'moderator'::text]) THEN p.staff_role\n            WHEN p.isadmin THEN 'admin'::text\n            ELSE NULL::text\n        END AS public_badge,\n        CASE\n            WHEN p.staff_role = ANY (ARRAY['manager'::text, 'admin'::text]) THEN p.staff_role\n            WHEN p.staff_role IS NOT NULL THEN 'moderator'::text\n            ELSE NULL::text\n        END AS room_badge\n   FROM profiles p\n     LEFT JOIN wallets w ON w.user_id = p.id\n  WHERE famo_private.quality_can_read_profile(p.id);",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "anon=r/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_user_profile_with_wallet",
+          "definition": " SELECT p.id,\n    p.profile_id,\n    p.name,\n    p.gender,\n    p.age,\n    p.\"from\",\n    p.bio,\n    p.interests,\n    p.plan,\n    p.verified,\n    p.last_seen,\n    p.settings,\n    p.referral_code,\n    p.referred_by,\n    p.created_at,\n    p.updated_at,\n    p.avatar_url,\n    p.isadmin,\n    p.occupation,\n    p.lookingfor,\n    p.living_in,\n    p.country,\n    p.search_tsv,\n    p.marital_status,\n    p.from_country_code,\n    p.living_in_country_code,\n    p.living_in_code,\n    p.from_code,\n    p.marital,\n    p.is_active_at,\n    p.is_blocked,\n    p.vip_number,\n    p.is_vip,\n    p.vip_until,\n    p.last_seen_at,\n    p.is_agent,\n    p.staff_role,\n    w.coins,\n    w.gems,\n    w.level,\n    w.xp,\n    p.admin_role,\n    p.do_not_disturb,\n    p.last_read_agency_at\n   FROM profiles p\n     LEFT JOIN wallets w ON w.user_id = p.id\n  WHERE p.id = auth.uid() AND famo_private.quality_can_read_profile(p.id);",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "v_users_admin",
+          "definition": " SELECT p.id AS user_uuid,\n    au.email,\n    p.profile_id,\n    p.name,\n    p.gender,\n    p.age,\n    p.bio,\n    p.occupation,\n    p.avatar_url,\n    p.marital_status,\n    p.lookingfor,\n    p.interests,\n    p.staff_role,\n    p.from_code,\n    p.living_in_code,\n    p.is_vip,\n    p.vip_number,\n    p.plan,\n    p.verified,\n    p.isadmin,\n    cf.name_en AS from_country,\n    cl.name_en AS living_in_country,\n    p.created_at AS profile_created_at,\n    ( SELECT count(*) AS count\n           FROM photos ph\n          WHERE ph.user_id = p.id) AS photos_count,\n    COALESCE(( SELECT json_agg(json_build_object('id', ph.id, 'url', ph.url, 'is_primary', ph.is_primary, 'is_public', ph.is_public, 'caption', ph.caption, 'created_at', ph.created_at)) AS json_agg\n           FROM ( SELECT photos.id,\n                    photos.user_id,\n                    photos.profile_id,\n                    photos.url,\n                    photos.caption,\n                    photos.is_primary,\n                    photos.is_public,\n                    photos.created_at\n                   FROM photos\n                  WHERE photos.user_id = p.id\n                  ORDER BY photos.is_primary DESC, photos.created_at) ph), '[]'::json) AS photos\n   FROM profiles p\n     LEFT JOIN auth.users au ON au.id = p.id\n     LEFT JOIN countries cf ON cf.code = p.from_code\n     LEFT JOIN countries cl ON cl.code = p.living_in_code\n  WHERE ( SELECT famo_private.require_user_management_access() AS require_user_management_access);",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "voice_rooms_public",
+          "definition": " SELECT id,\n    owner_user_id,\n    title,\n    avatar_url,\n    is_locked,\n    max_mics,\n    is_active,\n    created_at,\n    updated_at,\n    mic_mode,\n    gift_counters_reset_at,\n    public_room_id,\n    background_url,\n    welcome_message,\n    chat_locked,\n    lock_expires_at,\n    room_level,\n    chat_disabled,\n    topic,\n    description,\n    category,\n    status,\n    visibility\n   FROM live_rooms;",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "anon=r/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_invoker=true",
+            "security_barrier=true"
+          ],
+          "owner": "postgres"
+        },
+        {
+          "name": "vw_discover",
+          "definition": " SELECT profile_id,\n    name,\n    gender,\n    age,\n    avatar_url,\n    living_in,\n    created_at\n   FROM profiles p\n  WHERE famo_private.quality_can_browse() AND (NOT famo_private.quality_enabled() OR famo_private.quality_complete(id));",
+          "acl": [
+            "postgres=arwdDxtm/postgres",
+            "service_role=arwdDxtm/postgres",
+            "anon=r/postgres",
+            "authenticated=r/postgres"
+          ],
+          "options": [
+            "security_barrier=true",
+            "security_invoker=true"
+          ],
+          "owner": "postgres"
+        }
+      ]
+    }
+  },
+  "preservation": {
+    "sourceFunctions": 668,
+    "unchangedFunctions": 667,
+    "acceptedQualityChange": [
+      "famo_private.quality_complete(uuid)",
+      "famo_identity.my_avatar()"
+    ],
+    "policiesTriggersACLUnchanged": true
+  },
+  "realAuthProvider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "a11": {
+      "source": {
+        "sourceCommit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+        "scope": "Archived schema metadata only, no rows or current Production verification",
+        "files": [
+          {
+            "source": "tests/a11-final-authority/cloud-catalog.json",
+            "file": "cloud-catalog.json",
+            "sha256": "6ccb8becd932631f45b2b358227fa565a9386438e6ff48134bf93aeed1056ba6"
+          },
+          {
+            "source": "tests/a11-final-authority/cloud-support.json",
+            "file": "cloud-support.json",
+            "sha256": "f4a1076a7691f1139b932391860030801b73a43d11fd6bd3d2bcfc3341cbdf05"
+          },
+          {
+            "source": "tests/a11-final-authority/sequences-exact.json",
+            "file": "sequences-exact.json",
+            "sha256": "c9007ee7858bdd357dcf8db1ff768fd662262a9ac788618e7e41fba75530cc99"
+          },
+          {
+            "source": "tests/a11-user-bans/poststate.json",
+            "file": "poststate.json",
+            "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833"
+          }
+        ]
+      },
+      "functions": 668,
+      "applicationAndStorageTables": 216,
+      "incomingProfileFKs": 169,
+      "profileColumns": 40,
+      "profilePolicies": 9,
+      "storagePolicies": 44,
+      "authTables": "owned by real GoTrue; provider migrations retained",
+      "signupTriggers": "both archived triggers enabled",
+      "rawRealtimePublication": false,
+      "providerRoles": "NOLOGIN/non-superuser for provider administrative roles; archived BYPASSRLS retained; local postgres bootstrap is superuser",
+      "advisorFixes": {
+        "pinnedFunctions": [
+          "auto_generate_agent_code_on_update",
+          "block_referred_by_changes",
+          "give_referral_rewards",
+          "profiles_tsv_update",
+          "set_referral_code",
+          "is_staff_member"
+        ],
+        "restrictedView": "public.v_staff_users",
+        "closedLegacyAllocator": [
+          "public.counters",
+          "public.next_profile_id()"
+        ],
+        "preserved": {
+          "functionBodies": 668,
+          "unmodifiedFunctions": 661,
+          "otherViews": 31,
+          "policies": true,
+          "triggers": true,
+          "profileColumnGrants": true
+        },
+        "localOnly": true
+      },
+      "viewDisclosureFixes": {
+        "localOnly": true,
+        "viewsChanged": 21,
+        "invokerViews": [
+          "v_gift_catalog",
+          "v_active_gift_catalog",
+          "vw_discover",
+          "v_active_vip",
+          "v_active_recharge_agents_dropdown",
+          "v_live_room_participants",
+          "v_live_room_mic_requests",
+          "v_live_room_mic_seat_earnings",
+          "v_live_room_gift_events_full",
+          "v_room_top_receivers_24h",
+          "v_room_top_senders_24h",
+          "v_room_top_senders_alltime",
+          "v_room_top_receivers_alltime",
+          "v_live_rooms_rank_1h",
+          "v_live_rooms_rank_24h",
+          "v_rooms_by_gift_activity_24h"
+        ],
+        "guardedOwnerViews": [
+          "v_user_agency",
+          "v_agencies_with_members_count",
+          "v_agency_chat_map",
+          "v_posts_with_stats",
+          "v_live_room_messages"
+        ],
+        "addedPolicy": "competition_room_gift_history_admission",
+        "preserved": {
+          "functions": 668,
+          "columns": 3114,
+          "otherViews": 11,
+          "allTriggers": true,
+          "existingPolicies": true
+        },
+        "views": [
+          {
+            "name": "v_active_gift_catalog",
+            "definition": " SELECT id,\n    code,\n    name_en,\n    name_ar,\n    icon_url,\n    cost,\n    gems_awarded AS reward_gems,\n    reward_level,\n    sort_order,\n    is_active,\n    created_at,\n    is_profile_gift_enabled,\n    is_room_gift_enabled,\n    category,\n    bag_only,\n    is_vip_only,\n    is_lucky,\n    animation_type,\n    effect_level,\n    animation_asset_url,\n    animation_duration_ms\n   FROM gift_catalog\n  WHERE is_active = true;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "anon=r/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_active_recharge_agents_dropdown",
+            "definition": " SELECT ra.id,\n    ra.profile_id,\n    COALESCE(p.name, ra.name) AS name,\n    ra.country_code,\n    ra.contact_info\n   FROM recharge_agents ra\n     LEFT JOIN profiles p ON p.profile_id = ra.profile_id\n  WHERE ra.is_active = true\n  ORDER BY (COALESCE(p.name, ra.name));",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_active_vip",
+            "definition": " SELECT id AS user_id,\n    vip_number,\n    vip_until,\n    vip_until > now() AS is_active_vip\n   FROM v_user_profile_public\n  WHERE is_vip = true;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "anon=r/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_agencies_with_members_count",
+            "definition": " SELECT a.id,\n    a.name,\n    a.owner_user_id,\n    a.is_active,\n    a.created_at,\n    a.agency_code,\n    a.banned_at,\n    a.ban_reason,\n    count(m.id) FILTER (WHERE m.left_at IS NULL) AS members_count\n   FROM agencies a\n     LEFT JOIN agency_memberships m ON m.agency_id = a.id\n  WHERE auth.uid() IS NOT NULL AND (a.owner_user_id = auth.uid() OR is_staff_member())\n  GROUP BY a.id;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=false"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_agency_chat_map",
+            "definition": " SELECT c.id AS chat_id,\n    a.id AS agency_id,\n    a.owner_user_id\n   FROM agency_chats c\n     JOIN agencies a ON a.id = c.agency_id\n  WHERE auth.uid() IS NOT NULL AND famo_private.chat_role(c.id) IS NOT NULL;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=false"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_agency_member_dashboard",
+            "definition": " WITH active_members AS (\n         SELECT am.agency_id,\n            am.user_id,\n            am.joined_at,\n            am.left_at\n           FROM agency_memberships am\n          WHERE am.left_at IS NULL\n        ), gifts AS (\n         SELECT m_1.agency_id,\n            m_1.user_id,\n            COALESCE(sum(age.display_gems), 0::bigint) AS gifts_total,\n            COALESCE(sum(\n                CASE\n                    WHEN age.created_at >= date_trunc('month'::text, now()) AND age.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval) THEN age.display_gems\n                    ELSE 0\n                END), 0::bigint) AS gifts_this_month,\n            max(age.created_at) AS last_gift_at\n           FROM active_members m_1\n             LEFT JOIN agency_gift_events age ON age.agency_id = m_1.agency_id AND age.client_user_id = m_1.user_id AND age.created_at >= m_1.joined_at\n          GROUP BY m_1.agency_id, m_1.user_id\n        ), conversions AS (\n         SELECT m_1.agency_id,\n            m_1.user_id,\n            COALESCE(sum(gc.gems_converted), 0::bigint) AS converted_total,\n            COALESCE(sum(\n                CASE\n                    WHEN gc.created_at >= date_trunc('month'::text, now()) AND gc.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval) THEN gc.gems_converted\n                    ELSE 0\n                END), 0::bigint) AS converted_this_month,\n            count(gc.id) AS conversions_total,\n            count(gc.id) FILTER (WHERE gc.created_at >= date_trunc('month'::text, now()) AND gc.created_at < (date_trunc('month'::text, now()) + '1 mon'::interval)) AS conversions_this_month,\n            max(gc.created_at) AS last_conversion_at\n           FROM active_members m_1\n             LEFT JOIN gem_to_coin_conversions gc ON gc.user_id = m_1.user_id AND gc.created_at >= m_1.joined_at\n          GROUP BY m_1.agency_id, m_1.user_id\n        )\n SELECT m.agency_id,\n    m.user_id,\n    m.joined_at,\n    p.profile_id,\n    p.name AS display_name,\n    p.avatar_url,\n    GREATEST(g.gifts_this_month - c.converted_this_month, 0::bigint) AS gems_this_month,\n    c.conversions_this_month,\n    GREATEST(g.gifts_total - c.converted_total, 0::bigint) AS gems_total,\n    c.conversions_total,\n    GREATEST(COALESCE(g.last_gift_at, '1970-01-01 01:00:00+01'::timestamp with time zone), COALESCE(c.last_conversion_at, '1970-01-01 01:00:00+01'::timestamp with time zone), m.joined_at) AS last_activity_at,\n    c.last_conversion_at\n   FROM active_members m\n     LEFT JOIN profiles p ON p.id = m.user_id\n     LEFT JOIN gifts g ON g.agency_id = m.agency_id AND g.user_id = m.user_id\n     LEFT JOIN conversions c ON c.agency_id = m.agency_id AND c.user_id = m.user_id\n  ORDER BY (GREATEST(g.gifts_this_month - c.converted_this_month, 0::bigint)) DESC, m.joined_at DESC;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres"
+            ],
+            "options": null,
+            "owner": "postgres"
+          },
+          {
+            "name": "v_agent_client_earnings",
+            "definition": " SELECT ar.agent_profile_id,\n    ar.client_profile_id,\n    ar.client_name,\n    COALESCE(sum(rh.gems_delta), 0::bigint) AS total_gems_from_client,\n    max(rh.created_at) AS last_earning_at\n   FROM v_agent_referrals ar\n     LEFT JOIN reward_history rh ON rh.user_profile_id = ar.agent_profile_id AND rh.source_profile_id = ar.client_profile_id AND rh.type = 'gift_agent_share'::text\n  GROUP BY ar.agent_profile_id, ar.client_profile_id, ar.client_name\n  ORDER BY ar.agent_profile_id, (COALESCE(sum(rh.gems_delta), 0::bigint)) DESC;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres"
+            ],
+            "options": null,
+            "owner": "postgres"
+          },
+          {
+            "name": "v_agent_clients",
+            "definition": " SELECT p_agent.id AS agent_id,\n    p_agent.profile_id AS agent_profile_id,\n    p_client.id AS client_id,\n    p_client.profile_id AS client_profile_id,\n    p_client.name AS client_name,\n    p_client.avatar_url AS client_avatar,\n    p_client.referred_by AS client_referred_by,\n    0::bigint AS client_total_agent_gems,\n    NULL::timestamp with time zone AS client_last_earning_at\n   FROM profiles p_agent\n     JOIN profiles p_client ON p_client.referred_by = p_agent.referral_code\n  WHERE p_agent.is_agent = true;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres"
+            ],
+            "options": null,
+            "owner": "postgres"
+          },
+          {
+            "name": "v_agent_earnings_summary",
+            "definition": " SELECT a.profile_id AS agent_profile_id,\n    a.name AS agent_name,\n    COALESCE(count(DISTINCT ar.client_profile_id), 0::bigint) AS total_referrals,\n    COALESCE(sum(rh.gems_delta), 0::bigint) AS total_agent_gems,\n    max(rh.created_at) AS last_earning_at\n   FROM profiles a\n     LEFT JOIN v_agent_referrals ar ON ar.agent_profile_id = a.profile_id\n     LEFT JOIN reward_history rh ON rh.user_profile_id = a.profile_id AND rh.type = 'gift_agent_share'::text\n  WHERE a.referral_code IS NOT NULL\n  GROUP BY a.profile_id, a.name\n  ORDER BY (COALESCE(sum(rh.gems_delta), 0::bigint)) DESC;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres"
+            ],
+            "options": null,
+            "owner": "postgres"
+          },
+          {
+            "name": "v_agent_referrals",
+            "definition": " SELECT a.profile_id AS agent_profile_id,\n    a.name AS agent_name,\n    c.profile_id AS client_profile_id,\n    c.name AS client_name,\n    c.created_at AS client_created_at\n   FROM profiles a\n     JOIN profiles c ON c.referred_by = a.referral_code\n  WHERE a.referral_code IS NOT NULL\n  ORDER BY a.profile_id, c.created_at DESC;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres"
+            ],
+            "options": null,
+            "owner": "postgres"
+          },
+          {
+            "name": "v_gift_catalog",
+            "definition": " SELECT id,\n    code,\n    name_en,\n    name_ar,\n    icon_url,\n    cost,\n    gems_awarded AS reward_gems,\n    reward_level,\n    is_active,\n    sort_order,\n    created_at\n   FROM gift_catalog\n  WHERE is_active = true\n  ORDER BY sort_order, id;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "anon=r/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_live_room_gift_events_full",
+            "definition": " SELECT e.id,\n    e.room_id,\n    e.sender_id,\n    e.receiver_id,\n    e.gift_id,\n    e.sent_gift_id,\n    e.coins_spent,\n    e.gems_awarded,\n    e.created_at,\n    g.code AS gift_code,\n    g.name_en AS gift_name_en,\n    g.name_ar AS gift_name_ar,\n    g.icon_url,\n    g.animation_type,\n    g.animation_asset_url,\n    g.animation_asset_type,\n    g.animation_duration_ms,\n    g.effect_level,\n    g.display_size,\n    g.show_in_room_chat,\n    g.show_in_room_overlay,\n    g.show_in_global_ticker,\n    g.overlay_image_url,\n    g.ticker_image_url,\n    g.sound_key,\n    sp.name AS sender_name,\n    sp.avatar_url AS sender_avatar,\n    rp.name AS receiver_name,\n    rp.avatar_url AS receiver_avatar\n   FROM live_room_gift_events e\n     LEFT JOIN gift_catalog g ON g.id = e.gift_id\n     LEFT JOIN v_user_profile_public sp ON sp.id = e.sender_id\n     LEFT JOIN v_user_profile_public rp ON rp.id = e.receiver_id;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_live_room_messages",
+            "definition": " SELECT m.id,\n    m.room_id,\n    m.sender_user_id,\n    COALESCE(p.name, 'User'::text) AS sender_name,\n    p.avatar_url AS sender_avatar_url,\n    m.content_type,\n    m.content,\n    m.created_at,\n    m.deleted_at,\n    m.attachment_url\n   FROM live_room_messages m\n     LEFT JOIN v_user_profile_public p ON p.id = m.sender_user_id\n  WHERE m.deleted_at IS NULL AND room_admission_access(m.room_id);",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=false"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_live_room_mic_requests",
+            "definition": " SELECT r.id,\n    r.room_id,\n    r.user_id,\n    r.status,\n    r.created_at,\n    r.decided_at,\n    r.decided_by,\n    r.note,\n    COALESCE(NULLIF(pr.name, ''::text), 'User'::text) AS requester_name,\n    pr.avatar_url AS requester_avatar\n   FROM live_room_mic_requests r\n     LEFT JOIN v_user_profile_public pr ON pr.id = r.user_id;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_live_room_mic_seat_earnings",
+            "definition": " SELECT s.room_id,\n    s.seat_no,\n    s.user_id,\n    s.occupied_at,\n    COALESCE(sum(e.coins_spent), 0::bigint) AS coins_received_since_seat,\n    COALESCE(sum(e.gems_awarded), 0::bigint) AS gems_received_since_seat,\n    count(e.id) AS gifts_count_since_seat\n   FROM live_room_mic_seats s\n     LEFT JOIN live_room_gift_events e ON e.room_id = s.room_id AND e.receiver_id = s.user_id AND s.user_id IS NOT NULL AND s.occupied_at IS NOT NULL AND e.created_at >= s.occupied_at\n  WHERE room_admission_access(s.room_id)\n  GROUP BY s.room_id, s.seat_no, s.user_id, s.occupied_at;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_live_room_participants",
+            "definition": " SELECT p.room_id,\n    p.user_id,\n    p.joined_at,\n    p.last_seen_at,\n    p.left_at,\n    COALESCE(pr.name, 'User'::text) AS display_name,\n    pr.avatar_url\n   FROM live_room_participants p\n     LEFT JOIN v_user_profile_public pr ON pr.id = p.user_id;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_live_rooms_rank_1h",
+            "definition": " SELECT r.id AS room_id,\n    r.title,\n    r.avatar_url,\n    r.owner_user_id,\n    r.is_locked,\n    r.max_mics,\n    r.is_active,\n    COALESCE(sum(e.coins_spent), 0::bigint) AS coins_1h,\n    COALESCE(sum(e.gems_awarded), 0::bigint) AS gems_1h,\n    max(e.created_at) AS last_gift_at\n   FROM live_rooms r\n     LEFT JOIN live_room_gift_events e ON e.room_id = r.id AND e.created_at >= (now() - '01:00:00'::interval)\n  WHERE r.is_active = true AND r.visibility = 'public'::text AND room_admission_access(r.id)\n  GROUP BY r.id;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_live_rooms_rank_24h",
+            "definition": " SELECT r.id AS room_id,\n    r.title,\n    r.avatar_url,\n    r.owner_user_id,\n    r.is_locked,\n    r.max_mics,\n    r.is_active,\n    COALESCE(sum(e.coins_spent), 0::bigint) AS coins_24h,\n    COALESCE(sum(e.gems_awarded), 0::bigint) AS gems_24h,\n    max(e.created_at) AS last_gift_at\n   FROM live_rooms r\n     LEFT JOIN live_room_gift_events e ON e.room_id = r.id AND e.created_at >= (now() - '24:00:00'::interval)\n  WHERE r.is_active = true AND r.visibility = 'public'::text AND room_admission_access(r.id)\n  GROUP BY r.id;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_posts_with_stats",
+            "definition": " SELECT p.id,\n    p.user_id,\n    p.type,\n    p.caption,\n    p.media_url,\n    p.thumbnail_url,\n    p.duration_seconds,\n    p.is_public,\n    p.view_count,\n    p.created_at,\n    pr.name AS user_name,\n    pr.avatar_url AS user_avatar,\n    pr.profile_id AS user_profile_id,\n    count(DISTINCT pl.id) AS like_count,\n    count(DISTINCT pc.id) AS comment_count,\n    count(DISTINCT ps.id) AS save_count,\n    count(DISTINCT psh.id) AS share_count,\n    count(DISTINCT pg.id) AS gift_count,\n    COALESCE(sum(pg.gems_awarded), 0::bigint) AS total_gems_from_gifts\n   FROM posts p\n     LEFT JOIN v_user_profile_public pr ON pr.id = p.user_id\n     LEFT JOIN post_likes pl ON pl.post_id = p.id\n     LEFT JOIN post_comments pc ON pc.post_id = p.id AND pc.is_active = true\n     LEFT JOIN post_saves ps ON ps.post_id = p.id\n     LEFT JOIN post_shares psh ON psh.post_id = p.id\n     LEFT JOIN post_gifts pg ON pg.post_id = p.id\n  WHERE p.is_active = true AND famo_private.shared_post_visible(p.id)\n  GROUP BY p.id, pr.name, pr.avatar_url, pr.profile_id;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "anon=r/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=false"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_profiles_discover",
+            "definition": " SELECT profile_id,\n    name,\n    gender,\n    age,\n    avatar_url,\n    living_in,\n    \"from\",\n    created_at\n   FROM profiles pr\n  WHERE famo_private.quality_can_browse() AND (NOT famo_private.quality_enabled() OR famo_private.quality_complete(id)) AND COALESCE(is_blocked, false) = false\n  ORDER BY created_at DESC NULLS LAST;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "anon=r/postgres",
+              "authenticated=r/postgres",
+              "service_role=arwdDxtm/postgres"
+            ],
+            "options": null,
+            "owner": "postgres"
+          },
+          {
+            "name": "v_room_top_receivers_24h",
+            "definition": " SELECT room_id,\n    receiver_id AS user_id,\n    sum(COALESCE(gems_awarded, 0)) AS gems_received_24h,\n    sum(COALESCE(coins_spent, 0)) AS coins_caused_24h,\n    max(created_at) AS last_at\n   FROM live_room_gift_events e\n  WHERE created_at >= (now() - '24:00:00'::interval)\n  GROUP BY room_id, receiver_id;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_room_top_receivers_alltime",
+            "definition": " SELECT room_id,\n    receiver_id,\n    COALESCE(sum(gems_awarded), 0::bigint) AS total_gems,\n    count(*) AS gifts_count,\n    max(created_at) AS last_at\n   FROM live_room_gift_events\n  GROUP BY room_id, receiver_id;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_room_top_senders_24h",
+            "definition": " SELECT room_id,\n    sender_id AS user_id,\n    sum(COALESCE(coins_spent, 0)) AS coins_sent_24h,\n    sum(COALESCE(gems_awarded, 0)) AS gems_generated_24h,\n    max(created_at) AS last_at\n   FROM live_room_gift_events e\n  WHERE created_at >= (now() - '24:00:00'::interval)\n  GROUP BY room_id, sender_id;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_room_top_senders_alltime",
+            "definition": " SELECT room_id,\n    sender_id,\n    COALESCE(sum(coins_spent), 0::bigint) AS total_coins,\n    count(*) AS gifts_count,\n    max(created_at) AS last_at\n   FROM live_room_gift_events\n  GROUP BY room_id, sender_id;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_rooms_by_gift_activity_24h",
+            "definition": " SELECT r.id AS room_id,\n    r.title,\n    r.avatar_url,\n    r.owner_user_id,\n    r.max_mics,\n    r.is_locked,\n    r.is_active,\n    COALESCE(sum(e.coins_spent), 0::bigint) AS coins_24h,\n    count(e.id) AS gifts_24h,\n    max(e.created_at) AS last_gift_at\n   FROM live_rooms r\n     LEFT JOIN live_room_gift_events e ON e.room_id = r.id AND e.created_at >= (now() - '24:00:00'::interval)\n  WHERE r.is_active = true AND r.visibility = 'public'::text AND room_admission_access(r.id)\n  GROUP BY r.id;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_staff_users",
+            "definition": " SELECT p.id,\n    p.name,\n    p.avatar_url,\n    p.staff_role,\n    p.profile_id,\n    COALESCE(sup.can_manage_agencies, rp.can_manage_agencies, false) AS can_manage_agencies,\n    COALESCE(sup.can_manage_withdrawals, rp.can_manage_withdrawals, false) AS can_manage_withdrawals,\n    COALESCE(sup.can_manage_rooms, rp.can_manage_rooms, false) AS can_manage_rooms,\n    COALESCE(sup.can_manage_users, rp.can_manage_users, false) AS can_manage_users,\n    COALESCE(sup.can_manage_banners, rp.can_manage_banners, false) AS can_manage_banners,\n    COALESCE(sup.can_send_notifications, rp.can_send_notifications, false) AS can_send_notifications,\n    COALESCE(sup.can_manage_finance, rp.can_manage_finance, false) AS can_manage_finance,\n    COALESCE(sup.can_manage_gifts, rp.can_manage_gifts, false) AS can_manage_gifts,\n    COALESCE(sup.can_manage_rewards, rp.can_manage_rewards, false) AS can_manage_rewards,\n    COALESCE(sup.can_manage_plans, rp.can_manage_plans, false) AS can_manage_plans,\n    COALESCE(sup.can_manage_coins, rp.can_manage_coins, false) AS can_manage_coins,\n    COALESCE(sup.can_manage_reports, rp.can_manage_reports, false) AS can_manage_reports,\n    COALESCE(sup.can_manage_settings, rp.can_manage_settings, false) AS can_manage_settings,\n    COALESCE(sup.can_manage_seed, rp.can_manage_seed, false) AS can_manage_seed,\n    COALESCE(sup.can_manage_tools, rp.can_manage_tools, false) AS can_manage_tools,\n    COALESCE(sup.can_manage_staff, rp.can_manage_staff, false) AS can_manage_staff,\n    sup.user_id IS NOT NULL AS has_individual_permissions\n   FROM profiles p\n     LEFT JOIN admin_role_permissions rp ON rp.role = p.staff_role\n     LEFT JOIN staff_user_permissions sup ON sup.user_id = p.id\n  WHERE p.staff_role IS NOT NULL AND auth.uid() IS NOT NULL AND (p.id = auth.uid() OR is_staff_member());",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_user_agency",
+            "definition": " SELECT am.user_id,\n    am.agency_id,\n    a.name AS agency_name\n   FROM agency_memberships am\n     JOIN agencies a ON a.id = am.agency_id\n  WHERE am.left_at IS NULL AND a.is_active AND a.banned_at IS NULL AND famo_private.quality_can_read_profile(am.user_id);",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "anon=r/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=false"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_user_profile_public",
+            "definition": " SELECT p.id,\n    p.profile_id,\n    p.name,\n    p.gender,\n    p.age,\n    p.\"from\",\n    p.bio,\n    p.interests,\n    p.plan,\n    p.verified,\n    p.last_seen,\n    p.avatar_url,\n    p.occupation,\n    p.lookingfor,\n    p.living_in,\n    p.country,\n    p.marital_status,\n    p.from_country_code,\n    p.living_in_country_code,\n    p.living_in_code,\n    p.from_code,\n    p.marital,\n    p.is_active_at,\n    p.vip_number,\n    p.is_vip,\n    p.vip_until,\n    p.last_seen_at,\n    w.level,\n    w.xp,\n        CASE\n            WHEN p.staff_role = ANY (ARRAY['manager'::text, 'admin'::text, 'moderator'::text]) THEN p.staff_role\n            WHEN p.isadmin THEN 'admin'::text\n            ELSE NULL::text\n        END AS public_badge,\n        CASE\n            WHEN p.staff_role = ANY (ARRAY['manager'::text, 'admin'::text]) THEN p.staff_role\n            WHEN p.staff_role IS NOT NULL THEN 'moderator'::text\n            ELSE NULL::text\n        END AS room_badge\n   FROM profiles p\n     LEFT JOIN wallets w ON w.user_id = p.id\n  WHERE famo_private.quality_can_read_profile(p.id);",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "anon=r/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_user_profile_with_wallet",
+            "definition": " SELECT p.id,\n    p.profile_id,\n    p.name,\n    p.gender,\n    p.age,\n    p.\"from\",\n    p.bio,\n    p.interests,\n    p.plan,\n    p.verified,\n    p.last_seen,\n    p.settings,\n    p.referral_code,\n    p.referred_by,\n    p.created_at,\n    p.updated_at,\n    p.avatar_url,\n    p.isadmin,\n    p.occupation,\n    p.lookingfor,\n    p.living_in,\n    p.country,\n    p.search_tsv,\n    p.marital_status,\n    p.from_country_code,\n    p.living_in_country_code,\n    p.living_in_code,\n    p.from_code,\n    p.marital,\n    p.is_active_at,\n    p.is_blocked,\n    p.vip_number,\n    p.is_vip,\n    p.vip_until,\n    p.last_seen_at,\n    p.is_agent,\n    p.staff_role,\n    w.coins,\n    w.gems,\n    w.level,\n    w.xp,\n    p.admin_role,\n    p.do_not_disturb,\n    p.last_read_agency_at\n   FROM profiles p\n     LEFT JOIN wallets w ON w.user_id = p.id\n  WHERE p.id = auth.uid() AND famo_private.quality_can_read_profile(p.id);",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "v_users_admin",
+            "definition": " SELECT p.id AS user_uuid,\n    au.email,\n    p.profile_id,\n    p.name,\n    p.gender,\n    p.age,\n    p.bio,\n    p.occupation,\n    p.avatar_url,\n    p.marital_status,\n    p.lookingfor,\n    p.interests,\n    p.staff_role,\n    p.from_code,\n    p.living_in_code,\n    p.is_vip,\n    p.vip_number,\n    p.plan,\n    p.verified,\n    p.isadmin,\n    cf.name_en AS from_country,\n    cl.name_en AS living_in_country,\n    p.created_at AS profile_created_at,\n    ( SELECT count(*) AS count\n           FROM photos ph\n          WHERE ph.user_id = p.id) AS photos_count,\n    COALESCE(( SELECT json_agg(json_build_object('id', ph.id, 'url', ph.url, 'is_primary', ph.is_primary, 'is_public', ph.is_public, 'caption', ph.caption, 'created_at', ph.created_at)) AS json_agg\n           FROM ( SELECT photos.id,\n                    photos.user_id,\n                    photos.profile_id,\n                    photos.url,\n                    photos.caption,\n                    photos.is_primary,\n                    photos.is_public,\n                    photos.created_at\n                   FROM photos\n                  WHERE photos.user_id = p.id\n                  ORDER BY photos.is_primary DESC, photos.created_at) ph), '[]'::json) AS photos\n   FROM profiles p\n     LEFT JOIN auth.users au ON au.id = p.id\n     LEFT JOIN countries cf ON cf.code = p.from_code\n     LEFT JOIN countries cl ON cl.code = p.living_in_code\n  WHERE ( SELECT famo_private.require_user_management_access() AS require_user_management_access);",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "voice_rooms_public",
+            "definition": " SELECT id,\n    owner_user_id,\n    title,\n    avatar_url,\n    is_locked,\n    max_mics,\n    is_active,\n    created_at,\n    updated_at,\n    mic_mode,\n    gift_counters_reset_at,\n    public_room_id,\n    background_url,\n    welcome_message,\n    chat_locked,\n    lock_expires_at,\n    room_level,\n    chat_disabled,\n    topic,\n    description,\n    category,\n    status,\n    visibility\n   FROM live_rooms;",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "anon=r/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_invoker=true",
+              "security_barrier=true"
+            ],
+            "owner": "postgres"
+          },
+          {
+            "name": "vw_discover",
+            "definition": " SELECT profile_id,\n    name,\n    gender,\n    age,\n    avatar_url,\n    living_in,\n    created_at\n   FROM profiles p\n  WHERE famo_private.quality_can_browse() AND (NOT famo_private.quality_enabled() OR famo_private.quality_complete(id));",
+            "acl": [
+              "postgres=arwdDxtm/postgres",
+              "service_role=arwdDxtm/postgres",
+              "anon=r/postgres",
+              "authenticated=r/postgres"
+            ],
+            "options": [
+              "security_barrier=true",
+              "security_invoker=true"
+            ],
+            "owner": "postgres"
+          }
+        ]
+      }
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "privateStorage": {
+    "image": "supabase/storage-api@sha256:f1546fac6d1c7e345428ac904bfaa7be7cecd50a1f549fe1cf38c628a7b15c85",
+    "privateBucket": "competition-private-avatars",
+    "workerRole": "famo_media_worker",
+    "workerBypassesRLS": false
+  },
+  "productionMutation": false,
+  "realDataMigration": false,
+  "competitionRewardGrants": 0,
+  "banInsertProbe": "Explicit synthetic IDs; other sequence ACLs absent from archive, no grants invented",
+  "syntheticSignupTriggers": "original triggers create only disposable fixture wallet/reward bootstrap rows",
+  "cleanup": true
+}

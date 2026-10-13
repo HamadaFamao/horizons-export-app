@@ -1,0 +1,35 @@
+{
+  "invoker": [
+    "v_gift_catalog",
+    "v_active_gift_catalog",
+    "vw_discover",
+    "v_active_vip",
+    "v_active_recharge_agents_dropdown",
+    "v_live_room_participants",
+    "v_live_room_mic_requests",
+    "v_live_room_mic_seat_earnings",
+    "v_live_room_gift_events_full",
+    "v_room_top_receivers_24h",
+    "v_room_top_senders_24h",
+    "v_room_top_senders_alltime",
+    "v_room_top_receivers_alltime",
+    "v_live_rooms_rank_1h",
+    "v_live_rooms_rank_24h",
+    "v_rooms_by_gift_activity_24h"
+  ],
+  "owner": [
+    "v_user_agency",
+    "v_agencies_with_members_count",
+    "v_agency_chat_map",
+    "v_posts_with_stats",
+    "v_live_room_messages"
+  ],
+  "publicRead": [
+    "v_gift_catalog",
+    "v_active_gift_catalog",
+    "vw_discover",
+    "v_active_vip",
+    "v_user_agency",
+    "v_posts_with_stats"
+  ]
+}
