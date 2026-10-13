@@ -1,0 +1,44 @@
+{
+  "localOnly": true,
+  "checks": [
+    {
+      "name": "exact installed package is a no-op before credential activation",
+      "passed": true
+    },
+    {
+      "name": "three SCRAM roles have only one entry point, no application tables, clients or role escalation",
+      "passed": true
+    },
+    {
+      "name": "live Auth reads and own-name writes use current identity; other profiles and protected fields stay unchanged",
+      "passed": true
+    },
+    {
+      "name": "cross-purpose operations, forged session ownership, expired claims and missing cutoff context fail closed",
+      "passed": true
+    },
+    {
+      "name": "REVOKE EXECUTE before COMMIT rolls the name write back",
+      "passed": true
+    },
+    {
+      "name": "NOLOGIN before COMMIT invalidates even the existing pooled connection",
+      "passed": true
+    },
+    {
+      "name": "logout before COMMIT rejects a pending write and allows a clean new login",
+      "passed": true
+    },
+    {
+      "name": "ban during a pending read blocks delivery; unban restores access with no leaked pooled claims",
+      "passed": true
+    },
+    {
+      "name": "cleanup needs its own credential; revocation prevents cleanup and restores safely",
+      "passed": true
+    }
+  ],
+  "passed": 9,
+  "failed": 0,
+  "productionMutation": false
+}

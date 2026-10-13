@@ -1,0 +1,16 @@
+{
+  "localOnly": true,
+  "sourceCheckpoint": "48b7ee2",
+  "file": "20261013155447_competition_member_connections.sql",
+  "sha256": "72a9a2c500230cb7ad9e6d2b7110db163f1d5081d5951f683c81697a0b8baec2",
+  "before": "6b93dabb1a11793a5271f3a2b9764399",
+  "after": "b3a5bcdf3fe7d8cb2227ffd77a2ccb4f",
+  "existingFunctionBodiesPreserved": 781,
+  "existingACLChanges": 1,
+  "entrypoints": [
+    "famo_member_api.request(uuid,uuid,timestamptz,uuid,text,jsonb)",
+    "famo_member_api.cleanup(text,uuid)"
+  ],
+  "newClientGrants": 0,
+  "nameWriter": "NOLOGIN, no BYPASSRLS, SELECT(id), UPDATE(name), own-row SELECT and restrictive UPDATE policies; existing guards remain enabled; guarded profile view SELECT(id,staff_role,isadmin) and quality_can_read_profile EXECUTE only"
+}

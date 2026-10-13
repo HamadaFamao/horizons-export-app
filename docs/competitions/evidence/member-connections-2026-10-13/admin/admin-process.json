@@ -1,0 +1,49 @@
+{
+  "localOnly": true,
+  "realProcess": true,
+  "logs": [
+    {
+      "events": [
+        {
+          "event": "competition_admin_start_failed"
+        }
+      ],
+      "exitCode": 1
+    },
+    {
+      "events": [
+        {
+          "event": "competition_admin_start_failed"
+        }
+      ],
+      "exitCode": 1
+    },
+    {
+      "events": [
+        {
+          "event": "competition_admin_start_failed"
+        }
+      ],
+      "exitCode": 1
+    },
+    {
+      "events": [
+        {
+          "event": "competition_admin_ready",
+          "localOnly": true
+        }
+      ],
+      "exitCode": null
+    },
+    {
+      "events": [
+        {
+          "event": "competition_admin_ready",
+          "localOnly": true
+        }
+      ],
+      "exitCode": null
+    }
+  ],
+  "credentialsRemoved": true
+}

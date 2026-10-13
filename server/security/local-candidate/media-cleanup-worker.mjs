@@ -7,9 +7,13 @@ export function validateCleanupSchedule({intervalMs,maxBackoffMs}){
   throw Error('identity_cleanup_configuration_invalid');
 }
 export function startLocalMediaCleanupWorker({pool,store,intervalMs=30000,maxBackoffMs=300000,onCycle=()=>{}}){
+ return startMediaCleanupScheduler({cleanup:createLocalMediaCleanup({pool,store}),intervalMs,maxBackoffMs,onCycle});
+}
+// Server-only scheduler: the supplied cleanup function owns the authority boundary.
+export function startMediaCleanupScheduler({cleanup,intervalMs=30000,maxBackoffMs=300000,onCycle=()=>{}}){
  validateCleanupSchedule({intervalMs,maxBackoffMs});
- if(typeof onCycle!=='function')throw Error('identity_cleanup_configuration_invalid');
- const cleanup=createLocalMediaCleanup({pool,store}),abort=new AbortController();
+ if(typeof cleanup!=='function'||typeof onCycle!=='function')throw Error('identity_cleanup_configuration_invalid');
+ const abort=new AbortController();
  const state={running:true,cycles:0,consecutiveFailures:0,claimed:0,removed:0,failed:0,lastResult:null,nextDelayMs:0,
   lastCycleAt:null,lastSuccessfulCycleAt:null,lastRemovalAt:null,lastFailure:null};
  const finished=(async()=>{

@@ -8,7 +8,7 @@ import {gatewayLogin} from '../../server/competitions/release-candidate/boundary
 const require=createRequire(new URL('../../server/competitions/package.json',import.meta.url));
 const {Pool}=require('pg');
 export async function provisionLocalGateway(db,{role=gatewayLogin}={}){
- assert.ok([gatewayLogin,'famo_competition_admin_login'].includes(role));
+ assert.ok([gatewayLogin,'famo_competition_admin_login','famo_competition_read_login','famo_identity_login','famo_media_cleanup_login'].includes(role));
  assert.equal(db.pool.options.host,'127.0.0.1');assert.equal(db.pool.options.user,'competition_test');
  const password=randomBytes(32).toString('base64url');
  const c=await db.pool.connect();
@@ -23,10 +23,10 @@ export async function provisionLocalGateway(db,{role=gatewayLogin}={}){
   fs.writeFileSync(hba,'host postgres '+role+' 127.0.0.1/32 scram-sha-256\n'+original);
   await c.query('select pg_reload_conf()');
   // pg_reload_conf is asynchronous; wait until wrong-password authentication is actually denied.
-  const config={host:'127.0.0.1',port:db.pool.options.port,database:'postgres',user:role,password,ssl:false,max:4,connectionTimeoutMillis:2000,idleTimeoutMillis:1000,application_name:'competition_gateway_rehearsal'};
+  const config={host:'127.0.0.1',port:db.pool.options.port,database:'postgres',user:role,password,ssl:false,max:role==='famo_media_cleanup_login'?2:4,connectionTimeoutMillis:2000,idleTimeoutMillis:1000,application_name:'competition_gateway_rehearsal'};
   for(let n=0;n<30;n++){
    const wrong=new Pool({...config,password:randomBytes(32).toString('hex')});let denied=false;
-   try{await wrong.query('select 1');}catch(e){if(e.code==='28P01')denied=true;else throw e;}finally{await wrong.end();}
+   try{await wrong.query('select 1');}catch(e){if(e.code==='28P01')denied=true;else if(e.code!=='ECONNRESET')throw e;}finally{await wrong.end();}
    if(denied){const pool=new Pool(config);pool.on('error',()=>{});await pool.query('select 1');return pool;}
    await new Promise(r=>setTimeout(r,50));
   }

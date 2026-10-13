@@ -1,3 +1,7 @@
+import {installMemberConnections} from '../../server/security/release-candidate/member-connections.mjs';
+import {provisionMemberPools} from './member-connections.fixture.mjs';
+import {createRestrictedMemberHTTP} from '../../server/security/release-candidate/member-http.mjs';
+const memberConnections=process.env.COMPETITION_MEMBER_CONNECTIONS==='true';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createServer} from 'node:http';
@@ -15,7 +19,7 @@ import {createLocalCompetitionHTTP} from '../../server/competitions/local-candid
 import {runOperationsBrowser} from './admin-operations-browser.mjs';
 const out=process.env.COMPETITION_ADMIN_EVIDENCE_DIR||'docs/competitions/evidence/admin-connection-2026-10-13';
 fs.mkdirSync(out,{recursive:true});
-const checks=[];let f,server,handler,base,failed,dropReply=false,disableOperations=false,installed,advisorsBefore,advisorsAfter;
+const checks=[];let f,server,handler,base,failed,dropReply=false,disableOperations=false,installed,advisorsBefore,advisorsAfter,memberPools;
 const check=async(name,fn)=>{console.log('CHECK '+name);try{await fn();checks.push({name,passed:true});console.log('PASS '+name);}catch(e){checks.push({name,passed:false,error:e.message});throw e;}};
 const until=async(fn,label,ms=20000)=>{const end=Date.now()+ms;while(Date.now()<end){if(await fn())return;await delay(40);}throw Error('Timeout: '+label);};
 const advisors=async()=>{const r=await promisify(execFile)(process.execPath,[resolve(process.env.APPDATA,'npm/node_modules/supabase/dist/supabase.js'),
@@ -48,10 +52,10 @@ const send=async({key=randomUUID(),client}={})=>{
 };
 try{
  const disk=fs.statfsSync(resolve('.'));assert.ok(disk.bavail*disk.bsize>=512*1024*1024,'Local full-stack test requires at least 512 MB free disk space');
- f=await completeAdminFixture(check,{afterComplete:(process.env.COMPETITION_MANAGEMENT_SESSION_GUARD==='true'||process.env.COMPETITION_IDENTITY_ROOMS_PACKAGE==='true')?async db=>{const {installManagementSession}=await import('../../server/security/local-candidate/install-management-session.mjs');await check('management view session guard composes with restricted Admin stack',()=>installManagementSession(db));if(process.env.COMPETITION_IDENTITY_ROOMS_PACKAGE==='true'){const {installIdentityRoomsPackage}=await import('../../server/security/release-candidate/identity-rooms-package.mjs');await check('compiled identity and room package composes before restricted Admin login activation',()=>installIdentityRoomsPackage(db));}}:undefined});installed=f.installed;advisorsBefore=await advisors();
+ f=await completeAdminFixture(check,{afterComplete:(memberConnections||process.env.COMPETITION_MANAGEMENT_SESSION_GUARD==='true'||process.env.COMPETITION_IDENTITY_ROOMS_PACKAGE==='true')?async db=>{const {installManagementSession}=await import('../../server/security/local-candidate/install-management-session.mjs');await check('management view session guard composes with restricted Admin stack',()=>installManagementSession(db));if(memberConnections||process.env.COMPETITION_IDENTITY_ROOMS_PACKAGE==='true'){const {installIdentityRoomsPackage}=await import('../../server/security/release-candidate/identity-rooms-package.mjs');await check('compiled identity and room package composes before restricted Admin login activation',()=>installIdentityRoomsPackage(db));}if(memberConnections)await check('restricted member connections compose before login activation',()=>installMemberConnections(db));}:undefined});installed=f.installed;if(memberConnections)memberPools=await provisionMemberPools(f.db);advisorsBefore=await advisors();
  const createHTTP=config=>{
   const admin=createIsolatedAdminHTTP({...config,pool:f.adminPool});
-  const published=createLocalCompetitionHTTP({...config,pool:f.db.pool,enableOperations:true,enablePublishedReads:true});
+  const published=memberConnections?createRestrictedMemberHTTP({...config,...memberPools}):createLocalCompetitionHTTP({...config,pool:f.db.pool,enableOperations:true,enablePublishedReads:true});
   // Public reads are a separate existing adapter. Every Admin route uses the restricted login.
   return (req,res)=>req.method==='GET'&&req.url.startsWith('/__competition_local/api/competitions')?published(req,res):admin(req,res);
  };
@@ -246,6 +250,6 @@ finally{
  if(advisorsBefore)fs.writeFileSync(out+'/advisors-before.json',JSON.stringify(advisorsBefore,null,2));
  if(advisorsAfter)fs.writeFileSync(out+'/advisors-after.json',JSON.stringify(advisorsAfter,null,2));
  if(server)await new Promise(r=>{server.close(r);server.closeAllConnections();});
- if(f)await f.stop();
+ if(memberPools)await Promise.allSettled(Object.values(memberPools).map(p=>p.end()));if(f)await f.stop();
 }
 if(failed)process.exitCode=1;

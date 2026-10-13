@@ -1,0 +1,126 @@
+{
+  "checkedAt": "2026-10-13T16:14:23.399Z",
+  "project": "wymywyrdahtahkfxxkkt",
+  "readOnly": true,
+  "realRowsRead": 0,
+  "productionMutation": false,
+  "checked": 668,
+  "changed": 14,
+  "scope": "Function body hashes, owners and ACL comparison only; full schema/provider/data compatibility not assessed",
+  "differences": [
+    {
+      "signature": "admin_approve_cycle_withdrawal(bigint)",
+      "expectedBodyMd5": "9716e6a7249518dce31defaf21ca7a60",
+      "actualBodyMd5": "75e79e8350c009231e51af2c16050140",
+      "ownerChanged": false,
+      "aclChanged": false,
+      "normalizedBodyEquivalent": true
+    },
+    {
+      "signature": "admin_finalize_recharge_agent_batch(bigint,bigint[],text)",
+      "expectedBodyMd5": "71bd8a58fb9189e3932269eec8edf51e",
+      "actualBodyMd5": "eda308b045d4cbc0fb16dafc4c2080c1",
+      "ownerChanged": false,
+      "aclChanged": false,
+      "normalizedBodyEquivalent": true
+    },
+    {
+      "signature": "admin_get_agency_members(uuid)",
+      "expectedBodyMd5": "5b2d056f3ebac7592595390700235c76",
+      "actualBodyMd5": "0d706629f0078bf1fc6ea3c7cf68b43f",
+      "ownerChanged": false,
+      "aclChanged": false,
+      "normalizedBodyEquivalent": true
+    },
+    {
+      "signature": "admin_get_wallet_info(bigint)",
+      "expectedBodyMd5": "7d8380f4bdab18dc4b130de4106fad29",
+      "actualBodyMd5": "2f2c7c3e98e6e149d82fc34755b31a9c",
+      "ownerChanged": false,
+      "aclChanged": false,
+      "normalizedBodyEquivalent": true
+    },
+    {
+      "signature": "admin_list_direct_payment_splits()",
+      "expectedBodyMd5": "9a9666add8e3397fda7c24537c55656d",
+      "actualBodyMd5": "0fdb52756523e5f981cf156bf012e76e",
+      "ownerChanged": false,
+      "aclChanged": false,
+      "normalizedBodyEquivalent": true
+    },
+    {
+      "signature": "admin_list_pending_agent_splits()",
+      "expectedBodyMd5": "534485b90c26ddd841f9e9800e2f02c3",
+      "actualBodyMd5": "2c1c7b1a0cba96ec1aa5210742240ee1",
+      "ownerChanged": false,
+      "aclChanged": false,
+      "normalizedBodyEquivalent": true
+    },
+    {
+      "signature": "admin_mark_direct_split_paid(bigint,text)",
+      "expectedBodyMd5": "1ff5fba658ca4945f8995610f1e768cc",
+      "actualBodyMd5": "414b97b2ddd87df43889d072d0822ca1",
+      "ownerChanged": false,
+      "aclChanged": false,
+      "normalizedBodyEquivalent": true
+    },
+    {
+      "signature": "get_member_gems_breakdown(uuid,uuid)",
+      "expectedBodyMd5": "34681a7eb012b5ef056af5d4d70e2564",
+      "actualBodyMd5": "e3870e8129bd777657f91b24788a6457",
+      "ownerChanged": false,
+      "aclChanged": false,
+      "normalizedBodyEquivalent": true
+    },
+    {
+      "signature": "get_withdrawable_gems(integer)",
+      "expectedBodyMd5": "98fa3955498993eafc56cd024fcc75e1",
+      "actualBodyMd5": "c53af883e27dc93cb7dcb4875a295c5f",
+      "ownerChanged": false,
+      "aclChanged": false,
+      "normalizedBodyEquivalent": true
+    },
+    {
+      "signature": "is_staff_member()",
+      "expectedBodyMd5": "aa6eb5ec072d9e6c71da94ddd4f184be",
+      "actualBodyMd5": "969b919b3b1fd71f87762a6413106f97",
+      "ownerChanged": false,
+      "aclChanged": false,
+      "normalizedBodyEquivalent": true
+    },
+    {
+      "signature": "next_profile_id()",
+      "expectedBodyMd5": "300620673d484cd3182db01d3fab1acc",
+      "actualBodyMd5": "300620673d484cd3182db01d3fab1acc",
+      "ownerChanged": false,
+      "aclChanged": true,
+      "normalizedBodyEquivalent": true
+    },
+    {
+      "signature": "open_agency_cycle_for(uuid,date,text,timestamp with time zone)",
+      "expectedBodyMd5": "9ada1ba0a160c917f57b37d428680dab",
+      "actualBodyMd5": "06ca5bd3750b2e8ccf051dda8dd2f178",
+      "ownerChanged": false,
+      "aclChanged": false,
+      "normalizedBodyEquivalent": true
+    },
+    {
+      "signature": "open_agency_cycle_for(uuid,date,text)",
+      "expectedBodyMd5": "b4bd4d698473b451f02d9e924aad2e8c",
+      "actualBodyMd5": "587d336b86d13cbc1b0baa31c857eff6",
+      "ownerChanged": false,
+      "aclChanged": false,
+      "normalizedBodyEquivalent": true
+    },
+    {
+      "signature": "trg_set_gems_at_join()",
+      "expectedBodyMd5": "5d281dc6091aa5e4b81960fc21156228",
+      "actualBodyMd5": "14f4dc2762fa10bfd1a07e81f8f195f8",
+      "ownerChanged": false,
+      "aclChanged": false,
+      "normalizedBodyEquivalent": true
+    }
+  ],
+  "interpretation": "13 definitions differ in explicit schema/search_path only under whitespace-normalized comparison; next_profile_id has narrowed execute ACL. Review target-aware package; do not reset old fingerprint or restore old grants.",
+  "fullDefinitionsSaved": false
+}

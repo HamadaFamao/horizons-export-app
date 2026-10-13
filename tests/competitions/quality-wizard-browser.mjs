@@ -1,3 +1,5 @@
+import {installMemberStack,provisionMemberPools} from './member-connections.fixture.mjs';
+import {startRestrictedMemberService} from '../../server/security/release-candidate/member-service.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createRequire} from 'node:module';
@@ -23,7 +25,8 @@ import {functionSnapshotSQL,existingAuthoritySQL} from '../../server/competition
 const sharp=createRequire(new URL('../../server/security/package.json',import.meta.url))('sharp');
 const {chromium}=createRequire(import.meta.url)(process.env.COMPETITION_PLAYWRIGHT);
 const a11=process.env.COMPETITION_A11_FULL==='true';
-const identityRooms=process.env.COMPETITION_IDENTITY_ROOMS_PACKAGE==='true';
+const memberConnections=process.env.COMPETITION_MEMBER_CONNECTIONS==='true';
+const identityRooms=memberConnections||process.env.COMPETITION_IDENTITY_ROOMS_PACKAGE==='true';
 const management=identityRooms||process.env.COMPETITION_MANAGEMENT_SESSION_GUARD==='true';
 assert.ok(!management||a11,'Management composition requires full A11');
 const advisorFixes=a11&&process.env.COMPETITION_A11_ADVISOR_FIXES==='true';
@@ -32,14 +35,14 @@ const viewFixes=process.env.COMPETITION_VIEW_DISCLOSURE_FIXES==='true';
 const out=resolve(process.env.COMPETITION_WIZARD_EVIDENCE_DIR||(viewFixes?'docs/competitions/evidence/view-security-2026-10-13/wizard':advisorFixes?'docs/competitions/evidence/a11-advisor-2026-10-13/wizard':a11?'docs/competitions/evidence/a11-quality-2026-10-13/wizard':managed?'docs/competitions/evidence/local-service-2026-10-13/wizard':'docs/competitions/evidence/quality-wizard-2026-10-13')),cache=resolve('tests/competitions/.runtime/wizard-'+randomUUID());
 fs.mkdirSync(out+'/screenshots',{recursive:true});
 const results=[],layouts=[],errors=[],external=[],requests=[],releases=[];
-let f,storage,vite,handler,base,browser,page,failed,installed,advisors,gate,failPut=false,failName=false,managedService;
+let f,storage,vite,handler,base,browser,page,failed,installed,advisors,gate,failPut=false,failName=false,managedService,memberPools;
 const until=async(fn,label,ms=20000)=>{const end=Date.now()+ms;while(Date.now()<end){if(await fn())return;await delay(75);}throw Error('Timed out: '+label);};
 const check=async(name,fn)=>{console.log('CHECK '+name);try{await fn();results.push({name,passed:true});console.log('PASS '+name);}catch(e){results.push({name,passed:false,error:e.message});throw e;}};
 function hold(op){let entered=false,release;const waiting=new Promise(r=>release=r);gate={op,waiting,enter:()=>entered=true};releases.push(release);return {release,reached:()=>until(()=>entered,'held '+op)};}
 try{
  console.log('Booting owned local Auth + Storage');
  f=await fullAuthFixture({a11FullComposition:a11,a11AdvisorFixes:management?false:advisorFixes,viewDisclosureFixes:management?false:viewFixes,
-  installCompetition:management?async db=>{const {installCompletePackage}=await import('../../server/competitions/release-candidate/complete-package.mjs');const {installManagementSession}=await import('../../server/security/local-candidate/install-management-session.mjs');await installCompletePackage(db);await installManagementSession(db);if(identityRooms){const {installIdentityRoomsPackage}=await import('../../server/security/release-candidate/identity-rooms-package.mjs');await installIdentityRoomsPackage(db);}}:undefined});if(!a11)await installGiftAcceptance(f.db);if(identityRooms){installed={compiledIdentityRoomsPackage:true};}else{await installIdentitySource(f.db);await installPrivateStorage(f.db);await installPrivateQuality(f.db);installed=await installQualityWizard(f.db);}
+  installCompetition:memberConnections?installMemberStack:management?async db=>{const {installCompletePackage}=await import('../../server/competitions/release-candidate/complete-package.mjs');const {installManagementSession}=await import('../../server/security/local-candidate/install-management-session.mjs');await installCompletePackage(db);await installManagementSession(db);if(identityRooms){const {installIdentityRoomsPackage}=await import('../../server/security/release-candidate/identity-rooms-package.mjs');await installIdentityRoomsPackage(db);}}:undefined});if(!a11)await installGiftAcceptance(f.db);if(identityRooms){installed={compiledIdentityRoomsPackage:true};}else{await installIdentitySource(f.db);await installPrivateStorage(f.db);await installPrivateQuality(f.db);installed=await installQualityWizard(f.db);}
  if(!a11)installed.selfEdit=await restoreWizardSelfEditSlice(f.db);else installed.a11=f.a11;
  storage=await privateStorageFixture({jwks:f.jwks});const q=(s,p)=>f.db.pool.query(s,p);
  await q("insert into famo_private.quality_gate_config(singleton,enabled,existing_before) values(true,true,'2000-01-01') on conflict(singleton) do update set enabled=true,existing_before='2000-01-01'");
@@ -62,7 +65,8 @@ try{
  await vite.listen();base='http://127.0.0.1:'+vite.httpServer.address().port;
  handler=createLocalCompetitionHTTP({...f,pool:f.db.pool,origin:base,enableIdentitySource:true,privateStorage:store,enableQualityWizard:true});
  if(managed){
-  managedService=await startLocalCompetitionService({localOnly:'synthetic',pgPort:f.db.pool.options.port,
+  if(memberConnections)memberPools=await provisionMemberPools(f.db);
+  managedService=memberConnections?await startRestrictedMemberService({...memberPools,seriesId:f.seriesId,issuer:f.issuer,jwks:f.jwks,origin:base,store,intervalMs:100}):await startLocalCompetitionService({localOnly:'synthetic',pgPort:f.db.pool.options.port,
    seriesId:f.seriesId,issuer:f.issuer,jwks:f.jwks,origin:base,store,enableQualityWizard:true,intervalMs:100});
   // Same-origin local preview proxy preserves Host/Origin and the actual bearer.
   // The managed HTTP listener performs the existing Auth/Origin checks.
@@ -188,8 +192,8 @@ try{
  fs.writeFileSync(out+'/local-advisors.json',r.stdout);advisors={completed:true};
 }catch(e){failed=e;console.error(e.stack);if(page&&!page.isClosed())await page.screenshot({path:out+'/failure.png',fullPage:true});}
 finally{
- releases.forEach(r=>r());if(browser)await browser.close();if(vite)await vite.close();if(managedService)await managedService.stop();if(storage)await storage.stop();if(f)await f.stop();
+ releases.forEach(r=>r());if(browser)await browser.close();if(vite)await vite.close();if(managedService)await managedService.stop();else if(memberPools)await Promise.allSettled(Object.values(memberPools).map(p=>p.end()));if(storage)await storage.stop();if(f)await f.stop();
  if(fs.existsSync(cache)){assert.ok(cache.startsWith(resolve('tests/competitions/.runtime')+sep));fs.rmSync(cache,{recursive:true,force:true});}
- fs.writeFileSync(out+'/results.json',JSON.stringify({localOnly:true,managedService:managedService?.status()??null,passed:results.filter(r=>r.passed).length,failed:failed?1:0,failure:failed?.message,results,layouts,errors,external,requests,installed,provider:f?.evidence,storage:storage?.evidence,advisors,productionMutation:false,realDataMigration:false,rewardGrants:0,cleanup:true},null,2)+'\n');
+ fs.writeFileSync(out+'/results.json',JSON.stringify({localOnly:true,restrictedMemberConnections:memberConnections,managedService:managedService?.status()??null,passed:results.filter(r=>r.passed).length,failed:failed?1:0,failure:failed?.message,results,layouts,errors,external,requests,installed,provider:f?.evidence,storage:storage?.evidence,advisors,productionMutation:false,realDataMigration:false,rewardGrants:0,cleanup:true},null,2)+'\n');
 }
 if(failed)process.exitCode=1;
