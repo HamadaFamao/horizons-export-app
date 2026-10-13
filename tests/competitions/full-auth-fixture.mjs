@@ -29,7 +29,7 @@ async function ready(url) {
  for(let n=0;n<100;n++){try{const r=await fetch(url,{signal:AbortSignal.timeout(1500)});if(r.ok)return;}catch{/* owned service booting */}await delay(200);}
  throw Error('Local provider failed health check');
 }
-export async function fullAuthFixture({a11FullComposition=false}={}) {
+export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=false}={}) {
  const db=await localPostgres(process.cwd()),run='competition-full-auth-'+randomUUID();
  const containers=[], credentials={}, users={};let stopped=false;
  const stop=async()=>{if(stopped)return;stopped=true;for(const name of [...containers].reverse()){
@@ -89,6 +89,7 @@ export async function fullAuthFixture({a11FullComposition=false}={}) {
   let a11,installed;
   if(a11FullComposition){
    const {restoreFullA11}=await import('./a11-full-baseline.mjs');a11=await restoreFullA11(db);
+   if(a11AdvisorFixes){const {installA11AdvisorFixes}=await import('../../server/security/local-candidate/install-a11-advisor.mjs');a11.advisorFixes=await installA11AdvisorFixes(db);}
   }else{await loadStaffBaseline(baselineDB);installed=await installStaffAuthority(db);}
   await db.pool.query(fs.readFileSync('supabase/migrations/20261006144617_competition_foundation_local.sql','utf8'));
   const before=(await db.pool.query(staffSnapshotSQL)).rows[0].value;

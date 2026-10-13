@@ -1,0 +1,195 @@
+{
+  "baseCommit": "fd17de1cb0705325ae7281311cdd1bd76f1f57d5",
+  "tag": "codex/competition-a11-advisor-local-20261013",
+  "localOnly": true,
+  "tests": {
+    "advisor": {
+      "passed": 11,
+      "failed": 0
+    },
+    "permissions": {
+      "passed": 12,
+      "failed": 0
+    },
+    "wizard": {
+      "passed": 14,
+      "failed": 0,
+      "layouts": [
+        {
+          "width": 320,
+          "scroll": 320
+        },
+        {
+          "width": 390,
+          "scroll": 390
+        },
+        {
+          "width": 1280,
+          "scroll": 1280
+        }
+      ],
+      "arabicRTL": true,
+      "visualInspection": [
+        "wizard-320.png",
+        "wizard-ar-390.png"
+      ],
+      "engine": "Edge headless",
+      "physicalDevices": false,
+      "errors": 0,
+      "externalRequests": 0
+    },
+    "total": 37
+  },
+  "checks": {
+    "eslint": {
+      "files": 6,
+      "errors": 0,
+      "warnings": 0,
+      "messages": []
+    },
+    "syntaxFiles": 6,
+    "build": {
+      "passed": true,
+      "command": "node node_modules/vite/bin/vite.js build"
+    },
+    "diff": true
+  },
+  "advisors": {
+    "before": {
+      "ERROR": 28,
+      "WARN": 626
+    },
+    "after": {
+      "ERROR": 27,
+      "WARN": 620
+    },
+    "classified": 654,
+    "removed": 7,
+    "newFindings": 0,
+    "identityFindings": 0,
+    "dispositions": {
+      "retained_guard_verified": 4,
+      "performance_deferred": 514,
+      "legacy_surface_review_required": 22,
+      "retained_contract_source_review": 1,
+      "fixed_access_warning_retained": 1,
+      "security_review_deferred": 103,
+      "fixed_local": 7,
+      "client_path_closed_warning_retained": 1,
+      "provider_extension_review_deferred": 1
+    }
+  },
+  "securityChanges": {
+    "pinnedFunctions": [
+      "auto_generate_agent_code_on_update",
+      "block_referred_by_changes",
+      "give_referral_rewards",
+      "profiles_tsv_update",
+      "set_referral_code",
+      "is_staff_member"
+    ],
+    "restrictedView": "public.v_staff_users",
+    "closedLegacyAllocator": [
+      "public.counters",
+      "public.next_profile_id()"
+    ],
+    "preserved": {
+      "functionBodies": 668,
+      "unmodifiedFunctions": 661,
+      "otherViews": 31,
+      "policies": true,
+      "triggers": true,
+      "profileColumnGrants": true
+    },
+    "localOnly": true
+  },
+  "buildAssets": [
+    {
+      "path": "dist/assets/index-a3f93bca.js",
+      "sha256": "9f0d3311ec1c85400c34da6750a27cc78f16739129467204171f55f58a6feb0a",
+      "unchanged": true
+    },
+    {
+      "path": "dist/assets/index-bc54baed.js",
+      "sha256": "daa4eae8012c2570b35ad2759cd48b6e3cf08e48e31265042ed7522d8c838fcc",
+      "unchanged": true
+    },
+    {
+      "path": "dist/assets/vision_bundle-f1a6bff6.js",
+      "sha256": "faf3ab3214af5d700bbb55d3e000a39fa8dc63be4324580094997667f2aca107",
+      "unchanged": true
+    }
+  ],
+  "bundleScan": [
+    {
+      "pattern": "VITE_COMPETITION_A11",
+      "hits": []
+    },
+    {
+      "pattern": "local-auth-test-public-placeholder",
+      "hits": []
+    },
+    {
+      "pattern": "installA11AdvisorFixes",
+      "hits": []
+    },
+    {
+      "pattern": "competition_test",
+      "hits": []
+    },
+    {
+      "pattern": "famo_identity_host",
+      "hits": []
+    }
+  ],
+  "protectedSourcesUnchanged": [
+    "src",
+    "api",
+    "supabase/migrations",
+    "tests/competitions/a11-archive"
+  ],
+  "sourceSecurityCheckout": {
+    "commit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+    "clean": true,
+    "modified": false
+  },
+  "boundaries": {
+    "cloudProjectAccess": false,
+    "productionMutation": false,
+    "deployment": false,
+    "push": false,
+    "realDataMigration": false,
+    "competitionGrants": 0,
+    "source": "archived metadata",
+    "fullSecurityClosure": false,
+    "syntheticSignupBootstrap": true
+  },
+  "cleanup": {
+    "ownedFixturesStopped": true,
+    "service": {
+      "state": "stopped",
+      "activeRequests": 0,
+      "requestFailures": 0,
+      "dependencyFailures": 0,
+      "cleanup": {
+        "running": false,
+        "cycles": 288,
+        "consecutiveFailures": 0,
+        "claimed": 6,
+        "removed": 6,
+        "failed": 0,
+        "lastResult": {
+          "claimed": 0,
+          "removed": 0,
+          "failed": 0
+        },
+        "nextDelayMs": 0,
+        "lastCycleAt": "2026-10-13T00:18:09.433Z",
+        "lastSuccessfulCycleAt": "2026-10-13T00:18:09.433Z",
+        "lastRemovalAt": "2026-10-13T00:17:57.712Z",
+        "lastFailure": null
+      }
+    },
+    "unrelatedContainerPreserved": "famo-studio-receipts-local"
+  }
+}

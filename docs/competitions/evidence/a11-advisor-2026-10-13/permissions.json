@@ -1,0 +1,218 @@
+{
+  "localOnly": true,
+  "passed": 12,
+  "failed": 0,
+  "results": [
+    {
+      "name": "full archived A11 columns, native signup triggers and allocator survive real GoTrue setup",
+      "passed": true
+    },
+    {
+      "name": "real Data API denies protected fields for ordinary, Staff and anonymous while trusted self view stays caller-bound",
+      "passed": true
+    },
+    {
+      "name": "incomplete self can save name through real A11 RLS, while VIP/roles/identity writes remain denied",
+      "passed": true
+    },
+    {
+      "name": "private acceptance enables Quality and allowed browsing; cross-account writes stay denied and Staff presentation remains accepted",
+      "passed": true
+    },
+    {
+      "name": "private image bytes and references remain inaccessible through public schema or another verified account",
+      "passed": true
+    },
+    {
+      "name": "real user_bans compatibility allows Staff management and own bootstrap, and denies ordinary management/cross-user reads",
+      "passed": true
+    },
+    {
+      "name": "active permanent and temporary bans block Wizard and protected photos; expired/inactive bans retain access",
+      "passed": true
+    },
+    {
+      "name": "token refresh retains current rights and session; a ban committed during protected image read suppresses bytes",
+      "passed": true
+    },
+    {
+      "name": "ban during upload prevents acceptance despite a completed private PUT, and retry after unban cannot bypass the current revision",
+      "passed": true
+    },
+    {
+      "name": "Staff revocation takes effect with the old token and remains denied after refresh",
+      "passed": true
+    },
+    {
+      "name": "logout revokes the old access token at the private boundary, and delete immediately revokes Quality",
+      "passed": true
+    },
+    {
+      "name": "all full A11 authority remains intact except the previously accepted private Quality predicate; no Competition rewards run",
+      "passed": true
+    }
+  ],
+  "fullA11": {
+    "source": {
+      "sourceCommit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+      "scope": "Archived schema metadata only, no rows or current Production verification",
+      "files": [
+        {
+          "source": "tests/a11-final-authority/cloud-catalog.json",
+          "file": "cloud-catalog.json",
+          "sha256": "6ccb8becd932631f45b2b358227fa565a9386438e6ff48134bf93aeed1056ba6"
+        },
+        {
+          "source": "tests/a11-final-authority/cloud-support.json",
+          "file": "cloud-support.json",
+          "sha256": "f4a1076a7691f1139b932391860030801b73a43d11fd6bd3d2bcfc3341cbdf05"
+        },
+        {
+          "source": "tests/a11-final-authority/sequences-exact.json",
+          "file": "sequences-exact.json",
+          "sha256": "c9007ee7858bdd357dcf8db1ff768fd662262a9ac788618e7e41fba75530cc99"
+        },
+        {
+          "source": "tests/a11-user-bans/poststate.json",
+          "file": "poststate.json",
+          "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833"
+        }
+      ]
+    },
+    "functions": 668,
+    "applicationAndStorageTables": 216,
+    "incomingProfileFKs": 169,
+    "profileColumns": 40,
+    "profilePolicies": 9,
+    "storagePolicies": 44,
+    "authTables": "owned by real GoTrue; provider migrations retained",
+    "signupTriggers": "both archived triggers enabled",
+    "rawRealtimePublication": false,
+    "providerRoles": "NOLOGIN/non-superuser for provider administrative roles; archived BYPASSRLS retained; local postgres bootstrap is superuser",
+    "advisorFixes": {
+      "pinnedFunctions": [
+        "auto_generate_agent_code_on_update",
+        "block_referred_by_changes",
+        "give_referral_rewards",
+        "profiles_tsv_update",
+        "set_referral_code",
+        "is_staff_member"
+      ],
+      "restrictedView": "public.v_staff_users",
+      "closedLegacyAllocator": [
+        "public.counters",
+        "public.next_profile_id()"
+      ],
+      "preserved": {
+        "functionBodies": 668,
+        "unmodifiedFunctions": 661,
+        "otherViews": 31,
+        "policies": true,
+        "triggers": true,
+        "profileColumnGrants": true
+      },
+      "localOnly": true
+    }
+  },
+  "preservation": {
+    "sourceFunctions": 668,
+    "unchangedFunctions": 667,
+    "acceptedQualityChange": [
+      "famo_private.quality_complete(uuid)",
+      "famo_identity.my_avatar()"
+    ],
+    "policiesTriggersACLUnchanged": true
+  },
+  "realAuthProvider": {
+    "images": {
+      "auth": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+      "rest": "postgrest/postgrest@sha256:0a46780309a604cdc8b56c776c6e5e15788ce58174d709e40459ab5a2d44d228"
+    },
+    "health": {
+      "version": "v2.197.0",
+      "name": "GoTrue",
+      "description": "GoTrue is a user registration and authentication API"
+    },
+    "a11": {
+      "source": {
+        "sourceCommit": "946e83fca69084718cb67024d47b17e3aa6f2d5f",
+        "scope": "Archived schema metadata only, no rows or current Production verification",
+        "files": [
+          {
+            "source": "tests/a11-final-authority/cloud-catalog.json",
+            "file": "cloud-catalog.json",
+            "sha256": "6ccb8becd932631f45b2b358227fa565a9386438e6ff48134bf93aeed1056ba6"
+          },
+          {
+            "source": "tests/a11-final-authority/cloud-support.json",
+            "file": "cloud-support.json",
+            "sha256": "f4a1076a7691f1139b932391860030801b73a43d11fd6bd3d2bcfc3341cbdf05"
+          },
+          {
+            "source": "tests/a11-final-authority/sequences-exact.json",
+            "file": "sequences-exact.json",
+            "sha256": "c9007ee7858bdd357dcf8db1ff768fd662262a9ac788618e7e41fba75530cc99"
+          },
+          {
+            "source": "tests/a11-user-bans/poststate.json",
+            "file": "poststate.json",
+            "sha256": "97072e665c5dd1b9b2aac20d4871b9ba181e00d33b3bea059907696c7abc9833"
+          }
+        ]
+      },
+      "functions": 668,
+      "applicationAndStorageTables": 216,
+      "incomingProfileFKs": 169,
+      "profileColumns": 40,
+      "profilePolicies": 9,
+      "storagePolicies": 44,
+      "authTables": "owned by real GoTrue; provider migrations retained",
+      "signupTriggers": "both archived triggers enabled",
+      "rawRealtimePublication": false,
+      "providerRoles": "NOLOGIN/non-superuser for provider administrative roles; archived BYPASSRLS retained; local postgres bootstrap is superuser",
+      "advisorFixes": {
+        "pinnedFunctions": [
+          "auto_generate_agent_code_on_update",
+          "block_referred_by_changes",
+          "give_referral_rewards",
+          "profiles_tsv_update",
+          "set_referral_code",
+          "is_staff_member"
+        ],
+        "restrictedView": "public.v_staff_users",
+        "closedLegacyAllocator": [
+          "public.counters",
+          "public.next_profile_id()"
+        ],
+        "preserved": {
+          "functionBodies": 668,
+          "unmodifiedFunctions": 661,
+          "otherViews": 31,
+          "policies": true,
+          "triggers": true,
+          "profileColumnGrants": true
+        },
+        "localOnly": true
+      }
+    },
+    "authMigrations": 75,
+    "staffFunctions": 5,
+    "authVersion": "v2.197.0",
+    "provider": "real GoTrue",
+    "accountProvisioning": "GoTrue signup API",
+    "jwtAlgorithm": "ES256",
+    "jwtExpirySeconds": 120
+  },
+  "privateStorage": {
+    "image": "supabase/storage-api@sha256:f1546fac6d1c7e345428ac904bfaa7be7cecd50a1f549fe1cf38c628a7b15c85",
+    "privateBucket": "competition-private-avatars",
+    "workerRole": "famo_media_worker",
+    "workerBypassesRLS": false
+  },
+  "productionMutation": false,
+  "realDataMigration": false,
+  "competitionRewardGrants": 0,
+  "banInsertProbe": "Explicit synthetic IDs; other sequence ACLs absent from archive, no grants invented",
+  "syntheticSignupTriggers": "original triggers create only disposable fixture wallet/reward bootstrap rows",
+  "cleanup": true
+}

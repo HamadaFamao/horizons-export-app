@@ -1,0 +1,107 @@
+{
+  "localOnly": true,
+  "baseCommit": "fd17de1cb0705325ae7281311cdd1bd76f1f57d5",
+  "tag": "codex/competition-a11-advisor-local-20261013",
+  "files": [
+    {
+      "path": "docs/competitions/A11-ADVISOR-LOCAL-CHECKPOINT-2026-10-13.md",
+      "bytes": 12877,
+      "sha256": "58fce49dcc20d79f9fde95fb4473b12ad637ff68b908aa64caebb503d603058c"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-advisor-2026-10-13/advisor-permissions.json",
+      "bytes": 2251,
+      "sha256": "056f9ecb335518bd647c9308e2de7b69be9ee4debb9ea1246693cbab35b20bc2"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-advisor-2026-10-13/lint.json",
+      "bytes": 67,
+      "sha256": "89ff195e11b6f6c2c977e834f1015887e1c717871d9eaebdd2c04d5a25898fb8"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-advisor-2026-10-13/local-advisors-without-media.json",
+      "bytes": 573077,
+      "sha256": "eb9cd9b7c6833a397b7ea6baba2527de86ffe1be4fec7e2dc2dcf8eec2c40b9d"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-advisor-2026-10-13/permissions.json",
+      "bytes": 8013,
+      "sha256": "ab785af89ef0b26957b0cdd9a1321adb88c7ed4e4cc741d3ef16a96c4d9c1a69"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-advisor-2026-10-13/triage.json",
+      "bytes": 996745,
+      "sha256": "45e44148c0a8ef4a2ff9592aabb62088bbccd59d33ba42acff346c1a95bbdd11"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-advisor-2026-10-13/validation.json",
+      "bytes": 4550,
+      "sha256": "9baea3a39edc9f43f5dab5f0fd9900751a76755d5088aac14e3c4983705b810b"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-advisor-2026-10-13/wizard/local-advisors.json",
+      "bytes": 641011,
+      "sha256": "7f461bb2fad65a2fb4296afea21bb256f2beb01f59e5eb74618734080ddd0d96"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-advisor-2026-10-13/wizard/results.json",
+      "bytes": 8673,
+      "sha256": "8a893abd63ab7a480758df34b9545ec9543b5b59ef02589b0f766656b03cd05d"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-advisor-2026-10-13/wizard/screenshots/wizard-1280.png",
+      "bytes": 187219,
+      "sha256": "d174219e80e19e7e6b5ece1a5a31edc08cf90dd2a85eda4ca96b8e041c8a25d5"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-advisor-2026-10-13/wizard/screenshots/wizard-320.png",
+      "bytes": 53906,
+      "sha256": "cd00e3f5bdf52dc2571ade544caf129a099fa26a2688b521bb4ffc0547a76629"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-advisor-2026-10-13/wizard/screenshots/wizard-390.png",
+      "bytes": 57081,
+      "sha256": "2b55386c34a9afc78390c59b6ab0654790936568619231f202355779b32fc5b0"
+    },
+    {
+      "path": "docs/competitions/evidence/a11-advisor-2026-10-13/wizard/screenshots/wizard-ar-390.png",
+      "bytes": 54339,
+      "sha256": "2b02d46f79fc6af4826fd6fbefefe521f0e5e74dc8ffa7431a4e179ab9c252c9"
+    },
+    {
+      "path": "server/security/local-candidate/20261013000939_a11_quality_advisor_local_candidate.sql",
+      "bytes": 2972,
+      "sha256": "68d25ab12e87122fdf13746847c25a462ff9a97c94662771635aa86a81737bbe"
+    },
+    {
+      "path": "server/security/local-candidate/install-a11-advisor.mjs",
+      "bytes": 5603,
+      "sha256": "fd29e6bdaf3622cf93ce8c762367c0f0f413f50ee78e3d21451db8dad8dda643"
+    },
+    {
+      "path": "tests/competitions/a11-advisor-permissions.mjs",
+      "bytes": 9599,
+      "sha256": "0462977d8a83eb006c164e3db68393158d1c8b82c84bd1449526a611c8a3445a"
+    },
+    {
+      "path": "tests/competitions/a11-advisor-triage.mjs",
+      "bytes": 8258,
+      "sha256": "96ba95fbc83aa7145cda15e796432eb3f811a53a490b7c0fc3ffdc8cbdfe84d9"
+    },
+    {
+      "path": "tests/competitions/a11-quality-permissions.mjs",
+      "bytes": 15759,
+      "sha256": "24c6743e3eeffe8bfef190e73351f24225ee2a03ed22567b7a8fda5ca415b4fb"
+    },
+    {
+      "path": "tests/competitions/full-auth-fixture.mjs",
+      "bytes": 11866,
+      "sha256": "a0669ed85fa2d81cbaf589a4107ecc602b35c0a0fa07a5dbf912242ebbf8bf61"
+    },
+    {
+      "path": "tests/competitions/quality-wizard-browser.mjs",
+      "bytes": 20619,
+      "sha256": "0cc724b9ed3611943ad8daaf706a194e527654bb777355ed5753eca72e08eaab"
+    }
+  ]
+}

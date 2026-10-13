@@ -1,0 +1,77 @@
+{
+  "localOnly": true,
+  "passed": 11,
+  "failed": 0,
+  "results": [
+    {
+      "name": "baseline reproduces anonymous and ordinary Staff permission-directory disclosure",
+      "passed": true
+    },
+    {
+      "name": "baseline reproduces public legacy counter mutation and RPC access",
+      "passed": true
+    },
+    {
+      "name": "baseline mutable Staff helper accepts a shadow relation in a local SQL session",
+      "passed": true
+    },
+    {
+      "name": "predecessor drift fails closed and does not partially restrict other objects",
+      "passed": true
+    },
+    {
+      "name": "anonymous and ordinary users cannot enumerate Staff; existing Staff policy still permits Staff directory and self permissions",
+      "passed": true
+    },
+    {
+      "name": "legacy counters and allocator deny client SELECT/INSERT/UPDATE/DELETE and RPC; sequence allocation is preserved",
+      "passed": true
+    },
+    {
+      "name": "stable Staff helper rejects shadow relation without changing Staff role semantics",
+      "passed": true
+    },
+    {
+      "name": "new real Auth signup and name update retain profile search/referral triggers",
+      "passed": true
+    },
+    {
+      "name": "owner-context self and Admin readers enforce current A11 contract despite static advisor findings",
+      "passed": true
+    },
+    {
+      "name": "Staff revocation immediately removes directory access with old and refreshed tokens",
+      "passed": true
+    },
+    {
+      "name": "local advisor scan records exact remaining baseline findings without suppression",
+      "passed": true
+    }
+  ],
+  "installed": {
+    "pinnedFunctions": [
+      "auto_generate_agent_code_on_update",
+      "block_referred_by_changes",
+      "give_referral_rewards",
+      "profiles_tsv_update",
+      "set_referral_code",
+      "is_staff_member"
+    ],
+    "restrictedView": "public.v_staff_users",
+    "closedLegacyAllocator": [
+      "public.counters",
+      "public.next_profile_id()"
+    ],
+    "preserved": {
+      "functionBodies": 668,
+      "unmodifiedFunctions": 661,
+      "otherViews": 31,
+      "policies": true,
+      "triggers": true,
+      "profileColumnGrants": true
+    },
+    "localOnly": true
+  },
+  "productionMutation": false,
+  "cleanup": true
+}
