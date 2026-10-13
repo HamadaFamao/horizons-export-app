@@ -1,0 +1,9 @@
+{
+  "docs/competitions/INDEPENDENT-WORKER-SECURITY-CONTRACT-2026-10-13.md": "bc29fc608aa25bddd1a0e3bd11e798b3eece293215c96cc1929724b56beeb396",
+  "server/competitions/local-candidate/20261013132424_competition_independent_worker_local_candidate.sql": "19aaee4b0250a2e8c6a995808a375a59195c304fee082a606ccc11349e66edb1",
+  "server/competitions/local-candidate/install-independent-worker.mjs": "4b279a2df0a8697861ffd3c935b8f9544f411d2328ae7cf8dcea529218eead27",
+  "server/competitions/local-candidate/machine-admin.mjs": "d16e84c17c8afb5811b5178159d56c940c9bde42f8bcdf09cbef0cc0185b93ab",
+  "server/competitions/local-candidate/machine-gateway.mjs": "eb6b7517c8bd7da06e8f2b6d595ba1405f162c4d3b7e08b142bc20ac529320e8",
+  "server/competitions/local-candidate/independent-worker.mjs": "46e6e69e4379aba173011da2dff8f0cc84c2db1e5714ef2599cca8ad05774389",
+  "tests/competitions/independent-worker.mjs": "b2df1d9135e0f8341f75d553c71a535f9eee4f94c5ddb5d6958c10167223e4c3"
+}
