@@ -1,0 +1,37 @@
+{
+  "localOnly": true,
+  "layouts": [
+    {
+      "language": "en",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "language": "en",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "language": "en",
+      "width": 1280,
+      "scroll": 1280
+    },
+    {
+      "language": "ar",
+      "width": 320,
+      "scroll": 320
+    },
+    {
+      "language": "ar",
+      "width": 390,
+      "scroll": 390
+    },
+    {
+      "language": "ar",
+      "width": 1280,
+      "scroll": 1280
+    }
+  ],
+  "errors": [],
+  "external": []
+}

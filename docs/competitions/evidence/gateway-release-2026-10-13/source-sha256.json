@@ -1,0 +1,100 @@
+{
+  "localOnly": true,
+  "sources": [
+    {
+      "file": ".gitattributes",
+      "sha256": "de5217e424fbe15d93bfbe60c0229c74918feb9f724d1def6fc5cb1c0b9f6ac6",
+      "lfNormalizedSha256": "de5217e424fbe15d93bfbe60c0229c74918feb9f724d1def6fc5cb1c0b9f6ac6"
+    },
+    {
+      "file": "server/competitions/local-candidate/machine-gateway.mjs",
+      "sha256": "5ad90c1c53872b8940e63e4ca493bd7884f6d37e2b77c506046073186fb8f6b1",
+      "lfNormalizedSha256": "5ad90c1c53872b8940e63e4ca493bd7884f6d37e2b77c506046073186fb8f6b1"
+    },
+    {
+      "file": "server/competitions/local-candidate/independent-worker.mjs",
+      "sha256": "46e6e69e4379aba173011da2dff8f0cc84c2db1e5714ef2599cca8ad05774389",
+      "lfNormalizedSha256": "46e6e69e4379aba173011da2dff8f0cc84c2db1e5714ef2599cca8ad05774389"
+    },
+    {
+      "file": "server/competitions/release-candidate/20261013135555_competition_worker_release_bundle.sql",
+      "sha256": "17c792455fb94a9a1e686b45fa33aff158436cd877b5868eb83825a5285a969c",
+      "lfNormalizedSha256": "17c792455fb94a9a1e686b45fa33aff158436cd877b5868eb83825a5285a969c"
+    },
+    {
+      "file": "server/competitions/release-candidate/20261013135557_competition_gateway_boundary.sql",
+      "sha256": "4e7e0359d189fb41564a04c500b0b8f62d6c218e487ca2a24d9644c87ae5ba76",
+      "lfNormalizedSha256": "4e7e0359d189fb41564a04c500b0b8f62d6c218e487ca2a24d9644c87ae5ba76"
+    },
+    {
+      "file": "server/competitions/release-candidate/boundary.mjs",
+      "sha256": "a1a3e20ad1d1ef3d1ba5f55e83391c7f14e031525f0d80a5574468a36fde6e4a",
+      "lfNormalizedSha256": "a1a3e20ad1d1ef3d1ba5f55e83391c7f14e031525f0d80a5574468a36fde6e4a"
+    },
+    {
+      "file": "server/competitions/release-candidate/catalog.mjs",
+      "sha256": "8ec59511c2307dd13c09c4c045dc16f0c5a81fd072700ef03c637d14f2987471",
+      "lfNormalizedSha256": "8ec59511c2307dd13c09c4c045dc16f0c5a81fd072700ef03c637d14f2987471"
+    },
+    {
+      "file": "server/competitions/release-candidate/manifest.json",
+      "sha256": "2a0aaeab437715097cdc99795cf37774118009c97f8d718995d91703ea058238",
+      "lfNormalizedSha256": "2a0aaeab437715097cdc99795cf37774118009c97f8d718995d91703ea058238"
+    },
+    {
+      "file": "server/competitions/release-candidate/package.mjs",
+      "sha256": "a7edb3d2960518c63462e56575abd67b3b62eb70e2d9d1913a010d5c684c9e3c",
+      "lfNormalizedSha256": "a7edb3d2960518c63462e56575abd67b3b62eb70e2d9d1913a010d5c684c9e3c"
+    },
+    {
+      "file": "server/competitions/release-candidate/quiesce.mjs",
+      "sha256": "4b2069ee4d35c3a1d1c2df8f7cae6064cc6b2ce5eea8ab079f96fba6192c5346",
+      "lfNormalizedSha256": "4b2069ee4d35c3a1d1c2df8f7cae6064cc6b2ce5eea8ab079f96fba6192c5346"
+    },
+    {
+      "file": "server/competitions/release-candidate/run-gateway.mjs",
+      "sha256": "3479d58ab66decaee16e4343c61ed0c67a053d26259af494703716152c0cd3fd",
+      "lfNormalizedSha256": "3479d58ab66decaee16e4343c61ed0c67a053d26259af494703716152c0cd3fd"
+    },
+    {
+      "file": "server/competitions/release-candidate/run-worker.mjs",
+      "sha256": "904e77458fdf7e8057ca825ad23f0a4e28435bdf1147989d18a27efd32427e5e",
+      "lfNormalizedSha256": "904e77458fdf7e8057ca825ad23f0a4e28435bdf1147989d18a27efd32427e5e"
+    },
+    {
+      "file": "tests/competitions/independent-worker.mjs",
+      "sha256": "37d870f9625286e1808a8f6520704b0214f1e5928199284115c8ebdca3618877",
+      "lfNormalizedSha256": "37d870f9625286e1808a8f6520704b0214f1e5928199284115c8ebdca3618877"
+    },
+    {
+      "file": "tests/competitions/release-checks.mjs",
+      "sha256": "5fd7a2bb4c7994b67d659963a6f6a355d7e5834aee05e2b1ed5f1e256f7395b5",
+      "lfNormalizedSha256": "5fd7a2bb4c7994b67d659963a6f6a355d7e5834aee05e2b1ed5f1e256f7395b5"
+    },
+    {
+      "file": "tests/competitions/release-processes.mjs",
+      "sha256": "2f0485f71a88a80f55117e1ca8a96943a4365908142f7a70c5a7c88147c8377d",
+      "lfNormalizedSha256": "2f0485f71a88a80f55117e1ca8a96943a4365908142f7a70c5a7c88147c8377d"
+    },
+    {
+      "file": "tests/competitions/build-release-package.mjs",
+      "sha256": "c7b16731294a288ab9be53f1356acedafc5d3b81d53ea22e3b6b15237fca530a",
+      "lfNormalizedSha256": "c7b16731294a288ab9be53f1356acedafc5d3b81d53ea22e3b6b15237fca530a"
+    },
+    {
+      "file": "tests/competitions/gateway-login.fixture.mjs",
+      "sha256": "cf5cf7e26841204df46a5e2d7597a781c507b73b42a3e35b7761ed1c45ae598f",
+      "lfNormalizedSha256": "cf5cf7e26841204df46a5e2d7597a781c507b73b42a3e35b7761ed1c45ae598f"
+    },
+    {
+      "file": "docs/competitions/GATEWAY-RELEASE-SECURITY-CONTRACT-2026-10-13.md",
+      "sha256": "bb730207e2d29e0c5d036e6e4289364115132eb4b9238e043a7a8fdf42301296",
+      "lfNormalizedSha256": "bb730207e2d29e0c5d036e6e4289364115132eb4b9238e043a7a8fdf42301296"
+    },
+    {
+      "file": "docs/competitions/GATEWAY-RELEASE-RUNBOOK-2026-10-13.md",
+      "sha256": "39653cc925344b81eaeedfddc90c44f418d7bb8a17fde218021fd21a04425399",
+      "lfNormalizedSha256": "39653cc925344b81eaeedfddc90c44f418d7bb8a17fde218021fd21a04425399"
+    }
+  ]
+}

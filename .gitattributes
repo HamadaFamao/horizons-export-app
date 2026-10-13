@@ -1,2 +1,5 @@
 # Preserve archived A11 metadata bytes; CRLF is part of the captured source.
 tests/competitions/a11-archive/*.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# Candidate SQL contains byte-sensitive predecessor fingerprints; preserve release bytes.
+server/competitions/release-candidate/*.sql -text whitespace=cr-at-eol

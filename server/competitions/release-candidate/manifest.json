@@ -1,0 +1,87 @@
+{
+  "localOnly": true,
+  "sourceCheckpoint": "5e4e22ae78db4e40f49340bbb048782c11426955",
+  "before": "049a88df04f53c5b551bd45c5cae789d",
+  "after": "8f9a4c363d975644ad7bca5aa830d9eb",
+  "prerequisite": "Full synthetic A11/Auth plus accepted foundation, Staff, advisor/view, Gift acceptance, rewards, operations and session worker; see ordered source files. NOT an empty-database Production migration.",
+  "orderedPredecessorSources": [
+    {
+      "file": "tests/competitions/a11-archive/source.json",
+      "sha256": "357aff7033db4bf9d6cd45d0ba657ccaebebd7d6e7295a1ef7eff061647b23c9"
+    },
+    {
+      "file": "supabase/migrations/20261006144617_competition_foundation_local.sql",
+      "sha256": "c9b7a65e9725902b8ab6b1ce113842a00d169fde38828a96ecf4b879fb84bda7"
+    },
+    {
+      "file": "server/competitions/local-candidate/staff-authority.sql",
+      "sha256": "d6872f8ec85573780876b96a87449af4997f8fdb625eee5d502336ec065b1888"
+    },
+    {
+      "file": "server/security/local-candidate/install-a11-advisor.mjs",
+      "sha256": "fd29e6bdaf3622cf93ce8c762367c0f0f413f50ee78e3d21451db8dad8dda643"
+    },
+    {
+      "file": "server/security/local-candidate/install-view-disclosure.mjs",
+      "sha256": "c6ab63294c5eee6cfe0c29ed372e84304da5ce2809634bae761260856dab9533"
+    },
+    {
+      "file": "server/competitions/local-candidate/install-gift-acceptance.mjs",
+      "sha256": "50132a421dfef2f0592bd97c54a43974893d54d1642971d89661afc692d7b756"
+    },
+    {
+      "file": "server/competitions/local-candidate/gift-acceptance-v1.sql",
+      "sha256": "a4dfffafede62fc3d99827162b0d6b09262436151ea0321b0486c5b5f2ab7752"
+    },
+    {
+      "file": "server/competitions/local-candidate/20261013044135_competition_reward_execution_local_candidate.sql",
+      "sha256": "16cc3832667908df3ca83148dfe04b567aa692827dd7c01db354340304e66b60"
+    },
+    {
+      "file": "server/competitions/local-candidate/install-rewards.mjs",
+      "sha256": "0886c9321af4ba916c319496f7fb1e9dd18acc77d913a43e0923edf40d0201b0"
+    },
+    {
+      "file": "server/competitions/local-candidate/20261013071726_competition_admin_operations_local_candidate.sql",
+      "sha256": "6c77ebf1732d7bea893218c3f0e8b9b697b44b7802d4b8d0394e78f7d1a410c3"
+    },
+    {
+      "file": "server/competitions/local-candidate/install-operations.mjs",
+      "sha256": "157cf2220629a820405e5507a6b29e8c1c9118f907c74a33ba4f9fa0b4dd8b47"
+    },
+    {
+      "file": "server/competitions/local-candidate/20261013125705_competition_session_worker_local_candidate.sql",
+      "sha256": "c85d011c9b9b1a878ba1527b864c3242de3e38ac0ff567b96d6c4d3fd64cc501"
+    },
+    {
+      "file": "server/competitions/local-candidate/install-worker.mjs",
+      "sha256": "f97fabbb60e7aed973301097b981ffbf9d35f7fe2ebd83e6dd6735d8e3eb6edc"
+    },
+    {
+      "file": "server/competitions/local-candidate/20261013132424_competition_independent_worker_local_candidate.sql",
+      "sha256": "19aaee4b0250a2e8c6a995808a375a59195c304fee082a606ccc11349e66edb1"
+    },
+    {
+      "file": "server/competitions/local-candidate/install-independent-worker.mjs",
+      "sha256": "4b279a2df0a8697861ffd3c935b8f9544f411d2328ae7cf8dcea529218eead27"
+    }
+  ],
+  "migrations": [
+    {
+      "file": "20261013135555_competition_worker_release_bundle.sql",
+      "sha256": "17c792455fb94a9a1e686b45fa33aff158436cd877b5868eb83825a5285a969c"
+    },
+    {
+      "file": "20261013135557_competition_gateway_boundary.sql",
+      "sha256": "4e7e0359d189fb41564a04c500b0b8f62d6c218e487ca2a24d9644c87ae5ba76"
+    }
+  ],
+  "existingFunctions": 724,
+  "changedDefinitions": [
+    "famo_competition_ops.require_access(text)",
+    "famo_competition_rewards.require_authority()",
+    "activate_vip_plan(uuid,integer,integer)",
+    "guard_profile_vip_authority()"
+  ],
+  "additionalBoundary": "public schema USAGE and a disabled private gateway login"
+}

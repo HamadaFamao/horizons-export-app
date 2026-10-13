@@ -1,0 +1,72 @@
+{
+  "localOnly": true,
+  "separateProcesses": true,
+  "credentialFilesRemovedOnExit": true,
+  "outputs": [
+    {
+      "stdout": [
+        {
+          "event": "competition_gateway_start_failed"
+        }
+      ],
+      "exitCode": 1
+    },
+    {
+      "stdout": [
+        {
+          "event": "competition_gateway_start_failed"
+        }
+      ],
+      "exitCode": 1
+    },
+    {
+      "stdout": [
+        {
+          "event": "competition_gateway_ready",
+          "localOnly": true
+        },
+        {
+          "event": "competition_gateway_request",
+          "status": 200,
+          "outcome": "accepted",
+          "durationMs": 160
+        },
+        {
+          "event": "competition_gateway_request",
+          "status": 200,
+          "outcome": "accepted",
+          "durationMs": 79
+        }
+      ],
+      "exitCode": null
+    },
+    {
+      "stdout": [
+        {
+          "event": "competition_worker_state",
+          "running": true,
+          "phase": "running",
+          "ticks": 1,
+          "retries": 0,
+          "lastOperation": "wait"
+        }
+      ],
+      "exitCode": null
+    },
+    {
+      "stdout": [
+        {
+          "event": "competition_gateway_ready",
+          "localOnly": true
+        },
+        {
+          "event": "competition_gateway_request",
+          "status": 200,
+          "outcome": "accepted",
+          "durationMs": 298
+        }
+      ],
+      "exitCode": null
+    }
+  ]
+}

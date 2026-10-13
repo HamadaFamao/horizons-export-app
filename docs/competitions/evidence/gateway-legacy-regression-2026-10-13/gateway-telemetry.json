@@ -1,0 +1,275 @@
+{
+  "redacted": true,
+  "events": [
+    {
+      "event": "competition_gateway_request",
+      "status": 401,
+      "outcome": "denied",
+      "durationMs": 7
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 401,
+      "outcome": "denied",
+      "durationMs": 7
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 401,
+      "outcome": "denied",
+      "durationMs": 3
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 401,
+      "outcome": "denied",
+      "durationMs": 5
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 401,
+      "outcome": "denied",
+      "durationMs": 3
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 401,
+      "outcome": "denied",
+      "durationMs": 3
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 401,
+      "outcome": "denied",
+      "durationMs": 5
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 401,
+      "outcome": "denied",
+      "durationMs": 3
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 401,
+      "outcome": "denied",
+      "durationMs": 0
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 401,
+      "outcome": "denied",
+      "durationMs": 0
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 403,
+      "outcome": "denied",
+      "durationMs": 9
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 48
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 147
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 409,
+      "outcome": "denied",
+      "durationMs": 11
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 23
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 401,
+      "outcome": "denied",
+      "durationMs": 52
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 100
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 29
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 591
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 876
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 134
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 403,
+      "outcome": "denied",
+      "durationMs": 452
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 403,
+      "outcome": "denied",
+      "durationMs": 208
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 403,
+      "outcome": "denied",
+      "durationMs": 5
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 403,
+      "outcome": "denied",
+      "durationMs": 101
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 403,
+      "outcome": "denied",
+      "durationMs": 4
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 403,
+      "outcome": "denied",
+      "durationMs": 1012
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 1202
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 403,
+      "outcome": "denied",
+      "durationMs": 2575
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 80
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 20
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 158
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 30
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 115
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 25
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 26
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 22
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 19
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 37
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 690
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 20
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 200,
+      "outcome": "accepted",
+      "durationMs": 207
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 403,
+      "outcome": "denied",
+      "durationMs": 4
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 403,
+      "outcome": "denied",
+      "durationMs": 8
+    },
+    {
+      "event": "competition_gateway_request",
+      "status": 403,
+      "outcome": "denied",
+      "durationMs": 3
+    }
+  ]
+}

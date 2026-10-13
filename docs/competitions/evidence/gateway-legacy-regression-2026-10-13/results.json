@@ -1,0 +1,114 @@
+{
+  "localOnly": true,
+  "complete": true,
+  "checks": [
+    {
+      "name": "only four declared definitions change; existing owners/ACLs and unrelated guards remain",
+      "passed": true
+    },
+    {
+      "name": "machine schema, context and authority helpers are inaccessible to clients/service_role",
+      "passed": true
+    },
+    {
+      "name": "real Admin registers immutable public key; Staff, forged sessions and private key material are denied",
+      "passed": true
+    },
+    {
+      "name": "delegation requires publication and approved immutable budget; worker cannot approve or publish",
+      "passed": true
+    },
+    {
+      "name": "signature, expiry, issuer, audience, method, body and algorithm confusion all fail closed",
+      "passed": true
+    },
+    {
+      "name": "signed jti replay returns the same durable result; conflicting reuse is rejected",
+      "passed": true
+    },
+    {
+      "name": "explicit delegation survives real provider logout; an ordinary user still cannot revoke it",
+      "passed": true
+    },
+    {
+      "name": "independent loop replaces an expired proof after actual network delay without needing Admin login",
+      "passed": true
+    },
+    {
+      "name": "independent machine drives the unchanged Gift acceptance lifecycle and frozen reward preparation",
+      "passed": true
+    },
+    {
+      "name": "approver permission revocation during reward wait rolls back award, receipt and progress",
+      "passed": true
+    },
+    {
+      "name": "delegation revocation during reward wait fails closed and explicit re-delegation reuses frozen grants",
+      "passed": true
+    },
+    {
+      "name": "machine key revocation during a blocked reward aborts execution, including valid signed proofs",
+      "passed": true
+    },
+    {
+      "name": "delegation expiry while a grant is waiting rolls everything back; expiry cannot be extended in place",
+      "passed": true
+    },
+    {
+      "name": "lock contention returns a durable retry with bounded server-clock delay and no partial award",
+      "passed": true
+    },
+    {
+      "name": "proof expiry at deferred COMMIT check rejects a completed but uncommitted reward",
+      "passed": true
+    },
+    {
+      "name": "lost HTTP acknowledgement and exact retry produce one durable reward receipt",
+      "passed": true
+    },
+    {
+      "name": "two independent signed worker loops finish without duplicated Coins or VIP extension",
+      "passed": true
+    },
+    {
+      "name": "final authority seal serializes accepted execution before revocation acknowledgement",
+      "passed": true
+    },
+    {
+      "name": "independent worker stops on machine revocation and cannot use a fresh forged Admin claim",
+      "passed": true
+    },
+    {
+      "name": "session-bound human worker and ordinary VIP authority still work under the unchanged human contract",
+      "passed": true
+    },
+    {
+      "name": "real Auth browser Admin shows worker-produced completion and separate Sender/Receiver receipts",
+      "passed": true
+    },
+    {
+      "name": "worker receipt Admin layout fits English/Arabic at 320/390/1280 with no external calls or page errors",
+      "passed": true
+    },
+    {
+      "name": "only documented Security definitions changed; Advisors and logs contain no new leakage",
+      "passed": true
+    }
+  ],
+  "passed": 23,
+  "failed": 0,
+  "setup_error": null,
+  "installed": {
+    "localOnly": true,
+    "existingFunctions": 724,
+    "unchangedFunctions": 720,
+    "changedDefinitions": [
+      "activate_vip_plan(uuid,integer,integer)",
+      "famo_competition_ops.require_access(text)",
+      "famo_competition_rewards.require_authority()",
+      "guard_profile_vip_authority()"
+    ],
+    "existingOwnersAndACLsPreserved": true,
+    "newRole": "famo_competition_machine_host"
+  }
+}

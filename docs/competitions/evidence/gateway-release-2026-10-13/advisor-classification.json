@@ -1,0 +1,307 @@
+{
+  "oldFindings": 601,
+  "newFindings": 661,
+  "addedPerformanceWarnings": [
+    {
+      "finding": "multiple_permissive_policies_public_agency_invites_famo_competition_gateway_login_INSERT",
+      "existingCounterpart": "multiple_permissive_policies_public_agency_invites_famo_competition_grant_host_INSERT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_agency_invites_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_agency_invites_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_agency_invites_famo_competition_machine_host_INSERT",
+      "existingCounterpart": "multiple_permissive_policies_public_agency_invites_famo_competition_grant_host_INSERT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_agency_invites_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_agency_invites_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_agency_messages_famo_competition_gateway_login_INSERT",
+      "existingCounterpart": "multiple_permissive_policies_public_agency_messages_famo_competition_grant_host_INSERT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_agency_messages_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_agency_messages_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_agency_messages_famo_competition_machine_host_INSERT",
+      "existingCounterpart": "multiple_permissive_policies_public_agency_messages_famo_competition_grant_host_INSERT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_agency_messages_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_agency_messages_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_agency_monthly_earnings_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_agency_monthly_earnings_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_agency_monthly_earnings_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_agency_monthly_earnings_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_agency_withdrawal_overrides_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_agency_withdrawal_overrides_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_agency_withdrawal_overrides_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_agency_withdrawal_overrides_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_app_settings_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_app_settings_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_app_settings_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_app_settings_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_balance_audit_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_balance_audit_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_balance_audit_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_balance_audit_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_cycle_state_changes_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_cycle_state_changes_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_cycle_state_changes_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_cycle_state_changes_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_gem_withdrawal_requests_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_gem_withdrawal_requests_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_gem_withdrawal_requests_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_gem_withdrawal_requests_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_live_room_mic_seats_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_live_room_mic_seats_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_live_room_mic_seats_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_live_room_mic_seats_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_live_room_participants_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_live_room_participants_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_live_room_participants_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_live_room_participants_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_live_rooms_famo_competition_gateway_login_UPDATE",
+      "existingCounterpart": "multiple_permissive_policies_public_live_rooms_famo_competition_grant_host_UPDATE",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_live_rooms_famo_competition_machine_host_UPDATE",
+      "existingCounterpart": "multiple_permissive_policies_public_live_rooms_famo_competition_grant_host_UPDATE",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_member_removal_audit_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_member_removal_audit_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_member_removal_audit_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_member_removal_audit_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_messages_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_messages_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_messages_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_messages_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_photos_famo_competition_gateway_login_DELETE",
+      "existingCounterpart": "multiple_permissive_policies_public_photos_famo_competition_grant_host_DELETE",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_photos_famo_competition_gateway_login_INSERT",
+      "existingCounterpart": "multiple_permissive_policies_public_photos_famo_competition_grant_host_INSERT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_photos_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_photos_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_photos_famo_competition_gateway_login_UPDATE",
+      "existingCounterpart": "multiple_permissive_policies_public_photos_famo_competition_grant_host_UPDATE",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_photos_famo_competition_machine_host_DELETE",
+      "existingCounterpart": "multiple_permissive_policies_public_photos_famo_competition_grant_host_DELETE",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_photos_famo_competition_machine_host_INSERT",
+      "existingCounterpart": "multiple_permissive_policies_public_photos_famo_competition_grant_host_INSERT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_photos_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_photos_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_photos_famo_competition_machine_host_UPDATE",
+      "existingCounterpart": "multiple_permissive_policies_public_photos_famo_competition_grant_host_UPDATE",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_profiles_famo_competition_gateway_login_UPDATE",
+      "existingCounterpart": "multiple_permissive_policies_public_profiles_famo_competition_grant_host_UPDATE",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_profiles_famo_competition_machine_host_UPDATE",
+      "existingCounterpart": "multiple_permissive_policies_public_profiles_famo_competition_grant_host_UPDATE",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_recharge_agent_payout_batches_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_recharge_agent_payout_batches_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_recharge_agent_payout_batches_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_recharge_agent_payout_batches_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_reward_history_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_reward_history_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_reward_history_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_reward_history_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_rewards_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_rewards_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_rewards_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_rewards_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_threads_famo_competition_gateway_login_INSERT",
+      "existingCounterpart": "multiple_permissive_policies_public_threads_famo_competition_grant_host_INSERT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_threads_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_threads_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_threads_famo_competition_machine_host_INSERT",
+      "existingCounterpart": "multiple_permissive_policies_public_threads_famo_competition_grant_host_INSERT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_threads_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_threads_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_user_bag_items_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_user_bag_items_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_user_bag_items_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_user_bag_items_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_user_bans_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_user_bans_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_user_bans_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_user_bans_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_wallet_events_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_wallet_events_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_wallet_events_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_wallet_events_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_wallets_famo_competition_gateway_login_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_wallets_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_wallets_famo_competition_gateway_login_UPDATE",
+      "existingCounterpart": "multiple_permissive_policies_public_wallets_famo_competition_grant_host_UPDATE",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_wallets_famo_competition_machine_host_SELECT",
+      "existingCounterpart": "multiple_permissive_policies_public_wallets_famo_competition_grant_host_SELECT",
+      "directTablePrivilege": false
+    },
+    {
+      "finding": "multiple_permissive_policies_public_wallets_famo_competition_machine_host_UPDATE",
+      "existingCounterpart": "multiple_permissive_policies_public_wallets_famo_competition_grant_host_UPDATE",
+      "directTablePrivilege": false
+    }
+  ],
+  "noNewSecurityErrors": true
+}
