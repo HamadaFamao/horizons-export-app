@@ -1,0 +1,42 @@
+{
+  "localOnly": true,
+  "realAuth": true,
+  "syntheticData": true,
+  "productionMutation": false,
+  "checks": [
+    {
+      "name": "real Auth outsider cannot read any of the six locked-room leaderboards",
+      "passed": true
+    },
+    {
+      "name": "admitted users read ordinary scores without private Staff-history privileges",
+      "passed": true
+    },
+    {
+      "name": "settled Staff Gift remains in history but adds no Sender Receiver or room rank score",
+      "passed": true
+    },
+    {
+      "name": "recipient Staff appointment removes both sides; leaving Staff does not restore old units",
+      "passed": true
+    },
+    {
+      "name": "Staff room owners are excluded; latest exit retains the canonical scoring reset",
+      "passed": true
+    },
+    {
+      "name": "withdrawing admission closes every view while the original JWT remains unexpired",
+      "passed": true
+    },
+    {
+      "name": "blocked and logged-out viewers cannot read rankings",
+      "passed": true
+    },
+    {
+      "name": "client roles have no Staff history or helper bypass; Gift rows and balances stay settled",
+      "passed": true
+    }
+  ],
+  "passed": 8,
+  "failed": null
+}

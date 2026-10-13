@@ -1,0 +1,27 @@
+{
+  "localOnly": true,
+  "productionMutation": false,
+  "atomicScript": true,
+  "sha256": "dbcbb6b485c93ef02c02ffa7cfac829c07f7f2bbe04624e971f6170d029c2f2e",
+  "bytes": 313852,
+  "guards": [
+    {
+      "kind": "target_rehearsal_predecessor_drift",
+      "hash": "5ec21f867646602fa8b24a74561aa33f"
+    },
+    {
+      "kind": "target_rehearsal_postcondition_drift",
+      "hash": "a00148d8ad2cf3e0f38696a92567de22"
+    }
+  ],
+  "verifiedBy": [
+    "docs/competitions/evidence/staff-room-views-2026-10-13/results.json"
+  ],
+  "installerSuperuser": false,
+  "canonicalStaffRestoredOnlyInSyntheticFixture": true,
+  "staffDependencyGateInstalled": true,
+  "existingTargetFunctionBodiesOwnersGrantsPreserved": 54,
+  "roomViewsMerged": 6,
+  "remainingCatalogConflicts": 0,
+  "executableProductionMigration": false
+}

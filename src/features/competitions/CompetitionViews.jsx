@@ -82,6 +82,7 @@ export function RulesView({ cycle }) {
 
     <p>{ar ? 'عند التعادل: الأسبق للوصول للنقاط النهائية، ثم مُعرّف ثابت للمشارك. المراكز المعروضة منفصلة عن مراكز الجوائز.' : 'Ties: earliest to reach the final score, then stable participant ID. Displayed ranks and prize positions are separate.'}</p>
     <p>{ar ? 'VIP: يحتفظ المستوى الأعلى بمدته المتبقية ويُمدّد بمدة الجائزة. الترقية لا تُنقص الوقت المتبقي.' : 'VIP: keep a higher active level and add the reward duration. Upgrades preserve remaining active time.'}</p>
+    <p>{ar ? 'حسابات Staff لا تدخل المنافسة ولا تحصل على جوائز جديدة. الهدايا التي يكون أحد طرفيها حساب Staff لا تضيف نقاطًا لأي طرف.' : 'Staff accounts cannot compete or receive new competition rewards. Gifts involving a Staff account add no competition points to either participant.'}</p>
     {cycle.eligibility_text && <p>{cycle.eligibility_text}</p>}
   </div>;
 }

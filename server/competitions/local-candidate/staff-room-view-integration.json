@@ -1,0 +1,14 @@
+{
+  "localOnly": true,
+  "file": "staff-room-view-integration.sql",
+  "sha256": "554338c3c04d8bde202a9c77a8b37e06adeb46ba1370d89a788be4fb1914b13a",
+  "views": [
+    "v_live_rooms_rank_1h",
+    "v_live_rooms_rank_24h",
+    "v_room_top_receivers_24h",
+    "v_room_top_receivers_alltime",
+    "v_room_top_senders_24h",
+    "v_room_top_senders_alltime"
+  ],
+  "privateStaffSourceUnchanged": true
+}

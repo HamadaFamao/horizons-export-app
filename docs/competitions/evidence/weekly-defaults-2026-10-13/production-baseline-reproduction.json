@@ -1,0 +1,17 @@
+{
+  "deployment": "dpl_CzqdAUct5hjdkTHieTEdT4wUrBDW",
+  "sourceCommit": "11046f637b2d028c6f9b995c3a163f628df6bd96",
+  "publishedCandidate": "moments-media-review-645878b05156",
+  "artifactFiles": 137,
+  "mismatches": [],
+  "mainScript": "index-8ca5294f.js",
+  "css": "index-c4d9336d.css",
+  "flags": {
+    "VITE_STUDIO_RELEASE": "1",
+    "VITE_STUDIO_PUBLISH": "1",
+    "VITE_MOMENTS_CLASSIFICATION": "1",
+    "VITE_PROFILE_COVERS_ENABLED": "true",
+    "VITE_PROFILE_PHOTO_VIEWER_ENABLED": "true"
+  },
+  "sourceFiles": 783
+}

@@ -1,0 +1,46 @@
+{
+  "localOnly": true,
+  "productionMutation": false,
+  "sourceSha256": "86d8d1d53bcebeb3af6c3eeb53ef79e53c785cb247367cad0043778e6877cc7c",
+  "bridgeSha256": "9d8aa1ae29d7af1c13f255a19ebd0db19b4e535b3092e20cce31c5fbc1795535",
+  "checks": [
+    {
+      "name": "missing canonical Staff authority closes ranking and freeze; it does not invent eligibility",
+      "passed": true
+    },
+    {
+      "name": "exact canonical policy is accepted; disabling history or changing a helper fails closed",
+      "passed": true
+    },
+    {
+      "name": "a settled Gift involving Staff remains settled but contributes to neither ranking",
+      "passed": true
+    },
+    {
+      "name": "ordinary participants score after Staff exit; promotion and repeated exit never restore old units",
+      "passed": true
+    },
+    {
+      "name": "Staff can still use explicitly assigned administration while ordinary participants cannot grant",
+      "passed": true
+    },
+    {
+      "name": "freeze serializes with an in-flight Staff appointment and keeps rollback history consistent",
+      "passed": true
+    },
+    {
+      "name": "successful ordinary-user reward replays once; later Staff promotion cannot grant another reward",
+      "passed": true
+    },
+    {
+      "name": "VIP reward for a newly appointed Staff recipient rolls back both entitlement and receipt",
+      "passed": true
+    },
+    {
+      "name": "clients cannot read private Staff history or call the bridge; frozen results stay immutable",
+      "passed": true
+    }
+  ],
+  "passed": 9,
+  "failed": null
+}

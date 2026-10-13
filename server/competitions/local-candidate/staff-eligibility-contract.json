@@ -1,0 +1,26 @@
+{
+  "localOnly": true,
+  "staffSource": "20261013181020_staff_fairness_candidate.sql",
+  "sourceSha256": "86d8d1d53bcebeb3af6c3eeb53ef79e53c785cb247367cad0043778e6877cc7c",
+  "fixtureSha256": "33f2e02b8beee7b0aa40e42fafff99d2d180a8fc29617f2ea2fcdfb10b167119",
+  "functions": [
+    {
+      "name": "staff_fields",
+      "bodyMd5": "691f819b668fe03e288f71898d596447"
+    },
+    {
+      "name": "track_staff_period",
+      "bodyMd5": "2adc8cd230c4c1521a71e39ec8623478"
+    },
+    {
+      "name": "non_level_competitive_eligible",
+      "bodyMd5": "cba7e146099c01c88a420a0bf0c27659"
+    },
+    {
+      "name": "gift_competitive_eligible",
+      "bodyMd5": "3df188df3a0b6ac2e1bb313c70db9528"
+    }
+  ],
+  "productionDependency": "Approved Staff policy/history must be deployed independently; Championship does not install or change it.",
+  "bridgeSha256": "9d8aa1ae29d7af1c13f255a19ebd0db19b4e535b3092e20cce31c5fbc1795535"
+}

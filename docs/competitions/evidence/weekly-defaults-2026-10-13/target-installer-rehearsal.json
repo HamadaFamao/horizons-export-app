@@ -1,0 +1,120 @@
+{
+  "localOnly": true,
+  "productionMutation": false,
+  "passed": true,
+  "units": [
+    {
+      "file": "server/competitions/release-candidate/20261013142442_competition_complete_local_stack.sql",
+      "sha256": "37c2fa5d245f9e417f8e69a5ff453c2ff3416f8d46ed6f3145b5528e65327153",
+      "archiveChecksRebased": 22,
+      "loopbackGuardsRelocated": 8,
+      "compiledSha256": "c486f309da5b89729fc6d9aa6bdc1ff789fd5ec2dfd2e47360fb499ccffdf976"
+    },
+    {
+      "file": "server/competitions/release-candidate/20261013142440_competition_admin_connection.sql",
+      "sha256": "804b7214b4f34b6c38032d1c13cc1446c618cf9cde8e5b8c1dda80b3b3dc34bf",
+      "archiveChecksRebased": 0,
+      "loopbackGuardsRelocated": 1,
+      "compiledSha256": "99a5061512b850bbae96f86d8a3461c8da6224b8e92488bc68370cf056ec74e2"
+    },
+    {
+      "file": "server/security/local-candidate/20261013150252_management_view_session_local_candidate.sql",
+      "sha256": "c271329f14fd818932d82d4e0722a289c81ee489d5f85932681c651c41d385b1",
+      "archiveChecksRebased": 0,
+      "loopbackGuardsRelocated": 1,
+      "compiledSha256": "ec927c3f63b706fc68fd98e0ebc9044608ce7b75b19b05a2b773c3fdcdc97a0a"
+    },
+    {
+      "file": "server/security/release-candidate/20261013152847_competition_identity_rooms_local_package.sql",
+      "sha256": "7ca4ae8ba0b3cc6230b82610864fbcb4e297d3a51f9f1403b6c599417c27d25b",
+      "archiveChecksRebased": 14,
+      "loopbackGuardsRelocated": 1,
+      "compiledSha256": "df2de78a69c0dad9de3359275cd938f84da8cbf58572810b8c6cdaaf8180291f"
+    },
+    {
+      "file": "server/security/release-candidate/20261013155447_competition_member_connections.sql",
+      "sha256": "72a9a2c500230cb7ad9e6d2b7110db163f1d5081d5951f683c81697a0b8baec2",
+      "archiveChecksRebased": 0,
+      "loopbackGuardsRelocated": 1,
+      "compiledSha256": "129039293086ebb42c0c6f0d14aefafd5ea6e6d9d3031934bc8d1ed3b8881b6d"
+    },
+    {
+      "file": "server/competitions/release-candidate/20261013165406_competition_weekly_defaults.sql",
+      "sha256": "f889b4cab28fa453aa5e0119bb42947a2deefb3defde235b59f6183eebc0cbd0",
+      "archiveChecksRebased": 0,
+      "loopbackGuardsRelocated": 1,
+      "compiledSha256": "dc7965a6fa7f93a737fba97bae72b6921acb0c8c5a94d028d4ec4b1e26eeb27a"
+    }
+  ],
+  "overlay": {
+    "addedRelations": [
+      "famo_private.profile_cover_operations",
+      "famo_private.profile_photo_preferences",
+      "famo_private.studio_publication_receipts",
+      "public.profile_covers"
+    ],
+    "overlaidFunctions": 26,
+    "installerSuperuser": false
+  },
+  "before": "009aad2bb49811933d625ebcafb232fd",
+  "installer": {
+    "current_user": "postgres",
+    "session_user": "competition_test",
+    "superuser": false
+  },
+  "boundaries": [
+    {
+      "login": "famo_competition_admin_login",
+      "applicationEntrypoints": 1,
+      "directPrivileges": 0,
+      "memberships": 0
+    },
+    {
+      "login": "famo_competition_read_login",
+      "applicationEntrypoints": 1,
+      "directPrivileges": 0,
+      "memberships": 0
+    },
+    {
+      "login": "famo_identity_login",
+      "applicationEntrypoints": 1,
+      "directPrivileges": 0,
+      "memberships": 0
+    },
+    {
+      "login": "famo_media_cleanup_login",
+      "applicationEntrypoints": 1,
+      "directPrivileges": 0,
+      "memberships": 0
+    }
+  ],
+  "deniedUnexpectedMembership": true,
+  "after": "45b9760a5e0d5b7e1a6ed577ec6e64f2",
+  "preservedTargetAdditions": [
+    "admin_approve_cycle_withdrawal(bigint)",
+    "admin_finalize_recharge_agent_batch(bigint,bigint[],text)",
+    "admin_get_agency_members(uuid)",
+    "admin_get_wallet_info(bigint)",
+    "admin_list_direct_payment_splits()",
+    "admin_list_pending_agent_splits()",
+    "admin_mark_direct_split_paid(bigint,text)",
+    "get_member_gems_breakdown(uuid,uuid)",
+    "get_withdrawable_gems(integer)",
+    "next_profile_id()",
+    "open_agency_cycle_for(uuid,date,text,timestamp with time zone)",
+    "open_agency_cycle_for(uuid,date,text)",
+    "trg_set_gems_at_join()",
+    "commit_profile_cover(uuid,uuid,text,text,integer,integer)",
+    "famo_private.commit_profile_cover(uuid,uuid,text,text,integer,integer)",
+    "famo_private.complete_studio_publication(uuid,jsonb)",
+    "famo_private.profile_photo_viewer(uuid)",
+    "famo_private.set_profile_photo_opening(boolean)",
+    "famo_private.studio_receipt(uuid,jsonb,bigint)",
+    "get_studio_publication_result(uuid)",
+    "profile_photo_viewer(uuid)",
+    "publish_moment_video_once(uuid,text,text,text,text)",
+    "publish_studio_video_once(uuid,text,text,text,text)",
+    "read_profile_cover(uuid)",
+    "set_profile_photo_opening(boolean)"
+  ]
+}

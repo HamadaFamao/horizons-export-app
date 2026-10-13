@@ -1,0 +1,28 @@
+{
+  "caSource": "https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt",
+  "caSha256": "700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7",
+  "readOnly": true,
+  "authenticationAttempted": false,
+  "host": "aws-1-eu-north-1.pooler.supabase.com",
+  "port": 5432,
+  "verifyHostname": true,
+  "rejectUnauthorized": true,
+  "authorized": true,
+  "protocol": "TLSv1.3",
+  "subject": {
+    "C": "US",
+    "ST": "Delware",
+    "L": "New Castle",
+    "O": "Supabase Inc",
+    "CN": "*.pooler.supabase.com"
+  },
+  "issuer": {
+    "C": "US",
+    "ST": "Delware",
+    "L": "New Castle",
+    "O": "Supabase Inc",
+    "CN": "Supabase Intermediate 2021 CA"
+  },
+  "validTo": "Mar 11 15:56:33 2030 GMT",
+  "fingerprint256": "03:70:9C:A4:4D:1B:06:E4:50:4D:A0:A8:3B:6C:A0:65:76:1E:DC:70:4C:D5:63:4B:CC:38:94:FD:5C:7B:32:48"
+}

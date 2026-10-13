@@ -1,0 +1,129 @@
+← Championships & Rewards
+View and edit drafts
+Refresh access
+FAMO / ADMIN
+Weekly Gift Championship
+
+Prepare a week worth being part of.
+
+New draft
+
+Launch paused — configure the championship first. Saving does not publish or start the first cycle.
+
+Defaults for every cycle · Version 5 · Unsaved changes
+Competition cycles
+Cosmetic draft
+Draft
+Next generation
+Draft
+Our weekly championship
+Draft
+Our weekly championship
+Draft
+Our weekly championship
+Draft
+Our weekly championship
+Draft
+Authenticated local operations
+
+Budget approval, publication and rewards run only on the local server. Production is disconnected.
+
+Draft
+Revision 3
+Preview rules & rewards
+LOCAL ONLY
+Budget approval & competition operations
+Refresh status
+
+Local server execution with test data. Coins use a system promotional budget. Lifecycle operations are manual here.
+
+Cycle state
+draft
+Maximum configured Coins
+0
+Approved budget
+—
+Coins paid
+0
+
+Budget not approved yet
+
+Publication blocked by unavailable reward authority: accessory, profile_frame, title_badge, vehicle
+
+Details & schedule
+Competition title
+Competition type
+Weekly Gift Championship
+Every Monday at 00:00, Europe/Oslo
+
+28 Jan 2030, 00:00 — 4 Feb 2030, 00:00 · Europe/Oslo
+
+Ends at the following Monday. Participants see a countdown.
+Leaderboard display limit
+Eligibility / rules notes
+Banner artwork
+
+Keep important text in the interface and leave generous safe margins around the artwork.
+
+Banner image URL
+Banner artwork description
+Weekly Gift pool
+
+Choices for future cycles. Past cycles keep their original Gift.
+
+✦
+Rose
+✦
+Star
+Featured Gift
+Select Gift
+Rose
+Star
+Specific-week Gift override
+No new override · keep selected Gift
+Rose
+Star
+Winner positions & rewards
+Sender rewards
+Receiver rewards
+
+1 prize positions · leaderboard displays 50.
+
+Reward tier 1
+From rank
+Through rank
+Vehicle
+Catalog item
+Choose a catalog item
+Duration days (optional)
+Accessory
+Catalog item
+Choose a catalog item
+Local accessory
+Duration days (optional)
+Profile frame
+Catalog item
+Choose a catalog item
+Local profile-frame
+Duration days (optional)
+Title / badge
+Catalog item
+Choose a catalog item
+Local badge
+Duration days (optional)
+
+These rewards can be configured. Execution awaits the approved grant adapter.
+
+Coins
+VIP
+Vehicle
+Accessory
+Profile frame
+Title / badge
+Add reward
+Add winner tier
+
+VIP contract closed: preserve the higher active tier and extend remaining time. Local grants use durable receipts.
+
+Drafts do not publish a competition or grant rewards.
+Save draft

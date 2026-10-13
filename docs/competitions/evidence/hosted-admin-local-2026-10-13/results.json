@@ -1,0 +1,51 @@
+{
+  "localOnly": true,
+  "productionMutation": false,
+  "realAuth": true,
+  "providerCalls": 17,
+  "hostedSQLConnectionVerified": false,
+  "checks": [
+    {
+      "name": "hosted settings use the scoped login, exact session pooler and pinned certificate with verification enabled",
+      "passed": true
+    },
+    {
+      "name": "cross-origin and forwarded-host spoofing are denied; only the two observed app origins are accepted",
+      "passed": true
+    },
+    {
+      "name": "real HS256 Auth with empty JWKS reads a settings-only workspace using the restricted SQL login",
+      "passed": true
+    },
+    {
+      "name": "lifecycle, budget, worker and grant routes are absent even for an authenticated administrator",
+      "passed": true
+    },
+    {
+      "name": "ordinary accounts and tampered Auth tokens cannot enter Admin",
+      "passed": true
+    },
+    {
+      "name": "platform-parsed JSON retains the payload limit and SQL validation",
+      "passed": true
+    },
+    {
+      "name": "lost success response plus retry retains one durable defaults revision",
+      "passed": true
+    },
+    {
+      "name": "permission revocation between provider checks rolls the settings write back at commit",
+      "passed": true
+    },
+    {
+      "name": "refresh continues the same identity; logout invalidates access without trusting the unexpired JWT",
+      "passed": true
+    },
+    {
+      "name": "settings access created no active cycle, reward receipt, budget or worker delegation",
+      "passed": true
+    }
+  ],
+  "passed": 10,
+  "failed": null
+}

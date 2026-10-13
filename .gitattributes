@@ -27,3 +27,10 @@ server/security/local-candidate/20261012223658_private_quality_wizard_owner_read
 server/security/local-candidate/20261013013924_approved_gift_activity_local_candidate.sql -text
 server/security/local-candidate/20261013022647_approved_room_events_local_candidate.sql -text
 src/lib/roomEmojis.js -text
+
+# Byte-sensitive Competition Staff contracts and hosted CA pin.
+server/competitions/local-candidate/staff-eligibility.sql -text whitespace=cr-at-eol
+server/competitions/local-candidate/staff-room-view-integration.sql -text whitespace=cr-at-eol
+server/competitions/hosted-candidate/admin-settings-assignment.sql -text whitespace=cr-at-eol
+server/competitions/hosted-candidate/certs/*.crt -text
+tests/competitions/fixtures/staff-policy-canonical.sql -text whitespace=cr-at-eol,-blank-at-eof

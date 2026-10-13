@@ -1,0 +1,26 @@
+{
+  "capturedAt": "2026-10-13T19:14:28.158Z",
+  "readOnly": true,
+  "productionMutation": false,
+  "account": {
+    "profileId": 200152,
+    "staffRole": "manager",
+    "effectiveAdmin": true,
+    "blocked": false,
+    "hasExistingOverrides": true,
+    "competitionCapabilityColumnsInstalled": false,
+    "assignmentApplied": false
+  },
+  "staffSource": {
+    "canonicalHelpersMatched": true,
+    "historyRls": true,
+    "historyTriggerEnabled": true
+  },
+  "latestDeployment": "dpl_HQVGiEFERbT4Nx2RNMPQNvaKpJWf",
+  "priorBaseline": "dpl_CzqdAUct5hjdkTHieTEdT4wUrBDW",
+  "overlaidFunctions": 29,
+  "preservedTargetFunctionBodiesOwnersAndAcls": 54,
+  "reconciledChanges": 413,
+  "remainingCatalogConflicts": 0,
+  "executableProductionMigration": false
+}

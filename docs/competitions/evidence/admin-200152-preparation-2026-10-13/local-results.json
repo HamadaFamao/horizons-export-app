@@ -1,0 +1,45 @@
+{
+  "localOnly": true,
+  "syntheticAccount": true,
+  "productionMutation": false,
+  "checks": [
+    {
+      "name": "ordinary or runtime authority cannot run the account-specific release assignment",
+      "passed": true
+    },
+    {
+      "name": "database operator assignment refuses forged user-claim context",
+      "passed": true
+    },
+    {
+      "name": "non-manager, blocked and Auth-banned targets receive no assignment",
+      "passed": true
+    },
+    {
+      "name": "receipt failure rolls back the permission write atomically",
+      "passed": true
+    },
+    {
+      "name": "only synthetic 200152 receives view/manage; unrelated Staff permissions remain identical",
+      "passed": true
+    },
+    {
+      "name": "lost-response retry is a no-op with the same durable receipt and timestamp",
+      "passed": true
+    },
+    {
+      "name": "retry never restores a withdrawn capability",
+      "passed": true
+    },
+    {
+      "name": "reusing the same FAMO ID for a different identity cannot reuse its assignment receipt",
+      "passed": true
+    },
+    {
+      "name": "receipt and assignment are inaccessible to client and runtime roles; no launch or rewards",
+      "passed": true
+    }
+  ],
+  "passed": 9,
+  "failed": null
+}

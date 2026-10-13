@@ -1,0 +1,8 @@
+[
+  {
+    "code": "55P03",
+    "where": "while locking tuple (0,6) in relation \"series\"\nSQL statement \"select *               from famo_competitions.series where id=p_series for update\"\nPL/pgSQL function famo_competition_admin.save_defaults(uuid,uuid,jsonb) line 29 at SQL statement\nPL/pgSQL function famo_competition_admin.request(uuid,uuid,timestamp with time zone,uuid,text,jsonb) line 7 at assignment",
+    "detail": null,
+    "message": "canceling statement due to lock timeout"
+  }
+]
