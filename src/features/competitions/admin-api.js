@@ -1,6 +1,8 @@
+import { createSettingsRPCAPI } from './settings-rpc-api';
 import { createCompetitionReadAPI } from './read-api';
 // Transport only: token possession is not permission. Every endpoint checks on the server.
 export function createCompetitionAdminAPI({ endpoint, accessToken, userId, onDenied = () => {} }) {
+  if (endpoint === 'supabase-settings') return createSettingsRPCAPI({accessToken,userId,onDenied});
   const url = new URL(endpoint, location.origin);
   if (location.hostname !== '127.0.0.1' || url.origin !== location.origin ||
       url.pathname !== '/__competition_local/api') throw Error('Local Competition endpoint required.');

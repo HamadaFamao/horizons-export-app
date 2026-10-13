@@ -1,0 +1,121 @@
+{
+  "baselineDeployment": "dpl_HQVGiEFERbT4Nx2RNMPQNvaKpJWf",
+  "changes": [
+    {
+      "path": "src/App.jsx",
+      "sha256": "2bbee11b7251bdff571fbdb7392ea3f89ebe2b8953eba271b6dd8b38a96315c1"
+    },
+    {
+      "path": "src/features/competitions/adapter.js",
+      "sha256": "815ca6361a6f3cc4e9fddc5f32153529f608fc87ba30cee2b2ed72d58d63e471"
+    },
+    {
+      "path": "src/features/competitions/admin-api.js",
+      "sha256": "e5c7c1b23d6357a729669e184f7f4f557f0bb3966ff41953cd35c3896ac127bd"
+    },
+    {
+      "path": "src/features/competitions/admin-continuity.js",
+      "sha256": "f7ec8ad60cd17c9225999613bf85bbd2c037811ee49bd4c4aea6609d40d263fd"
+    },
+    {
+      "path": "src/features/competitions/AdminChampionshipsHub.jsx",
+      "sha256": "4c8b5d16cf8282aa69a2535d733102cda4bf4d5923de20f5d84595a111a9f0d4"
+    },
+    {
+      "path": "src/features/competitions/AdminCompetitions.jsx",
+      "sha256": "893486d737d7ddf36916aca75e9a27c392f2c9efbf72c7b8e738c83773ba39a9"
+    },
+    {
+      "path": "src/features/competitions/AdminOperations.jsx",
+      "sha256": "11549fb0e6d373aab5134fc96b3c39198ee1149076eb5c4ccd2e691c0ee0be99"
+    },
+    {
+      "path": "src/features/competitions/ChampionshipsHub.jsx",
+      "sha256": "8dd0b0f3ee84e383bde1d6af6e28f817c0842b1f65f413de1db066de8333b500"
+    },
+    {
+      "path": "src/features/competitions/CompetitionAdminSession.jsx",
+      "sha256": "44c56eabec0b939c7249002ed47d76a6029d584b1e369a2d23e04210c9a0a746"
+    },
+    {
+      "path": "src/features/competitions/CompetitionAdminSessionBridge.jsx",
+      "sha256": "eca2512e732ab49e27fa9cc0a887ad4a5886443b646f22bae2b42e627c34aaf9"
+    },
+    {
+      "path": "src/features/competitions/CompetitionContext.jsx",
+      "sha256": "a0dd9cdaccc85ef0109c551f23951d29358bc8e80bc0141fbe213442dbbc5bc2"
+    },
+    {
+      "path": "src/features/competitions/CompetitionLeaderboard.jsx",
+      "sha256": "fba10923d08efe03a0fe06fe18727b61417ee470580beec164416e173b201a40"
+    },
+    {
+      "path": "src/features/competitions/CompetitionReadSession.jsx",
+      "sha256": "5d6ae59d75aa6bd3a8bba8448530354ef895b39fecfd37ea4e7ff977487c9968"
+    },
+    {
+      "path": "src/features/competitions/CompetitionRoomsBanner.jsx",
+      "sha256": "6475c53d256e733de382e2df1434076cb1e20eda1a9d5be58eed72187310bed3"
+    },
+    {
+      "path": "src/features/competitions/competitions.css",
+      "sha256": "1ac1d28293e8dfbbb77f03857588ffcdd88d4f93da32dc5a195bebff256871bb"
+    },
+    {
+      "path": "src/features/competitions/CompetitionViews.jsx",
+      "sha256": "0d9ae5cabe577dfd813e86b04b01fa83a15334ae031d75ad94235b29814df811"
+    },
+    {
+      "path": "src/features/competitions/CompetitorAvatar.jsx",
+      "sha256": "66e71b6a407690bb14b5025b00102430cf08810d2e17981d8e9a7e5bb407aaa7"
+    },
+    {
+      "path": "src/features/competitions/draft-continuity.js",
+      "sha256": "7a1b3c225ab306bf828556ec4f0d3607ee2873f2d3cb442b4f5e5afbec183ad8"
+    },
+    {
+      "path": "src/features/competitions/identities.js",
+      "sha256": "aa22c5391e43d6e956bfa64b0665c53ed7fc985543bf0bcaed6e1c78d5a75167"
+    },
+    {
+      "path": "src/features/competitions/identity-source.js",
+      "sha256": "1f672d3e6fe6c7d2601dc0966fdf0cd0c785fb15a59b537d247d0463a38616c5"
+    },
+    {
+      "path": "src/features/competitions/model.js",
+      "sha256": "ea14b3659598acf260bdf695aa2cf70395e3f5a5655bc3bb834a7833044e2042"
+    },
+    {
+      "path": "src/features/competitions/read-api.js",
+      "sha256": "76e7b6d611b6fec8380f5303a5649b154f696d2434c582105af18f499196d13e"
+    },
+    {
+      "path": "src/features/competitions/settings-rpc-api.js",
+      "sha256": "12331863fe7f6c9afa58aff3a8ecd4dc2acbf065a28bf0da5c493dabe5717eac"
+    },
+    {
+      "path": "src/features/competitions/useIdentityFreshness.js",
+      "sha256": "43f20416f3bdf6b3f93307e05b529f51b94b0a68aa51c1b81636f83e20fa5aac"
+    },
+    {
+      "path": "src/features/competitions/weekly-calendar.js",
+      "sha256": "888d65059b819dea419f77a8c113f909cc33734c07cf4dd8c38e084e6d767e03"
+    },
+    {
+      "path": "src/features/competitions/WeeklyChampionship.jsx",
+      "sha256": "dfba3da661023d57267fc41895d0bf6abe9d2294bf49707abd54359d63ce3009"
+    },
+    {
+      "path": "src/features/competitions/WeeklyDefaultsEditor.jsx",
+      "sha256": "22731b7b329cad104f0161ed8dc1b99f01022e9435b085d803581e101f9b4f20"
+    },
+    {
+      "path": "src/pages/admin/AdminLayout.jsx",
+      "sha256": "4a4cee30aeff335b004348d637ff5357c2c60c19d6ed147d0568233cd29d316d"
+    },
+    {
+      "path": "src/pages/admin/AdminStaff.jsx",
+      "sha256": "b568eb4cc9427758d04b8440673f64c752b752e6a4787943c005f73d4c69a0f7"
+    }
+  ]
+}

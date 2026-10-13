@@ -1,0 +1,15 @@
+import fs from 'node:fs';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
+const read=p=>fs.readFileSync(p,'utf8').replaceAll('\r\n','\n');
+const sources={foundation:'supabase/migrations/20261006144617_competition_foundation_local.sql',admin:'server/competitions/release-candidate/20261013142440_competition_admin_connection.sql',defaults:'server/competitions/release-candidate/20261013165406_competition_weekly_defaults.sql',authority:'server/competitions/paused-release/authority.sql'};
+let foundation=read(sources.foundation).replace(/^begin;\n/m,'').replace(/^commit;\n?/m,'');
+const admin=read(sources.admin),defaults=read(sources.defaults);
+const poolCycle=admin.slice(admin.indexOf('create function famo_competition_admin.pool('),admin.indexOf('create function famo_competition_admin.save('));
+const config=defaults.slice(defaults.indexOf('-- Product approved'),defaults.indexOf('alter function famo_competition_admin.request(')).replaceAll(',famo_competition_admin_login','');
+const save=defaults.slice(defaults.indexOf('-- Same existing draft save authority;')).replaceAll(',famo_competition_admin_login','');
+assert.ok(poolCycle.length>500&&config.length>5000&&save.length>5000);
+const expected="CHECK ((family = ANY (ARRAY['gift'::text, 'vehicle'::text, 'entrance'::text, 'profile-frame'::text, 'badge'::text, 'title'::text, 'chat-bubble'::text, 'name-effect'::text, 'room-effect'::text, 'live-effect'::text, 'collectible'::text, 'trophy'::text])))";
+const preflight="do $preflight$ begin\n if current_user<>'postgres' then raise exception 'competition_installer_required';end if;\n if exists(select 1 from pg_namespace where nspname in('famo_competitions','famo_competition_admin')) then raise exception 'competition_already_installed_or_conflicting';end if;\n if not exists(select 1 from pg_constraint where conrelid='famo_private.virtual_items'::regclass and conname='virtual_items_family_check' and pg_get_constraintdef(oid)=$expected$"+expected+"$expected$) then raise exception 'competition_catalog_predecessor_drift';end if;\nend $preflight$;\n";
+const sql='-- Settings-only release, deliberately paused. Shared Gift/Staff/Wallet function bodies stay unchanged.\nset local lock_timeout = \'3s\';\n'+preflight+'\n'+foundation+'\ncreate schema famo_competition_admin authorization postgres;\nrevoke all on schema famo_competition_admin from public,anon,authenticated,service_role;\n'+poolCycle+'\n'+config+'\n'+save+'\n'+read(sources.authority);
+fs.writeFileSync('supabase/migrations/20261013195134_competition_admin_rewards_paused.sql',sql);
+fs.writeFileSync('server/competitions/paused-release/manifest.json',JSON.stringify({migration:'supabase/migrations/20261013195134_competition_admin_rewards_paused.sql',sha256:createHash('sha256').update(sql).digest('hex'),permission:'can_manage_rewards',launchEnabled:false,publicEntrypoint:'competition_admin_settings',sourceFiles:Object.entries(sources).map(([name,path])=>({name,path,sha256:createHash('sha256').update(read(path)).digest('hex')}))},null,2));
+console.log(JSON.stringify({bytes:Buffer.byteLength(sql),sources:Object.keys(sources)}));

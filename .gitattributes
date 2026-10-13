@@ -34,3 +34,5 @@ server/competitions/local-candidate/staff-room-view-integration.sql -text whites
 server/competitions/hosted-candidate/admin-settings-assignment.sql -text whitespace=cr-at-eol
 server/competitions/hosted-candidate/certs/*.crt -text
 tests/competitions/fixtures/staff-policy-canonical.sql -text whitespace=cr-at-eol,-blank-at-eof
+server/competitions/paused-release/*.sql -text
+supabase/migrations/20261013195134_competition_admin_rewards_paused.sql -text

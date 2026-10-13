@@ -1,10 +1,13 @@
+import { useCompetition } from './CompetitionContext';
 import React from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useCompetition } from './CompetitionContext';
+import { useTranslation } from 'react-i18next';
 import { CompetitionAdminSessionProvider } from './CompetitionAdminSession';
-// Local endpoint must be injected explicitly; the deployed composition remains closed.
-export function CompetitionAdminSessionBridge({ children, endpoint = null }) {
+// Production exposes settings only through the existing Staff Rewards permission.
+export function CompetitionAdminSessionBridge({ children, endpoint = 'supabase-settings' }) {
   const { session } = useAuth();
-  const { arabic } = useCompetition();
+  const { i18n } = useTranslation();
+  const context = useCompetition();
+  const arabic = context.arabic || (i18n.language || 'en').startsWith('ar');
   return <CompetitionAdminSessionProvider session={session} endpoint={endpoint} locale={arabic ? 'ar' : 'en'}>{children}</CompetitionAdminSessionProvider>;
 }

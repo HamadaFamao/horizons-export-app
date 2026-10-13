@@ -55,7 +55,7 @@ const AdminLayout = () => {
     { name: 'Withdrawals',       href: 'withdrawals',            icon: Wallet,          iconEmoji: '💰', permission: 'can_manage_withdrawals' },
     { name: 'Plans',             href: 'plans',                  icon: CreditCard,      iconEmoji: '📋', permission: 'can_manage_plans' },
     { name: 'Coins',             href: 'coins',                  icon: Gem,             iconEmoji: '🪙', permission: 'can_manage_coins' },
-    { name: 'Rewards',           href: 'rewards',                icon: Trophy,          iconEmoji: '🏆', permission: 'can_manage_rewards' },
+    { name: 'Championships & Rewards', href: 'competitions',                icon: Trophy,          iconEmoji: '🏆', permission: 'can_manage_rewards' },
     { name: 'Reports',           href: 'reports',                icon: BarChart,        iconEmoji: '📊', permission: 'can_manage_reports' },
     { name: 'Gifts',             href: 'gifts',                  icon: Gift,            iconEmoji: '🎁', permission: 'can_manage_gifts' },
     { name: 'Messages & Notifications', href: 'messages',          icon: Bell,            iconEmoji: '🔔', permission: 'can_manage_notifications' },
@@ -74,7 +74,7 @@ const AdminLayout = () => {
   console.log('HAS MANAGE USERS', hasManageUsersAccess);
 
   const navItems = allNavItems.filter((item) => {
-    if (item.permission === 'can_view_competitions') return canShowCompetitionAdmin(competitionAccess);
+    if (item.permission === 'can_manage_rewards') return canShowCompetitionAdmin(competitionAccess);
     if (!item.permission) return true;
     if (item.permission === 'can_manage_users') {
       return hasManageUsersAccess;

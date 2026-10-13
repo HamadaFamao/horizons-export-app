@@ -1,0 +1,30 @@
+import { unavailableCompetitionAdapter } from './adapter';
+// Immutable token per adapter: refresh/account switch creates a new adapter,
+// so delayed responses cannot acquire the next account's authority.
+export function createSettingsRPCAPI({accessToken,userId,onDenied=()=>{},url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY}) {
+ const target=new URL(url);
+ const local=import.meta.env.DEV&&target.hostname==='127.0.0.1'&&target.protocol==='http:';
+ if(!local&&(target.origin!=='https://wymywyrdahtahkfxxkkt.supabase.co'||target.pathname!=='/'))throw Error('Competition service configuration unavailable.');
+ async function request(op,input={},signal) {
+  const response=await fetch(target.origin+'/rest/v1/rpc/competition_admin_settings',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},body:JSON.stringify({p_op:op,p_input:input}),signal,cache:'no-store',credentials:'omit'});
+  const value=await response.json();
+  if(!response.ok){
+   const status=value.code==='28000'?401:value.code==='42501'?403:['40001','40P01','55P03'].includes(value.code)?409:response.status;
+   if([401,403].includes(status))onDenied(status);
+   const messages={401:'Your session is no longer valid. Sign in again.',403:'Championships & Rewards permission is no longer available.',409:'The configuration changed or is busy. Refresh before retrying.'};
+   const reason=(value.message==='competition_busy_retry'||['40P01','55P03'].includes(value.code))?'competition_busy_retry':value.message==='competition_oslo_week_required'?value.message:null;
+   throw Object.assign(new Error(messages[status]||'The request was rejected. Check the configuration and try again.'),{status,reason});
+  }
+  if(value.user_id&&value.user_id!==userId){onDenied(401);throw Error('Session identity changed.');}
+  return value;
+ }
+ return Object.freeze({...unavailableCompetitionAdapter,kind:'authenticated-settings',
+  async getPermissions({signal}={}){const value=await request('permissions',{},signal);const flags=value.permissions;
+   if(value.user_id!==userId||!/^[0-9a-f-]{36}$/i.test(value.session_id||'')||!flags||['can_view_competitions','can_manage_competitions','can_publish_competitions','can_review_competition_results'].some(k=>typeof flags[k]!=='boolean'))throw Error('Competition access unavailable.');
+   return value;},
+  getDraftWorkspace:({signal}={})=>request('workspace',{},signal),
+  saveWeeklyDefaults:input=>request('defaults',input),
+  createWeeklyDraft:input=>request('drafts',input),
+  saveDraft:(draft,{expectedRevision,expectedPool})=>request('save',{draft,expectedRevision,expectedPool})
+ });
+}

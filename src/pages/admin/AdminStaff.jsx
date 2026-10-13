@@ -16,7 +16,7 @@ const PERMISSIONS = [
   { key: 'can_manage_rooms',       label: '🎙️ Rooms' },
   { key: 'can_manage_users',       label: '👥 Users' },
   { key: 'can_manage_gifts',       label: '🎁 Gifts' },
-  { key: 'can_manage_rewards',     label: '🏆 Rewards' },
+  { key: 'can_manage_rewards',     label: '🏆 Championships & Rewards' },
   { key: 'can_manage_plans',       label: '📋 Plans' },
   { key: 'can_manage_coins',       label: '🪙 Coins' },
   { key: 'can_manage_finance',     label: '💳 Finance' },
