@@ -58,3 +58,5 @@ test('all six original frame assets exist; reward-only identity cannot acquire a
  for(const item of ACCESSORY_COLLECTION){assert.equal(item.kind,'accessory');assert.equal(item.price_coins,null);const svg=fs.readFileSync('public'+item.image_url,'utf8');assert.match(svg,/viewBox="0 0 240 240"/);assert.ok(!svg.includes('<script'));}
  assert.equal(CHAMPIONSHIP_FRAMES.length,4);
 });
+
+test('hosted Store retains the existing Premium ID destination without opening Accessory purchases',()=>{const html=renderToStaticMarkup(<StaticRouter location='/store?category=premium-id'><Storefront premiumIdAvailable/></StaticRouter>);assert.ok(html.includes('href="/premium-id"'));assert.ok(!/>Buy|>Equip|>Claim/.test(html));});

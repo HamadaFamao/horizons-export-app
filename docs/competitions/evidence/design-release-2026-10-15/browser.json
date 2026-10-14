@@ -1,0 +1,196 @@
+[
+  {
+    "images": [
+      {
+        "kind": "",
+        "loaded": true
+      },
+      {
+        "kind": "famo-avatar-frame__art",
+        "loaded": true
+      },
+      {
+        "kind": "",
+        "loaded": true
+      },
+      {
+        "kind": "famo-avatar-frame__art",
+        "loaded": true
+      },
+      {
+        "kind": "",
+        "loaded": true
+      },
+      {
+        "kind": "famo-avatar-frame__art",
+        "loaded": true
+      }
+    ],
+    "live": "FAMO CHAMPIONSHIPSTrial roundLive nowRuby Heart · Test ChampionshipSend, receive, and make your way up.GIFT OF THE WEEKRuby Heart      Ends in3d 22:37:31",
+    "rows": [
+      {
+        "name": "Lina",
+        "rank": "1",
+        "score": "6"
+      },
+      {
+        "name": "Hamada ااا",
+        "rank": "2",
+        "score": "3"
+      },
+      {
+        "name": "hayah",
+        "rank": "3",
+        "score": "1"
+      }
+    ],
+    "scripts": [
+      "https://getfamo.com/pwa-install-capture.js",
+      "https://getfamo.com/assets/index-0de8b95a.js",
+      "https://getfamo.com/registerSW.js"
+    ],
+    "surface": "senders"
+  },
+  {
+    "actions": [
+      "Close preview",
+      "Done"
+    ],
+    "surface": "accessory-dialog",
+    "text": "FAMO / ACCESSORIESfAuroraDesign preview; this does not add the frame to your account.Price coming soonPrice and purchase availability have not been set yet.Done"
+  },
+  {
+    "caption": "Ranking only",
+    "images": [
+      {
+        "kind": "",
+        "loaded": true
+      },
+      {
+        "kind": "famo-avatar-frame__art",
+        "loaded": true
+      },
+      {
+        "kind": "",
+        "loaded": true
+      },
+      {
+        "kind": "famo-avatar-frame__art",
+        "loaded": true
+      },
+      {
+        "kind": "",
+        "loaded": true
+      },
+      {
+        "kind": "famo-avatar-frame__art",
+        "loaded": true
+      }
+    ],
+    "rows": [
+      {
+        "name": "Hamada ااا",
+        "prize": "false",
+        "rank": "1",
+        "score": "6"
+      },
+      {
+        "name": "Lina",
+        "prize": "false",
+        "rank": "2",
+        "score": "3"
+      },
+      {
+        "name": "Mahmoud",
+        "prize": "false",
+        "rank": "3",
+        "score": "1"
+      }
+    ],
+    "surface": "receivers"
+  },
+  {
+    "surface": "premium-id",
+    "href": "/premium-id"
+  },
+  {
+    "surface": "championship",
+    "width": 320,
+    "document": 1265,
+    "hero": {
+      "bottom": 235.13750457763672,
+      "height": 344.1000061035156,
+      "left": 66.4000015258789,
+      "right": 1198.400001525879,
+      "top": -108.9625015258789,
+      "width": 1132,
+      "x": 66.4000015258789,
+      "y": -108.9625015258789
+    },
+    "loadedFrames": true,
+    "purchaseActions": 0,
+    "rewardLocks": 0,
+    "unpriced": 0,
+    "viewport": 1280,
+    "requestedWidth": 320,
+    "viewportOverrideApplied": false
+  },
+  {
+    "surface": "store",
+    "width": 320,
+    "document": 1265,
+    "loadedFrames": true,
+    "purchaseActions": 0,
+    "rewardLocks": 4,
+    "unpriced": 2,
+    "viewport": 1280,
+    "requestedWidth": 320,
+    "viewportOverrideApplied": false
+  },
+  {
+    "surface": "championship",
+    "width": 390,
+    "document": 1265,
+    "hero": {
+      "bottom": 407.9375076293946,
+      "height": 344.1000061035156,
+      "left": 66.4000015258789,
+      "right": 1198.400001525879,
+      "top": 63.837501525878906,
+      "width": 1132,
+      "x": 66.4000015258789,
+      "y": 63.837501525878906
+    },
+    "loadedFrames": true,
+    "purchaseActions": 0,
+    "rewardLocks": 0,
+    "unpriced": 0,
+    "viewport": 1280,
+    "requestedWidth": 390,
+    "viewportOverrideApplied": false
+  },
+  {
+    "surface": "store",
+    "width": 390,
+    "document": 1265,
+    "loadedFrames": true,
+    "purchaseActions": 0,
+    "rewardLocks": 4,
+    "unpriced": 2,
+    "viewport": 1280,
+    "requestedWidth": 390,
+    "viewportOverrideApplied": false
+  },
+  {
+    "allFramesLoaded": true,
+    "rewardLocks": 4,
+    "scripts": [
+      "https://getfamo.com/pwa-install-capture.js",
+      "https://getfamo.com/assets/index-0de8b95a.js",
+      "https://getfamo.com/registerSW.js"
+    ],
+    "surface": "final-store",
+    "unpriced": 2,
+    "url": "https://getfamo.com/store?category=accessories"
+  }
+]

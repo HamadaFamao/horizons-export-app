@@ -19,13 +19,13 @@ export function AccessoryPrice({item,ar=false}){
  {offer.kind==='reward'?<><Lock size={14}/>Rewards</>:offer.kind==='coins'?<><Coins size={15}/>{offer.price.toLocaleString(ar?'ar':'en')} Coins</>:<><Coins size={15}/>{ar?'السعر قريبًا':'Price coming soon'}</>}
  </span>;
 }
-export function Storefront({arabic:ar=false,items=ACCESSORY_COLLECTION}){
+export function Storefront({arabic:ar=false,items=ACCESSORY_COLLECTION,premiumIdAvailable=false}){
  const [params,setParams]=useSearchParams(),[selected,setSelected]=useState(null);
  const current=categories.find(c=>c[0]===params.get('category'))||categories[0],filter=params.get('collection')||'all';
  const filtered=items.filter(item=>filter==='all'||(filter==='rewards'?accessoryOffer(item).kind==='reward':item.acquisition==='coins'));
  return <main className="famo-store" dir={ar?'rtl':'ltr'}>
-  <Link className="store-back" to="/"><ArrowLeft size={16}/>{ar?'الصفحة الرئيسية':'Back to Home'}</Link>
-  <header className="store-hero"><div><span className="store-kicker">FAMO / STORE</span><h1>{ar?'حضورك، بتفاصيلك.':'A little more you.'}</h1><p>{ar?'تفاصيل تختارها. وإنجازات تستحقها.':'Details you choose. Distinctions you earn.'}</p></div><div className="store-hero-art" aria-hidden="true"><AvatarFrame item={CHAMPIONSHIP_FRAMES[0]} animated/><Sparkles size={25}/></div></header>
+  <Link className="famo-store-back" to="/"><ArrowLeft size={16}/>{ar?'الصفحة الرئيسية':'Back to Home'}</Link>
+  <header className="famo-store-hero"><div><span className="store-kicker">FAMO / STORE</span><h1>{ar?'حضورك، بتفاصيلك.':'A little more you.'}</h1><p>{ar?'تفاصيل تختارها. وإنجازات تستحقها.':'Details you choose. Distinctions you earn.'}</p></div><div className="famo-store-hero-art" aria-hidden="true"><AvatarFrame item={CHAMPIONSHIP_FRAMES[0]} animated/><Sparkles size={25}/></div></header>
   <nav className="store-categories" aria-label={ar?'أقسام المتجر':'Store categories'}>{categories.map(([id,Icon,en,arabic,copy,copyAr])=><button key={id} type="button" onClick={()=>setParams({category:id})} aria-current={current[0]===id?'page':undefined}><span className={'store-category-icon store-category-icon--'+id}><Icon size={25}/></span><strong>{ar?arabic:en}</strong><small>{ar?copyAr:copy}</small><ArrowUpRight className="store-category-arrow" size={16}/></button>)}</nav>
   <section className="store-collection" aria-labelledby="store-collection-title">
    <header><div><span className="store-kicker">{ar?'مجموعة فامو':'THE FAMO COLLECTION'}</span><h2 id="store-collection-title">{ar?current[3]:current[2]}</h2></div>{current[0]==='accessories'&&<span className="store-count">{items.length} {ar?'تصميمات':'designs'}</span>}</header>
@@ -39,8 +39,8 @@ export function Storefront({arabic:ar=false,items=ACCESSORY_COLLECTION}){
     <aside className="store-release-note"><Lock size={16}/><p>{ar?'تصميمات قيد التجهيز. عناصر Rewards مخصصة للجوائز عند إعلانها؛ الشراء يبدأ بعد تحديد الأسعار. المعاينة لا تمنح أو تفعّل إطارًا.':'Design collection in preparation. Rewards items are reserved for announced rewards; purchases open once prices are set. Previewing does not grant or equip a frame.'}</p></aside>
    </>:<div className={'store-category-feature store-category-feature--'+current[0]}>
     <div className="store-feature-art" aria-hidden="true">{current[0]==='vip'?<Crown/>:current[0]==='premium-id'?<span className="store-id-sample"># FAMO</span>:current[0]==='vehicles'?<Car/>:<BadgeCheck/>}</div>
-    <div><span className="store-kicker">{ar?'تفاصيل تصنع الفرق':'DISTINCTLY YOURS'}</span><h3>{ar?current[5]:current[4]}</h3><p>{current[0]==='vip'?(ar?'اكتشف مستويات VIP ومزاياها في الصفحة المخصصة.':'Explore VIP levels and their benefits on the dedicated page.'):(ar?'نعمل على تجهيز هذه المجموعة. التفاصيل والتوفر تُعلن هنا عند جاهزيتها.':'This collection is being prepared. Details and availability will appear here when ready.')}</p>
-    {current[0]==='vip'?<Link className="store-primary" to="/plans">{ar?'اكتشف VIP':'Explore VIP'}<ArrowUpRight size={17}/></Link>:<span className="store-soon"><Lock size={15}/>{ar?'قريبًا':'Coming soon'}</span>}</div>
+    <div><span className="store-kicker">{ar?'تفاصيل تصنع الفرق':'DISTINCTLY YOURS'}</span><h3>{ar?current[5]:current[4]}</h3><p>{current[0]==='vip'?(ar?'اكتشف مستويات VIP ومزاياها في الصفحة المخصصة.':'Explore VIP levels and their benefits on the dedicated page.'):current[0]==='premium-id'&&premiumIdAvailable?(ar?'اكتشف الأرقام المميزة في الصفحة المخصصة.':'Explore distinctive numbers on the dedicated page.'):(ar?'نعمل على تجهيز هذه المجموعة. التفاصيل والتوفر تُعلن هنا عند جاهزيتها.':'This collection is being prepared. Details and availability will appear here when ready.')}</p>
+    {current[0]==='premium-id'&&premiumIdAvailable?<Link className="store-primary" to="/premium-id">{ar?'اكتشف الأرقام المميزة':'Explore Premium IDs'}<ArrowUpRight size={17}/></Link>:current[0]==='vip'?<Link className="store-primary" to="/plans">{ar?'اكتشف VIP':'Explore VIP'}<ArrowUpRight size={17}/></Link>:<span className="store-soon"><Lock size={15}/>{ar?'قريبًا':'Coming soon'}</span>}</div>
    </div>}
   </section>
   <Link className="store-championship-link" to="/championships"><Trophy size={24}/><span><strong>{ar?'مكان للأبطال':'Made for memorable moments'}</strong><small>{ar?'اكتشف البطولات والجوائز المعلنة لكل دورة.':'Explore championships and each round’s announced rewards.'}</small></span><ArrowUpRight size={22}/></Link>
@@ -52,4 +52,4 @@ export function Storefront({arabic:ar=false,items=ACCESSORY_COLLECTION}){
    </Dialog.Content></Dialog.Portal></Dialog.Root>
  </main>;
 }
-export default function StorePage(){const {i18n}=useTranslation();return <Storefront arabic={i18n.language?.startsWith('ar')}/>;}
+export default function StorePage({premiumIdAvailable=false}){const {i18n}=useTranslation();return <Storefront premiumIdAvailable={premiumIdAvailable} arabic={i18n.language?.startsWith('ar')}/>;}

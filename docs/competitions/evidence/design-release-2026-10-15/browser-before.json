@@ -1,0 +1,26 @@
+{
+  "live": "FAMO CHAMPIONSHIPSTrial roundLive nowRuby Heart · Test ChampionshipSend, receive, and make your way up.Ends in3d 22:47:30GIFT OF THE WEEKRuby Heart",
+  "rows": [
+    {
+      "name": "Lina",
+      "rank": "1",
+      "score": "6"
+    },
+    {
+      "name": "Hamada ااا",
+      "rank": "2",
+      "score": "3"
+    },
+    {
+      "name": "hayah",
+      "rank": "3",
+      "score": "1"
+    }
+  ],
+  "scripts": [
+    "https://getfamo.com/pwa-install-capture.js",
+    "https://getfamo.com/assets/index-1757dc15.js",
+    "https://getfamo.com/registerSW.js"
+  ],
+  "title": "Ruby Heart · Test Championship"
+}

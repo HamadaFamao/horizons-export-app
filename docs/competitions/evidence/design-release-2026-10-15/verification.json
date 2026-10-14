@@ -1,0 +1,36 @@
+{
+  "at": "2026-10-14T23:14:37.168Z",
+  "deployment": "dpl_3XhkYS2vdcDp1whi1XAigiNh3q1N",
+  "ready": true,
+  "aliasMatches": true,
+  "assets": [
+    "dist/accessories/championship/aurora.svg",
+    "dist/accessories/championship/ember.svg",
+    "dist/accessories/championship/moonlight.svg",
+    "dist/accessories/championship/rose-laurel.svg",
+    "dist/accessories/championship/sovereign.svg",
+    "dist/accessories/championship/velvet.svg",
+    "dist/assets/index-2ff6f658.js",
+    "dist/assets/index-4a823a04.css",
+    "dist/assets/index-753b238b.js",
+    "dist/index.html",
+    "dist/sw.js"
+  ],
+  "cron": {
+    "enabled": true,
+    "schedule": "17 3 * * *",
+    "host": "famo-nkl8ciipz-famomediaproduction-1558s-projects.vercel.app",
+    "path": "/api/competition-identity-cleanup"
+  },
+  "probes": [
+    {
+      "label": "missing-session",
+      "status": 401
+    },
+    {
+      "label": "foreign-origin",
+      "status": 403
+    }
+  ],
+  "cleanupWithoutSecret": 403
+}

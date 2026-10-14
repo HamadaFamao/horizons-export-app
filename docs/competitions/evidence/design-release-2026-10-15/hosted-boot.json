@@ -1,0 +1,10 @@
+{
+  "heading": "Life feels closer in Famo.",
+  "scripts": [
+    "https://famo-sti4tea4v-famomediaproduction-1558s-projects.vercel.app/pwa-install-capture.js",
+    "https://famo-sti4tea4v-famomediaproduction-1558s-projects.vercel.app/assets/index-0de8b95a.js",
+    "https://famo-sti4tea4v-famomediaproduction-1558s-projects.vercel.app/registerSW.js"
+  ],
+  "title": "Famo — Life is better together",
+  "url": "https://famo-sti4tea4v-famomediaproduction-1558s-projects.vercel.app/"
+}

@@ -1,0 +1,93 @@
+{
+  "at": "2026-10-14T23:11:37.096Z",
+  "expectedDeployment": "dpl_9kUeT8q6jWSoTDRt4SBycjAiE3JC",
+  "source": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\design-store-source",
+  "baselinePackage": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\identity-profile-large-final",
+  "changes": [
+    {
+      "path": "public/accessories/championship/aurora.svg",
+      "sha256": "1ba8378e9b0720cd3b5820d67590f57d0e466f46491e317534154838308b0ff2"
+    },
+    {
+      "path": "public/accessories/championship/ember.svg",
+      "sha256": "fc677da3699ff8dcd34695bae4602d41a046e5fc83899010708ec09c4f7bcc7f"
+    },
+    {
+      "path": "public/accessories/championship/moonlight.svg",
+      "sha256": "c54dfe82076433418548727bd2bf31bf47a2aaa57dae6b5b6e6ec72300fb9e8a"
+    },
+    {
+      "path": "public/accessories/championship/rose-laurel.svg",
+      "sha256": "4b68b063da019c7ad73f53f60888bb4108860917a5d0efed7f9aca893cc3e042"
+    },
+    {
+      "path": "public/accessories/championship/sovereign.svg",
+      "sha256": "f8c44a25e5196a060a6b9b95e379ac0d6fa68f8f7dd1abe015763b34fbaa3b7d"
+    },
+    {
+      "path": "public/accessories/championship/velvet.svg",
+      "sha256": "8311b012fee38d7e022bc36a50fb218ffd0a3414caae962eed4c1dc34ef93072"
+    },
+    {
+      "path": "src/App.jsx",
+      "sha256": "13eabda0d7b247601176d5ce9bbaa2c314b6e3afa2a9e2a60209a10a4454b257"
+    },
+    {
+      "path": "src/components/AppHeader.jsx",
+      "sha256": "1059e317c9af1460dfec073abd70ccea97a88355e3af6812a52e1dc8f1533112"
+    },
+    {
+      "path": "src/features/accessories/accessories.css",
+      "sha256": "5a69b6a9a5c5c6e5cad7d9aed971d84436ae5339e400439d2106cb1719fa63f8"
+    },
+    {
+      "path": "src/features/accessories/AvatarFrame.jsx",
+      "sha256": "29f0e08a3b40b5bef6c395f75dd7b846804f7ad18a5307743c795e7079b878d3"
+    },
+    {
+      "path": "src/features/accessories/catalog.js",
+      "sha256": "cab0e6bcc70feeb4b321705f5b48b76f0e2e7e9cedbdb0827a971405eb14560f"
+    },
+    {
+      "path": "src/features/competitions/championship-banner.css",
+      "sha256": "5059d7ba882e2eb14f69c37e814a13794758a5c261fe705de89823304ba1611d"
+    },
+    {
+      "path": "src/features/competitions/championship-stage.css",
+      "sha256": "9c6d85fb92e5bc16f1a67b17a581b32b0775825d758d1fd021784984fac53815"
+    },
+    {
+      "path": "src/features/competitions/ChampionshipPresentation.jsx",
+      "sha256": "40cdbda38fa2463f8b6f6e3ba2c82bb8e544b6d78012994f6ca67890687cec17"
+    },
+    {
+      "path": "src/features/competitions/CompetitionViews.jsx",
+      "sha256": "3a6934c6aa574bb83ed16875cfb80c7ab6e3c4e4cc7f68615c74e32ae35c6d73"
+    },
+    {
+      "path": "src/features/store/store.css",
+      "sha256": "2474ff1b1681b3c43977ca963eef52acc974dbe5d38e2532b3b4abc966fa7559"
+    },
+    {
+      "path": "src/features/store/Storefront.jsx",
+      "sha256": "43499ebf95909eb7d078dd55904ab583f713e93fef7d3e6df80d407f1c7e2dec"
+    }
+  ],
+  "liveAssetsVerified": [
+    "dist/assets/index-1757dc15.js",
+    "dist/assets/index-42149b6a.js",
+    "dist/assets/index-7955cade.js",
+    "dist/assets/index-8060d195.css",
+    "dist/assets/index-9d49b7f2.js",
+    "dist/assets/index-accb19c1.js",
+    "dist/assets/index-d38579d9.js",
+    "dist/assets/index-d405f552.js",
+    "dist/assets/index-f0acb28a.js",
+    "dist/assets/index-fbfb0f02.css",
+    "dist/index.html",
+    "dist/sw.js"
+  ],
+  "sourceCommit": "cf5edad",
+  "integration": "Only the existing Store import/element and header Store menu entry changed; hosted bridges, ProtectedRoute and Premium ID routes preserved.",
+  "productionMutation": false
+}

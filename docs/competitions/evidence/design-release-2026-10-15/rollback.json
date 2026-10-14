@@ -1,0 +1,7 @@
+{
+  "at": "2026-10-14T23:15:40.472Z",
+  "status": 201,
+  "from": "dpl_3XhkYS2vdcDp1whi1XAigiNh3q1N",
+  "to": "dpl_9kUeT8q6jWSoTDRt4SBycjAiE3JC",
+  "reason": "Frontend build missing public environment configuration"
+}
