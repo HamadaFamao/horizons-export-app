@@ -1,0 +1,24 @@
+{
+  "out": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\identity-profile-source",
+  "previous": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\identity-stability-source",
+  "baselineDeployment": "dpl_B2QzdZR19ZXHL44CpdSM33aUfbFF",
+  "changed": [
+    {
+      "path": "src/features/competitions/identities.js",
+      "sha256": "0dad92cb4aa5ea3905f69df2d64dfdfea7284d28483db76f88293584e5b1e197"
+    },
+    {
+      "path": "src/features/competitions/CompetitionViews.jsx",
+      "sha256": "ce2fa7cbbc7e721841bffdf379a829103521f738487375e28dc194382ea18cbb"
+    },
+    {
+      "path": "src/features/competitions/competitions.css",
+      "sha256": "a5d3273d5290e5529152afefac83973982e09e10557e46f85c0ba225a3c20d07"
+    },
+    {
+      "path": "src/features/competitions/WeeklyChampionship.jsx",
+      "sha256": "acd9220286f83789365c830a6454d65e3041798bd95e19148540515d053d3760"
+    }
+  ],
+  "securityAuthorityChanges": "three guarded function replacements and two unexposed private helpers; no ACL expansion"
+}

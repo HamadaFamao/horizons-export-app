@@ -61,6 +61,11 @@ export async function nativeMediaAuthFixture(){
   await db.pool.query('revoke usage on schema public from public;grant usage on schema public to anon,authenticated,service_role,supabase_auth_admin');
   await db.pool.query('drop policy private_media_worker on storage.objects;revoke usage on schema storage from famo_media_worker;revoke all on storage.objects,storage.buckets from famo_media_worker;drop role famo_media_worker');
   await db.pool.query(fs.readFileSync('server/security/hosted-candidate/20261014010948_competition_identity_storage_policy_candidate.sql','utf8'));
-  return {db,storage,auth,authURL,stop,jwks,evidence:{authImage:images.auth,storageImage:storage.evidence.image,sharedDatabase:true,authVersion:(await (await fetch(authURL+'/health')).json()).version,applicationFixture:'exact archived signup function and trigger definitions; minimal application tables'}};
+  return {db,storage,auth,authURL,stop,jwks,seedPublicProfilePhoto:async(key,png)=>{
+   assert.match(key,/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.png$/);assert.ok(Buffer.isBuffer(png)&&png.length<=65536);
+   await db.pool.query("insert into storage.buckets(id,name,public) values('profile-photos','profile-photos',true) on conflict(id) do nothing");
+   const r=await storage.raw('/object/profile-photos/'+key,{method:'POST',headers:{Authorization:'Bearer '+adminToken,'Content-Type':'image/png','x-upsert':'false'},body:png});
+   assert.ok(r.ok,'local operator profile seed '+r.status);await r.body?.cancel();
+  },evidence:{authImage:images.auth,storageImage:storage.evidence.image,sharedDatabase:true,authVersion:(await (await fetch(authURL+'/health')).json()).version,applicationFixture:'exact archived signup function and trigger definitions; minimal application tables'}};
  }catch(e){if(started)console.error(await docker(['logs','--tail','5',name]));await stop();throw e;}
 }

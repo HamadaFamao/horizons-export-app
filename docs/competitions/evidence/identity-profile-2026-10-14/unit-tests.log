@@ -1,0 +1,18 @@
+✔ diagnostics cannot serialize identity tokens URLs claims or exception text (4.3959ms)
+✔ observation preserves values failures and every actual invocation (6.3643ms)
+✔ HTTP diagnostic records actual response finish without changing the handler (0.9554ms)
+✔ profile path is derived only from a canonical participant UUID (2.3399ms)
+✔ only authorized identity projection can attach the profile target (0.98ms)
+✔ redaction removes navigation with personal presentation but preserves ranking facts (0.6043ms)
+✔ profile source rejects off-origin private buckets redirects and noncanonical paths before fetch (2.7165ms)
+✔ profile download uses no credentials, bounds bytes and returns normalized PNG (116.2135ms)
+✔ oversized truncated wrong-MIME and failed downloads cannot be presented (3.9137ms)
+✔ existing profile image above upload limit remains readable without expanding private uploads (1577.7054ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2263.6978

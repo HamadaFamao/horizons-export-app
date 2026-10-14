@@ -1,0 +1,24 @@
+{
+  "observedAt": "2026-10-14T20:43:00Z",
+  "evidenceKind": "read-only-production-checkpoint",
+  "migrationName": "competition_shared_profile_identity",
+  "migrationVersion": "20261014201718",
+  "cycle": "0a0226f9-89a7-4c54-ae57-2302b4c82cd5",
+  "state": "active",
+  "giftId": 90,
+  "scoringEntries": 9,
+  "trialAwards": 0,
+  "trialStops": 0,
+  "scores": [
+    {
+      "receiver": 6,
+      "sender": 2,
+      "famoId": 110966
+    },
+    {
+      "receiver": 2,
+      "sender": 6,
+      "famoId": 200163
+    }
+  ]
+}

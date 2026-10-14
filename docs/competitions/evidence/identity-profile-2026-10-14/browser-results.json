@@ -1,0 +1,44 @@
+{
+  "localOnly": true,
+  "presentationFixturesOnly": true,
+  "realProfileAccessNotAsserted": true,
+  "passed": 9,
+  "checks": [
+    {
+      "name": "visible name and avatar share one approved profile target",
+      "passed": true
+    },
+    {
+      "name": "profile target opens by keyboard",
+      "passed": true
+    },
+    {
+      "name": "hidden identities have no profile link and retain the same score",
+      "passed": true
+    },
+    {
+      "name": "expiry removes all identity navigation with names while keeping ranks",
+      "passed": true
+    },
+    {
+      "name": "account switch changes own row only and keeps common ranked facts",
+      "passed": true
+    },
+    {
+      "name": "Sender and Receiver retain safe navigation",
+      "passed": true
+    },
+    {
+      "name": "profile row fits 320",
+      "passed": true
+    },
+    {
+      "name": "profile row fits 390",
+      "passed": true
+    },
+    {
+      "name": "profile row fits 1280",
+      "passed": true
+    }
+  ]
+}

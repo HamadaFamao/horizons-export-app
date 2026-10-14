@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-14",
+  "actualMainScript": "index-1757dc15.js",
+  "viewer": "hayah",
+  "senderNames": [
+    "Lina",
+    "Hamada",
+    "hayah"
+  ],
+  "receiverNames": [
+    "Hamada",
+    "Lina",
+    "Mahmoud"
+  ],
+  "senderDecodedProtectedImages": 3,
+  "receiverDecodedProtectedImages": 3,
+  "profilesActuallyOpened": [
+    200163,
+    110966
+  ],
+  "separateCompetitionSettingsAbsent": true,
+  "liveOwnerSessionsCompared": false,
+  "localTwoViewerAuthorityCompared": true,
+  "cssWidthsWithoutHorizontalOverflow": [
+    320,
+    390,
+    1280
+  ],
+  "screenshotVisualLimit": "Native side-panel captures may physically clip; use exact-size local screenshots for full-width mobile visual proof.",
+  "transientProfileFetch": "Normal connection retry recovered without clearing sign-in",
+  "screenshots": [
+    "ruby-shared-senders-final.jpg",
+    "ruby-shared-receivers-final.jpg",
+    "ruby-shared-profile-opened.jpg",
+    "ruby-shared-hamada-profile.jpg"
+  ]
+}

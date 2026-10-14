@@ -1,0 +1,11 @@
+import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import {MemoryRouter,Routes,Route,useParams} from 'react-router-dom';
+import {CompetitionProvider} from '../../../src/features/competitions/CompetitionContext';import {Leaderboard} from '../../../src/features/competitions/CompetitionViews';import {normalizeCompetitorIdentities,redactCompetitorIdentities} from '../../../src/features/competitions/identities';
+const alice='11111111-1111-4111-8111-111111111111',bob='22222222-2222-4222-8222-222222222222';
+const rows=[{user_id:alice,rank:1,score:'6'},{user_id:bob,rank:2,score:'2'}];
+const cycle={state:'active',leaderboard_display_limit:50,reward_tiers:[],contract_version:'gift_acceptance_v1'};
+function Profile(){const {profileId}=useParams();return <h1 data-testid="profile-route">PROFILE ROUTE PREVIEW {profileId}</h1>;}
+function Board(){const [viewer,setViewer]=useState(alice),[hidden,setHidden]=useState(false),[expired,setExpired]=useState(false),[mode,setMode]=useState('sender');
+const visible=normalizeCompetitorIdentities({available:true,viewer_id:viewer,identities:[{user_id:alice,visible:!hidden,display_name:'Alice'},{user_id:bob,visible:true,display_name:'Bob'}]},[alice,bob],viewer);
+const add=r=>({...r,...visible.get(r.user_id)});let result={available:true,identity_state:'available',identity_valid_until:performance.now()+30000,rows:rows.map(add),my_entry:add(rows.find(r=>r.user_id===viewer))};if(expired)result=redactCompetitorIdentities(result);
+return <main className="champ-page"><h1>LOCAL PROFILE NAVIGATION PREVIEW — NO SECURITY AUTHORITY</h1><button onClick={()=>setHidden(x=>!x)}>Toggle Alice visibility</button><button onClick={()=>setExpired(true)}>Expire identities</button><button onClick={()=>setViewer(viewer===alice?bob:alice)}>Switch viewer</button><button onClick={()=>setMode(mode==='sender'?'receiver':'sender')}>Switch mode</button><Leaderboard result={result} cycle={cycle} mode={mode}/></main>;}
+createRoot(document.getElementById('root')).render(<MemoryRouter><CompetitionProvider><Routes><Route path="/" element={<Board/>}/><Route path="/user/:profileId" element={<Profile/>}/></Routes></CompetitionProvider></MemoryRouter>);

@@ -5,6 +5,7 @@ import { competitionPath, countdown, durationText, quantityText, rewardDetail, r
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
 import CompetitorAvatar from './CompetitorAvatar';
+import {competitorProfilePath} from './identities';
 const rewardIcons = { coins: Coins, vip: Crown, vehicle: Car, accessory: Gem, profile_frame: Frame, title_badge: BadgeCheck };
 export function PreviewNotice() {
   const { adapter, arabic: ar } = useCompetition();
@@ -103,10 +104,14 @@ export function Leaderboard({ result, cycle, mode }) {
   const own = result.my_entry;
   const row = (r, mine = false) => {
     const tier = tierForRank(cycle.reward_tiers, mode, r.rank), name = r.display_name || (ar ? 'مشارك' : 'Competitor');
+    const profile = result.identity_state === 'available' && r.display_name && r.profile_path === competitorProfilePath(r.user_id) ? r.profile_path : null;
+    const Person = profile ? Link : 'div';
     return <div key={r.user_id} className={'champ-rank-row' + (tier ? ' champ-rank-row--prize' : '') + (mine ? ' champ-rank-row--mine' : '')} data-rank={r.rank} data-prize={Boolean(tier)}>
       <span className={'champ-rank-number' + (r.rank <= 3 ? ' champ-rank-number--podium' : '')}>{r.rank <= 3 ? <><Trophy size={17} aria-hidden="true"/>{r.rank}</> : r.rank}</span>
+      <Person className="champ-competitor" {...(profile ? {to:profile,'aria-label':ar?'فتح بروفايل '+name:'View '+name+' profile'} : {})}>
       <CompetitorAvatar revision={result.identity_valid_until} name={name} src={result.identity_state === 'available' ? r.avatar_url : null}/>
       <span className="champ-person"><strong><bdi dir="auto">{name}</bdi>{mine && <span> · {ar ? 'أنت' : 'You'}</span>}</strong><small>{tier ? (final ? (ar ? 'فائز' : 'Winner') : (ar ? 'داخل مراكز الجوائز · مؤقت' : 'Prize position · provisional')) : (ar ? 'خارج مراكز الجوائز' : 'Outside prize positions')}</small></span>
+      </Person>
       <span className="champ-score"><strong>{quantityText(r.score, ar)}</strong><small>{label}</small></span>
     </div>;
   };

@@ -2,8 +2,11 @@ import sharp from 'sharp';
 export const UPLOAD_MAX_BYTES=2*1024*1024;
 let running=0;
 const failure=(status)=>Object.assign(Error('identity_image_rejected'),{status});
-export async function normalizeAvatar(input,type){
- if(!Buffer.isBuffer(input)||!input.length||input.length>UPLOAD_MAX_BYTES)throw failure(413);
+export const PROFILE_SOURCE_MAX_BYTES=5*1024*1024;
+export function normalizeAvatar(input,type){return normalizeImage(input,type,UPLOAD_MAX_BYTES);}
+export function normalizeProfileAvatar(input,type){return normalizeImage(input,type,PROFILE_SOURCE_MAX_BYTES,true);}
+async function normalizeImage(input,type,maxBytes,compact=false){
+ if(!Buffer.isBuffer(input)||!input.length||input.length>maxBytes)throw failure(413);
  if(!['image/png','image/jpeg','image/webp'].includes(type))throw failure(415);
  const magic=type==='image/png'?input.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):
   type==='image/jpeg'?input[0]===255&&input[1]===216&&input[2]===255:
@@ -16,8 +19,9 @@ export async function normalizeAvatar(input,type){
   const meta=await image.metadata();
   if(!['png','jpeg','webp'].includes(meta.format)||type!=='image/'+meta.format||(meta.pages||1)!==1)throw failure(415);
   // Decode and re-encode; originals, EXIF/GPS/comments/profiles never enter storage.
-  const png=await image.rotate().resize(256,256,{fit:'cover',withoutEnlargement:true})
+  let png=await image.rotate().resize(256,256,{fit:'cover',withoutEnlargement:true})
    .toColourspace('srgb').png({palette:true,colours:128,compressionLevel:9}).toBuffer();
+  if(compact&&png.length>65536)png=await image.resize(224,224,{fit:'cover',withoutEnlargement:true}).png({palette:true,colours:128,compressionLevel:9}).toBuffer();
   if(png.length>65536)throw failure(413);return png;
  }catch(e){if(e.status)throw e;throw failure(415);}
  finally{running--;}

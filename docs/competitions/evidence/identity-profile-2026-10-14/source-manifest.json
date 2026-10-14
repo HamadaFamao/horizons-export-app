@@ -1,0 +1,78 @@
+[
+  {
+    "path": "server/security/hosted-candidate/identity-transport.mjs",
+    "sha256": "3b81f4d5eda3ddf521cfb3de89ce37c063bb98dfaaac0cf1554cd4d5b2aa7b12"
+  },
+  {
+    "path": "server/security/local-candidate/normalize-avatar.mjs",
+    "sha256": "78599f0098a7c630aed0b901c6b4acbfb4f3c507b16e592b3efb969c01461d0c"
+  },
+  {
+    "path": "server/security/rest-candidate/hosted-service.mjs",
+    "sha256": "95fbc3524798df9ba4028a2f4a0a895efed2911b0dd91113e2f79be952e329d1"
+  },
+  {
+    "path": "server/security/rest-candidate/profile-object-store.mjs",
+    "sha256": "54461fb3f29ca793e932c7f206982e9c6c8c2ba4353ff092760e524057a3a669"
+  },
+  {
+    "path": "server/security/rest-candidate/deploy-profile.mjs",
+    "sha256": "9452c06eb478facd4e268cf3e31d7a918d14e61f03f742c1e2295b08b4b298c8"
+  },
+  {
+    "path": "server/security/rest-candidate/verify-profile.mjs",
+    "sha256": "7264d549271f61d87c8a937edfb7e79fa4d432872c18001648400ad3081877d6"
+  },
+  {
+    "path": "server/security/rest-candidate/README.md",
+    "sha256": "07be53111eadbc66468e7472cf41d14ceae01ba5d1934e40b5bef0fcfe8cc767"
+  },
+  {
+    "path": "src/features/competitions/CompetitionViews.jsx",
+    "sha256": "ce2fa7cbbc7e721841bffdf379a829103521f738487375e28dc194382ea18cbb"
+  },
+  {
+    "path": "src/features/competitions/WeeklyChampionship.jsx",
+    "sha256": "acd9220286f83789365c830a6454d65e3041798bd95e19148540515d053d3760"
+  },
+  {
+    "path": "src/features/competitions/competitions.css",
+    "sha256": "a5d3273d5290e5529152afefac83973982e09e10557e46f85c0ba225a3c20d07"
+  },
+  {
+    "path": "src/features/competitions/identities.js",
+    "sha256": "0dad92cb4aa5ea3905f69df2d64dfdfea7284d28483db76f88293584e5b1e197"
+  },
+  {
+    "path": "supabase/migrations/20261014200037_competition_shared_profile_identity.sql",
+    "sha256": "ac2b9ab517af881697b8deceabf980cd9d858a03c672e6d80da8f0ca76e952ee"
+  },
+  {
+    "path": "tests/competitions/native-media-auth-fixture.mjs",
+    "sha256": "bd7f69b3f607033e2043c6ddd38467ac1fb8ad59cfa1e9c8ed942715c324ac26"
+  },
+  {
+    "path": "tests/competitions/identity-profile-browser.mjs",
+    "sha256": "3b97bba52a9221910433131e84d3fbbd06df737fbe761cb91e9e4201ae848b54"
+  },
+  {
+    "path": "tests/competitions/identity-profile-links.test.mjs",
+    "sha256": "07eded1c9a8a8bdb4745c426e68401b0217b5fac93ced89d444e94e32a26d6c0"
+  },
+  {
+    "path": "tests/competitions/identity-profile-rest.mjs",
+    "sha256": "4a26bd0d927a0de18da2679b438690d8b0b6fc3072dbc0197fb6fe7271bcd3a0"
+  },
+  {
+    "path": "tests/competitions/profile-object-store.test.mjs",
+    "sha256": "cefe02517ca6f556709134d9695ad906ada9c59dd5af7720473fa537c244a7d8"
+  },
+  {
+    "path": "tests/competitions/identity-profile-preview/app.jsx",
+    "sha256": "db668562208a1f4ba5494d60a3cf919d8c216fc2799a8af2e7561024436095bf"
+  },
+  {
+    "path": "tests/competitions/identity-profile-preview/index.html",
+    "sha256": "236d4fe50b634bef0982fe59f09685629cce99ee3de571387dcb21fdb8e5c20d"
+  }
+]

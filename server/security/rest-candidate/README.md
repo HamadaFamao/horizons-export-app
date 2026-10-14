@@ -31,6 +31,10 @@ Official references:
 - https://supabase.com/docs/guides/troubleshooting/high-cpu-and-infinite-transaction-retries-when-using-custom-error-codes-in-rpc-functions-77326b
 
 ## Production checkpoint
-Current deployment: dpl_B2QzdZR19ZXHL44CpdSM33aUfbFF. See docs/competitions/identity-stability-checkpoint-2026-10-14.md for the final fix, real timed Cron proof, restored 03:17 UTC schedule and exact live/local evidence. The earlier identity-production-checkpoint-2026-10-14.md remains the provisioning and migration history.
+Current deployment: dpl_9kUeT8q6jWSoTDRt4SBycjAiE3JC. See docs/competitions/identity-shared-profile-checkpoint-2026-10-14.md for the accepted ordinary profile identity contract, exact SQL authority changes, live name/photo/profile navigation evidence and local security tests. The identity-stability and identity-production checkpoints remain the earlier stability, timed Cron and provisioning history.
 
-Use the archived v8 package and earlier bootstrap/debug scripts as historical recipes only; do not replay provisioning or migrations. Positive Sender name/private photo and Receiver privacy denial are live verified. Receiver-owner positive live acceptance remains unavailable. Bounded retries and early revalidation mitigate transient failures without extending stale authorization. Sustained failure still hides personal details. Native timed automatic cleanup was verified independently of manual Run.
+Names/photos now use current profile privacy rather than a separate Competition opt-in. Profile source images are read only from the pinned public profile-photos bucket without credentials or redirects, normalized and reauthorized before delivery; no existing photo is copied or migrated. Existing private upload authority is unchanged. Sender and Receiver positive live display was verified from the available ordinary hayah session; two separate account-owner sessions were not available for live verification.
+
+Bounded retries and early revalidation mitigate transient failures without extending stale authorization. Sustained failure hides personal details. Cleanup remains enabled at 03:17 UTC; this release verified configuration and preserved the cleanup bundle, while the preceding checkpoint records its timed automatic invocation.
+
+Use archived packages and earlier bootstrap/debug scripts as historical recipes only; do not replay provisioning or migrations. Rollback requires checking current drift and restoring the matching SQL/service contract in the order documented in the shared-profile checkpoint.
