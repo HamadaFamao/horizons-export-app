@@ -1,8 +1,8 @@
 import { createSettingsRPCAPI } from './settings-rpc-api';
 import { createCompetitionReadAPI } from './read-api';
 // Transport only: token possession is not permission. Every endpoint checks on the server.
-export function createCompetitionAdminAPI({ endpoint, accessToken, userId, onDenied = () => {} }) {
-  if (endpoint === 'supabase-settings') return createSettingsRPCAPI({accessToken,userId,onDenied});
+export function createCompetitionAdminAPI({ endpoint, accessToken, userId, onDenied = () => {}, identitySource = null }) {
+  if (endpoint === 'supabase-settings') return createSettingsRPCAPI({accessToken,userId,onDenied,identitySource});
   const url = new URL(endpoint, location.origin);
   if (location.hostname !== '127.0.0.1' || url.origin !== location.origin ||
       url.pathname !== '/__competition_local/api') throw Error('Local Competition endpoint required.');
@@ -21,7 +21,7 @@ export function createCompetitionAdminAPI({ endpoint, accessToken, userId, onDen
     if (value.user_id && value.user_id !== userId) { onDenied(401); throw Error('Session identity changed.'); }
     return value;
   }
-  const reads = createCompetitionReadAPI({ endpoint, accessToken, userId, onDenied });
+  const reads = createCompetitionReadAPI({ endpoint, accessToken, userId, onDenied, identitySource });
   return Object.freeze({
     kind: 'local-authenticated',
     async getPermissions({ signal } = {}) {

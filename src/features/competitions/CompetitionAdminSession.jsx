@@ -7,13 +7,13 @@ const empty = Object.freeze({ status: 'unavailable', permissions: {}, refresh: (
 const Access = createContext(empty);
 export const useCompetitionAdminAccess = () => useContext(Access);
 export const canShowCompetitionAdmin = access => access.status === 'ready' && access.permissions.can_view_competitions === true;
-export function CompetitionAdminSessionProvider({ session, endpoint = null, locale = 'en', children }) {
+export function CompetitionAdminSessionProvider({ session, endpoint = null, locale = 'en', children, identitySourceFactory = null }) {
   const token = session?.access_token, userId = session?.user?.id;
   const [state, setState] = useState({ owner: null, status: 'unavailable', permissions: {} });
   const [attempt, setAttempt] = useState(0);
   const refresh = useCallback(() => setAttempt(n => n + 1), []);
   // A fresh owner synchronously hides old data before an effect/request can finish.
-  const owner = useMemo(() => ({ token, userId, endpoint }), [token, userId, endpoint]);
+  const owner = useMemo(() => ({ token, userId, endpoint, identitySourceFactory }), [token, userId, endpoint, identitySourceFactory]);
   const continuity = useRef(null);
   if (!continuity.current) continuity.current = createDraftContinuity();
   continuity.current.transition(owner);
@@ -21,8 +21,9 @@ export function CompetitionAdminSessionProvider({ session, endpoint = null, loca
   const deny = useCallback(status => { if (activeOwner.current === owner) { denialEpoch.current++; continuity.current.deny(owner); setState({ owner, status: status === 401 ? 'signed_out' : 'denied', permissions: {} }); } }, [owner]);
   const api = useMemo(() => {
     if (!endpoint || !token || !userId) return null;
-    return createCompetitionAdminAPI({ endpoint, accessToken: token, userId, onDenied: deny });
-  }, [endpoint, token, userId, deny]);
+    const identitySource = identitySourceFactory?.({ accessToken: token, viewerId: userId }) || null;
+    return createCompetitionAdminAPI({ endpoint, accessToken: token, userId, onDenied: deny, identitySource });
+  }, [endpoint, token, userId, deny, identitySourceFactory]);
   useEffect(() => {
     if (!api) return;
     let alive = true, controller, timer, generation = 0;

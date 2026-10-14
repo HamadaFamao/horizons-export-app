@@ -13,6 +13,7 @@ import WeeklyChampionship from '@/features/competitions/WeeklyChampionship';
 import '../preview/preview.css';
 import '../auth-preview/preview.css';
 if(!import.meta.env.DEV||location.hostname!=='127.0.0.1')throw Error('Local read integration only');
+const identitySourceFactory=credentials=>createLocalIdentitySource({endpoint:'/__competition_local/api',...credentials});
 function Shell(){
  const {session,signOut}=useAuth(),current=useRef(session);current.current=session;
  const identitySource=useMemo(()=>session?.access_token?createLocalIdentitySource({endpoint:'/__competition_local/api',accessToken:session.access_token,viewerId:session.user.id}):null,[session?.access_token,session?.user?.id]);
@@ -32,7 +33,7 @@ function Shell(){
    <button onClick={()=>setArabic(v=>!v)}>العربية / English</button></nav>{error&&<p role="alert">{error}</p>}
  </header><CompetitionReadSession identitySource={identitySource} session={session} endpoint="/__competition_local/api" locale={arabic?'ar':'en'}>
   <Routes><Route path="/championships" element={<ChampionshipsHub/>}/><Route path="/championships/:competitionId" element={<WeeklyChampionship/>}/>
-   <Route path="/admin/competitions" element={<CompetitionAdminSessionBridge endpoint="/__competition_local/api"><ProtectedRoute adminOnly><AdminCompetitions/></ProtectedRoute></CompetitionAdminSessionBridge>}/>
+   <Route path="/admin/competitions" element={<CompetitionAdminSessionBridge endpoint="/__competition_local/api" identitySourceFactory={identitySourceFactory}><ProtectedRoute adminOnly><AdminCompetitions/></ProtectedRoute></CompetitionAdminSessionBridge>}/>
    <Route path="*" element={<p>Local Competition preview. Sign in to read.</p>}/></Routes>
  </CompetitionReadSession></>;
 }

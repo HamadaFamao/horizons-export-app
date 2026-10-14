@@ -2,7 +2,7 @@ import {createPublicCompetitionRPC} from './public-rpc-api';
 import { unavailableCompetitionAdapter } from './adapter';
 // Immutable token per adapter: refresh/account switch creates a new adapter,
 // so delayed responses cannot acquire the next account's authority.
-export function createSettingsRPCAPI({accessToken,userId,onDenied=()=>{},url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY}) {
+export function createSettingsRPCAPI({accessToken,userId,onDenied=()=>{},identitySource=null,url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY}) {
  const target=new URL(url);
  const local=import.meta.env.DEV&&target.hostname==='127.0.0.1'&&target.protocol==='http:';
  if(!local&&(target.origin!=='https://wymywyrdahtahkfxxkkt.supabase.co'||target.pathname!=='/'))throw Error('Competition service configuration unavailable.');
@@ -19,7 +19,7 @@ export function createSettingsRPCAPI({accessToken,userId,onDenied=()=>{},url=imp
   if(value.user_id&&value.user_id!==userId){onDenied(401);throw Error('Session identity changed.');}
   return value;
  }
- return Object.freeze({...createPublicCompetitionRPC({accessToken,userId,onDenied,url,key}),kind:'authenticated-settings',
+ return Object.freeze({...createPublicCompetitionRPC({accessToken,userId,onDenied,identitySource,url,key}),kind:'authenticated-settings',
   async getPermissions({signal}={}){const value=await request('permissions',{},signal);const flags=value.permissions;
    if(value.user_id!==userId||!/^[0-9a-f-]{36}$/i.test(value.session_id||'')||!flags||['can_view_competitions','can_manage_competitions','can_publish_competitions','can_review_competition_results'].some(k=>typeof flags[k]!=='boolean'))throw Error('Competition access unavailable.');
    return value;},

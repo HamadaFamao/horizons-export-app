@@ -1,6 +1,6 @@
 import {unavailableCompetitionAdapter} from './adapter';
-import {redactCompetitorIdentities} from './identities';
-export function createPublicCompetitionRPC({accessToken=null,userId=null,onDenied=()=>{},url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY}={}){
+import {readCompetitorIdentities} from './identities';
+export function createPublicCompetitionRPC({accessToken=null,userId=null,onDenied=()=>{},identitySource=null,url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY}={}){
  const target=new URL(url),local=import.meta.env.DEV&&target.hostname==='127.0.0.1'&&target.protocol==='http:';
  if(!local&&(target.origin!=='https://wymywyrdahtahkfxxkkt.supabase.co'||target.pathname!=='/'))throw Error('Competition service configuration unavailable.');
  async function request(op,input={},signal){
@@ -10,9 +10,15 @@ export function createPublicCompetitionRPC({accessToken=null,userId=null,onDenie
   if((value.user_id||null)!==userId){onDenied(401);throw Error('Competition session identity changed.');}
   return value;
  }
- return Object.freeze({...unavailableCompetitionAdapter,kind:'published-rpc',signedOut:!accessToken,
+ const source=accessToken&&userId&&identitySource?.viewerId===userId?identitySource:null;
+ return Object.freeze({...unavailableCompetitionAdapter,kind:'published-rpc',signedOut:!accessToken,liveIdentities:Boolean(source),
  listCompetitions:({signal}={})=>request('list',{},signal),
  getCompetition:(id,{signal}={})=>request('detail',{competitionId:id},signal),
- getLeaderboard:async(id,mode,{signal}={})=>({...redactCompetitorIdentities(await request('leaderboard',{competitionId:id,mode},signal)),identity_state:'unavailable',identity_valid_until:0}),
+ getLeaderboard:async(id,mode,{signal}={})=>readCompetitorIdentities(
+  await request('leaderboard',{competitionId:id,mode},signal),
+  {source,viewerId:userId,signal,onDenied,competitionId:id,mode}),
+ getCompetitorAvatar:source?.getAvatar?async(src,options)=>{
+  try{return await source.getAvatar(src,options);}catch(e){if([401,403].includes(e.status))onDenied(e.status);throw e;}
+ }:null,
  });
 }
