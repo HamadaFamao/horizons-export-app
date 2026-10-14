@@ -1,0 +1,215 @@
+{
+  "verified_at": "2026-10-14T21:39:41.938Z",
+  "source": "Supabase read-only verification after authenticated Admin UI save and reload",
+  "cycles": [
+    {
+      "id": "0a0226f9-89a7-4c54-ae57-2302b4c82cd5",
+      "state": "active",
+      "tiers": [
+        {
+          "mode": "sender",
+          "rank_to": 1,
+          "rewards": [
+            {
+              "kind": "coins",
+              "amount": 10000
+            },
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 4
+            }
+          ],
+          "rank_from": 1
+        },
+        {
+          "mode": "sender",
+          "rank_to": 2,
+          "rewards": [
+            {
+              "kind": "coins",
+              "amount": 8000
+            },
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 3
+            }
+          ],
+          "rank_from": 2
+        },
+        {
+          "mode": "sender",
+          "rank_to": 3,
+          "rewards": [
+            {
+              "kind": "coins",
+              "amount": 5000
+            },
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 2
+            }
+          ],
+          "rank_from": 3
+        },
+        {
+          "mode": "sender",
+          "rank_to": 10,
+          "rewards": [
+            {
+              "kind": "coins",
+              "amount": 3000
+            },
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 1
+            }
+          ],
+          "rank_from": 4
+        }
+      ],
+      "title": "Ruby Heart · Test Championship",
+      "ends_at": "2026-10-18T22:00:00+00:00",
+      "revision": 3,
+      "starts_at": "2026-10-14T00:41:33.606506+00:00",
+      "cycle_date": "2026-10-12",
+      "featured_gift_id": 90
+    },
+    {
+      "id": "e71aa720-98de-4709-a20d-394ac1366733",
+      "state": "draft",
+      "tiers": [
+        {
+          "mode": "receiver",
+          "rank_to": 1,
+          "rewards": [
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 4
+            }
+          ],
+          "rank_from": 1
+        },
+        {
+          "mode": "receiver",
+          "rank_to": 2,
+          "rewards": [
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 3
+            }
+          ],
+          "rank_from": 2
+        },
+        {
+          "mode": "receiver",
+          "rank_to": 3,
+          "rewards": [
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 2
+            }
+          ],
+          "rank_from": 3
+        },
+        {
+          "mode": "receiver",
+          "rank_to": 10,
+          "rewards": [
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 1
+            }
+          ],
+          "rank_from": 4
+        },
+        {
+          "mode": "sender",
+          "rank_to": 1,
+          "rewards": [
+            {
+              "kind": "coins",
+              "amount": 10000
+            },
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 4
+            }
+          ],
+          "rank_from": 1
+        },
+        {
+          "mode": "sender",
+          "rank_to": 2,
+          "rewards": [
+            {
+              "kind": "coins",
+              "amount": 8000
+            },
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 3
+            }
+          ],
+          "rank_from": 2
+        },
+        {
+          "mode": "sender",
+          "rank_to": 3,
+          "rewards": [
+            {
+              "kind": "coins",
+              "amount": 5000
+            },
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 2
+            }
+          ],
+          "rank_from": 3
+        },
+        {
+          "mode": "sender",
+          "rank_to": 10,
+          "rewards": [
+            {
+              "kind": "coins",
+              "amount": 3000
+            },
+            {
+              "days": 7,
+              "kind": "vip",
+              "tier": 1
+            }
+          ],
+          "rank_from": 4
+        }
+      ],
+      "title": "Weekly Gift Championship · 19 Oct 2026",
+      "ends_at": "2026-10-25T23:00:00+00:00",
+      "revision": 3,
+      "starts_at": "2026-10-18T22:00:00+00:00",
+      "cycle_date": "2026-10-19",
+      "featured_gift_id": 2
+    }
+  ],
+  "defaults": [
+    {
+      "revision": 2,
+      "launch_enabled": false
+    }
+  ],
+  "active_stops": 0,
+  "active_awards": 0,
+  "active_entries": 10
+}

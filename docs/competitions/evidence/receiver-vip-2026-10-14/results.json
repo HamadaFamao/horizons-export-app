@@ -1,0 +1,45 @@
+{
+  "localOnly": true,
+  "syntheticAccounts": true,
+  "realAuthAndREST": true,
+  "productionRewardsExecuted": false,
+  "checks": [
+    {
+      "name": "draft creates next Monday without starting it; ordinary account cannot edit",
+      "passed": true
+    },
+    {
+      "name": "saved Receiver tiers are VIP only for positions 1 / 2 / 3 / 4-10, seven days each",
+      "passed": true
+    },
+    {
+      "name": "save preserves current active cycle, defaults, zero stops and zero grants; stale saves fail closed",
+      "passed": true
+    },
+    {
+      "name": "refresh retains saved draft and permission withdrawal blocks further writes",
+      "passed": true
+    },
+    {
+      "name": "real Gift receiver ranking has eleven competitors and only ten configured winners",
+      "passed": true
+    },
+    {
+      "name": "entitlement failure rolls back Receiver VIP, receipts and final ranking atomically",
+      "passed": true
+    },
+    {
+      "name": "concurrent grant retries issue ten Receiver VIP grants without any Receiver Coins",
+      "passed": true
+    },
+    {
+      "name": "higher and equal VIP extend by seven days; upgrade preserves all remaining active time",
+      "passed": true
+    },
+    {
+      "name": "completed-grant replay never extends VIP twice and conflicting decision fails closed",
+      "passed": true
+    }
+  ],
+  "passed": 9
+}
