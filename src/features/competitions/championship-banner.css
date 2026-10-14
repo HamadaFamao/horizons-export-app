@@ -1,0 +1,54 @@
+/* Content determines banner height. Artwork always uses contain; no fixed crop. */
+.champ-showcase,.competition-promotion .champ-showcase{grid-template-columns:minmax(0,1fr) minmax(125px,25%);gap:16px 24px;min-height:0;padding:30px 36px;background:radial-gradient(ellipse at 82% 15%,#b16c8d55,transparent 57%),linear-gradient(120deg,#2a203a,#502b48 64%,#312642);box-shadow:0 16px 44px #45233d14;border:1px solid #b48a9d33}
+.champ-showcase-copy{align-self:center}
+.champ-showcase-status{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.champ-showcase h1,.champ-showcase h2,.champ-public-page .champ-hero h1,.competition-promotion .champ-showcase h2{font-size:clamp(22px,3.2vw,38px);line-height:1.25}
+.champ-showcase-copy>p,.champ-public-page .champ-hero .champ-showcase-copy>p{font-size:13px;line-height:1.7;margin:10px 0 0}
+.champ-showcase-footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #eed6e321;padding-top:14px}
+.champ-showcase-footer .champ-showcase-time,.champ-showcase-footer .champ-showcase-cta{margin:0}
+.champ-showcase-time .champ-countdown{padding:8px 12px;gap:8px}
+.champ-showcase-time .champ-countdown strong{font-size:19px}
+.champ-gift-halo{width:170px;height:162px;max-width:100%}
+.champ-showcase .champ-gift-art{width:124px;height:124px}
+.champ-showcase-gift{margin:0!important}
+.champ-featured-label{margin-top:0}
+.champ-featured-label strong{font-size:14px}
+.champ-featured-label small{font-size:9px}
+.champ-showcase-eyebrow{font-size:10px;letter-spacing:.1em}
+.champ-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:20px}
+.champ-card-top,.champ-card-content{grid-column:1/-1}
+.champ-card-cta{border:0;padding:0;align-items:center;gap:8px}
+.champ-card-content h3{font-size:clamp(18px,2vw,25px)}
+.champ-card .champ-gift-art--small{width:74px;height:74px}
+@media(max-width:640px){
+ .champ-showcase,.competition-promotion .champ-showcase{grid-template-columns:minmax(0,1fr) 84px;gap:12px;padding:19px 17px;border-radius:20px}
+ .champ-showcase h1,.champ-showcase h2,.champ-public-page .champ-hero h1,.competition-promotion .champ-showcase h2{font-size:20px;line-height:1.3}
+ .champ-showcase-eyebrow{font-size:8px;letter-spacing:.04em;gap:5px}
+ .champ-showcase-eyebrow svg{width:12px}
+ .champ-showcase-copy>p,.champ-public-page .champ-hero .champ-showcase-copy>p{font-size:11px;margin-top:8px;line-height:1.6}
+ .champ-showcase-status{margin:8px 0;gap:5px}
+ .champ-showcase .champ-status,.champ-coming{font-size:9px}
+ .champ-showcase-footer{gap:10px;padding-top:10px}
+ .champ-showcase-time .champ-countdown{padding:7px 9px;font-size:10px;gap:6px}
+ .champ-showcase-time .champ-countdown strong{flex-basis:auto;font-size:14px;white-space:normal}
+ .champ-showcase-cta{font-size:10px}
+ .champ-gift-halo{width:84px;height:90px}
+ .champ-showcase .champ-gift-art{width:72px;height:72px}
+ .champ-gift-orbit{inset:5px 0}
+ .champ-featured-label{gap:3px}
+ .champ-featured-label small{font-size:8px}
+ .champ-featured-label strong{font-size:11px}
+ .competition-promotion-info{top:8px;inset-inline-end:8px}
+ .competition-promotion-info .champ-how-button{width:28px;min-height:28px;padding:6px}
+ .competition-promotion .champ-showcase-gift{padding-top:12px}
+ .champ-card{padding:16px;gap:12px}
+ .champ-card-content{gap:12px}
+ .champ-card-content h3{font-size:19px}
+ .champ-card .champ-countdown{grid-column:1/-1}
+ .champ-card-cta{grid-column:1/-1;justify-content:space-between;font-size:12px;border-top:1px solid #e7d8e2;padding-top:9px}
+ .champ-cards{grid-template-columns:1fr}
+}
+@media(max-width:350px){.champ-showcase,.competition-promotion .champ-showcase{padding:16px 13px;grid-template-columns:minmax(0,1fr) 72px;gap:10px}.champ-showcase h1,.champ-showcase h2,.champ-public-page .champ-hero h1,.competition-promotion .champ-showcase h2{font-size:18px}.champ-gift-halo{width:72px}.champ-showcase .champ-gift-art{width:64px;height:64px}}
+
+.champ-public-page .champ-hero{min-height:0}.champ-public-page .champ-hero .champ-showcase-copy>p{letter-spacing:normal}
+.champ-explainer{box-sizing:border-box}

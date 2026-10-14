@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LayoutGrid, User, Settings, LogOut, Mail, Heart, Search, Home, Users, Mic } from 'lucide-react';
+import { LayoutGrid, User, Settings, LogOut, Mail, Heart, Search, Home, Users, Mic, ShoppingBag } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import WalletBadge from '@/components/WalletBadge';
 import { DEFAULT_AVATAR } from '@/lib/constants';
@@ -370,6 +370,7 @@ const AppHeader = () => {
                       )}
                     </DropdownMenuItem>
 
+                    <DropdownMenuItem onClick={() => navigate('/store')} className="cursor-pointer"><ShoppingBag className="mr-2 h-4 w-4"/><span>{currentLang?.startsWith('ar') ? 'المتجر' : 'Store'}</span></DropdownMenuItem>
                     <DropdownMenuItem onClick={() => navigate('/settings')} className="cursor-pointer">
                       <Settings className="mr-2 h-4 w-4" />
                       <span>{t('settings')}</span>

@@ -5,6 +5,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useCompetition } from './CompetitionContext';
 import { GiftArtwork, BannerArtwork, Countdown, CycleStatus, RewardsView } from './CompetitionViews';
 import './championship-public.css';
+import './championship-banner.css';
 
 export const WEEKLY_PATH = '/championships/weekly-gift';
 // Only approved read adapters supply cycles. This introduction is not a draft or a synthetic cycle.
@@ -40,13 +41,14 @@ export function ChampionshipHero({ cycle = null, now, compact = false }) {
       <div className="champ-showcase-status">{cycle?.is_trial&&<span className="champ-coming">{ar?'دورة تجريبية':'Trial round'}</span>}{cycle ? <CycleStatus cycle={cycle}/> : <span className="champ-coming"><span/>{ar ? 'قريبًا · نستعد للجولة الأولى' : 'Coming soon · preparing the first round'}</span>}</div>
       {compact ? <h2>{title}</h2> : <h1>{title}</h1>}
       <p>{cycle ? (ar ? 'أرسل، استقبل، وخلّي لك مكان بين الأبطال.' : 'Send, receive, and make your way up.') : (ar ? 'هدية تتغيّر. منافسة تتجدّد. ومكان يستناك.' : 'A new Gift. A fresh challenge. A place for you.')}</p>
-      <div className="champ-showcase-time">{cycle ? <Countdown cycle={cycle} now={now}/> : <div className="champ-waiting-time"><span>{ar ? 'العد التنازلي' : 'THE COUNTDOWN'}</span><strong>{ar ? 'يبدأ مع إعلان الموعد' : 'Begins when the date is announced'}</strong></div>}</div>
-      {compact && <span className="champ-showcase-cta">{ar ? 'اكتشف البطولة والترتيب' : 'Explore the championship'} <ArrowUpRight size={18}/></span>}
+
     </div>
     <div className="champ-showcase-gift">
       <div className="champ-gift-halo"><span className="champ-gift-orbit" aria-hidden="true"/><Sparkles className="champ-gift-spark" size={23} aria-hidden="true"/><GiftArtwork key={gift?.icon_url || gift?.id || 'pending'} gift={gift}/></div>
       <div className="champ-featured-label"><small>{ar ? 'هدية الأسبوع' : 'GIFT OF THE WEEK'}</small><strong>{gift ? (ar ? gift.name_ar || gift.name_en : gift.name_en) : (ar ? 'مفاجأة في الطريق' : 'A surprise is on its way')}</strong></div>
     </div>
+    <div className="champ-showcase-footer">      <div className="champ-showcase-time">{cycle ? <Countdown cycle={cycle} now={now}/> : <div className="champ-waiting-time"><span>{ar ? 'العد التنازلي' : 'THE COUNTDOWN'}</span><strong>{ar ? 'يبدأ مع إعلان الموعد' : 'Begins when the date is announced'}</strong></div>}</div>
+      {compact && <span className="champ-showcase-cta">{ar ? 'اكتشف البطولة والترتيب' : 'Explore the championship'} <ArrowUpRight size={18}/></span>}</div>
   </div>;
 }
 export function PreparingLeaderboard({ mode }) {

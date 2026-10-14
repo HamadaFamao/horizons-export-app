@@ -1,0 +1,77 @@
+/* Shared rank artwork is presentation, never evidence of an awarded entitlement. */
+.champ-board{box-shadow:0 16px 55px #4d24460a;border-color:#e7dae6}
+.champ-rank-list{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px;border-radius:22px}
+.champ-rank-list[data-has-podium=true]:before{content:"";position:absolute;inset:0 0 auto;height:342px;z-index:-2;border-radius:22px;background:radial-gradient(ellipse at 50% 10%,#8f5f7f77,transparent 65%),linear-gradient(145deg,#271e37,#4a2948 55%,#26213d)}
+.champ-rank-list[data-has-podium=true]:after{content:"";position:absolute;inset:210px 5% auto;height:95px;border-radius:50%;z-index:-1;border-top:1px solid #eec4a344;box-shadow:0 -14px 0 -13px #ecc5ec4d,0 -29px 0 -28px #e4b06e55,0 12px 35px #dda0bb22;animation:champ-wave 6s ease-in-out infinite;pointer-events:none}
+.champ-rank-list .champ-podium-entry{grid-row:1;align-self:stretch;min-width:0;list-style:none;border:0;margin:0;padding:66px 3px 40px;position:relative;z-index:1;min-height:342px}
+.champ-rank-list .champ-podium-entry--1{grid-column:2;padding-top:22px}
+.champ-rank-list .champ-podium-entry--2{grid-column:1}
+.champ-rank-list .champ-podium-entry--3{grid-column:3}
+.champ-podium-entry .champ-rank-row--stage{position:relative;display:flex;flex-direction:column;gap:7px;padding:0;background:none;outline:0;border:0;text-align:center;animation:champ-podium-float 5s ease-in-out infinite}
+.champ-podium-entry--2 .champ-rank-row--stage{animation-delay:-1.6s}.champ-podium-entry--3 .champ-rank-row--stage{animation-delay:-3.2s}
+.champ-rank-row--stage .champ-rank-number{position:absolute;top:112px;z-index:3;background:linear-gradient(135deg,#e4edf9,#b2c7de);border:2px solid #3c2b48;box-shadow:0 3px 10px #120b232e;border-radius:999px;color:#273347;width:auto;min-width:35px;padding:2px 7px;line-height:1.4;font-size:12px}
+.champ-podium-entry--1 .champ-rank-number{top:137px;background:linear-gradient(135deg,#ffefb9,#d4a747);color:#59401b}
+.champ-podium-entry--3 .champ-rank-number{background:linear-gradient(135deg,#f7d1b3,#b77958);color:#532e25}
+.champ-rank-row--stage .champ-rank-number svg{display:none}
+.champ-rank-row--stage .champ-competitor{flex-direction:column;gap:14px;min-width:0;width:100%;border-radius:14px}
+.champ-rank-row--stage .famo-avatar-frame{width:128px;max-width:100%}
+.champ-podium-entry--1 .famo-avatar-frame{width:154px}
+.champ-rank-row--stage .champ-person{width:100%;min-width:0}
+.champ-rank-row--stage .champ-person strong{color:#fff3ee;font-size:16px;line-height:1.45}
+.champ-rank-row--stage .champ-person small{color:#d6c3d4;font-size:10px;line-height:1.5;min-height:30px}
+.champ-rank-row--stage .champ-score{text-align:center;color:#ffe3ab}
+.champ-rank-row--stage .champ-score strong{font-size:24px;letter-spacing:-.03em}
+.champ-rank-row--stage .champ-score small{color:#d6c3d4;font-size:10px}
+.champ-rank-row--stage.champ-rank-row--mine .champ-person strong{color:#ffe1ad}
+.champ-standing-entry{grid-column:1/-1;min-width:0}
+.champ-standing-entry:nth-child(4){margin-top:16px}
+.champ-standing-entry .champ-rank-row{border:1px solid transparent;border-radius:13px;margin:5px 0;padding:13px}
+.champ-standing-entry .champ-rank-row--prize{border-color:#e4c3d0;background:linear-gradient(105deg,#fff2e5,#fbedf3 62%,#faf4ff);box-shadow:inset 3px 0 #b45c80}
+.champ-standing-entry .champ-rank-row--prize .champ-rank-number{color:#974e6c;font-weight:800}
+.champ-standing-entry .champ-rank-row--prize .champ-avatar{box-shadow:0 0 0 2px #fff,0 0 0 3px #ce91aa}
+.champ-standing-entry .champ-rank-row--prize .champ-person small{color:#985570}
+.champ-own-rank{background:linear-gradient(115deg,#faf0f7,#f6f0ff);border-color:#d9c4dd}
+.champ-board-caption{white-space:normal}
+@keyframes champ-podium-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes champ-wave{0%,100%{transform:translateY(6px) scaleX(.92);opacity:.6}50%{transform:translateY(-7px) scaleX(1);opacity:1}}
+@media(max-width:640px){
+ .champ-rank-list{gap:0 4px;border-radius:17px}
+ .champ-rank-list[data-has-podium=true]:before{height:300px;border-radius:17px}
+ .champ-rank-list[data-has-podium=true]:after{top:184px;height:83px}
+ .champ-rank-list .champ-podium-entry{padding:56px 2px 25px;min-height:300px}
+ .champ-rank-list .champ-podium-entry--1{padding-top:24px}
+ .champ-rank-row--stage .famo-avatar-frame{width:99px}
+ .champ-podium-entry--1 .famo-avatar-frame{width:118px}
+ .champ-rank-row--stage .champ-person strong{font-size:12px}
+ .champ-rank-row--stage .champ-person small{font-size:9px;min-height:40px}
+ .champ-rank-row--stage .champ-score strong{font-size:19px}
+ .champ-rank-row--stage .champ-score small{font-size:9px}
+ .champ-rank-row--stage .champ-rank-number{top:85px;font-size:10px}
+ .champ-podium-entry--1 .champ-rank-number{top:103px}
+ .champ-rank-row--stage .champ-competitor{gap:12px}
+ .champ-standing-entry .champ-rank-row{padding:10px 8px}
+}
+@media(max-width:370px){
+ .champ-rank-row--stage .famo-avatar-frame{width:79px}
+ .champ-podium-entry--1 .famo-avatar-frame{width:91px}
+ .champ-rank-row--stage .champ-rank-number{top:68px}
+ .champ-podium-entry--1 .champ-rank-number{top:78px}
+ .champ-rank-row--stage .champ-person strong{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.champ-rank-list:after,.champ-podium-entry .champ-rank-row--stage{animation:none}}
+
+.champ-rank-row--stage .champ-rank-number{position:relative;top:auto!important;flex-basis:auto;line-height:1.25;margin-top:-23px;margin-bottom:0;align-self:center}
+.champ-rank-row--stage .champ-person strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:1.45em}
+@media(max-width:640px){.champ-rank-row--stage .champ-rank-number{margin-top:-19px}.champ-rank-row--stage .champ-person strong{min-height:2.9em}.champ-rank-row--stage .champ-person small{min-height:27px}}
+
+/* Each podium cell stretches with its content, including Arabic and long names. */
+.champ-rank-list{column-gap:0}.champ-rank-list[data-has-podium=true]:before{display:none}
+.champ-rank-list .champ-podium-entry{background:linear-gradient(180deg,#46304c,#32263e)}
+.champ-rank-list .champ-podium-entry--2{border-start-start-radius:20px;border-end-start-radius:20px}
+.champ-rank-list .champ-podium-entry--3{border-start-end-radius:20px;border-end-end-radius:20px}
+.champ-rank-list[data-has-podium=true]:after{z-index:2;opacity:.5}
+.champ-motion-button{display:block;margin:10px 0 0 auto;border:1px solid #e7d9e5;background:#faf5fa;color:#80617b;border-radius:8px;font-size:11px;padding:7px 10px;min-height:36px}
+.champ-board[data-motion=paused] .champ-rank-row--stage,.champ-board[data-motion=paused] .champ-rank-list:after,.champ-board[data-motion=paused] .famo-avatar-frame__art{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.champ-motion-button{display:none}}
+
+.champ-public-page[dir=rtl]{font-family:'Segoe UI',Tahoma,Arial,sans-serif}.champ-public-page[dir=rtl] .champ-rank-row--stage .champ-person small{font-size:10px}.champ-public-page[dir=rtl] .champ-rank-row--stage .champ-score small{font-size:10px}

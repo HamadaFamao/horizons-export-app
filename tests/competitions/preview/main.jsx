@@ -13,6 +13,7 @@ import { createAcceptancePreviewAdapter } from '../acceptance-preview-adapter.mj
 import { createPreviewLab } from './adapter-lab';
 import '@/pages/home-experience.css';
 import './preview.css';
+import {Storefront} from '@/features/store/Storefront';
 if (!import.meta.env.DEV) throw new Error('The synthetic Competition entry is for local development only.');
 const params = new URLSearchParams(location.search);
 const factory = params.get('contract') === 'acceptance-v1' ? createAcceptancePreviewAdapter : createMockCompetitionAdapter;
@@ -27,9 +28,10 @@ function Preview() {
   useEffect(() => lab?.connect(setAdapter), []);
   const [arabic, setArabic] = useState(params.get('lang') === 'ar');
   return <BrowserRouter><CompetitionProvider adapter={adapter} locale={arabic ? 'ar' : 'en'}>
-    <header className="local-preview-nav" dir={arabic ? 'rtl' : 'ltr'}><Link to="/" className="local-preview-brand">famo<span>LOCAL STUDIO</span></Link><nav aria-label="Preview navigation"><Link to="/championships">{arabic ? 'البطولات' : 'Championships'}</Link><Link to="/rooms">{arabic ? 'الغرف' : 'Rooms'}</Link><Link to="/admin/competitions">{arabic ? 'الإدارة' : 'Admin'}</Link><button type="button" onClick={() => { setArabic(v => !v); document.documentElement.lang = arabic ? 'en' : 'ar'; }}>{arabic ? 'English' : 'العربية'}</button></nav></header>
+    <header className="local-preview-nav" dir={arabic ? 'rtl' : 'ltr'}><Link to="/" className="local-preview-brand">famo<span>LOCAL STUDIO</span></Link><nav aria-label="Preview navigation"><Link to="/championships">{arabic ? 'البطولات' : 'Championships'}</Link><Link to="/store">{arabic?'المتجر':'Store'}</Link><Link to="/rooms">{arabic ? 'الغرف' : 'Rooms'}</Link><Link to="/admin/competitions">{arabic ? 'الإدارة' : 'Admin'}</Link><button type="button" onClick={() => { setArabic(v => !v); document.documentElement.lang = arabic ? 'en' : 'ar'; }}>{arabic ? 'English' : 'العربية'}</button></nav></header>
     <Routes>
       <Route path="/" element={<div className="local-preview-home"><p className="local-preview-label">LOCAL PREVIEW · Existing Home card components</p><HomeShowcaseView items={homeItems} arabic={arabic}/></div>}/>
+      <Route path="/store" element={<Storefront arabic={arabic}/>}/>
       <Route path="/championships" element={<ChampionshipsHub/>}/>
       <Route path="/championships/:competitionId" element={<WeeklyChampionship/>}/>
       <Route path="/admin/competitions" element={<AdminCompetitions/>}/>

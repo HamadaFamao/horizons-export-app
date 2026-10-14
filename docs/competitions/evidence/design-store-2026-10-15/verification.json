@@ -1,0 +1,16 @@
+{
+  "date": "2026-10-15",
+  "model_tests": 21,
+  "render_tests": 7,
+  "scoped_eslint": "passed",
+  "vite_build": "passed",
+  "main_asset": "index-5bf76c0c.js",
+  "css_asset": "index-580b910a.css",
+  "viewports": [
+    320,
+    390,
+    1280
+  ],
+  "environment": "local synthetic preview",
+  "production_mutations": false
+}

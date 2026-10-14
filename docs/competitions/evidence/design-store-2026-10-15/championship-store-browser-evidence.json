@@ -1,0 +1,243 @@
+[
+  {
+    "surface": "store-ar",
+    "clipped": 0,
+    "document": 305,
+    "offers": [
+      "reward",
+      "reward",
+      "reward",
+      "reward",
+      "unpriced",
+      "unpriced"
+    ],
+    "width": 320
+  },
+  {
+    "surface": "store-ar",
+    "clipped": 0,
+    "document": 375,
+    "offers": [
+      "reward",
+      "reward",
+      "reward",
+      "reward",
+      "unpriced",
+      "unpriced"
+    ],
+    "width": 390
+  },
+  {
+    "surface": "store-ar",
+    "clipped": 0,
+    "document": 1265,
+    "offers": [
+      "reward",
+      "reward",
+      "reward",
+      "reward",
+      "unpriced",
+      "unpriced"
+    ],
+    "width": 1280
+  },
+  {
+    "surface": "reward-preview-320",
+    "box": {
+      "bottom": 702.7000274658203,
+      "height": 605.4000244140625,
+      "left": 14,
+      "right": 306,
+      "top": 97.3000030517578,
+      "width": 292,
+      "x": 14,
+      "y": 97.3000030517578
+    },
+    "offer": "Rewards",
+    "width": 320
+  },
+  {
+    "surface": "championship-ar",
+    "clipped": false,
+    "document": 305,
+    "hero": {
+      "height": 214.6999969482422,
+      "width": 276.8000183105469
+    },
+    "positions": [
+      {
+        "bottom": 1233.8546905517578,
+        "height": 79.73750305175781,
+        "left": 112.5374984741211,
+        "right": 192.2750015258789,
+        "top": 1154.1171875,
+        "width": 79.73750305175781,
+        "x": 112.5374984741211,
+        "y": 1154.1171875
+      },
+      {
+        "bottom": 1269.8607177734375,
+        "height": 79,
+        "left": 196.6374969482422,
+        "right": 275.6374969482422,
+        "top": 1190.8607177734375,
+        "width": 79,
+        "x": 196.6374969482422,
+        "y": 1190.8607177734375
+      },
+      {
+        "bottom": 1264.4388427734375,
+        "height": 79,
+        "left": 29.17500114440918,
+        "right": 108.17500114440918,
+        "top": 1185.4388427734375,
+        "width": 79,
+        "x": 29.17500114440918,
+        "y": 1185.4388427734375
+      }
+    ],
+    "prizes": 10,
+    "rows": 50,
+    "width": 320
+  },
+  {
+    "surface": "championship-ar",
+    "clipped": false,
+    "document": 375,
+    "hero": {
+      "height": 222.6999969482422,
+      "width": 347.20001220703125
+    },
+    "positions": [
+      {
+        "bottom": 1206.1412887573242,
+        "height": 103.20000457763672,
+        "left": 136,
+        "right": 239.20000457763672,
+        "top": 1102.9412841796875,
+        "width": 103.20000457763672,
+        "x": 136,
+        "y": 1102.9412841796875
+      },
+      {
+        "bottom": 1237.98583984375,
+        "height": 99,
+        "left": 245.3000030517578,
+        "right": 344.3000030517578,
+        "top": 1138.98583984375,
+        "width": 99,
+        "x": 245.3000030517578,
+        "y": 1138.98583984375
+      },
+      {
+        "bottom": 1232.1778564453125,
+        "height": 99,
+        "left": 30.899999618530273,
+        "right": 129.89999961853027,
+        "top": 1133.1778564453125,
+        "width": 99,
+        "x": 30.899999618530273,
+        "y": 1133.1778564453125
+      }
+    ],
+    "prizes": 10,
+    "rows": 50,
+    "width": 390
+  },
+  {
+    "surface": "championship-ar",
+    "clipped": false,
+    "document": 1265,
+    "hero": {
+      "height": 344.1000061035156,
+      "width": 1132
+    },
+    "positions": [
+      {
+        "bottom": 1337.948715209961,
+        "height": 154.00010681152344,
+        "left": 555.4000244140625,
+        "right": 709.4000244140625,
+        "top": 1183.9486083984375,
+        "width": 154,
+        "x": 555.4000244140625,
+        "y": 1183.9486083984375
+      },
+      {
+        "bottom": 1358.5179443359375,
+        "height": 128,
+        "left": 929.2000122070312,
+        "right": 1057.2000122070312,
+        "top": 1230.5179443359375,
+        "width": 128,
+        "x": 929.2000122070312,
+        "y": 1230.5179443359375
+      },
+      {
+        "bottom": 1352.4384765625,
+        "height": 128,
+        "left": 207.6000061035156,
+        "right": 335.6000061035156,
+        "top": 1224.4384765625,
+        "width": 128,
+        "x": 207.6000061035156,
+        "y": 1224.4384765625
+      }
+    ],
+    "prizes": 10,
+    "rows": 50,
+    "width": 1280
+  },
+  {
+    "surface": "pause-control",
+    "animations": [
+      "paused",
+      "paused",
+      "paused",
+      "paused",
+      "paused",
+      "paused"
+    ],
+    "state": "paused"
+  },
+  {
+    "surface": "receiver-switch",
+    "mode": "المُستقبلون",
+    "own": "مكانك في المنافسة7AAlex · أنتخارج مراكز الجوائز3,083هدية مُستقبَلة",
+    "prizes": 3,
+    "rank4": "false",
+    "rows": 50
+  },
+  {
+    "surface": "rooms-banner-ar",
+    "banner": {
+      "height": 254.6999969482422,
+      "width": 292
+    },
+    "clipped": false,
+    "document": 320,
+    "width": 320
+  },
+  {
+    "surface": "rooms-banner-ar",
+    "banner": {
+      "height": 234.6999969482422,
+      "width": 362.3999938964844
+    },
+    "clipped": false,
+    "document": 390,
+    "width": 390
+  },
+  {
+    "surface": "rooms-banner-navigation",
+    "url": "http://127.0.0.1:4178/championships/local-rose-week"
+  },
+  {
+    "surface": "home-hub-navigation",
+    "cards": 7,
+    "clipped": false,
+    "document": 375,
+    "url": "/championships",
+    "width": 390
+  }
+]

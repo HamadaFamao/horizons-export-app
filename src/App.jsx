@@ -23,6 +23,7 @@ import SystemChatPage from '@/pages/SystemChatPage';
 import MatchesPage from '@/pages/MatchesPage';
 import SettingsPage from '@/pages/SettingsPage';
 import PlansPage from '@/pages/PlansPage';
+import StorePage from '@/features/store/Storefront';
 import WalletPage from '@/pages/WalletPage';
 import WalletActivityPage from '@/pages/WalletActivityPage';
 
@@ -230,6 +231,7 @@ function AppContent() {
 
           {/* Semi-Protected / Public accessible */}
           <Route path="/plans" element={<PlansPage />} />
+          <Route path="/store" element={<StorePage />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/user/:profileId" element={<UserProfilePage />} />
           <Route path="/user/:profileId/connections/:kind" element={<SocialConnectionsPage />} />
