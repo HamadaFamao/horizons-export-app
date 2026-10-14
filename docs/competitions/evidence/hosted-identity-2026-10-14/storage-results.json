@@ -9,7 +9,7 @@
       "passed": true
     },
     {
-      "name": "restrictive fence defeats broad legacy PUBLIC policies for clients without changing other bucket access",
+      "name": "restrictive fence defeats broad legacy PUBLIC policies for the private bucket",
       "passed": true
     },
     {

@@ -1,0 +1,64 @@
+{
+  "observedAt": "2026-10-14",
+  "projectRef": "wymywyrdahtahkfxxkkt",
+  "readOnly": true,
+  "productionMutation": false,
+  "functions": [
+    {
+      "signature": "public.handle_new_user()",
+      "md5": "451bb1230baa7a986b1b8245f99971de",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "signature": "public.on_auth_user_created()",
+      "md5": "43199afa9f466250e4796fafc3d3627a",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "signature": "famo_private.quality_complete(uuid)",
+      "md5": "841d2322fd57f28e9cee1e8fe323d879",
+      "owner": "postgres",
+      "acl": "{postgres=X/postgres,anon=X/postgres,authenticated=X/postgres}"
+    }
+  ],
+  "authTriggers": [
+    {
+      "name": "on_auth_user_created",
+      "type": 5,
+      "enabled": "O",
+      "qual": null
+    },
+    {
+      "name": "on_auth_user_created_trigger",
+      "type": 5,
+      "enabled": "O",
+      "qual": null
+    }
+  ],
+  "candidateNamespacesPresent": [],
+  "candidateRuntimeRolesPresent": [],
+  "publicSchemaUsage": [
+    {
+      "schema": "public",
+      "owner": "pg_database_owner",
+      "acl": "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,postgres=U/pg_database_owner,anon=U/pg_database_owner,authenticated=U/pg_database_owner,service_role=U/pg_database_owner}"
+    },
+    {
+      "schema": "net",
+      "owner": "supabase_admin",
+      "acl": "{supabase_admin=UC/supabase_admin,=U/supabase_admin,supabase_functions_admin=U/supabase_admin,postgres=U/supabase_admin,anon=U/supabase_admin,authenticated=U/supabase_admin,service_role=U/supabase_admin}"
+    }
+  ],
+  "connection": {
+    "currentUser": "postgres",
+    "sessionUser": "postgres",
+    "providerOwner": false,
+    "databaseOwner": true,
+    "netUsageGrantable": false,
+    "publicUsageGrantable": true,
+    "superuser": false
+  },
+  "gate": "Provider-owned net schema PUBLIC usage must be scoped under its legitimate owner before isolated runtime roles can be activated. Do not impersonate supabase_admin or change schema ownership."
+}

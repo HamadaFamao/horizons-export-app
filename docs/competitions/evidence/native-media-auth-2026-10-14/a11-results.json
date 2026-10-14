@@ -1,0 +1,36 @@
+{
+  "localOnly": true,
+  "productionMutation": false,
+  "passed": 6,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "full archived A11 integration leaves every existing function body owner and ACL unchanged",
+      "passed": true
+    },
+    {
+      "name": "ordinary real signups still create all A11 rows and preserve normal roles",
+      "passed": true
+    },
+    {
+      "name": "native service account creates no FAMO ID Staff wallet reward or economic history",
+      "passed": true
+    },
+    {
+      "name": "profile creation is denied even under installer authority and normal user cannot be reclassified",
+      "passed": true
+    },
+    {
+      "name": "revocation leaves existing human sessions and signup flow working",
+      "passed": true
+    },
+    {
+      "name": "current local Supabase advisor reports no new media-auth-schema findings",
+      "passed": true
+    }
+  ],
+  "advisors": {
+    "total": 117,
+    "newMediaAuthFindings": 0
+  }
+}

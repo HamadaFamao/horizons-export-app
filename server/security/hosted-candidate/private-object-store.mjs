@@ -2,6 +2,7 @@
 // This module cannot mint tokens and never receives a project JWT signing secret.
 import {PRIVATE_AVATAR_BUCKET,sha256} from '../local-candidate/private-object-store.mjs';
 import {projectRef} from '../../competitions/hosted-candidate/admin-service.mjs';
+import {nativeMediaClaims} from './native-media-credential.mjs';
 const uuid='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 const objectKey=new RegExp('^'+uuid+'/'+uuid+'\\.png$','i'),issuer='https://'+projectRef+'.supabase.co/auth/v1';
 const unavailable=()=>Object.assign(Error('identity_storage_unavailable'),{status:503});
@@ -22,11 +23,12 @@ async function limited(response,max){
   if(length!==null&&Number(length)!==size)throw unavailable();return Buffer.concat(parts,size);
  }finally{if(!complete)await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
-export function createHostedPrivateObjectStore({getToken,publishableKey},fetcher=fetch){
+export function createHostedPrivateObjectStore({getToken,publishableKey,nativeWorkerId},fetcher=fetch){
  if(typeof getToken!=='function'||typeof publishableKey!=='string'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(publishableKey))throw Error('identity_storage_configuration_invalid');
  const key=value=>{if(typeof value!=='string'||!objectKey.test(value))throw Error('identity_object_key_invalid');return value;};
  async function request(path,options={}){
-  const token=scopedToken(await getToken());
+  const supplied=await getToken();
+  const token=nativeWorkerId?(nativeMediaClaims(supplied,nativeWorkerId),supplied):scopedToken(supplied);
   try{return await fetcher('https://'+projectRef+'.supabase.co/storage/v1'+path,{...options,headers:{...options.headers,apikey:publishableKey,Authorization:'Bearer '+token},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});}catch{throw unavailable();}
  }
  async function read(k){

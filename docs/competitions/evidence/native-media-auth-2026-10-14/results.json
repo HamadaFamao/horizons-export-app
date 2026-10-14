@@ -1,0 +1,67 @@
+{
+  "localOnly": true,
+  "productionMutation": false,
+  "provider": {
+    "authImage": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+    "storageImage": "supabase/storage-api@sha256:f1546fac6d1c7e345428ac904bfaa7be7cecd50a1f549fe1cf38c628a7b15c85",
+    "sharedDatabase": true,
+    "authVersion": "v2.197.0",
+    "applicationFixture": "exact archived signup function and trigger definitions; minimal application tables"
+  },
+  "passed": 13,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "candidate fails on authority drift and rolls back atomically",
+      "passed": true
+    },
+    {
+      "name": "native Admin creation uses reserved UUID and role without profile wallet or signup rewards",
+      "passed": true
+    },
+    {
+      "name": "native login is single-flight and private Storage denies worker until explicitly enabled",
+      "passed": true
+    },
+    {
+      "name": "native refresh is single-flight retains session and never signs a runtime token",
+      "passed": true
+    },
+    {
+      "name": "normal signup remains normal and spoofed user metadata cannot obtain media authority",
+      "passed": true
+    },
+    {
+      "name": "worker enrollment cannot convert humans and role changes fail closed at Auth commit",
+      "passed": true
+    },
+    {
+      "name": "worker scope has no application schema direct tables enrollment or role escalation",
+      "passed": true
+    },
+    {
+      "name": "forged signature and missing native session cannot read Storage",
+      "passed": true
+    },
+    {
+      "name": "registry withdrawal expiry and session floor reject already issued JWTs",
+      "passed": true
+    },
+    {
+      "name": "ban blocks current token and unban permits current session without wider scope",
+      "passed": true
+    },
+    {
+      "name": "lost refresh response fails closed with no password re-login or retry stampede",
+      "passed": true
+    },
+    {
+      "name": "logout blocks cached token at Storage immediately and refresh cannot resurrect it",
+      "passed": true
+    },
+    {
+      "name": "deleting worker blocks current Storage access and durable tombstone survives",
+      "passed": true
+    }
+  ]
+}

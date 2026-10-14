@@ -13,7 +13,7 @@ import { loadStaffBaseline } from './staff-authority-baseline.mjs';
 import { installStaffAuthority, staffSnapshotSQL } from '../../server/competitions/local-candidate/install-staff-authority.mjs';
 import { createCompetitionRepository } from '../../server/competitions/repository.mjs';
 const require = createRequire(new URL('../../server/competitions/package.json', import.meta.url));
-const { generateKeyPair, exportJWK } = await import(pathToFileURL(require.resolve('jose')));
+const { generateKeyPair, exportJWK, SignJWT } = await import(pathToFileURL(require.resolve('jose')));
 const exec = promisify(execFile);
 export const images = Object.freeze({
  auth: 'supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b',
@@ -29,7 +29,7 @@ async function ready(url) {
  for(let n=0;n<100;n++){try{const r=await fetch(url,{signal:AbortSignal.timeout(1500)});if(r.ok)return;}catch{/* owned service booting */}await delay(200);}
  throw Error('Local provider failed health check');
 }
-export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=false,viewDisclosureFixes=false,realtimeProvider=false,installCompetition,initialCycleDate='2030-01-06',authAlgorithm='ES256',jwtExpirySeconds=120,issuerOverride}={}) {
+export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=false,viewDisclosureFixes=false,realtimeProvider=false,installCompetition,initialCycleDate='2030-01-06',authAlgorithm='ES256',jwtExpirySeconds=120,issuerOverride,nativeAdminProvisioning=false}={}) {
  const db=realtimeProvider?await (await import('./realtime-postgres.mjs')).realtimePostgres():await localPostgres(process.cwd()),run='competition-full-auth-'+randomUUID();
  const containers=[], credentials={}, users={};let stopped=false;
  const stop=async()=>{if(stopped)return;stopped=true;for(const name of [...containers].reverse()){
@@ -100,6 +100,9 @@ export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=
    const r=await fetch(authURL+path,{method,headers:{...(data?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(30000)});
    const text=await r.text();return {status:r.status,data:text?JSON.parse(text):null};
   };
+  // Optional bootstrap only inside this disposable loopback fixture. Never returned/logged as a secret.
+  const adminToken=nativeAdminProvisioning?await new SignJWT({role:'service_role'}).setProtectedHeader(authAlgorithm==='ES256'?{alg:'ES256',kid:privateJWK.kid}:{alg:'HS256'}).setIssuedAt().setExpirationTime('1h').sign(authAlgorithm==='ES256'?privateKey:new TextEncoder().encode(sharedSecret)):null;
+  const authAdmin=nativeAdminProvisioning?(path,options={})=>{assert.match(path,/^\/admin\/users(?:\/[0-9a-f-]+)?$/);return auth(path,{...options,token:adminToken});}:undefined;
   // No direct auth.users/session/refresh-token inserts: account and session ownership is GoTrue.
   for(const name of ['owner','editor','viewer','ordinary','expiry']){
    credentials[name]={email:name+'@competition.test',password:randomBytes(24).toString('base64url')};
@@ -158,7 +161,7 @@ export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=
    PGRST_DB_POOL:'4',PGRST_SERVER_HOST:'0.0.0.0',PGRST_SERVER_PORT:String(restPort),PGRST_LOG_LEVEL:'error',
   },restPort);
   await ready(restURL+'/');
-  return {db,repo,draft,seriesId,issuer,jwks,authURL,restURL,auth,users,credentials,setPermission,stop,installed,a11,
+  return {db,repo,draft,seriesId,issuer,jwks,authURL,restURL,auth,authAdmin,users,credentials,setPermission,stop,installed,a11,
    evidence:{images,health,a11,authMigrations:(await db.pool.query('select count(*)::int n from auth.schema_migrations')).rows[0].n,
     staffFunctions:before.functions.length,authVersion:health.version,provider:'real GoTrue',accountProvisioning:'GoTrue signup API',jwtAlgorithm:authAlgorithm,jwtExpirySeconds}};
  }catch(e){for(const name of containers){const logs=await exec('docker',['logs','--tail','3',name],{windowsHide:true});console.error(logs.stdout+logs.stderr);}await stop();throw e;}

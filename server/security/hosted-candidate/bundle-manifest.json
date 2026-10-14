@@ -35,8 +35,35 @@
     {
       "file": "private-object-store.mjs",
       "hashEncoding": "utf8-lf",
-      "sha256": "64e44e1dccfe9cc74feb0b1f6980f3d2b32a83fb75cb35af25c00836f087637b"
+      "sha256": "9c50222a4ae3c3fa2cc183e5e5f3494b6930a600941ad9ebfdb232a286e08cfb"
+    },
+    {
+      "file": "20261014013541_competition_native_media_auth_candidate.sql",
+      "hashEncoding": "raw-bytes",
+      "sha256": "25875a01925f877e13291e2c21b3c7aa6d04b17a2163641fe80f4ead0fb3ef04"
+    },
+    {
+      "file": "20261014014638_competition_identity_schema_usage_boundary.sql",
+      "hashEncoding": "raw-bytes",
+      "sha256": "8dcde23bd202f0da185fc63cf8ae36934e7f7fc876cc14a0dfae56cbee5f9943"
+    },
+    {
+      "file": "native-media-credential.mjs",
+      "hashEncoding": "utf8-lf",
+      "sha256": "cb6d21113ef3bb82a736336f9193d2a67a641cd1cc0a6b9b110b034dce98875a"
+    },
+    {
+      "file": "native-identity-service.mjs",
+      "hashEncoding": "utf8-lf",
+      "sha256": "c1462fbd1a10ad84c38e30b52f08a92df580b5fbd275784774c9bebb88327606"
     }
   ],
-  "requiredExternalAuthority": "Approved restricted DB credentials and scoped Storage token issuer and rotation"
+  "requiredExternalAuthority": "Legitimate net schema-owner preserved-access change, then restricted DB/native Auth worker provisioning and hosted deployment",
+  "issuanceContract": "native GoTrue media worker v1; implemented and locally verified; not deployed",
+  "activationMigrationOrder": [
+    "20261014014638_competition_identity_schema_usage_boundary.sql",
+    "20261014005821_competition_identity_hosted_candidate.sql",
+    "20261014010948_competition_identity_storage_policy_candidate.sql",
+    "20261014013541_competition_native_media_auth_candidate.sql"
+  ]
 }

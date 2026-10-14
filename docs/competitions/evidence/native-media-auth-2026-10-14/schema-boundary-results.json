@@ -1,0 +1,24 @@
+{
+  "localOnly": true,
+  "productionMutation": false,
+  "passed": 4,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "non-superuser installer cannot bypass provider-owned net and fails before any ACL mutation",
+      "passed": true
+    },
+    {
+      "name": "grant option alone does not impersonate the owner or allow revoking the owner ACL",
+      "passed": true
+    },
+    {
+      "name": "authorized schema owner preserves every pre-existing role effective access",
+      "passed": true
+    },
+    {
+      "name": "new isolated runtime roles receive no inherited application or network schema usage",
+      "passed": true
+    }
+  ]
+}
