@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createLocalSessionVerifier} from '../../competitions/local-candidate/session-bridge.mjs';
 import {memberLogins,verifyMemberBoundary} from './member-boundary.mjs';
+import {createVerifiedMemberCaller} from './verified-member-client.mjs';
 function scope(pool,login){assert.equal(pool?.options?.host,'127.0.0.1');assert.equal(pool.options.user,login);}
 async function transact(pool,login,fn,allowInstallerManagement=false){
  const c=await pool.connect();let broken;
@@ -10,20 +11,11 @@ async function transact(pool,login,fn,allowInstallerManagement=false){
   const value=await fn(c);await c.query('commit');return value;
  }catch(e){try{await c.query('rollback');}catch(r){broken=r;}throw e;}finally{c.release(broken);}
 }
-const reads=new Set(['list','detail','leaderboard','identities','avatar_object','owner_avatar_object','visibility','profile','avatar']);
 export function createMemberCaller({pool,login,seriesId,issuer,jwks,allowInstallerManagement=false}){
  assert.ok([memberLogins.read,memberLogins.identity].includes(login));scope(pool,login);assert.match(seriesId,/^[0-9a-f-]{36}$/i);
  const verify=createLocalSessionVerifier({issuer,jwks});
- return async(authorization,op,input={})=>{
-  const principal=await verify(authorization);
-  return transact(pool,login,async c=>{
-   const sql='select famo_member_api.request($1,$2,$3,$4,$5,$6::jsonb) value';const params=[principal.userId,principal.sessionId,new Date(principal.expiresAt*1000),seriesId,op,JSON.stringify(input)];
-   let value=(await c.query(sql,params)).rows[0].value;
-   // Fresh read snapshot before commit; old delayed responses cannot supply the final result.
-   if(reads.has(op))value=(await c.query(sql,params)).rows[0].value;
-   assert.deepEqual(await verify(authorization),principal);return value;
-  },allowInstallerManagement);
- };
+ return createVerifiedMemberCaller({pool,login,seriesId,verify,allowInstallerManagement,
+  validateConnection:async(c,who)=>assert.ok(['127.0.0.1','127.0.0.1/32'].includes(who.host))});
 }
 export function createRestrictedCleanup({pool,store,allowInstallerManagement=false}){
  scope(pool,memberLogins.cleanup);

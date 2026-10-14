@@ -1,0 +1,42 @@
+{
+  "state": "LOCAL_VERIFIED_NOT_DEPLOYED",
+  "productionMutation": false,
+  "files": [
+    {
+      "file": "20261014005821_competition_identity_hosted_candidate.sql",
+      "hashEncoding": "raw-bytes",
+      "sha256": "610def59df8192490a321a7891ea6c3505113b674fdf3636e706b5a7d0b712c6"
+    },
+    {
+      "file": "20261014010948_competition_identity_storage_policy_candidate.sql",
+      "hashEncoding": "raw-bytes",
+      "sha256": "5056aae3b883cb2c85702d69a8d9ea8a3a0673e819ae3978595fbbf5201d2c3a"
+    },
+    {
+      "file": "identity-package.mjs",
+      "hashEncoding": "utf8-lf",
+      "sha256": "60b2acd5c03ba53f09ffa4393e65ea324189914af9b744d779583c35db2964ed"
+    },
+    {
+      "file": "identity-service.mjs",
+      "hashEncoding": "utf8-lf",
+      "sha256": "f4e62b95ce8ca3ffbbcd3ec0f9a0e861cb18968b5739a7928c761ba7e5d133ab"
+    },
+    {
+      "file": "identity-transport.mjs",
+      "hashEncoding": "utf8-lf",
+      "sha256": "bdadd90c9f3f04ad11b92136b0d60475b615cf3ed0f0a0908504e4d87499f94d"
+    },
+    {
+      "file": "media-cleanup.mjs",
+      "hashEncoding": "utf8-lf",
+      "sha256": "92c325d2e90fafe3f0cd9c133c8c4aeb73e865816cc88866af5c498ab27e563e"
+    },
+    {
+      "file": "private-object-store.mjs",
+      "hashEncoding": "utf8-lf",
+      "sha256": "64e44e1dccfe9cc74feb0b1f6980f3d2b32a83fb75cb35af25c00836f087637b"
+    }
+  ],
+  "requiredExternalAuthority": "Approved restricted DB credentials and scoped Storage token issuer and rotation"
+}

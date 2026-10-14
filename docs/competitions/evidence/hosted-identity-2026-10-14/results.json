@@ -1,0 +1,83 @@
+{
+  "localOnly": true,
+  "productionMutation": false,
+  "syntheticAccounts": true,
+  "auth": "v2.197.0",
+  "storage": {
+    "image": "supabase/storage-api@sha256:f1546fac6d1c7e345428ac904bfaa7be7cecd50a1f549fe1cf38c628a7b15c85",
+    "privateBucket": "competition-private-avatars",
+    "workerRole": "famo_media_worker",
+    "workerBypassesRLS": false
+  },
+  "advisors": {
+    "completed": true
+  },
+  "passed": 16,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "isolated migration rejects predecessor drift atomically",
+      "passed": true
+    },
+    {
+      "name": "only approved existing quality function changes; Gift Staff VIP and competition authority unchanged",
+      "passed": true
+    },
+    {
+      "name": "pinned TLS destination and exact hosted origin reject aliases and forged origins",
+      "passed": true
+    },
+    {
+      "name": "restricted SCRAM identities cannot read tables assume other roles or execute grants",
+      "passed": true
+    },
+    {
+      "name": "privacy defaults closed and writes bind to verified owner with no client fields",
+      "passed": true
+    },
+    {
+      "name": "private normalized upload completes profile atomically and retry retains exact receipt",
+      "passed": true
+    },
+    {
+      "name": "lost Storage response leaves no accepted replacement; same key safely resumes",
+      "passed": true
+    },
+    {
+      "name": "real Gift RPC supplies both leaderboard identities without manufactured points",
+      "passed": true
+    },
+    {
+      "name": "names and protected photo are board-scoped; receiver requires its own consent",
+      "passed": true
+    },
+    {
+      "name": "nobody hidden bilateral blocks and deleted target revoke names and bytes even for Staff",
+      "passed": true
+    },
+    {
+      "name": "privacy revocation during final Auth verification and image read cannot leak stale response",
+      "passed": true
+    },
+    {
+      "name": "friends require reciprocal follows and mutual requires a third eligible mutual friend",
+      "passed": true
+    },
+    {
+      "name": "logout and refresh use actual provider and current database session fences",
+      "passed": true
+    },
+    {
+      "name": "NOLOGIN and execute revocation invalidate existing pooled authority",
+      "passed": true
+    },
+    {
+      "name": "delete retry does not touch other accounts or recreate an old image; cleanup is durable",
+      "passed": true
+    },
+    {
+      "name": "focused catalog audit keeps every new table behind RLS and private definer entrypoints",
+      "passed": true
+    }
+  ]
+}

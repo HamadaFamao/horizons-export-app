@@ -28,6 +28,20 @@ export function createProtectedIdentitySource({accessToken,viewerId,endpoint='/a
   !(base.pathname==='/api/competitions/identity'||local&&base.pathname==='/__competition_local/api')||
   (!local&&page.protocol!=='https:')||!uuid.test(viewerId||'')||typeof accessToken!=='string'||!accessToken||/[\r\n]/.test(accessToken))
   throw Error('Protected identity configuration invalid.');
+ // Top 50 plus own rank can mount together. Keep room for identity/owner requests
+ // in the service's four-request limit; cancelled accounts never start queued media.
+ let mediaActive=0;const mediaQueue=[];
+ async function mediaRequest(work,signal){
+  signal?.throwIfAborted();
+  if(mediaActive>=2)await new Promise((resolve,reject)=>{
+   if(mediaQueue.length>=51){reject(unavailable());return;}
+   const cancel=()=>{const at=mediaQueue.indexOf(waiter);if(at>=0)mediaQueue.splice(at,1);reject(signal.reason||new DOMException('Cancelled','AbortError'));};
+   const waiter=()=>{signal?.removeEventListener('abort',cancel);mediaActive++;resolve();};
+   mediaQueue.push(waiter);signal?.addEventListener('abort',cancel,{once:true});
+  });else mediaActive++;
+  try{signal?.throwIfAborted();return await work();}
+  finally{mediaActive--;mediaQueue.shift()?.();}
+ }
  async function request(path,{signal,media=false}={}){
   signal?.throwIfAborted();
   const controller=new AbortController(),abort=()=>controller.abort(signal.reason);
@@ -57,7 +71,7 @@ export function createProtectedIdentitySource({accessToken,viewerId,endpoint='/a
   },
   getAvatar(src,{signal}={}){
    if(typeof src!=='string'||!avatarPath.test(src))throw Error('Invalid protected avatar.');
-   return request(page.origin+src,{signal,media:true});
+   return mediaRequest(()=>request(page.origin+src,{signal,media:true}),signal);
   },
  });
 }

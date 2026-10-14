@@ -1,0 +1,28 @@
+{
+  "localOnly": true,
+  "productionMutation": false,
+  "passed": 5,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "exact hosted policy supports immutable worker upload read retry and removal through actual Storage",
+      "passed": true
+    },
+    {
+      "name": "restrictive fence defeats broad legacy PUBLIC policies for clients without changing other bucket access",
+      "passed": true
+    },
+    {
+      "name": "worker cannot update immutable bytes grant bucket access or escalate client roles",
+      "passed": true
+    },
+    {
+      "name": "foreign bucket traversal oversized input service-role credentials and expired worker tokens fail before network",
+      "passed": true
+    },
+    {
+      "name": "worker credential revocation blocks reads and restoring grant permits cleanup retry",
+      "passed": true
+    }
+  ]
+}
