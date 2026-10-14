@@ -31,6 +31,6 @@ Official references:
 - https://supabase.com/docs/guides/troubleshooting/high-cpu-and-infinite-transaction-retries-when-using-custom-error-codes-in-rpc-functions-77326b
 
 ## Production checkpoint
-Active deployment: dpl_GSxqaLxgUXftszr5E4yvNdivMr9R. See docs/competitions/identity-production-checkpoint-2026-10-14.md for exact live/local evidence, applied migrations, operating lease and limits.
-Use final v8 package/deployment only as an archived release recipe. Prior deployment/debug scripts and the empty-cleanup bootstrap verifier are historical, not current runbooks. Do not replay bootstrap provisioning or migrations.
-Positive sender identity/photo is live verified. Receiver-owner live acceptance is unavailable. Transient upstream errors were observed and recovered; uninterrupted availability and scheduled cleanup execution are not claimed.
+Current deployment: dpl_B2QzdZR19ZXHL44CpdSM33aUfbFF. See docs/competitions/identity-stability-checkpoint-2026-10-14.md for the final fix, real timed Cron proof, restored 03:17 UTC schedule and exact live/local evidence. The earlier identity-production-checkpoint-2026-10-14.md remains the provisioning and migration history.
+
+Use the archived v8 package and earlier bootstrap/debug scripts as historical recipes only; do not replay provisioning or migrations. Positive Sender name/private photo and Receiver privacy denial are live verified. Receiver-owner positive live acceptance remains unavailable. Bounded retries and early revalidation mitigate transient failures without extending stale authorization. Sustained failure still hides personal details. Native timed automatic cleanup was verified independently of manual Run.

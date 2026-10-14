@@ -1,0 +1,46 @@
+{
+  "deployment": "dpl_B2QzdZR19ZXHL44CpdSM33aUfbFF",
+  "package": "final-package.json",
+  "sourceFiles": [
+    {
+      "path": "server/security/rest-candidate/README.md",
+      "sha256": "fd55f01e0a04b8c2cda6bb39ac227083142532a5b8003b91dd4ec7042ad0710f"
+    },
+    {
+      "path": "server/security/rest-candidate/hosted-service.mjs",
+      "sha256": "f63db4bdc012583ee973b6f09182d4e98987c154a11cab4da3b1ad6d923a6b60"
+    },
+    {
+      "path": "server/security/rest-candidate/vercel-cleanup.mjs",
+      "sha256": "929ddc17f703fac305a1a6602ceca54b9c0ba978a48790dcbaca6403e0635fe3"
+    },
+    {
+      "path": "server/security/rest-candidate/diagnostics.mjs",
+      "sha256": "a27a217d97158be57ff25c18135073bebcb495282e4ad7db5895914120395e82"
+    },
+    {
+      "path": "src/features/competitions/CompetitionContext.jsx",
+      "sha256": "e17cf71d805d2f4fd1a8d0165f8a4fe3a0a16baf318b90789a68e64d114e7ffa"
+    },
+    {
+      "path": "src/features/competitions/CompetitorAvatar.jsx",
+      "sha256": "a6cccca278d93844f1dddd4bafbf56034655c93359b06a1eaf47934c26cb8fdb"
+    },
+    {
+      "path": "src/features/competitions/identity-refresh.js",
+      "sha256": "5be79319c2808aff096a75744cf2f29a5c8a13ddbbba2d49229c8ade4b85d711"
+    },
+    {
+      "path": "src/features/competitions/protected-identity-source.js",
+      "sha256": "acbe5749b05be11212b9d6975a4a2da3ddcbf2684cd8991f29d5bb7a48869090"
+    },
+    {
+      "path": "src/features/competitions/public-rpc-api.js",
+      "sha256": "62f97c961f7b4d61ab56ab32ca265137dc94ac111346f0ba4768f63b5723f232"
+    },
+    {
+      "path": "src/features/competitions/useIdentityFreshness.js",
+      "sha256": "a7a9e7c88f2c282c54a9a9cd860e4b0a71dc371862c5010fc09c067e1606ab62"
+    }
+  ]
+}

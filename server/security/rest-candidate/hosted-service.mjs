@@ -1,3 +1,4 @@
+import {observed,observeIdentityHTTP} from './diagnostics.mjs';
 // Explicit configuration only. No SQL credentials, service-role or JWT signing key.
 import {createNativeMediaCredential} from '../hosted-candidate/native-media-credential.mjs';
 import {createHostedPrivateObjectStore} from '../hosted-candidate/private-object-store.mjs';
@@ -9,19 +10,20 @@ function dependencies({worker,mediaWorker,publishableKey}){
  const authority=createNativeMediaCredential({...worker,publishableKey});
  try{
   const media=createNativeMediaCredential({...mediaWorker,publishableKey});
-  const rpc=createIdentityREST({workerId:worker.workerId,getToken:authority.getToken,publishableKey});
-  const store=createHostedPrivateObjectStore({getToken:media.getToken,publishableKey,nativeWorkerId:mediaWorker.workerId});
-  return {rpc,store,close:()=>{authority.close();media.close();}};
+  const rpc=createIdentityREST({workerId:worker.workerId,getToken:observed('worker_auth',authority.getToken),publishableKey});
+  const store=createHostedPrivateObjectStore({getToken:observed('media_auth',media.getToken),publishableKey,nativeWorkerId:mediaWorker.workerId});
+  const safeRPC=observed('rpc',rpc),safeStore=Object.freeze({read:observed('storage_read',store.read),put:observed('storage_put',store.put),remove:observed('storage_remove',store.remove)});
+  return {rpc:safeRPC,store:safeStore,close:()=>{authority.close();media.close();}};
  }catch(e){authority.close();throw e;}
 }
 export function createHostedRESTIdentity({identityWorker,mediaWorker,publishableKey,seriesId}){
  const dep=dependencies({worker:identityWorker,mediaWorker,publishableKey});
- const verify=createProviderSessionVerifier({projectRef,publishableKey});
- const call=createRESTMemberCaller({rpc:dep.rpc,verify,seriesId});
+ const verify=observed('member_auth',createProviderSessionVerifier({projectRef,publishableKey}));
+ const call=observed('member_call',createRESTMemberCaller({rpc:dep.rpc,verify,seriesId}));
  const handler=createIdentityTransport({call,store:dep.store,origin:'https://getfamo.com',validateRequest:req=>
   req.headers.host==='getfamo.com'&&!req.headers['x-original-url']&&
   (req.headers.origin==='https://getfamo.com'||req.method==='GET'&&!req.headers.origin&&req.headers['sec-fetch-site']==='same-origin')});
- return Object.freeze({handler,close:dep.close});
+ return Object.freeze({handler:observeIdentityHTTP(handler),close:dep.close});
 }
 export function createHostedRESTCleanup({cleanupWorker,mediaWorker,publishableKey}){
  const dep=dependencies({worker:cleanupWorker,mediaWorker,publishableKey});

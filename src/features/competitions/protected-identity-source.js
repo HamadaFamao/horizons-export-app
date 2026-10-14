@@ -48,8 +48,19 @@ export function createProtectedIdentitySource({accessToken,viewerId,endpoint='/a
   signal?.addEventListener('abort',abort,{once:true});
   const timer=setTimeout(()=>controller.abort(),media?15000:10000);
   try{
-   const response=await fetch(path,{method:'GET',headers:{Authorization:'Bearer '+accessToken},
-    credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});
+   const wait=()=>new Promise((resolve,reject)=>{
+    const cancelled=()=>{clearTimeout(backoff);reject(controller.signal.reason||new DOMException('Cancelled','AbortError'));};
+    const backoff=setTimeout(()=>{controller.signal.removeEventListener('abort',cancelled);resolve();},250);
+    controller.signal.addEventListener('abort',cancelled,{once:true});if(controller.signal.aborted)cancelled();
+   });
+   let response;
+   for(let attempt=0;attempt<2;attempt++){
+    try{response=await fetch(path,{method:'GET',headers:{Authorization:'Bearer '+accessToken},
+     credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});}
+    catch(error){if(attempt===0&&!controller.signal.aborted){await wait();continue;}throw error;}
+    if(attempt===0&&[502,503,504].includes(response.status)){await response.body?.cancel();await wait();continue;}
+    break;
+   }
    if(response.redirected||!response.ok){await response.body?.cancel();throw Object.assign(Error('Identity unavailable.'),{status:response.status});}
    const type=response.headers.get('content-type')?.split(';')[0].trim();
    if(type!==(media?'image/png':'application/json')){await response.body?.cancel();throw unavailable();}

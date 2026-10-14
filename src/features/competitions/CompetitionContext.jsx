@@ -1,3 +1,4 @@
+import {competitionPollDelay} from './identity-refresh';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { unavailableCompetitionAdapter } from './adapter';
 const Context = createContext({ adapter: unavailableCompetitionAdapter, arabic: false });
@@ -13,19 +14,20 @@ export function useCompetitionQuery(load, key, { poll = true, enabled = true } =
     if (!enabled) return;
     let alive = true, busy = false, timer, controller;
     const request = async () => {
+      let nextData=null;
       if (!alive || busy || document.visibilityState === 'hidden') return;
       busy = true; clearTimeout(timer); controller = new AbortController();
       setState(old => old.key === key && old.owner === load
         ? { ...old, refreshing: true }
         : { key, owner: load, data: null, error: null, loading: true, refreshing: true, receivedAt: null });
       try {
-        const data = await load(controller.signal);
+        const data = await load(controller.signal);nextData=data;
         if (alive) setState({ key, owner: load, data, error: null, loading: false, refreshing: false, receivedAt: performance.now() });
       } catch (error) {
         if (alive && error.name !== 'AbortError') setState(old => ({ key, owner: load, data: old.key === key && old.owner === load ? old.data : null, error, loading: false, refreshing: false, receivedAt: old.key === key && old.owner === load ? old.receivedAt : null }));
       } finally {
         busy = false;
-        if (alive && poll) timer = setTimeout(request, 30000);
+        if (alive && poll) timer = setTimeout(request, competitionPollDelay(nextData));
       }
     };
     const resume = () => { if (document.visibilityState === 'visible') request(); else clearTimeout(timer); };

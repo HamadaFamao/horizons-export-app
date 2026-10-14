@@ -1,0 +1,52 @@
+CHECK new REST authority preserves net and all prior functions except accepted profile-quality change
+PASS new REST authority preserves net and all prior functions except accepted profile-quality change
+CHECK pinned TLS destination and exact hosted origin reject aliases and forged origins
+PASS pinned TLS destination and exact hosted origin reject aliases and forged origins
+CHECK NOLOGIN native workers cannot reach public tables net or other worker purposes over actual REST
+LOCAL_REST_ERROR {"status":403,"code":"42501","message":"member_operation_denied"}
+LOCAL_REST_ERROR {"status":403,"code":"42501","message":"member_operation_denied"}
+LOCAL_REST_ERROR {"status":403,"code":"42501","message":"member_operation_denied"}
+LOCAL_REST_ERROR {"status":403,"code":"42501","message":"member_operation_denied"}
+LOCAL_REST_ERROR {"status":403,"code":"42501","message":"member_operation_denied"}
+LOCAL_REST_ERROR {"status":403,"code":"42501","message":"media_worker_session_denied"}
+LOCAL_REST_ERROR {"status":403,"code":"42501","message":"media_worker_session_denied"}
+LOCAL_REST_ERROR {"status":403,"code":"42501","message":"media_worker_session_denied"}
+LOCAL_REST_ERROR {"status":403,"code":"42501","message":"media_worker_session_denied"}
+PASS NOLOGIN native workers cannot reach public tables net or other worker purposes over actual REST
+CHECK privacy defaults closed and writes bind to verified owner with no client fields
+PASS privacy defaults closed and writes bind to verified owner with no client fields
+CHECK private normalized upload completes profile atomically and retry retains exact receipt
+LOCAL_REST_ERROR {"status":409,"code":"PT409","message":"identity_conflict_reload"}
+PASS private normalized upload completes profile atomically and retry retains exact receipt
+CHECK lost Storage response leaves no accepted replacement; same key safely resumes
+PASS lost Storage response leaves no accepted replacement; same key safely resumes
+CHECK real Gift RPC supplies both leaderboard identities without manufactured points
+PASS real Gift RPC supplies both leaderboard identities without manufactured points
+CHECK names and protected photo are board-scoped; receiver requires its own consent
+PASS names and protected photo are board-scoped; receiver requires its own consent
+CHECK nobody hidden bilateral blocks and deleted target revoke names and bytes even for Staff
+PASS nobody hidden bilateral blocks and deleted target revoke names and bytes even for Staff
+CHECK privacy revocation during final Auth verification and image read cannot leak stale response
+PASS privacy revocation during final Auth verification and image read cannot leak stale response
+CHECK friends require reciprocal follows and mutual requires a third eligible mutual friend
+PASS friends require reciprocal follows and mutual requires a third eligible mutual friend
+CHECK logout and refresh use actual provider and current database session fences
+PASS logout and refresh use actual provider and current database session fences
+CHECK withdrawal and unsafe LOGIN or execute drift invalidate already issued native worker tokens
+LOCAL_REST_ERROR {"status":403,"code":"42501","message":"media_worker_session_denied"}
+LOCAL_REST_ERROR {"status":403,"code":"42501","message":"media_worker_role_drift"}
+LOCAL_REST_ERROR {"status":403,"code":"42501","message":"permission denied for function request"}
+PASS withdrawal and unsafe LOGIN or execute drift invalidate already issued native worker tokens
+CHECK commit-time worker withdrawal rolls back a write already accepted by the RPC body
+LOCAL_REST_ERROR {"status":403,"code":"42501","message":"media_worker_session_denied"}
+PASS commit-time worker withdrawal rolls back a write already accepted by the RPC body
+CHECK Data API configuration exposing net stops the identity client before any RPC
+LOCAL_REST_ERROR {"status":404,"code":"PGRST205","message":"Could not find the table 'net.http_request_queue' in the schema cache"}
+PASS Data API configuration exposing net stops the identity client before any RPC
+CHECK identity-purpose native Auth account cannot read upload or delete private Storage bytes
+PASS identity-purpose native Auth account cannot read upload or delete private Storage bytes
+CHECK delete retry does not touch other accounts or recreate an old image; cleanup is durable
+LOCAL_REST_ERROR {"status":403,"code":"42501","message":"media_worker_session_denied"}
+PASS delete retry does not touch other accounts or recreate an old image; cleanup is durable
+CHECK focused catalog audit keeps every new table behind RLS and private definer entrypoints
+PASS focused catalog audit keeps every new table behind RLS and private definer entrypoints

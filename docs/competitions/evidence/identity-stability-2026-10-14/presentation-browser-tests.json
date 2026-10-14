@@ -1,0 +1,33 @@
+{
+  "localOnly": true,
+  "presentationMocksOnly": true,
+  "noSecurityAuthorityMockedOrModified": true,
+  "passed": 6,
+  "expected": 6,
+  "results": [
+    {
+      "name": "early revalidation retains currently authorized name/photo while both new reads wait",
+      "passed": true
+    },
+    {
+      "name": "pending new media never extends the old photo deadline; only fresh bytes restore it",
+      "passed": true
+    },
+    {
+      "name": "fresh hidden decision removes name/photo immediately and late protected result cannot restore it",
+      "passed": true
+    },
+    {
+      "name": "account change cancels ownership of pending reads even when the mocked transport ignores abort",
+      "passed": true
+    },
+    {
+      "name": "failed revalidation hides identities immediately while preserving rank facts",
+      "passed": true
+    },
+    {
+      "name": "expired metadata is hidden while a delayed refresh remains pending",
+      "passed": true
+    }
+  ]
+}

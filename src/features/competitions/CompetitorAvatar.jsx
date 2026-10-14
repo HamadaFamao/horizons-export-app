@@ -1,20 +1,37 @@
-import React,{useEffect,useMemo,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {useCompetition} from './CompetitionContext';
 export default function CompetitorAvatar({name,src,revision}){
  const {adapter}=useCompetition(),load=adapter.getCompetitorAvatar;
- const owner=useMemo(()=>({src,load,revision}),[src,load,revision]);
+ const context=useMemo(()=>({src,load}),[src,load]);
+ const current=useRef(null),jobRef=useRef(null);current.current={context,until:revision};
  const [failed,setFailed]=useState(null),[image,setImage]=useState(null);
  useEffect(()=>{
   if(!src||!load)return;
-  const controller=new AbortController();let alive=true,url;
-  Promise.resolve().then(()=>load(src,{signal:controller.signal})).then(blob=>{
-   if(!alive)return;
-   url=URL.createObjectURL(blob);setImage({owner,url});
-  }).catch(()=>{}); // Opaque media uses the same initials fallback.
-  return()=>{alive=false;controller.abort();if(url)URL.revokeObjectURL(url);};
- },[src,load,owner]);
- // A changed account, token or source cannot reuse the previous protected image.
- const visible=load?(image?.owner===owner?image.url:null):src;
+  const job={context,alive:true,busy:false,controller:null};
+  job.refresh=()=>{
+   if(!job.alive||job.busy||!Number.isFinite(current.current.until)||performance.now()>=current.current.until)return;
+   job.busy=true;job.controller=new AbortController();
+   Promise.resolve().then(()=>load(src,{signal:job.controller.signal})).then(blob=>{
+    const accepted=current.current;
+    if(!job.alive||accepted.context!==context||performance.now()>=accepted.until)return;
+    // Fresh protected bytes passed server checks. Use only the current metadata deadline.
+    setImage({context,until:accepted.until,url:URL.createObjectURL(blob)});
+   }).catch(()=>{if(job.alive&&current.current.context===context)setImage(null);})
+    .finally(()=>{job.busy=false;});
+  };
+  jobRef.current=job;job.refresh();
+  return()=>{job.alive=false;job.controller?.abort();if(jobRef.current===job)jobRef.current=null;};
+ },[context,src,load]);
+ useEffect(()=>{if(jobRef.current?.context===context)jobRef.current.refresh();},[context,revision]);
+ useEffect(()=>{if(image?.context!==context)setImage(null);},[context]);
+ useEffect(()=>{
+  if(!image)return;
+  const timer=setTimeout(()=>setImage(old=>old===image?null:old),Math.max(0,image.until-performance.now()));
+  return()=>{clearTimeout(timer);URL.revokeObjectURL(image.url);};
+ },[image]);
+ // A prior photo survives a pending read only until its own original deadline.
+ // Different token/account/source, a denied read, or an expired lease hides it.
+ const visible=load?(image?.context===context&&performance.now()<image.until?image.url:null):src;
  return <span className="champ-avatar" aria-hidden="true">
   {visible&&failed!==visible?<img key={visible} src={visible} alt="" referrerPolicy="no-referrer"
    onError={()=>setFailed(visible)}/>:<span>{Array.from(name)[0]||'?'}</span>}

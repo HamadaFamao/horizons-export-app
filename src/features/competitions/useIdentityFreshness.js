@@ -8,6 +8,6 @@ export function useIdentityFreshness(query){
   return()=>{clearTimeout(timer);document.removeEventListener('visibilitychange',update);};
  },[until]);
  // Scores may remain available after a failed refresh; personal details may not.
- return query.data?.identity_state==='available'&&!query.error&&!query.loading&&!query.refreshing
+ return query.data?.identity_state==='available'&&!query.error&&!query.loading
   &&document.visibilityState==='visible'&&performance.now()<until;
 }

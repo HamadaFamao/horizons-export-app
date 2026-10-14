@@ -1,0 +1,23 @@
+{
+  "verifiedAt": "2026-10-14T19:30:01.929Z",
+  "source": "Vercel Logs UI: Request Details and Logs",
+  "trigger": "timed automatic Cron; no manual Run after 18:33 UTC",
+  "at": "2026-10-14T19:19:59.126Z",
+  "requestId": "hhcdz-1792005599126-6e7a29785682",
+  "deployment": "dpl_J5YHt7NQFy5B7vz5Epd29xdhviv9",
+  "host": "famo-cp4b9oxtn-famomediaproduction-1558s-projects.vercel.app",
+  "userAgent": "vercel-cron/1.0",
+  "schedule": "11 19 * * *",
+  "status": 200,
+  "functionDurationMs": 3270,
+  "diagnostic": {
+    "stage": "cleanup_http",
+    "outcome": "ok",
+    "elapsedMs": 2987,
+    "cron": true,
+    "claimed": 1,
+    "removed": 1,
+    "failed": 0
+  },
+  "manualRunIsSeparateEvidence": true
+}

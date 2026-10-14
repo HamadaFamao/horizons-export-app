@@ -1,0 +1,47 @@
+{
+  "at": "2026-10-14T19:30:51.447Z",
+  "source": "authenticated in-app browser DOM and screenshots",
+  "viewer": "hayah ordinary competitor",
+  "loadedScript": "https://getfamo.com/assets/index-accb19c1.js",
+  "sender": {
+    "rank": 1,
+    "score": 1,
+    "nameVisible": true,
+    "protectedDecodedImageWidths": [
+      256,
+      256
+    ],
+    "manualRefreshRetainsAuthorizedPresentation": true,
+    "periodicRevalidationObserved": true
+  },
+  "receiver": {
+    "score": 1,
+    "label": "Competitor",
+    "protectedImages": 0,
+    "prizePositions": 0
+  },
+  "receiverOwnerPositiveLive": "unavailable",
+  "widths": [
+    {
+      "width": 320,
+      "pageWidth": 305
+    },
+    {
+      "width": 390,
+      "pageWidth": 375
+    },
+    {
+      "width": 1280,
+      "pageWidth": 1265
+    }
+  ],
+  "viewportReset": true,
+  "screenshots": [
+    "identity-final-senders.jpg",
+    "identity-final-receivers.jpg",
+    "identity-final-mobile-320.jpg",
+    "identity-final-mobile-390.jpg",
+    "identity-cron-automatic-success.jpg",
+    "identity-cron-automatic-counts.jpg"
+  ]
+}

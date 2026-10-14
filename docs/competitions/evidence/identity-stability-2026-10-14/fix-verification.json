@@ -1,0 +1,32 @@
+{
+  "at": "2026-10-14T19:00:28.402Z",
+  "deployment": "dpl_J5YHt7NQFy5B7vz5Epd29xdhviv9",
+  "ready": true,
+  "aliasMatches": true,
+  "assets": [
+    "dist/assets/index-42149b6a.js",
+    "dist/assets/index-8060d195.css",
+    "dist/assets/index-9d49b7f2.js",
+    "dist/assets/index-d405f552.js",
+    "dist/assets/index-f0acb28a.js",
+    "dist/index.html",
+    "dist/sw.js"
+  ],
+  "cron": {
+    "enabled": true,
+    "schedule": "11 19 * * *",
+    "host": "famo-cp4b9oxtn-famomediaproduction-1558s-projects.vercel.app",
+    "path": "/api/competition-identity-cleanup"
+  },
+  "probes": [
+    {
+      "label": "missing-session",
+      "status": 401
+    },
+    {
+      "label": "foreign-origin",
+      "status": 403
+    }
+  ],
+  "cleanupWithoutSecret": 403
+}

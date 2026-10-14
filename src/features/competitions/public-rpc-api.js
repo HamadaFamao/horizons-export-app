@@ -4,12 +4,40 @@ export function createPublicCompetitionRPC({accessToken=null,userId=null,onDenie
  const target=new URL(url),local=import.meta.env.DEV&&target.hostname==='127.0.0.1'&&target.protocol==='http:';
  if(!local&&(target.origin!=='https://wymywyrdahtahkfxxkkt.supabase.co'||target.pathname!=='/'))throw Error('Competition service configuration unavailable.');
  async function request(op,input={},signal){
-  const r=await fetch(target.origin+'/rest/v1/rpc/competition_public_read',{method:'POST',headers:{apikey:key,...(accessToken?{Authorization:'Bearer '+accessToken}:{}),'Content-Type':'application/json'},body:JSON.stringify({p_op:op,p_input:input}),cache:'no-store',credentials:'omit',signal});
-  const value=await r.json();
-  if(!r.ok){const status=value.code==='28000'?401:value.code==='42501'?403:r.status;if([401,403].includes(status))onDenied(status);throw Object.assign(Error('Competition read unavailable.'),{status});}
-  if((value.user_id||null)!==userId){onDenied(401);throw Error('Competition session identity changed.');}
-  return value;
+  const controller=new AbortController(),cancel=()=>controller.abort(signal.reason);
+  signal?.throwIfAborted();signal?.addEventListener('abort',cancel,{once:true});
+  const deadline=setTimeout(()=>controller.abort(),15000);
+  const backoff=()=>new Promise((resolve,reject)=>{
+   const abort=()=>{clearTimeout(timer);reject(controller.signal.reason||new DOMException('Cancelled','AbortError'));};
+   const timer=setTimeout(()=>{controller.signal.removeEventListener('abort',abort);resolve();},250);
+   controller.signal.addEventListener('abort',abort,{once:true});if(controller.signal.aborted)abort();
+  });
+  try{
+   for(let attempt=0;attempt<2;attempt++){
+    let r,value;
+    try{
+     r=await fetch(target.origin+'/rest/v1/rpc/competition_public_read',{method:'POST',headers:{apikey:key,...(accessToken?{Authorization:'Bearer '+accessToken}:{}),'Content-Type':'application/json'},body:JSON.stringify({p_op:op,p_input:input}),cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
+     value=await r.json();
+    }catch(error){
+     if(attempt===0&&!controller.signal.aborted&&error instanceof TypeError){await backoff();continue;}
+     throw error;
+    }
+    const status=value.code==='28000'?401:value.code==='42501'?403:r.status;
+    if([401,403].includes(status)){onDenied(status);throw Object.assign(Error('Competition read unavailable.'),{status});}
+    if(!r.ok){
+     if(attempt===0&&[502,503,504].includes(status)){await backoff();continue;}
+     throw Object.assign(Error('Competition read unavailable.'),{status});
+    }
+    if((value.user_id||null)!==userId){onDenied(401);throw Error('Competition session identity changed.');}
+    return value;
+   }
+  }catch(error){
+   if(signal?.aborted)throw new DOMException('Competition read cancelled.','AbortError');
+   if(controller.signal.aborted)throw Object.assign(Error('Competition read timed out.'),{status:503});
+   throw error;
+  }finally{clearTimeout(deadline);signal?.removeEventListener('abort',cancel);}
  }
+
  const source=accessToken&&userId&&identitySource?.viewerId===userId?identitySource:null;
  return Object.freeze({...unavailableCompetitionAdapter,kind:'published-rpc',signedOut:!accessToken,liveIdentities:Boolean(source),
  listCompetitions:({signal}={})=>request('list',{},signal),

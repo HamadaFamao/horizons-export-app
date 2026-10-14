@@ -1,0 +1,32 @@
+{
+  "out": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\identity-stability-source",
+  "baselineDeployment": "dpl_GSxqaLxgUXftszr5E4yvNdivMr9R",
+  "previousSource": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\identity-source-v2",
+  "preserved": 696,
+  "changes": [
+    {
+      "path": "src/features/competitions/CompetitionContext.jsx",
+      "sha256": "e17cf71d805d2f4fd1a8d0165f8a4fe3a0a16baf318b90789a68e64d114e7ffa"
+    },
+    {
+      "path": "src/features/competitions/CompetitorAvatar.jsx",
+      "sha256": "a6cccca278d93844f1dddd4bafbf56034655c93359b06a1eaf47934c26cb8fdb"
+    },
+    {
+      "path": "src/features/competitions/identity-refresh.js",
+      "sha256": "5be79319c2808aff096a75744cf2f29a5c8a13ddbbba2d49229c8ade4b85d711"
+    },
+    {
+      "path": "src/features/competitions/protected-identity-source.js",
+      "sha256": "acbe5749b05be11212b9d6975a4a2da3ddcbf2684cd8991f29d5bb7a48869090"
+    },
+    {
+      "path": "src/features/competitions/useIdentityFreshness.js",
+      "sha256": "a7a9e7c88f2c282c54a9a9cd860e4b0a71dc371862c5010fc09c067e1606ab62"
+    },
+    {
+      "path": "src/features/competitions/public-rpc-api.js",
+      "sha256": "62f97c961f7b4d61ab56ab32ca265137dc94ac111346f0ba4768f63b5723f232"
+    }
+  ]
+}

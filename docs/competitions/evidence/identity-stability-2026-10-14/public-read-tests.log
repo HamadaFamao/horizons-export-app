@@ -1,0 +1,13 @@
+✔ network failure retries only the exact read RPC and preserves original token signal and body (305.5233ms)
+✔ one server outage can recover but repeated outage stops after two reads (535.2995ms)
+✔ permission denial and foreign viewer never retry or bypass owning-session invalidation (5.7782ms)
+✔ account cancellation during retry backoff prevents any second read (5.9839ms)
+✔ read deadline is a surfaced failure instead of leaving the UI indefinitely refreshing (3.5503ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1077.2836

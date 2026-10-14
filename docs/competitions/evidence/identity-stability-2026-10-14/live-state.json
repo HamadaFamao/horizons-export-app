@@ -1,0 +1,18 @@
+{
+  "at": "2026-10-14T19:30:01.936Z",
+  "source": "read-only Supabase SQL",
+  "cycle": {
+    "id": "0a0226f9-89a7-4c54-ae57-2302b4c82cd5",
+    "state": "active",
+    "gift": 90
+  },
+  "entries": 1,
+  "quantity": 1,
+  "awards": 0,
+  "stops": 0,
+  "media": {
+    "active": 1,
+    "deleted": 1
+  },
+  "privateObjects": 1
+}
