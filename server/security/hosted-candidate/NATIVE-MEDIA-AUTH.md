@@ -1,3 +1,5 @@
+> Superseded on 2026-10-14. Supabase explicitly does not support project-specific pg_net ACL changes. Do not apply the former schema-owner boundary or send its provider request. The supported candidate is now server/security/rest-candidate/README.md; historical evidence below is retained.
+
 # Native media identity authority — local checkpoint, 2026-10-14
 
 Native Supabase Auth issuance is implemented and locally verified. No project signing secret, runtime service-role key, global Auth hook or spoofed member session. **Not deployed.**

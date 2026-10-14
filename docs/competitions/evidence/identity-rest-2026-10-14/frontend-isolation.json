@@ -1,0 +1,70 @@
+{
+  "baselineDeployment": "dpl_13M6SSMdUapq4SPuwBTMbRhZ6NTg",
+  "manifestSHA256": "145bf60b2f9a40923687ffc7b5714cdf3694009c21d973c2c2d75fc8729f9a00",
+  "source": "C:\\Users\\Yousef\\Desktop\\Famo webs\\Singles app\\My app\\horizons-export-app\\.local-identity-release\\.local-premium-release\\current-production-candidate",
+  "package": "C:\\Users\\Yousef\\Desktop\\Famo webs\\Singles app\\My app\\horizons-export-app\\.local-identity-release\\.local-premium-release\\ownership-package-v2",
+  "out": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\identity-source-v2",
+  "preserved": 686,
+  "changes": [
+    {
+      "path": "src/App.jsx",
+      "sha256": "acf618d4a83ae40107d37e34956dc19643cb4d7e81b61e00eb7bbd184ca6cb42"
+    },
+    {
+      "path": "src/features/competitions/admin-api.js",
+      "sha256": "bc6d09dbaf8c1bfa58953da106af3db418a770468a214eacfa14dd96929e4359"
+    },
+    {
+      "path": "src/features/competitions/CompetitionAdminSession.jsx",
+      "sha256": "04e5821d5271ce593f1c164905bda5063257fddb437f5e44cea6bccd7624c91b"
+    },
+    {
+      "path": "src/features/competitions/CompetitionAdminSessionBridge.jsx",
+      "sha256": "0e3a999e4538f1db2e615e13a08b7234844a2458e26a9defc3cca3b7b0a52835"
+    },
+    {
+      "path": "src/features/competitions/CompetitionIdentitySettings.jsx",
+      "sha256": "fbd7a3c5c7aced70c0e66dd267e8ead76bc94ca40ca12b7f245362bf6a827e35"
+    },
+    {
+      "path": "src/features/competitions/CompetitionPublicBridge.jsx",
+      "sha256": "5efc0c0f7c6dd90d7036e41bb1c6de3af64082e0025cb99eb3fee47c1f11f251"
+    },
+    {
+      "path": "src/features/competitions/hosted-identity-source.js",
+      "sha256": "1c58e3a74c72f2296067552cca884708b1cb53bc55d5998a59e4e3b52a2af2f8"
+    },
+    {
+      "path": "src/features/competitions/identity-owner-api.js",
+      "sha256": "974d915f1ecfa073e270bcab9c32515dfc71d3554fe45acbeed4d560c05e1073"
+    },
+    {
+      "path": "src/features/competitions/protected-identity-source.js",
+      "sha256": "4618561d0688cde5713941d8fcf837415e2bb862de856fa6668c6b1ddcb5b3a9"
+    },
+    {
+      "path": "src/features/competitions/public-rpc-api.js",
+      "sha256": "e4b78e6ce68f7a0d8284c85e2b6a3436fa4f660f3ca1fb6888be37322f927a2e"
+    },
+    {
+      "path": "src/features/competitions/settings-rpc-api.js",
+      "sha256": "8be8a8e113608ce41c0fa8f66df4d2cc57531000ae085ea2dacd1c4079f23bef"
+    },
+    {
+      "path": "src/features/competitions/WeeklyChampionship.jsx",
+      "sha256": "edfdc165718141f1f25b20364fa9eb58c25db0b7910f13a85872f5997c4bc74f"
+    },
+    {
+      "path": "src/features/competitions/CompetitorAvatar.jsx",
+      "sha256": "9466118ebcb98558a3425edb75f7ee5310dbacfcd328286a589b7d3b17e90166"
+    },
+    {
+      "path": "src/features/competitions/CompetitionViews.jsx",
+      "sha256": "9300c5be282cc6dc263c06d74daa7325037213e20430f257736da17ee1320abb"
+    },
+    {
+      "path": "src/features/competitions/identities.js",
+      "sha256": "9af623868a46770952cf12016f1eeed5cbb624c52a9f19e6d7cc120914f49a80"
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+> Superseded on 2026-10-14. Supabase explicitly does not support project-specific pg_net ACL changes. Do not apply the former schema-owner boundary or send its provider request. The supported candidate is now server/security/rest-candidate/README.md; historical evidence below is retained.
+
 # FAMO Competition identity — native issuer checkpoint
 
 2026-10-14. Local implementation verified; hosted activation blocked by a verified Supabase-owned schema grant. No Production mutation or competition/reward action.

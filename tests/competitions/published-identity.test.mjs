@@ -7,6 +7,7 @@ import {createProtectedIdentitySource} from '../../src/features/competitions/pro
 const viewer='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222';
 const cycle='33333333-3333-4333-8333-333333333333',asset='44444444-4444-4444-8444-444444444444';
 const media='/competition-identity-media/'+cycle+'/sender/'+other+'/'+asset+'.png';
+const uniqueMedia=i=>media.replace(other,'00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'));
 const origin='https://getfamo.com',service='https://wymywyrdahtahkfxxkkt.supabase.co';
 const bundled=await build({stdin:{contents:"export {createPublicCompetitionRPC} from './src/features/competitions/public-rpc-api.js'; export {createCompetitionAdminAPI} from './src/features/competitions/admin-api.js';",resolveDir:process.cwd()},bundle:true,write:false,format:'esm',platform:'node',define:{'import.meta.env.DEV':'false','import.meta.env.VITE_SUPABASE_URL':JSON.stringify(service),'import.meta.env.VITE_SUPABASE_ANON_KEY':JSON.stringify('public-test-key')}});
 const {createPublicCompetitionRPC,createCompetitionAdminAPI}=await import('data:text/javascript;base64,'+Buffer.from(bundled.outputFiles[0].text).toString('base64'));
@@ -114,14 +115,14 @@ test('stream overflow cancels remaining bytes and metadata is also bounded',asyn
 
 test('Top 50 plus own avatar complete without overflowing the identity service concurrency',async t=>{
  let active=0,peak=0,completed=0;mock(t,async()=>{active++;peak=Math.max(peak,active);await new Promise(r=>setTimeout(r,1));active--;completed++;return png();});
- const api=source(),images=await Promise.all(Array.from({length:51},()=>api.getAvatar(media)));
+ const api=source(),images=await Promise.all(Array.from({length:51},(_,i)=>api.getAvatar(uniqueMedia(i))));
  assert.equal(completed,51);assert.equal(images.length,51);assert.equal(peak,2);
 });
 
 test('account cancellation removes queued images and a new account owns an independent queue',async t=>{
  const releases=[],seen=[];mock(t,async(url,options)=>{seen.push(options.headers.Authorization);if(options.headers.Authorization==='Bearer token-a')await new Promise(r=>releases.push(r));return png();});
  const old=source(),fresh=source('token-b',other),controller=new AbortController();
- const pending=Promise.allSettled(Array.from({length:5},()=>old.getAvatar(media,{signal:controller.signal})));
+ const pending=Promise.allSettled(Array.from({length:5},(_,i)=>old.getAvatar(uniqueMedia(i),{signal:controller.signal})));
  assert.equal(releases.length,2);controller.abort();assert.equal((await fresh.getAvatar(media)).type,'image/png');
  releases.forEach(r=>r());assert.ok((await pending).every(r=>r.status==='rejected'));
  assert.deepEqual(seen,['Bearer token-a','Bearer token-a','Bearer token-b']);

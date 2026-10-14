@@ -2,7 +2,7 @@
 // A future approved source must be bound to the verified viewer and return current
 // Security decisions, including for frozen rankings. Missing authority stays closed.
 export const IDENTITY_MAX_AGE_MS = 30000;
-export const IDENTITY_READ_TIMEOUT_MS = 4000;
+export const IDENTITY_READ_TIMEOUT_MS = 10000;
 export function redactCompetitorIdentities(board) {
  const clean = row => row ? {...row,display_name:null,avatar_url:null} : null;
  return {...board,rows:(board.rows||[]).map(clean),my_entry:clean(board.my_entry)};

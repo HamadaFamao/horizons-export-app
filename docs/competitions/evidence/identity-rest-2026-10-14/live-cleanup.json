@@ -1,0 +1,9 @@
+{
+  "at": "2026-10-14T16:30:26.721Z",
+  "manualAuthorizedRun": true,
+  "cronSchedule": "17 3 * * * UTC",
+  "status": 200,
+  "claimed": 1,
+  "removed": 1,
+  "failed": 0
+}

@@ -1,0 +1,27 @@
+{
+  "deployment": "dpl_GSxqaLxgUXftszr5E4yvNdivMr9R",
+  "at": "2026-10-14T17:41:54.217Z",
+  "verified": [
+    "dist/assets/index-42149b6a.js",
+    "dist/assets/index-8060d195.css",
+    "dist/assets/index-d405f552.js",
+    "dist/index.html",
+    "dist/sw.js"
+  ],
+  "probes": [
+    {
+      "label": "missing-member",
+      "status": 401,
+      "error": "identity_session_invalid"
+    },
+    {
+      "label": "foreign-origin",
+      "status": 403,
+      "error": "identity_not_authorized"
+    },
+    {
+      "label": "cleanup-unauthorized",
+      "status": 403
+    }
+  ]
+}

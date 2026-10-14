@@ -1,0 +1,116 @@
+{
+  "at": "2026-10-14T15:48:44.167Z",
+  "scope": "New Competition identity schemas only",
+  "summary": [
+    {
+      "name": "auth_users_exposed",
+      "level": "ERROR",
+      "count": 1
+    },
+    {
+      "name": "rls_enabled_no_policy",
+      "level": "INFO",
+      "count": 145
+    },
+    {
+      "name": "security_definer_view",
+      "level": "ERROR",
+      "count": 26
+    },
+    {
+      "name": "function_search_path_mutable",
+      "level": "WARN",
+      "count": 90
+    },
+    {
+      "name": "extension_in_public",
+      "level": "WARN",
+      "count": 1
+    },
+    {
+      "name": "anon_security_definer_function_executable",
+      "level": "WARN",
+      "count": 137
+    },
+    {
+      "name": "authenticated_security_definer_function_executable",
+      "level": "WARN",
+      "count": 282
+    },
+    {
+      "name": "auth_leaked_password_protection",
+      "level": "WARN",
+      "count": 1
+    }
+  ],
+  "identityFindings": [
+    {
+      "name": "rls_enabled_no_policy",
+      "title": "RLS Enabled No Policy",
+      "level": "INFO",
+      "facing": "EXTERNAL",
+      "categories": [
+        "SECURITY"
+      ],
+      "description": "Detects cases where row level security (RLS) has been enabled on a table but no RLS policies have been created.",
+      "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy",
+      "count": 145,
+      "findings": [
+        {
+          "detail": "Table \\`famo_identity.avatars\\` has RLS enabled, but no policies exist",
+          "metadata": {
+            "name": "avatars",
+            "type": "table",
+            "schema": "famo_identity"
+          },
+          "observed_at": "2026-10-14T15:48:17.008Z"
+        },
+        {
+          "detail": "Table \\`famo_identity.media_commands\\` has RLS enabled, but no policies exist",
+          "metadata": {
+            "name": "media_commands",
+            "type": "table",
+            "schema": "famo_identity"
+          },
+          "observed_at": "2026-10-14T15:48:17.008Z"
+        },
+        {
+          "detail": "Table \\`famo_identity.media_heads\\` has RLS enabled, but no policies exist",
+          "metadata": {
+            "name": "media_heads",
+            "type": "table",
+            "schema": "famo_identity"
+          },
+          "observed_at": "2026-10-14T15:48:17.008Z"
+        },
+        {
+          "detail": "Table \\`famo_identity.visibility\\` has RLS enabled, but no policies exist",
+          "metadata": {
+            "name": "visibility",
+            "type": "table",
+            "schema": "famo_identity"
+          },
+          "observed_at": "2026-10-14T15:48:17.008Z"
+        },
+        {
+          "detail": "Table \\`famo_identity_server.commit_checks\\` has RLS enabled, but no policies exist",
+          "metadata": {
+            "name": "commit_checks",
+            "type": "table",
+            "schema": "famo_identity_server"
+          },
+          "observed_at": "2026-10-14T15:48:17.008Z"
+        },
+        {
+          "detail": "Table \\`famo_media_auth.workers\\` has RLS enabled, but no policies exist",
+          "metadata": {
+            "name": "workers",
+            "type": "table",
+            "schema": "famo_media_auth"
+          },
+          "observed_at": "2026-10-14T15:48:17.008Z"
+        }
+      ]
+    }
+  ]
+}

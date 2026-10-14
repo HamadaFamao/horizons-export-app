@@ -1,0 +1,21 @@
+vite v4.5.14 building for production...
+transforming...
+✓ 3307 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/registerSW.js                         0.13 kB
+dist/manifest.webmanifest                  0.83 kB
+dist/index.html                            7.46 kB │ gzip:     2.76 kB
+dist/assets/krombo-logo-64a37e3b.svg     798.64 kB │ gzip:   331.34 kB
+dist/assets/index-8060d195.css           665.34 kB │ gzip:   109.14 kB
+dist/assets/index-d405f552.js             27.29 kB │ gzip:     8.42 kB
+dist/assets/vision_bundle-f1a6bff6.js    136.04 kB │ gzip:    40.74 kB
+dist/assets/index-42149b6a.js          4,741.47 kB │ gzip: 1,195.38 kB
+
+PWA v1.3.0
+mode      generateSW
+precache  45 entries (7756.27 KiB)
+files generated
+  dist/sw.js
+  dist/workbox-080c8b91.js
+✓ built in 31.64s

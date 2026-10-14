@@ -1,8 +1,8 @@
 import React,{useEffect,useMemo,useState} from 'react';
 import {useCompetition} from './CompetitionContext';
-export default function CompetitorAvatar({name,src}){
+export default function CompetitorAvatar({name,src,revision}){
  const {adapter}=useCompetition(),load=adapter.getCompetitorAvatar;
- const owner=useMemo(()=>({src,load}),[src,load]);
+ const owner=useMemo(()=>({src,load,revision}),[src,load,revision]);
  const [failed,setFailed]=useState(null),[image,setImage]=useState(null);
  useEffect(()=>{
   if(!src||!load)return;

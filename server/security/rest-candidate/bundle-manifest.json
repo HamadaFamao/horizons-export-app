@@ -1,0 +1,127 @@
+{
+  "receiverOwnerLiveVerified": false,
+  "workerLeaseExpiresUTC": "2026-11-13T07:35:21Z",
+  "productionMutation": true,
+  "files": [
+    {
+      "sha256": "1d137e82e952ad98a96e4fdb8771b5407046f3c8a0af7c94f53bfb48bf29f66a",
+      "file": "20261014061620_competition_identity_rest_authority.sql"
+    },
+    {
+      "sha256": "ce875177451eaae8e7275402857a72499ade15b4e0f9f4279c4ff75111a7704e",
+      "file": "20261014073608_competition_identity_expose_rpc.sql"
+    },
+    {
+      "sha256": "31f61ccd386ce71f76aedb30044f13c5e38b4261c3be3b28434ab3baacea8218",
+      "file": "20261014161909_competition_identity_storage_policy_role_boundary.sql"
+    },
+    {
+      "sha256": "3ae07ecf730a1cb4e926ca8d959a4b7702e48e325aa3edb97a4a8a6d3424699b",
+      "file": "apply-hosted.mjs"
+    },
+    {
+      "sha256": "86d25f0b6ffc26cc7dbcc9684c63a80fc443a62caec8852c1b434a20d8063a78",
+      "file": "cleanup-authority.mjs"
+    },
+    {
+      "sha256": "a400bf8bba58180dbc0946644eb0d4af45e897b96559a7384679de5cc72c5cb3",
+      "file": "deploy-frontend-v3.mjs"
+    },
+    {
+      "sha256": "b2607b1bc460de8823f649df7c2cb6c21ec8eade810317036b1313840181e36b",
+      "file": "deploy-frontend-v4.mjs"
+    },
+    {
+      "sha256": "c0a990fdb6041bc9fda1545426708c5a50cf3dcfa5bbf565e9fb03dd8afd3eaf",
+      "file": "deploy-frontend-v5.mjs"
+    },
+    {
+      "sha256": "5c3467d5020a2a109ff7aa905caf70cad931fc6ff1c898349631b1100d84d9eb",
+      "file": "deploy-frontend-v6.mjs"
+    },
+    {
+      "sha256": "27cc02c5eacfae9f5b3dd59a232e27e973cf1e8c4b3e5340ac7d2c9790a07c78",
+      "file": "deploy-frontend-v7.mjs"
+    },
+    {
+      "sha256": "56b38cda3f3c005bd86c2f6591520058a1db1be30c2ad914a0ce635efff04d4b",
+      "file": "deploy-frontend-v8.mjs"
+    },
+    {
+      "sha256": "ed314d657330adbd0d2a2614b4c987435973e3c4d8e94577b72ed8de2bebbff8",
+      "file": "deploy-frontend.mjs"
+    },
+    {
+      "sha256": "884b06f9791b9974d8b7addaf6e094119d087339d080c841f9097f02baf24299",
+      "file": "diagnose-pending-upload.mjs"
+    },
+    {
+      "sha256": "d8e247d3198917248ff9a19fe38ef8db00a6e6e1901760f4307bab45e13c85bf",
+      "file": "diagnose-storage.mjs"
+    },
+    {
+      "sha256": "3224fc226c4aaa7fef1dc9def4f9bf049f8978a4a4945f262cd8ceaf9ca20540",
+      "file": "diagnose-upload-permission.mjs"
+    },
+    {
+      "sha256": "3a6dd9e78b1b71d1fb06527076c70b845aec13858a5474dbeea730162b2ca139",
+      "file": "hosted-service.mjs"
+    },
+    {
+      "sha256": "23343f21cce36cef0c0686780e803a7a5134c2a29ff4248dc1c24c688d579570",
+      "file": "package-deployment.mjs"
+    },
+    {
+      "sha256": "94e8abd6a79fcdc333283e4e0d40a6ca183895b2311e6ae8746bd54b605a4e08",
+      "file": "package.mjs"
+    },
+    {
+      "sha256": "02454342322ec79ded3bae4edfde81cd9d0b729ed58d4045f3cafc7432154713",
+      "file": "prepare-frontend.mjs"
+    },
+    {
+      "sha256": "cb29379f5c8db57b4f203af7e9162c498a504beeafa70ba4773ec77092ccabdf",
+      "file": "provision-hosted.mjs"
+    },
+    {
+      "sha256": "47a3760aa226cc4082afcebcd05511600e60d73318d7fbe0a487876972476b57",
+      "file": "README.md"
+    },
+    {
+      "sha256": "9f598990dd706dd035ff12a3b582c8064f0b33d3b11082bb5ba0d61dc2e46060",
+      "file": "rest-client.mjs"
+    },
+    {
+      "sha256": "850baf23618e2ebbddf41f03ea2b2ad9e23719b8b48825ced14283bf2e9a6890",
+      "file": "route.mjs"
+    },
+    {
+      "sha256": "c63d55b978c4167d932c6d43bdb64ba5e8c3fb4d135db1b36c383bb058b4f6dc",
+      "file": "vercel-cleanup.mjs"
+    },
+    {
+      "sha256": "7d17a53807dcbb0b9846b632afca08fccde5a95635c0a9fe69b9ef14fcdabc4d",
+      "file": "vercel-identity.mjs"
+    },
+    {
+      "sha256": "86ddce1529f3f1a041bf4415c1608e6f6ad01037a654fbef88813c07d502790a",
+      "file": "verify-hosted-workers.mjs"
+    },
+    {
+      "sha256": "75a4224ba98ec5750f27975220ae43e59ec043fc01d01696b6c561bf2ddaa261",
+      "file": "verify-live-cleanup.mjs"
+    },
+    {
+      "sha256": "402681538e05cdb9d97a17ff938f65183f7ac2eed0d527c5e2800123bd0f79b6",
+      "file": "verify-production.mjs"
+    }
+  ],
+  "report": "docs/competitions/identity-production-checkpoint-2026-10-14.md",
+  "deployment": "dpl_GSxqaLxgUXftszr5E4yvNdivMr9R",
+  "localChecksPassed": 86,
+  "scheduledCleanupInvocationObserved": false,
+  "noCompetitionEndOrAwards": true,
+  "uninterruptedAvailabilityVerified": false,
+  "state": "PRODUCTION_ACTIVE_WITH_LIVE_LIMITS",
+  "rollbackDeployment": "dpl_13M6SSMdUapq4SPuwBTMbRhZ6NTg"
+}

@@ -46,7 +46,7 @@ export function createProtectedIdentitySource({accessToken,viewerId,endpoint='/a
   signal?.throwIfAborted();
   const controller=new AbortController(),abort=()=>controller.abort(signal.reason);
   signal?.addEventListener('abort',abort,{once:true});
-  const timer=setTimeout(()=>controller.abort(),4000);
+  const timer=setTimeout(()=>controller.abort(),media?15000:10000);
   try{
    const response=await fetch(path,{method:'GET',headers:{Authorization:'Bearer '+accessToken},
     credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});
@@ -62,6 +62,28 @@ export function createProtectedIdentitySource({accessToken,viewerId,endpoint='/a
    return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
  }
+ // Share only a currently running protected read, within this exact token-bound source.
+ // No Blob is cached after completion, and all owners must cancel before aborting it.
+ const inFlight=new Map();
+ async function protectedMedia(src,signal){
+  signal?.throwIfAborted();let job=inFlight.get(src);
+  if(!job){
+   const controller=new AbortController();job={controller,owners:0};
+   inFlight.set(src,job);
+   job.promise=mediaRequest(()=>request(page.origin+src,{signal:controller.signal,media:true}),controller.signal);
+   const clear=()=>{if(inFlight.get(src)===job)inFlight.delete(src);};
+   job.promise.then(clear,clear);
+  }
+  job.owners++;
+  return new Promise((resolve,reject)=>{
+   let finished=false;
+   const finish=()=>{if(finished)return false;finished=true;signal?.removeEventListener('abort',cancel);job.owners--;return true;};
+   const cancel=()=>{if(finish()){reject(signal.reason||new DOMException('Cancelled','AbortError'));if(job.owners===0){if(inFlight.get(src)===job)inFlight.delete(src);job.controller.abort();}}};
+   signal?.addEventListener('abort',cancel,{once:true});
+   job.promise.then(value=>{if(finish())resolve(value);},error=>{if(finish())reject(error);});
+   if(signal?.aborted)cancel();
+  });
+ }
  return Object.freeze({viewerId,
   read(ids,{signal,competitionId,mode}={}){
    if(!Array.isArray(ids)||ids.length>51||ids.some(id=>!uuid.test(id))||!uuid.test(competitionId||'')||!['sender','receiver'].includes(mode))
@@ -71,7 +93,7 @@ export function createProtectedIdentitySource({accessToken,viewerId,endpoint='/a
   },
   getAvatar(src,{signal}={}){
    if(typeof src!=='string'||!avatarPath.test(src))throw Error('Invalid protected avatar.');
-   return mediaRequest(()=>request(page.origin+src,{signal,media:true}),signal);
+   return protectedMedia(src,signal);
   },
  });
 }

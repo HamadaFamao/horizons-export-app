@@ -29,7 +29,7 @@ async function ready(url) {
  for(let n=0;n<100;n++){try{const r=await fetch(url,{signal:AbortSignal.timeout(1500)});if(r.ok)return;}catch{/* owned service booting */}await delay(200);}
  throw Error('Local provider failed health check');
 }
-export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=false,viewDisclosureFixes=false,realtimeProvider=false,installCompetition,initialCycleDate='2030-01-06',authAlgorithm='ES256',jwtExpirySeconds=120,issuerOverride,nativeAdminProvisioning=false}={}) {
+export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=false,viewDisclosureFixes=false,realtimeProvider=false,installCompetition,initialCycleDate='2030-01-06',authAlgorithm='ES256',jwtExpirySeconds=120,issuerOverride,nativeAdminProvisioning=false,restAsAuthenticator=false}={}) {
  const db=realtimeProvider?await (await import('./realtime-postgres.mjs')).realtimePostgres():await localPostgres(process.cwd()),run='competition-full-auth-'+randomUUID();
  const containers=[], credentials={}, users={};let stopped=false;
  const stop=async()=>{if(stopped)return;stopped=true;for(const name of [...containers].reverse()){
@@ -154,9 +154,10 @@ export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=
    'insert into competition_auth_ui_fixture.v_user_profile_with_wallet(id,name,isadmin,staff_role) values($1,$2,$3,$4)',
    [u.id,'Local Auth '+name,name==='owner',['editor','viewer','expiry'].includes(name)?'moderator':null]);
   }
+  if(restAsAuthenticator){assert.ok(a11FullComposition);await db.pool.query('alter role authenticator login;grant anon,authenticated,service_role to authenticator');}
   await startContainer(run+'-rest',images.rest,{
-   PGRST_DB_URI:'postgres://competition_test@host.docker.internal:'+db.pool.options.port+'/postgres?sslmode=disable',
-   PGRST_DB_SCHEMAS:a11FullComposition?'public':'competition_auth_ui_fixture',PGRST_DB_ANON_ROLE:'anon',
+   PGRST_DB_URI:'postgres://'+(restAsAuthenticator?'authenticator':'competition_test')+'@host.docker.internal:'+db.pool.options.port+'/postgres?sslmode=disable',
+   PGRST_DB_SCHEMAS:restAsAuthenticator?'public,famo_identity_api':a11FullComposition?'public':'competition_auth_ui_fixture',PGRST_DB_ANON_ROLE:'anon',
    PGRST_JWT_SECRET:authAlgorithm==='ES256'?JSON.stringify(jwks):sharedSecret,PGRST_JWT_AUD:'authenticated',
    PGRST_DB_POOL:'4',PGRST_SERVER_HOST:'0.0.0.0',PGRST_SERVER_PORT:String(restPort),PGRST_LOG_LEVEL:'error',
   },restPort);

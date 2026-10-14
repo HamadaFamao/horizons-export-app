@@ -1,5 +1,5 @@
 {
-  "state": "LOCAL_VERIFIED_NOT_DEPLOYED",
+  "state": "SUPERSEDED_DO_NOT_DEPLOY",
   "productionMutation": false,
   "files": [
     {
@@ -58,12 +58,7 @@
       "sha256": "c1462fbd1a10ad84c38e30b52f08a92df580b5fbd275784774c9bebb88327606"
     }
   ],
-  "requiredExternalAuthority": "Legitimate net schema-owner preserved-access change, then restricted DB/native Auth worker provisioning and hosted deployment",
+  "requiredExternalAuthority": "Unsupported net ACL boundary retired; see ../rest-candidate/README.md",
   "issuanceContract": "native GoTrue media worker v1; implemented and locally verified; not deployed",
-  "activationMigrationOrder": [
-    "20261014014638_competition_identity_schema_usage_boundary.sql",
-    "20261014005821_competition_identity_hosted_candidate.sql",
-    "20261014010948_competition_identity_storage_policy_candidate.sql",
-    "20261014013541_competition_native_media_auth_candidate.sql"
-  ]
+  "activationMigrationOrder": []
 }

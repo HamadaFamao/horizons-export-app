@@ -1,3 +1,5 @@
+> Superseded on 2026-10-14. Supabase explicitly does not support project-specific pg_net ACL changes. Do not apply the former schema-owner boundary or send its provider request. The supported candidate is now server/security/rest-candidate/README.md; historical evidence below is retained.
+
 # Provider request draft — not sent
 
 Project: wymywyrdahtahkfxxkkt (FAMO)

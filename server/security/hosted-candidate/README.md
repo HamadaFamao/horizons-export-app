@@ -1,3 +1,5 @@
+> Superseded on 2026-10-14. Supabase explicitly does not support project-specific pg_net ACL changes. Do not apply the former schema-owner boundary or send its provider request. The supported candidate is now server/security/rest-candidate/README.md; historical evidence below is retained.
+
 # Competition identity service candidate
 
 Prepared and tested locally on 2026-10-14. No automatic deployment, Production migration, credential creation, existing-avatar migration, privacy opt-in, public route or scheduled cleanup is enabled by these files.

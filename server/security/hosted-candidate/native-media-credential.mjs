@@ -1,5 +1,5 @@
 // Server-only native GoTrue credential: no signing key, service-role key or global Auth hook.
-import {projectRef} from '../../competitions/hosted-candidate/admin-service.mjs';
+import {projectRef,isPublicAPIKey} from './project.mjs';
 export const mediaIssuer='https://'+projectRef+'.supabase.co/auth/v1';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const unavailable=()=>Object.assign(Error('identity_worker_credential_unavailable'),{status:503});
@@ -13,7 +13,7 @@ export function nativeMediaClaims(token,workerId){
  }catch{throw unavailable();}
 }
 export function createNativeMediaCredential({workerId,email,password,publishableKey},fetcher=fetch){
- if(!uuid.test(workerId)||typeof email!=='string'||!email.includes('@')||typeof password!=='string'||password.length<32||typeof publishableKey!=='string'||!/^sb_publishable_[\w-]+$/.test(publishableKey))throw Error('identity_worker_configuration_invalid');
+ if(!uuid.test(workerId)||typeof email!=='string'||!email.includes('@')||typeof password!=='string'||password.length<32||!isPublicAPIKey(publishableKey))throw Error('identity_worker_configuration_invalid');
  let cached=null,pending=null,started=false,closed=false,failed=false;
  async function exchange(){
   if(closed||failed)throw unavailable();

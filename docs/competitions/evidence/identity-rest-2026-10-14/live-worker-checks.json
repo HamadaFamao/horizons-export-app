@@ -1,0 +1,28 @@
+{
+  "at": "2026-10-14T07:40:54.088Z",
+  "checks": [
+    {
+      "purpose": "identity",
+      "nativeLogin": true,
+      "netHidden": true,
+      "publicForbidden": true
+    },
+    {
+      "purpose": "media",
+      "nativeLogin": true,
+      "netHidden": true,
+      "publicForbidden": true
+    },
+    {
+      "purpose": "cleanup",
+      "nativeLogin": true,
+      "netHidden": true,
+      "publicForbidden": true
+    },
+    {
+      "cleanupEmptyClaim": true
+    }
+  ],
+  "noHumanDataRead": true,
+  "noMediaWritten": true
+}

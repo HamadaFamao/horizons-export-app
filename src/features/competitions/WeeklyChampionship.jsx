@@ -1,3 +1,4 @@
+import CompetitionIdentitySettings from './CompetitionIdentitySettings';
 import React, { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Gift, Trophy } from 'lucide-react';
@@ -25,6 +26,7 @@ export function ChampionshipDetail({ competitionId }) {
     <div className="champ-detail-intro"><div><span className="champ-eyebrow">{ar ? 'هدية واحدة · ترتيبان' : 'ONE GIFT · TWO LEADERBOARDS'}</span><p>{ar ? 'اختار جانب المنافسة وتابع اللحظة.' : 'Choose your side of the story.'}</p></div><ChampionshipInfo cycle={cycle} mode={mode}/></div>
     {!cancelled && ['settled', 'archived'].includes(cycle?.state) && <p className="champ-final-note">{ar ? 'الدورة انتهت. حالة الترتيب والجوائز موضحة بالأسفل.' : 'This cycle has ended. Ranking and reward status are shown below.'}</p>}
     {cancelled && <p className="champ-warning">{ar ? 'البطولة ملغاة. لا يوجد إعلان فائزين.' : 'This competition was cancelled. No winners are announced.'}</p>}
+    <CompetitionIdentitySettings/>
     <ModeTabs mode={mode} onChange={setMode}/>
     {preparing ? <PreparingLeaderboard mode={mode}/> : <section id="champ-leaderboard-panel" role="tabpanel" aria-labelledby={'champ-tab-' + mode} tabIndex={0}>{cancelled ? <div className="champ-empty">{ar ? 'تاريخ البطولة محفوظ، من غير توزيع جوائز.' : 'Competition history is preserved without awarding prizes.'}</div> : <CompetitionLeaderboard cycle={cycle} mode={mode}/>}</section>}
     {preparing ? <section className="champ-rewards-soon"><div><Gift size={24}/><h2>{ar ? 'جوائز تستاهل المنافسة' : 'Something worth playing for'}</h2><p>{ar ? 'مجموعة مستقلة لكل ترتيب. تفاصيل الجوائز ومراكز الفوز تُعلن قبل البداية.' : 'A separate collection for each leaderboard. Rewards and prize positions will be announced before the start.'}</p></div><span><Trophy size={26}/>{ar ? 'التفاصيل قريبًا' : 'Details coming soon'}</span></section> :

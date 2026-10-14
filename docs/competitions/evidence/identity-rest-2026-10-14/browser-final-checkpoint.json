@@ -1,0 +1,59 @@
+{
+  "at": "2026-10-14T17:45:06Z",
+  "deployment": "dpl_GSxqaLxgUXftszr5E4yvNdivMr9R",
+  "loadedScript": "https://getfamo.com/assets/index-42149b6a.js",
+  "sender": {
+    "viewerFamoId": "200151",
+    "name": "hayah",
+    "rank": 1,
+    "score": 1,
+    "protectedImages": [
+      {
+        "kind": "blob",
+        "naturalWidth": 256,
+        "complete": true
+      },
+      {
+        "kind": "blob",
+        "naturalWidth": 256,
+        "complete": true
+      }
+    ]
+  },
+  "receiver": {
+    "testedFromSenderSession": true,
+    "opaqueName": "Competitor",
+    "protectedImages": 0,
+    "score": 1,
+    "prizePositions": 0,
+    "identityUnavailableNotice": false,
+    "ownerLiveAvailable": false
+  },
+  "widths": [
+    {
+      "innerWidth": 320,
+      "scrollWidth": 305
+    },
+    {
+      "innerWidth": 390,
+      "scrollWidth": 375
+    },
+    {
+      "innerWidth": 1280,
+      "scrollWidth": 1265
+    }
+  ],
+  "screenshots": [
+    "identity-sender-final-320.jpg",
+    "identity-receiver-final-320.jpg",
+    "identity-receiver-final-desktop.jpg"
+  ],
+  "limitations": [
+    "Transient upstream identity errors and image fallback observed; later reads recovered",
+    "Mahmoud owner positive live acceptance unavailable",
+    "Daily cleanup execution not observed; manual custom-domain cleanup succeeded"
+  ],
+  "browserViewportReset": true,
+  "noSessionImpersonation": true,
+  "noCycleEndOrAwards": true
+}

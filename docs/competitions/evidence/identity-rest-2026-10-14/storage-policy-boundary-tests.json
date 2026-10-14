@@ -1,0 +1,13 @@
+{
+  "localOnly": true,
+  "syntheticAccounts": true,
+  "checks": [
+    "real Storage reproduces legacy PUBLIC policy denial",
+    "ordinary posts upload works before boundary",
+    "all Storage policy expressions unchanged",
+    "native private upload and same-object retry work",
+    "ordinary posts upload remains allowed",
+    "native worker still cannot upload to posts",
+    "withdrawn native token still denied"
+  ]
+}

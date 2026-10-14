@@ -1,0 +1,15 @@
+{
+  "createdAt": "2026-10-14T07:14:38.082Z",
+  "leaseDays": 30,
+  "workers": {
+    "identity": {
+      "workerId": "057d135e-b500-4fb9-88b6-e880a9351014"
+    },
+    "media": {
+      "workerId": "242ba8e0-b523-49e7-92f8-cdf04224aa00"
+    },
+    "cleanup": {
+      "workerId": "ae0267eb-2889-4071-926d-2004d85116ed"
+    }
+  }
+}

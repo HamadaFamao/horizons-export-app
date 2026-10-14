@@ -1,0 +1,58 @@
+{
+  "at": "2026-10-14T17:43:48.861203+00:00",
+  "role": {
+    "login": false,
+    "bypassrls": false,
+    "public_usage": false
+  },
+  "cycle": {
+    "id": "0a0226f9-89a7-4c54-ae57-2302b4c82cd5",
+    "state": "active",
+    "stops": 0,
+    "awards": 0,
+    "entries": 1,
+    "gift_id": 90,
+    "quantity": 1
+  },
+  "net_acl": "{supabase_admin=UC/supabase_admin,=U/supabase_admin,supabase_functions_admin=U/supabase_admin,postgres=U/supabase_admin,anon=U/supabase_admin,authenticated=U/supabase_admin,service_role=U/supabase_admin}",
+  "schemas": [
+    "session_preload_libraries=safeupdate",
+    "statement_timeout=8s",
+    "lock_timeout=8s",
+    "pgrst.db_schemas=public,famo_identity_api"
+  ],
+  "workers": [
+    {
+      "enabled": true,
+      "purpose": "identity",
+      "valid_until": "2026-11-13T07:35:21.982147+00:00",
+      "profile_exists": false
+    },
+    {
+      "enabled": true,
+      "purpose": "media",
+      "valid_until": "2026-11-13T07:35:21.987466+00:00",
+      "profile_exists": false
+    },
+    {
+      "enabled": true,
+      "purpose": "cleanup",
+      "valid_until": "2026-11-13T07:35:21.987758+00:00",
+      "profile_exists": false
+    }
+  ],
+  "policies": [
+    {
+      "name": "Agent upload proofs",
+      "expression_md5": "e52f26e97d078e5aea861774f3bde5f5",
+      "public_applies": false,
+      "worker_applies": false
+    },
+    {
+      "name": "admins can upload to any user folder",
+      "expression_md5": "803f52d39ae6faa329938d1a3118cf35",
+      "public_applies": false,
+      "worker_applies": false
+    }
+  ]
+}
