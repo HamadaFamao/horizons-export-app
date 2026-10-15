@@ -1,0 +1,72 @@
+{
+  "synthetic": true,
+  "notLiveNetworkMeasurement": true,
+  "profile": "Shared400Kbps/600ms RTT; fixed modeled server1600ms metadata,2000ms media; six valid synthetic PNGs: old51185bytes/new26670bytes; same3-request client concurrency; app download and decode excluded; no Production calls",
+  "results": [
+    {
+      "profile": "slow3g",
+      "version": "baseline",
+      "mode": "sender",
+      "scoresMs": 865,
+      "namesMs": 2268,
+      "podiumMs": 9607,
+      "allSixPhotosMs": 16948
+    },
+    {
+      "profile": "slow3g",
+      "version": "baseline",
+      "mode": "receiver",
+      "scoresMs": 857,
+      "namesMs": 2245,
+      "podiumMs": 9641,
+      "allSixPhotosMs": 16992
+    },
+    {
+      "profile": "slow3g",
+      "version": "baseline",
+      "mode": "sender",
+      "scoresMs": 853,
+      "namesMs": 2256,
+      "podiumMs": 9538,
+      "allSixPhotosMs": 16902
+    },
+    {
+      "profile": "slow3g",
+      "version": "candidate",
+      "mode": "sender",
+      "scoresMs": 851,
+      "namesMs": 2268,
+      "podiumMs": 7392,
+      "allSixPhotosMs": 12481
+    },
+    {
+      "profile": "slow3g",
+      "version": "candidate",
+      "mode": "receiver",
+      "scoresMs": 855,
+      "namesMs": 2247,
+      "podiumMs": 7388,
+      "allSixPhotosMs": 12484
+    },
+    {
+      "profile": "slow3g",
+      "version": "candidate",
+      "mode": "sender",
+      "scoresMs": 850,
+      "namesMs": 2250,
+      "podiumMs": 7376,
+      "allSixPhotosMs": 12469
+    }
+  ],
+  "comparisons": [
+    {
+      "profile": "slow3g",
+      "baselinePodiumMs": 9595,
+      "candidatePodiumMs": 7385,
+      "baselineAllMs": 16947,
+      "candidateAllMs": 12478,
+      "baselineNamesMs": 2256,
+      "candidateNamesMs": 2255
+    }
+  ]
+}

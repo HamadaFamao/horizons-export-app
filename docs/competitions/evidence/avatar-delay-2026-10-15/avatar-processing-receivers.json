@@ -1,0 +1,44 @@
+{
+  "live": true,
+  "names": [
+    "Lina",
+    "Hamada ااا",
+    "Soltana",
+    "Mahmoud",
+    "Taleen",
+    "Koka"
+  ],
+  "photos": [
+    {
+      "decoded": true,
+      "height": 192,
+      "width": 192
+    },
+    {
+      "decoded": true,
+      "height": 192,
+      "width": 192
+    },
+    {
+      "decoded": true,
+      "height": 192,
+      "width": 192
+    },
+    {
+      "decoded": true,
+      "height": 192,
+      "width": 192
+    },
+    {
+      "decoded": true,
+      "height": 192,
+      "width": 192
+    },
+    {
+      "decoded": true,
+      "height": 192,
+      "width": 192
+    }
+  ],
+  "tab": "Receivers"
+}

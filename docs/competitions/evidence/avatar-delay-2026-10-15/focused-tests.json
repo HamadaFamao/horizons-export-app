@@ -1,0 +1,6 @@
+{
+  "command": "node --test tests/competitions/avatar-normalizer-queue.test.mjs tests/competitions/profile-object-store.test.mjs tests/competitions/identity-read-pipeline.test.mjs",
+  "passed": 18,
+  "failed": 0,
+  "localOnly": true
+}

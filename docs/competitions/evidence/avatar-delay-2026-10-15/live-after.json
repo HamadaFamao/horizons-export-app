@@ -1,0 +1,219 @@
+[
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 1928,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 1799,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 1856,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 2221,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 2126,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 1658,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 1547,
+    "status": 200,
+    "kind": "metadata"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "member_call",
+    "outcome": "ok",
+    "elapsedMs": 1546,
+    "kind": "metadata"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 2606,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "member_call",
+    "outcome": "ok",
+    "elapsedMs": 1576,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 1952,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 1818,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 2290,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 1931,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 1724,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 1333,
+    "status": 200,
+    "kind": "metadata"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 5472,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 3824,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "member_call",
+    "outcome": "ok",
+    "elapsedMs": 4358,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "member_call",
+    "outcome": "ok",
+    "elapsedMs": 2757,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "rpc",
+    "outcome": "ok",
+    "elapsedMs": 2313,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 1659,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "member_auth",
+    "outcome": "ok",
+    "elapsedMs": 2871,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 2717,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 2225,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 2059,
+    "status": 200,
+    "kind": "media"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "identity_http",
+    "outcome": "ok",
+    "elapsedMs": 1743,
+    "status": 200,
+    "kind": "metadata"
+  },
+  {
+    "event": "FAMO_IDENTITY_DIAGNOSTIC",
+    "stage": "member_call",
+    "outcome": "ok",
+    "elapsedMs": 1739,
+    "kind": "metadata"
+  }
+]

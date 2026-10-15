@@ -1,6 +1,18 @@
 import sharp from 'sharp';
 export const UPLOAD_MAX_BYTES=2*1024*1024;
 let running=0;
+const waiting=[];
+async function enter(compact){
+ if(running<2){running++;return;}
+ if(!compact||waiting.length>=4)throw failure(503);
+ await new Promise((resolve,reject)=>{
+  const waiter=()=>{clearTimeout(timer);resolve();};
+  const timer=setTimeout(()=>{const at=waiting.indexOf(waiter);if(at>=0)waiting.splice(at,1);reject(failure(503));},3000);
+  waiting.push(waiter);
+ });
+}
+function leave(){const next=waiting.shift();if(next)next();else running--;}
+
 const failure=(status)=>Object.assign(Error('identity_image_rejected'),{status});
 export const PROFILE_SOURCE_MAX_BYTES=5*1024*1024;
 export function normalizeAvatar(input,type){return normalizeImage(input,type,UPLOAD_MAX_BYTES);}
@@ -12,17 +24,18 @@ async function normalizeImage(input,type,maxBytes,compact=false){
   type==='image/jpeg'?input[0]===255&&input[1]===216&&input[2]===255:
   input.toString('ascii',0,4)==='RIFF'&&input.toString('ascii',8,12)==='WEBP';
  if(!magic)throw failure(415);
- if(running>=2)throw failure(503);
- running++;
+ await enter(compact);
  try{
   const image=sharp(input,{limitInputPixels:16*1024*1024,failOn:'warning',animated:true}).timeout({seconds:5});
   const meta=await image.metadata();
   if(!['png','jpeg','webp'].includes(meta.format)||type!=='image/'+meta.format||(meta.pages||1)!==1)throw failure(415);
   // Decode and re-encode; originals, EXIF/GPS/comments/profiles never enter storage.
-  let png=await image.rotate().resize(256,256,{fit:'cover',withoutEnlargement:true})
-   .toColourspace('srgb').png({palette:true,colours:128,compressionLevel:9}).toBuffer();
-  if(compact&&png.length>65536)png=await image.resize(224,224,{fit:'cover',withoutEnlargement:true}).png({palette:true,colours:128,compressionLevel:9}).toBuffer();
+  // Profile thumbnails match leaderboard display density; private upload bytes stay stable.
+  const size=compact?192:256,options=compact?{palette:true,colours:96,compressionLevel:6,effort:1}:{palette:true,colours:128,compressionLevel:9};
+  let png=await image.rotate().resize(size,size,{fit:'cover',withoutEnlargement:true})
+   .toColourspace('srgb').png(options).toBuffer();
+  if(compact&&png.length>32768)png=await image.resize(160,160,{fit:'cover',withoutEnlargement:true}).png(options).toBuffer();
   if(png.length>65536)throw failure(413);return png;
  }catch(e){if(e.status)throw e;throw failure(415);}
- finally{running--;}
+ finally{leave();}
 }
