@@ -1,0 +1,9 @@
+{
+  "supabaseProject": "wymywyrdahtahkfxxkkt",
+  "supabaseRegion": "eu-north-1",
+  "priorDeployment": "dpl_2pTs7zVq9wifpiQmZA9AV5kPRNxm",
+  "priorProjectDefault": "iad1",
+  "priorExecution": "iad1",
+  "newIdentityExecution": "arn1",
+  "evidence": "Supabase project connector; Vercel project/deployment read; x-vercel-id arn1::iad1 before and arn1::arn1 after. Runtime-log region is ingress and must not be interpreted as execution."
+}

@@ -1,0 +1,258 @@
+{
+  "unthrottled": true,
+  "includesNavigationAndControlOverhead": true,
+  "samples": [
+    {
+      "elapsedMs": 717,
+      "live": false,
+      "names": [],
+      "photos": 0,
+      "podium": 0
+    },
+    {
+      "elapsedMs": 866,
+      "live": false,
+      "names": [],
+      "photos": 0,
+      "podium": 0
+    },
+    {
+      "elapsedMs": 1001,
+      "live": false,
+      "names": [],
+      "photos": 0,
+      "podium": 0
+    },
+    {
+      "elapsedMs": 1126,
+      "live": true,
+      "names": [],
+      "photos": 0,
+      "podium": 0
+    },
+    {
+      "elapsedMs": 1258,
+      "live": true,
+      "names": [
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor"
+      ],
+      "photos": 0,
+      "podium": 0
+    },
+    {
+      "elapsedMs": 1389,
+      "live": true,
+      "names": [
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor"
+      ],
+      "photos": 0,
+      "podium": 0
+    },
+    {
+      "elapsedMs": 1516,
+      "live": true,
+      "names": [
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor"
+      ],
+      "photos": 0,
+      "podium": 0
+    },
+    {
+      "elapsedMs": 1646,
+      "live": true,
+      "names": [
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor"
+      ],
+      "photos": 0,
+      "podium": 0
+    },
+    {
+      "elapsedMs": 1782,
+      "live": true,
+      "names": [
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor",
+        "Competitor"
+      ],
+      "photos": 0,
+      "podium": 0
+    },
+    {
+      "elapsedMs": 1921,
+      "live": true,
+      "names": [
+        "Lina",
+        "Slasher Man",
+        "Hamada ااا",
+        "Famo Tota",
+        "hayah",
+        "Sila"
+      ],
+      "photos": 0,
+      "podium": 0
+    },
+    {
+      "elapsedMs": 2061,
+      "live": true,
+      "names": [
+        "Lina",
+        "Slasher Man",
+        "Hamada ااا",
+        "Famo Tota",
+        "hayah",
+        "Sila"
+      ],
+      "photos": 0,
+      "podium": 0
+    },
+    {
+      "elapsedMs": 2207,
+      "live": true,
+      "names": [
+        "Lina",
+        "Slasher Man",
+        "Hamada ااا",
+        "Famo Tota",
+        "hayah",
+        "Sila"
+      ],
+      "photos": 2,
+      "podium": 2
+    },
+    {
+      "elapsedMs": 2359,
+      "live": true,
+      "names": [
+        "Lina",
+        "Slasher Man",
+        "Hamada ااا",
+        "Famo Tota",
+        "hayah",
+        "Sila"
+      ],
+      "photos": 2,
+      "podium": 2
+    },
+    {
+      "elapsedMs": 2494,
+      "live": true,
+      "names": [
+        "Lina",
+        "Slasher Man",
+        "Hamada ااا",
+        "Famo Tota",
+        "hayah",
+        "Sila"
+      ],
+      "photos": 3,
+      "podium": 3
+    },
+    {
+      "elapsedMs": 2628,
+      "live": true,
+      "names": [
+        "Lina",
+        "Slasher Man",
+        "Hamada ااا",
+        "Famo Tota",
+        "hayah",
+        "Sila"
+      ],
+      "photos": 3,
+      "podium": 3
+    },
+    {
+      "elapsedMs": 2755,
+      "live": true,
+      "names": [
+        "Lina",
+        "Slasher Man",
+        "Hamada ااا",
+        "Famo Tota",
+        "hayah",
+        "Sila"
+      ],
+      "photos": 3,
+      "podium": 3
+    },
+    {
+      "elapsedMs": 2898,
+      "live": true,
+      "names": [
+        "Lina",
+        "Slasher Man",
+        "Hamada ااا",
+        "Famo Tota",
+        "hayah",
+        "Sila"
+      ],
+      "photos": 3,
+      "podium": 3
+    },
+    {
+      "elapsedMs": 3039,
+      "live": true,
+      "names": [
+        "Lina",
+        "Slasher Man",
+        "Hamada ااا",
+        "Famo Tota",
+        "hayah",
+        "Sila"
+      ],
+      "photos": 4,
+      "podium": 3
+    },
+    {
+      "elapsedMs": 3193,
+      "live": true,
+      "names": [
+        "Lina",
+        "Slasher Man",
+        "Hamada ااا",
+        "Famo Tota",
+        "hayah",
+        "Sila"
+      ],
+      "photos": 4,
+      "podium": 3
+    },
+    {
+      "elapsedMs": 3332,
+      "live": true,
+      "names": [
+        "Lina",
+        "Slasher Man",
+        "Hamada ااا",
+        "Famo Tota",
+        "hayah",
+        "Sila"
+      ],
+      "photos": 6,
+      "podium": 3
+    }
+  ]
+}
