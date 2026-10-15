@@ -1,0 +1,57 @@
+/* Detail page density: keep podium visible without cropping the Gift or long titles. */
+.champ-detail-page{padding-top:12px}
+.champ-detail-page .champ-back{margin-bottom:10px;font-size:12px}
+.champ-detail-page .champ-showcase--detail{padding:18px 24px;grid-template-columns:minmax(0,1fr) 126px;gap:8px 20px;border-radius:22px}
+.champ-detail-page .champ-hero h1{font-size:clamp(21px,2.5vw,30px);line-height:1.25}
+.champ-detail-page .champ-showcase-copy>p{display:none}
+.champ-detail-page .champ-showcase-status{margin:7px 0}
+.champ-detail-page .champ-gift-halo{width:108px;height:94px}
+.champ-detail-page .champ-showcase .champ-gift-art{width:82px;height:82px}
+.champ-detail-page .champ-featured-label{gap:2px}
+.champ-detail-page .champ-featured-label small{display:none}
+.champ-detail-page .champ-featured-label strong{font-size:12px}
+.champ-detail-page .champ-showcase-footer{padding-top:8px;gap:8px}
+.champ-detail-page .champ-showcase-time .champ-countdown{padding:5px 9px;font-size:11px}
+.champ-detail-page .champ-showcase-time .champ-countdown strong{font-size:17px}
+.champ-detail-page .champ-how-button{background:#ffffff0d;border-color:#ffffff30;color:#f9e7ce;min-height:36px;padding:6px 10px}
+.champ-detail-page .champ-tabs{margin:10px 0 6px;padding:3px;gap:3px;border-radius:12px}
+.champ-detail-page .champ-tabs button{min-height:38px;padding:6px 10px;font-size:13px}
+.champ-detail-page .champ-board{padding:8px 10px 12px}
+.champ-place-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 8px}
+.champ-own-line{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;min-width:0}
+.champ-own-line h3{font-size:12px;line-height:1.4;margin:0;font-weight:650;color:#6b506b}
+.champ-own-facts{display:inline-flex;align-items:center;gap:8px;font-size:11px;color:#7a6177}
+.champ-own-facts strong{font-variant-numeric:tabular-nums;color:#533450}
+.champ-unranked{color:#9a8595;font-size:12px}
+.champ-board-actions{display:flex;gap:4px;flex-shrink:0}
+.champ-board-actions button{display:grid;place-items:center;width:32px;height:32px;min-height:32px;margin:0;padding:0;border:1px solid #eadfea;background:#faf6fa;color:#775471;border-radius:9px;cursor:pointer}
+.champ-board-actions button:disabled{opacity:.45;cursor:default}
+.champ-board-actions button:focus-visible{outline:2px solid #936b94;outline-offset:2px}
+.champ-detail-page [data-identity-state]{font-size:11px;margin:0 0 5px;line-height:1.35}
+@media(max-width:640px){
+ .champ-detail-page{padding:10px 10px 60px}
+ .champ-detail-page .champ-showcase--detail{padding:12px 14px;grid-template-columns:minmax(0,1fr) 76px;gap:6px 10px;border-radius:18px}
+ .champ-detail-page .champ-hero h1{font-size:19px}
+ .champ-detail-page .champ-showcase-eyebrow{font-size:8px}
+ .champ-detail-page .champ-gift-halo{width:74px;height:74px}
+ .champ-detail-page .champ-showcase .champ-gift-art{width:62px;height:62px}
+ .champ-detail-page .champ-featured-label strong{font-size:10px}
+ .champ-detail-page .champ-showcase-footer{padding-top:6px}
+ .champ-detail-page .champ-showcase-time .champ-countdown{font-size:10px;gap:5px;padding:5px 7px}
+ .champ-detail-page .champ-showcase-time .champ-countdown strong{font-size:13px;flex-basis:auto}
+ .champ-detail-page .champ-how-button{min-height:34px;font-size:10px;padding:5px 7px}
+ .champ-detail-page .champ-tabs button{min-height:36px;font-size:13px}
+ .champ-detail-page .champ-board{padding:5px 5px 10px}
+ .champ-own-line h3{font-size:11px}
+ .champ-own-facts{font-size:10px}
+ .champ-detail-page .champ-rank-list .champ-podium-entry{min-height:265px;padding-bottom:16px;padding-top:48px}
+ .champ-detail-page .champ-rank-list .champ-podium-entry--1{padding-top:16px}
+ .champ-detail-page .champ-rank-list[data-has-podium=true]:after{top:176px}
+}
+@media(max-width:350px){.champ-detail-page .champ-hero h1{font-size:17px}.champ-detail-page .champ-how-button>span{display:inline}.champ-own-line{gap:3px 6px}.champ-own-line h3{font-size:10px}}
+
+
+.champ-board .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.champ-own-facts strong{white-space:nowrap}
+
+@media(max-width:350px){.champ-detail-page .champ-showcase-time .champ-countdown{gap:4px;font-size:9px;padding:4px 5px}.champ-detail-page .champ-showcase-time .champ-countdown strong{font-size:11px;white-space:nowrap}.champ-detail-page .champ-showcase-time .champ-countdown svg{width:14px;height:14px}.champ-detail-page .champ-showcase-footer{gap:4px;flex-wrap:nowrap}.champ-detail-page .champ-how-button{font-size:9px;gap:4px;padding:4px}.champ-detail-page .champ-how-button svg{width:15px;height:15px}}

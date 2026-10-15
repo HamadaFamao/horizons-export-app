@@ -44,13 +44,22 @@ export function createRESTMemberCaller({rpc,verify,seriesId}){
  assert.equal(typeof rpc,'function');assert.equal(typeof verify,'function');assert.match(seriesId,/^[0-9a-f-]{36}$/i);
  return async(authorization,op,input={})=>{
   const principal=await verify(authorization);
-  assert.deepEqual(await verify(authorization),principal);
   const args={p_actor:principal.userId,p_session:principal.sessionId,p_exp:new Date(principal.expiresAt*1000).toISOString(),p_series:seriesId,p_op:op,p_input:input};
-  let value=await rpc('request',args);
+  // Independent read-only checks join before the next stage or disclosure.
+  // Every provider and database check is retained; no cached authorization.
   if(reads.has(op)){
-   assert.deepEqual(await verify(authorization),principal);
-   value=await rpc('request',args);
+   const stage=async()=>{
+    const results=await Promise.allSettled([verify(authorization),rpc('request',args)]);
+    for(const r of results)if(r.status==='rejected')throw r.reason;
+    assert.deepEqual(results[0].value,principal);
+    return results[1].value;
+   };
+   await stage();
+   return stage();
   }
+  // Mutation pre-commit checks remain sequential.
+  assert.deepEqual(await verify(authorization),principal);
+  const value=await rpc('request',args);
   return value;
  };
 }

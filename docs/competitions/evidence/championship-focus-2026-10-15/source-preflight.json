@@ -1,0 +1,18 @@
+{
+  "at": "2026-10-15T14:56:32.457Z",
+  "expectedDeployment": "dpl_33XrPr4SjtsSaQPMksysKpyvReNU",
+  "aliasVerification": "pending authenticated Vercel check",
+  "served": [
+    "/assets/index-f6fc623b.js",
+    "/assets/index-7623b8d1.css"
+  ],
+  "source": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\focus-release-source",
+  "files": [
+    "src/features/competitions/WeeklyChampionship.jsx",
+    "src/features/competitions/ChampionshipPresentation.jsx",
+    "src/features/competitions/CompetitionLeaderboard.jsx",
+    "src/features/competitions/CompetitionViews.jsx",
+    "src/features/competitions/championship-focus.css"
+  ],
+  "cloudChanges": false
+}

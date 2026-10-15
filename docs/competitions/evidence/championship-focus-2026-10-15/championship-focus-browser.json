@@ -1,0 +1,91 @@
+{
+  "mobile320": {
+    "height": 700,
+    "hero": {
+      "bottom": 205.450008392334,
+      "height": 166.85000610351562,
+      "left": 10,
+      "right": 294.8000183105469,
+      "top": 38.60000228881836,
+      "width": 284.8000183105469,
+      "x": 10,
+      "y": 38.60000228881836
+    },
+    "images": [
+      {
+        "loaded": true
+      },
+      {
+        "loaded": true
+      },
+      {
+        "loaded": true
+      },
+      {
+        "loaded": true
+      },
+      {
+        "loaded": true
+      },
+      {
+        "loaded": true
+      },
+      {
+        "loaded": true
+      },
+      {
+        "loaded": true
+      },
+      {
+        "loaded": true
+      }
+    ],
+    "mode": "Receivers",
+    "names": [
+      "1LinaOutside prize positions",
+      "2Hamada اااOutside prize positions",
+      "3SoltanaOutside prize positions",
+      "MahmoudOutside prize positions",
+      "TaleenOutside prize positions",
+      "KokaOutside prize positions"
+    ],
+    "overflow": false,
+    "podium": {
+      "bottom": 596.8500061035156,
+      "height": 284,
+      "left": 106.8625030517578,
+      "right": 197.9250030517578,
+      "top": 312.8500061035156,
+      "width": 91.0625,
+      "x": 106.8625030517578,
+      "y": 312.8500061035156
+    },
+    "width": 320
+  },
+  "desktop": {
+    "bundle": "https://getfamo.com/assets/index-71e640ab.js",
+    "height": 900,
+    "hero": {
+      "bottom": 246.0000114440918,
+      "height": 205.40000915527344,
+      "left": 66.4000015258789,
+      "right": 1198.400001525879,
+      "top": 40.60000228881836,
+      "width": 1132,
+      "x": 66.4000015258789,
+      "y": 40.60000228881836
+    },
+    "overflow": false,
+    "podium": {
+      "bottom": 739.5,
+      "height": 381.1000061035156,
+      "left": 447.3250122070313,
+      "right": 817.4625244140625,
+      "top": 358.3999938964844,
+      "width": 370.1375122070313,
+      "x": 447.3250122070313,
+      "y": 358.3999938964844
+    },
+    "width": 1280
+  }
+}

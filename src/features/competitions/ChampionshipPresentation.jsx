@@ -30,11 +30,11 @@ export function ChampionshipInfo({ cycle = null, mode = 'sender' }) {
     </Dialog.Content></Dialog.Portal>
   </Dialog.Root>;
 }
-export function ChampionshipHero({ cycle = null, now, compact = false }) {
+export function ChampionshipHero({ cycle = null, now, compact = false, detail = false, mode = 'sender' }) {
   const { arabic: ar } = useCompetition();
   const title = cycle?.title || (ar ? 'بطولة الهدايا الأسبوعية' : 'Weekly Gift Championship');
   const gift = cycle?.gift_snapshot;
-  return <div className={'champ-showcase' + (compact ? ' champ-showcase--compact' : '')} data-champ-state={cycle?.state || 'preparing'}>
+  return <div className={'champ-showcase' + (compact ? ' champ-showcase--compact' : '') + (detail ? ' champ-showcase--detail' : '')} data-champ-state={cycle?.state || 'preparing'}>
     {cycle && <BannerArtwork banner={cycle.banner} className="champ-showcase-backdrop"/>}
     <div className="champ-showcase-copy">
       <span className="champ-showcase-eyebrow"><Trophy size={16}/>{ar ? 'بطولات FAMO' : 'FAMO CHAMPIONSHIPS'}</span>
@@ -48,6 +48,7 @@ export function ChampionshipHero({ cycle = null, now, compact = false }) {
       <div className="champ-featured-label"><small>{ar ? 'هدية الأسبوع' : 'GIFT OF THE WEEK'}</small><strong>{gift ? (ar ? gift.name_ar || gift.name_en : gift.name_en) : (ar ? 'مفاجأة في الطريق' : 'A surprise is on its way')}</strong></div>
     </div>
     <div className="champ-showcase-footer">      <div className="champ-showcase-time">{cycle ? <Countdown cycle={cycle} now={now}/> : <div className="champ-waiting-time"><span>{ar ? 'العد التنازلي' : 'THE COUNTDOWN'}</span><strong>{ar ? 'يبدأ مع إعلان الموعد' : 'Begins when the date is announced'}</strong></div>}</div>
+      {detail && <ChampionshipInfo cycle={cycle} mode={mode}/>}
       {compact && <span className="champ-showcase-cta">{ar ? 'اكتشف البطولة والترتيب' : 'Explore the championship'} <ArrowUpRight size={18}/></span>}</div>
   </div>;
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trophy, Gift, Crown, Coins, Car, Gem, Frame, BadgeCheck, ArrowUpRight, Info, Clock3 } from 'lucide-react';
+import { Trophy, Gift, Crown, Coins, Car, Gem, Frame, BadgeCheck, ArrowUpRight, Info, Clock3, Pause, Play } from 'lucide-react';
 import { competitionPath, countdown, durationText, quantityText, rewardDetail, rewardName, safeArtwork, scoringContract, GIFT_ACCEPTANCE_V1, rankingPresentation, statusText, tierForRank, winnerCount } from './model';
 import { useCompetition } from './CompetitionContext';
 import './competitions.css';
@@ -98,7 +98,7 @@ export function ModeTabs({ mode, onChange }) {
     }}>{m === 'sender' ? (ar ? 'المُرسلون' : 'Senders') : (ar ? 'المُستقبلون' : 'Receivers')}</button>)}
   </div>;
 }
-export function Leaderboard({ result, cycle, mode }) {
+export function Leaderboard({ result, cycle, mode, tools = null }) {
   const [motionPaused,setMotionPaused]=useState(false);
   const { arabic: ar } = useCompetition();
   const { final, rewards } = rankingPresentation(cycle, result);
@@ -121,12 +121,16 @@ export function Leaderboard({ result, cycle, mode }) {
     </div>;
   };
   return <div className="champ-board" data-motion={motionPaused ? 'paused' : 'playing'}>
-    <div className="champ-board-heading"><div><h2>{final ? (ar ? 'الترتيب النهائي' : 'Final leaderboard') : (ar ? 'ترتيب المنافسين' : 'Leaderboard')}</h2><p>{ar ? 'أول ' : 'Top '}{cycle.leaderboard_display_limit}{ar ? ' مشارك ظاهر' : ' visible competitors'} · {count}{ar ? ' مركز جوائز' : ' prize positions'}</p></div><span className="champ-board-caption"><Trophy size={15}/>{count ? (ar ? 'مراكز الجوائز' : 'Prize zone') : (ar?'ترتيب بلا جوائز':'Ranking only')}</span></div>
+    <div className="champ-board-heading sr-only"><div><h2>{final ? (ar ? 'الترتيب النهائي' : 'Final leaderboard') : (ar ? 'ترتيب المنافسين' : 'Leaderboard')}</h2><p>{ar ? 'أول ' : 'Top '}{cycle.leaderboard_display_limit}{ar ? ' مشارك ظاهر' : ' visible competitors'} · {count}{ar ? ' مركز جوائز' : ' prize positions'}</p></div><span className="champ-board-caption"><Trophy size={15}/>{count ? (ar ? 'مراكز الجوائز' : 'Prize zone') : (ar?'ترتيب بلا جوائز':'Ranking only')}</span></div>
     {final && <p className="champ-final-note" data-reward-status={rewards}>{rewards === 'granted' ? (ar ? 'الترتيب نهائي · تم تأكيد صرف الجوائز.' : 'Rankings are final · reward execution is confirmed.') : rewards === 'pending' ? (ar ? 'الترتيب نهائي · الجوائز لم تُصرف بعد. علامة الفائز تؤكد المركز فقط.' : 'Rankings are final · rewards have not been granted. Winner labels confirm placement only.') : (ar ? 'الترتيب نهائي · حالة صرف الجوائز غير مؤكدة هنا.' : 'Rankings are final · reward delivery is not confirmed here.')}</p>}
-    {result.rows.some(r=>r.rank<=3) && <button type="button" className="champ-motion-button" aria-pressed={motionPaused} onClick={()=>setMotionPaused(v=>!v)}>{motionPaused ? (ar?'تشغيل الحركة':'Play animation') : (ar?'إيقاف الحركة':'Pause animation')}</button>}
-    <p className="champ-quantity-note">{ar ? 'النقاط = كمية الهدايا المُسوّاة بنجاح. الظهور في القائمة لا يعني الفوز.' : 'Score = settled Gift quantity. Appearing in this list does not make you a winner.'}</p>
-    {own ? <section className="champ-own-rank" aria-label={ar ? 'ترتيبك' : 'Your rank'}><h3>{ar ? 'مكانك في المنافسة' : 'Your place in the championship'}</h3>{row(own, true)}{own.rank > cycle.leaderboard_display_limit && <p>{ar ? 'ترتيبك خارج القائمة المعروضة؛ نقاطك لسه محسوبة.' : 'Your rank is outside the visible list. Your points still count.'}</p>}</section> : <p className="champ-muted">{ar ? 'ترتيبك سيظهر بعد احتساب أول هدية مؤهلة، عند توفر حسابك.' : 'Your rank appears after your first eligible Gift, when your account is available.'}</p>}
-    <div className="champ-rank-head" aria-hidden="true"><span>#</span><span>{ar ? 'المنافس' : 'Competitor'}</span><span>{label}</span></div>
+    <div className="champ-place-strip">
+      <section className="champ-own-line" aria-label={ar ? 'ترتيبك' : 'Your rank'} data-rank={own?.rank}>
+        <h3>{ar ? 'مكانك في البطولة' : 'Your place in the championship'}</h3>
+        {own ? <span className="champ-own-facts"><strong>#{own.rank}</strong><span>{quantityText(own.score, ar)} {label}</span>{own.rank > cycle.leaderboard_display_limit && <span className="sr-only">{ar ? 'ترتيبك خارج القائمة المعروضة؛ نقاطك لسه محسوبة.' : 'Your rank is outside the visible list. Your points still count.'}</span>}</span> : <span className="champ-unranked" title={ar ? 'يظهر بعد أول هدية مؤهلة، عند توفر حسابك' : 'Appears after your first eligible Gift, when your account is available'}>—</span>}
+      </section>
+      <div className="champ-board-actions">{result.rows.some(r=>r.rank<=3) && <button type="button" className="champ-motion-button" aria-label={motionPaused ? (ar?'تشغيل الحركة':'Play animation') : (ar?'إيقاف الحركة':'Pause animation')} title={motionPaused ? (ar?'تشغيل الحركة':'Play animation') : (ar?'إيقاف الحركة':'Pause animation')} aria-pressed={motionPaused} onClick={()=>setMotionPaused(v=>!v)}>{motionPaused ? <Play size={15}/> : <Pause size={15}/>}</button>}{tools}</div>
+    </div>
+    <p className="sr-only">{ar ? 'النقاط = كمية الهدايا المُسوّاة بنجاح. الظهور في القائمة لا يعني الفوز.' : 'Score = settled Gift quantity. Appearing in this list does not make you a winner.'}</p>
     <ol className="champ-rank-list" data-has-podium={result.rows.some(r=>r.rank<=3)} aria-label={ar ? 'ترتيب المنافسين' : 'Ranked competitors'}>{result.rows.map(r => <li key={r.user_id} value={r.rank} className={r.rank<=3 ? 'champ-podium-entry champ-podium-entry--'+r.rank : 'champ-standing-entry'}>{row(r, own?.user_id === r.user_id,r.rank<=3)}</li>)}</ol>
     {!result.rows.length && <div className="champ-empty"><Gift size={30}/><h3>{ar ? 'البداية لسه قدامك' : 'A fresh start awaits'}</h3><p>{ar ? 'الهدايا المؤهلة هتظهر هنا بعد التسوية الناجحة.' : 'Eligible Gifts appear here after successful settlement.'}</p></div>}
   </div>;
