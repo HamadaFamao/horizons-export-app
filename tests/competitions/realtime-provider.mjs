@@ -6,7 +6,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {docker,freePort} from './realtime-postgres.mjs';
 const {SignJWT}=await import(pathToFileURL(createRequire(new URL('../../server/competitions/package.json',import.meta.url)).resolve('jose')));
 export const realtimeImage='supabase/realtime@sha256:cbcc6a7986fc28b6dcffa798b077d5fb9c69cd25500371ab49147a86d7edbb03';
-export async function realtimeProvider(f){
+export async function realtimeProvider(f,{configure}={}){
  assert.equal(f.db.pool.options.host,'127.0.0.1');assert.equal(f.db.pool.options.user,'competition_test');
  const name='famo-gift-rt-'+randomUUID(),port=await freePort(),secret=randomBytes(40).toString('hex');
  let started=false;
@@ -30,11 +30,13 @@ export async function realtimeProvider(f){
   assert.ok(cols.includes('private_only'));
   // Local tenant setting only: guessing a public topic must not bypass RLS.
   await f.db.pool.query("update _realtime.tenants set private_only=true where external_id='realtime-dev'");
+  if(configure)await configure(f.db);else {
   await f.db.pool.query("create publication supabase_realtime for table public.approved_gift_activity,public.live_room_gift_events with(publish='insert')");
   await f.db.pool.query(`begin;set local role postgres;
    create policy approved_gift_cdc_join on realtime.messages for select to authenticated
    using(extension='broadcast' and realtime.topic()='approved_gifts_v1' and famo_activity.session_ok());
    commit;`);
+  }
   // Seed runs in a separate VM. Wait for the actual HTTP server before any tenant handshake.
   for(let i=0;i<300;i++){try{await fetch('http://127.0.0.1:'+port+'/',{signal:AbortSignal.timeout(1000)});break;}catch{if(i===299)throw Error('Realtime HTTP server failed startup');await delay(200);}}
   assert.equal((await f.db.pool.query("select private_only from _realtime.tenants where external_id='realtime-dev'")).rows[0].private_only,true);

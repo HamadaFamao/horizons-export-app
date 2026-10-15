@@ -1,0 +1,96 @@
+{
+  "observations": [
+    {
+      "badges": [
+        "famo-starkeeper-v1"
+      ],
+      "case": "visitor-before",
+      "frames": [
+        "championship-sovereign-v1"
+      ],
+      "identity": "expiry@competition.test",
+      "rt": "{\"status\":\"SUBSCRIBED\",\"events\":0}"
+    },
+    {
+      "badges": 1,
+      "case": "remote-frame-removed",
+      "frames": 0,
+      "identity": "expiry@competition.test",
+      "rt": "{\"status\":\"CLOSED\",\"events\":0}"
+    },
+    {
+      "badges": 1,
+      "case": "visible-remote-frame-removed",
+      "frames": 0,
+      "identity": "expiry@competition.test",
+      "rt": "{\"status\":\"SUBSCRIBED\",\"events\":0,\"trace\":[\"push: realtime:cosmetic_viewer_v1:ab7f47e8-9812-4300-a5e2-d2d57c69038c phx_join (1)\",\"transport: connected to ws://127.0.0.1:62819/realtime/v1/websocket?[public-key-redacted]\",\"receive: ok realtime:cosmetic_viewer_v1:ab7f47e8-9812-4300-a5e2-d2d57c69038c phx_reply (1)\",\"receive: ok realtime:cosmetic_viewer_v1:ab7f47e8-9812-4300-a5e2-d2d57c69038c system\",\"push: realtime:creator-invitations:ab7f47e8-9812-4300-a5e2-d2d57c69038c phx_join (2)\"]}"
+    },
+    {
+      "case": "isolated-remote-frame-equipped",
+      "frames": [
+        "championship-sovereign-v1"
+      ],
+      "identity": "expiry@competition.test",
+      "rt": "{\"status\":\"SUBSCRIBED\",\"events\":1,\"trace\":[],\"last\":\"30d7200c-cce5-4a39-8da6-2ec937cd0f2d\",\"at\":\"2026-10-15T06:32:33.936Z\"}"
+    },
+    {
+      "badges": 0,
+      "case": "isolated-remote-badge-removed",
+      "frames": 1,
+      "rt": "{\"status\":\"SUBSCRIBED\",\"events\":2,\"trace\":[],\"last\":\"c42fd33b-ba6b-49e6-b476-1fedc3783736\",\"at\":\"2026-10-15T06:33:34.650Z\"}"
+    },
+    {
+      "bubbles": [
+        "famo-ocean-chat-v1"
+      ],
+      "case": "isolated-remote-bubble-removed",
+      "rt": "{\"status\":\"SUBSCRIBED\",\"events\":4,\"trace\":[],\"last\":\"19ec4c45-f1bc-43bc-b91c-c04c34350b3b\",\"at\":\"2026-10-15T06:34:28.700Z\"}"
+    },
+    {
+      "badges": 0,
+      "bubbles": 0,
+      "case": "isolated-chat-blocked",
+      "frames": 0,
+      "rt": "{\"status\":\"SUBSCRIBED\",\"events\":6,\"trace\":[],\"last\":\"622fa536-8a77-4e16-b4df-7a56aa8060de\",\"at\":\"2026-10-15T06:34:48.242Z\"}"
+    },
+    {
+      "badges": [
+        "famo-starkeeper-v1"
+      ],
+      "bubbles": [
+        "famo-rose-chat-v1"
+      ],
+      "case": "isolated-room-before-revoke",
+      "frames": [
+        "championship-sovereign-v1"
+      ],
+      "rt": "{\"status\":\"SUBSCRIBED\",\"events\":6,\"trace\":[],\"last\":\"622fa536-8a77-4e16-b4df-7a56aa8060de\",\"at\":\"2026-10-15T06:34:48.242Z\"}"
+    },
+    {
+      "badges": 0,
+      "bubbles": 0,
+      "case": "isolated-room-revoked",
+      "composer": false,
+      "denied": "denied",
+      "frames": 0,
+      "rt": "{\"status\":\"SUBSCRIBED\",\"events\":7,\"trace\":[],\"last\":\"67bf96ff-5c15-42e9-82dd-2fecf1a6fac4\",\"at\":\"2026-10-15T06:37:52.642Z\"}"
+    },
+    {
+      "badges": [
+        "famo-starkeeper-v1",
+        "famo-rose-voice-v1",
+        "famo-starkeeper-v1"
+      ],
+      "bubbles": [
+        "famo-ocean-chat-v1",
+        "famo-rose-chat-v1"
+      ],
+      "case": "isolated-after-token-refresh",
+      "frames": [
+        "championship-sovereign-v1"
+      ],
+      "identity": "expiry@competition.test",
+      "rt": "{\"status\":\"SUBSCRIBED\",\"events\":7,\"trace\":[],\"last\":\"67bf96ff-5c15-42e9-82dd-2fecf1a6fac4\",\"at\":\"2026-10-15T06:37:52.642Z\"}"
+    }
+  ]
+}

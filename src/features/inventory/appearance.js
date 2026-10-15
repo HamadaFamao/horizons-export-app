@@ -1,3 +1,4 @@
+import {cosmeticReadRPC} from './realtime.js';
 // Context-scoped cosmetic presentation; messages, profiles, and Realtime payloads never authorize cosmetics.
 export const APPEARANCE_MAX_AGE=5000;
 export function createAppearanceReader({read,onChange,clock=()=>performance.now(),schedule=setTimeout,cancel=clearTimeout}){
@@ -20,7 +21,7 @@ export function createAppearanceReader({read,onChange,clock=()=>performance.now(
 }
 export function createAppearanceRequest(client,{viewerId,surface,contextId,targets}){
  return async signal=>{
-  const {data,error}=await client.rpc('cosmetic_appearance_read',{p_surface:surface,p_context:contextId,p_targets:targets}).abortSignal(signal);
+  const {data,error}=await client.rpc(cosmeticReadRPC(client),{p_surface:surface,p_context:contextId,p_targets:targets}).abortSignal(signal);
   if(error)throw error;
   if(!data||data.viewer_id!==viewerId||data.surface!==surface||data.context_id!==contextId||!Array.isArray(data.items)
    ||data.items.some(x=>!targets.includes(x.user_id)))throw Error('cosmetic_appearance_context_mismatch');

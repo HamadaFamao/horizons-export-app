@@ -1,0 +1,62 @@
+[
+  {
+    "action": "block",
+    "at": "2026-10-15T06:10:27.530Z"
+  },
+  {
+    "action": "unblock",
+    "at": "2026-10-15T06:10:29.046Z"
+  },
+  {
+    "action": "revoke-room",
+    "at": "2026-10-15T06:10:29.683Z"
+  },
+  {
+    "action": "restore-room",
+    "at": "2026-10-15T06:10:31.110Z"
+  },
+  {
+    "action": "block",
+    "at": "2026-10-15T06:12:27.621Z"
+  },
+  {
+    "action": "unblock",
+    "at": "2026-10-15T06:12:29.063Z"
+  },
+  {
+    "action": "revoke-room",
+    "at": "2026-10-15T06:12:29.738Z"
+  },
+  {
+    "action": "restore-room",
+    "at": "2026-10-15T06:12:31.160Z"
+  },
+  {
+    "action": "block",
+    "at": "2026-10-15T06:15:06.698Z"
+  },
+  {
+    "action": "unblock",
+    "at": "2026-10-15T06:15:08.126Z"
+  },
+  {
+    "action": "revoke-room",
+    "at": "2026-10-15T06:15:08.836Z"
+  },
+  {
+    "action": "restore-room",
+    "at": "2026-10-15T06:15:10.257Z"
+  },
+  {
+    "action": "block",
+    "at": "2026-10-15T06:34:47.991Z"
+  },
+  {
+    "action": "unblock",
+    "at": "2026-10-15T06:35:06.868Z"
+  },
+  {
+    "action": "revoke-room",
+    "at": "2026-10-15T06:37:51.349Z"
+  }
+]

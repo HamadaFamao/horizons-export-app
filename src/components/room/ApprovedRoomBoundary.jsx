@@ -30,8 +30,8 @@ function SessionRoom({children,roomId,session}){
   const {data:{subscription}}=supabase.auth.onAuthStateChange((event,s)=>{
    generation++;if(!s){retire();closed=true;}else queueMicrotask(check);
   });
-  const timer=setInterval(check,1000);void check();
-  return()=>{closed=true;generation++;clearInterval(timer);subscription.unsubscribe();for(const fn of cleanups.current)fn();};
+  const timer=setInterval(check,1000);window.addEventListener('famo-cosmetics-changed',check);void check();
+  return()=>{closed=true;generation++;clearInterval(timer);window.removeEventListener('famo-cosmetics-changed',check);subscription.unsubscribe();for(const fn of cleanups.current)fn();};
  },[roomId]);
  if(hasApprovedRoomEvents(supabase)&&(!session||denied))return <main role="alert" data-room-access="denied" className="p-8 text-center">Room access ended. Your admission or session is no longer valid. <a href="/rooms">Back to rooms</a></main>;
  return <Retirement.Provider value={{register,onAdmission:()=>{accepted.current=true;}}}>{children}</Retirement.Provider>;
