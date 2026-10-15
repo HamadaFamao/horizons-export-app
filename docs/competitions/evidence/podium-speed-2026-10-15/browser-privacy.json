@@ -1,0 +1,563 @@
+{
+  "privacy": [
+    "Denied revalidation removes retained names, links and photos",
+    "Account change clears immediately",
+    "Only second account projection displayed",
+    "Inactive original lease expires without polling or renewal",
+    "Expired photos do not resurface on return"
+  ],
+  "serverRequests": [
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "serverMs": 1027
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1133
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1132
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1132
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1124
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1124
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1124
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "serverMs": 1020
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1130
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1130
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1130
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1148
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1132
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1132
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "serverMs": 1030
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1022
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1141
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1141
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1159
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1195
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1195
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1195
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1020
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1142
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1142
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1142
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1146
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1146
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1152
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1027
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1136
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1137
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1168
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1144
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1144
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1144
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1016
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1155
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1155
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1155
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1018
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1166
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1165
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1165
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1120
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1120
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1021
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1143
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1143
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1143
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1142
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1142
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1142
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 404,
+      "serverMs": 615
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 404,
+      "serverMs": 615
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 404,
+      "serverMs": 615
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1015
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1034
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1128
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1128
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1143
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1126
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1143
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1143
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1018
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1168
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1168
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1183
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1181
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1181
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1196
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1020
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1171
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1273
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1273
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1133
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1133
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1133
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1010
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1130
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1130
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1130
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1149
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1151
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1155
+    }
+  ]
+}

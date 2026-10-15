@@ -1,0 +1,132 @@
+{
+  "localOnly": true,
+  "productionMutation": false,
+  "syntheticAccounts": true,
+  "auth": "v2.197.0",
+  "storage": {
+    "authImage": "supabase/gotrue@sha256:1736a63078f5922b198c4cbe50f80ab9a2d3b54fe8b7b6cfb2e9dc5dbbc12c6b",
+    "storageImage": "supabase/storage-api@sha256:f1546fac6d1c7e345428ac904bfaa7be7cecd50a1f549fe1cf38c628a7b15c85",
+    "sharedDatabase": true,
+    "authVersion": "v2.197.0",
+    "applicationFixture": "exact archived signup function and trigger definitions; minimal application tables"
+  },
+  "advisors": {
+    "completed": true
+  },
+  "passed": 28,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "new REST authority preserves net and all prior functions except accepted profile-quality change",
+      "passed": true
+    },
+    {
+      "name": "pinned TLS destination and exact hosted origin reject aliases and forged origins",
+      "passed": true
+    },
+    {
+      "name": "NOLOGIN native workers cannot reach public tables net or other worker purposes over actual REST",
+      "passed": true
+    },
+    {
+      "name": "privacy defaults closed and writes bind to verified owner with no client fields",
+      "passed": true
+    },
+    {
+      "name": "private normalized upload completes profile atomically and retry retains exact receipt",
+      "passed": true
+    },
+    {
+      "name": "lost Storage response leaves no accepted replacement; same key safely resumes",
+      "passed": true
+    },
+    {
+      "name": "real Gift RPC supplies both leaderboard identities without manufactured points",
+      "passed": true
+    },
+    {
+      "name": "names and protected photo are board-scoped; receiver requires its own consent",
+      "passed": true
+    },
+    {
+      "name": "nobody hidden bilateral blocks and deleted target revoke names and bytes even for Staff",
+      "passed": true
+    },
+    {
+      "name": "privacy revocation during final Auth verification and image read cannot leak stale response",
+      "passed": true
+    },
+    {
+      "name": "friends require reciprocal follows and mutual requires a third eligible mutual friend",
+      "passed": true
+    },
+    {
+      "name": "logout and refresh use actual provider and current database session fences",
+      "passed": true
+    },
+    {
+      "name": "withdrawal and unsafe LOGIN or execute drift invalidate already issued native worker tokens",
+      "passed": true
+    },
+    {
+      "name": "commit-time worker withdrawal rolls back a write already accepted by the RPC body",
+      "passed": true
+    },
+    {
+      "name": "Data API configuration exposing net stops the identity client before any RPC",
+      "passed": true
+    },
+    {
+      "name": "identity-purpose native Auth account cannot read upload or delete private Storage bytes",
+      "passed": true
+    },
+    {
+      "name": "delete retry does not touch other accounts or recreate an old image; cleanup is durable",
+      "passed": true
+    },
+    {
+      "name": "focused catalog audit keeps every new table behind RLS and private definer entrypoints",
+      "passed": true
+    },
+    {
+      "name": "current profile identities are shared without competition preferences and ranking facts match across ordinary viewers",
+      "passed": true
+    },
+    {
+      "name": "actual public Storage profile photo is delivered as bounded normalized protected WebP with no upload or copied object",
+      "passed": true
+    },
+    {
+      "name": "persisted profile privacy and photo controls remain authoritative; owner keeps access",
+      "passed": true
+    },
+    {
+      "name": "bilateral blocks and deleted account revoke the standard profile name and protected bytes",
+      "passed": true
+    },
+    {
+      "name": "profile replacement or block during download prevents stale bytes from being delivered",
+      "passed": true
+    },
+    {
+      "name": "current profile privacy withdrawal during download discards normalized bytes",
+      "passed": true
+    },
+    {
+      "name": "identity worker withdrawal during download prevents disclosure",
+      "passed": true
+    },
+    {
+      "name": "actual logout during download discards bytes and a fresh login can read again",
+      "passed": true
+    },
+    {
+      "name": "foreign source and nonpublic bucket cannot produce a media reference",
+      "passed": true
+    },
+    {
+      "name": "new profile contract retains worker withdrawal session revocation and private helper ACLs",
+      "passed": true
+    }
+  ]
+}

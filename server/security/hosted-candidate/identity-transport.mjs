@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {normalizeAvatar,UPLOAD_MAX_BYTES} from '../local-candidate/normalize-avatar.mjs';
+import {normalizeAvatar,UPLOAD_MAX_BYTES,compactDeliveryWebP} from '../local-candidate/normalize-avatar.mjs';
 import {sha256} from '../local-candidate/private-object-store.mjs';
 const base='/api/competitions/identity',U='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',uuid=new RegExp('^'+U+'$','i');
 const identities=new RegExp('^'+base+'/competitions/('+U+')/leaderboards/(sender|receiver)/identities$','i');
@@ -26,7 +26,7 @@ export function createIdentityTransport({call,store,profileStore,readMedia,origi
  assert.equal(typeof call,'function');assert.equal(typeof validateRequest,'function');assert.equal(new URL(origin).origin,origin);
  let active=0;
  return async(req,res)=>{
-  let entered=false;res.setHeader('Cache-Control','private, no-store');res.setHeader('Vary','Authorization, Origin');res.setHeader('X-Content-Type-Options','nosniff');
+  let entered=false;res.setHeader('Cache-Control','private, no-store');res.setHeader('Vary','Authorization, Origin, Accept');res.setHeader('X-Content-Type-Options','nosniff');
   const respond=(status,value)=>{if(!res.destroyed){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value));}};
   try{
    if(!validateRequest(req))fail(403);
@@ -37,12 +37,13 @@ export function createIdentityTransport({call,store,profileStore,readMedia,origi
    const projection=req.method==='GET'&&path.pathname.match(identities),avatar=req.method==='GET'&&path.pathname.match(media),own=req.method==='GET'&&path.pathname.match(ownMedia);
    let value;
    if(avatar||own){
+    const webp=!own&&req.headers.accept==='image/webp, image/png';
     if(!store)fail(503);const op=own?'owner_avatar_object':'avatar_object',args=own?{asset:own[1]}:{cycle:avatar[1],mode:avatar[2],target:avatar[3],asset:avatar[4]};
     const read=async before=>{
      const profile=before.kind==='profile';if(profile&&(!profileStore||own))fail(404);
      const png=profile?await profileStore.read(before.reference):await store.read(before.object_key);
      if(!isPNG(png)||!profile&&sha256(png)!==before.sha256)fail(503);
-     return png;
+     return webp?compactDeliveryWebP(png):png;
     };
     let png;
     if(readMedia)png=await readMedia(req.headers.authorization,op,args,read);
@@ -50,7 +51,7 @@ export function createIdentityTransport({call,store,profileStore,readMedia,origi
      const before=await invoke(op,args);if(!before)fail(404);png=await read(before);
      const after=await invoke(op,args);if(!after||after.kind!==before.kind||after.asset_id!==before.asset_id||after.reference!==before.reference||after.object_key!==before.object_key||after.sha256!==before.sha256)fail(404);
     }
-    if(!res.destroyed){res.writeHead(200,{'Content-Type':'image/png','Content-Length':png.length,'Content-Security-Policy':"default-src 'none'; sandbox"});res.end(png);}return;
+    if(!res.destroyed){res.writeHead(200,{'Content-Type':webp?'image/webp':'image/png','Content-Length':png.length,'Content-Security-Policy':"default-src 'none'; sandbox"});res.end(png);}return;
    }else if(projection)value=await invoke('identities',{cycle:projection[1],mode:projection[2]});
    else if(path.pathname===base+'/privacy'&&['GET','POST'].includes(req.method))value=await invoke(req.method==='GET'?'visibility':'set_visibility',req.method==='GET'?{}:await json(req,['audience','display']));
    else if(path.pathname===base+'/avatar'&&['GET','POST','DELETE'].includes(req.method)){

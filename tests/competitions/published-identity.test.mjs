@@ -116,14 +116,14 @@ test('stream overflow cancels remaining bytes and metadata is also bounded',asyn
 test('Top 50 plus own avatar complete without overflowing the identity service concurrency',async t=>{
  let active=0,peak=0,completed=0;mock(t,async()=>{active++;peak=Math.max(peak,active);await new Promise(r=>setTimeout(r,1));active--;completed++;return png();});
  const api=source(),images=await Promise.all(Array.from({length:51},(_,i)=>api.getAvatar(uniqueMedia(i))));
- assert.equal(completed,51);assert.equal(images.length,51);assert.equal(peak,2);
+ assert.equal(completed,51);assert.equal(images.length,51);assert.equal(peak,3);
 });
 
 test('account cancellation removes queued images and a new account owns an independent queue',async t=>{
  const releases=[],seen=[];mock(t,async(url,options)=>{seen.push(options.headers.Authorization);if(options.headers.Authorization==='Bearer token-a')await new Promise(r=>releases.push(r));return png();});
  const old=source(),fresh=source('token-b',other),controller=new AbortController();
  const pending=Promise.allSettled(Array.from({length:5},(_,i)=>old.getAvatar(uniqueMedia(i),{signal:controller.signal})));
- assert.equal(releases.length,2);controller.abort();assert.equal((await fresh.getAvatar(media)).type,'image/png');
+ assert.equal(releases.length,3);controller.abort();assert.equal((await fresh.getAvatar(media)).type,'image/png');
  releases.forEach(r=>r());assert.ok((await pending).every(r=>r.status==='rejected'));
- assert.deepEqual(seen,['Bearer token-a','Bearer token-a','Bearer token-b']);
+ assert.deepEqual(seen,['Bearer token-a','Bearer token-a','Bearer token-a','Bearer token-b']);
 });

@@ -1,0 +1,15 @@
+import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import crypto from 'node:crypto';import {execFileSync} from 'node:child_process';import {build} from 'esbuild';
+const dir='docs/competitions/evidence/podium-speed-2026-10-15/',prior=JSON.parse(fs.readFileSync('docs/competitions/evidence/cold-speed-2026-10-15/release-manifest.json'));
+const expectedDeployment='dpl_FJrnVAigzMkkYjM6MZuhpZQKXdrY',token=JSON.parse(fs.readFileSync(path.join(process.env.APPDATA,'com.vercel.cli/Data/auth.json'))).token;
+const r=await fetch('https://api.vercel.com/v4/aliases/getfamo.com?teamId=team_iFFibe7dUbCD2e2XeGLFI0DC',{headers:{Authorization:'Bearer '+token}});assert(r.ok);const alias=await r.json();assert.equal(alias.deployment?.id||alias.deploymentId,expectedDeployment,'STOP: production drift');
+const hash=b=>crypto.createHash('sha256').update(b).digest('hex');for(const f of prior.files)assert.equal(hash(fs.readFileSync(path.join(prior.out,f.path))),f.sha256,f.path);
+const baseline=path.resolve('.vercel/competition-release/tab-speed-source'),target=path.resolve('.vercel/competition-release/podium-speed-source');assert(!fs.existsSync(target));fs.mkdirSync(target);
+for(const name of ['src','plugins'])fs.cpSync(path.join(baseline,name),path.join(target,name),{recursive:true});for(const name of ['public','node_modules'])fs.symlinkSync(path.join(baseline,name),path.join(target,name),'junction');for(const name of ['build.mjs','index.html','package.json','postcss.config.js','tailwind.config.js','vite.config.js'])fs.copyFileSync(path.join(baseline,name),path.join(target,name));
+const changed=['CompetitionViews.jsx','CompetitorAvatar.jsx','protected-identity-source.js'].map(f=>'src/features/competitions/'+f);
+for(const f of changed){assert.equal(fs.readFileSync(path.join(baseline,f),'utf8').replaceAll('\r\n','\n'),execFileSync('git',['show','a1f8139:'+f],{encoding:'utf8'}).replaceAll('\r\n','\n'),'STOP overlapping frontend drift '+f);fs.copyFileSync(f,path.join(target,f));}
+const changedBackend=['server/security/local-candidate/normalize-avatar.mjs','server/security/hosted-candidate/identity-transport.mjs'];
+const old=Object.fromEntries(changedBackend.map(f=>[path.resolve(f),execFileSync('git',['show','a1f8139:'+f],{encoding:'utf8'})]));
+const opts={entryPoints:['server/security/rest-candidate/vercel-identity.mjs'],bundle:true,minify:true,platform:'node',target:'node24',format:'esm',external:['sharp'],legalComments:'none',write:false};
+const before=await build({...opts,plugins:[{name:'baseline',setup(b){b.onLoad({filter:/\.mjs$/},args=>old[args.path]===undefined?undefined:{contents:old[args.path],loader:'js'});}}]});
+assert.equal(hash(before.outputFiles[0].contents),hash(fs.readFileSync(path.join(prior.out,'api/competition-identity.mjs'))),'STOP overlapping backend drift');
+fs.writeFileSync(dir+'source-preflight.json',JSON.stringify({target,expectedDeployment,changedSource:[...changed,...changedBackend],backendBaselineExact:true},null,2));console.log({target,expectedDeployment,baselineExact:true});

@@ -1,0 +1,12 @@
+{
+  "target": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\podium-speed-source",
+  "expectedDeployment": "dpl_FJrnVAigzMkkYjM6MZuhpZQKXdrY",
+  "changedSource": [
+    "src/features/competitions/CompetitionViews.jsx",
+    "src/features/competitions/CompetitorAvatar.jsx",
+    "src/features/competitions/protected-identity-source.js",
+    "server/security/local-candidate/normalize-avatar.mjs",
+    "server/security/hosted-candidate/identity-transport.mjs"
+  ],
+  "backendBaselineExact": true
+}

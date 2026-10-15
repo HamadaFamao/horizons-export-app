@@ -1,0 +1,253 @@
+{
+  "network": "shared 400Kbps, RTT600ms; actual transport and member/media pipeline; synthetic Auth200ms / DB400ms / Storage100ms; same PNG both; excludes app download",
+  "results": [
+    {
+      "label": "baseline sender cold",
+      "namesMs": 1708,
+      "podiumMs": 4762,
+      "allSixMs": 7814
+    },
+    {
+      "label": "baseline receiver cold",
+      "namesMs": 1717,
+      "podiumMs": 5270,
+      "allSixMs": 8274
+    },
+    {
+      "label": "baseline sender return",
+      "namesMs": 36,
+      "podiumMs": 36,
+      "allSixMs": 36
+    },
+    {
+      "label": "candidate sender cold",
+      "namesMs": 1738,
+      "podiumMs": 4141,
+      "allSixMs": 6557
+    },
+    {
+      "label": "candidate receiver cold",
+      "namesMs": 1669,
+      "podiumMs": 4113,
+      "allSixMs": 6467
+    },
+    {
+      "label": "candidate sender return",
+      "namesMs": 35,
+      "podiumMs": 35,
+      "allSixMs": 35
+    }
+  ],
+  "serverRequests": [
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "serverMs": 1027
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1133
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1132
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1132
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1124
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1124
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1124
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "serverMs": 1020
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1130
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1130
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1130
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1148
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1132
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1132
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "serverMs": 1030
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1022
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1141
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1141
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1159
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1195
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1195
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1195
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1020
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1142
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1142
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1142
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1146
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1146
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1152
+    }
+  ]
+}

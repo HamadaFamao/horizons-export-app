@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {useCompetition} from './CompetitionContext';
-export default function CompetitorAvatar({name,src,revision,active=true}){
+export default function CompetitorAvatar({name,src,revision,active=true,priority}){
  const {adapter}=useCompetition(),load=adapter.getCompetitorAvatar;
  const context=useMemo(()=>({src,load}),[src,load]);
  const current=useRef(null),jobRef=useRef(null);current.current={context,until:revision};
@@ -11,7 +11,7 @@ export default function CompetitorAvatar({name,src,revision,active=true}){
   job.refresh=()=>{
    if(!job.alive||job.busy||!Number.isFinite(current.current.until)||performance.now()>=current.current.until)return;
    job.busy=true;job.controller=new AbortController();
-   Promise.resolve().then(()=>load(src,{signal:job.controller.signal})).then(blob=>{
+   Promise.resolve().then(()=>load(src,{signal:job.controller.signal,priority})).then(blob=>{
     const accepted=current.current;
     if(!job.alive||accepted.context!==context||performance.now()>=accepted.until)return;
     // Fresh protected bytes passed server checks. Use only the current metadata deadline.
@@ -21,7 +21,7 @@ export default function CompetitorAvatar({name,src,revision,active=true}){
   };
   jobRef.current=job;job.refresh();
   return()=>{job.alive=false;job.controller?.abort();if(jobRef.current===job)jobRef.current=null;};
- },[context,src,load,active]);
+ },[context,src,load,active,priority]);
  useEffect(()=>{if(jobRef.current?.context===context)jobRef.current.refresh();},[context,revision]);
  useEffect(()=>{if(image?.context!==context)setImage(null);},[context]);
  useEffect(()=>{

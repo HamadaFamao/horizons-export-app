@@ -28,21 +28,28 @@ export function createProtectedIdentitySource({accessToken,viewerId,endpoint='/a
   !(base.pathname==='/api/competitions/identity'||local&&base.pathname==='/__competition_local/api')||
   (!local&&page.protocol!=='https:')||!uuid.test(viewerId||'')||typeof accessToken!=='string'||!accessToken||/[\r\n]/.test(accessToken))
   throw Error('Protected identity configuration invalid.');
- // The three podium photos start together. Reserve the fourth service slot for
- // metadata revalidation; cancelled accounts never start queued media.
- let mediaActive=0;const mediaQueue=[];
- async function mediaRequest(work,signal){
-  signal?.throwIfAborted();
-  if(mediaActive>=3)await new Promise((resolve,reject)=>{
+ // Podium requests own the first wave. Lower rows cannot consume bandwidth
+ // between the completion of the first and last podium image.
+ let mediaActive=0,podiumActive=0;const mediaQueue=[];
+ const pump=()=>{
+  while(mediaActive<3&&mediaQueue.length){
+   let at=mediaQueue.findIndex(w=>w.podium);
+   if(at<0){if(podiumActive)return;at=0;}
+   mediaQueue.splice(at,1)[0].start();
+  }
+ };
+ async function mediaRequest(work,signal,priority){
+  signal?.throwIfAborted();const podium=priority==='podium';
+  if(mediaActive>=3||!podium&&podiumActive)await new Promise((resolve,reject)=>{
    if(mediaQueue.length>=51){reject(unavailable());return;}
    const cancel=()=>{const at=mediaQueue.indexOf(waiter);if(at>=0)mediaQueue.splice(at,1);reject(signal.reason||new DOMException('Cancelled','AbortError'));};
-   const waiter=()=>{signal?.removeEventListener('abort',cancel);mediaActive++;resolve();};
+   const waiter={podium,start:()=>{signal?.removeEventListener('abort',cancel);mediaActive++;if(podium)podiumActive++;resolve();}};
    mediaQueue.push(waiter);signal?.addEventListener('abort',cancel,{once:true});
-  });else mediaActive++;
+  });else{mediaActive++;if(podium)podiumActive++;}
   try{signal?.throwIfAborted();return await work();}
-  finally{mediaActive--;mediaQueue.shift()?.();}
+  finally{mediaActive--;if(podium)podiumActive--;pump();}
  }
- async function request(path,{signal,media=false}={}){
+ async function request(path,{signal,media=false,priority}={}){
   signal?.throwIfAborted();
   const controller=new AbortController(),abort=()=>controller.abort(signal.reason);
   signal?.addEventListener('abort',abort,{once:true});
@@ -55,7 +62,7 @@ export function createProtectedIdentitySource({accessToken,viewerId,endpoint='/a
    });
    let response;
    for(let attempt=0;attempt<2;attempt++){
-    try{response=await fetch(path,{method:'GET',headers:{Authorization:'Bearer '+accessToken},
+    try{response=await fetch(path,{method:'GET',headers:{Authorization:'Bearer '+accessToken,...(media?{Accept:'image/webp, image/png'}:{})},priority:priority==='podium'?'high':'auto',
      credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});}
     catch(error){if(attempt===0&&!controller.signal.aborted){await wait();continue;}throw error;}
     if(attempt===0&&[502,503,504].includes(response.status)){await response.body?.cancel();await wait();continue;}
@@ -63,12 +70,12 @@ export function createProtectedIdentitySource({accessToken,viewerId,endpoint='/a
    }
    if(response.redirected||!response.ok){await response.body?.cancel();throw Object.assign(Error('Identity unavailable.'),{status:response.status});}
    const type=response.headers.get('content-type')?.split(';')[0].trim();
-   if(type!==(media?'image/png':'application/json')){await response.body?.cancel();throw unavailable();}
+   if(media?!['image/png','image/webp'].includes(type):type!=='application/json'){await response.body?.cancel();throw unavailable();}
    const bytes=await limitedBytes(response,media?65536:262144,controller.signal);
    signal?.throwIfAborted();controller.signal.throwIfAborted();
    if(media){
-    if(bytes.length<8||[137,80,78,71,13,10,26,10].some((v,i)=>bytes[i]!==v))throw unavailable();
-    return new Blob([bytes],{type:'image/png'});
+    const valid=type==='image/png'?bytes.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v):bytes.length>=12&&new TextDecoder().decode(bytes.slice(0,4))==='RIFF'&&new TextDecoder().decode(bytes.slice(8,12))==='WEBP';
+    if(!valid)throw unavailable();return new Blob([bytes],{type});
    }
    return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
   }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
@@ -76,12 +83,12 @@ export function createProtectedIdentitySource({accessToken,viewerId,endpoint='/a
  // Share only a currently running protected read, within this exact token-bound source.
  // No Blob is cached after completion, and all owners must cancel before aborting it.
  const inFlight=new Map();
- async function protectedMedia(src,signal){
+ async function protectedMedia(src,signal,priority){
   signal?.throwIfAborted();let job=inFlight.get(src);
   if(!job){
    const controller=new AbortController();job={controller,owners:0};
    inFlight.set(src,job);
-   job.promise=mediaRequest(()=>request(page.origin+src,{signal:controller.signal,media:true}),controller.signal);
+   job.promise=mediaRequest(()=>request(page.origin+src,{signal:controller.signal,media:true,priority}),controller.signal,priority);
    const clear=()=>{if(inFlight.get(src)===job)inFlight.delete(src);};
    job.promise.then(clear,clear);
   }
@@ -102,9 +109,9 @@ export function createProtectedIdentitySource({accessToken,viewerId,endpoint='/a
    // IDs are only response validation input; the server derives targets from the board.
    return request(base.href+'/competitions/'+competitionId+'/leaderboards/'+mode+'/identities',{signal});
   },
-  getAvatar(src,{signal}={}){
+  getAvatar(src,{signal,priority}={}){
    if(typeof src!=='string'||!avatarPath.test(src))throw Error('Invalid protected avatar.');
-   return protectedMedia(src,signal);
+   return protectedMedia(src,signal,priority);
   },
  });
 }

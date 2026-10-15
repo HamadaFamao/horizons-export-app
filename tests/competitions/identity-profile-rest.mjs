@@ -72,8 +72,8 @@ try{
  const readMedia=createRESTMediaReader({rpc:workers.identity.rpc,verify:verifier,seriesId:f.seriesId});
  const handler=createIdentityTransport({call,readMedia,store,profileStore:protectedProfileStore,origin:base,validateRequest:req=>req.headers.host===new URL(base).host&&req.headers.origin===base});
  let ordinary=await auth('ordinary'),editor=await auth('editor'),viewer=await auth('viewer'),owner=await auth('owner');
- const request=async(path,{session=ordinary,method='GET',data,png,key,expected=null,origin=base}={})=>{
-  const r=await fetch(base+path,{method,headers:{Origin:origin,...(session?{Authorization:'Bearer '+session.access_token}:{}),...(data?{'Content-Type':'application/json'}:{}),...(png?{'Content-Type':'image/png'}:{}),...(key?{'Idempotency-Key':key,'If-Match':JSON.stringify(expected??'none')}:{})},body:data?JSON.stringify(data):png});
+ const request=async(path,{session=ordinary,method='GET',data,png,key,expected=null,origin=base,accept}={})=>{
+  const r=await fetch(base+path,{method,headers:{Origin:origin,...(accept?{Accept:accept}:{}),...(session?{Authorization:'Bearer '+session.access_token}:{}),...(data?{'Content-Type':'application/json'}:{}),...(png?{'Content-Type':'image/png'}:{}),...(key?{'Idempotency-Key':key,'If-Match':JSON.stringify(expected??'none')}:{})},body:data?JSON.stringify(data):png});
   const bytes=Buffer.from(await r.arrayBuffer());return {status:r.status,headers:r.headers,bytes,data:r.headers.get('content-type')?.includes('json')?JSON.parse(bytes):null};
  };
  const api='/api/competitions/identity',privacy=(data,session=ordinary)=>request(api+'/privacy',{method:'POST',session,data}),avatar=(options={})=>request(api+'/avatar',options);
@@ -244,47 +244,47 @@ try{
   for(const mode of ['sender','receiver']){const a=await identities(mode,ordinary),b=await identities(mode,receiverSession);assert.equal(a.status,200);assert.equal(b.status,200);assert.deepEqual(a.data.identities,b.data.identities);assert.ok(a.data.identities.length>0);assert.ok(a.data.identities[0].display_name);assert.ok(a.data.identities[0].avatar_url.startsWith('/competition-identity-media/'));assert.ok(!JSON.stringify(a.data).includes('/object/public/'));}
   sharedMedia=visible(await identities()).avatar_url;
  });
- await check('actual public Storage profile photo is delivered as bounded normalized protected PNG with no upload or copied object',async()=>{
+ await check('actual public Storage profile photo is delivered as bounded normalized protected WebP with no upload or copied object',async()=>{
   const before=(await storage.db.pool.query("select count(*) n from storage.objects where bucket_id='profile-photos'")).rows[0].n;
-  const r=await request(sharedMedia,{session:receiverSession});assert.equal(r.status,200);const m=await sharp(r.bytes).metadata();assert.equal(m.format,'png');assert.ok(m.width<=256&&m.height<=256);assert.equal(m.exif,undefined);assert.equal(r.headers.get('cache-control'),'private, no-store');
+  const r=await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'});assert.equal(r.status,200);const m=await sharp(r.bytes).metadata();assert.equal(m.format,'webp');assert.ok(m.width<=128&&m.height<=256);assert.equal(m.exif,undefined);assert.equal(r.headers.get('cache-control'),'private, no-store');
   assert.equal((await storage.db.pool.query("select count(*) n from storage.objects where bucket_id='profile-photos'")).rows[0].n,before);
  });
  await check('persisted profile privacy and photo controls remain authoritative; owner keeps access',async()=>{
-  await q("update profiles set settings='{\"profileVisibility\":\"private\"}' where id=$1",[target]);assert.equal(visible(await identities('sender',receiverSession)),undefined);assert.ok(visible(await identities('sender',ordinary)));assert.equal((await request(sharedMedia,{session:receiverSession})).status,404);
+  await q("update profiles set settings='{\"profileVisibility\":\"private\"}' where id=$1",[target]);assert.equal(visible(await identities('sender',receiverSession)),undefined);assert.ok(visible(await identities('sender',ordinary)));assert.equal((await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'})).status,404);
   await q("update profiles set settings='{\"blurPhotosForNonMatches\":true}' where id=$1",[target]);assert.ok(visible(await identities('sender',receiverSession)));assert.equal(visible(await identities('sender',receiverSession)).avatar_url,null);assert.ok(visible(await identities('sender',ordinary)).avatar_url);
   await q("update profiles set settings='{\"photoVisibility\":\"private\"}' where id=$1",[target]);assert.equal(visible(await identities('sender',receiverSession)).avatar_url,null);await q("update profiles set settings='{}' where id=$1",[target]);
  });
  await check('bilateral blocks and deleted account revoke the standard profile name and protected bytes',async()=>{
-  for(const pair of [[target,f.users.expiry.id],[f.users.expiry.id,target]]){await q('insert into blocks(blocker,blocked) values($1,$2)',pair);assert.equal(visible(await identities('sender',receiverSession)),undefined);assert.equal((await request(sharedMedia,{session:receiverSession})).status,404);await q('delete from blocks where blocker=$1 and blocked=$2',pair);}
-  await q('update auth.users set deleted_at=clock_timestamp() where id=$1',[target]);assert.equal(visible(await identities('sender',receiverSession)),undefined);assert.equal((await request(sharedMedia,{session:receiverSession})).status,404);await q('update auth.users set deleted_at=null where id=$1',[target]);
+  for(const pair of [[target,f.users.expiry.id],[f.users.expiry.id,target]]){await q('insert into blocks(blocker,blocked) values($1,$2)',pair);assert.equal(visible(await identities('sender',receiverSession)),undefined);assert.equal((await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'})).status,404);await q('delete from blocks where blocker=$1 and blocked=$2',pair);}
+  await q('update auth.users set deleted_at=clock_timestamp() where id=$1',[target]);assert.equal(visible(await identities('sender',receiverSession)),undefined);assert.equal((await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'})).status,404);await q('update auth.users set deleted_at=null where id=$1',[target]);
  });
  await check('profile replacement or block during download prevents stale bytes from being delivered',async()=>{
-  afterRead=()=>q('update profiles set avatar_url=$2 where id=$1',[target,profileURL(secondKey)]);assert.equal((await request(sharedMedia,{session:receiverSession})).status,404);assert.equal((await request(sharedMedia,{session:receiverSession})).status,404);
-  sharedMedia=visible(await identities()).avatar_url;assert.equal((await request(sharedMedia,{session:receiverSession})).status,200);
-  afterRead=()=>q('insert into blocks(blocker,blocked) values($1,$2)',[target,f.users.expiry.id]);assert.equal((await request(sharedMedia,{session:receiverSession})).status,404);await q('delete from blocks where blocker=$1 and blocked=$2',[target,f.users.expiry.id]);
+  afterRead=()=>q('update profiles set avatar_url=$2 where id=$1',[target,profileURL(secondKey)]);assert.equal((await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'})).status,404);assert.equal((await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'})).status,404);
+  sharedMedia=visible(await identities()).avatar_url;assert.equal((await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'})).status,200);
+  afterRead=()=>q('insert into blocks(blocker,blocked) values($1,$2)',[target,f.users.expiry.id]);assert.equal((await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'})).status,404);await q('delete from blocks where blocker=$1 and blocked=$2',[target,f.users.expiry.id]);
  });
  await check('current profile privacy withdrawal during download discards normalized bytes',async()=>{
   afterRead=()=>q("update profiles set settings='{\"photoVisibility\":\"private\"}' where id=$1",[target]);
-  const denied=await request(sharedMedia,{session:receiverSession});assert.equal(denied.status,404);assert.ok(!denied.headers.get('content-type').includes('image/'));
+  const denied=await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'});assert.equal(denied.status,404);assert.ok(!denied.headers.get('content-type').includes('image/'));
   await q("update profiles set settings='{}' where id=$1",[target]);
  });
  await check('identity worker withdrawal during download prevents disclosure',async()=>{
   afterRead=()=>q('update famo_media_auth.workers set enabled=false where id=$1',[workers.identity.id]);
-  try{const denied=await request(sharedMedia,{session:receiverSession});assert.equal(denied.status,403);assert.ok(!denied.headers.get('content-type').includes('image/'));}
+  try{const denied=await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'});assert.equal(denied.status,403);assert.ok(!denied.headers.get('content-type').includes('image/'));}
   finally{await q('update famo_media_auth.workers set enabled=true where id=$1',[workers.identity.id]);}
  });
  await check('actual logout during download discards bytes and a fresh login can read again',async()=>{
   afterRead=async()=>{assert.equal((await f.auth('/logout',{method:'POST',token:receiverSession.access_token})).status,204);};
-  const denied=await request(sharedMedia,{session:receiverSession});assert.equal(denied.status,401);assert.ok(!denied.headers.get('content-type').includes('image/'));
-  receiverSession=await auth('expiry');assert.equal((await request(sharedMedia,{session:receiverSession})).status,200);
+  const denied=await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'});assert.equal(denied.status,401);assert.ok(!denied.headers.get('content-type').includes('image/'));
+  receiverSession=await auth('expiry');assert.equal((await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'})).status,200);
  });
  await check('foreign source and nonpublic bucket cannot produce a media reference',async()=>{
   await q('update profiles set avatar_url=$2 where id=$1',[target,'https://outside.invalid/photo.png']);assert.equal(visible(await identities()).avatar_url,null);
-  await q('update profiles set avatar_url=$2 where id=$1',[target,profileURL(secondKey)]);await q("update storage.buckets set public=false where id='profile-photos'");assert.equal(visible(await identities()).avatar_url,null);assert.equal((await request(sharedMedia,{session:receiverSession})).status,404);await q("update storage.buckets set public=true where id='profile-photos'");
+  await q('update profiles set avatar_url=$2 where id=$1',[target,profileURL(secondKey)]);await q("update storage.buckets set public=false where id='profile-photos'");assert.equal(visible(await identities()).avatar_url,null);assert.equal((await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'})).status,404);await q("update storage.buckets set public=true where id='profile-photos'");
  });
  await check('new profile contract retains worker withdrawal session revocation and private helper ACLs',async()=>{
   const id=workers.identity.id;await q('update famo_media_auth.workers set enabled=false where id=$1',[id]);try{assert.notEqual((await identities()).status,200);}finally{await q('update famo_media_auth.workers set enabled=true where id=$1',[id]);}
-  assert.equal((await f.auth('/logout',{method:'POST',token:receiverSession.access_token})).status,204);assert.equal((await request(sharedMedia,{session:receiverSession})).status,401);
+  assert.equal((await f.auth('/logout',{method:'POST',token:receiverSession.access_token})).status,204);assert.equal((await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'})).status,401);
   assert.equal((await q("select count(*)::int n from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='famo_identity' and p.proname in('profile_avatar_source','profile_photo_visible') and (has_function_privilege('anon',p.oid,'EXECUTE') or has_function_privilege('authenticated',p.oid,'EXECUTE') or has_function_privilege('famo_media_worker',p.oid,'EXECUTE'))")).rows[0].n,0);
  });
 

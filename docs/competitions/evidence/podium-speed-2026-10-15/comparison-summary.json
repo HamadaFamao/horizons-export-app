@@ -1,0 +1,25 @@
+{
+  "runs": 4,
+  "median": {
+    "sender": {
+      "baseline": {
+        "podiumMs": 4754.0,
+        "allSixMs": 7845.0
+      },
+      "candidate": {
+        "podiumMs": 4261.5,
+        "allSixMs": 6642.5
+      }
+    },
+    "receiver": {
+      "baseline": {
+        "podiumMs": 4830.0,
+        "allSixMs": 8099.0
+      },
+      "candidate": {
+        "podiumMs": 4126.0,
+        "allSixMs": 6495.5
+      }
+    }
+  }
+}
