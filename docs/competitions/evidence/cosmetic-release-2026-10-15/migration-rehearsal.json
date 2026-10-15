@@ -1,0 +1,8 @@
+{
+  "localOnly": true,
+  "rehearsed": true,
+  "transactionRolledBack": true,
+  "authorityFunctionsAndACLsPreserved": true,
+  "bridgeChangesOnlyTwoExpectedBodies": true,
+  "bridgeReplayRefused": true
+}

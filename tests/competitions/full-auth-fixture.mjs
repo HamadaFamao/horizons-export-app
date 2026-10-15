@@ -29,8 +29,8 @@ async function ready(url) {
  for(let n=0;n<100;n++){try{const r=await fetch(url,{signal:AbortSignal.timeout(1500)});if(r.ok)return;}catch{/* owned service booting */}await delay(200);}
  throw Error('Local provider failed health check');
 }
-export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=false,viewDisclosureFixes=false,realtimeProvider=false,installCompetition,initialCycleDate='2030-01-06',authAlgorithm='ES256',jwtExpirySeconds=120,issuerOverride,nativeAdminProvisioning=false,restAsAuthenticator=false}={}) {
- const db=realtimeProvider?await (await import('./realtime-postgres.mjs')).realtimePostgres():await localPostgres(process.cwd()),run='competition-full-auth-'+randomUUID();
+export async function fullAuthFixture({a11FullComposition=false,a11AdvisorFixes=false,viewDisclosureFixes=false,realtimeProvider=false,realtimeCron=false,installCompetition,initialCycleDate='2030-01-06',authAlgorithm='ES256',jwtExpirySeconds=120,issuerOverride,nativeAdminProvisioning=false,restAsAuthenticator=false}={}) {
+ const db=realtimeProvider?await (await import('./realtime-postgres.mjs')).realtimePostgres({cron:realtimeCron}):await localPostgres(process.cwd()),run='competition-full-auth-'+randomUUID();
  const containers=[], credentials={}, users={};let stopped=false;
  const stop=async()=>{if(stopped)return;stopped=true;for(const name of [...containers].reverse()){
    const label=await docker(['inspect','--format','{{index .Config.Labels "famo.competition.auth.run"}}',name]);

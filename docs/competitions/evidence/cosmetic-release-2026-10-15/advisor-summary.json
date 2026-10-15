@@ -1,0 +1,10 @@
+{
+  "localOnly": true,
+  "baselineWarningsNotAProductionAudit": true,
+  "total": 137,
+  "levels": {
+    "ERROR": 27,
+    "WARN": 110
+  },
+  "cosmeticFindings": []
+}

@@ -2,17 +2,19 @@ import {realtimeProvider} from './realtime-provider.mjs';
 const withRealtime=process.env.COSMETIC_REALTIME==='1';let rt;
 import {installActualAppearanceRooms} from './cosmetic-actual-rooms-fixture.mjs';
 import fs from 'node:fs';import assert from 'node:assert/strict';import {resolve} from 'node:path';import {randomUUID} from 'node:crypto';import {createServer,transformWithEsbuild} from 'vite';import react from '@vitejs/plugin-react';import {fullAuthFixture} from './full-auth-fixture.mjs';import {installTrial} from './trial-release.fixture.mjs';import {installAppearance} from './cosmetic-appearance-cases.mjs';
-const f=await fullAuthFixture({a11FullComposition:true,realtimeProvider:withRealtime,authAlgorithm:withRealtime?'ES256':'HS256',jwtExpirySeconds:3600,initialCycleDate:'2030-01-07',installCompetition:async db=>{await installTrial(db);const c=await db.pool.connect();try{await c.query('set role postgres');for(const p of ['server/competitions/trial-release/manual-stop-candidate.sql','supabase/migrations/20261015003309_competition_store_catalog.sql','supabase/migrations/20261015004559_competition_cosmetic_inventory_local.sql'])await c.query(fs.readFileSync(p,'utf8'));await installAppearance(c);}finally{c.release();}}});
+const f=await fullAuthFixture({a11FullComposition:true,realtimeProvider:withRealtime,realtimeCron:withRealtime,authAlgorithm:withRealtime?'ES256':'HS256',jwtExpirySeconds:3600,initialCycleDate:'2030-01-07',installCompetition:async db=>{await installTrial(db);const c=await db.pool.connect();try{await c.query('set role postgres');for(const p of ['server/competitions/trial-release/manual-stop-candidate.sql','supabase/migrations/20261015003309_competition_store_catalog.sql','supabase/migrations/20261015004559_competition_cosmetic_inventory_local.sql'])await c.query(fs.readFileSync(p,'utf8'));await installAppearance(c);}finally{c.release();}}});
 process.on('uncaughtException',async error=>{console.error(error.message);await rt?.stop();await f.stop();process.exit(1);});
 await installActualAppearanceRooms(f.db);
 if(withRealtime){
- await f.db.pool.query("begin;set local role postgres");
- try{await f.db.pool.query(fs.readFileSync('server/security/local-candidate/cosmetic-realtime-invalidation.sql','utf8'));await f.db.pool.query('commit');}catch(e){await f.db.pool.query('rollback');throw e;}
- await f.db.pool.query('reset role');
+ const connection=await f.db.pool.connect();
+ try{await connection.query('set role postgres');await connection.query(fs.readFileSync('supabase/migrations/20261015065953_cosmetic_realtime_release.sql','utf8'));}
+ finally{await connection.query('reset role');connection.release();}
  rt=await realtimeProvider(f,{configure:async db=>{
-  await db.pool.query("create publication supabase_realtime for table public.cosmetic_invalidations,public.approved_room_events with(publish='insert,update')");
+  await db.pool.query("create publication supabase_realtime for table public.approved_room_events with(publish='insert,update,delete,truncate')");
+  // Replace the baseline's cron metadata stub only inside this disposable provider.
+  await db.pool.query('drop function if exists cron.schedule(text,text,text);drop table if exists cron.job;drop schema cron;create extension pg_cron');
+  await db.pool.query(fs.readFileSync('supabase/migrations/20261015070149_cosmetic_realtime_activation.sql','utf8'));
   await db.pool.query(`begin;
-   create policy cosmetic_private_join on realtime.messages for select to authenticated using(extension='broadcast' and realtime.topic()='cosmetic_viewer_v1:'||auth.uid()::text and famo_activity.session_ok());
    create policy approved_room_join on realtime.messages for select to authenticated using(extension='broadcast' and realtime.topic() like 'approved_room_v1:%' and famo_activity.session_ok());commit;`);
  }});
  console.log('Local Realtime provider ready');

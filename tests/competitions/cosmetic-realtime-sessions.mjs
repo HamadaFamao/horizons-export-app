@@ -33,7 +33,7 @@ try{
  });
  await check('equip and unequip commit emits an opaque CDC hint to both authorized viewers',async()=>{
   const before=sb.events.length,start=Date.now();await equip('frame',null);await until(()=>sb.events.length>before,'remote unequip CDC');
-  const row=sb.events.at(-1).new;assert.deepEqual(Object.keys(row).sort(),['revision','viewer_id']);assert.equal(row.viewer_id,B.user.id);
+  const row=sb.events.at(-1).new;assert.deepEqual(Object.keys(row).sort(),['revision','signal_id','viewer_id']);assert.equal(row.viewer_id,B.user.id);
   const r=await read(b);assert.equal(r.error,null);assert(!r.data.items.some(x=>x.slot==='frame'));
   results.push({observation:'remote CDC latency ms',value:Date.now()-start});
   const n=sb.events.length;await equip('frame',frame.award_id);await until(()=>sb.events.length>n,'remote equip CDC');assert((await read(b)).data.items.some(x=>x.slot==='frame'));
@@ -73,5 +73,5 @@ try{
  });
 }finally{
  for(const c of clients){await c.removeAllChannels();await c.auth.signOut().catch(()=>{});}
- await pool.end();fs.mkdirSync('docs/competitions/evidence/cosmetic-realtime-2026-10-15',{recursive:true});fs.writeFileSync('docs/competitions/evidence/cosmetic-realtime-2026-10-15/provider-checks.json',JSON.stringify({transport:'real local GoTrue + PostgREST + Realtime CDC',results},null,2));
+ await pool.end();fs.mkdirSync('docs/competitions/evidence/cosmetic-release-2026-10-15',{recursive:true});fs.writeFileSync('docs/competitions/evidence/cosmetic-release-2026-10-15/provider-checks.json',JSON.stringify({transport:'real local GoTrue + PostgREST + Realtime CDC',results},null,2));
 }

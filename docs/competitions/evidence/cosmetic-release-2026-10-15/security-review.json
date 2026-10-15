@@ -1,0 +1,37 @@
+{
+  "localOnly": true,
+  "checks": [
+    {
+      "name": "duplicate targets and concurrent authorized reads remain idempotent",
+      "passed": true
+    },
+    {
+      "name": "watch retention is bounded; authorized appearance still reads at the cap",
+      "passed": true
+    },
+    {
+      "name": "cleanup is bounded, skips locks, and is not client-callable",
+      "passed": true
+    },
+    {
+      "name": "publication preserves existing tables and all event settings; only cosmetic signal added",
+      "passed": true
+    },
+    {
+      "name": "activation replay fails before changing publication or cleanup configuration",
+      "passed": true
+    },
+    {
+      "name": "DELETE CDC exposes only opaque random signal key, never another viewer identity",
+      "passed": true
+    },
+    {
+      "name": "account ban invalidates viewers and immediately denies further appearance",
+      "passed": true
+    },
+    {
+      "name": "actual pg_cron job executes bounded cleanup locally",
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "at": "2026-10-15T07:21:50.042Z",
+  "alias": "getfamo.com",
+  "deployment": "dpl_6cVqeWoYpkwZhBifff6SdwFS2qyN",
+  "scripts": [
+    "/pwa-install-capture.js",
+    "/assets/index-c0bd53ac.js",
+    "/registerSW.js"
+  ],
+  "cloudWrites": false,
+  "newCosmeticTablesPresent": false,
+  "managedRealtimePolicySupport": "Official Supabase supautils CREATE POLICY; no ownership or ALTER TABLE change",
+  "databaseFunctionMD5": {
+    "public.competition_trial_stop(jsonb)": "3d9b6ab4396eee7629a0e2c9dfbc6b7b",
+    "public.competition_trial_admin(text,jsonb)": "15b9dd3a20980803b4dd5662242404a9"
+  },
+  "prerequisites": {
+    "identityRequireViewer": true,
+    "competitionRequireViewer": true,
+    "settingsAccessBoolean": true,
+    "roomAdmission": true,
+    "pgCron": "1.6.4",
+    "authTriggerAllowed": true
+  },
+  "requiresLatestSourceRebaseBeforeDeployment": false,
+  "rebasedToObservedDeployment": true,
+  "mustRecheckAliasImmediatelyBeforeDeployment": true
+}

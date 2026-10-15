@@ -1,0 +1,81 @@
+{
+  "expectedDeployment": "dpl_6cVqeWoYpkwZhBifff6SdwFS2qyN",
+  "source": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\cosmetic-release-source",
+  "changes": [
+    {
+      "path": "src/components/profile/ProfileCollectionsEntry.jsx",
+      "sha256": "1769491719ee7e3081c5e5fa3c2c7c218a6a13e67b8527798bb255c8a2daa29f"
+    },
+    {
+      "path": "src/components/room/RoomChat.jsx",
+      "sha256": "f24ca2cffd7ce40120fc7c11ea9133a3b3e7a7382ecf38ed1458d124e4fc1c93"
+    },
+    {
+      "path": "src/features/inventory/adapter.js",
+      "sha256": "d71bc680fd570613b9e7dc253d9b38f63c737cec0617a43b7cfcbe8d34d9929f"
+    },
+    {
+      "path": "src/features/inventory/appearance.css",
+      "sha256": "bcdd9869e7723d4f059e22be413ae8cb1cd792bef5f1951f036652b41000a312"
+    },
+    {
+      "path": "src/features/inventory/appearance.js",
+      "sha256": "5dab0a866dcbbbae4c5c7af3894d873f3ff0d997ee08bf10676653ecab962b6f"
+    },
+    {
+      "path": "src/features/inventory/CosmeticAppearance.jsx",
+      "sha256": "50b535cffd73842dff73cf6ec49979cb755157afc2308f0beb02a1a7fec4633d"
+    },
+    {
+      "path": "src/features/inventory/hostedRealtime.js",
+      "sha256": "1386b4ab3c4dae5d2e5d43af99d6961d0dc5b89645f4948fb6c2235bb854b2e6"
+    },
+    {
+      "path": "src/features/inventory/inventory.css",
+      "sha256": "d5111c5a14e37a5ce966957ba34564ea2d4ffb07fc11a4e9a53e8bea6e8df256"
+    },
+    {
+      "path": "src/features/inventory/Inventory.jsx",
+      "sha256": "ac73a4a988caf6e53dc21782a97c7c872c2e8c96d48f02572c1751af372f6e00"
+    },
+    {
+      "path": "src/features/inventory/ProfileInventory.jsx",
+      "sha256": "070505c74e2735add029d558adc79352f01ca72ce2884861ffdb862504731375"
+    },
+    {
+      "path": "src/features/inventory/realtime.js",
+      "sha256": "6e0ddb7de049b0f9b2d416f37723c703eae5604d7b865ceed0b0f567dc3bb29e"
+    },
+    {
+      "path": "src/features/inventory/useCosmeticAppearance.js",
+      "sha256": "d1b7590d267249c22f47bc1c38064343138cd2cc4661757380d2dca0b253dc88"
+    },
+    {
+      "path": "src/lib/supabaseClient.js",
+      "sha256": "a52d558f41749cf266e7310f16c8a79ce3a35f97334c6ddb4db71237f7912898"
+    },
+    {
+      "path": "src/pages/ChatPage.jsx",
+      "sha256": "1affb4cdc0436344f30f2d9595ff4266eb76e8aae5df2fe06451c8e0399dd212"
+    },
+    {
+      "path": "src/pages/ProfilePage.jsx",
+      "sha256": "7cef9d6fefa0655d6f321b58f4389844abe6bd1f13008aefe2c1448975771d43"
+    },
+    {
+      "path": "src/pages/UserProfilePage.jsx",
+      "sha256": "a10f2356ee15f9f73c82bc23afe8b2eb024d9633eed80909729d41feca594ce7"
+    }
+  ],
+  "preserved": [
+    "PublicProfilePhoto",
+    "PersistentProfileCover",
+    "PremiumIdText",
+    "Staff presentation",
+    "Gift message presentation"
+  ],
+  "excludedLocalOnly": [
+    "ApprovedRoomBoundary"
+  ],
+  "deployed": false
+}

@@ -1,0 +1,45 @@
+{
+  "transport": "real local GoTrue + PostgREST + Realtime CDC",
+  "results": [
+    {
+      "name": "two independent GoTrue sessions subscribe through the real private Realtime socket",
+      "passed": true
+    },
+    {
+      "observation": "remote CDC latency ms",
+      "value": 545
+    },
+    {
+      "name": "equip and unequip commit emits an opaque CDC hint to both authorized viewers",
+      "passed": true
+    },
+    {
+      "name": "block invalidates an already connected viewer, denies current cosmetics and stops later target hints",
+      "passed": true
+    },
+    {
+      "name": "room admission revocation reaches the personal socket even though room reads are denied",
+      "passed": true
+    },
+    {
+      "name": "rollback never publishes an invalidation",
+      "passed": true
+    },
+    {
+      "name": "other-user and anonymous topics fail; REST and writes cannot bypass RLS",
+      "passed": true
+    },
+    {
+      "name": "refresh rotates the actual token and retains authorized CDC delivery",
+      "passed": true
+    },
+    {
+      "name": "disconnected receiver can rejoin and obtain the current authoritative appearance",
+      "passed": true
+    },
+    {
+      "name": "signed-out session with its old JWT cannot read the private signal",
+      "passed": true
+    }
+  ]
+}

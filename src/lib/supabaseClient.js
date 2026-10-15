@@ -1,3 +1,4 @@
+import {installHostedCosmeticRealtime} from '@/features/inventory/hostedRealtime';
 import { createClient } from '@supabase/supabase-js';
 
 // Read environment variables
@@ -27,3 +28,5 @@ if (!supabaseUrl || !supabaseAnonKey) {
                                             },
                                               }
                                               );
+const disposeCosmeticRealtime=installHostedCosmeticRealtime(supabase,{enabled:import.meta.env.VITE_COSMETIC_REALTIME_ENABLED==='true'});
+if(import.meta.hot)import.meta.hot.dispose(disposeCosmeticRealtime);
