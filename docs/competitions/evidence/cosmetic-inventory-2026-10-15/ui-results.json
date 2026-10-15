@@ -1,0 +1,50 @@
+{
+  "localOnly": true,
+  "renderAndControllerTests": 7,
+  "passed": 7,
+  "browser": {
+    "source": "CUA local synthetic presentation adapter; separate real Auth SQL integration suite",
+    "strictMode": true,
+    "checks": [
+      "equip frame",
+      "equip badge",
+      "equip chat bubble",
+      "remove bubble preserves frame and badge",
+      "replace frame leaves one selected",
+      "switch to empty account clears all previous ownership and appearance",
+      "refresh retains current equipped choices"
+    ],
+    "cssWidths": [
+      320,
+      390,
+      1280
+    ],
+    "horizontalOverflow": false,
+    "allObservedImagesLoaded": true,
+    "browserZoomPreserved": true,
+    "artworkContainedAtAllWidths": true
+  },
+  "build": {
+    "command": "node node_modules/vite/bin/vite.js build --outDir tests/competitions/.runtime/inventory-build",
+    "passed": true,
+    "modules": 3259,
+    "main": "index-6a65b42d.js",
+    "css": "index-7da14f9b.css"
+  },
+  "production": {
+    "accessed": false,
+    "deployed": false,
+    "competitionEnded": false,
+    "rewardsPaid": false,
+    "purchaseEnabled": false
+  },
+  "storeChampionshipRegressionTests": {
+    "passed": 11,
+    "total": 11
+  },
+  "screenshots": [
+    "C:/Users/Yousef/.codex/visualizations/2026/10/06/01a11195-4042-7e22-a8aa-ba98228a52b7/inventory-mobile-320.png",
+    "C:/Users/Yousef/.codex/visualizations/2026/10/06/01a11195-4042-7e22-a8aa-ba98228a52b7/inventory-mobile-390.png",
+    "C:/Users/Yousef/.codex/visualizations/2026/10/06/01a11195-4042-7e22-a8aa-ba98228a52b7/inventory-local-desktop.png"
+  ]
+}

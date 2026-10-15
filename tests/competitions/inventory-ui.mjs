@@ -1,0 +1,1 @@
+import {build} from 'esbuild';await build({entryPoints:['tests/competitions/inventory-ui.test.jsx'],outfile:'tests/competitions/.runtime/inventory-ui.test.mjs',bundle:true,platform:'node',format:'esm',packages:'external',alias:{'@':'./src'},loader:{'.css':'empty'},logLevel:'warning'});await import('./.runtime/inventory-ui.test.mjs');
