@@ -1,6 +1,6 @@
 set local lock_timeout='3s';set local statement_timeout='15s';
 do $guard$ begin
- if (select md5(pg_get_functiondef('famo_identity.read_identities(uuid,uuid,text)'::regprocedure)))<>'00861dd73bb881f9b8debdb6374549a5' then raise exception 'identity_projection_rollback_drift';end if;
+ if (select md5(pg_get_functiondef('famo_identity.read_identities(uuid,uuid,text)'::regprocedure)))<>'487d105e71a552905de2b2aaf9eadfb3' then raise exception 'identity_projection_rollback_drift';end if;
 end $guard$;
 create or replace function famo_identity.read_identities(p_series uuid,p_cycle uuid,p_mode text) returns jsonb
 language plpgsql stable security definer set search_path='' as $f$

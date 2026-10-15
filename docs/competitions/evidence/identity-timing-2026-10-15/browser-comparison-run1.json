@@ -1,0 +1,163 @@
+{
+  "network": "shared 400Kbps, RTT600ms; same authorization; same current 96px podium images in both variants; whole-service median replay 831.5ms before / 689ms after, split equally across identity stages; approximation, not measured stage timing; synthetic identities, no live data; excludes app download",
+  "results": [
+    {
+      "label": "baseline sender cold",
+      "namesMs": 1564,
+      "podiumMs": 2154,
+      "allSixMs": 3683
+    },
+    {
+      "label": "baseline receiver cold",
+      "namesMs": 1558,
+      "podiumMs": 2125,
+      "allSixMs": 3672
+    },
+    {
+      "label": "baseline sender return",
+      "namesMs": 26,
+      "podiumMs": 26,
+      "allSixMs": 26
+    },
+    {
+      "label": "candidate sender cold",
+      "namesMs": 1421,
+      "podiumMs": 1976,
+      "allSixMs": 3547
+    },
+    {
+      "label": "candidate receiver cold",
+      "namesMs": 1426,
+      "podiumMs": 1998,
+      "allSixMs": 3587
+    },
+    {
+      "label": "candidate sender return",
+      "namesMs": 26,
+      "podiumMs": 26,
+      "allSixMs": 26
+    }
+  ],
+  "serverRequests": [
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "handlerMs": 842
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 319
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 315
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 316
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "handlerMs": 843
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 316
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 315
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 314
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "handlerMs": 838
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 323
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 322
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 322
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 706
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 319
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 318
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 317
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 700
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 328
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 327
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 326
+    }
+  ]
+}

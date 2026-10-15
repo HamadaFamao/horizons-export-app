@@ -1,0 +1,58 @@
+{
+  "at": "2026-10-15T20:12:47.392Z",
+  "samples": [
+    {
+      "mode": "Senders",
+      "names": [
+        "Lina",
+        "Slasher Man",
+        "Hamada ااا",
+        "Famo Tota",
+        "hayah",
+        "Sila"
+      ],
+      "photos": 3
+    },
+    {
+      "mode": "Receivers",
+      "names": [
+        "Lina",
+        "Hamada ااا",
+        "Soltana",
+        "Mahmoud",
+        "Taleen",
+        "Koka"
+      ],
+      "photos": 3
+    },
+    {
+      "mode": "Senders",
+      "names": [
+        "Lina",
+        "Slasher Man",
+        "Hamada ااا",
+        "Famo Tota",
+        "hayah",
+        "Sila"
+      ],
+      "photos": 3
+    },
+    {
+      "mode": "Receivers",
+      "names": [
+        "Lina",
+        "Hamada ااا",
+        "Soltana",
+        "Mahmoud",
+        "Taleen",
+        "Koka"
+      ],
+      "photos": 3
+    }
+  ],
+  "screenshots": [
+    "projection-senders.png",
+    "projection-receivers.png"
+  ],
+  "note": "Visible DOM and decoded images verified; refresh samples may retain still-valid leases. Service latency measured separately. No competition or reward mutation."
+}

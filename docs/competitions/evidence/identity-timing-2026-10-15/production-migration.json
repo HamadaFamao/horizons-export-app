@@ -1,0 +1,63 @@
+{
+  "at": "2026-10-15T20:08:42.040Z",
+  "migration": "competition_identity_projection_once",
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"success\":true}"
+      }
+    ],
+    "isError": false
+  },
+  "preflight": [
+    {
+      "signature": "famo_identity.board_users(uuid,uuid,text)",
+      "body_hash": "48fbb0769fa88041bd69db6835e7f820",
+      "owner": "postgres",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres}",
+      "prosecdef": true,
+      "provolatile": "s"
+    },
+    {
+      "signature": "famo_identity.read_identities(uuid,uuid,text)",
+      "body_hash": "41b6bb1a9a858c2dd421cf305d5b3b41",
+      "owner": "postgres",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}",
+      "prosecdef": true,
+      "provolatile": "s"
+    }
+  ],
+  "postflight": [
+    {
+      "signature": "famo_identity.board_users(uuid,uuid,text)",
+      "body_hash": "48fbb0769fa88041bd69db6835e7f820",
+      "owner": "postgres",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres}",
+      "prosecdef": true,
+      "provolatile": "s"
+    },
+    {
+      "signature": "famo_identity.read_identities(uuid,uuid,text)",
+      "body_hash": "487d105e71a552905de2b2aaf9eadfb3",
+      "owner": "postgres",
+      "proconfig": [
+        "search_path=\"\""
+      ],
+      "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}",
+      "prosecdef": true,
+      "provolatile": "s"
+    }
+  ],
+  "exactNormalizedBody": true,
+  "definition": "CREATE OR REPLACE FUNCTION famo_identity.read_identities(p_series uuid, p_cycle uuid, p_mode text)\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare actor uuid:=famo_identity.require_viewer(); result jsonb;\nbegin\n with visible as materialized (\n  select p.id,p.name,famo_identity.profile_avatar_source(p.id) source\n  from famo_identity.board_users(p_series,p_cycle,p_mode) u join public.profiles p on p.id=u.user_id\n  where famo_identity.can_disclose(p.id) and nullif(btrim(p.name),'') is not null and length(p.name)<=160\n )\n select coalesce(jsonb_agg(jsonb_build_object('user_id',p.id,'visible',true,'display_name',p.name,\n 'avatar_url',case when p.source->>'asset_id' is not null then\n '/competition-identity-media/'||p_cycle::text||'/'||p_mode||'/'||p.id::text||'/'||(p.source->>'asset_id')||'.png' else null end) order by p.id),'[]'::jsonb)\n into result from visible p;\n return jsonb_build_object('available',true,'viewer_id',actor,'identities',result);\nend $function$\n"
+}

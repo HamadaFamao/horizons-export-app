@@ -1,0 +1,2722 @@
+{
+  "deployment": "dpl_4bZ8X5oKgA9GGu7u9j4R6BG6pnSC",
+  "at": "2026-10-15T20:10:34.137Z",
+  "since": "2026-10-15T20:08:48Z",
+  "note": "Runtime logs: elapsed service time, not browser load; log region is ingress, execution region independently verified by x-vercel-id.",
+  "stats": {
+    "identities": {
+      "n": 13,
+      "medianMs": 689,
+      "minMs": 629,
+      "maxMs": 1125
+    },
+    "media": {
+      "n": 47,
+      "medianMs": 265,
+      "minMs": 196,
+      "maxMs": 668
+    }
+  },
+  "rows": [
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 310,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 42,
+          "maxMs": 22
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 104,
+          "maxMs": 59
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 148,
+          "maxMs": 82
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 73,
+          "maxMs": 26
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 309,
+          "maxMs": 309
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 131,
+          "maxMs": 131
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 222,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 38,
+          "maxMs": 20
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 85,
+          "maxMs": 43
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 125,
+          "maxMs": 64
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 67,
+          "maxMs": 24
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 222,
+          "maxMs": 222
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 66,
+          "maxMs": 66
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 219,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 44,
+          "maxMs": 22
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 97,
+          "maxMs": 57
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 143,
+          "maxMs": 80
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 69,
+          "maxMs": 24
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 218,
+          "maxMs": 218
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 46,
+          "maxMs": 46
+        }
+      }
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 685,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 8,
+          "totalMs": 192,
+          "maxMs": 36
+        },
+        "rest_request": {
+          "count": 8,
+          "totalMs": 898,
+          "maxMs": 313
+        },
+        "worker_auth": {
+          "count": 8,
+          "totalMs": 1,
+          "maxMs": 1
+        },
+        "rpc": {
+          "count": 8,
+          "totalMs": 1102,
+          "maxMs": 335
+        },
+        "member_auth": {
+          "count": 12,
+          "totalMs": 329,
+          "maxMs": 36
+        },
+        "member_call": {
+          "count": 4,
+          "totalMs": 1546,
+          "maxMs": 661
+        },
+        "storage_read": {
+          "count": 3,
+          "totalMs": 297,
+          "maxMs": 123
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 252,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 45,
+          "maxMs": 23
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 84,
+          "maxMs": 43
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 131,
+          "maxMs": 66
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 69,
+          "maxMs": 24
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 251,
+          "maxMs": 251
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 93,
+          "maxMs": 93
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 225,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 42,
+          "maxMs": 24
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 90,
+          "maxMs": 49
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 135,
+          "maxMs": 75
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 66,
+          "maxMs": 23
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 224,
+          "maxMs": 224
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 64,
+          "maxMs": 64
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 209,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 34,
+          "maxMs": 18
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 97,
+          "maxMs": 50
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 133,
+          "maxMs": 68
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 65,
+          "maxMs": 24
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 209,
+          "maxMs": 209
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 42,
+          "maxMs": 42
+        }
+      }
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 655,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 8,
+          "totalMs": 244,
+          "maxMs": 52
+        },
+        "rest_request": {
+          "count": 8,
+          "totalMs": 852,
+          "maxMs": 272
+        },
+        "worker_auth": {
+          "count": 8,
+          "totalMs": 1,
+          "maxMs": 1
+        },
+        "rpc": {
+          "count": 8,
+          "totalMs": 1107,
+          "maxMs": 325
+        },
+        "member_auth": {
+          "count": 12,
+          "totalMs": 336,
+          "maxMs": 43
+        },
+        "member_call": {
+          "count": 4,
+          "totalMs": 1484,
+          "maxMs": 654
+        },
+        "storage_read": {
+          "count": 3,
+          "totalMs": 232,
+          "maxMs": 100
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 308,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 75,
+          "maxMs": 52
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 125,
+          "maxMs": 77
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 204,
+          "maxMs": 133
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 118,
+          "maxMs": 57
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 307,
+          "maxMs": 307
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 61,
+          "maxMs": 61
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 251,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 40,
+          "maxMs": 20
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 93,
+          "maxMs": 49
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 135,
+          "maxMs": 71
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 68,
+          "maxMs": 24
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 251,
+          "maxMs": 251
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 87,
+          "maxMs": 87
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 265,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 38,
+          "maxMs": 19
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 113,
+          "maxMs": 68
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 153,
+          "maxMs": 88
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 71,
+          "maxMs": 25
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 264,
+          "maxMs": 264
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 69,
+          "maxMs": 69
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 253,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 64,
+          "maxMs": 34
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 85,
+          "maxMs": 44
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 151,
+          "maxMs": 75
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 72,
+          "maxMs": 28
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 252,
+          "maxMs": 252
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 76,
+          "maxMs": 76
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 246,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 34,
+          "maxMs": 18
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 94,
+          "maxMs": 54
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 131,
+          "maxMs": 72
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 77,
+          "maxMs": 31
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 245,
+          "maxMs": 245
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 90,
+          "maxMs": 90
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 225,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 47,
+          "maxMs": 24
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 103,
+          "maxMs": 55
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 152,
+          "maxMs": 80
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 73,
+          "maxMs": 26
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 225,
+          "maxMs": 225
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 47,
+          "maxMs": 47
+        }
+      }
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 629,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 8,
+          "totalMs": 216,
+          "maxMs": 56
+        },
+        "rest_request": {
+          "count": 8,
+          "totalMs": 855,
+          "maxMs": 281
+        },
+        "worker_auth": {
+          "count": 8,
+          "totalMs": 1,
+          "maxMs": 1
+        },
+        "rpc": {
+          "count": 8,
+          "totalMs": 1086,
+          "maxMs": 312
+        },
+        "member_auth": {
+          "count": 12,
+          "totalMs": 357,
+          "maxMs": 61
+        },
+        "member_call": {
+          "count": 4,
+          "totalMs": 1595,
+          "maxMs": 601
+        },
+        "storage_read": {
+          "count": 3,
+          "totalMs": 275,
+          "maxMs": 134
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 269,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 48,
+          "maxMs": 28
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 98,
+          "maxMs": 52
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 148,
+          "maxMs": 80
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 99,
+          "maxMs": 50
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 268,
+          "maxMs": 268
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 93,
+          "maxMs": 93
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 243,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 35,
+          "maxMs": 18
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 91,
+          "maxMs": 49
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 128,
+          "maxMs": 67
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 68,
+          "maxMs": 26
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 242,
+          "maxMs": 242
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 81,
+          "maxMs": 81
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 200,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 40,
+          "maxMs": 20
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 83,
+          "maxMs": 44
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 127,
+          "maxMs": 66
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 70,
+          "maxMs": 25
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 199,
+          "maxMs": 199
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 43,
+          "maxMs": 43
+        }
+      }
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 718,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 8,
+          "totalMs": 218,
+          "maxMs": 56
+        },
+        "rest_request": {
+          "count": 8,
+          "totalMs": 1001,
+          "maxMs": 282
+        },
+        "worker_auth": {
+          "count": 8,
+          "totalMs": 1,
+          "maxMs": 1
+        },
+        "rpc": {
+          "count": 8,
+          "totalMs": 1332,
+          "maxMs": 319
+        },
+        "member_auth": {
+          "count": 12,
+          "totalMs": 437,
+          "maxMs": 77
+        },
+        "member_call": {
+          "count": 4,
+          "totalMs": 1778,
+          "maxMs": 660
+        },
+        "storage_read": {
+          "count": 3,
+          "totalMs": 248,
+          "maxMs": 105
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 355,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 40,
+          "maxMs": 22
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 130,
+          "maxMs": 84
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 173,
+          "maxMs": 103
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 132,
+          "maxMs": 91
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 355,
+          "maxMs": 355
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 137,
+          "maxMs": 137
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 276,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 38,
+          "maxMs": 19
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 124,
+          "maxMs": 81
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 164,
+          "maxMs": 101
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 69,
+          "maxMs": 24
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 275,
+          "maxMs": 275
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 85,
+          "maxMs": 85
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 242,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 46,
+          "maxMs": 26
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 108,
+          "maxMs": 66
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 156,
+          "maxMs": 94
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 82,
+          "maxMs": 32
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 241,
+          "maxMs": 241
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 49,
+          "maxMs": 49
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 371,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 60,
+          "maxMs": 36
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 109,
+          "maxMs": 62
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 172,
+          "maxMs": 100
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 77,
+          "maxMs": 28
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 370,
+          "maxMs": 370
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 173,
+          "maxMs": 173
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 243,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 63,
+          "maxMs": 41
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 95,
+          "maxMs": 48
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 162,
+          "maxMs": 92
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 70,
+          "maxMs": 25
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 242,
+          "maxMs": 242
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 53,
+          "maxMs": 53
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 208,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 43,
+          "maxMs": 23
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 85,
+          "maxMs": 43
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 132,
+          "maxMs": 67
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 71,
+          "maxMs": 24
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 207,
+          "maxMs": 207
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 47,
+          "maxMs": 47
+        }
+      }
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 757,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 8,
+          "totalMs": 259,
+          "maxMs": 51
+        },
+        "rest_request": {
+          "count": 8,
+          "totalMs": 818,
+          "maxMs": 267
+        },
+        "worker_auth": {
+          "count": 8,
+          "totalMs": 2,
+          "maxMs": 2
+        },
+        "rpc": {
+          "count": 8,
+          "totalMs": 1105,
+          "maxMs": 310
+        },
+        "member_auth": {
+          "count": 12,
+          "totalMs": 458,
+          "maxMs": 109
+        },
+        "member_call": {
+          "count": 4,
+          "totalMs": 1812,
+          "maxMs": 632
+        },
+        "storage_read": {
+          "count": 3,
+          "totalMs": 452,
+          "maxMs": 166
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 597,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 46,
+          "maxMs": 26
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 89,
+          "maxMs": 49
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 166,
+          "maxMs": 166
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 306,
+          "maxMs": 242
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 252,
+          "maxMs": 168
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 594,
+          "maxMs": 594
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 97,
+          "maxMs": 97
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 333,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 47,
+          "maxMs": 27
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 116,
+          "maxMs": 66
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 170,
+          "maxMs": 97
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 82,
+          "maxMs": 31
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 332,
+          "maxMs": 332
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 131,
+          "maxMs": 131
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 213,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 45,
+          "maxMs": 23
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 96,
+          "maxMs": 51
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 142,
+          "maxMs": 75
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 79,
+          "maxMs": 34
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 212,
+          "maxMs": 212
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 47,
+          "maxMs": 47
+        }
+      }
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 676,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 8,
+          "totalMs": 214,
+          "maxMs": 37
+        },
+        "rest_request": {
+          "count": 8,
+          "totalMs": 977,
+          "maxMs": 303
+        },
+        "worker_auth": {
+          "count": 8,
+          "totalMs": 1,
+          "maxMs": 1
+        },
+        "rpc": {
+          "count": 8,
+          "totalMs": 1204,
+          "maxMs": 340
+        },
+        "member_auth": {
+          "count": 12,
+          "totalMs": 343,
+          "maxMs": 38
+        },
+        "member_call": {
+          "count": 4,
+          "totalMs": 1603,
+          "maxMs": 675
+        },
+        "storage_read": {
+          "count": 3,
+          "totalMs": 242,
+          "maxMs": 87
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 264,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 45,
+          "maxMs": 26
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 97,
+          "maxMs": 52
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 143,
+          "maxMs": 72
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 89,
+          "maxMs": 40
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 263,
+          "maxMs": 263
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 82,
+          "maxMs": 82
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 257,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 37,
+          "maxMs": 19
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 109,
+          "maxMs": 55
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 149,
+          "maxMs": 76
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 78,
+          "maxMs": 34
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 256,
+          "maxMs": 256
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 80,
+          "maxMs": 80
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 333,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 51,
+          "maxMs": 26
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 96,
+          "maxMs": 51
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 151,
+          "maxMs": 77
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 74,
+          "maxMs": 27
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 332,
+          "maxMs": 332
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 153,
+          "maxMs": 153
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 231,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 43,
+          "maxMs": 23
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 83,
+          "maxMs": 46
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 128,
+          "maxMs": 69
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 76,
+          "maxMs": 26
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 230,
+          "maxMs": 230
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 74,
+          "maxMs": 74
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 196,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 43,
+          "maxMs": 22
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 84,
+          "maxMs": 44
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 129,
+          "maxMs": 66
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 64,
+          "maxMs": 23
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 195,
+          "maxMs": 195
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 41,
+          "maxMs": 41
+        }
+      }
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 649,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 8,
+          "totalMs": 204,
+          "maxMs": 37
+        },
+        "rest_request": {
+          "count": 8,
+          "totalMs": 972,
+          "maxMs": 283
+        },
+        "worker_auth": {
+          "count": 8,
+          "totalMs": 1,
+          "maxMs": 1
+        },
+        "rpc": {
+          "count": 8,
+          "totalMs": 1187,
+          "maxMs": 311
+        },
+        "member_auth": {
+          "count": 12,
+          "totalMs": 340,
+          "maxMs": 54
+        },
+        "member_call": {
+          "count": 4,
+          "totalMs": 1611,
+          "maxMs": 606
+        },
+        "storage_read": {
+          "count": 3,
+          "totalMs": 263,
+          "maxMs": 105
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 336,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 51,
+          "maxMs": 35
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 93,
+          "maxMs": 48
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 146,
+          "maxMs": 84
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 92,
+          "maxMs": 40
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 336,
+          "maxMs": 336
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 146,
+          "maxMs": 146
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 306,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 58,
+          "maxMs": 34
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 84,
+          "maxMs": 43
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 145,
+          "maxMs": 76
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 155,
+          "maxMs": 114
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 305,
+          "maxMs": 305
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 98,
+          "maxMs": 98
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 280,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 56,
+          "maxMs": 33
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 96,
+          "maxMs": 51
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 155,
+          "maxMs": 79
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 94,
+          "maxMs": 40
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 280,
+          "maxMs": 280
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 80,
+          "maxMs": 80
+        }
+      }
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 701,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 8,
+          "totalMs": 313,
+          "maxMs": 59
+        },
+        "rest_request": {
+          "count": 8,
+          "totalMs": 831,
+          "maxMs": 278
+        },
+        "worker_auth": {
+          "count": 8,
+          "totalMs": 2,
+          "maxMs": 2
+        },
+        "rpc": {
+          "count": 8,
+          "totalMs": 1183,
+          "maxMs": 319
+        },
+        "member_auth": {
+          "count": 12,
+          "totalMs": 452,
+          "maxMs": 80
+        },
+        "member_call": {
+          "count": 4,
+          "totalMs": 1700,
+          "maxMs": 656
+        },
+        "storage_read": {
+          "count": 3,
+          "totalMs": 327,
+          "maxMs": 123
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 330,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 75,
+          "maxMs": 42
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 113,
+          "maxMs": 66
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 191,
+          "maxMs": 100
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 112,
+          "maxMs": 44
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 329,
+          "maxMs": 329
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 93,
+          "maxMs": 93
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 302,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 46,
+          "maxMs": 26
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 107,
+          "maxMs": 54
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 155,
+          "maxMs": 80
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 89,
+          "maxMs": 41
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 301,
+          "maxMs": 301
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 99,
+          "maxMs": 99
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 255,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 54,
+          "maxMs": 33
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 103,
+          "maxMs": 54
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 160,
+          "maxMs": 87
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 89,
+          "maxMs": 36
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 255,
+          "maxMs": 255
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 55,
+          "maxMs": 55
+        }
+      }
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 695,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 8,
+          "totalMs": 224,
+          "maxMs": 41
+        },
+        "rest_request": {
+          "count": 8,
+          "totalMs": 919,
+          "maxMs": 336
+        },
+        "worker_auth": {
+          "count": 8,
+          "totalMs": 2,
+          "maxMs": 2
+        },
+        "rpc": {
+          "count": 8,
+          "totalMs": 1158,
+          "maxMs": 376
+        },
+        "member_auth": {
+          "count": 12,
+          "totalMs": 334,
+          "maxMs": 38
+        },
+        "member_call": {
+          "count": 4,
+          "totalMs": 1495,
+          "maxMs": 693
+        },
+        "storage_read": {
+          "count": 3,
+          "totalMs": 199,
+          "maxMs": 72
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 345,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 60,
+          "maxMs": 36
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 90,
+          "maxMs": 46
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 152,
+          "maxMs": 83
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 92,
+          "maxMs": 43
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 345,
+          "maxMs": 345
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 144,
+          "maxMs": 144
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 252,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 56,
+          "maxMs": 31
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 88,
+          "maxMs": 47
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 147,
+          "maxMs": 80
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 85,
+          "maxMs": 35
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 251,
+          "maxMs": 251
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 66,
+          "maxMs": 66
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 242,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 68,
+          "maxMs": 51
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 94,
+          "maxMs": 48
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 164,
+          "maxMs": 100
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 99,
+          "maxMs": 52
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 241,
+          "maxMs": 241
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 50,
+          "maxMs": 50
+        }
+      }
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 689,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 8,
+          "totalMs": 265,
+          "maxMs": 51
+        },
+        "rest_request": {
+          "count": 8,
+          "totalMs": 971,
+          "maxMs": 294
+        },
+        "worker_auth": {
+          "count": 8,
+          "totalMs": 2,
+          "maxMs": 2
+        },
+        "rpc": {
+          "count": 8,
+          "totalMs": 1263,
+          "maxMs": 330
+        },
+        "member_auth": {
+          "count": 12,
+          "totalMs": 428,
+          "maxMs": 55
+        },
+        "member_call": {
+          "count": 4,
+          "totalMs": 1672,
+          "maxMs": 675
+        },
+        "storage_read": {
+          "count": 3,
+          "totalMs": 244,
+          "maxMs": 119
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 409,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 61,
+          "maxMs": 35
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 100,
+          "maxMs": 53
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 164,
+          "maxMs": 83
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 155,
+          "maxMs": 77
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 408,
+          "maxMs": 408
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 164,
+          "maxMs": 164
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 427,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 43,
+          "maxMs": 26
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 109,
+          "maxMs": 57
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 155,
+          "maxMs": 79
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 62,
+          "maxMs": 21
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 425,
+          "maxMs": 425
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 238,
+          "maxMs": 238
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 338,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 39,
+          "maxMs": 21
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 91,
+          "maxMs": 47
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 132,
+          "maxMs": 66
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 77,
+          "maxMs": 30
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 337,
+          "maxMs": 337
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 175,
+          "maxMs": 175
+        }
+      }
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 678,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 8,
+          "totalMs": 223,
+          "maxMs": 43
+        },
+        "rest_request": {
+          "count": 8,
+          "totalMs": 889,
+          "maxMs": 308
+        },
+        "worker_auth": {
+          "count": 8,
+          "totalMs": 2,
+          "maxMs": 2
+        },
+        "rpc": {
+          "count": 8,
+          "totalMs": 1134,
+          "maxMs": 354
+        },
+        "member_auth": {
+          "count": 12,
+          "totalMs": 373,
+          "maxMs": 42
+        },
+        "member_call": {
+          "count": 4,
+          "totalMs": 1598,
+          "maxMs": 676
+        },
+        "storage_read": {
+          "count": 3,
+          "totalMs": 284,
+          "maxMs": 135
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 365,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 66,
+          "maxMs": 42
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 88,
+          "maxMs": 46
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 156,
+          "maxMs": 85
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 128,
+          "maxMs": 67
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 364,
+          "maxMs": 364
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 137,
+          "maxMs": 137
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 368,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 84,
+          "maxMs": 44
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 109,
+          "maxMs": 66
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 195,
+          "maxMs": 107
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 131,
+          "maxMs": 62
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 367,
+          "maxMs": 367
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 105,
+          "maxMs": 105
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 219,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 41,
+          "maxMs": 22
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 91,
+          "maxMs": 50
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 135,
+          "maxMs": 70
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 77,
+          "maxMs": 27
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 218,
+          "maxMs": 218
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 52,
+          "maxMs": 52
+        }
+      }
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 703,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 8,
+          "totalMs": 328,
+          "maxMs": 63
+        },
+        "rest_request": {
+          "count": 8,
+          "totalMs": 917,
+          "maxMs": 286
+        },
+        "worker_auth": {
+          "count": 8,
+          "totalMs": 3,
+          "maxMs": 2
+        },
+        "rpc": {
+          "count": 8,
+          "totalMs": 1265,
+          "maxMs": 338
+        },
+        "member_auth": {
+          "count": 12,
+          "totalMs": 403,
+          "maxMs": 52
+        },
+        "member_call": {
+          "count": 4,
+          "totalMs": 1690,
+          "maxMs": 676
+        },
+        "storage_read": {
+          "count": 3,
+          "totalMs": 228,
+          "maxMs": 84
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 661,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 47,
+          "maxMs": 25
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 111,
+          "maxMs": 60
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 143,
+          "maxMs": 143
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 307,
+          "maxMs": 221
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 191,
+          "maxMs": 131
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 657,
+          "maxMs": 657
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 200,
+          "maxMs": 200
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 668,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 64,
+          "maxMs": 40
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 101,
+          "maxMs": 55
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 155,
+          "maxMs": 155
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 327,
+          "maxMs": 237
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 200,
+          "maxMs": 137
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 665,
+          "maxMs": 665
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 184,
+          "maxMs": 184
+        }
+      }
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 291,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 2,
+          "totalMs": 40,
+          "maxMs": 21
+        },
+        "rest_request": {
+          "count": 2,
+          "totalMs": 89,
+          "maxMs": 44
+        },
+        "worker_auth": {
+          "count": 2,
+          "totalMs": 0,
+          "maxMs": 0
+        },
+        "rpc": {
+          "count": 2,
+          "totalMs": 133,
+          "maxMs": 66
+        },
+        "member_auth": {
+          "count": 3,
+          "totalMs": 72,
+          "maxMs": 28
+        },
+        "member_call": {
+          "count": 1,
+          "totalMs": 291,
+          "maxMs": 291
+        },
+        "storage_read": {
+          "count": 1,
+          "totalMs": 126,
+          "maxMs": 126
+        }
+      }
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 1125,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1",
+      "timings": {
+        "rest_probe": {
+          "count": 8,
+          "totalMs": 278,
+          "maxMs": 61
+        },
+        "rest_request": {
+          "count": 8,
+          "totalMs": 1141,
+          "maxMs": 367
+        },
+        "worker_auth": {
+          "count": 8,
+          "totalMs": 164,
+          "maxMs": 162
+        },
+        "rpc": {
+          "count": 8,
+          "totalMs": 1600,
+          "maxMs": 453
+        },
+        "member_auth": {
+          "count": 12,
+          "totalMs": 641,
+          "maxMs": 168
+        },
+        "member_call": {
+          "count": 4,
+          "totalMs": 2411,
+          "maxMs": 1042
+        },
+        "storage_read": {
+          "count": 3,
+          "totalMs": 430,
+          "maxMs": 155
+        }
+      }
+    }
+  ]
+}

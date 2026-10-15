@@ -1,6 +1,6 @@
 # Identity projection performance — 2026-10-15
 
-Status: diagnostic API deployed; optimized database function tested locally only, Production SQL approval pending.
+Status: exact named migration explicitly approved and applied to Production on 2026-10-15. Live verification passed; performance and browser evidence below.
 
 ## Evidence and cause
 
@@ -21,7 +21,7 @@ Same ordinary synthetic viewer, one real local Gift-derived participant, native 
 -32 native integration checks passed, including block both directions, deletion, photo privacy, replacement, worker revocation, actual logout during ordinary/streamed download, original private Storage and cleanup boundaries.
 -45 focused diagnostic/pipeline checks passed, including concurrent-request metric isolation and sensitive-field rejection.
 
-## Exact proposed Production change
+## Exact approved Production change
 
 `supabase/migrations/20261015194106_competition_identity_projection_once.sql`
 
@@ -29,12 +29,26 @@ Changes ONLY `famo_identity.read_identities(uuid,uuid,text)`. No table rows, ind
 
 Predecessor must match live-verified MD5 `41b6bb1a9a858c2dd421cf305d5b3b41`, owner postgres, existing exact ACL, STABLE SECURITY DEFINER and empty search_path. Transaction-local lock timeout3s and statement timeout15s. Postflight retains owner/ACL/function security attributes. Repeated application or predecessor/ACL drift must fail atomically.
 
-The reviewed migration body is identical to the native-tested local candidate. Production activation requires the user's explicit approval for this Security-owned database function; earlier image-processing deployment approval does not by itself approve a new SQL migration.
+The user explicitly approved this named Security migration. The deployed body was compared exactly with the candidate after LF normalization; no additional function or privilege was changed.
 
-## After approval
+## Production activation and measurement
 
-Re-read exact predecessor/hash and alias; apply only this named migration; verify owner/ACL/body and both live tabs. Compare current per-stage timings and replay the measured service path on the existing shared400Kbps/600ms browser harness. Do not advertise an end-to-end timing until measured. Ruby Heart remains active; purchases and award execution remain untouched.
+Preflight confirmed the exact predecessor, owner, ACL and stable current alias. Supabase apply_migration returned success. Postflight owner, ACL, STABLE SECURITY DEFINER and empty search_path are unchanged. board_users retains hash 48fbb0769fa88041bd69db6835e7f820. The new Production hash is 487d105e71a552905de2b2aaf9eadfb3. The earlier local hash 00861dd73bb881f9b8debdb6374549a5 used different line endings inside the function body; exact LF-normalized comparison passed. A new local test reproduces the Production hash and verifies that the prepared, unused rollback restores the exact predecessor and authority.
+
+Post-only diagnostics start 2026-10-15T20:08:48Z, after successful activation. Thirteen successful identity/preview responses: median 689ms, range 629–1125ms, compared with the preceding ten-response median 831.5ms. Observed median reduction 142.5ms (17.1%). This is service response duration, not full navigation/photo display time. Separate sequential samples include network and warm-up variability; this is not an isolated randomized SQL benchmark. All captured HTTP completions were 200; eight protected RPCs/probes and twelve provider checks remain per metadata-plus-three-photo request.
+
+Live browser verification: sender and receiver top-three photos decode at 96px, all six visible names and profile links present. Sender scores 6/5/3/3/1/1; Receiver scores 8/6/2/1/1/1. Ruby Heart remains Live now. Account settings, points, purchases, lifecycle and awards were not mutated. No frontend or API redeployment was necessary; the previously verified release remains active.
+
+## Controlled slow-wire browser replay
+
+Local-only fixture tests/competitions/identity-projection-preview uses the same current 96px transport, client parser and UI for both variants. It shares 400Kbps across image/metadata responses and delays response chunks by 600ms. Whole-service medians 831.5/689ms are replayed with equal stage splits as a modeling assumption, not directly measured stage latency. Separate photo calls retain the same 312.5ms delay in both variants. App download, login and real cellular variability are excluded. No live identities or images are copied into the fixture.
+
+This measures browser rendering under a controlled model, not phone performance. See browser-comparison-run1.json and browser-comparison.json for independent repeats and browser-privacy.json for account/denial/expiry checks. The improvement is modest; do not claim instant avatars or that the remaining latency has been solved.
 
 References: Supabase [sessions](https://supabase.com/docs/guides/auth/sessions) and [getUser](https://supabase.com/docs/reference/javascript/auth-getuser). Existing live-session validation remains mandatory; no claims-cache substitute was introduced.
 
-Migration safety test completed: exact predecessor accepted, repeat/body drift rejected atomically, ACL drift rejected without modifying the function (3/3). The pending approval is solely for this named SQL migration.
+Migration safety tests: 5/5, including exact deployed LF body and unused rollback. The previous 32 native privacy/Auth/Storage and 45 diagnostic/pipeline checks cover the unchanged authority path; they were not mislabeled as fresh live block/account-mutation tests.
+
+Measured replay results (two runs): cold Sender/Receiver podium photos before 2109–2154ms; after 1969–1998ms. Visible names after 1406–1426ms versus 1558–1564ms before. Return to the previously loaded Sender tab was 26ms in all cases within its original unexpired lease; this is reuse, not a new network round trip. No lease extension or cross-account reuse was added.
+
+Fresh controlled browser privacy regression: 5/5 passed (denied revalidation removes names/links/photos; account change clears immediately; only the new account projection displays; inactive original lease expires; expired photos do not resurface). This supplements the earlier native Auth/REST/Storage tests; no live user block/privacy/account settings were modified.
