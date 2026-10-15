@@ -134,7 +134,7 @@ const MessageItem = ({ message, currentUser, senderName, userRole, onDelete, set
       <div {...bubbleStyle(cosmeticAppearance)} className={`max-w-[80%] px-4 py-2 rounded-2xl relative shadow-sm ${isOwn ? 'bg-blue-500 text-white rounded-br-none' : 'bg-white text-gray-900 border border-gray-100 rounded-bl-none'}`}>
         <CosmeticBadge appearance={cosmeticAppearance}/>{attachment ? <><SharedContentCard content={attachment.content} senderId={message.sender_id} senderName={senderName} />{attachment.text && <p className="mt-2 text-sm break-words whitespace-pre-wrap"><SharedMessageText text={attachment.text} /></p>}</>
           : <p className="text-sm break-words whitespace-pre-wrap leading-relaxed"><SharedMessageText text={message.body}/></p>}
-        <div className={`flex items-center justify-between mt-1 gap-2 ${isOwn ? 'text-blue-100' : 'text-gray-400'}`}>
+        <div className={`cosmetic-message-meta flex items-center justify-between mt-1 gap-2 ${isOwn ? 'text-blue-100' : 'text-gray-400'}`}>
           <p className="text-[10px]">{formatMessageTimestamp(message.created_at)}</p>
           {isOwn && message.seen_at && <span className="text-[10px]">✓ Seen</span>}
           {isOwn && !message.seen_at && <span className="text-[10px]">✓</span>}

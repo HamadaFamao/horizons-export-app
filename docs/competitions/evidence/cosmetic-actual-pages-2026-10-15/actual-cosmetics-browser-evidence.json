@@ -1,0 +1,229 @@
+{
+  "environment": "disposable localhost GoTrue/Postgres/PostgREST; actual app pages",
+  "observations": [
+    {
+      "badges": [
+        "famo-starkeeper-v1"
+      ],
+      "case": "owner-aurora",
+      "frames": [
+        "championship-sovereign-v1"
+      ],
+      "heading": "Cosmetic Aurora",
+      "identity": "ordinary@competition.test",
+      "path": "/profile",
+      "scroll": 1265,
+      "width": 1280
+    },
+    {
+      "badges": [
+        "famo-starkeeper-v1"
+      ],
+      "case": "visitor-ocean-to-aurora",
+      "frames": [
+        "championship-sovereign-v1"
+      ],
+      "heading": "Cosmetic Aurora",
+      "path": "/user/200003",
+      "scroll": 375,
+      "width": 390
+    },
+    {
+      "badges": 1,
+      "case": "visitor-photo-hidden",
+      "frames": 0
+    },
+    {
+      "badges": 0,
+      "case": "visitor-blocked",
+      "frames": 0
+    },
+    {
+      "badges": [
+        "famo-starkeeper-v1",
+        "famo-starkeeper-v1",
+        "famo-rose-voice-v1"
+      ],
+      "bubbles": [
+        {
+          "design": "famo-rose-chat-v1",
+          "text": "LOCAL Aurora message — frame badge and bubble06:06"
+        },
+        {
+          "design": "famo-ocean-chat-v1",
+          "text": "LOCAL Ocean reply06:06✓"
+        }
+      ],
+      "case": "private-chat-ocean",
+      "frames": [
+        "championship-sovereign-v1"
+      ],
+      "identity": "expiry@competition.test",
+      "scroll": 390,
+      "width": 390
+    },
+    {
+      "badges": 0,
+      "bubbles": 0,
+      "case": "private-chat-blocked",
+      "frames": 0
+    },
+    {
+      "badges": [
+        "famo-rose-voice-v1"
+      ],
+      "bubbles": [
+        {
+          "design": "famo-ocean-chat-v1",
+          "text": "LOCAL Ocean live message — equipped accessories"
+        }
+      ],
+      "case": "actual-room-message",
+      "frames": [
+        "championship-moonlight-v1"
+      ],
+      "path": "/rooms/169aa1a7-18d4-4e46-be53-f433abf4493c",
+      "scroll": 390,
+      "width": 390
+    },
+    {
+      "badges": [
+        "famo-rose-voice-v1"
+      ],
+      "bubbles": [
+        "famo-ocean-chat-v1"
+      ],
+      "case": "room-approved-authority",
+      "frames": [
+        "championship-moonlight-v1"
+      ]
+    },
+    {
+      "badges": 0,
+      "bubbles": 0,
+      "case": "room-admission-revoked",
+      "composer": false,
+      "denied": "denied",
+      "frames": 0
+    },
+    {
+      "badges": [
+        "famo-starkeeper-v1"
+      ],
+      "bubbles": [
+        {
+          "design": "famo-rose-chat-v1",
+          "text": "LOCAL Aurora after account switch"
+        }
+      ],
+      "case": "room-account-switch-aurora",
+      "frames": [
+        "championship-sovereign-v1"
+      ],
+      "identity": "ordinary@competition.test"
+    },
+    {
+      "badges": 1,
+      "case": "bag-remove-frame-owner",
+      "frames": 0
+    },
+    {
+      "badges": [
+        "famo-rose-voice-v1",
+        "famo-rose-voice-v1"
+      ],
+      "bubbles": [
+        {
+          "design": "famo-ocean-chat-v1",
+          "text": "LOCAL Ocean reply06:06"
+        }
+      ],
+      "case": "bag-remove-badge-bubble-chat",
+      "identity": "ordinary@competition.test"
+    },
+    {
+      "case": "bubble-timestamp-contrast",
+      "rows": [
+        {
+          "bubble": "rgb(25, 60, 80)",
+          "design": "famo-ocean-chat-v1",
+          "opacity": "0.75",
+          "time": "rgb(25, 60, 80)"
+        }
+      ]
+    },
+    {
+      "case": "owner-layout-320",
+      "frames": 1,
+      "heading": "Cosmetic Aurora",
+      "scroll": 305,
+      "width": 320
+    },
+    {
+      "case": "owner-layout-1280",
+      "frames": 1,
+      "scroll": 1265,
+      "width": 1280
+    },
+    {
+      "case": "chat-final-390",
+      "rows": [
+        {
+          "bubble": "rgb(70, 44, 60)",
+          "design": "famo-rose-chat-v1",
+          "opacity": "0.75",
+          "time": "rgb(70, 44, 60)"
+        },
+        {
+          "bubble": "rgb(25, 60, 80)",
+          "design": "famo-ocean-chat-v1",
+          "opacity": "0.75",
+          "time": "rgb(25, 60, 80)"
+        }
+      ],
+      "scroll": 390,
+      "width": 390
+    },
+    {
+      "bubbles": 2,
+      "case": "chat-layout-320",
+      "scroll": 320,
+      "width": 320
+    },
+    {
+      "bubbles": 2,
+      "case": "chat-layout-1280",
+      "scroll": 1280,
+      "width": 1280
+    },
+    {
+      "bubbles": [
+        "famo-rose-chat-v1",
+        "famo-ocean-chat-v1"
+      ],
+      "case": "chat-switched-ocean",
+      "frames": [
+        "championship-sovereign-v1"
+      ],
+      "identity": "expiry@competition.test"
+    },
+    {
+      "badges": [
+        "famo-rose-voice-v1"
+      ],
+      "case": "owner-ocean-after-refresh",
+      "frames": [
+        "championship-moonlight-v1"
+      ],
+      "heading": "Cosmetic Ocean",
+      "identity": "expiry@competition.test"
+    },
+    {
+      "badges": 0,
+      "bubbles": 0,
+      "case": "signed-out",
+      "frames": 0,
+      "identity": "Signed out"
+    }
+  ]
+}
