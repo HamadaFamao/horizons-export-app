@@ -1,0 +1,58 @@
+{
+  "decoded": 6,
+  "history": [
+    {
+      "account": "first",
+      "allSixMs": 14082,
+      "mode": "sender",
+      "namesMs": 1049,
+      "podiumMs": 9765,
+      "run": 0,
+      "version": "baseline"
+    },
+    {
+      "account": "first",
+      "allSixMs": 12923,
+      "mode": "sender",
+      "namesMs": 1042,
+      "podiumMs": 7013,
+      "run": 1,
+      "version": "candidate"
+    },
+    {
+      "account": "first",
+      "allSixMs": 13015,
+      "mode": "receiver",
+      "namesMs": 1042,
+      "podiumMs": 7126,
+      "run": 1,
+      "version": "candidate"
+    },
+    {
+      "account": "first",
+      "allSixMs": 12805,
+      "mode": "sender",
+      "namesMs": 1054,
+      "podiumMs": 6920,
+      "run": 1,
+      "version": "candidate"
+    },
+    {
+      "account": "second",
+      "allSixMs": 14280,
+      "mode": "receiver",
+      "namesMs": 1042,
+      "podiumMs": 8012,
+      "run": 1,
+      "version": "candidate"
+    }
+  ],
+  "names": [
+    "Second receiver Fixture 1",
+    "Second receiver Fixture 2",
+    "Second receiver Fixture 3",
+    "Second receiver Fixture 4",
+    "Second receiver Fixture 5",
+    "Second receiver Fixture 6"
+  ]
+}

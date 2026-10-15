@@ -1,0 +1,135 @@
+{
+  "synthetic": true,
+  "notLiveNetworkMeasurement": true,
+  "profile": "Shared downstream: 1.6Mbps/150ms RTT or 400Kbps/600ms RTT; modeled server350ms metadata,700ms media; six32KiB photos; app bundle excluded; no Production calls",
+  "results": [
+    {
+      "profile": "slow4g",
+      "version": "baseline",
+      "mode": "sender",
+      "scoresMs": 413,
+      "namesMs": 557,
+      "podiumMs": 3287,
+      "allSixPhotosMs": 4657
+    },
+    {
+      "profile": "slow4g",
+      "version": "baseline",
+      "mode": "receiver",
+      "scoresMs": 409,
+      "namesMs": 530,
+      "podiumMs": 3288,
+      "allSixPhotosMs": 4669
+    },
+    {
+      "profile": "slow4g",
+      "version": "baseline",
+      "mode": "sender",
+      "scoresMs": 402,
+      "namesMs": 527,
+      "podiumMs": 3268,
+      "allSixPhotosMs": 4624
+    },
+    {
+      "profile": "slow4g",
+      "version": "candidate",
+      "mode": "sender",
+      "scoresMs": 425,
+      "namesMs": 520,
+      "podiumMs": 2151,
+      "allSixPhotosMs": 3745
+    },
+    {
+      "profile": "slow4g",
+      "version": "candidate",
+      "mode": "receiver",
+      "scoresMs": 422,
+      "namesMs": 519,
+      "podiumMs": 2159,
+      "allSixPhotosMs": 3762
+    },
+    {
+      "profile": "slow4g",
+      "version": "candidate",
+      "mode": "sender",
+      "scoresMs": 413,
+      "namesMs": 520,
+      "podiumMs": 2132,
+      "allSixPhotosMs": 3758
+    },
+    {
+      "profile": "slow3g",
+      "version": "baseline",
+      "mode": "sender",
+      "scoresMs": 854,
+      "namesMs": 995,
+      "podiumMs": 7681,
+      "allSixPhotosMs": 11027
+    },
+    {
+      "profile": "slow3g",
+      "version": "baseline",
+      "mode": "receiver",
+      "scoresMs": 866,
+      "namesMs": 1021,
+      "podiumMs": 7803,
+      "allSixPhotosMs": 11127
+    },
+    {
+      "profile": "slow3g",
+      "version": "baseline",
+      "mode": "sender",
+      "scoresMs": 851,
+      "namesMs": 1022,
+      "podiumMs": 7717,
+      "allSixPhotosMs": 11049
+    },
+    {
+      "profile": "slow3g",
+      "version": "candidate",
+      "mode": "sender",
+      "scoresMs": 853,
+      "namesMs": 1022,
+      "podiumMs": 5358,
+      "allSixPhotosMs": 9685
+    },
+    {
+      "profile": "slow3g",
+      "version": "candidate",
+      "mode": "receiver",
+      "scoresMs": 855,
+      "namesMs": 994,
+      "podiumMs": 5515,
+      "allSixPhotosMs": 9870
+    },
+    {
+      "profile": "slow3g",
+      "version": "candidate",
+      "mode": "sender",
+      "scoresMs": 858,
+      "namesMs": 1015,
+      "podiumMs": 5346,
+      "allSixPhotosMs": 9708
+    }
+  ],
+  "comparisons": [
+    {
+      "profile": "slow4g",
+      "baselinePodiumMs": 3281,
+      "candidatePodiumMs": 2147,
+      "baselineAllMs": 4650,
+      "candidateAllMs": 3755,
+      "baselineNamesMs": 538,
+      "candidateNamesMs": 520
+    },
+    {
+      "profile": "slow3g",
+      "baselinePodiumMs": 7734,
+      "candidatePodiumMs": 5406,
+      "baselineAllMs": 11068,
+      "candidateAllMs": 9754,
+      "baselineNamesMs": 1013,
+      "candidateNamesMs": 1010
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "source": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\speed-release-source",
+  "out": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\speed-release-package",
+  "baselineDeployment": "dpl_CouTxp5SXXB6Ko9H3XkzEKvMQ6QF",
+  "changedSource": [
+    "src/features/competitions/protected-identity-source.js"
+  ]
+}
