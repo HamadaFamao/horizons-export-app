@@ -1,0 +1,85 @@
+{
+  "sender": {
+    "names": [
+      "Lina",
+      "Slasher Man",
+      "Hamada ااا",
+      "Famo Tota",
+      "hayah",
+      "Sila"
+    ],
+    "photos": [
+      {
+        "display": 52.95000076293945,
+        "ready": true,
+        "width": 96
+      },
+      {
+        "display": 48.20000076293945,
+        "ready": true,
+        "width": 96
+      },
+      {
+        "display": 48.20000076293945,
+        "ready": true,
+        "width": 96
+      },
+      {
+        "display": 28.075000762939453,
+        "ready": true,
+        "width": 128
+      },
+      {
+        "display": 28.075000762939453,
+        "ready": true,
+        "width": 128
+      },
+      {
+        "display": 28.075000762939453,
+        "ready": true,
+        "width": 128
+      }
+    ],
+    "script": "https://getfamo.com/assets/index-579fb1cc.js",
+    "text": "LeaderboardTop 50 visible competitors · 10 prize positionsPrize zoneYour place in the championship—Score = settled Gift quantity. Appearing in this list does not make you a winner.1LinaPrize position · provisional6Gifts sent2Slasher ManPrize position · provisional5Gifts sent3Hamada اااPrize position · provisional3Gifts sent4Famo TotaPrize position · provisional3Gifts sent5hayahPrize position · provisional1Gifts sent6SilaPrize position · provisional1Gifts sent"
+  },
+  "receiver": {
+    "names": [
+      "Lina",
+      "Hamada ااا",
+      "Soltana",
+      "Mahmoud",
+      "Taleen",
+      "Koka"
+    ],
+    "photos": [
+      {
+        "ready": true,
+        "width": 96
+      },
+      {
+        "ready": true,
+        "width": 96
+      },
+      {
+        "ready": true,
+        "width": 96
+      },
+      {
+        "ready": true,
+        "width": 128
+      },
+      {
+        "ready": true,
+        "width": 128
+      },
+      {
+        "ready": true,
+        "width": 128
+      }
+    ],
+    "text": "LeaderboardTop 50 visible competitors · 0 prize positionsRanking onlyYour place in the championship—Score = settled Gift quantity. Appearing in this list does not make you a winner.1LinaOutside prize positions8Gifts received2Hamada اااOutside prize positions6Gifts received3SoltanaOutside prize positions2Gifts received4MahmoudOutside prize positions1Gifts received5TaleenOutside prize positions1Gifts received6KokaOutside prize positions1Gifts received"
+  },
+  "at": "2026-10-15T19:15:44.197Z",
+  "note": "Live functional verification, not a throttled timing measurement"
+}

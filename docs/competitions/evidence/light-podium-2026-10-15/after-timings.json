@@ -1,0 +1,172 @@
+{
+  "deployment": "dpl_EGHPS1HBYoojo3t8juAmeYDpBPBA",
+  "at": "2026-10-15T19:16:14.952Z",
+  "since": "5m",
+  "note": "Runtime logs: elapsed service time, not browser load; log region is ingress, execution region independently verified by x-vercel-id.",
+  "stats": {
+    "identities": {
+      "n": 4,
+      "medianMs": 970,
+      "minMs": 811,
+      "maxMs": 1196
+    },
+    "media": {
+      "n": 12,
+      "medianMs": 395.5,
+      "minMs": 242,
+      "maxMs": 566
+    }
+  },
+  "rows": [
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 292,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 267,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 242,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 1051,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 889,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 496,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 444,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 438,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 424,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 367,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 323,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 811,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 566,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 522,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "media",
+      "stage": "identity_http",
+      "ms": 279,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "identities",
+      "stage": "identity_http",
+      "ms": 1196,
+      "status": 200,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "other",
+      "stage": "identity_http",
+      "ms": 7,
+      "status": 401,
+      "outcome": "ok",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "other",
+      "stage": "member_call",
+      "ms": 1,
+      "outcome": "failed",
+      "logRegion": "arn1"
+    },
+    {
+      "kind": "other",
+      "stage": "member_auth",
+      "ms": 0,
+      "outcome": "failed",
+      "logRegion": "arn1"
+    }
+  ]
+}

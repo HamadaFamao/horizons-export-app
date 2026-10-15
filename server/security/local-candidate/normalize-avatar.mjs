@@ -41,13 +41,13 @@ async function normalizeImage(input,type,maxBytes,compact=false){
 }
 
 // Delivery-only representation. Stored upload bytes and their digests are unchanged.
-export async function compactDeliveryWebP(png){
+export async function compactDeliveryWebP(png,{podium=false}={}){
  if(!Buffer.isBuffer(png)||png.length>65536||png.length<8||!png.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))throw failure(415);
  await enter(true);
  try{
   const image=sharp(png,{limitInputPixels:256*256,failOn:'warning',animated:true}).timeout({seconds:3});
   const meta=await image.metadata();if(meta.format!=='png'||(meta.pages||1)!==1)throw failure(415);
-  const webp=await image.rotate().resize(128,128,{fit:'cover',withoutEnlargement:true}).toColourspace('srgb').webp({quality:64,effort:1}).toBuffer();
+  const webp=await image.rotate().resize(podium?96:128,podium?96:128,{fit:'cover',withoutEnlargement:true}).toColourspace('srgb').webp({quality:podium?50:64,effort:1}).toBuffer();
   if(webp.length>16384)throw failure(413);return webp;
  }catch(e){if(e.status)throw e;throw failure(415);}finally{leave();}
 }

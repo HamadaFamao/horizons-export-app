@@ -47,13 +47,13 @@ export function createIdentityTransport({call,store,profileStore,readMedia,readP
    await enter(req.method==='GET'&&identities.test(path.pathname),res);entered=true;
    const invoke=(op,input={})=>call(req.headers.authorization,op,input);
    const projection=req.method==='GET'&&path.pathname.match(identities),avatar=req.method==='GET'&&path.pathname.match(media),own=req.method==='GET'&&path.pathname.match(ownMedia);
-   const readImage=async(op,args,webp)=>{
+   const readImage=async(op,args,webp,podium=false)=>{
     if(!store)fail(503);
     const read=async before=>{
      const profile=before.kind==='profile';if(profile&&(!profileStore||op==='owner_avatar_object'))fail(404);
      const png=profile?await profileStore.read(before.reference):await store.read(before.object_key);
      if(!isPNG(png)||!profile&&sha256(png)!==before.sha256)fail(503);
-     return webp?compactDeliveryWebP(png):png;
+     return webp?compactDeliveryWebP(png,{podium}):png;
     };
     if(readMedia)return readMedia(req.headers.authorization,op,args,read);
     const before=await invoke(op,args);if(!before)fail(404);const png=await read(before);
@@ -81,7 +81,7 @@ export function createIdentityTransport({call,store,profileStore,readMedia,readP
         const src=row.avatar_url,args={cycle:m[1],mode:m[2],target:m[3],asset:m[4]};
         // A preview reserves the same bounded service capacity as a standalone image.
         active++;
-        const result=readImage('avatar_object',args,true).then(bytes=>({src,data:bytes.toString('base64')}),()=>({src,unavailable:true})).finally(release);
+        const result=readImage('avatar_object',args,true,true).then(bytes=>({src,data:bytes.toString('base64')}),()=>({src,unavailable:true})).finally(release);
         return [{src,viewer:draft.viewer_id,result}];
        });
       })();preparation.catch(()=>{});

@@ -1,0 +1,9 @@
+{
+  "expectedDeployment": "dpl_B3Xz1dN1Ni9L3wM4FNcqYVXDcxLN",
+  "changedSource": [
+    "server/security/local-candidate/normalize-avatar.mjs",
+    "server/security/hosted-candidate/identity-transport.mjs"
+  ],
+  "backendBaselineExact": true,
+  "frontendUnchanged": true
+}
