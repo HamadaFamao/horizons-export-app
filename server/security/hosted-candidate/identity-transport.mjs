@@ -22,7 +22,7 @@ async function json(req,allowed){
  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!allowed.includes(k)))fail(400);return value;
 }
 const isPNG=b=>Buffer.isBuffer(b)&&b.length>=8&&b.length<=65536&&b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
-export function createIdentityTransport({call,store,profileStore,origin,validateRequest}){
+export function createIdentityTransport({call,store,profileStore,readMedia,origin,validateRequest}){
  assert.equal(typeof call,'function');assert.equal(typeof validateRequest,'function');assert.equal(new URL(origin).origin,origin);
  let active=0;
  return async(req,res)=>{
@@ -38,10 +38,18 @@ export function createIdentityTransport({call,store,profileStore,origin,validate
    let value;
    if(avatar||own){
     if(!store)fail(503);const op=own?'owner_avatar_object':'avatar_object',args=own?{asset:own[1]}:{cycle:avatar[1],mode:avatar[2],target:avatar[3],asset:avatar[4]};
-    const before=await invoke(op,args);if(!before)fail(404);
-    const profile=before.kind==='profile';if(profile&&(!profileStore||own))fail(404);
-    const png=profile?await profileStore.read(before.reference):await store.read(before.object_key);if(!isPNG(png)||!profile&&sha256(png)!==before.sha256)fail(503);
-    const after=await invoke(op,args);if(!after||after.kind!==before.kind||after.asset_id!==before.asset_id||after.reference!==before.reference||after.object_key!==before.object_key||after.sha256!==before.sha256)fail(404);
+    const read=async before=>{
+     const profile=before.kind==='profile';if(profile&&(!profileStore||own))fail(404);
+     const png=profile?await profileStore.read(before.reference):await store.read(before.object_key);
+     if(!isPNG(png)||!profile&&sha256(png)!==before.sha256)fail(503);
+     return png;
+    };
+    let png;
+    if(readMedia)png=await readMedia(req.headers.authorization,op,args,read);
+    else{
+     const before=await invoke(op,args);if(!before)fail(404);png=await read(before);
+     const after=await invoke(op,args);if(!after||after.kind!==before.kind||after.asset_id!==before.asset_id||after.reference!==before.reference||after.object_key!==before.object_key||after.sha256!==before.sha256)fail(404);
+    }
     if(!res.destroyed){res.writeHead(200,{'Content-Type':'image/png','Content-Length':png.length,'Content-Security-Policy':"default-src 'none'; sandbox"});res.end(png);}return;
    }else if(projection)value=await invoke('identities',{cycle:projection[1],mode:projection[2]});
    else if(path.pathname===base+'/privacy'&&['GET','POST'].includes(req.method))value=await invoke(req.method==='GET'?'visibility':'set_visibility',req.method==='GET'?{}:await json(req,['audience','display']));

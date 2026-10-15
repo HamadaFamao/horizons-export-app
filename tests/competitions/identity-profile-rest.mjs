@@ -17,7 +17,7 @@ import {createIdentityTransport} from '../../server/security/hosted-candidate/id
 import {hostedIdentityPoolOptions,hostedIdentityRequestAllowed} from '../../server/security/hosted-candidate/identity-service.mjs';
 import {createHostedPrivateObjectStore} from '../../server/security/hosted-candidate/private-object-store.mjs';
 import {installIdentityREST,identityRESTCandidateSQL,nativeRESTAuthoritySQL} from '../../server/security/rest-candidate/package.mjs';
-import {createIdentityREST,createRESTMemberCaller,createRESTCleanup} from '../../server/security/rest-candidate/rest-client.mjs';
+import {createIdentityREST,createRESTMemberCaller,createRESTMediaReader,createRESTCleanup} from '../../server/security/rest-candidate/rest-client.mjs';
 import {createNativeMediaCredential,mediaIssuer} from '../../server/security/hosted-candidate/native-media-credential.mjs';
 const resources=[];
 const sharp=createRequire(new URL('../../server/security/package.json',import.meta.url))('sharp');
@@ -69,7 +69,8 @@ try{
  const profileStore=createHostedProfilePhotoStore((url,options)=>fetch(storage.storage.url+url.slice(('https://'+ref+'.supabase.co/storage/v1').length),options));
  const protectedProfileStore={read:async ref=>{const png=await profileStore.read(ref);if(afterRead){const fn=afterRead;afterRead=null;await fn();}return png;}};
  let base;server=createServer((req,res)=>handler(req,res));await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;
- const handler=createIdentityTransport({call,store,profileStore:protectedProfileStore,origin:base,validateRequest:req=>req.headers.host===new URL(base).host&&req.headers.origin===base});
+ const readMedia=createRESTMediaReader({rpc:workers.identity.rpc,verify:verifier,seriesId:f.seriesId});
+ const handler=createIdentityTransport({call,readMedia,store,profileStore:protectedProfileStore,origin:base,validateRequest:req=>req.headers.host===new URL(base).host&&req.headers.origin===base});
  let ordinary=await auth('ordinary'),editor=await auth('editor'),viewer=await auth('viewer'),owner=await auth('owner');
  const request=async(path,{session=ordinary,method='GET',data,png,key,expected=null,origin=base}={})=>{
   const r=await fetch(base+path,{method,headers:{Origin:origin,...(session?{Authorization:'Bearer '+session.access_token}:{}),...(data?{'Content-Type':'application/json'}:{}),...(png?{'Content-Type':'image/png'}:{}),...(key?{'Idempotency-Key':key,'If-Match':JSON.stringify(expected??'none')}:{})},body:data?JSON.stringify(data):png});
@@ -238,7 +239,7 @@ try{
  await q("update profiles set avatar_url=$2,settings='{}' where id=$1",[target,profileURL(firstKey)]);
  await q("update profiles set avatar_url=$2,settings='{}' where id=$1",[f.users.expiry.id,profileURL(receiverKey)]);
  await q('delete from famo_identity.visibility where user_id=any($1::uuid[])',[[target,f.users.expiry.id]]);
- const receiverSession=await auth('expiry');let sharedMedia;
+ let receiverSession=await auth('expiry'),sharedMedia;
  await check('current profile identities are shared without competition preferences and ranking facts match across ordinary viewers',async()=>{
   for(const mode of ['sender','receiver']){const a=await identities(mode,ordinary),b=await identities(mode,receiverSession);assert.equal(a.status,200);assert.equal(b.status,200);assert.deepEqual(a.data.identities,b.data.identities);assert.ok(a.data.identities.length>0);assert.ok(a.data.identities[0].display_name);assert.ok(a.data.identities[0].avatar_url.startsWith('/competition-identity-media/'));assert.ok(!JSON.stringify(a.data).includes('/object/public/'));}
   sharedMedia=visible(await identities()).avatar_url;
@@ -261,6 +262,21 @@ try{
   afterRead=()=>q('update profiles set avatar_url=$2 where id=$1',[target,profileURL(secondKey)]);assert.equal((await request(sharedMedia,{session:receiverSession})).status,404);assert.equal((await request(sharedMedia,{session:receiverSession})).status,404);
   sharedMedia=visible(await identities()).avatar_url;assert.equal((await request(sharedMedia,{session:receiverSession})).status,200);
   afterRead=()=>q('insert into blocks(blocker,blocked) values($1,$2)',[target,f.users.expiry.id]);assert.equal((await request(sharedMedia,{session:receiverSession})).status,404);await q('delete from blocks where blocker=$1 and blocked=$2',[target,f.users.expiry.id]);
+ });
+ await check('current profile privacy withdrawal during download discards normalized bytes',async()=>{
+  afterRead=()=>q("update profiles set settings='{\"photoVisibility\":\"private\"}' where id=$1",[target]);
+  const denied=await request(sharedMedia,{session:receiverSession});assert.equal(denied.status,404);assert.ok(!denied.headers.get('content-type').includes('image/'));
+  await q("update profiles set settings='{}' where id=$1",[target]);
+ });
+ await check('identity worker withdrawal during download prevents disclosure',async()=>{
+  afterRead=()=>q('update famo_media_auth.workers set enabled=false where id=$1',[workers.identity.id]);
+  try{const denied=await request(sharedMedia,{session:receiverSession});assert.equal(denied.status,403);assert.ok(!denied.headers.get('content-type').includes('image/'));}
+  finally{await q('update famo_media_auth.workers set enabled=true where id=$1',[workers.identity.id]);}
+ });
+ await check('actual logout during download discards bytes and a fresh login can read again',async()=>{
+  afterRead=async()=>{assert.equal((await f.auth('/logout',{method:'POST',token:receiverSession.access_token})).status,204);};
+  const denied=await request(sharedMedia,{session:receiverSession});assert.equal(denied.status,401);assert.ok(!denied.headers.get('content-type').includes('image/'));
+  receiverSession=await auth('expiry');assert.equal((await request(sharedMedia,{session:receiverSession})).status,200);
  });
  await check('foreign source and nonpublic bucket cannot produce a media reference',async()=>{
   await q('update profiles set avatar_url=$2 where id=$1',[target,'https://outside.invalid/photo.png']);assert.equal(visible(await identities()).avatar_url,null);

@@ -1,0 +1,295 @@
+{
+  "network": "shared 400Kbps, RTT600ms; actual transport and member/media pipeline; synthetic Auth200ms / DB400ms / Storage100ms; same PNG both; excludes app download",
+  "results": [
+    {
+      "label": "baseline sender cold",
+      "namesMs": 1765,
+      "podiumMs": 6653,
+      "allSixMs": 11301
+    },
+    {
+      "label": "baseline receiver cold",
+      "namesMs": 1782,
+      "podiumMs": 5903,
+      "allSixMs": 10025
+    },
+    {
+      "label": "baseline sender return",
+      "namesMs": 35,
+      "podiumMs": 35,
+      "allSixMs": 35
+    },
+    {
+      "label": "candidate sender cold",
+      "namesMs": 1763,
+      "podiumMs": 4801,
+      "allSixMs": 7809
+    },
+    {
+      "label": "candidate receiver cold",
+      "namesMs": 1779,
+      "podiumMs": 4840,
+      "allSixMs": 7866
+    },
+    {
+      "label": "candidate sender return",
+      "namesMs": 30,
+      "podiumMs": 30,
+      "allSixMs": 30
+    }
+  ],
+  "serverRequests": [
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "serverMs": 1035
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2216
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2182
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2183
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2163
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2162
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2162
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "serverMs": 1050
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2158
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2158
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2159
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2174
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2174
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2174
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "serverMs": 1040
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2385
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2356
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2356
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2194
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2194
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2193
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "serverMs": 1038
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2202
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2177
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2177
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2173
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2173
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "serverMs": 2173
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1024
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1142
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1142
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1145
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1135
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "serverMs": 1050
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1149
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1133
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1133
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1144
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1144
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "serverMs": 1144
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import {createNativeMediaCredential} from '../hosted-candidate/native-media-cred
 import {createHostedPrivateObjectStore} from '../hosted-candidate/private-object-store.mjs';
 import {createIdentityTransport} from '../hosted-candidate/identity-transport.mjs';
 import {createProviderSessionVerifier} from '../../competitions/hosted-candidate/provider-session.mjs';
-import {createIdentityREST,createRESTMemberCaller,createRESTCleanup} from './rest-client.mjs';
+import {createIdentityREST,createRESTMemberCaller,createRESTMediaReader,createRESTCleanup} from './rest-client.mjs';
 const projectRef='wymywyrdahtahkfxxkkt';
 function dependencies({worker,mediaWorker,publishableKey}){
  const authority=createNativeMediaCredential({...worker,publishableKey});
@@ -21,7 +21,8 @@ export function createHostedRESTIdentity({identityWorker,mediaWorker,publishable
  const dep=dependencies({worker:identityWorker,mediaWorker,publishableKey});
  const verify=observed('member_auth',createProviderSessionVerifier({projectRef,publishableKey}));
  const call=observed('member_call',createRESTMemberCaller({rpc:dep.rpc,verify,seriesId}));
- const handler=createIdentityTransport({call,store:dep.store,profileStore:{read:observed('storage_read',createHostedProfilePhotoStore().read)},origin:'https://getfamo.com',validateRequest:req=>
+ const readMedia=observed('member_call',createRESTMediaReader({rpc:dep.rpc,verify,seriesId}));
+ const handler=createIdentityTransport({call,readMedia,store:dep.store,profileStore:{read:observed('storage_read',createHostedProfilePhotoStore().read)},origin:'https://getfamo.com',validateRequest:req=>
   req.headers.host==='getfamo.com'&&!req.headers['x-original-url']&&
   (req.headers.origin==='https://getfamo.com'||req.method==='GET'&&!req.headers.origin&&req.headers['sec-fetch-site']==='same-origin')});
  return Object.freeze({handler:observeIdentityHTTP(handler),close:dep.close});

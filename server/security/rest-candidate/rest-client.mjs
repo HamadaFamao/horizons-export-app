@@ -72,3 +72,27 @@ export function createRESTCleanup({rpc,store}){
   return {claimed:rows.length,removed,failed};
  };
 }
+
+// A single protected image read has one verified principal and two fresh fences:
+// before Storage and after normalization. No result/authorization cache and no
+// bytes leave the server until both provider and database checks have passed.
+export function createRESTMediaReader({rpc,verify,seriesId}){
+ assert.equal(typeof rpc,'function');assert.equal(typeof verify,'function');assert.match(seriesId,/^[0-9a-f-]{36}$/i);
+ return async(authorization,op,input,read)=>{
+  assert.ok(['avatar_object','owner_avatar_object'].includes(op));assert.equal(typeof read,'function');
+  const principal=await verify(authorization);
+  const args={p_actor:principal.userId,p_session:principal.sessionId,p_exp:new Date(principal.expiresAt*1000).toISOString(),p_series:seriesId,p_op:op,p_input:input};
+  const fence=async()=>{
+   const checks=await Promise.allSettled([verify(authorization),rpc('request',args)]);
+   for(const check of checks)if(check.status==='rejected')throw check.reason;
+   assert.deepEqual(checks[0].value,principal);
+   return checks[1].value;
+  };
+  const missing=()=>Object.assign(Error('identity_unavailable'),{status:404});
+  const before=await fence();if(!before)throw missing();
+  const value=await read(before);
+  const after=await fence();
+  if(!after||['kind','asset_id','reference','object_key','sha256'].some(key=>after[key]!==before[key]))throw missing();
+  return value;
+ };
+}
