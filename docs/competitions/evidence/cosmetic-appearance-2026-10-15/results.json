@@ -1,0 +1,67 @@
+{
+  "localOnly": true,
+  "realAuth": true,
+  "checks": [
+    {
+      "name": "cancel local cycle produces no cosmetic ownership",
+      "passed": true
+    },
+    {
+      "name": "ordinary user cannot grant; privileged stop grants all three types atomically",
+      "passed": true
+    },
+    {
+      "name": "lost response and concurrent replay retain original ownership and expiry",
+      "passed": true
+    },
+    {
+      "name": "owner equip/remove, stale revision conflict, other-account isolation, and denied grant ACL",
+      "passed": true
+    },
+    {
+      "name": "public profile reveals only equipped cosmetics; owner and unauthenticated boundaries",
+      "passed": true
+    },
+    {
+      "name": "hidden profile and hidden photos obey the unchanged identity authority",
+      "passed": true
+    },
+    {
+      "name": "block in either direction suppresses appearances; old message metadata cannot authorize a read",
+      "passed": true
+    },
+    {
+      "name": "direct conversation membership is required and cannot be swapped for another user",
+      "passed": true
+    },
+    {
+      "name": "locked room requires approved admission, hides unrelated IDs and withdraws appearance on leave",
+      "passed": true
+    },
+    {
+      "name": "deleted target and blocked viewer cannot disclose cosmetics",
+      "passed": true
+    },
+    {
+      "name": "refresh retains authorized projection; logout invalidates the existing access token",
+      "passed": true
+    },
+    {
+      "name": "same frozen grant identity rejects conflicting reuse and live Staff revocation",
+      "passed": true
+    },
+    {
+      "name": "expired fixture entitlement cannot equip or appear active; catalogue retirement rolls all awards back",
+      "passed": true
+    },
+    {
+      "name": "revocation immediately removes equipped appearance and cannot be reversed or alter receipt",
+      "passed": true
+    },
+    {
+      "name": "real refresh preserves inventory; blocked account and logout deny old-token reads/equip",
+      "passed": true
+    }
+  ],
+  "passed": 15
+}

@@ -1,0 +1,16 @@
+{
+  "localOnly": true,
+  "command": "node node_modules/vite/bin/vite.js build --outDir tests/competitions/.runtime/appearance-build",
+  "modules": 3263,
+  "success": true,
+  "files": [
+    {
+      "path": "tests/competitions/.runtime/appearance-build/assets/index-1f7e193b.js",
+      "sha256": "5aa83de2624296ca24c5ea2e72bb92bf52542ba1a04fb60032d14977bfa842a8"
+    },
+    {
+      "path": "tests/competitions/.runtime/appearance-build/assets/index-23ec2480.css",
+      "sha256": "23ec2480070279372504736b669375f7764c13725c7b86e01b3ff9a38159db68"
+    }
+  ]
+}

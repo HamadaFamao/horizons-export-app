@@ -1,3 +1,5 @@
+import useCosmeticAppearance from '@/features/inventory/useCosmeticAppearance';
+import {CosmeticAvatar,CosmeticBadge,bubbleStyle} from '@/features/inventory/CosmeticAppearance';
 import { readInteractionStatus, startInteractionRefresh } from '@/lib/interactionRefresh';
 import React, { useState, useEffect, useRef } from 'react';
 import SharedMessageText from '@/components/SharedMessageText';
@@ -57,7 +59,7 @@ const formatMessageTimestamp = (dateString) => {
 };
 
 // ─── MessageItem ───────────────────────────────────────────────────────────
-const MessageItem = ({ message, currentUser, senderName, userRole, onDelete, setContextMenu, contextMenu, setEmojiBurst }) => {
+const MessageItem = ({ message, currentUser, senderName, userRole, onDelete, setContextMenu, contextMenu, setEmojiBurst, cosmeticAppearance }) => {
   const attachment = messageAttachment(message);
   const isOwn = message.sender_id === currentUser?.id;
   const isVoiceMessage = message.body?.startsWith('VOICE_MESSAGE:');
@@ -129,8 +131,8 @@ const MessageItem = ({ message, currentUser, senderName, userRole, onDelete, set
   // Normal text message
   return (
     <div className={`flex ${isOwn ? 'justify-end' : 'justify-start'} mb-3 group`}>
-      <div className={`max-w-[80%] px-4 py-2 rounded-2xl relative shadow-sm ${isOwn ? 'bg-blue-500 text-white rounded-br-none' : 'bg-white text-gray-900 border border-gray-100 rounded-bl-none'}`}>
-        {attachment ? <><SharedContentCard content={attachment.content} senderId={message.sender_id} senderName={senderName} />{attachment.text && <p className="mt-2 text-sm break-words whitespace-pre-wrap"><SharedMessageText text={attachment.text} /></p>}</>
+      <div {...bubbleStyle(cosmeticAppearance)} className={`max-w-[80%] px-4 py-2 rounded-2xl relative shadow-sm ${isOwn ? 'bg-blue-500 text-white rounded-br-none' : 'bg-white text-gray-900 border border-gray-100 rounded-bl-none'}`}>
+        <CosmeticBadge appearance={cosmeticAppearance}/>{attachment ? <><SharedContentCard content={attachment.content} senderId={message.sender_id} senderName={senderName} />{attachment.text && <p className="mt-2 text-sm break-words whitespace-pre-wrap"><SharedMessageText text={attachment.text} /></p>}</>
           : <p className="text-sm break-words whitespace-pre-wrap leading-relaxed"><SharedMessageText text={message.body}/></p>}
         <div className={`flex items-center justify-between mt-1 gap-2 ${isOwn ? 'text-blue-100' : 'text-gray-400'}`}>
           <p className="text-[10px]">{formatMessageTimestamp(message.created_at)}</p>
@@ -576,6 +578,7 @@ export default function ChatPage() {
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
   };
 
+  const appearanceMap=useCosmeticAppearance({surface:'thread',contextId:thread?.id,targets:[currentUser?.id,recipientId],enabled:!isBlocked&&!blockedByOther&&(routeParamId===thread?.id||routeParamId===recipientId)});
   const handleSendMessage = async () => {
     const trimmedInput = inputValue.trim();
     if (sendInFlight.current || (!trimmedInput && !pendingContentShare) || !thread?.id || !currentUser?.id) return;
@@ -851,12 +854,12 @@ export default function ChatPage() {
           </button>
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate(`/user/${otherUser.id}`)}>
             <div className="relative">
-              <UserAvatar user={otherUser} size="md" className={isVip ? 'ring-2 ring-yellow-400' : ''} />
+              <CosmeticAvatar compact appearance={appearanceMap[recipientId]}><UserAvatar user={otherUser} size="md" className={isVip ? 'ring-2 ring-yellow-400' : ''} /></CosmeticAvatar>
             </div>
             <div>
               <div className="flex items-center gap-1.5">
                 <p className="font-bold text-gray-900 leading-tight">
-                  {otherUser.name}
+                  {otherUser.name}<CosmeticBadge appearance={appearanceMap[recipientId]}/>
                   {isMuted && <span className="ml-1 text-xs" title="Chat muted">🔕</span>}
                 </p>
                 {vipInfo.isVip && (
@@ -978,7 +981,7 @@ export default function ChatPage() {
                   </div>
                 )}
                 <MessageItem
-                  message={message} currentUser={currentUser} userRole={userRole} senderName={message.sender_id===currentUser.id?currentUser.name:otherUser.name}
+                  cosmeticAppearance={appearanceMap[message.sender_id]} message={message} currentUser={currentUser} userRole={userRole} senderName={message.sender_id===currentUser.id?currentUser.name:otherUser.name}
                   onDelete={handleDeleteMessage} setContextMenu={setContextMenu}
                   contextMenu={contextMenu} setEmojiBurst={setEmojiBurst}
                 />

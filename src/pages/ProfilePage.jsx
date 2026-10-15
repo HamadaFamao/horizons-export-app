@@ -1,3 +1,5 @@
+import useCosmeticAppearance from '@/features/inventory/useCosmeticAppearance';
+import {CosmeticAvatar,CosmeticBadge} from '@/features/inventory/CosmeticAppearance';
 import ProfileCollectionsEntry from '@/components/profile/ProfileCollectionsEntry';
 import FamoEmptyState from '@/components/FamoEmptyState';
 import OwnerProfileLinks from '@/components/profile/OwnerProfileLinks';
@@ -79,6 +81,8 @@ export default function ProfilePage() {
 
   const [baseProfile, setProfile] = useState(null);
   const profile = useMemo(() => profileWithFamily(baseProfile, currentFamily), [baseProfile, currentFamily]);
+  const appearanceMap=useCosmeticAppearance({surface:'profile',contextId:authUser?.id,targets:[authUser?.id],enabled:profile?.id===authUser?.id});
+  const cosmeticAppearance=appearanceMap[authUser?.id];
   const [galleryPhotos, setGalleryPhotos] = useState([]);
   const [galleryIndex, setGalleryIndex] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -383,10 +387,10 @@ export default function ProfilePage() {
           <div className="owner-profile__header-body">
           <div className="owner-profile__identity">
             <div className="relative shrink-0 self-start">
-              <img src={profile.avatar_url || '/default-avatar.svg'} alt={profile.name || 'Your avatar'}
+              <CosmeticAvatar appearance={cosmeticAppearance}><img src={profile.avatar_url || '/default-avatar.svg'} alt={profile.name || 'Your avatar'}
                 data-vip-tier={vipInfo.isVip ? vipInfo.tier : undefined}
                 className={cn('famo-identity-avatar owner-profile__avatar w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white shadow-lg', vipStyle.avatarRingClassName)}
-                onError={event => { if (!event.currentTarget.src.endsWith('/default-avatar.svg')) event.currentTarget.src = '/default-avatar.svg'; }} />
+                onError={event => { if (!event.currentTarget.src.endsWith('/default-avatar.svg')) event.currentTarget.src = '/default-avatar.svg'; }} /></CosmeticAvatar>
               <button onClick={() => navigate('/profile/edit')} aria-label="Change avatar" className="absolute bottom-0 right-0 rounded-full bg-rose-500 text-white p-2 border-2 border-white shadow-sm hover:bg-rose-600"><Pencil className="w-4 h-4" /></button>
             </div>
             <div className="flex-1 min-w-0">
@@ -398,7 +402,7 @@ export default function ProfilePage() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 mt-3">
-                <LevelBadge level={displayLevel} size="sm" showName={true} />
+                <CosmeticBadge appearance={cosmeticAppearance}/><LevelBadge level={displayLevel} size="sm" showName={true} />
                 {staffRole && <span className={cn('rounded-full px-3 py-1 text-xs font-semibold border', staffRole === 'manager' ? 'bg-purple-100 text-purple-800 border-purple-200' : staffRole === 'admin' ? 'bg-red-100 text-red-800 border-red-200' : 'bg-blue-100 text-blue-800 border-blue-200')}>🛡️ {staffRole === 'manager' ? 'Manager' : staffRole === 'admin' ? 'Admin' : 'Moderator'}</span>}
                 {vipInfo.isVip && <VipBadge tier={vipInfo.tier} title={vipInfo.expiresLabel || undefined} />}
                 <span className="inline-flex items-center gap-1.5 text-xs text-gray-500"><span className={cn('w-2 h-2 rounded-full', onlineStatus.isOnline ? 'bg-emerald-500' : 'bg-gray-300')} />{onlineStatus.text}</span>

@@ -1,0 +1,1 @@
+import {build} from 'esbuild';await build({entryPoints:['tests/competitions/cosmetic-appearance-ui.test.jsx'],outfile:'tests/competitions/.runtime/cosmetic-appearance-ui.test.mjs',bundle:true,platform:'node',format:'esm',packages:'external',alias:{'@':'./src'},loader:{'.css':'empty'},logLevel:'warning'});await import('./.runtime/cosmetic-appearance-ui.test.mjs');

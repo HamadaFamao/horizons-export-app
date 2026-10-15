@@ -1,0 +1,20 @@
+{
+  "localOnly": true,
+  "appearanceUnitAndRender": {
+    "passed": 8,
+    "failed": 0
+  },
+  "inventoryRegression": {
+    "passed": 7,
+    "failed": 0
+  },
+  "designStoreRegression": {
+    "passed": 11,
+    "failed": 0
+  },
+  "commands": [
+    "node tests/competitions/cosmetic-appearance-ui.mjs",
+    "node tests/competitions/inventory-ui.mjs",
+    "node tests/competitions/design-render.mjs"
+  ]
+}

@@ -1,3 +1,5 @@
+import useCosmeticAppearance from '@/features/inventory/useCosmeticAppearance';
+import {CosmeticAvatar,CosmeticBadge} from '@/features/inventory/CosmeticAppearance';
 import { giftRequest } from '@/lib/giftRequest';
 import useConnectionStats from '@/hooks/useConnectionStats';
 import {setConnectionFollow,connectionCommand,connectionError} from '@/lib/connections';
@@ -64,6 +66,8 @@ export default function UserProfilePage() {
 
   // Active tab
   const [activeTab, setActiveTab] = useState('posts');
+  const appearanceMap=useCosmeticAppearance({surface:'profile',contextId:profile?.id,targets:[profile?.id],enabled:!loading&&!error&&!!profile&&(String(profile.profile_id)===String(profileId)||profile.id===profileId)});
+  const cosmeticAppearance=appearanceMap[profile?.id];
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -332,7 +336,7 @@ export default function UserProfilePage() {
               {/* Avatar + Info */}
               <div className="visitor-identity flex items-start gap-5">
                 <div className="relative shrink-0">
-                  <img
+                  <CosmeticAvatar appearance={cosmeticAppearance}><img
                     src={profile.avatar_url || '/default-avatar.svg'}
                     alt={profile.name}
                     data-vip-tier={vipInfo.isVip ? vipInfo.tier : undefined}
@@ -341,7 +345,7 @@ export default function UserProfilePage() {
                       vipStyle.avatarRingClassName
                     )}
                     onError={(e) => { e.currentTarget.src = '/default-avatar.svg'; }}
-                  />
+                  /></CosmeticAvatar>
                   {onlineStatus?.isOnline && (
                     <div className="absolute bottom-1.5 right-1.5 w-4 h-4 bg-green-500 border-2 border-white rounded-full shadow-sm">
                       <div className="absolute inset-0 rounded-full bg-green-500 animate-ping opacity-75"></div>
@@ -354,7 +358,7 @@ export default function UserProfilePage() {
                     {profile.name}{profile.age ? <span className="text-gray-500 font-medium text-xl">, {profile.age}</span> : ''}
                   </h1>
 
-                  {/* Badges Row */}
+                  <CosmeticBadge appearance={cosmeticAppearance}/>{/* Badges Row */}
                   <div className="flex flex-wrap gap-2 mt-2">
                     {displayLevel > 0 && (
                       <div className="shadow-sm rounded-full">

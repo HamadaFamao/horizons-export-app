@@ -14,6 +14,7 @@ import { createPreviewLab } from './adapter-lab';
 import '@/pages/home-experience.css';
 import './preview.css';
 import InventoryPreview from './inventory-preview';
+import AppearancePreview from './appearance-preview';
 import {Storefront} from '@/features/store/Storefront';
 if (!import.meta.env.DEV) throw new Error('The synthetic Competition entry is for local development only.');
 const params = new URLSearchParams(location.search);
@@ -32,6 +33,7 @@ function Preview() {
     <header className="local-preview-nav" dir={arabic ? 'rtl' : 'ltr'}><Link to="/" className="local-preview-brand">famo<span>LOCAL STUDIO</span></Link><nav aria-label="Preview navigation"><Link to="/championships">{arabic ? 'البطولات' : 'Championships'}</Link><Link to="/store">{arabic?'المتجر':'Store'}</Link><Link to="/rooms">{arabic ? 'الغرف' : 'Rooms'}</Link><Link to="/admin/competitions">{arabic ? 'الإدارة' : 'Admin'}</Link><button type="button" onClick={() => { setArabic(v => !v); document.documentElement.lang = arabic ? 'en' : 'ar'; }}>{arabic ? 'English' : 'العربية'}</button></nav></header>
     <Routes>
       <Route path="/" element={<div className="local-preview-home"><p className="local-preview-label">LOCAL PREVIEW · Existing Home card components</p><HomeShowcaseView items={homeItems} arabic={arabic}/></div>}/>
+      <Route path="/appearance" element={<AppearancePreview/>}/>
       <Route path="/bag" element={<InventoryPreview arabic={arabic}/>}/>
       <Route path="/store" element={<Storefront arabic={arabic}/>}/>
       <Route path="/championships" element={<ChampionshipsHub/>}/>

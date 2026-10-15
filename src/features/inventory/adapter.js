@@ -8,7 +8,7 @@ export function createInventoryAdapter(client, userId) {
   return data;
  }
  return {read:({signal}={})=>call('cosmetic_inventory_read',{},signal),
- equip:({slot,awardId,revision,signal})=>call('cosmetic_inventory_equip',{p_slot:slot,p_award:awardId,p_expected_revision:String(revision)},signal)};
+ equip:async({slot,awardId,revision,signal})=>{const data=await call('cosmetic_inventory_equip',{p_slot:slot,p_award:awardId,p_expected_revision:String(revision)},signal);if(typeof window!=='undefined')window.dispatchEvent(new Event('famo-cosmetics-changed'));return data;}};
 }
 // Requests are invalidated on refresh, logout, account change, or close. Never cache another owner.
 export function createInventoryController(adapter,onChange){

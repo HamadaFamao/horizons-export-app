@@ -1,6 +1,7 @@
+import {installAppearance,appearanceCases} from './cosmetic-appearance-cases.mjs';
 import assert from 'node:assert/strict';import fs from 'node:fs';import {randomUUID} from 'node:crypto';
 import {fullAuthFixture} from './full-auth-fixture.mjs';import {installTrial} from './trial-release.fixture.mjs';
-const out='docs/competitions/evidence/cosmetic-inventory-2026-10-15';fs.mkdirSync(out,{recursive:true});let f,failure;const checks=[];
+const out='docs/competitions/evidence/'+(process.env.COSMETIC_APPEARANCE==='1'?'cosmetic-appearance':'cosmetic-inventory')+'-2026-10-15';fs.mkdirSync(out,{recursive:true});let f,failure;const checks=[];
 const check=async(name,fn)=>{console.log('CHECK '+name);await fn();checks.push({name,passed:true});console.log('PASS '+name);};
 try{
  f=await fullAuthFixture({a11FullComposition:true,authAlgorithm:'HS256',jwtExpirySeconds:900,initialCycleDate:'2030-01-07',installCompetition:async db=>{
@@ -10,6 +11,7 @@ try{
    await c.query(fs.readFileSync('supabase/migrations/20261015003309_competition_store_catalog.sql','utf8'));
    await c.query(fs.readFileSync('supabase/migrations/20261015004559_competition_cosmetic_inventory_local.sql','utf8'));
    await c.query(fs.readFileSync('server/competitions/local-candidate/cosmetic-trial-bridge.sql','utf8'));
+   if(process.env.COSMETIC_APPEARANCE==='1')await installAppearance(c);
   }finally{c.release();}
  }});
  const q=(s,p)=>f.db.pool.query(s,p),login=async name=>(await f.auth('/token?grant_type=password',{data:f.credentials[name]})).data;
@@ -51,6 +53,7 @@ try{
   assert.equal((await rpc('cosmetic_inventory_equip',{p_slot:'frame',p_award:frame.award_id,p_expected_revision:'0'},receiver.data.access_token)).status,403);
   for(const role of ['anon','authenticated','service_role']){const p=(await q("select has_function_privilege($1,'famo_private.grant_competition_cosmetic(jsonb)','execute') can_grant,has_table_privilege($1,'famo_private.cosmetic_awards','insert') write",[role])).rows[0];assert.deepEqual(p,{can_grant:false,write:false});}
  });
+ if(process.env.COSMETIC_APPEARANCE==='1')await appearanceCases({f,q,rpc,ordinary,receiver,owned,check});
  await check('same frozen grant identity rejects conflicting reuse and live Staff revocation',async()=>{
   const context=(await q('select context from famo_private.cosmetic_awards order by id limit 1')).rows[0].context;
   const conn=await f.db.pool.connect();try{await conn.query('begin;set local role postgres');await conn.query("select set_config('request.jwt.claims',$1,true)",[JSON.stringify(JSON.parse(Buffer.from(editor.access_token.split('.')[1],'base64url')))]);
@@ -66,6 +69,7 @@ try{
   assert.equal((await rpc('cosmetic_inventory_equip',{p_slot:'frame',p_award:expired,p_expected_revision:bag.revision})).status,403);
   const next=await start();await send();const before=(await q('select count(*)::int n from famo_private.cosmetic_awards')).rows[0].n;
   await q("update famo_private.virtual_items set status='retired' where id=$1",[awards[1].item_id]);
+  if(process.env.COSMETIC_APPEARANCE==='1'){const appearance=await rpc('cosmetic_appearance_read',{p_surface:'profile',p_context:f.users.ordinary.id,p_targets:[f.users.ordinary.id]});assert.equal(appearance.status,200);assert(!appearance.data.items.some(x=>x.slot==='badge'));}
   const r=await stop(next,'award');assert.notEqual(r.status,200);assert.equal((await q('select count(*)::int n from famo_private.cosmetic_awards')).rows[0].n,before);
   assert.equal((await q('select count(*)::int n from famo_competitions.trial_awards where competition_id=$1',[next.id])).rows[0].n,0);
   assert.equal((await q('select state from famo_competitions.cycles where id=$1',[next.id])).rows[0].state,'active');assert.equal((await stop(next,'cancel')).status,200);

@@ -1,3 +1,5 @@
+import useCosmeticAppearance from '@/features/inventory/useCosmeticAppearance';
+import {CosmeticAvatar,CosmeticBadge,bubbleStyle} from '@/features/inventory/CosmeticAppearance';
 import VoiceEffectsPanel from './VoiceEffectsPanel';
 import GlobalMessageComposer from './GlobalMessageComposer';
 import useRoomEmojiInteraction from '@/hooks/useRoomEmojiInteraction';
@@ -173,6 +175,7 @@ export default function RoomChat({
   onOpenSpinGame,
   activeSpinSession,
 }) {
+  const appearanceMap=useCosmeticAppearance({surface:'room',contextId:room?.id,targets:(visibleMessages||[]).map(m=>m.sender_user_id||m.user_id),enabled:!!isJoinedToRoom});
   const [footerHeight, setFooterHeight] = React.useState(0);
   const [userScrolledUp, setUserScrolledUp] = React.useState(false);
   const footerRef = React.useRef(null);
@@ -641,15 +644,15 @@ export default function RoomChat({
                     <div key={m.id} className="px-3 py-1 flex items-start gap-2">
                       <button
                         onClick={() => openUserCard(senderUserId)}
-                        className="w-7 h-7 rounded-full overflow-hidden flex items-center justify-center cursor-pointer shrink-0 mt-0.5"
+                        className="w-7 h-7 rounded-full flex items-center justify-center cursor-pointer shrink-0 mt-0.5"
                         title="Open user card"
                       >
-                        <img
+                        <CosmeticAvatar compact appearance={appearanceMap[senderUserId]}><img
                           src={avatar}
                           alt={name}
                           onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
-                          className="w-full h-full rounded-full object-cover shrink-0"
-                        />
+                          className="w-7 h-7 rounded-full object-cover shrink-0"
+                        /></CosmeticAvatar>
                       </button>
 
                       <div className="min-w-0 flex-1">
@@ -660,14 +663,14 @@ export default function RoomChat({
                             title="Open user card"
                           >
                             {isVip && !isHost && !isMod ? <VipBadge tier={vipNumber} compact className="mr-1" /> : null}
-                            <span>{name}</span>
+                            <span>{name}</span><CosmeticBadge appearance={appearanceMap[senderUserId]}/>
                           </button>
                           {renderRoleBadge(senderUserId)}
-                          <span
+                          <span {...bubbleStyle(appearanceMap[senderUserId])}
                             dir="auto"
                             className={isVip
-                              ? "text-xs text-white font-medium break-words whitespace-pre-wrap"
-                              : "text-xs text-white/80 break-words whitespace-pre-wrap"
+                              ? "cosmetic-message-text text-xs text-white font-medium break-words whitespace-pre-wrap"
+                              : "cosmetic-message-text text-xs text-white/80 break-words whitespace-pre-wrap"
                             }
                           >
                             {m.content}

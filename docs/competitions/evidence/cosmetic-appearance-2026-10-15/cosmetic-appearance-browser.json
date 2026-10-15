@@ -1,0 +1,72 @@
+{
+  "localOnly": true,
+  "syntheticPresentation": true,
+  "actualAuthTestedSeparately": true,
+  "checks": [
+    {
+      "badges": 3,
+      "bubbles": 2,
+      "frames": 0,
+      "scroll": 320,
+      "state": "photo-hidden",
+      "width": 320
+    },
+    {
+      "badges": 0,
+      "bubbles": 0,
+      "frames": 0,
+      "scroll": 320,
+      "state": "blocked",
+      "width": 320
+    },
+    {
+      "badges": 0,
+      "bubbles": 0,
+      "frames": 0,
+      "scroll": 320,
+      "state": "private",
+      "width": 320
+    },
+    {
+      "badges": 0,
+      "bubbles": 0,
+      "frames": 0,
+      "scroll": 320,
+      "state": "not-admitted",
+      "width": 320
+    },
+    {
+      "badges": 0,
+      "bubbles": 0,
+      "frames": 0,
+      "scroll": 320,
+      "state": "account-switch",
+      "width": 320
+    },
+    {
+      "badges": 3,
+      "bubbles": 2,
+      "frames": 2,
+      "scroll": 320,
+      "state": "visible",
+      "width": 320
+    },
+    {
+      "bubbles": [
+        "famo-ocean-chat-v1",
+        "famo-ocean-chat-v1"
+      ],
+      "scroll": 390,
+      "width": 390
+    },
+    {
+      "bubbles": [
+        "famo-midnight-chat-v1",
+        "famo-midnight-chat-v1"
+      ],
+      "scroll": 1280,
+      "width": 1280
+    }
+  ],
+  "consoleErrors": []
+}
