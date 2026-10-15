@@ -47,12 +47,13 @@ export function createIdentityTransport({call,store,profileStore,readMedia,readP
    await enter(req.method==='GET'&&identities.test(path.pathname),res);entered=true;
    const invoke=(op,input={})=>call(req.headers.authorization,op,input);
    const projection=req.method==='GET'&&path.pathname.match(identities),avatar=req.method==='GET'&&path.pathname.match(media),own=req.method==='GET'&&path.pathname.match(ownMedia);
-   const readImage=async(op,args,webp,podium=false)=>{
+   const readImage=async(op,args,webp,podium=false,progressive=false)=>{
     if(!store)fail(503);
     const read=async before=>{
      const profile=before.kind==='profile';if(profile&&(!profileStore||op==='owner_avatar_object'))fail(404);
      const png=profile?await profileStore.read(before.reference):await store.read(before.object_key);
      if(!isPNG(png)||!profile&&sha256(png)!==before.sha256)fail(503);
+     if(progressive){const [preview,full]=await Promise.all([compactDeliveryWebP(png,{preview:true}),compactDeliveryWebP(png,{podium:true})]);return{preview,full};}
      return webp?compactDeliveryWebP(png,{podium}):png;
     };
     if(readMedia)return readMedia(req.headers.authorization,op,args,read);
@@ -67,7 +68,8 @@ export function createIdentityTransport({call,store,profileStore,readMedia,readP
     const png=await readImage(op,args,webp);
     if(!res.destroyed){res.writeHead(200,{'Content-Type':webp?'image/webp':'image/png','Content-Length':png.length,'Content-Security-Policy':"default-src 'none'; sandbox"});res.end(png);}return;
    }else if(projection){
-    const bundle=req.headers.accept==='application/vnd.famo.identity-preview+json'&&typeof readPodium==='function';
+    const progressive=req.headers.accept==='application/vnd.famo.identity-progressive+json';
+    const bundle=(progressive||req.headers.accept==='application/vnd.famo.identity-preview+json')&&typeof readPodium==='function';
     // Ranking is a performance hint only. The existing identity and image checks
     // independently authorize every target; no new disclosure or grant capability.
     const podium=bundle?Promise.resolve().then(()=>readPodium(req.headers.authorization,projection[1],projection[2])).catch(()=>null):null;
@@ -81,7 +83,7 @@ export function createIdentityTransport({call,store,profileStore,readMedia,readP
         const src=row.avatar_url,args={cycle:m[1],mode:m[2],target:m[3],asset:m[4]};
         // A preview reserves the same bounded service capacity as a standalone image.
         active++;
-        const result=readImage('avatar_object',args,true,true).then(bytes=>({src,data:bytes.toString('base64')}),()=>({src,unavailable:true})).finally(release);
+        const result=readImage('avatar_object',args,true,true,progressive).then(bytes=>progressive?({src,data:bytes.full.toString('base64'),preview:bytes.preview.toString('base64')}):({src,data:bytes.toString('base64')}),()=>({src,unavailable:true})).finally(release);
         return [{src,viewer:draft.viewer_id,result}];
        });
       })();preparation.catch(()=>{});
@@ -95,9 +97,12 @@ export function createIdentityTransport({call,store,profileStore,readMedia,readP
      const selected=prepared.filter(r=>r.viewer===value.viewer_id&&visible.has(r.src));
      if(res.destroyed)return;
      res.writeHead(200,{'Content-Type':'application/x-ndjson','X-Accel-Buffering':'no'});
-     res.write(JSON.stringify({...value,avatar_previews:selected.map(r=>r.src)})+'\n');
+     res.write(JSON.stringify({...value,avatar_previews:selected.map(r=>r.src),...(progressive?{preview_version:2}:{})})+'\n');
      res.flushHeaders?.();
-     await Promise.allSettled(selected.map(async({result})=>{const frame=await result;if(!res.destroyed)res.write(JSON.stringify(frame)+'\n');}));
+     const upgrades=[];
+     await Promise.allSettled(selected.map(async({result})=>{const frame=await result;if(!res.destroyed){if(progressive&&frame.preview){res.write(JSON.stringify({src:frame.src,data:frame.preview})+'\n');upgrades.push({src:frame.src,data:frame.data,upgrade:true});}else res.write(JSON.stringify(frame)+'\n');}}));
+     // All small images precede refinement bytes, avoiding head-of-line delay.
+     for(const frame of upgrades)if(!res.destroyed)res.write(JSON.stringify(frame)+'\n');
      if(!res.destroyed)res.end();return;
     }
    }

@@ -64,7 +64,7 @@ export function createProtectedIdentitySource({accessToken,viewerId,endpoint='/a
    });
    let response;
    for(let attempt=0;attempt<2;attempt++){
-    try{response=await fetch(path,{method:'GET',headers:{Authorization:'Bearer '+accessToken,...(media?{Accept:'image/webp, image/png'}:path.endsWith('/identities')?{Accept:'application/vnd.famo.identity-preview+json'}:{})},priority:priority==='podium'?'high':'auto',
+    try{response=await fetch(path,{method:'GET',headers:{Authorization:'Bearer '+accessToken,...(media?{Accept:'image/webp, image/png'}:path.endsWith('/identities')?{Accept:'application/vnd.famo.identity-progressive+json'}:{})},priority:priority==='podium'?'high':'auto',
      credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});}
     catch(error){if(attempt===0&&!controller.signal.aborted){await wait();continue;}throw error;}
     if(attempt===0&&[502,503,504].includes(response.status)){await response.body?.cancel();await wait();continue;}

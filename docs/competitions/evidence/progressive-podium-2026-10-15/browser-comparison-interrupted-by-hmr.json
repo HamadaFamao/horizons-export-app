@@ -1,0 +1,751 @@
+{
+  "network": "shared 400Kbps, RTT600ms; same authorization; 96px baseline versus 48px first image then original 96px refinement; same 689ms service replay in both variants; equal stage split is a model; synthetic identities, no live data; excludes app download",
+  "results": [
+    {
+      "label": "baseline sender cold",
+      "namesMs": 1408,
+      "podiumMs": 1966,
+      "allSixMs": 3520,
+      "refinedMs": 1966
+    },
+    {
+      "label": "baseline receiver cold",
+      "namesMs": 1440,
+      "podiumMs": 2004,
+      "allSixMs": 3546,
+      "refinedMs": 2004
+    },
+    {
+      "label": "baseline sender return",
+      "namesMs": 43,
+      "podiumMs": 64,
+      "allSixMs": 64,
+      "refinedMs": 64
+    },
+    {
+      "label": "candidate sender cold",
+      "namesMs": 1425,
+      "podiumMs": 2724,
+      "allSixMs": 4250,
+      "refinedMs": 17194
+    },
+    {
+      "label": "candidate receiver cold",
+      "namesMs": 1417,
+      "podiumMs": 1612,
+      "allSixMs": 4992,
+      "refinedMs": 2164
+    },
+    {
+      "label": "candidate sender return",
+      "namesMs": 33,
+      "podiumMs": 54,
+      "allSixMs": 1596,
+      "refinedMs": 54
+    }
+  ],
+  "serverRequests": [
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 889
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "handlerMs": 694
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 325
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 324
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 322
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "handlerMs": 692
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 322
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 321
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 320
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "handlerMs": 705
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 319
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 318
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 318
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 706
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 327
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 317
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 316
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 729
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 322
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 319
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 317
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 317
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 314
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 327
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 711
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 330
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 328
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 709
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 329
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 327
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 326
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 695
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 693
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 327
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 326
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 324
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 713
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 747
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 707
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 722
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 330
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 318
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 316
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 699
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 331
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 330
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 329
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 404,
+      "handlerMs": 1
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 404,
+      "handlerMs": 0
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 404,
+      "handlerMs": 1
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 719
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 690
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 388
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 356
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 354
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 703
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 317
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 316
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 315
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 697
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 320
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 317
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 316
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 760
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 321
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 319
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 318
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 767
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 752
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 331
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 325
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 328
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 713
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 327
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 325
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 323
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 701
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 320
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 318
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 317
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 716
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 320
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 316
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 314
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 709
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 314
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 320
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 318
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 702
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 325
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 316
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 321
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "handlerMs": 703
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 322
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 320
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 318
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "handlerMs": 715
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 316
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 316
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 315
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 707
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 315
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 323
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 321
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 317
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 698
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 706
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 315
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 315
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 314
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 327
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 326
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 325
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 326
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 324
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 321
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 732
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "at": "2026-10-15T20:33:19.999Z",
+  "sender": {
+    "names": [
+      "Lina",
+      "Slasher Man",
+      "Hamada ااا",
+      "Famo Tota",
+      "hayah",
+      "Sila"
+    ],
+    "photos": [
+      {
+        "complete": true,
+        "width": 96
+      },
+      {
+        "complete": true,
+        "width": 96
+      },
+      {
+        "complete": true,
+        "width": 96
+      }
+    ],
+    "scripts": [
+      "/pwa-install-capture.js",
+      "/assets/index-b0b63943.js",
+      "/registerSW.js"
+    ]
+  },
+  "receiver": {
+    "live": true,
+    "names": [
+      "Lina",
+      "Hamada ااا",
+      "Soltana",
+      "Mahmoud",
+      "Taleen",
+      "Koka"
+    ],
+    "photos": [
+      {
+        "complete": true,
+        "width": 96
+      },
+      {
+        "complete": true,
+        "width": 96
+      },
+      {
+        "complete": true,
+        "width": 96
+      }
+    ]
+  }
+}

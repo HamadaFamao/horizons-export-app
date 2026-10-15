@@ -3,6 +3,8 @@ import {useCompetition} from './CompetitionContext';
 export default function CompetitorAvatar({name,src,preview,revision,active=true,priority}){
  const {adapter}=useCompetition(),load=adapter.getCompetitorAvatar;
  const context=useMemo(()=>({src,load,preview}),[src,load,preview]);
+ const allocated=useRef(new Set());
+ const objectURL=blob=>{const url=URL.createObjectURL(blob);allocated.current.add(url);return url;};
  const current=useRef(null),jobRef=useRef(null);current.current={context,until:revision};
  const [failed,setFailed]=useState(null),[image,setImage]=useState(null);
  useEffect(()=>{
@@ -15,7 +17,13 @@ export default function CompetitorAvatar({name,src,preview,revision,active=true,
     const accepted=current.current;
     if(!job.alive||accepted.context!==context||performance.now()>=accepted.until)return;
     // Fresh protected bytes passed server checks. Use only the current metadata deadline.
-    setImage({context,until:accepted.until,url:URL.createObjectURL(blob)});
+    setImage({context,until:accepted.until,url:objectURL(blob)});
+    if(preview?.refinement)preview.refinement.then(full=>{
+     const fresh=current.current;
+     if(!job.alive||fresh.context!==context||performance.now()>=accepted.until)return;
+     // Refinement cannot renew the original authorization lease.
+     setImage({context,until:accepted.until,url:objectURL(full)});
+    }).catch(()=>{});
    }).catch(()=>{if(job.alive&&current.current.context===context)setImage(null);})
     .finally(()=>{job.busy=false;});
   };
@@ -25,10 +33,13 @@ export default function CompetitorAvatar({name,src,preview,revision,active=true,
  useEffect(()=>{if(jobRef.current?.context===context)jobRef.current.refresh();},[context,revision]);
  useEffect(()=>{if(image?.context!==context)setImage(null);},[context]);
  useEffect(()=>{
+  // React may batch preview and refinement; revoke superseded URLs even if never committed.
+  for(const url of allocated.current)if(url!==image?.url){URL.revokeObjectURL(url);allocated.current.delete(url);}
   if(!image)return;
   const timer=setTimeout(()=>setImage(old=>old===image?null:old),Math.max(0,image.until-performance.now()));
-  return()=>{clearTimeout(timer);URL.revokeObjectURL(image.url);};
+  return()=>{clearTimeout(timer);URL.revokeObjectURL(image.url);allocated.current.delete(image.url);};
  },[image]);
+ useEffect(()=>()=>{for(const url of allocated.current)URL.revokeObjectURL(url);allocated.current.clear();},[]);
  // A prior photo survives a pending read only until its own original deadline.
  // Different token/account/source, a denied read, or an expired lease hides it.
  const visible=load?(image?.context===context&&performance.now()<image.until?image.url:null):src;

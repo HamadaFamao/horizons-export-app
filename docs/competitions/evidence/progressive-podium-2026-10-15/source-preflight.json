@@ -1,0 +1,12 @@
+{
+  "target": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\progressive-podium-source",
+  "expectedDeployment": "dpl_4bZ8X5oKgA9GGu7u9j4R6BG6pnSC",
+  "changedSource": [
+    "src/features/competitions/CompetitorAvatar.jsx",
+    "src/features/competitions/protected-identity-source.js",
+    "src/features/competitions/protected-identity-stream.js",
+    "server/security/local-candidate/normalize-avatar.mjs",
+    "server/security/hosted-candidate/identity-transport.mjs"
+  ],
+  "backendBaselineExact": true
+}

@@ -11,12 +11,12 @@ const src=i=>`/competition-identity-media/${cycle}/sender/${ids[i]}/44444444-444
 const value=()=>({available:true,viewer_id:viewer,identities:ids.map((user_id,i)=>({user_id,visible:true,display_name:'Synthetic',avatar_url:src(i)}))});
 const png=fs.readFileSync(new URL('./tab-speed-preview/candidate.png',import.meta.url));
 const accept='application/vnd.famo.identity-preview+json';
-async function run({deny=false,slow=false,wrongViewer=false,negotiated=true,missing=false,finalHidden=false}={}){
+async function run({deny=false,slow=false,wrongViewer=false,negotiated=true,missing=false,finalHidden=false,progressive=false}={}){
  const calls=[],p={userId:viewer,sessionId:'session',expiresAt:2000000000};let read=false;
  const readMedia=createRESTMediaReader({seriesId:cycle,verify:async()=>p,rpc:async(_,a)=>{calls.push(a.p_input.target);return deny&&read?null:{kind:'profile',asset_id:a.p_input.asset,reference:a.p_input.target}}});
  const h=createIdentityTransport({call:async(a,b,c,options)=>{options.onAuthorizedRead?.(value());await new Promise(r=>setTimeout(r,10));return finalHidden?{...value(),identities:[]}:value()},readMedia,readPodium:async()=>({user_id:wrongViewer?ids[0]:viewer,rows:[{user_id:ids[4],rank:'1'},{user_id:ids[2],rank:2},{user_id:ids[5],rank:3},{user_id:ids[0],rank:4}]}),store:{},profileStore:{read:async()=>{read=true;if(slow)await new Promise(r=>setTimeout(r,1600));if(missing)throw Error('storage');return png}},origin:'https://getfamo.com',validateRequest:()=>true});
  let body,status,headers={},ended,lines='',firstAt;const start=performance.now();
- await h({url:`/api/competitions/identity/competitions/${cycle}/leaderboards/sender/identities`,method:'GET',headers:{authorization:'Bearer fixture',...(negotiated?{accept}:{})}},{destroyed:false,setHeader:(k,v)=>headers[k]=v,writeHead:(s,h)=>{status=s;Object.assign(headers,h)},write:b=>{lines+=b;firstAt??=performance.now()-start;},end:b=>{if(b)body=JSON.parse(b);ended=performance.now()-start}});
+ await h({url:`/api/competitions/identity/competitions/${cycle}/leaderboards/sender/identities`,method:'GET',headers:{authorization:'Bearer fixture',...(negotiated?{accept:progressive?'application/vnd.famo.identity-progressive+json':accept}:{})}},{destroyed:false,setHeader:(k,v)=>headers[k]=v,writeHead:(s,h)=>{status=s;Object.assign(headers,h)},write:b=>{lines+=b;firstAt??=performance.now()-start;},end:b=>{if(b)body=JSON.parse(b);ended=performance.now()-start}});
  if(lines){const frames=lines.trim().split('\n').map(x=>JSON.parse(x));body={...frames[0],avatar_previews:frames.slice(1).filter(x=>x.data)};}return{body,status,headers,calls,ended,lines,firstAt};
 }
 test('bundle uses ranked top three, not UUID order, and retains image before/after fences',async()=>{
@@ -83,4 +83,22 @@ test('metadata queue timeout is bounded and returns retryable 503 without starti
  let release;const gate=new Promise(r=>release=r);let calls=0;const h=createIdentityTransport({call:async()=>{calls++;await gate;return value()},origin:'https://getfamo.com',validateRequest:()=>true});
  const response=()=>({destroyed:false,setHeader(){},writeHead(s){this.status=s},end(){}}),req={url:`/api/competitions/identity/competitions/${cycle}/leaderboards/sender/identities`,method:'GET',headers:{}};
  const jobs=Array.from({length:4},()=>h(req,response()));await new Promise(r=>setImmediate(r));const pending=response();await h(req,pending);assert.equal(pending.status,503);assert.equal(calls,4);release();await Promise.all(jobs);
+});
+
+// Same production image fences, exercised for both representations.
+test('progressive stream emits all small previews before any original-quality refinement',async()=>{
+ const r=await run({progressive:true}),frames=r.lines.trim().split('\n').map(JSON.parse);assert.equal(frames.length,7);assert.equal(frames[0].preview_version,2);assert.equal(r.calls.length,6);
+ assert(frames.slice(1,4).every(f=>!f.upgrade));assert(frames.slice(4).every(f=>f.upgrade));
+ const stream=readIdentityStream(new Response(r.lines),{viewerId:viewer});const metadata=await stream.metadata;await stream.done;
+ for(const row of metadata.identities.filter(r=>r.avatar_preview)){const small=await row.avatar_preview,full=await row.avatar_preview.refinement;assert(small.size<full.size*.5);}
+});
+for(const reason of ['deny','finalHidden','wrongViewer','missing'])test('progressive bytes retain denial fences '+reason,async()=>{const r=await run({progressive:true,[reason]:true});assert.equal(r.body.avatar_previews.length,0);});
+for(const mutation of ['early','duplicate','version','foreign','oversize'])test('progressive refinement rejects '+mutation,async()=>{
+ const r=await run({progressive:true}),frames=r.lines.trim().split('\n').map(JSON.parse);
+ if(mutation==='early'){const f=frames.splice(4,1)[0];frames.splice(1,0,f);}if(mutation==='duplicate')frames.push(frames[4]);if(mutation==='version')frames[0].preview_version=3;if(mutation==='foreign')frames[4].src=src(0);if(mutation==='oversize')frames[4].data='a'.repeat(21849);
+ const stream=readIdentityStream(new Response(frames.map(f=>JSON.stringify(f)+'\n').join('')),{viewerId:viewer});await assert.rejects(stream.done);await stream.metadata.catch(()=>{});
+});
+test('truncated refinement rejects upgrade while retaining only already-authorized preview',async()=>{
+ const r=await run({progressive:true}),frames=r.lines.trim().split('\n');const stream=readIdentityStream(new Response(frames.slice(0,4).join('\n')+'\n'),{viewerId:viewer});const v=await stream.metadata;await stream.done;
+ for(const row of v.identities.filter(r=>r.avatar_preview)){assert((await row.avatar_preview).size>0);await assert.rejects(row.avatar_preview.refinement);}
 });

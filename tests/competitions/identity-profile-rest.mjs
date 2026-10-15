@@ -298,7 +298,7 @@ try{
   const denied=await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'});assert.equal(denied.status,401);assert.ok(!denied.headers.get('content-type').includes('image/'));
   receiverSession=await auth('expiry');assert.equal((await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'})).status,200);
  });
- const streamed=()=>request(api+'/competitions/'+cycle+'/leaderboards/sender/identities',{session:receiverSession,accept:'application/vnd.famo.identity-preview+json'});
+ const streamed=()=>request(api+'/competitions/'+cycle+'/leaderboards/sender/identities',{session:receiverSession,accept:process.env.COMPETITION_TEST_PROGRESSIVE==='1'?'application/vnd.famo.identity-progressive+json':'application/vnd.famo.identity-preview+json'});
  await check('negotiated podium stream uses actual ranking SQL Auth REST and Storage',async()=>{
   const r=await streamed();assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'application/x-ndjson');assert(r.frames.some(x=>x.data));assert(r.frames.length<=3);
   for(const frame of r.frames.filter(x=>x.data))assert.equal((await sharp(Buffer.from(frame.data,'base64')).metadata()).format,'webp');

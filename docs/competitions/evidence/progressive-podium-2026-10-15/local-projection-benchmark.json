@@ -1,0 +1,34 @@
+{
+  "localOnly": true,
+  "synthetic": true,
+  "samples": [
+    {
+      "version": "baseline",
+      "ms": [
+        633,
+        430,
+        391,
+        349,
+        279,
+        215,
+        319,
+        379
+      ]
+    },
+    {
+      "version": "candidate",
+      "ms": [
+        554,
+        460,
+        819,
+        356,
+        481,
+        259,
+        159,
+        146
+      ]
+    }
+  ],
+  "exactProjectionPreserved": true,
+  "aclPreserved": true
+}

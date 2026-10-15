@@ -1,0 +1,58 @@
+{
+  "executionHeader": "arn1::arn1::8f4cg-1792096368793-ced136bd8141",
+  "at": "2026-10-15T20:32:48.831Z",
+  "deployment": "dpl_HZ5HBdwDEkwpQqmHT11cjL2hzgVC",
+  "alias": "getfamo.com",
+  "ready": true,
+  "results": [
+    {
+      "path": "/",
+      "status": 200,
+      "sha256": "da9c5103289ee785c531006a67cc2b074ddeced2958f07b433a78a097742a451",
+      "bytes": 7456,
+      "mainMatches": true
+    },
+    {
+      "path": "/profile",
+      "status": 200,
+      "sha256": "da9c5103289ee785c531006a67cc2b074ddeced2958f07b433a78a097742a451",
+      "bytes": 7456,
+      "mainMatches": true
+    },
+    {
+      "path": "/store?category=accessories&type=chat_bubble",
+      "status": 200,
+      "sha256": "da9c5103289ee785c531006a67cc2b074ddeced2958f07b433a78a097742a451",
+      "bytes": 7456,
+      "mainMatches": true
+    },
+    {
+      "path": "/championships/0a0226f9-89a7-4c54-ae57-2302b4c82cd5",
+      "status": 200,
+      "sha256": "da9c5103289ee785c531006a67cc2b074ddeced2958f07b433a78a097742a451",
+      "bytes": 7456,
+      "mainMatches": true
+    },
+    {
+      "path": "/admin/competitions",
+      "status": 200,
+      "sha256": "da9c5103289ee785c531006a67cc2b074ddeced2958f07b433a78a097742a451",
+      "bytes": 7456,
+      "mainMatches": true
+    },
+    {
+      "path": "/assets/index-b0b63943.js",
+      "status": 200,
+      "sha256": "f1975e81618de603e563ad6bb1320da54f534a3ebc26fda65eb332fee11e97f9",
+      "bytes": 4807628,
+      "mainMatches": false
+    },
+    {
+      "path": "/assets/index-89b2a6fb.css",
+      "status": 200,
+      "sha256": "89b2a6fb73a1c313ad8ae86780936b3c0ea83cf965ef5f066cbd308609964f63",
+      "bytes": 700260,
+      "mainMatches": false
+    }
+  ]
+}
