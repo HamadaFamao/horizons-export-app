@@ -1,0 +1,84 @@
+{
+  "sender": {
+    "live": true,
+    "names": [
+      "Lina",
+      "Slasher Man",
+      "Hamada ااا",
+      "Famo Tota",
+      "hayah",
+      "Sila"
+    ],
+    "photos": [
+      {
+        "decoded": true,
+        "width": 128
+      },
+      {
+        "decoded": true,
+        "width": 128
+      },
+      {
+        "decoded": true,
+        "width": 128
+      },
+      {
+        "decoded": true,
+        "width": 128
+      },
+      {
+        "decoded": true,
+        "width": 128
+      },
+      {
+        "decoded": true,
+        "width": 128
+      }
+    ],
+    "tabs": [
+      "Senders",
+      "Receivers"
+    ]
+  },
+  "receiver": {
+    "names": [
+      "Lina",
+      "Hamada ااا",
+      "Soltana",
+      "Mahmoud",
+      "Taleen",
+      "Koka"
+    ],
+    "photos": [
+      {
+        "decoded": true,
+        "width": 128
+      },
+      {
+        "decoded": true,
+        "width": 128
+      },
+      {
+        "decoded": true,
+        "width": 128
+      },
+      {
+        "decoded": true,
+        "width": 128
+      },
+      {
+        "decoded": true,
+        "width": 128
+      },
+      {
+        "decoded": true,
+        "width": 128
+      }
+    ]
+  },
+  "returnSender": {
+    "decoded": 3,
+    "hiddenPanels": 1,
+    "selected": "true"
+  }
+}

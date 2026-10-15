@@ -98,7 +98,7 @@ export function ModeTabs({ mode, onChange }) {
     }}>{m === 'sender' ? (ar ? 'المُرسلون' : 'Senders') : (ar ? 'المُستقبلون' : 'Receivers')}</button>)}
   </div>;
 }
-export function Leaderboard({ result, cycle, mode, tools = null }) {
+export function Leaderboard({ result, cycle, mode, tools = null, active = true }) {
   const [motionPaused,setMotionPaused]=useState(false);
   const { arabic: ar } = useCompetition();
   const { final, rewards } = rankingPresentation(cycle, result);
@@ -112,7 +112,7 @@ export function Leaderboard({ result, cycle, mode, tools = null }) {
     return <div key={r.user_id} className={'champ-rank-row' + (tier ? ' champ-rank-row--prize' : '') + (mine ? ' champ-rank-row--mine' : '') + (podium ? ' champ-rank-row--stage' : '')} data-rank={r.rank} data-prize={Boolean(tier)}>
       {!podium && <span className={'champ-rank-number' + (r.rank <= 3 ? ' champ-rank-number--podium' : '')}>{r.rank <= 3 ? <><Trophy size={17} aria-hidden="true"/>{r.rank}</> : r.rank}</span>}
       <Person className="champ-competitor" {...(profile ? {to:profile,'aria-label':ar?'فتح بروفايل '+name:'View '+name+' profile'} : {})}>
-      {podium || (tier && r.rank <= 10) ? <AvatarFrame rank={r.rank} animated={podium} compact={!podium}><CompetitorAvatar revision={result.identity_valid_until} name={name} src={result.identity_state === 'available' ? r.avatar_url : null}/></AvatarFrame> : <CompetitorAvatar revision={result.identity_valid_until} name={name} src={result.identity_state === 'available' ? r.avatar_url : null}/>}
+      {podium || (tier && r.rank <= 10) ? <AvatarFrame rank={r.rank} animated={podium} compact={!podium}><CompetitorAvatar active={active} revision={result.identity_valid_until} name={name} src={result.identity_state === 'available' ? r.avatar_url : null}/></AvatarFrame> : <CompetitorAvatar active={active} revision={result.identity_valid_until} name={name} src={result.identity_state === 'available' ? r.avatar_url : null}/>}
 
       {podium && <span className="champ-rank-number champ-rank-number--podium">{r.rank}</span>}
       <span className="champ-person"><strong title={name}><bdi dir="auto">{name}</bdi>{mine && <span> · {ar ? 'أنت' : 'You'}</span>}</strong><small>{tier ? (final ? (ar ? 'فائز' : 'Winner') : (ar ? 'داخل مراكز الجوائز · مؤقت' : 'Prize position · provisional')) : (ar ? 'خارج مراكز الجوائز' : 'Outside prize positions')}</small></span>

@@ -31,10 +31,10 @@ async function normalizeImage(input,type,maxBytes,compact=false){
   if(!['png','jpeg','webp'].includes(meta.format)||type!=='image/'+meta.format||(meta.pages||1)!==1)throw failure(415);
   // Decode and re-encode; originals, EXIF/GPS/comments/profiles never enter storage.
   // Profile thumbnails match leaderboard display density; private upload bytes stay stable.
-  const size=compact?192:256,options=compact?{palette:true,colours:96,compressionLevel:6,effort:1}:{palette:true,colours:128,compressionLevel:9};
+  const size=compact?128:256,options=compact?{palette:true,colours:64,compressionLevel:6,effort:1}:{palette:true,colours:128,compressionLevel:9};
   let png=await image.rotate().resize(size,size,{fit:'cover',withoutEnlargement:true})
    .toColourspace('srgb').png(options).toBuffer();
-  if(compact&&png.length>32768)png=await image.resize(160,160,{fit:'cover',withoutEnlargement:true}).png(options).toBuffer();
+  if(compact&&png.length>16384)png=await image.resize(112,112,{fit:'cover',withoutEnlargement:true}).png(options).toBuffer();
   if(png.length>65536)throw failure(413);return png;
  }catch(e){if(e.status)throw e;throw failure(415);}
  finally{leave();}

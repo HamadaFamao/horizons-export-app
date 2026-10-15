@@ -1,0 +1,14 @@
+{
+  "target": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\tab-speed-source",
+  "expectedDeployment": "dpl_8x2kqJ854XLudW2PRrsgn3ch8FVr",
+  "changedSource": [
+    "src/features/competitions/CompetitionContext.jsx",
+    "src/features/competitions/CompetitionLeaderboard.jsx",
+    "src/features/competitions/CompetitionLeaderboardPanels.jsx",
+    "src/features/competitions/CompetitionViews.jsx",
+    "src/features/competitions/CompetitorAvatar.jsx",
+    "src/features/competitions/WeeklyChampionship.jsx",
+    "server/security/local-candidate/normalize-avatar.mjs"
+  ],
+  "backendBaselineExact": true
+}

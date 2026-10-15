@@ -1,12 +1,12 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {useCompetition} from './CompetitionContext';
-export default function CompetitorAvatar({name,src,revision}){
+export default function CompetitorAvatar({name,src,revision,active=true}){
  const {adapter}=useCompetition(),load=adapter.getCompetitorAvatar;
  const context=useMemo(()=>({src,load}),[src,load]);
  const current=useRef(null),jobRef=useRef(null);current.current={context,until:revision};
  const [failed,setFailed]=useState(null),[image,setImage]=useState(null);
  useEffect(()=>{
-  if(!src||!load)return;
+  if(!src||!load||!active)return;
   const job={context,alive:true,busy:false,controller:null};
   job.refresh=()=>{
    if(!job.alive||job.busy||!Number.isFinite(current.current.until)||performance.now()>=current.current.until)return;
@@ -21,7 +21,7 @@ export default function CompetitorAvatar({name,src,revision}){
   };
   jobRef.current=job;job.refresh();
   return()=>{job.alive=false;job.controller?.abort();if(jobRef.current===job)jobRef.current=null;};
- },[context,src,load]);
+ },[context,src,load,active]);
  useEffect(()=>{if(jobRef.current?.context===context)jobRef.current.refresh();},[context,revision]);
  useEffect(()=>{if(image?.context!==context)setImage(null);},[context]);
  useEffect(()=>{

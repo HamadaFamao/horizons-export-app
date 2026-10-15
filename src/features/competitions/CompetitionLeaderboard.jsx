@@ -7,7 +7,7 @@ import { Leaderboard, QueryState } from './CompetitionViews';
 import { CLOSED_STATES, leaderboardCycle, rankingPresentation, validateLeaderboardResponse, visibleLeaderboard } from './model';
 
 // Shared read-only surface. The adapter remains responsible for approved reads.
-export default function CompetitionLeaderboard({ cycle, mode }) {
+export default function CompetitionLeaderboard({ cycle, mode, active = true }) {
   const { adapter, arabic: ar } = useCompetition();
   const { id, state, revision, contract_version, cancellation_reason: cancellation } = cycle;
   const cancelled = state === 'cancelled' || Boolean(cancellation);
@@ -16,7 +16,7 @@ export default function CompetitionLeaderboard({ cycle, mode }) {
     const result = await adapter.getLeaderboard(id, mode, { signal, onProgress: partial => onProgress?.(validateLeaderboardResponse(leaderboardCycle({id,state,revision,contract_version},partial),partial,mode)) });
     return validateLeaderboardResponse(leaderboardCycle({ id, state, revision, contract_version }, result), result, mode);
   }, [adapter, id, mode, state, revision, contract_version]);
-  const query = useCompetitionQuery(load, id + ':' + mode, { enabled, poll: adapter.liveIdentities || !CLOSED_STATES.includes(state) });
+  const query = useCompetitionQuery(load, id + ':' + mode, { enabled, active, poll: adapter.liveIdentities || !CLOSED_STATES.includes(state) });
   const identityFresh = useIdentityFreshness(query);
   const displayedCycle = leaderboardCycle(cycle, query.data);
   const displayedBoard = query.data?.identity_state && !identityFresh ? redactCompetitorIdentities(query.data) : query.data;
@@ -31,7 +31,7 @@ export default function CompetitionLeaderboard({ cycle, mode }) {
       {query.data.identity_state && !identityFresh && Boolean(query.data.rows?.length || query.data.my_entry) && <p className="champ-muted" data-identity-state="unavailable">{ar
         ? (query.data.identity_state==='loading'?'جاري تحميل أسماء وصور المنافسين…':'تفاصيل المنافسين غير متاحة حاليًا. الترتيب والنقاط محفوظان.')
         : (query.data.identity_state==='loading'?'Loading competitor names and photos…':'Competitor details are currently unavailable. Ranks and scores are preserved.')}</p>}
-      <Leaderboard cycle={displayedCycle} mode={mode} result={visibleLeaderboard(displayedBoard, displayedCycle)} tools={<button type="button" className="champ-refresh-icon" aria-label={ar ? 'تحديث الترتيب' : 'Refresh rankings'} title={ar ? 'تحديث الترتيب' : 'Refresh rankings'} onClick={query.refresh} disabled={query.loading || query.refreshing}><RefreshCw size={16}/></button>}/>
+      <Leaderboard active={active} cycle={displayedCycle} mode={mode} result={visibleLeaderboard(displayedBoard, displayedCycle)} tools={<button type="button" className="champ-refresh-icon" aria-label={ar ? 'تحديث الترتيب' : 'Refresh rankings'} title={ar ? 'تحديث الترتيب' : 'Refresh rankings'} onClick={query.refresh} disabled={query.loading || query.refreshing}><RefreshCw size={16}/></button>}/>
     </>}</QueryState>
   </div>;
 }

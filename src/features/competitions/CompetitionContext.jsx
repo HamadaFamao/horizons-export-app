@@ -7,12 +7,12 @@ export function CompetitionProvider({ adapter = unavailableCompetitionAdapter, l
   return <Context.Provider value={{ adapter, arabic: locale.startsWith('ar') }}>{children}</Context.Provider>;
 }
 export const useCompetition = () => useContext(Context);
-export function useCompetitionQuery(load, key, { poll = true, enabled = true } = {}) {
+export function useCompetitionQuery(load, key, { poll = true, enabled = true, active = true } = {}) {
   const [state, setState] = useState({ key: null, owner: null, data: null, error: null, loading: true, refreshing: false, receivedAt: null });
   const [attempt, setAttempt] = useState(0);
   const refresh = useCallback(() => setAttempt(n => n + 1), []);
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !active) return;
     let alive = true, busy = false, timer, controller;
     const request = async () => {
       let nextData=null;
@@ -36,7 +36,7 @@ export function useCompetitionQuery(load, key, { poll = true, enabled = true } =
     const resume = () => { if (document.visibilityState === 'visible') request(); else clearTimeout(timer); };
     request(); document.addEventListener('visibilitychange', resume);
     return () => { alive = false; clearTimeout(timer); controller?.abort(); document.removeEventListener('visibilitychange', resume); };
-  }, [load, key, attempt, poll, enabled]);
+  }, [load, key, attempt, poll, enabled, active]);
   return { ...(enabled && state.key === key && state.owner === load ? state : { data: null, error: null, loading: enabled, refreshing: false, receivedAt: null }), refresh };
 }
 export function useServerNow(serverTime, receivedAt) {

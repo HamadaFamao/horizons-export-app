@@ -4,7 +4,7 @@ import { ArrowLeft, Gift, Trophy } from 'lucide-react';
 import { useCompetition, useCompetitionQuery, useDeadlineRefresh, useServerNow } from './CompetitionContext';
 import { ModeTabs, PreviewNotice, QueryState, RewardsView, RulesView } from './CompetitionViews';
 import { ChampionshipHero, PreparingLeaderboard, featuredWeekly } from './ChampionshipPresentation';
-import CompetitionLeaderboard from './CompetitionLeaderboard';
+import CompetitionLeaderboardPanels from './CompetitionLeaderboardPanels';
 import './championship-focus.css';
 export default function WeeklyChampionship() {
   const { competitionId } = useParams();
@@ -27,7 +27,7 @@ export function ChampionshipDetail({ competitionId }) {
     {cancelled && <p className="champ-warning">{ar ? 'البطولة ملغاة. لا يوجد إعلان فائزين.' : 'This competition was cancelled. No winners are announced.'}</p>}
 
     <ModeTabs mode={mode} onChange={setMode}/>
-    {preparing ? <PreparingLeaderboard mode={mode}/> : <section id="champ-leaderboard-panel" role="tabpanel" aria-labelledby={'champ-tab-' + mode} tabIndex={0}>{cancelled ? <div className="champ-empty">{ar ? 'تاريخ البطولة محفوظ، من غير توزيع جوائز.' : 'Competition history is preserved without awarding prizes.'}</div> : <CompetitionLeaderboard cycle={cycle} mode={mode}/>}</section>}
+    {preparing ? <PreparingLeaderboard mode={mode}/> : cancelled ? <div className="champ-empty">{ar ? 'تاريخ البطولة محفوظ، من غير توزيع جوائز.' : 'Competition history is preserved without awarding prizes.'}</div> : <CompetitionLeaderboardPanels cycle={cycle} mode={mode}/>}
     {preparing ? <section className="champ-rewards-soon"><div><Gift size={24}/><h2>{ar ? 'جوائز تستاهل المنافسة' : 'Something worth playing for'}</h2><p>{ar ? 'مجموعة مستقلة لكل ترتيب. تفاصيل الجوائز ومراكز الفوز تُعلن قبل البداية.' : 'A separate collection for each leaderboard. Rewards and prize positions will be announced before the start.'}</p></div><span><Trophy size={26}/>{ar ? 'التفاصيل قريبًا' : 'Details coming soon'}</span></section> :
       <details className="champ-info" key={mode}><summary>{ar ? 'الجوائز والقواعد الكاملة' : 'Rewards & full rules'}<span aria-hidden="true">+</span></summary><div className="champ-info-body"><RewardsView cycle={cycle} mode={mode} catalog={query.data?.reward_catalog}/><RulesView cycle={cycle}/></div></details>}
   </>;
