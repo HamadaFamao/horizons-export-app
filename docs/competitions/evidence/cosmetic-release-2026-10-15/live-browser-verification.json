@@ -1,0 +1,102 @@
+{
+  "at": "2026-10-15T07:46:45.805Z",
+  "session": "Staff 200152",
+  "browserLoadedMain": "/assets/index-f6fc623b.js",
+  "cacheReloadRequired": true,
+  "bag": {
+    "entry": "/profile > Inventory / Bag",
+    "tabs": [
+      "Frames",
+      "Badges",
+      "Chat bubbles"
+    ],
+    "empty": true,
+    "purchaseNotice": true
+  },
+  "store": {
+    "preview": "Aurora",
+    "purchaseAvailable": false
+  },
+  "watch": [
+    {
+      "browser_observation": {
+        "awards": 0,
+        "signals": 1,
+        "watchers": 1,
+        "cron_runs": [
+          {
+            "start": "2026-10-15T07:44:00.18303+00:00",
+            "status": "succeeded"
+          },
+          {
+            "start": "2026-10-15T07:43:00.13262+00:00",
+            "status": "succeeded"
+          },
+          {
+            "start": "2026-10-15T07:42:00.242069+00:00",
+            "status": "succeeded"
+          }
+        ],
+        "live_watchers": 1
+      }
+    }
+  ],
+  "cleanup": [
+    {
+      "cleanup": {
+        "expired": 0,
+        "watchers": 0,
+        "latest_run": {
+          "at": "2026-10-15T07:46:00.202329+00:00",
+          "status": "succeeded"
+        }
+      }
+    }
+  ],
+  "finalDatabase": [
+    {
+      "final_state": {
+        "cycle": {
+          "state": "active",
+          "row_md5": "58388cd20cabb33e8f0cc6bc19c50d05",
+          "revision": 3
+        },
+        "grants": 0,
+        "entries": 12,
+        "results": 0,
+        "cron_last": {
+          "end": "2026-10-15T07:45:00.284094+00:00",
+          "start": "2026-10-15T07:45:00.251349+00:00",
+          "status": "succeeded"
+        },
+        "grant_attempts": 0,
+        "cosmetic_awards": 0,
+        "expired_watchers": 1
+      }
+    }
+  ],
+  "noLiveAwardsGranted": true,
+  "positiveEquipAndTwoSessionEventTests": "local only; Production bag empty",
+  "championship": {
+    "state": "Live now",
+    "senders": {
+      "Lina": 6,
+      "Hamada": 3,
+      "hayah": 1
+    },
+    "receivers": {
+      "Hamada": 6,
+      "Lina": 3,
+      "Mahmoud": 1
+    },
+    "receiverImagesLoaded": 7
+  },
+  "admin": {
+    "loaded": true,
+    "access": "View and edit drafts",
+    "trial": "published; frozen settings",
+    "weeklyLaunch": "paused",
+    "draftRevision": 3,
+    "noSaveOrStopInvoked": true
+  }
+}

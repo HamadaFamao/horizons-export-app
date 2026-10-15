@@ -1,0 +1,541 @@
+{
+  "at": "2026-10-15T07:39:31.045Z",
+  "baseline": {
+    "grants": 0,
+    "cycle_md5": "58388cd20cabb33e8f0cc6bc19c50d05",
+    "grant_attempts": 0,
+    "accepted_entries": 12,
+    "accepted_results": 0,
+    "publication_tables": [
+      "public.agencies",
+      "public.agency_chat_admins",
+      "public.agency_chats",
+      "public.agency_memberships",
+      "public.agency_messages",
+      "public.blocks",
+      "public.broadcast_channel_signals",
+      "public.broadcast_signals",
+      "public.connection_signals",
+      "public.creator_invitation_signals",
+      "public.gift_catalog",
+      "public.global_messages",
+      "public.live_room_follows",
+      "public.live_room_gift_events",
+      "public.live_room_kicks",
+      "public.live_room_messages",
+      "public.live_room_mic_requests",
+      "public.live_room_mic_seats",
+      "public.live_room_mutes",
+      "public.live_room_participants",
+      "public.live_room_presence",
+      "public.live_rooms",
+      "public.message_recipients",
+      "public.messages",
+      "public.reports",
+      "public.room_ludo_players",
+      "public.room_ludo_sessions",
+      "public.room_race_players",
+      "public.room_race_sessions",
+      "public.room_spin_players",
+      "public.room_spin_sessions",
+      "public.unread_messages",
+      "public.wallets"
+    ]
+  },
+  "database": {
+    "cron": [
+      {
+        "end": "2026-10-15T07:38:00.171316+00:00",
+        "start": "2026-10-15T07:38:00.14673+00:00",
+        "active": true,
+        "status": "succeeded",
+        "jobname": "cosmetic-watch-prune-v1",
+        "message": "1 row",
+        "schedule": "* * * * *"
+      }
+    ],
+    "awards": 0,
+    "grants": 0,
+    "tables": [
+      {
+        "rls": true,
+        "table": "cosmetic_awards",
+        "schema": "famo_private",
+        "identity": "d",
+        "auth_write": false,
+        "anon_select": false,
+        "auth_select": false,
+        "service_write": false
+      },
+      {
+        "rls": true,
+        "table": "cosmetic_invalidations",
+        "schema": "public",
+        "identity": "d",
+        "auth_write": false,
+        "anon_select": false,
+        "auth_select": true,
+        "service_write": false
+      },
+      {
+        "rls": true,
+        "table": "cosmetic_loadouts",
+        "schema": "famo_private",
+        "identity": "d",
+        "auth_write": false,
+        "anon_select": false,
+        "auth_select": false,
+        "service_write": false
+      },
+      {
+        "rls": true,
+        "table": "cosmetic_slots",
+        "schema": "famo_private",
+        "identity": "d",
+        "auth_write": false,
+        "anon_select": false,
+        "auth_select": false,
+        "service_write": false
+      },
+      {
+        "rls": true,
+        "table": "cosmetic_watchers",
+        "schema": "famo_private",
+        "identity": "d",
+        "auth_write": false,
+        "anon_select": false,
+        "auth_select": false,
+        "service_write": false
+      }
+    ],
+    "policies": [
+      {
+        "cmd": "SELECT",
+        "qual": "((extension = 'broadcast'::text) AND (( SELECT realtime.topic() AS topic) = ('cosmetic_viewer_v1:'::text || (( SELECT cosmetic_session_viewer() AS cosmetic_session_viewer))::text)))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "messages",
+        "permissive": "PERMISSIVE",
+        "policyname": "cosmetic_private_join",
+        "schemaname": "realtime",
+        "with_check": null
+      },
+      {
+        "cmd": "SELECT",
+        "qual": "(viewer_id = ( SELECT cosmetic_session_viewer() AS cosmetic_session_viewer))",
+        "roles": [
+          "authenticated"
+        ],
+        "tablename": "cosmetic_invalidations",
+        "permissive": "PERMISSIVE",
+        "policyname": "cosmetic_invalidation_owner",
+        "schemaname": "public",
+        "with_check": null
+      }
+    ],
+    "cycle_md5": "58388cd20cabb33e8f0cc6bc19c50d05",
+    "functions": [
+      {
+        "md5": "41855d2c32c632ca3f7f34ee0c4625ea",
+        "anon": false,
+        "auth": true,
+        "service": false,
+        "signature": "competition_trial_stop(jsonb)"
+      },
+      {
+        "md5": "4944099b4880bc031e496c7913df63d8",
+        "anon": false,
+        "auth": true,
+        "service": false,
+        "signature": "competition_trial_admin(text,jsonb)"
+      },
+      {
+        "md5": "77b9af68eaac1d808b5d1b553d923bc2",
+        "anon": false,
+        "auth": false,
+        "service": false,
+        "signature": "famo_private.cosmetic_award_immutable()"
+      },
+      {
+        "md5": "e0f59a5eace7f00c684b7e331a2bb368",
+        "anon": false,
+        "auth": false,
+        "service": false,
+        "signature": "famo_private.grant_competition_cosmetic(jsonb)"
+      },
+      {
+        "md5": "f287f4263f7ba3a5700f09b06588d439",
+        "anon": false,
+        "auth": true,
+        "service": false,
+        "signature": "cosmetic_inventory_read()"
+      },
+      {
+        "md5": "9019e89c5fa77a6e7965dd8e112e1f23",
+        "anon": false,
+        "auth": true,
+        "service": false,
+        "signature": "cosmetic_inventory_equip(text,uuid,text)"
+      },
+      {
+        "md5": "5b3559c5004dd07ca0444165f8d465e6",
+        "anon": false,
+        "auth": true,
+        "service": false,
+        "signature": "cosmetic_appearance_read(text,uuid,uuid[])"
+      },
+      {
+        "md5": "02a683c51e6db3f83357e2c4067eb231",
+        "anon": false,
+        "auth": true,
+        "service": false,
+        "signature": "cosmetic_session_viewer()"
+      },
+      {
+        "md5": "ecf3e401ccb39efe0f0a6f0b34939bbe",
+        "anon": false,
+        "auth": true,
+        "service": false,
+        "signature": "cosmetic_appearance_watch(text,uuid,uuid[])"
+      },
+      {
+        "md5": "cbd94a7ae233ed9219675ee985cd00d4",
+        "anon": false,
+        "auth": false,
+        "service": false,
+        "signature": "famo_private.invalidate_cosmetic_watchers()"
+      },
+      {
+        "md5": "f2cb64fc3fde260cf1b76eb45f99a633",
+        "anon": false,
+        "auth": false,
+        "service": false,
+        "signature": "famo_private.prune_cosmetic_watchers(integer)"
+      }
+    ],
+    "migrations": [
+      {
+        "name": "competition_cosmetic_inventory_local",
+        "version": "20261015073627"
+      },
+      {
+        "name": "cosmetic_appearance_privacy_local",
+        "version": "20261015073639"
+      },
+      {
+        "name": "cosmetic_realtime_release",
+        "version": "20261015073738"
+      },
+      {
+        "name": "cosmetic_realtime_activation",
+        "version": "20261015073756"
+      },
+      {
+        "name": "competition_cosmetic_reward_bridge",
+        "version": "20261015073815"
+      }
+    ],
+    "grant_attempts": 0,
+    "accepted_entries": 12,
+    "accepted_results": 0,
+    "publication_tables": [
+      "public.agencies",
+      "public.agency_chat_admins",
+      "public.agency_chats",
+      "public.agency_memberships",
+      "public.agency_messages",
+      "public.blocks",
+      "public.broadcast_channel_signals",
+      "public.broadcast_signals",
+      "public.connection_signals",
+      "public.cosmetic_invalidations",
+      "public.creator_invitation_signals",
+      "public.gift_catalog",
+      "public.global_messages",
+      "public.live_room_follows",
+      "public.live_room_gift_events",
+      "public.live_room_kicks",
+      "public.live_room_messages",
+      "public.live_room_mic_requests",
+      "public.live_room_mic_seats",
+      "public.live_room_mutes",
+      "public.live_room_participants",
+      "public.live_room_presence",
+      "public.live_rooms",
+      "public.message_recipients",
+      "public.messages",
+      "public.reports",
+      "public.room_ludo_players",
+      "public.room_ludo_sessions",
+      "public.room_race_players",
+      "public.room_race_sessions",
+      "public.room_spin_players",
+      "public.room_spin_sessions",
+      "public.unread_messages",
+      "public.wallets"
+    ]
+  },
+  "advisors": [
+    {
+      "type": "security",
+      "lints": [
+        {
+          "name": "rls_enabled_no_policy",
+          "title": "RLS Enabled No Policy",
+          "level": "INFO",
+          "facing": "EXTERNAL",
+          "categories": [
+            "SECURITY"
+          ],
+          "description": "Detects cases where row level security (RLS) has been enabled on a table but no RLS policies have been created.",
+          "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy",
+          "count": 149,
+          "findings": [
+            {
+              "detail": "Table \\`famo_private.cosmetic_awards\\` has RLS enabled, but no policies exist",
+              "metadata": {
+                "name": "cosmetic_awards",
+                "type": "table",
+                "schema": "famo_private"
+              },
+              "observed_at": "2026-10-15T07:38:57.096Z"
+            },
+            {
+              "detail": "Table \\`famo_private.cosmetic_loadouts\\` has RLS enabled, but no policies exist",
+              "metadata": {
+                "name": "cosmetic_loadouts",
+                "type": "table",
+                "schema": "famo_private"
+              },
+              "observed_at": "2026-10-15T07:38:57.096Z"
+            },
+            {
+              "detail": "Table \\`famo_private.cosmetic_slots\\` has RLS enabled, but no policies exist",
+              "metadata": {
+                "name": "cosmetic_slots",
+                "type": "table",
+                "schema": "famo_private"
+              },
+              "observed_at": "2026-10-15T07:38:57.096Z"
+            },
+            {
+              "detail": "Table \\`famo_private.cosmetic_watchers\\` has RLS enabled, but no policies exist",
+              "metadata": {
+                "name": "cosmetic_watchers",
+                "type": "table",
+                "schema": "famo_private"
+              },
+              "observed_at": "2026-10-15T07:38:57.096Z"
+            }
+          ]
+        },
+        {
+          "name": "authenticated_security_definer_function_executable",
+          "title": "Signed-In Users Can Execute SECURITY DEFINER Function",
+          "level": "WARN",
+          "facing": "EXTERNAL",
+          "categories": [
+            "SECURITY"
+          ],
+          "description": "Detects `SECURITY DEFINER` functions that are callable by signed-in users. Revoke `EXECUTE`, switch the function to `SECURITY INVOKER`, or move it out of your exposed API schema if signed-in users should not call it.",
+          "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable",
+          "count": 287,
+          "findings": [
+            {
+              "detail": "Function `public.cosmetic_appearance_read(p_surface text, p_context uuid, p_targets uuid[])` can be executed by the `authenticated` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/cosmetic_appearance_read`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional.",
+              "metadata": {
+                "name": "cosmetic_appearance_read",
+                "schema": "public",
+                "language": "plpgsql",
+                "arguments": "p_surface text, p_context uuid, p_targets uuid[]",
+                "security_definer": true
+              },
+              "observed_at": "2026-10-15T07:38:57.096Z"
+            },
+            {
+              "detail": "Function `public.cosmetic_appearance_watch(p_surface text, p_context uuid, p_targets uuid[])` can be executed by the `authenticated` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/cosmetic_appearance_watch`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional.",
+              "metadata": {
+                "name": "cosmetic_appearance_watch",
+                "schema": "public",
+                "language": "plpgsql",
+                "arguments": "p_surface text, p_context uuid, p_targets uuid[]",
+                "security_definer": true
+              },
+              "observed_at": "2026-10-15T07:38:57.096Z"
+            },
+            {
+              "detail": "Function `public.cosmetic_inventory_equip(p_slot text, p_award uuid, p_expected_revision text)` can be executed by the `authenticated` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/cosmetic_inventory_equip`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional.",
+              "metadata": {
+                "name": "cosmetic_inventory_equip",
+                "schema": "public",
+                "language": "plpgsql",
+                "arguments": "p_slot text, p_award uuid, p_expected_revision text",
+                "security_definer": true
+              },
+              "observed_at": "2026-10-15T07:38:57.096Z"
+            },
+            {
+              "detail": "Function `public.cosmetic_inventory_read()` can be executed by the `authenticated` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/cosmetic_inventory_read`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional.",
+              "metadata": {
+                "name": "cosmetic_inventory_read",
+                "schema": "public",
+                "language": "plpgsql",
+                "arguments": "",
+                "security_definer": true
+              },
+              "observed_at": "2026-10-15T07:38:57.096Z"
+            },
+            {
+              "detail": "Function `public.cosmetic_session_viewer()` can be executed by the `authenticated` role as a `SECURITY DEFINER` function via `/rest/v1/rpc/cosmetic_session_viewer`. Revoke `EXECUTE` or switch it to `SECURITY INVOKER` if that is not intentional.",
+              "metadata": {
+                "name": "cosmetic_session_viewer",
+                "schema": "public",
+                "language": "plpgsql",
+                "arguments": "",
+                "security_definer": true
+              },
+              "observed_at": "2026-10-15T07:38:57.096Z"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "performance",
+      "lints": [
+        {
+          "name": "unindexed_foreign_keys",
+          "title": "Unindexed foreign keys",
+          "level": "INFO",
+          "facing": "EXTERNAL",
+          "categories": [
+            "PERFORMANCE"
+          ],
+          "description": "Identifies foreign key constraints without a covering index, which can impact database performance.",
+          "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0001_unindexed_foreign_keys",
+          "count": 191,
+          "findings": [
+            {
+              "detail": "Table \\`famo_private.cosmetic_awards\\` has a foreign key \\`cosmetic_awards_item_id_revision_fkey\\` without a covering index. This can lead to suboptimal query performance.",
+              "metadata": {
+                "name": "cosmetic_awards",
+                "type": "table",
+                "schema": "famo_private",
+                "fkey_name": "cosmetic_awards_item_id_revision_fkey",
+                "fkey_columns": [
+                  7,
+                  8
+                ]
+              },
+              "observed_at": "2026-10-15T07:38:57.681Z"
+            }
+          ]
+        },
+        {
+          "name": "unused_index",
+          "title": "Unused Index",
+          "level": "INFO",
+          "facing": "EXTERNAL",
+          "categories": [
+            "PERFORMANCE"
+          ],
+          "description": "Detects if an index has never been used and may be a candidate for removal.",
+          "remediation": "https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index",
+          "count": 66,
+          "findings": [
+            {
+              "detail": "Index \\`cosmetic_awards_owner\\` on table \\`famo_private.cosmetic_awards\\` has not been used",
+              "metadata": {
+                "name": "cosmetic_awards",
+                "type": "table",
+                "schema": "famo_private"
+              },
+              "observed_at": "2026-10-15T07:38:57.681Z"
+            },
+            {
+              "detail": "Index \\`cosmetic_watch_target\\` on table \\`famo_private.cosmetic_watchers\\` has not been used",
+              "metadata": {
+                "name": "cosmetic_watchers",
+                "type": "table",
+                "schema": "famo_private"
+              },
+              "observed_at": "2026-10-15T07:38:57.681Z"
+            },
+            {
+              "detail": "Index \\`cosmetic_watch_context\\` on table \\`famo_private.cosmetic_watchers\\` has not been used",
+              "metadata": {
+                "name": "cosmetic_watchers",
+                "type": "table",
+                "schema": "famo_private"
+              },
+              "observed_at": "2026-10-15T07:38:57.681Z"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "applied": [
+    {
+      "path": "supabase/migrations/20261015004559_competition_cosmetic_inventory_local.sql",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"success\":true}"
+          }
+        ],
+        "isError": false
+      }
+    },
+    {
+      "path": "supabase/migrations/20261015034432_cosmetic_appearance_privacy_local.sql",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"success\":true}"
+          }
+        ],
+        "isError": false
+      }
+    },
+    {
+      "path": "supabase/migrations/20261015065953_cosmetic_realtime_release.sql",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"success\":true}"
+          }
+        ],
+        "isError": false
+      }
+    },
+    {
+      "path": "supabase/migrations/20261015070149_cosmetic_realtime_activation.sql",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"success\":true}"
+          }
+        ],
+        "isError": false
+      }
+    },
+    {
+      "path": "supabase/migrations/20261015071906_competition_cosmetic_reward_bridge.sql",
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"success\":true}"
+          }
+        ],
+        "isError": false
+      }
+    }
+  ]
+}
