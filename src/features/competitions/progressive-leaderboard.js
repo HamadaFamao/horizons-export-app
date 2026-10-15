@@ -20,6 +20,6 @@ export async function progressiveLeaderboard({readBoard,source,viewerId,signal,o
 export function mergeLeaderboardProgress(previous,partial,now=performance.now()){
  if(previous?.identity_state!=='available'||!(previous.identity_valid_until>now))return partial;
  const people=new Map([...(previous.my_entry?[previous.my_entry]:[]),...previous.rows].map(r=>[r.user_id,r]));
- const merge=row=>{if(!row)return row;const p=people.get(row.user_id);return p?{...row,display_name:p.display_name,avatar_url:p.avatar_url,profile_path:p.profile_path}:row;};
+ const merge=row=>{if(!row)return row;const p=people.get(row.user_id);return p?{...row,display_name:p.display_name,avatar_url:p.avatar_url,avatar_preview:p.avatar_preview,profile_path:p.profile_path}:row;};
  return {...partial,rows:partial.rows.map(merge),my_entry:merge(partial.my_entry),identity_state:'available',identity_valid_until:previous.identity_valid_until};
 }

@@ -1,0 +1,48 @@
+{
+  "localOnly": true,
+  "realAuth": true,
+  "installation": {
+    "existingFunctionsChecked": 697,
+    "existingACLsPreserved": true,
+    "staffWalletVIPPreserved": true
+  },
+  "checks": [
+    {
+      "name": "save Sender-only awards and exact 44000 promotional budget; ordinary users cannot publish",
+      "passed": true
+    },
+    {
+      "name": "publish starts immediately, frozen awards, one cycle after lost response and retry",
+      "passed": true
+    },
+    {
+      "name": "real successful Gift source, same Sender/Receiver timestamp and idempotent replay",
+      "passed": true
+    },
+    {
+      "name": "photo prefetch reader uses actual public board with member token and string ranks",
+      "passed": true
+    },
+    {
+      "name": "Staff history exclusions and live permission revocation use existing authority",
+      "passed": true
+    },
+    {
+      "name": "cancellation is durable, retry-safe, closes attribution and awards nothing",
+      "passed": true
+    },
+    {
+      "name": "Gift survives cancellation without attribution; failed Gift gets no acceptance timestamp",
+      "passed": true
+    },
+    {
+      "name": "another trial may start in same week; normal calendar and production launch stay guarded",
+      "passed": true
+    },
+    {
+      "name": "logout and account blocking revoke public board reads; cutoff remains half-open",
+      "passed": true
+    }
+  ],
+  "passed": 9
+}

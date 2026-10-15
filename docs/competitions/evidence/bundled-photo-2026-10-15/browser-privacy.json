@@ -1,0 +1,269 @@
+{
+  "privacy": [
+    "Denied revalidation removes retained names, links and photos",
+    "Account change clears immediately",
+    "Only second account projection displayed",
+    "Inactive original lease expires without polling or renewal",
+    "Expired photos do not resurface on return"
+  ],
+  "serverRequests": [
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 324
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 321
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 320
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "handlerMs": 770
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 317
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 315
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 322
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 314
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 314
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 313
+    },
+    {
+      "variant": "baseline",
+      "media": false,
+      "status": 200,
+      "handlerMs": 762
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 316
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 314
+    },
+    {
+      "variant": "baseline",
+      "media": true,
+      "status": 200,
+      "handlerMs": 329
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 755
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 319
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 317
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 315
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 757
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 322
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 327
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 326
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 404,
+      "handlerMs": 1
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 404,
+      "handlerMs": 0
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 404,
+      "handlerMs": 0
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 788
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 760
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 317
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 317
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 316
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 754
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 326
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 324
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 322
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 776
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 318
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 317
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 316
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 779
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 328
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 326
+    },
+    {
+      "variant": "candidate",
+      "media": true,
+      "status": 200,
+      "handlerMs": 324
+    },
+    {
+      "variant": "candidate",
+      "media": false,
+      "status": 200,
+      "handlerMs": 868
+    }
+  ]
+}

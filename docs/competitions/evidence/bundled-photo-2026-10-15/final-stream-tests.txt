@@ -1,0 +1,28 @@
+✔ bundle uses ranked top three, not UUID order, and retains image before/after fences (36.2601ms)
+✔ denied/replaced/missing/wrong-viewer previews cannot disclose bytes {"deny":true} (16.5418ms)
+✔ denied/replaced/missing/wrong-viewer previews cannot disclose bytes {"missing":true} (16.633ms)
+✔ denied/replaced/missing/wrong-viewer previews cannot disclose bytes {"wrongViewer":true} (15.5302ms)
+✔ legacy JSON never starts image work (15.0604ms)
+✔ slow image does not hold metadata; every image streams only after its fences (1632.652ms)
+✔ preparation cannot bypass final metadata privacy decision (28.3521ms)
+✔ stream delivers names before bytes, no cross-request Blob cache; redaction clears previews (81.1723ms)
+✔ stream rejects invalid preview viewer (25.5538ms)
+✔ stream rejects invalid preview opaque (16.332ms)
+✔ stream rejects invalid preview oversize (17.3904ms)
+✔ stream rejects invalid preview invalid (49.9709ms)
+✔ stream rejects invalid preview wrongSource (15.8931ms)
+✔ stream rejects invalid preview truncated (24.5908ms)
+✔ stream rejects invalid preview duplicate (21.2771ms)
+✔ stream rejects invalid preview overflow (26.5558ms)
+✔ metadata preparation occurs only after successful first checks and retains final checks (1.6063ms)
+✔ podium hint reader uses original member and fixed read-only RPC with no redirects/cache (2.5792ms)
+✔ oversized or redirected public hint cannot enable previews (1.138ms)
+✔ three prepared photos reserve existing service capacity; excess requests cannot amplify work (3.4096ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2540.2157

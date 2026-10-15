@@ -70,11 +70,14 @@ try{
  const protectedProfileStore={read:async ref=>{const png=await profileStore.read(ref);if(afterRead){const fn=afterRead;afterRead=null;await fn();}return png;}};
  let base;server=createServer((req,res)=>handler(req,res));await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;
  const readMedia=createRESTMediaReader({rpc:workers.identity.rpc,verify:verifier,seriesId:f.seriesId});
- const handler=createIdentityTransport({call,readMedia,store,profileStore:protectedProfileStore,origin:base,validateRequest:req=>req.headers.host===new URL(base).host&&req.headers.origin===base});
+ // Ranking is a performance hint, not an authority. This older fixture does not
+ // install the public trial RPC; actual public RPC is tested in trial-release.mjs.
+ const readPodium=async(bearer,cycle,mode)=>{const principal=await verifier(bearer);const board=(await q('select famo_competitions.accepted_leaderboard($1,$2,$3) value',[cycle,mode,principal.userId])).rows[0].value;return {...board,user_id:principal.userId};};
+ const handler=createIdentityTransport({call,readMedia,readPodium,store,profileStore:protectedProfileStore,origin:base,validateRequest:req=>req.headers.host===new URL(base).host&&req.headers.origin===base});
  let ordinary=await auth('ordinary'),editor=await auth('editor'),viewer=await auth('viewer'),owner=await auth('owner');
  const request=async(path,{session=ordinary,method='GET',data,png,key,expected=null,origin=base,accept}={})=>{
   const r=await fetch(base+path,{method,headers:{Origin:origin,...(accept?{Accept:accept}:{}),...(session?{Authorization:'Bearer '+session.access_token}:{}),...(data?{'Content-Type':'application/json'}:{}),...(png?{'Content-Type':'image/png'}:{}),...(key?{'Idempotency-Key':key,'If-Match':JSON.stringify(expected??'none')}:{})},body:data?JSON.stringify(data):png});
-  const bytes=Buffer.from(await r.arrayBuffer());return {status:r.status,headers:r.headers,bytes,data:r.headers.get('content-type')?.includes('json')?JSON.parse(bytes):null};
+  const bytes=Buffer.from(await r.arrayBuffer());if(r.headers.get('content-type')==='application/x-ndjson'){const frames=bytes.toString('utf8').trim().split('\n').map(x=>JSON.parse(x));return{status:r.status,headers:r.headers,bytes,data:frames[0],frames:frames.slice(1)};}return {status:r.status,headers:r.headers,bytes,data:r.headers.get('content-type')?.includes('json')?JSON.parse(bytes):null};
  };
  const api='/api/competitions/identity',privacy=(data,session=ordinary)=>request(api+'/privacy',{method:'POST',session,data}),avatar=(options={})=>request(api+'/avatar',options);
  const png=await sharp({create:{width:320,height:240,channels:4,background:'#ac2467'}}).png().toBuffer(),png2=await sharp({create:{width:200,height:400,channels:4,background:'#215789'}}).png().toBuffer();
@@ -277,6 +280,19 @@ try{
   afterRead=async()=>{assert.equal((await f.auth('/logout',{method:'POST',token:receiverSession.access_token})).status,204);};
   const denied=await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'});assert.equal(denied.status,401);assert.ok(!denied.headers.get('content-type').includes('image/'));
   receiverSession=await auth('expiry');assert.equal((await request(sharedMedia,{session:receiverSession,accept:'image/webp, image/png'})).status,200);
+ });
+ const streamed=()=>request(api+'/competitions/'+cycle+'/leaderboards/sender/identities',{session:receiverSession,accept:'application/vnd.famo.identity-preview+json'});
+ await check('negotiated podium stream uses actual ranking SQL Auth REST and Storage',async()=>{
+  const r=await streamed();assert.equal(r.status,200);assert.equal(r.headers.get('content-type'),'application/x-ndjson');assert(r.frames.some(x=>x.data));assert(r.frames.length<=3);
+  for(const frame of r.frames.filter(x=>x.data))assert.equal((await sharp(Buffer.from(frame.data,'base64')).metadata()).format,'webp');
+ });
+ await check('block during streamed download cannot release prepared image bytes',async()=>{
+  afterRead=()=>q('insert into blocks(blocker,blocked) values($1,$2)',[target,f.users.expiry.id]);
+  const r=await streamed();assert(!r.frames?.some(x=>x.data));await q('delete from blocks where blocker=$1 and blocked=$2',[target,f.users.expiry.id]);
+ });
+ await check('logout during streamed download discards prepared bytes and next login works',async()=>{
+  afterRead=async()=>{assert.equal((await f.auth('/logout',{method:'POST',token:receiverSession.access_token})).status,204);};
+  const r=await streamed();assert(!r.frames?.some(x=>x.data));receiverSession=await auth('expiry');assert((await streamed()).frames.some(x=>x.data));
  });
  await check('foreign source and nonpublic bucket cannot produce a media reference',async()=>{
   await q('update profiles set avatar_url=$2 where id=$1',[target,'https://outside.invalid/photo.png']);assert.equal(visible(await identities()).avatar_url,null);

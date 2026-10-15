@@ -1,0 +1,13 @@
+{
+  "deployment": "dpl_B3Xz1dN1Ni9L3wM4FNcqYVXDcxLN",
+  "main": "/assets/index-579fb1cc.js",
+  "senderNavigationObservationMs": 1727,
+  "receiverSwitchObservationMs": 1435,
+  "network": "live connection, not throttled; DOM polling and automation overhead; initial navigation blocking not included",
+  "rapidSwitch": {
+    "photos": 6,
+    "unavailable": false
+  },
+  "rubyHeartActive": true,
+  "noSettlement": true
+}

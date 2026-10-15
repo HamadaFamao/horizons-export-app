@@ -1,0 +1,17 @@
+{
+  "target": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\bundled-photo-source",
+  "expectedDeployment": "dpl_G8uahSh6rjgPfabEAc1rkVu8AQZa",
+  "changedSource": [
+    "src/features/competitions/CompetitionViews.jsx",
+    "src/features/competitions/CompetitorAvatar.jsx",
+    "src/features/competitions/protected-identity-source.js",
+    "src/features/competitions/identities.js",
+    "src/features/competitions/progressive-leaderboard.js",
+    "src/features/competitions/protected-identity-stream.js",
+    "server/security/rest-candidate/rest-client.mjs",
+    "server/security/rest-candidate/hosted-service.mjs",
+    "server/security/hosted-candidate/identity-transport.mjs",
+    "server/security/rest-candidate/podium-reader.mjs"
+  ],
+  "backendBaselineExact": true
+}

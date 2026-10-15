@@ -1,3 +1,4 @@
+import {createPodiumReader} from './podium-reader.mjs';
 import {createHostedProfilePhotoStore} from './profile-object-store.mjs';
 import {observed,observeIdentityHTTP} from './diagnostics.mjs';
 // Explicit configuration only. No SQL credentials, service-role or JWT signing key.
@@ -22,7 +23,7 @@ export function createHostedRESTIdentity({identityWorker,mediaWorker,publishable
  const verify=observed('member_auth',createProviderSessionVerifier({projectRef,publishableKey}));
  const call=observed('member_call',createRESTMemberCaller({rpc:dep.rpc,verify,seriesId}));
  const readMedia=observed('member_call',createRESTMediaReader({rpc:dep.rpc,verify,seriesId}));
- const handler=createIdentityTransport({call,readMedia,store:dep.store,profileStore:{read:observed('storage_read',createHostedProfilePhotoStore().read)},origin:'https://getfamo.com',validateRequest:req=>
+ const handler=createIdentityTransport({call,readMedia,readPodium:createPodiumReader({publishableKey}),store:dep.store,profileStore:{read:observed('storage_read',createHostedProfilePhotoStore().read)},origin:'https://getfamo.com',validateRequest:req=>
   req.headers.host==='getfamo.com'&&!req.headers['x-original-url']&&
   (req.headers.origin==='https://getfamo.com'||req.method==='GET'&&!req.headers.origin&&req.headers['sec-fetch-site']==='same-origin')});
  return Object.freeze({handler:observeIdentityHTTP(handler),close:dep.close});

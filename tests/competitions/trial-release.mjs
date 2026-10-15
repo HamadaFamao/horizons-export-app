@@ -1,3 +1,4 @@
+import {createPodiumReader} from '../../server/security/rest-candidate/podium-reader.mjs';
 import assert from 'node:assert/strict';import fs from 'node:fs';import {randomUUID} from 'node:crypto';
 import {fullAuthFixture} from './full-auth-fixture.mjs';import {installTrial} from './trial-release.fixture.mjs';
 const out='docs/competitions/evidence/trial-2026-10-14';fs.mkdirSync(out,{recursive:true});let f,failure,installation;const checks=[];
@@ -45,6 +46,10 @@ try{
  const receivers=(await read('leaderboard',{competitionId:cycle.id,mode:'receiver'})).data;assert.equal(receivers.rows[0].score,'1');assert.equal(receivers.rows[0].last_accepted_at,board.rows[0].last_accepted_at);assert.equal(receivers.rows[0].rule_id,null);
  assert.equal((await q('select coins from public.wallets where user_id=$1',[f.users.ordinary.id])).rows[0].coins,before-20);
  assert.deepEqual((await q('select accepted_at::text,quantity from famo_competitions.accepted_gift_entries where competition_id=$1',[cycle.id])).rows,facts);
+ });
+ await check('photo prefetch reader uses actual public board with member token and string ranks',async()=>{
+  const readPodium=createPodiumReader({publishableKey:'sb_publishable_synthetic'},(url,options)=>fetch(f.restURL+'/rpc/competition_public_read',options));
+  const board=await readPodium('Bearer '+ordinary.access_token,cycle.id,'sender');assert.equal(board.user_id,f.users.ordinary.id);assert.equal(board.rows[0].rank,'1');assert.equal(board.rows[0].user_id,f.users.ordinary.id);
  });
  await check('Staff history exclusions and live permission revocation use existing authority',async()=>{
  await q("update public.profiles set staff_role='moderator' where id=$1",[f.users.ordinary.id]);

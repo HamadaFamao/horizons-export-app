@@ -42,7 +42,7 @@ export function createIdentityREST({workerId,getToken,publishableKey},fetcher=fe
 const reads=new Set(['identities','avatar_object','owner_avatar_object','visibility','avatar']);
 export function createRESTMemberCaller({rpc,verify,seriesId}){
  assert.equal(typeof rpc,'function');assert.equal(typeof verify,'function');assert.match(seriesId,/^[0-9a-f-]{36}$/i);
- return async(authorization,op,input={})=>{
+ return async(authorization,op,input={},options={})=>{
   const principal=await verify(authorization);
   const args={p_actor:principal.userId,p_session:principal.sessionId,p_exp:new Date(principal.expiresAt*1000).toISOString(),p_series:seriesId,p_op:op,p_input:input};
   // Independent read-only checks join before the next stage or disclosure.
@@ -54,7 +54,10 @@ export function createRESTMemberCaller({rpc,verify,seriesId}){
     assert.deepEqual(results[0].value,principal);
     return results[1].value;
    };
-   await stage();
+   const first=await stage();
+   // Optional preparation sees only an already authorized read. Its result is
+   // never disclosed until the second, unchanged fence succeeds.
+   if(op==='identities')options.onAuthorizedRead?.(first);
    return stage();
   }
   // Mutation pre-commit checks remain sequential.

@@ -1,0 +1,11 @@
+import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import crypto from 'node:crypto';
+const dir='docs/competitions/evidence/bundled-photo-2026-10-15/',prior=JSON.parse(fs.readFileSync(dir+'initial-release-manifest.json')),deployment=JSON.parse(fs.readFileSync(dir+'initial-deployment.json'));
+const token=JSON.parse(fs.readFileSync(path.join(process.env.APPDATA,'com.vercel.cli/Data/auth.json'))).token;
+const r=await fetch('https://api.vercel.com/v4/aliases/getfamo.com?teamId=team_iFFibe7dUbCD2e2XeGLFI0DC',{headers:{Authorization:'Bearer '+token}});assert(r.ok);assert.equal((await r.json()).deployment?.id,deployment.id,'STOP: production drift');
+const hash=b=>crypto.createHash('sha256').update(b).digest('hex');for(const f of prior.files)assert.equal(hash(fs.readFileSync(path.join(prior.out,f.path))),f.sha256,f.path);
+const out=path.resolve('.vercel/competition-release/bundled-photo-final-package');assert(!fs.existsSync(out));fs.cpSync(prior.out,out,{recursive:true});fs.cpSync('.vercel/competition-release/bundled-photo-source/dist',path.join(out,'dist'),{recursive:true});
+const files=[];function walk(dir=''){for(const d of fs.readdirSync(path.join(out,dir),{withFileTypes:true})){const f=dir?dir+'/'+d.name:d.name;if(d.isDirectory())walk(f);else{const b=fs.readFileSync(path.join(out,f));files.push({path:f,sha256:hash(b),bytes:b.length});}}}walk();
+assert(files.filter(f=>!f.path.startsWith('dist/')).every(f=>f.sha256===prior.files.find(p=>p.path===f.path)?.sha256));
+const html=fs.readFileSync(path.join(out,'dist/index.html'),'utf8'),main=html.match(/src="(\/assets\/index-[^"]+\.js)"/)[1];
+fs.writeFileSync(dir+'release-manifest.json',JSON.stringify({...prior,out,expectedDeployment:deployment.id,main,files,followup:'Clean completed/failed stream bookkeeping including invalid first records'},null,2));
+console.log({out,main,backendUnchanged:true,expectedDeployment:deployment.id});
