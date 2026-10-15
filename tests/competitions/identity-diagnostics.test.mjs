@@ -14,3 +14,10 @@ test('HTTP diagnostic records actual response finish without changing the handle
  await observeIdentityHTTP(async(req,response)=>{response.statusCode=503;response.emit('finish')},x=>out.push(JSON.parse(x)))({url:'/private-route'},res);
  assert.equal(out[0].status,503);assert.equal(out[0].outcome,'failed');assert.ok(!JSON.stringify(out).includes('private-route'));
 });
+
+test('request timings are numeric-only and isolated between concurrent requests',async()=>{
+ const out=[];const operation=observed('rpc',async value=>{await new Promise(r=>setTimeout(r,value));return 'secret-name';});
+ const run=async count=>{const res=new EventEmitter();res.statusCode=200;await observeIdentityHTTP(async()=>{for(let i=0;i<count;i++)await operation(i);res.emit('finish');},x=>out.push(JSON.parse(x)))({authorization:'secret-token'},res);};
+ await Promise.all([run(1),run(3)]);assert.deepEqual(out.map(x=>x.timings.rpc.count).sort(),[1,3]);for(const x of out){assert(Number.isFinite(x.timings.rpc.totalMs));assert(Number.isFinite(x.timings.rpc.maxMs));assert.deepEqual(Object.keys(x.timings.rpc).sort(),['count','maxMs','totalMs']);}assert(!JSON.stringify(out).includes('secret'));
+});
+test('timing serialization drops unknown labels and nonnumeric payloads',()=>{const out=[];emitDiagnostic({stage:'identity_http',elapsedMs:2,timings:{secret:{count:1,totalMs:2,maxMs:2},rpc:{count:1,totalMs:'token',maxMs:1},member_auth:{count:2,totalMs:3,maxMs:2,token:'private'}}},x=>out.push(JSON.parse(x)));assert.deepEqual(out[0].timings,{member_auth:{count:2,totalMs:3,maxMs:2}});});

@@ -12,7 +12,8 @@ function dependencies({worker,mediaWorker,publishableKey}){
  const authority=createNativeMediaCredential({...worker,publishableKey});
  try{
   const media=createNativeMediaCredential({...mediaWorker,publishableKey});
-  const rpc=createIdentityREST({workerId:worker.workerId,getToken:observed('worker_auth',authority.getToken),publishableKey});
+  const probeFetch=observed('rest_probe',fetch),requestFetch=observed('rest_request',fetch);
+  const rpc=createIdentityREST({workerId:worker.workerId,getToken:observed('worker_auth',authority.getToken),publishableKey},(url,options)=>(url.includes('/http_request_queue?')?probeFetch:requestFetch)(url,options));
   const store=createHostedPrivateObjectStore({getToken:observed('media_auth',media.getToken),publishableKey,nativeWorkerId:mediaWorker.workerId});
   const safeRPC=observed('rpc',rpc),safeStore=Object.freeze({read:observed('storage_read',store.read),put:observed('storage_put',store.put),remove:observed('storage_remove',store.remove)});
   return {rpc:safeRPC,store:safeStore,close:()=>{authority.close();media.close();}};

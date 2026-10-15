@@ -1,0 +1,25 @@
+{
+  "localOnly": true,
+  "passed": 3,
+  "checks": [
+    "exact predecessor accepted; candidate body and authority preserved",
+    "repeat or body drift fails closed atomically",
+    "ACL drift fails closed without changing the function"
+  ],
+  "before": {
+    "hash": "41b6bb1a9a858c2dd421cf305d5b3b41",
+    "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}",
+    "owner": "postgres",
+    "proconfig": [
+      "search_path=\"\""
+    ]
+  },
+  "after": {
+    "hash": "00861dd73bb881f9b8debdb6374549a5",
+    "acl": "{postgres=X/postgres,famo_identity_host=X/postgres}",
+    "owner": "postgres",
+    "proconfig": [
+      "search_path=\"\""
+    ]
+  }
+}

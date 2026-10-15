@@ -1,0 +1,9 @@
+{
+  "expectedDeployment": "dpl_EGHPS1HBYoojo3t8juAmeYDpBPBA",
+  "changedSource": [
+    "server/security/rest-candidate/diagnostics.mjs",
+    "server/security/rest-candidate/hosted-service.mjs"
+  ],
+  "backendBaselineExact": true,
+  "frontendUnchanged": true
+}

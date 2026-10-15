@@ -243,6 +243,23 @@ try{
  await q("update profiles set avatar_url=$2,settings='{}' where id=$1",[f.users.expiry.id,profileURL(receiverKey)]);
  await q('delete from famo_identity.visibility where user_id=any($1::uuid[])',[[target,f.users.expiry.id]]);
  let receiverSession=await auth('expiry'),sharedMedia;
+ if(process.env.COMPETITION_TEST_PROJECTION==='1'){
+  await check('local projection benchmark preserves exact authorized result and function authority',async()=>{
+   const old=(await q("select pg_get_functiondef(oid) definition,proacl::text acl,proowner::regrole::text owner from pg_proc where oid='famo_identity.read_identities(uuid,uuid,text)'::regprocedure")).rows[0];
+   const claims=JSON.parse(Buffer.from(ordinary.access_token.split('.')[1],'base64url'));
+   const args={p_actor:claims.sub,p_session:claims.session_id,p_exp:new Date(claims.exp*1000).toISOString(),p_series:f.seriesId,p_op:'identities',p_input:{cycle,mode:'sender'}};
+   const samples=[],outputs=[];
+   for(const version of ['baseline','candidate']){
+    if(version==='candidate'){const c=await f.db.pool.connect();try{await c.query('begin;set local role postgres');await c.query(fs.readFileSync('server/security/rest-candidate/identity-projection-candidate.sql','utf8'));await c.query('commit');}finally{await c.query('rollback');c.release();}}
+    const times=[];for(let i=0;i<8;i++){const start=performance.now(),value=await workers.identity.rpc('request',args);times.push(Math.round(performance.now()-start));outputs.push(value);}
+    samples.push({version,ms:times});
+   }
+   for(const value of outputs)assert.deepEqual(value,outputs[0]);
+   const after=(await q("select proacl::text acl,proowner::regrole::text owner from pg_proc where oid='famo_identity.read_identities(uuid,uuid,text)'::regprocedure")).rows[0];assert.deepEqual(after,{acl:old.acl,owner:old.owner});
+   fs.mkdirSync('docs/competitions/evidence/identity-timing-2026-10-15',{recursive:true});fs.writeFileSync('docs/competitions/evidence/identity-timing-2026-10-15/local-projection-benchmark.json',JSON.stringify({localOnly:true,synthetic:true,samples,exactProjectionPreserved:true,aclPreserved:true},null,2));
+  });
+ }
+
  await check('current profile identities are shared without competition preferences and ranking facts match across ordinary viewers',async()=>{
   for(const mode of ['sender','receiver']){const a=await identities(mode,ordinary),b=await identities(mode,receiverSession);assert.equal(a.status,200);assert.equal(b.status,200);assert.deepEqual(a.data.identities,b.data.identities);assert.ok(a.data.identities.length>0);assert.ok(a.data.identities[0].display_name);assert.ok(a.data.identities[0].avatar_url.startsWith('/competition-identity-media/'));assert.ok(!JSON.stringify(a.data).includes('/object/public/'));}
   sharedMedia=visible(await identities()).avatar_url;

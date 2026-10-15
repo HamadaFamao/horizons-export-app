@@ -1,0 +1,16 @@
+import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import crypto from 'node:crypto';import {execFileSync} from 'node:child_process';import {build} from 'esbuild';
+const dir='docs/competitions/evidence/identity-timing-2026-10-15/',prior=JSON.parse(fs.readFileSync('docs/competitions/evidence/light-podium-2026-10-15/release-manifest.json')),expectedDeployment='dpl_EGHPS1HBYoojo3t8juAmeYDpBPBA';
+const token=JSON.parse(fs.readFileSync(path.join(process.env.APPDATA,'com.vercel.cli/Data/auth.json'))).token;
+const r=await fetch('https://api.vercel.com/v4/aliases/getfamo.com?teamId=team_iFFibe7dUbCD2e2XeGLFI0DC',{headers:{Authorization:'Bearer '+token}});assert(r.ok);assert.equal((await r.json()).deployment?.id,expectedDeployment,'STOP: production drift');
+const hash=b=>crypto.createHash('sha256').update(b).digest('hex');for(const f of prior.files)assert.equal(hash(fs.readFileSync(path.join(prior.out,f.path))),f.sha256,f.path);
+const changedSource=['server/security/rest-candidate/diagnostics.mjs','server/security/rest-candidate/hosted-service.mjs'];
+const old=Object.fromEntries(changedSource.map(f=>[path.resolve(f),execFileSync('git',['show','6329fdb:'+f],{encoding:'utf8'})]));
+const opts={entryPoints:['server/security/rest-candidate/vercel-identity.mjs'],bundle:true,minify:true,platform:'node',target:'node24',format:'esm',external:['sharp'],legalComments:'none',write:false};
+const before=await build({...opts,plugins:[{name:'baseline',setup(b){b.onLoad({filter:/\.mjs$/},a=>old[a.path]===undefined?undefined:{contents:old[a.path],loader:'js'});}}]});
+assert.equal(hash(before.outputFiles[0].contents),hash(fs.readFileSync(path.join(prior.out,'api/competition-identity.mjs'))),'STOP overlapping backend drift');
+const out=path.resolve('.vercel/competition-release/identity-timing-package');assert(!fs.existsSync(out));fs.cpSync(prior.out,out,{recursive:true});
+const after=await build(opts);fs.writeFileSync(path.join(out,'api/competition-identity.mjs'),after.outputFiles[0].contents);
+const files=[];function walk(dir=''){for(const d of fs.readdirSync(path.join(out,dir),{withFileTypes:true})){const f=dir?dir+'/'+d.name:d.name;if(d.isDirectory())walk(f);else{const b=fs.readFileSync(path.join(out,f));files.push({path:f,sha256:hash(b),bytes:b.length});}}}walk();
+assert.deepEqual(files.filter(f=>f.sha256!==prior.files.find(p=>p.path===f.path)?.sha256).map(f=>f.path),['api/competition-identity.mjs']);
+fs.writeFileSync(dir+'source-preflight.json',JSON.stringify({expectedDeployment,changedSource,backendBaselineExact:true,frontendUnchanged:true},null,2));
+fs.writeFileSync(dir+'release-manifest.json',JSON.stringify({...prior,out,expectedDeployment,changedSource,files,followup:'Bounded numeric per-request stage timings only; no tokens, names, identifiers or authorization changes'},null,2));console.log({out,expectedDeployment,backendBaselineExact:true,frontendUnchanged:true});
