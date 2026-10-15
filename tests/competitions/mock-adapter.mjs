@@ -1,3 +1,4 @@
+import {DESIGN_REWARD_CATALOG} from '../../src/features/accessories/catalog.js';
 import { weeklyWindow, recurringConfiguration } from '../../src/features/competitions/weekly-calendar.js';
 // Synthetic presentation adapter, imported ONLY by the separate local preview/test entry.
 // No Auth context, Supabase client, RPC, ledger, VIP mutation or fake Staff verification.
@@ -8,11 +9,12 @@ export const SAMPLE_GIFTS = [
   { id: 910003, name_en: 'Love letter', name_ar: 'رسالة حب', icon_url: null, preview_symbol: '💌', is_active: true },
   { id: 910004, name_en: 'Sunflower', name_ar: 'دوار الشمس', icon_url: null, preview_symbol: '🌻', is_active: false },
 ];
-export const SAMPLE_REWARDS = ['vehicle', 'accessory', 'profile_frame', 'title_badge'].map((kind, i) => ({
+const LEGACY_SAMPLE_REWARDS = ['vehicle', 'accessory', 'profile_frame', 'title_badge'].map((kind, i) => ({
   id: 'aaaaaaaa-0000-4000-8000-' + String(i + 1).padStart(12, '0'), revision: 1, kind,
   name: ['Celebration vehicle', 'Golden charm', 'Champion frame', 'Weekly champion'][i],
   name_ar: ['مركبة الاحتفال', 'إكسسوار ذهبي', 'إطار البطل', 'بطل الأسبوع'][i], image_url: null,
 }));
+export const SAMPLE_REWARDS=[...LEGACY_SAMPLE_REWARDS,...DESIGN_REWARD_CATALOG];
 const item = kind => { const r = SAMPLE_REWARDS.find(x => x.kind === kind); return { kind, item_id: r.id, revision: r.revision, duration_days: 7 }; };
 const tiers = [
   { id: 'sender-1', mode: 'sender', rank_from: 1, rank_to: 1, rewards: [{ kind: 'coins', amount: 1200 }, item('vehicle'), { kind: 'vip', tier: 2, days: 7 }, item('profile_frame')] },

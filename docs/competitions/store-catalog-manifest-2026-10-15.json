@@ -1,0 +1,507 @@
+{
+  "purchase_enabled": false,
+  "grant_enabled": false,
+  "items": [
+    {
+      "id": "championship-sovereign-v1",
+      "slug": "sovereign",
+      "name": "Sovereign",
+      "name_ar": "تاج السيادة",
+      "rank": 1,
+      "tone": "gold",
+      "kind": "accessory",
+      "subtype": "avatar_frame",
+      "revision": 1,
+      "acquisition": "reward",
+      "price_coins": null,
+      "image_url": "/accessories/championship/sovereign.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "7f29be12-fbdf-44c9-a08b-8b00f29fbed8",
+      "family": "accessory",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/championship/sovereign.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 50940,
+        "sha256": "f162f9b3c813c8f8a544af3a22428a89ac4a4711f9ea12fffbc680fa65c8dce7"
+      },
+      "availability": [
+        "reward-only",
+        "never-purchasable"
+      ]
+    },
+    {
+      "id": "championship-moonlight-v1",
+      "slug": "moonlight",
+      "name": "Moonlight",
+      "name_ar": "هالة القمر",
+      "rank": 2,
+      "tone": "silver",
+      "kind": "accessory",
+      "subtype": "avatar_frame",
+      "revision": 1,
+      "acquisition": "reward",
+      "price_coins": null,
+      "image_url": "/accessories/championship/moonlight.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "0ea2e1b0-1667-4f72-ad68-00725de9af20",
+      "family": "accessory",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/championship/moonlight.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 48366,
+        "sha256": "1ad3b6153dd021b7fa7f9d7aecc91076bb66912805ec4147bc31d23cf41163ab"
+      },
+      "availability": [
+        "reward-only",
+        "never-purchasable"
+      ]
+    },
+    {
+      "id": "championship-ember-v1",
+      "slug": "ember",
+      "name": "Ember",
+      "name_ar": "وهج الأبطال",
+      "rank": 3,
+      "tone": "bronze",
+      "kind": "accessory",
+      "subtype": "avatar_frame",
+      "revision": 1,
+      "acquisition": "reward",
+      "price_coins": null,
+      "image_url": "/accessories/championship/ember.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "d07d2391-223d-422e-a3a9-ea12fd6a46fb",
+      "family": "accessory",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/championship/ember.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 51116,
+        "sha256": "35350110aad0f6cf89c23e1081f2d49e5c1c50e02bb3224418acc6fdac33d4e6"
+      },
+      "availability": [
+        "reward-only",
+        "never-purchasable"
+      ]
+    },
+    {
+      "id": "championship-rose-laurel-v1",
+      "slug": "rose-laurel",
+      "name": "Rose Laurel",
+      "name_ar": "إكليل فامو",
+      "rank": 10,
+      "tone": "rose",
+      "kind": "accessory",
+      "subtype": "avatar_frame",
+      "revision": 1,
+      "acquisition": "reward",
+      "price_coins": null,
+      "image_url": "/accessories/championship/rose-laurel.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "9155a104-f8f9-425a-a9da-285fed5a5a1a",
+      "family": "accessory",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/championship/rose-laurel.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 51708,
+        "sha256": "7e25c50a7105b7f9137622d17663b8e4a5e3a8a60b6b80d7daec602a81b4a825"
+      },
+      "availability": [
+        "reward-only",
+        "never-purchasable"
+      ]
+    },
+    {
+      "id": "famo-aurora-v1",
+      "slug": "aurora",
+      "name": "Aurora",
+      "name_ar": "شفق",
+      "tone": "teal",
+      "kind": "accessory",
+      "subtype": "avatar_frame",
+      "revision": 1,
+      "acquisition": "coins",
+      "price_coins": null,
+      "image_url": "/accessories/championship/aurora.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "771c1c14-7386-435b-a245-f9187fcd7550",
+      "family": "accessory",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/championship/aurora.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 51747,
+        "sha256": "f3d8b36555d11e3a54288bc48f6d99bf47b831065e4fbd9befc95764c4ec3c39"
+      },
+      "availability": [
+        "general"
+      ]
+    },
+    {
+      "id": "famo-velvet-v1",
+      "slug": "velvet",
+      "name": "Velvet",
+      "name_ar": "مخمل",
+      "tone": "violet",
+      "kind": "accessory",
+      "subtype": "avatar_frame",
+      "revision": 1,
+      "acquisition": "coins",
+      "price_coins": null,
+      "image_url": "/accessories/championship/velvet.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "96744659-9bae-48d4-a6de-00a7b01086b8",
+      "family": "accessory",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/championship/velvet.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 49273,
+        "sha256": "afc8297ab3f97b529c24d7d82c80d617a46d391cfc114a0ff49af264181a7c44"
+      },
+      "availability": [
+        "general"
+      ]
+    },
+    {
+      "id": "famo-regalia-v1",
+      "slug": "regalia",
+      "name": "Regalia",
+      "name_ar": "هالة الملكية",
+      "subtype": "avatar_frame",
+      "acquisition": "vip",
+      "tone": "gold",
+      "kind": "accessory",
+      "revision": 1,
+      "price_coins": null,
+      "image_url": "/accessories/collection/regalia.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "6ec9af37-c7e1-4751-a4fe-95c92dd7f654",
+      "family": "accessory",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/collection/regalia.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 31943,
+        "sha256": "c83925d00f0eac3f3d08b331fc68941052567cca3945bfd0886b35e7e4ad1dda"
+      },
+      "availability": [
+        "vip",
+        "exclusive",
+        "never-purchasable"
+      ]
+    },
+    {
+      "id": "famo-starkeeper-v1",
+      "slug": "starkeeper",
+      "name": "Star Keeper",
+      "name_ar": "حارس النجوم",
+      "subtype": "badge",
+      "acquisition": "reward",
+      "tone": "gold",
+      "kind": "title_badge",
+      "revision": 1,
+      "price_coins": null,
+      "image_url": "/accessories/collection/starkeeper.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "9e0d4aa2-9774-487a-a905-ea1120564fb3",
+      "family": "badge",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/collection/starkeeper.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 28064,
+        "sha256": "0a1438f495c443e54127a7548a3440f7be31fa937c55750bea470ca6377af2d9"
+      },
+      "availability": [
+        "reward-only",
+        "never-purchasable"
+      ]
+    },
+    {
+      "id": "famo-rose-voice-v1",
+      "slug": "rose-voice",
+      "name": "Rose Voice",
+      "name_ar": "صوت الورد",
+      "subtype": "badge",
+      "acquisition": "coins",
+      "tone": "rose",
+      "kind": "title_badge",
+      "revision": 1,
+      "price_coins": null,
+      "image_url": "/accessories/collection/rose-voice.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "d11c7a0f-ef52-420f-a2f4-652f061c1a20",
+      "family": "badge",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/collection/rose-voice.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 26944,
+        "sha256": "5d6c67dedcc01d2326d8721ac9b55444505f75935b2adb9b36982e948ce97c06"
+      },
+      "availability": [
+        "general"
+      ]
+    },
+    {
+      "id": "famo-royal-mark-v1",
+      "slug": "royal-mark",
+      "name": "Royal Mark",
+      "name_ar": "الوسام الملكي",
+      "subtype": "badge",
+      "acquisition": "vip",
+      "tone": "violet",
+      "kind": "title_badge",
+      "revision": 1,
+      "price_coins": null,
+      "image_url": "/accessories/collection/royal-mark.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "93dc9c30-5372-482c-a8af-cf240273add7",
+      "family": "badge",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/collection/royal-mark.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 29929,
+        "sha256": "859053efa9e6c76b7c51426f183ab6e7aab25713b7d9374dab0ad240bff36c33"
+      },
+      "availability": [
+        "vip",
+        "exclusive",
+        "never-purchasable"
+      ]
+    },
+    {
+      "id": "famo-rose-chat-v1",
+      "slug": "rose-chat",
+      "name": "Rose Whisper",
+      "name_ar": "همسة ورد",
+      "subtype": "chat_bubble",
+      "acquisition": "reward",
+      "tone": "rose",
+      "kind": "accessory",
+      "revision": 1,
+      "price_coins": null,
+      "image_url": "/accessories/collection/rose-chat.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "d26f476d-15f8-4730-a0b7-3276494c8225",
+      "family": "chat-bubble",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/collection/rose-chat.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 20500,
+        "sha256": "5822472402916eab62841e4b2f20447dca0ac3bd690ceacf44acfde80de6ede8"
+      },
+      "availability": [
+        "reward-only",
+        "never-purchasable"
+      ]
+    },
+    {
+      "id": "famo-ocean-chat-v1",
+      "slug": "ocean-chat",
+      "name": "Ocean Echo",
+      "name_ar": "صدى البحر",
+      "subtype": "chat_bubble",
+      "acquisition": "coins",
+      "tone": "teal",
+      "kind": "accessory",
+      "revision": 1,
+      "price_coins": null,
+      "image_url": "/accessories/collection/ocean-chat.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "7c446677-7253-4bd2-a057-a65e2162dcd6",
+      "family": "chat-bubble",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/collection/ocean-chat.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 25378,
+        "sha256": "b5f4d4a437ac010061764a3700e741de9289ff928b2129c2dc6f2d7a216ffdf5"
+      },
+      "availability": [
+        "general"
+      ]
+    },
+    {
+      "id": "famo-midnight-chat-v1",
+      "slug": "midnight-chat",
+      "name": "Midnight",
+      "name_ar": "منتصف الليل",
+      "subtype": "chat_bubble",
+      "acquisition": "vip",
+      "tone": "violet",
+      "kind": "accessory",
+      "revision": 1,
+      "price_coins": null,
+      "image_url": "/accessories/collection/midnight-chat.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "7aed0949-d652-4341-a222-a8e3ab329c12",
+      "family": "chat-bubble",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/collection/midnight-chat.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 21778,
+        "sha256": "417bc6b8ccd318737bc4af9670d86efb31671e075b1c64a508767688ad31a80b"
+      },
+      "availability": [
+        "vip",
+        "exclusive",
+        "never-purchasable"
+      ]
+    },
+    {
+      "id": "famo-rose-roadster-v1",
+      "slug": "rose-roadster",
+      "name": "Rose Roadster",
+      "name_ar": "رودستر الورد",
+      "subtype": "vehicle",
+      "acquisition": "reward",
+      "tone": "rose",
+      "kind": "vehicle",
+      "revision": 1,
+      "price_coins": null,
+      "image_url": "/accessories/collection/rose-roadster.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "ddf968d5-92b3-4f9f-a184-de6b09c46631",
+      "family": "vehicle",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/collection/rose-roadster.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 22924,
+        "sha256": "33045f91103e585d5d7964ac067b3585743f38f4c28e37daa5bc7091bfce9aeb"
+      },
+      "availability": [
+        "reward-only",
+        "never-purchasable"
+      ]
+    },
+    {
+      "id": "famo-aurora-coupe-v1",
+      "slug": "aurora-coupe",
+      "name": "Aurora Coupe",
+      "name_ar": "كوبيه الشفق",
+      "subtype": "vehicle",
+      "acquisition": "coins",
+      "tone": "teal",
+      "kind": "vehicle",
+      "revision": 1,
+      "price_coins": null,
+      "image_url": "/accessories/collection/aurora-coupe.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "95fb4d97-ca96-459f-ad3d-6546f8ed922c",
+      "family": "vehicle",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/collection/aurora-coupe.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 23375,
+        "sha256": "4509219ef3286f4d359a724684b13ec512cb02271e305fa7c373183b32e1f0e2"
+      },
+      "availability": [
+        "general"
+      ]
+    },
+    {
+      "id": "famo-royal-airship-v1",
+      "slug": "royal-airship",
+      "name": "Royal Airship",
+      "name_ar": "المنطاد الملكي",
+      "subtype": "vehicle",
+      "acquisition": "vip",
+      "tone": "gold",
+      "kind": "vehicle",
+      "revision": 1,
+      "price_coins": null,
+      "image_url": "/accessories/collection/royal-airship.png",
+      "catalog_status": "design_ready",
+      "catalog_id": "da2447cb-9d94-40d8-aec3-3766ec9b2727",
+      "family": "vehicle",
+      "asset": {
+        "id": "thumbnail",
+        "role": "thumbnail",
+        "variant": "universal",
+        "uri": "/accessories/collection/royal-airship.png",
+        "mime": "image/png",
+        "width": 480,
+        "height": 480,
+        "bytes": 24925,
+        "sha256": "214e597a0b8eadb095be2a6dd3f8e08059a4487529ece5cd4722592c7b0f5cf0"
+      },
+      "availability": [
+        "vip",
+        "exclusive",
+        "never-purchasable"
+      ]
+    }
+  ],
+  "production_catalog_registered": true,
+  "production_migration_version": "20261015003309"
+}

@@ -1,0 +1,10 @@
+{
+  "bootPassed": true,
+  "url": "http://127.0.0.1:4186/",
+  "heading": "Life feels closer in Famo.",
+  "scripts": [
+    "http://127.0.0.1:4186/assets/index-c0bd53ac.js"
+  ],
+  "consoleErrors": 0,
+  "at": "2026-10-15T00:27:47.775Z"
+}

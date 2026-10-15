@@ -12,8 +12,8 @@ export default function CompetitionLeaderboard({ cycle, mode }) {
   const { id, state, revision, contract_version, cancellation_reason: cancellation } = cycle;
   const cancelled = state === 'cancelled' || Boolean(cancellation);
   const enabled = state !== 'draft' && !cancelled;
-  const load = useCallback(async signal => {
-    const result = await adapter.getLeaderboard(id, mode, { signal });
+  const load = useCallback(async (signal, onProgress) => {
+    const result = await adapter.getLeaderboard(id, mode, { signal, onProgress: partial => onProgress?.(validateLeaderboardResponse(leaderboardCycle({id,state,revision,contract_version},partial),partial,mode)) });
     return validateLeaderboardResponse(leaderboardCycle({ id, state, revision, contract_version }, result), result, mode);
   }, [adapter, id, mode, state, revision, contract_version]);
   const query = useCompetitionQuery(load, id + ':' + mode, { enabled, poll: adapter.liveIdentities || !CLOSED_STATES.includes(state) });
@@ -39,8 +39,8 @@ export default function CompetitionLeaderboard({ cycle, mode }) {
       {['settlement_pending', 'settled', 'archived'].includes(displayedCycle.state) && !rankingPresentation(displayedCycle, query.data).final &&
         <p className="champ-warning">{ar ? 'الترتيب المتاح مؤقت. لم تصل النتائج النهائية بعد.' : 'Available rankings are provisional. Final results have not arrived yet.'}</p>}
       {query.data.identity_state && !identityFresh && Boolean(query.data.rows?.length || query.data.my_entry) && <p className="champ-muted" data-identity-state="unavailable">{ar
-        ? 'تفاصيل المنافسين غير متاحة حاليًا. الترتيب والنقاط محفوظان.'
-        : 'Competitor details are currently unavailable. Ranks and scores are preserved.'}</p>}
+        ? (query.data.identity_state==='loading'?'جاري تحميل أسماء وصور المنافسين…':'تفاصيل المنافسين غير متاحة حاليًا. الترتيب والنقاط محفوظان.')
+        : (query.data.identity_state==='loading'?'Loading competitor names and photos…':'Competitor details are currently unavailable. Ranks and scores are preserved.')}</p>}
       <Leaderboard cycle={displayedCycle} mode={mode} result={visibleLeaderboard(displayedBoard, displayedCycle)}/>
     </>}</QueryState>
   </div>;

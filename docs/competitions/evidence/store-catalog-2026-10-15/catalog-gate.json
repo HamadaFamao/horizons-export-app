@@ -1,0 +1,12 @@
+{
+  "at": "2026-10-15T00:33:52.355Z",
+  "migration": "competition_store_catalog",
+  "status": "applied",
+  "explicitUserApproval": true,
+  "items": 16,
+  "functions": 2,
+  "productionCatalogMutated": true,
+  "purchasesEnabled": false,
+  "cosmeticGrantsEnabled": false,
+  "initialAttempt": "Rolled back: local-only role absent; removed only that revoke target, repeated local tests and confirmed unchanged predecessor before successful retry."
+}

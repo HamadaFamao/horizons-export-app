@@ -1,0 +1,161 @@
+{
+  "source": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\store-catalog-source",
+  "baselinePackage": "C:\\Users\\Yousef\\.codex\\worktrees\\weekly-gift-continuation\\horizons-export-app\\.vercel\\competition-release\\design-store-package-v2",
+  "expectedDeployment": "dpl_8s9iNbv98rQ9P9dFZkLST4JBMSmT",
+  "changes": [
+    {
+      "path": "src/features/accessories/catalog.js",
+      "sha256": "ab5790d10713ea3350cf595b5de0b4348f1f9a916076fe8507ff14cbf90d7b72"
+    },
+    {
+      "path": "src/features/competitions/AdminCompetitions.jsx",
+      "sha256": "c9dfa3bc2689fdc2ee7cf6153970da3f3e5b2134265caac437f6d01556b1adfb"
+    },
+    {
+      "path": "src/features/competitions/CompetitionContext.jsx",
+      "sha256": "dcca6adc3890b39af5db8c4de0ce27846c57eb7719d176e2998fb5258fbfe8b8"
+    },
+    {
+      "path": "src/features/competitions/CompetitionLeaderboard.jsx",
+      "sha256": "8b09c9ba1132d3cee72aaa605de8b7762844321e90674a647079e0bea5572296"
+    },
+    {
+      "path": "src/features/competitions/competitions.css",
+      "sha256": "eac047fac5d6f1828dc233b0a5b8533b84848445b134cf6c680464d8f0314082"
+    },
+    {
+      "path": "src/features/competitions/protected-identity-source.js",
+      "sha256": "88db6489879ce2e6e94543ae6961a13204e4330d8537b6e29b4ceca707f9fb70"
+    },
+    {
+      "path": "src/features/competitions/public-rpc-api.js",
+      "sha256": "00e3eca8de4fa347a806e73d718993f99d7f6e3537f60463d34cc049688e6d5b"
+    },
+    {
+      "path": "src/features/store/Storefront.jsx",
+      "sha256": "d9cf732664f4783b5bc50f2cc3994ca66b64ada2c86b4af91bc004c7e8787fe4"
+    },
+    {
+      "path": "src/features/store/store.css",
+      "sha256": "0a7b30757ddf58ac57820715602eeff70d8215d80833410d1626902b40faa577"
+    },
+    {
+      "path": "public/accessories/championship/aurora.png",
+      "sha256": "f3d8b36555d11e3a54288bc48f6d99bf47b831065e4fbd9befc95764c4ec3c39"
+    },
+    {
+      "path": "public/accessories/championship/ember.png",
+      "sha256": "35350110aad0f6cf89c23e1081f2d49e5c1c50e02bb3224418acc6fdac33d4e6"
+    },
+    {
+      "path": "public/accessories/championship/moonlight.png",
+      "sha256": "1ad3b6153dd021b7fa7f9d7aecc91076bb66912805ec4147bc31d23cf41163ab"
+    },
+    {
+      "path": "public/accessories/championship/rose-laurel.png",
+      "sha256": "7e25c50a7105b7f9137622d17663b8e4a5e3a8a60b6b80d7daec602a81b4a825"
+    },
+    {
+      "path": "public/accessories/championship/sovereign.png",
+      "sha256": "f162f9b3c813c8f8a544af3a22428a89ac4a4711f9ea12fffbc680fa65c8dce7"
+    },
+    {
+      "path": "public/accessories/championship/velvet.png",
+      "sha256": "afc8297ab3f97b529c24d7d82c80d617a46d391cfc114a0ff49af264181a7c44"
+    },
+    {
+      "path": "public/accessories/collection/aurora-coupe.png",
+      "sha256": "4509219ef3286f4d359a724684b13ec512cb02271e305fa7c373183b32e1f0e2"
+    },
+    {
+      "path": "public/accessories/collection/aurora-coupe.svg",
+      "sha256": "3f64738afeb97d58fe100eccf0338e37173640472495d7a35e4a87ef237477a1"
+    },
+    {
+      "path": "public/accessories/collection/midnight-chat.png",
+      "sha256": "417bc6b8ccd318737bc4af9670d86efb31671e075b1c64a508767688ad31a80b"
+    },
+    {
+      "path": "public/accessories/collection/midnight-chat.svg",
+      "sha256": "5980b163cbfd5af0af0ade92043c6d0f25133502917b4cd54a8386969b94fcbb"
+    },
+    {
+      "path": "public/accessories/collection/ocean-chat.png",
+      "sha256": "b5f4d4a437ac010061764a3700e741de9289ff928b2129c2dc6f2d7a216ffdf5"
+    },
+    {
+      "path": "public/accessories/collection/ocean-chat.svg",
+      "sha256": "463aacf8f79679aea9f7b139a438bb91b4112cbdcb7f11f2e17f44607c5f7c0a"
+    },
+    {
+      "path": "public/accessories/collection/regalia.png",
+      "sha256": "c83925d00f0eac3f3d08b331fc68941052567cca3945bfd0886b35e7e4ad1dda"
+    },
+    {
+      "path": "public/accessories/collection/regalia.svg",
+      "sha256": "a99a10e0dbf8bb4eac6b95556632660b455399ba18339421dde7d81c06b237f5"
+    },
+    {
+      "path": "public/accessories/collection/rose-chat.png",
+      "sha256": "5822472402916eab62841e4b2f20447dca0ac3bd690ceacf44acfde80de6ede8"
+    },
+    {
+      "path": "public/accessories/collection/rose-chat.svg",
+      "sha256": "a0cfd4e9647c5fb968afb0666564ff08042660000a40c03a7e165120d84ce4ac"
+    },
+    {
+      "path": "public/accessories/collection/rose-roadster.png",
+      "sha256": "33045f91103e585d5d7964ac067b3585743f38f4c28e37daa5bc7091bfce9aeb"
+    },
+    {
+      "path": "public/accessories/collection/rose-roadster.svg",
+      "sha256": "b36400e162f5d90b426d30d06827a636237a3b290d723434095d76e38da6267a"
+    },
+    {
+      "path": "public/accessories/collection/rose-voice.png",
+      "sha256": "5d6c67dedcc01d2326d8721ac9b55444505f75935b2adb9b36982e948ce97c06"
+    },
+    {
+      "path": "public/accessories/collection/rose-voice.svg",
+      "sha256": "5124bd47ed9753570183f470e79c088e280396e8bab1130160351b487b39bc75"
+    },
+    {
+      "path": "public/accessories/collection/royal-airship.png",
+      "sha256": "214e597a0b8eadb095be2a6dd3f8e08059a4487529ece5cd4722592c7b0f5cf0"
+    },
+    {
+      "path": "public/accessories/collection/royal-airship.svg",
+      "sha256": "ae0fc31b6d7a9abd5ae4a6f0488a95a0c7076d6259c520759d9d9f827ebb845d"
+    },
+    {
+      "path": "public/accessories/collection/royal-mark.png",
+      "sha256": "859053efa9e6c76b7c51426f183ab6e7aab25713b7d9374dab0ad240bff36c33"
+    },
+    {
+      "path": "public/accessories/collection/royal-mark.svg",
+      "sha256": "62b3bedda5d0aedd06b738017edeff37a72e9dfeb961b4300ec2b0356836f363"
+    },
+    {
+      "path": "public/accessories/collection/starkeeper.png",
+      "sha256": "0a1438f495c443e54127a7548a3440f7be31fa937c55750bea470ca6377af2d9"
+    },
+    {
+      "path": "public/accessories/collection/starkeeper.svg",
+      "sha256": "75caa0a722e94bea031b9d061ad782f1751822a1eb9abc93dbf25ddef5d19c39"
+    },
+    {
+      "path": "src/features/competitions/RewardCatalogPicker.jsx",
+      "sha256": "57189814836757004685695c8cbe71e4a959bc1b5662b796b33d4a6aa2a64a8c"
+    },
+    {
+      "path": "src/features/competitions/progressive-leaderboard.js",
+      "sha256": "6b271a81c7c7b621c2afc252d74917dcf54666b43150f0e13ca2af48801c38be"
+    },
+    {
+      "path": "src/components/profile/ProfileCollectionsEntry.jsx",
+      "sha256": "e4deecbf58242957ce7bfe1898fb11f805a39b0199e38fce54b25ffe96b997fb",
+      "integration": "Production Profile entry retained; removed only Premium ID subtitle."
+    }
+  ],
+  "productionMutation": false
+}

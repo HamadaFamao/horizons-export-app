@@ -1,0 +1,71 @@
+{
+  "at": "2026-10-15T00:39:39.609Z",
+  "bundle": "/assets/index-c0bd53ac.js",
+  "store": {
+    "profileCardTitle": "Store",
+    "back": "/profile",
+    "floating": true,
+    "purchasesEnabled": false,
+    "cosmeticItems": 16,
+    "loadedCatalogImages": 10
+  },
+  "responsive": {
+    "localWidths": [
+      320,
+      390
+    ],
+    "liveDesktopWidth": 1280,
+    "horizontalOverflow": false
+  },
+  "admin": {
+    "existingDraftRevision": 3,
+    "savedDuringLiveChecks": false,
+    "localDraftSavePassed": true,
+    "typesTested": [
+      "frame",
+      "chat_bubble",
+      "vehicle",
+      "badge"
+    ],
+    "catalogSource": "approved Production RPC"
+  },
+  "competition": {
+    "id": "0a0226f9-89a7-4c54-ae57-2302b4c82cd5",
+    "state": "active",
+    "giftId": 90,
+    "cancellationReason": null,
+    "rewardGrants": 0,
+    "receiverRewardTiers": 0,
+    "senderScores": [
+      6,
+      3,
+      1
+    ],
+    "receiverScores": [
+      6,
+      3,
+      1
+    ],
+    "imagesLoaded": true,
+    "observationTiming": {
+      "senderScoresMs": 1148,
+      "senderNamesMs": 2733,
+      "receiverScoresMs": 1181,
+      "receiverNamesMs": 3070,
+      "note": "Single browser observation; includes automation overhead, not a benchmark or SLA."
+    }
+  },
+  "migration": {
+    "version": "20261015003309",
+    "name": "competition_store_catalog",
+    "items": 16,
+    "privateFunctionACL": "postgres only"
+  },
+  "tests": {
+    "render": 11,
+    "progressiveAndIdentities": 17,
+    "transportAndRetry": 32,
+    "total": 60,
+    "sqlCatalogSuite": "passed"
+  }
+}

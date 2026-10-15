@@ -1,5 +1,5 @@
 import {unavailableCompetitionAdapter} from './adapter';
-import {readCompetitorIdentities} from './identities';
+import {progressiveLeaderboard} from './progressive-leaderboard';
 export function createPublicCompetitionRPC({accessToken=null,userId=null,onDenied=()=>{},identitySource=null,url=import.meta.env.VITE_SUPABASE_URL,key=import.meta.env.VITE_SUPABASE_ANON_KEY}={}){
  const target=new URL(url),local=import.meta.env.DEV&&target.hostname==='127.0.0.1'&&target.protocol==='http:';
  if(!local&&(target.origin!=='https://wymywyrdahtahkfxxkkt.supabase.co'||target.pathname!=='/'))throw Error('Competition service configuration unavailable.');
@@ -42,9 +42,7 @@ export function createPublicCompetitionRPC({accessToken=null,userId=null,onDenie
  return Object.freeze({...unavailableCompetitionAdapter,kind:'published-rpc',signedOut:!accessToken,liveIdentities:Boolean(source),
  listCompetitions:({signal}={})=>request('list',{},signal),
  getCompetition:(id,{signal}={})=>request('detail',{competitionId:id},signal),
- getLeaderboard:async(id,mode,{signal}={})=>readCompetitorIdentities(
-  await request('leaderboard',{competitionId:id,mode},signal),
-  {source,viewerId:userId,signal,onDenied,competitionId:id,mode}),
+ getLeaderboard:(id,mode,{signal,onProgress}={})=>progressiveLeaderboard({readBoard:readSignal=>request('leaderboard',{competitionId:id,mode},readSignal),source,viewerId:userId,signal,onDenied,competitionId:id,mode,onProgress}),
  getCompetitorAvatar:source?.getAvatar?async(src,options)=>{
   try{return await source.getAvatar(src,options);}catch(e){if([401,403].includes(e.status))onDenied(e.status);throw e;}
  }:null,

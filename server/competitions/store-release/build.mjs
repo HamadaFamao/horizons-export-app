@@ -1,0 +1,12 @@
+import {loadEnv} from 'vite';import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';import {pathToFileURL} from 'node:url';
+const root=path.resolve('.vercel/competition-release/store-catalog-source'),baseline=path.resolve('.vercel/competition-release/identity-profile-source'),env=loadEnv('production',path.resolve('.vercel/competition-release/admin-details-source'),'VITE_');
+for(const k of ['VITE_SUPABASE_URL','VITE_SUPABASE_ANON_KEY'])assert.ok(typeof env[k]==='string'&&env[k].length>10,'Required public build configuration missing: '+k);
+assert.equal(fs.readFileSync(path.join(root,'build.mjs'),'utf8'),fs.readFileSync(path.join(baseline,'build.mjs'),'utf8'),'Established Production build recipe changed');
+const m=JSON.parse(fs.readFileSync('docs/competitions/evidence/identity-profile-2026-10-14/large-package.json'));
+const old=fs.readFileSync(path.join(m.out,'dist/assets/index-1757dc15.js'),'utf8');
+for(const k of ['VITE_SUPABASE_URL','VITE_SUPABASE_ANON_KEY'])assert.ok(old.includes(env[k]),'Public build configuration must match verified Production: '+k);
+process.chdir(root);await import(pathToFileURL(path.join(root,'build.mjs')).href);
+const html=fs.readFileSync('dist/index.html','utf8'),main=html.match(/type="module"[^>]+src="([^"]+)"/)[1],bundle=fs.readFileSync(path.join('dist',main),'utf8');
+for(const k of ['VITE_SUPABASE_URL','VITE_SUPABASE_ANON_KEY'])assert.ok(bundle.includes(env[k]),'Built asset is missing required public configuration: '+k);
+fs.writeFileSync(path.resolve('../../..','docs/competitions/evidence/store-catalog-2026-10-15/build-environment-proof.json'),JSON.stringify({requiredPublicConfigurationPresent:true,matchesVerifiedProduction:true,establishedBuildRecipePreserved:true,main,at:new Date().toISOString()},null,2));
+console.log('Production recipe and public configuration verified; values not logged.');

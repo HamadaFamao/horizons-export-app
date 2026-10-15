@@ -1,11 +1,11 @@
 import React from 'react';
-import { Backpack, Sparkles } from 'lucide-react';
+import { Backpack, ShoppingBag } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link } from 'react-router-dom';
 
 export default function ProfileCollectionsEntry() {
   return <section aria-label="Personal collections" className="grid grid-cols-2 gap-3 mb-5">
-    {[{name:'Inventory / Bag', Icon:Backpack, description:'Your personal collection of items will have a home here.'}, {name:'Accessories', Icon:Sparkles, description:'A dedicated place to explore profile accessories is coming to Famo.'}].map(({name,Icon,description}) => <Dialog.Root key={name}>
+    {[{name:'Inventory / Bag', Icon:Backpack, description:'Your personal collection of items will have a home here.'}].map(({name,Icon,description}) => <Dialog.Root key={name}>
       <Dialog.Trigger className="min-w-0 rounded-2xl border border-indigo-100 bg-white p-4 text-left hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500">
         <Icon aria-hidden="true" className="text-indigo-500 mb-2" size={22}/><span className="block text-sm font-bold text-slate-800">{name}</span><span className="text-xs text-slate-500">Coming soon</span>
       </Dialog.Trigger>
@@ -15,5 +15,6 @@ export default function ProfileCollectionsEntry() {
         <Dialog.Close className="mt-5 min-h-[44px] w-full rounded-xl bg-indigo-600 px-4 text-white font-semibold">Got it</Dialog.Close>
       </Dialog.Content></Dialog.Portal>
     </Dialog.Root>)}
+    <Link to="/store" className="min-w-0 rounded-2xl border border-cyan-200 dark:border-cyan-800 bg-gradient-to-br from-cyan-50 to-orange-50 dark:from-slate-900 dark:to-slate-800 p-4 text-left hover:shadow-md transition-shadow"><ShoppingBag aria-hidden="true" className="text-cyan-700 dark:text-cyan-300 mb-2" size={22}/><span className="block text-sm font-bold text-slate-800 dark:text-white">Store</span></Link>
   </section>;
 }

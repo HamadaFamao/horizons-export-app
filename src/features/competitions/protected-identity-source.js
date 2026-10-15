@@ -95,7 +95,7 @@ export function createProtectedIdentitySource({accessToken,viewerId,endpoint='/a
    if(signal?.aborted)cancel();
   });
  }
- return Object.freeze({viewerId,
+ return Object.freeze({viewerId,boardContext:true,
   read(ids,{signal,competitionId,mode}={}){
    if(!Array.isArray(ids)||ids.length>51||ids.some(id=>!uuid.test(id))||!uuid.test(competitionId||'')||!['sender','receiver'].includes(mode))
     throw Error('Invalid identity context.');

@@ -1,0 +1,62 @@
+{
+  "at": "2026-10-15T00:30:42.746Z",
+  "deployment": "dpl_6cVqeWoYpkwZhBifff6SdwFS2qyN",
+  "ready": true,
+  "aliasMatches": true,
+  "assets": [
+    "dist/accessories/championship/aurora.png",
+    "dist/accessories/championship/aurora.svg",
+    "dist/accessories/championship/ember.png",
+    "dist/accessories/championship/ember.svg",
+    "dist/accessories/championship/moonlight.png",
+    "dist/accessories/championship/moonlight.svg",
+    "dist/accessories/championship/rose-laurel.png",
+    "dist/accessories/championship/rose-laurel.svg",
+    "dist/accessories/championship/sovereign.png",
+    "dist/accessories/championship/sovereign.svg",
+    "dist/accessories/championship/velvet.png",
+    "dist/accessories/championship/velvet.svg",
+    "dist/accessories/collection/aurora-coupe.png",
+    "dist/accessories/collection/aurora-coupe.svg",
+    "dist/accessories/collection/midnight-chat.png",
+    "dist/accessories/collection/midnight-chat.svg",
+    "dist/accessories/collection/ocean-chat.png",
+    "dist/accessories/collection/ocean-chat.svg",
+    "dist/accessories/collection/regalia.png",
+    "dist/accessories/collection/regalia.svg",
+    "dist/accessories/collection/rose-chat.png",
+    "dist/accessories/collection/rose-chat.svg",
+    "dist/accessories/collection/rose-roadster.png",
+    "dist/accessories/collection/rose-roadster.svg",
+    "dist/accessories/collection/rose-voice.png",
+    "dist/accessories/collection/rose-voice.svg",
+    "dist/accessories/collection/royal-airship.png",
+    "dist/accessories/collection/royal-airship.svg",
+    "dist/accessories/collection/royal-mark.png",
+    "dist/accessories/collection/royal-mark.svg",
+    "dist/accessories/collection/starkeeper.png",
+    "dist/accessories/collection/starkeeper.svg",
+    "dist/assets/index-2e8d1d67.css",
+    "dist/assets/index-429af457.js",
+    "dist/assets/index-c0bd53ac.js",
+    "dist/index.html",
+    "dist/sw.js"
+  ],
+  "cron": {
+    "enabled": true,
+    "schedule": "17 3 * * *",
+    "host": "famo-oatgbuvuo-famomediaproduction-1558s-projects.vercel.app",
+    "path": "/api/competition-identity-cleanup"
+  },
+  "probes": [
+    {
+      "label": "missing-session",
+      "status": 401
+    },
+    {
+      "label": "foreign-origin",
+      "status": 403
+    }
+  ],
+  "cleanupWithoutSecret": 403
+}
