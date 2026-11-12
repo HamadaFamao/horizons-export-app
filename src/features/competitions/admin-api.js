@@ -39,5 +39,6 @@ export function createCompetitionAdminAPI({ endpoint, accessToken, userId, onDen
     createWeeklyDraft: input => request('/drafts', { body: input }),
     saveDraft: (draft, { expectedRevision, expectedPool }) => request('/save', { body: { draft, expectedRevision, expectedPool } }),
     listCompetitions: reads.listCompetitions, getCompetition: reads.getCompetition, getLeaderboard: reads.getLeaderboard,
+    getLeaderboardScores: reads.getLeaderboardScores,
   });
 }

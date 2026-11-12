@@ -1,4 +1,3 @@
-import {createRoomEventChannel,removeRoomEventChannel} from '@/lib/approvedRoomEvents';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Loader2, X, Plus, Trash2, BrainCircuit, Target, Trophy, Sparkles, Timer } from 'lucide-react';
@@ -15,6 +14,7 @@ const TRIVIA_BRAND_NAME = 'Dash';
 const TRIVIA_SUBTITLE = 'Quiz Arena';
 
 export default function TriviaGame({
+  staffPractice = false,
   open,
   onClose,
   roomId,
@@ -23,9 +23,11 @@ export default function TriviaGame({
   userCoins,
   onCoinsUpdated,
   onTriviaResult,
-  channelRef,
+  channelRef: roomChannelRef,
   isVIP,
 }) {
+  const practiceChannelRef = useRef(null);
+  const channelRef = staffPractice ? practiceChannelRef : roomChannelRef;
   const [currentSession, setCurrentSession] = useState(null);
   const [players, setPlayers] = useState([]);
   const [questions, setQuestions] = useState([]);
@@ -36,6 +38,7 @@ export default function TriviaGame({
 
   // Create form
   const [entryCost, setEntryCost] = useState(0);
+  useEffect(() => { setEntryCost(staffPractice ? 0 : ENTRY_COST_OPTIONS[0]); }, [staffPractice]);
   const [timePerQ, setTimePerQ] = useState(15);
   const [pointsPerQ, setPointsPerQ] = useState(100);
   const [newQuestions, setNewQuestions] = useState([
@@ -76,13 +79,14 @@ export default function TriviaGame({
   useEffect(() => {
     if (!open || !roomId) return;
     loadSession();
-  }, [open, roomId]);
+  }, [open, roomId, staffPractice]);
 
   // Realtime subscription
   useEffect(() => {
     if (!open || !roomId) return;
 
-    const channel = createRoomEventChannel(supabase, roomId)
+    const channel = supabase
+      .channel(`${staffPractice ? 'staff_practice_' : ''}trivia_${roomId}`)
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
@@ -90,6 +94,7 @@ export default function TriviaGame({
         filter: `room_id=eq.${roomId}`,
       }, (payload) => {
         const s = payload.new;
+        if (s?.id && Boolean(s.is_staff_practice) !== staffPractice) return;
         setCurrentSession(s);
 
         if (s?.status === 'finished') {
@@ -103,11 +108,12 @@ export default function TriviaGame({
       }, () => {
         if (currentSession?.id) loadPlayers(currentSession.id);
       })
-      .subscribe(status=>{if(status==='SUBSCRIBED')void loadSession();});
+      ;
+    if (staffPractice) practiceChannelRef.current = channel;
 
-    // Bind canonical semantic events to this view subscription so cleanup retires them.
-    if (channel) {
-      channel.on('broadcast', { event: 'trivia_session_created' }, ({ payload }) => {
+    // Listen for all trivia broadcasts
+    if (channelRef?.current) {
+      channelRef.current.on?.('broadcast', { event: 'trivia_session_created' }, ({ payload }) => {
         if (String(payload.room_id) !== String(roomId)) return;
         setCurrentSession(payload.session);
         setPlayers([]);
@@ -117,12 +123,12 @@ export default function TriviaGame({
         if (payload.session.mode === 'team') loadTeams(payload.session.id);
       });
 
-      channel.on('broadcast', { event: 'trivia_player_joined' }, ({ payload }) => {
+      channelRef.current.on?.('broadcast', { event: 'trivia_player_joined' }, ({ payload }) => {
         if (String(payload.room_id) !== String(roomId)) return;
         loadPlayers(payload.session_id);
       });
 
-      channel.on('broadcast', { event: 'trivia_question' }, ({ payload }) => {
+      channelRef.current.on?.('broadcast', { event: 'trivia_question' }, ({ payload }) => {
         if (String(payload.room_id) !== String(roomId)) return;
         setCurrentSession(prev => prev ? { ...prev, status: 'active' } : prev);
         setCurrentQIndex(payload.question_order);
@@ -136,29 +142,41 @@ export default function TriviaGame({
         startTimer(payload.time_per_question);
       });
 
-      channel.on('broadcast', { event: 'trivia_counts' }, ({ payload }) => {
-        if(String(payload.room_id)!==String(roomId))return;
-        setPlayerAnswerCounts(Object.fromEntries((payload.counts||[]).map(p=>[p.user_id,{correct:p.correct,wrong:p.wrong}])));
+      channelRef.current.on?.('broadcast', { event: 'trivia_answer_submitted' }, ({ payload }) => {
+        if (String(payload.room_id) !== String(roomId)) return;
+        setPlayerAnswerCounts(prev => {
+          const key = payload.user_id;
+          const current = prev[key] || { correct: 0, wrong: 0 };
+          return {
+            ...prev,
+            [key]: {
+              correct: current.correct + (payload.is_correct ? 1 : 0),
+              wrong: current.wrong + (!payload.is_correct ? 1 : 0),
+            }
+          };
+        });
       });
 
-      channel.on('broadcast', { event: 'trivia_team_updated' }, ({ payload }) => {
+      channelRef.current.on?.('broadcast', { event: 'trivia_team_updated' }, ({ payload }) => {
         if (String(payload.room_id) !== String(roomId)) return;
         loadTeams(payload.session_id);
         loadPlayers(payload.session_id);
       });
 
-      channel.on('broadcast', { event: 'trivia_ended' }, ({ payload }) => {
+      channelRef.current.on?.('broadcast', { event: 'trivia_ended' }, ({ payload }) => {
         if (String(payload.room_id) !== String(roomId)) return;
         handleSessionFinished(payload);
       });
     }
 
+    channel.subscribe();
     channelSubscriptionRef.current = channel;
     return () => {
       clearInterval(timerRef.current);
-      removeRoomEventChannel(supabase,channel);
+      if (staffPractice) practiceChannelRef.current = null;
+      supabase.removeChannel(channel);
     };
-  }, [open, roomId, currentSession?.id]);
+  }, [open, roomId, currentSession?.id, staffPractice]);
 
   useEffect(() => {
     if (!open) return;
@@ -274,7 +292,7 @@ export default function TriviaGame({
       }
 
       if (String(w.user_id) === String(user?.id)) {
-        onTriviaResult?.({
+        !staffPractice && onTriviaResult?.({
           winnerName: w.name,
           winnerAvatar: w.avatar_url,
           winnerId: w.user_id,
@@ -302,6 +320,7 @@ export default function TriviaGame({
         .from('room_trivia_sessions')
         .select('*')
         .eq('room_id', roomId)
+        .eq('is_staff_practice', staffPractice)
         .in('status', ['waiting', 'active'])
         .order('created_at', { ascending: false })
         .limit(1)
@@ -310,14 +329,7 @@ export default function TriviaGame({
       setCurrentSession(data || null);
       if (data?.id) {
         await loadPlayers(data.id);
-        const qs=await loadQuestions(data.id);
-        const counts=await supabase.rpc('approved_trivia_counts',{p_session_id:data.id});
-        if(!counts.error)setPlayerAnswerCounts(Object.fromEntries((counts.data||[]).map(p=>[p.user_id,{correct:p.correct,wrong:p.wrong}])));
-        if(data.status==='active'){
-          const question=qs.find(q=>q.question_order===data.current_question);
-          if(question){setCurrentQuestion(question);setCurrentQIndex(data.current_question);setQuestionStartedAt(Date.parse(data.question_started_at));
-            startTimer(Math.max(0,data.time_per_question-(Date.now()-Date.parse(data.question_started_at))/1000));}
-        }
+        await loadQuestions(data.id);
         if (data.mode === 'team') await loadTeams(data.id);
       }
     } finally {
@@ -458,7 +470,7 @@ export default function TriviaGame({
     setCreating(true);
     try {
       const { data, error } = await supabase.rpc('create_trivia_session', {
-        p_room_id: roomId, p_entry_cost: entryCost, p_time_per_question: timePerQ,
+        p_room_id: roomId, p_entry_cost: staffPractice ? 0 : entryCost, p_time_per_question: timePerQ,
         p_points_per_question: pointsPerQ, p_mode: gameMode, p_questions: validQs,
         p_teams: newTeams.filter(t => t.name.trim()),
       });
@@ -780,6 +792,7 @@ export default function TriviaGame({
           <div className="w-12 h-1.5 rounded-full bg-white/20" />
         </div>
 
+        {staffPractice && <div role="status" className="px-4 py-2 text-xs text-teal-100 bg-teal-900/70 border-b border-teal-400/30">Staff practice · Free entry · No Coins prizes or competition ranking</div>}
         {/* Header */}
         <div className="px-5 py-4 flex items-center justify-between border-b border-white/10 bg-white/5">
           <div className="flex items-center gap-3">
@@ -1298,7 +1311,7 @@ export default function TriviaGame({
                   <span className="text-amber-400 drop-shadow-md">🪙</span> Entry Cost
                 </div>
                 <div className="grid grid-cols-3 gap-2.5">
-                  {ENTRY_COST_OPTIONS.map(c => (
+                  {(staffPractice ? [0] : ENTRY_COST_OPTIONS).map(c => (
                     <button key={c} onClick={() => setEntryCost(c)}
                       className={`py-3 rounded-xl font-bold text-sm active:scale-95 transition-all border ${
                         entryCost === c 

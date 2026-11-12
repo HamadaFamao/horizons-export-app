@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import {
@@ -27,7 +27,10 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
-import { GEM_USD_RATE } from '@/config/rates';
+import { useAuth } from '@/contexts/AuthContext';
+import useWithdrawalPricing from '@/hooks/useWithdrawalPricing';
+import useWithdrawalSubmission from '@/hooks/useWithdrawalSubmission';
+import { quoteUsd, splitQuoteCents } from '@/lib/withdrawalPricing';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const FILE_VERSION = '2025-12-31-C';
@@ -36,9 +39,7 @@ const PAYOUT_METHODS = [
   { value: 'recharge_agent', label: 'Recharge Agent' },
   { value: 'bank_transfer', label: 'Bank Transfer' },
   { value: 'paypal', label: 'PayPal' },
-  { value: 'crypto', label: 'Crypto Wallet' },
-  { value: 'other', label: 'Other' },
-  { value: 'manual', label: 'Manual / Custom' }
+  { value: 'crypto', label: 'Crypto Wallet' }
 ];
 
 const DEFAULT_SPLIT_STRUCTURE = {
@@ -52,11 +53,7 @@ const DEFAULT_SPLIT_STRUCTURE = {
   manual: { details: '' }
 };
 
-const calculateUsd = (gems) => {
-  const val = parseInt(gems, 10);
-  if (isNaN(val) || val <= 0) return '0.00';
-  return (val * GEM_USD_RATE).toFixed(2);
-};
+
 
 const getInitials = (name) => {
   if (!name) return '';
@@ -82,7 +79,8 @@ const SplitRow = ({
   loadingAgents,
   agentsError,
   onRetryAgents,
-  canRemove
+  canRemove,
+  usdCents
 }) => {
   const handleMethodChange = (val) => onUpdate(split.id, 'method', val);
 
@@ -151,7 +149,7 @@ const SplitRow = ({
               onChange={handleGemsChange}
             />
             <div className="absolute right-3 top-2.5 text-xs font-medium text-slate-400 pointer-events-none z-10">
-              ≈ ${calculateUsd(split.gems)}
+              ${quoteUsd(usdCents)}
             </div>
           </div>
         </div>
@@ -265,7 +263,15 @@ const SplitRow = ({
   );
 };
 
-export default function WithdrawalRequestModalNew({ isOpen, onClose, availableGems, onSuccess, isCycleWithdrawal = false }) {
+export default function WithdrawalRequestModalNew(props) {
+  const { user } = useAuth();
+  return <WithdrawalForm key={user?.id || 'signed-out'} {...props} />;
+}
+
+function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false }) {
+  const submitWithdrawal = useWithdrawalSubmission();
+  const pricing = useWithdrawalPricing(isOpen);
+  const availableGems = Number(pricing.quote?.available_gems || 0);
   const { toast } = useToast();
 
   // ✅ FILE HIT TEST
@@ -364,15 +370,19 @@ export default function WithdrawalRequestModalNew({ isOpen, onClose, availableGe
     }
   }, [isOpen, fetchAgents, checkExistingRequestThisCycle]);
 
-  // Reset form when opens
+  // Initialize once per opening, using the tier threshold rather than total Gems.
+  // Token refresh invalidates pricing but must not erase the user's split draft.
+  const initialized = useRef(false);
   useEffect(() => {
-    if (isOpen) {
-      const initialAmount = availableGems > 0 ? String(availableGems) : '';
+    if (!isOpen) { initialized.current = false; return; }
+    if (pricing.quote && !initialized.current) {
+      initialized.current = true;
+      const initialAmount = pricing.quote.withdrawable_gems > 0 ? String(pricing.quote.withdrawable_gems) : '';
       setSplits([{ ...DEFAULT_SPLIT_STRUCTURE, id: `reset-${Date.now()}`, gems: initialAmount }]);
       setOverallNote('');
       setIsSubmitting(false);
     }
-  }, [isOpen, availableGems]);
+  }, [isOpen, pricing.quote]);
 
   const addSplit = useCallback(() => {
     setSplits(prev => [...prev, { ...DEFAULT_SPLIT_STRUCTURE, id: `split-${Date.now()}` }]);
@@ -398,11 +408,13 @@ export default function WithdrawalRequestModalNew({ isOpen, onClose, availableGe
 
   const remaining = useMemo(() => (availableGems || 0) - totalRequested, [availableGems, totalRequested]);
   const isOverLimit = remaining < 0;
+  const splitCents = splitQuoteCents(pricing.quote, splits.map(s => Number(s.gems)));
+  const quoteReady = pricing.status === 'ready' && !!splitCents;
 
   const hasActiveRequestForThisCycle = !!existingRequest;
 
   const handleSubmit = async () => {
-    if (checkingExisting) return;
+    if (checkingExisting || !quoteReady) return;
 
     // ✅ HARD BLOCK: stop duplicate submissions
     if (hasActiveRequestForThisCycle) {
@@ -441,14 +453,16 @@ export default function WithdrawalRequestModalNew({ isOpen, onClose, availableGe
         payout_method: split.method,
         gems: split.gems,
         recharge_agent_id: split.method === 'recharge_agent' ? parseInt(split.agentId, 10) : null,
-        payout_details: {},
+        payout_details: split.method === 'bank_transfer' ? split.bank : split.method === 'paypal' ? split.paypal : split.method === 'crypto' ? split.crypto : {},
         note: split.note || ''
       }));
 
-      const { data, error } = await supabase.rpc('create_gem_withdrawal_request', {
+      const result = await submitWithdrawal({
         p_splits: payloadSplits,
         p_note: overallNote || null
       });
+      if (!result) return;
+      const { data, error } = result;
 
       if (error) throw error;
       if (data && data.success === false) throw new Error(data.error);
@@ -462,6 +476,7 @@ export default function WithdrawalRequestModalNew({ isOpen, onClose, availableGe
       // ✅ refresh guard after submit
       await checkExistingRequestThisCycle();
 
+      if (!result.isCurrent()) return;
       if (onSuccess) onSuccess();
       onClose(false);
 
@@ -526,6 +541,8 @@ export default function WithdrawalRequestModalNew({ isOpen, onClose, availableGe
             </Alert>
           ) : null}
 
+          <p role="status" className="text-sm">{pricing.status === 'review_required' ? 'This balance needs review before withdrawal.' : pricing.status === 'ready' ? `Approved tier: ${pricing.quote.withdrawable_gems} gems · $${quoteUsd(pricing.quote.usd_cents)}. Carryover: ${pricing.quote.carried_gems} gems.` : 'Withdrawal pricing unavailable or loading. Please retry.'}</p>
+          <Button variant="outline" onClick={pricing.refresh} disabled={pricing.status === 'loading'}>Refresh price</Button>
           {/* Summary Stats */}
           <div className="grid grid-cols-3 gap-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
             <div>
@@ -534,7 +551,7 @@ export default function WithdrawalRequestModalNew({ isOpen, onClose, availableGe
                 {(availableGems || 0).toLocaleString()}
                 <Diamond className="w-4 h-4 text-blue-500 fill-blue-500" />
               </div>
-              <div className="text-xs text-slate-500 font-medium">≈ ${calculateUsd(availableGems || 0)}</div>
+              <div className="text-xs text-slate-500 font-medium">${quoteUsd(pricing.quote?.usd_cents)}</div>
             </div>
             <div>
               <Label className="text-xs text-slate-500 uppercase">Requested</Label>
@@ -542,7 +559,7 @@ export default function WithdrawalRequestModalNew({ isOpen, onClose, availableGe
                 {totalRequested.toLocaleString()}
                 <Diamond className="w-4 h-4 text-blue-500 fill-blue-500" />
               </div>
-              <div className="text-xs text-slate-500 font-medium">≈ ${calculateUsd(totalRequested)}</div>
+              <div className="text-xs text-slate-500 font-medium">{quoteReady ? `$${quoteUsd(pricing.quote.usd_cents)}` : 'Select the full tier amount'}</div>
             </div>
             <div>
               <Label className="text-xs text-slate-500 uppercase">Remaining</Label>
@@ -550,7 +567,7 @@ export default function WithdrawalRequestModalNew({ isOpen, onClose, availableGe
                 {remaining.toLocaleString()}
                 <Diamond className="w-4 h-4 text-blue-500 fill-blue-500" />
               </div>
-              <div className="text-xs text-slate-500 font-medium">≈ ${calculateUsd(remaining)}</div>
+              <div className="text-xs text-slate-500 font-medium">Gems carried forward; not priced separately</div>
             </div>
           </div>
 
@@ -571,10 +588,11 @@ export default function WithdrawalRequestModalNew({ isOpen, onClose, availableGe
             </div>
 
             <div className="space-y-4">
-              {splits.map((split) => (
+              {splits.map((split, index) => (
                 <SplitRow
                   key={split.id}
                   split={split}
+                  usdCents={splitCents?.[index]}
                   onUpdate={handleUpdateSplit}
                   onRemove={removeSplit}
                   rechargeAgents={rechargeAgents}
@@ -613,6 +631,7 @@ export default function WithdrawalRequestModalNew({ isOpen, onClose, availableGe
           <Button
             onClick={handleSubmit}
             disabled={
+              !quoteReady ||
               isSubmitting ||
               checkingExisting ||
               hasActiveRequestForThisCycle ||

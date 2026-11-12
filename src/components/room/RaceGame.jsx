@@ -1,4 +1,3 @@
-import {createRoomEventChannel,removeRoomEventChannel} from '@/lib/approvedRoomEvents';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Loader2, X, Settings } from 'lucide-react';
@@ -20,6 +19,7 @@ const PLAYER_COLORS = [
 ];
 
 export default function RaceGame({
+  staffPractice = false,
   open, onClose, roomId, user,
   canModerate, userCoins, onCoinsUpdated, onRaceResult,
 }) {
@@ -29,6 +29,7 @@ export default function RaceGame({
   const [creating, setCreating]               = useState(false);
   const [maxPlayers, setMaxPlayers]           = useState(4);
   const [entryCost, setEntryCost]             = useState(100);
+  useEffect(() => { setEntryCost(staffPractice ? 0 : 100); }, [staffPractice]);
   const [teamMode, setTeamMode]               = useState(false);
   const [joining, setJoining]                 = useState(false);
   const [leaving, setLeaving]                 = useState(false);
@@ -223,12 +224,13 @@ export default function RaceGame({
   useEffect(() => {
     if (!open || !roomId) return;
     loadSession();
-  }, [open, roomId]);
+  }, [open, roomId, staffPractice]);
 
   // Realtime
   useEffect(() => {
     if (!open || !roomId) return;
-    const channel = createRoomEventChannel(supabase, roomId)
+    const channel = supabase
+      .channel(`${staffPractice ? 'staff_practice_' : ''}race_${roomId}`)
       .on('broadcast', { event: 'player_move' }, ({ payload }) => {
         if (!payload) return;
         const { userId, position, isDone, soundType } = payload;
@@ -276,6 +278,7 @@ export default function RaceGame({
         filter: `room_id=eq.${roomId}`,
       }, (payload) => {
         const s = payload.new;
+        if (s?.id && Boolean(s.is_staff_practice) !== staffPractice) return;
         if (s?.status === 'finished') {
           if (resultFiredRef.current) return;
           resultFiredRef.current = true;
@@ -287,7 +290,7 @@ export default function RaceGame({
               setWinnerCoins(s.winner_coins || 0);
               setShowResult(true);
               if (String(s.winner_id) === String(user?.id)) {
-                onRaceResult?.({
+                !staffPractice && onRaceResult?.({
                   winnerName: w.name, winnerAvatar: w.avatar_url,
                   winnerId: w.user_id, winnerCoins: s.winner_coins || 0,
                   totalPlayers: ps.length,
@@ -309,11 +312,11 @@ export default function RaceGame({
       }, () => {
         if (currentSession?.id) loadPlayers(currentSession.id);
       })
-      .subscribe(status=>{if(status==='SUBSCRIBED')void loadSession();});
+      .subscribe();
 
     channelRef.current = channel;
-    return () => removeRoomEventChannel(supabase,channel);
-  }, [open, roomId, currentSession?.id]);
+    return () => supabase.removeChannel(channel);
+  }, [open, roomId, currentSession?.id, staffPractice]);
 
   useEffect(() => {
     if (!canvasRef.current || !currentSession) return;
@@ -346,7 +349,8 @@ export default function RaceGame({
     try {
       const { data } = await supabase
         .from('room_race_sessions').select('*')
-        .eq('room_id', roomId).in('status', ['waiting', 'playing'])
+        .eq('room_id', roomId)
+        .eq('is_staff_practice', staffPractice).in('status', ['waiting', 'playing'])
         .order('created_at', { ascending: false }).limit(1).maybeSingle();
       setCurrentSession(data || null);
       if (data?.id) await loadPlayers(data.id);
@@ -546,7 +550,7 @@ export default function RaceGame({
     try {
       const { data, error } = await supabase.rpc('create_board_game_session', {
         p_game: 'race', p_room_id: roomId, p_max_players: maxPlayers,
-        p_entry_cost: entryCost, p_team_mode: maxPlayers === 4 && teamMode,
+        p_entry_cost: staffPractice ? 0 : entryCost, p_team_mode: maxPlayers === 4 && teamMode,
       });
       if (error) throw error;
       setCurrentSession(data); setPlayers([]);
@@ -1006,6 +1010,7 @@ useEffect(() => {
     <div className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center" onClick={() => { setShowSettingsMenu(false); onClose(); }}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       <div className="relative w-full max-w-md bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden max-h-[95vh] sm:max-h-[90vh]" onClick={e => e.stopPropagation()}>
+        {staffPractice && <div role="status" className="px-4 py-2 text-xs text-teal-100 bg-teal-900/70 border-b border-teal-400/30">Staff practice · Free entry · No Coins prizes or competition ranking</div>}
         {turnIntro && (
           <>
             <div
@@ -1281,7 +1286,7 @@ useEffect(() => {
               <div>
                 <div className="text-white/70 text-xs font-bold mb-2 uppercase tracking-wider">🪙 Entry Cost</div>
                 <div className="grid grid-cols-4 gap-2">
-                  {ENTRY_COST_OPTIONS.map(c => (
+                  {(staffPractice ? [0] : ENTRY_COST_OPTIONS).map(c => (
                     <button key={c} onClick={() => setEntryCost(c)}
                       className={`py-2.5 rounded-xl font-bold text-xs transition-all active:scale-95 shadow-sm ${entryCost === c ? 'bg-gradient-to-b from-amber-400 to-amber-600 text-white border border-amber-400' : 'bg-white/5 text-white/70 hover:bg-white/10 border border-white/10'}`}>
                       {c === 0 ? '🆓' : c >= 1000 ? (c/1000)+'k' : c}

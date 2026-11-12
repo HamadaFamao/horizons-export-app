@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 import { Bell } from "lucide-react";
 
 function getRequesterName(req) {
@@ -41,6 +41,21 @@ export default function MicRequestsModal({
   canModerate = false,
   openUserCard,
 }) {
+  const decisionRef = useRef(null);
+  const [decision, setDecision] = useState(null);
+  const decide = async (requestId, action, callback) => {
+    if (decisionRef.current) return;
+    const current = { requestId, action };
+    decisionRef.current = current;
+    setDecision(current);
+    try { await callback?.(requestId); }
+    finally {
+      if (decisionRef.current === current) {
+        decisionRef.current = null;
+        setDecision(null);
+      }
+    }
+  };
   if (!open) return null;
 
   return (
@@ -121,17 +136,23 @@ export default function MicRequestsModal({
                   {canModerate ? (
                     <div className="flex items-center gap-2 shrink-0">
                       <button
-                        onClick={() => onApprove?.(req.id)}
+                        type="button"
+                        disabled={!!decision}
+                        aria-busy={decision?.requestId === req.id && decision.action === 'approve'}
+                        onClick={() => decide(req.id, 'approve', onApprove)}
                         className="px-3 py-1.5 rounded-lg bg-green-600 text-white text-sm hover:bg-green-700 transition"
                       >
-                        Approve
+                        {decision?.requestId === req.id && decision.action === 'approve' ? 'Approving…' : 'Approve'}
                       </button>
 
                       <button
-                        onClick={() => onReject?.(req.id)}
+                        type="button"
+                        disabled={!!decision}
+                        aria-busy={decision?.requestId === req.id && decision.action === 'reject'}
+                        onClick={() => decide(req.id, 'reject', onReject)}
                         className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition"
                       >
-                        Reject
+                        {decision?.requestId === req.id && decision.action === 'reject' ? 'Rejecting…' : 'Reject'}
                       </button>
                     </div>
                   ) : null}

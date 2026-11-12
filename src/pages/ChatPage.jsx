@@ -3,6 +3,8 @@ import {CosmeticAvatar,CosmeticBadge,bubbleStyle} from '@/features/inventory/Cos
 import { readInteractionStatus, startInteractionRefresh } from '@/lib/interactionRefresh';
 import React, { useState, useEffect, useRef } from 'react';
 import SharedMessageText from '@/components/SharedMessageText';
+import CompactGiftIcon from '@/components/CompactGiftIcon';
+import { messagePreview, giftMessageIcon } from '@/lib/messagePreview';
 import SharedContentCard from '@/components/SharedContentCard';
 import { sharedContent, messageAttachment, mergeMessage, sharedLabel } from '@/lib/sharedContent';
 import { readShareAttempt, createShareAttempt, clearShareAttempt, deliverSharedMessage } from '@/lib/sharedMessageDelivery';
@@ -38,6 +40,8 @@ import OnlineStatus from '@/components/OnlineStatus';
 import ReportModal from '@/components/ReportModal';
 import { Loader2, ArrowLeft, Send, MoreVertical, Trash2 } from 'lucide-react';
 import { getVipInfo } from '@/utils/vip';
+import { getStaffPresentation } from '@/lib/staffPresentation';
+import StaffIdentityBadge from '@/components/StaffIdentityBadge';
 
 // ─── Timestamp formatter ───────────────────────────────────────────────────
 const formatMessageTimestamp = (dateString) => {
@@ -64,7 +68,10 @@ const MessageItem = ({ message, currentUser, senderName, userRole, onDelete, set
   const isOwn = message.sender_id === currentUser?.id;
   const isVoiceMessage = message.body?.startsWith('VOICE_MESSAGE:');
   const voiceUrl = isVoiceMessage ? message.body.replace('VOICE_MESSAGE:', '') : null;
-  const emoji = getEmojiFromMessage(message.body);
+  const isGiftMessage = typeof message.body === 'string' && message.body.startsWith('SENT_GIFT_JSON:');
+  const giftLabel = isGiftMessage ? messagePreview(message.body) : null;
+  const giftIcon = isGiftMessage ? giftMessageIcon(message.body) : null;
+  const emoji = isGiftMessage ? null : getEmojiFromMessage(message.body);
   const isEmojiMessage = emoji !== null;
   const messageRef = useRef(null);
 
@@ -101,7 +108,7 @@ const MessageItem = ({ message, currentUser, senderName, userRole, onDelete, set
     );
   }
 
-  // Legacy Gift bodies have no server-owned transaction linkage. Render as text.
+  // Legacy Gift bodies are display-only summaries, not evidence of settlement.
   // Big emoji message
   if (isEmojiMessage) {
     return (
@@ -133,6 +140,7 @@ const MessageItem = ({ message, currentUser, senderName, userRole, onDelete, set
     <div className={`flex ${isOwn ? 'justify-end' : 'justify-start'} mb-3 group`}>
       <div {...bubbleStyle(cosmeticAppearance)} className={`max-w-[80%] px-4 py-2 rounded-2xl relative shadow-sm ${isOwn ? 'bg-blue-500 text-white rounded-br-none' : 'bg-white text-gray-900 border border-gray-100 rounded-bl-none'}`}>
         <CosmeticBadge appearance={cosmeticAppearance}/>{attachment ? <><SharedContentCard content={attachment.content} senderId={message.sender_id} senderName={senderName} />{attachment.text && <p className="mt-2 text-sm break-words whitespace-pre-wrap"><SharedMessageText text={attachment.text} /></p>}</>
+          : isGiftMessage ? <p className="text-sm leading-relaxed flex items-center gap-2 min-w-0" title={giftLabel}><CompactGiftIcon key={giftIcon || 'fallback'} src={giftIcon} /><span className="truncate">{giftLabel.slice(3)}</span></p>
           : <p className="text-sm break-words whitespace-pre-wrap leading-relaxed"><SharedMessageText text={message.body}/></p>}
         <div className={`cosmetic-message-meta flex items-center justify-between mt-1 gap-2 ${isOwn ? 'text-blue-100' : 'text-gray-400'}`}>
           <p className="text-[10px]">{formatMessageTimestamp(message.created_at)}</p>
@@ -439,7 +447,7 @@ export default function ChatPage() {
 
         // Other user profile
         const { data: userData } = await supabase
-          .from('v_user_profile_public').select('id, name, avatar_url, age, last_seen, is_vip, vip_number, vip_until')
+          .from('v_user_profile_public').select('id, name, avatar_url, age, last_seen, is_vip, vip_number, vip_until, public_badge')
           .eq('id', targetUserId).single();
         if (userData) {
           setOtherUser(userData);
@@ -832,7 +840,8 @@ export default function ChatPage() {
   }
 
   const vipInfo = getVipInfo(otherUser);
-  const isVip = vipInfo.isVip;
+  const staffIdentity = getStaffPresentation(otherUser);
+  const isVip = !staffIdentity && vipInfo.isVip;
 
   const inputPlaceholder = blockedByOther
     ? 'You cannot message this person...'
@@ -862,7 +871,8 @@ export default function ChatPage() {
                   {otherUser.name}<CosmeticBadge appearance={appearanceMap[recipientId]}/>
                   {isMuted && <span className="ml-1 text-xs" title="Chat muted">🔕</span>}
                 </p>
-                {vipInfo.isVip && (
+                {staffIdentity && <StaffIdentityBadge profile={otherUser} />}
+                {isVip && (
                   <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-yellow-100 text-yellow-700">
                     {vipInfo.label} 👑
                   </span>

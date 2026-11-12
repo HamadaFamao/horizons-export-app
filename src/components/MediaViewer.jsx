@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ChevronUp, ChevronDown, Minus, Plus, X, Loader2 } from 'lucide-react';
 import './media-viewer.css';
+import VideoSoundButton from '@/components/VideoSoundButton';
 import { mediaDestination } from '@/lib/mediaNavigation';
 import useMediaBack from '@/hooks/useMediaBack';
 import { viewerPlayback, setManualMediaPause } from '@/lib/mediaIntent';
@@ -135,6 +136,7 @@ const MediaSlide = React.forwardRef(function MediaSlide({ onOpenProfile, transit
           onLoad={() => setLoading(false)} onError={() => { setError(true); setLoading(false); }}
           onDoubleClick={() => { if (Date.now()-lastTouch.current > 500) setZoom(value => value === 1 ? 2 : 1); }} /></div>}
     </div>
+    {item.type === 'video' && !error && <VideoSoundButton videoRef={video} source={item.url} />}
     <div ref={actionHostRef} className="famo-media-post-actions" />
     <footer>
       {item.type==='video' && <button aria-label={playing?'Pause video':'Play video'} onClick={()=>{const node=video.current;if(!node)return;if(node.paused){setManualMediaPause(false);node.play().catch(()=>setControlsVisible(true));}else{setManualMediaPause(true);node.pause();}}}>{playing?'Pause':'Play'}</button>}

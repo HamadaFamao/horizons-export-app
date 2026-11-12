@@ -18,7 +18,7 @@ export default function StoryWorldPage() {
   const back = step === 'space' ? storyPath('way',idea,format) : step === 'way' ? storyPath('idea',idea,format) : '/create';
   return <div className="story-world" dir={ar?'rtl':'ltr'}>
     <Helmet><title>{text('Story World — Famo','عالم الحكايات — Famo')}</title></Helmet>
-    <header className="story-top"><Link to={back} className="story-back"><ArrowLeft size={18}/>{step==='idea'?text('Creative Worlds','العوالم الإبداعية'):text('Back','رجوع')}</Link><Link to="/create" aria-label="Famo Creative Worlds"><img src="/branding/logo-primary.png" alt="Famo" width="64" height="64"/></Link><span><BookOpen size={15}/>{text('Story World','عالم الحكايات')}</span></header>
+    <header className="story-top"><Link to={back} className="story-back"><ArrowLeft size={18}/>{step==='idea'?text('Creative Worlds','العوالم الإبداعية'):text('Back','رجوع')}</Link><Link to="/create" aria-label="Famo Creative Worlds"><img src="/branding/famo-mark-approved-transparent.png" alt="Famo" width="64" height="64"/></Link><span><BookOpen size={15}/>{text('Story World','عالم الحكايات')}</span></header>
     <main className="story-main">
       <nav aria-label={text('Your story journey','رحلة حكايتك')} className="story-progress"><ol>{['idea','way','space'].map((s,i)=><li key={s} aria-current={step===s?'step':undefined}><span>{i+1}</span>{[text('A spark','فكرة'),text('Your way','طريقتك'),text('Your story','حكايتك')][i]}</li>)}</ol></nav>
       <section className="story-scene" key={step}>

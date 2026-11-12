@@ -14,6 +14,8 @@ import CycleCountdown from '@/components/CycleCountdown';
 import WithdrawalRequestModal from '@/components/modals/WithdrawalRequestModal';
 import { FamilyPayoutTiers, FamilyEarningsReport } from '@/components/family/FamilyFinance';
 import { familyReportRows } from '@/lib/familyFinance';
+import useWithdrawalPricing from '@/hooks/useWithdrawalPricing';
+import { quoteUsd } from '@/lib/withdrawalPricing';
 
 const DEFAULT_AVATAR =
   'data:image/svg+xml;utf8,' +
@@ -30,10 +32,11 @@ const toNumber = (v) => {
 };
 
 const formatGems = (v) => toNumber(v).toLocaleString();
-const formatUsd = (v) => toNumber(v).toFixed(2);
+const formatUsd = (v) => v == null ? '—' : toNumber(v).toFixed(2);
 
 export default function AgentDashboard({ profile: profileProp = null, embedded = true, section = 'earnings' }) {
   const { toast } = useToast();
+  const pricing = useWithdrawalPricing();
   const { family, familyLoading } = useAuth();
 
   const [loading, setLoading] = useState(true);
@@ -190,7 +193,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
         .rpc('get_withdrawable_gems', {
           p_total_gems: activeCycle?.agent_earned_gems || 0
         });
-      setWithdrawableTier(agentTier?.[0] || null);
+      setWithdrawableTier(null); // Display the authenticated quote instead of a pooled estimate.
 
       const { data: pendingReq, error: pendingErr } = await supabase
         .from('gem_withdrawal_requests')
@@ -355,39 +358,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
     }
   };
 
-  const handleOpenCycle = async () => {
-    if (!window.confirm(
-      'This will collect all gems from your members and lock them for withdrawal. Continue?'
-    )) return;
 
-    setOpeningCycle(true);
-    try {
-      const { data, error } = await supabase.rpc('agent_open_withdrawal_cycle');
-      if (error) throw error;
-
-      if (data?.success) {
-        toast({
-          title: '✅ Cycle opened!',
-          description: `Locked ${data.locked_total_gems?.toLocaleString()} gems`
-        });
-        fetchDashboard();
-      } else {
-        toast({
-          title: 'Error',
-          description: data?.error || 'Failed to open cycle',
-          variant: 'destructive'
-        });
-      }
-    } catch (e) {
-      toast({
-        title: 'Error',
-        description: e?.message,
-        variant: 'destructive'
-      });
-    } finally {
-      setOpeningCycle(false);
-    }
-  };
 
   const handleCopyReferralLink = async () => {
     const link = `${window.location.origin}?ref=${referralCode}`;
@@ -465,30 +436,30 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
               <div className="bg-white rounded-lg p-3">
                 <p className="text-xs text-slate-500">USD Value</p>
                 <p className="text-xl font-bold text-indigo-700 mt-1">
-                  ${formatUsd(agentEarnedUsd)}
+                  ${quoteUsd(pricing.quote?.usd_cents)}
                 </p>
               </div>
             </div>
-            {withdrawableTier && (
+            {pricing.quote && (
               <div className="mt-3 p-3 bg-white rounded-lg border border-indigo-100">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs text-slate-500">Withdrawable Now</p>
                     <p className="text-lg font-bold text-indigo-700">
-                      💎 {withdrawableTier.withdrawable_gems?.toLocaleString()}
+                      💎 {pricing.quote.withdrawable_gems?.toLocaleString()}
                       <span className="text-sm ml-2 text-emerald-600">
-                        = ${withdrawableTier.payout_usd?.toFixed(2)}
+                        = ${pricing.quote.payout_usd?.toFixed(2)}
                       </span>
                     </p>
                   </div>
-                  {withdrawableTier.next_tier_gems && (
+                  {pricing.quote.next_tier_gems && (
                     <div className="text-right">
                       <p className="text-xs text-slate-400">Next tier</p>
                       <p className="text-xs font-bold text-amber-600">
-                        Need {withdrawableTier.gems_needed?.toLocaleString()} more 💎
+                        Need {pricing.quote.gems_needed?.toLocaleString()} more 💎
                       </p>
                       <p className="text-xs text-slate-500">
-                        → ${withdrawableTier.next_tier_usd?.toFixed(2)}
+                        → ${pricing.quote.next_tier_usd?.toFixed(2) || '—'}
                       </p>
                     </div>
                   )}
@@ -520,7 +491,7 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
                 <p className="text-lg font-bold text-emerald-600">
                   💎 {membersWithdrawable.toLocaleString()}
                   <span className="text-sm ml-2">
-                    = ${(membersWithdrawable * 0.0005).toFixed(2)}
+                    Each member is priced at their own tier
                   </span>
                 </p>
               </div>
@@ -619,17 +590,18 @@ export default function AgentDashboard({ profile: profileProp = null, embedded =
         )}
       </details>
 
-      <FamilyPayoutTiers tiers={payoutTiers} balance={lockedGems} />
+      <p role="status">{pricing.status === 'review_required' ? 'Legacy balance: review required.' : pricing.status !== 'ready' ? 'Pricing unavailable.' : `Carryover: ${pricing.quote.carried_gems} gems`}</p>
+      <FamilyPayoutTiers tiers={payoutTiers} balance={pricing.quote?.available_gems || 0} />
       <div className="rounded-2xl border bg-white p-4 flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-semibold">Member Earnings</h3><p className="text-sm text-slate-500">{reportRows.length} members · Current balances and commission</p></div><Button variant="outline" onClick={() => setReportOpen(true)}>View Full Earnings Report</Button></div>
       </>}
-      {section === 'withdrawals' && <div className="space-y-4"><div className="family-finance-card"><h3 className="font-semibold">Current withdrawal cycle</h3><p className="mt-2">{lastCycle?.cycle_month ? new Date(lastCycle.cycle_month).toLocaleDateString() : 'No open cycle'}</p><p className="mt-2 text-xl font-bold">{formatGems(lockedGems)} gems · ${formatUsd(lockedUsd)}</p>{cycleDeadline && <CycleCountdown deadline={cycleDeadline} />}</div>          {/* Withdrawal Card */}
+      {section === 'withdrawals' && <div className="space-y-4"><div className="family-finance-card"><h3 className="font-semibold">Current withdrawal cycle</h3><p className="mt-2">{lastCycle?.cycle_month ? new Date(lastCycle.cycle_month).toLocaleDateString() : 'No open cycle'}</p><p className="mt-2 text-xl font-bold">{formatGems(lockedGems)} gems · ${quoteUsd(pricing.quote?.usd_cents)}</p>{cycleDeadline && <CycleCountdown deadline={cycleDeadline} />}</div>          {/* Withdrawal Card */}
           <div className="rounded-xl border bg-indigo-600 text-white p-4">
             <p className="text-xs uppercase tracking-wide text-indigo-100">
               Withdrawal
             </p>
             <button
               onClick={() => setShowWithdrawModal(true)}
-              disabled={!!pendingRequest || lockedGems === 0}
+              disabled={!!pendingRequest || pricing.status !== 'ready' || !pricing.quote?.withdrawable_gems}
               className="mt-3 w-full py-3 rounded-xl bg-white text-indigo-600 font-bold disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
               {pendingRequest ? '⏳ Request Pending' : 'Withdraw My Earnings'}

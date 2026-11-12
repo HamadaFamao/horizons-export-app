@@ -5,6 +5,7 @@ import { useFamilyActivity } from '@/context/FamilyActivityContext.js';
 import { unreadActivity } from '@/lib/familyActivity';
 import { FamilyActivityNotifications } from '@/components/family/FamilyActivityBadge';
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
@@ -56,6 +57,7 @@ export default function NotificationBell({ className }) {
   const [friendRequests, setFriendRequests] = useState([]);
   const [handledNotifs, setHandledNotifs] = useState(new Set());
   const panelRef = useRef(null);
+  const panelContentRef = useRef(null);
   const refreshOpenRef=useRef(null);
   const currentUserRef = useRef(user?.id);
   currentUserRef.current = user?.id;
@@ -111,7 +113,8 @@ export default function NotificationBell({ className }) {
 
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (panelRef.current && !panelRef.current.contains(e.target)) {
+      if (panelRef.current && !panelRef.current.contains(e.target) &&
+          (!panelContentRef.current || !panelContentRef.current.contains(e.target))) {
         setOpen(false);
       }
     };
@@ -225,8 +228,8 @@ export default function NotificationBell({ className }) {
       </button>
 
       {/* Panel */}
-      {open && (
-        <div className="fixed right-4 top-16 w-80 max-h-[80vh] bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden flex flex-col">
+      {open && typeof document !== 'undefined' && createPortal(
+        <div ref={panelContentRef} className="fixed inset-x-4 top-16 sm:inset-x-auto sm:right-4 sm:w-80 w-auto max-h-[calc(100dvh-5rem)] bg-white rounded-2xl shadow-xl border border-gray-100 z-[10000] overflow-hidden flex flex-col">
           {/* Header */}
           <div className="px-4 py-3 border-b flex items-center justify-between">
             <h3 className="font-bold text-gray-900">Notifications</h3>
@@ -314,7 +317,8 @@ export default function NotificationBell({ className }) {
               })
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -2,7 +2,9 @@ import React,{useCallback,useEffect,useState,useRef} from 'react';
 import {supabase} from '@/lib/supabaseClient';
 import {giftRequestBatch} from '@/lib/giftRequest';
 import GiftPanel from '@/components/room/GiftPanel';
+import useStaffBenefits from '@/hooks/useStaffBenefits';
 export default function LiveGiftBox({state,user,onDelivered,onClose,pk}){
+ const staffBenefits=useStaffBenefits(user?.id);
  const [coins,setCoins]=useState(null),[error,setError]=useState('');
  const boundBattle=useRef(null);
  if(!boundBattle.current&&['countdown','battle'].includes(pk?.state?.session?.state))boundBattle.current={...pk.state.session,sides:pk.state.sides};
@@ -19,5 +21,5 @@ export default function LiveGiftBox({state,user,onDelivered,onClose,pk}){
  }};
  if(error)return <p role="alert">{error}</p>;
  if(coins===null)return <p role="status">Loading your wallet…</p>;
- return <GiftPanel user={user} userCoins={coins} isVIP={!!user.is_vip&&(!user.vip_until||Date.parse(user.vip_until)>Date.now())} roomOwnerId={state.broadcast.host_id} allParticipants={recipients} seatedUsers={recipients} initialRecipientMode="specific" initialRecipientId={recipients.find(p=>p.user_id===state.broadcast.host_id)?.user_id||recipients[0]?.user_id} onClose={onClose} deliveryAdapter={deliveryAdapter}/>;
+ return <GiftPanel user={user} userCoins={coins} isVIP={staffBenefits.vip_gift_catalog===true||(!!user.is_vip&&(!user.vip_until||Date.parse(user.vip_until)>Date.now()))} roomOwnerId={state.broadcast.host_id} allParticipants={recipients} seatedUsers={recipients} initialRecipientMode="specific" initialRecipientId={recipients.find(p=>p.user_id===state.broadcast.host_id)?.user_id||recipients[0]?.user_id} onClose={onClose} deliveryAdapter={deliveryAdapter}/>;
 }

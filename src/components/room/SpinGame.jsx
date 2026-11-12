@@ -1,4 +1,3 @@
-import {createRoomEventChannel,removeRoomEventChannel} from '@/lib/approvedRoomEvents';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Loader2, X, Settings } from 'lucide-react';
@@ -17,6 +16,7 @@ const SEAT_COLORS = [
 ];
 
 export default function SpinGame({
+  staffPractice = false,
   open,
   onClose,
   roomId,
@@ -34,6 +34,7 @@ export default function SpinGame({
   const [creating, setCreating] = useState(false);
   const [maxPlayers, setMaxPlayers] = useState(4);
   const [entryCost, setEntryCost] = useState(100);
+  useEffect(() => { setEntryCost(staffPractice ? 0 : ENTRY_COST_OPTIONS[0]); }, [staffPractice]);
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState(null);
   const [winnerCoins, setWinnerCoins] = useState(0);
@@ -168,13 +169,14 @@ export default function SpinGame({
   useEffect(() => {
     if (!open || !roomId) return;
     cleanupStaleSessions().then(() => loadSession());
-  }, [open, roomId]);
+  }, [open, roomId, staffPractice]);
 
   // Realtime subscription
   useEffect(() => {
     if (!open || !roomId) return;
 
-    const channel = createRoomEventChannel(supabase, roomId)
+    const channel = supabase
+      .channel(`${staffPractice ? 'staff_practice_' : ''}spin_${roomId}`)
       .on('broadcast', { event: 'spin_started' }, ({ payload }) => {
         if (!payload) return;
         const { sessionId, targetRotation, duration } = payload;
@@ -187,6 +189,7 @@ export default function SpinGame({
         table: 'room_spin_sessions',
         filter: `room_id=eq.${roomId}`,
       }, ({ new: nextSession }) => {
+        if (nextSession?.id && Boolean(nextSession.is_staff_practice) !== staffPractice) return;
         if (nextSession?.status === 'finished') {
           handleFinishedSession(nextSession);
           return;
@@ -198,15 +201,15 @@ export default function SpinGame({
         schema: 'public',
         table: 'room_spin_players',
       }, () => loadPlayers(currentSession?.id))
-      .subscribe(status=>{if(status==='SUBSCRIBED')void loadSession();});
+      .subscribe();
 
     channelRef.current = channel;
 
     return () => {
       channelRef.current = null;
-      removeRoomEventChannel(supabase,channel);
+      supabase.removeChannel(channel);
     };
-  }, [open, roomId, currentSession?.id]);
+  }, [open, roomId, currentSession?.id, staffPractice]);
 
   const cleanupStaleSessions = async () => {
     try {
@@ -216,6 +219,7 @@ export default function SpinGame({
         .from('room_spin_sessions')
         .select('id, winner_id, selected_winner_id')
         .eq('room_id', roomId)
+        .eq('is_staff_practice', staffPractice)
         .eq('status', 'spinning')
         .lt('started_at', twoMinsAgo);
 
@@ -259,6 +263,7 @@ export default function SpinGame({
         .from('room_spin_sessions')
         .select('*')
         .eq('room_id', roomId)
+        .eq('is_staff_practice', staffPractice)
         .in('status', ['waiting', 'spinning'])
         .order('created_at', { ascending: false })
         .limit(1)
@@ -365,7 +370,7 @@ export default function SpinGame({
     setShowResult(true);
 
     if (String(winnerPlayer.user_id) === String(user?.id)) {
-      onSpinResult?.({
+      !staffPractice && onSpinResult?.({
         winnerName: winnerPlayer.name || 'User',
         winnerAvatar: winnerPlayer.avatar_url || null,
         winnerId: winnerPlayer.user_id,
@@ -610,7 +615,7 @@ export default function SpinGame({
       const { data, error } = await supabase.rpc('create_spin_session', {
         p_room_id: roomId,
         p_max_players: maxPlayers,
-        p_entry_cost: entryCost,
+        p_entry_cost: staffPractice ? 0 : entryCost,
       });
 
       if (error) throw error;
@@ -783,6 +788,7 @@ export default function SpinGame({
           shadow-2xl flex flex-col overflow-hidden max-h-[85vh]"
         onClick={e => e.stopPropagation()}
       >
+        {staffPractice && <div role="status" className="px-4 py-2 text-xs text-teal-100 bg-teal-900/70 border-b border-teal-400/30">Staff practice · Free entry · No Coins prizes or competition ranking</div>}
         {/* Header */}
         <div className="flex justify-center pt-2 pb-1">
           <div className="w-10 h-1 rounded-full bg-white/20" />
@@ -983,7 +989,7 @@ export default function SpinGame({
                     {joining ? (
                       <Loader2 className="w-4 h-4 animate-spin mx-auto" />
                     ) : (
-                      `Join 🪙 ${currentSession.entry_cost.toLocaleString()}`
+                      (staffPractice ? 'Join free practice' : `Join 🪙 ${currentSession.entry_cost.toLocaleString()}`)
                     )}
                   </button>
                 )}
@@ -1054,7 +1060,7 @@ export default function SpinGame({
                     🪙 Entry Cost
                   </div>
                   <div className="grid grid-cols-3 gap-2">
-                    {ENTRY_COST_OPTIONS.map(c => (
+                    {(staffPractice ? [0] : ENTRY_COST_OPTIONS).map(c => (
                       <button
                         key={c}
                         onClick={() => setEntryCost(c)}
@@ -1074,7 +1080,7 @@ export default function SpinGame({
                 {/* Prize Preview */}
                 <div className="bg-white/5 rounded-2xl p-4 text-center">
                   <div className="text-white/50 text-xs mb-1">
-                    Winner gets (after 10% fee)
+                    {staffPractice ? 'Practice only · No Coins awarded' : 'Winner gets (after 10% fee)'}
                   </div>
                   <div className="text-amber-300 font-black text-2xl">
                     🪙 {Math.floor(entryCost * maxPlayers * 0.9).toLocaleString()}

@@ -1,0 +1,12 @@
+.pk-panel button.pk-gathering-apply{background:#166534!important;color:#fff!important;border:1px solid #86efac!important}
+.pk-panel button.pk-gathering-apply:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+/* Nested lobby controls share the stage row; arena-relative placement belongs only to arena toolbars. */
+main.broadcast-page.invisible-live[data-classic][data-team-layout] .pk-onstage-controls[data-four-row] .team-pk-toolbar{position:static;inset:auto;flex:none;height:40px;margin:0;padding:0;border:0;background:transparent;overflow:visible}
+main.broadcast-page.invisible-live[data-classic][data-team-layout] .pk-onstage-controls[data-four-row]{flex-wrap:wrap;overflow:visible}
+main.broadcast-page.invisible-live[data-classic][data-team-layout] .pk-onstage-controls[data-four-row]>small{flex-basis:100%;order:2}
+/* A retained duel has no Team layout anchor. Keep its existing compact toolbar
+   above the measured chat dock, clear of the right-hand media controls. */
+main.broadcast-page .pk-retained-duel-controls{position:absolute;left:12px;right:64px;bottom:152px;z-index:46;pointer-events:auto}
+main.broadcast-page .pk-retained-duel-controls>.team-pk-toolbar{position:static;inset:auto;margin:0;justify-content:flex-start;height:36px}
+main.broadcast-page .pk-retained-duel-controls .team-pk-toolbar>small[role=status]{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

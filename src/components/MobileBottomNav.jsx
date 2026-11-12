@@ -2,7 +2,7 @@ import { useFamilyActivity } from '@/context/FamilyActivityContext.js';
 import { unreadActivity } from '@/lib/familyActivity';
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Search, Heart, MessageCircle, User, Mic } from 'lucide-react';
+import { Home, Search, Plus, MessageCircle, User, Mic } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUnreadMessages } from '@/hooks/useUnreadMessages';
 
@@ -59,10 +59,10 @@ export default function MobileBottomNav() {
       match: (path) => path === '/search',
     },
     {
-      path: '/matches',
-      icon: Heart,
-      label: 'Matches',
-      match: (path) => path === '/matches',
+      path: '/live?create=1',
+      icon: Plus,
+      label: 'Go Live',
+      match: (path) => path === '/live',
     },
     {
       path: '/messages',
@@ -83,16 +83,18 @@ export default function MobileBottomNav() {
   if (isRoomPage || isMessagesPage) return null;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 md:hidden z-50 pb-safe safe-area-bottom shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
-      <div className="flex justify-around h-16 items-center">
+    <nav className="famo-mobile-nav fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 md:hidden z-50 pb-safe safe-area-bottom shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+      <div className="grid h-16 items-center" style={{gridTemplateColumns:'repeat(3,minmax(0,1fr)) 56px repeat(2,minmax(0,1.5fr))'}}>
         {navItems.map(({ path, icon: Icon, label, match, badge }) => {
           const isActive = match(location.pathname);
+
+          if(label==='Go Live')return <Link key={path} to={path} aria-label="Go Live" title="Go Live" className="flex items-center justify-center justify-self-center h-11 w-11 rounded-2xl text-white shadow-md active:scale-95 transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{background:'linear-gradient(135deg,#087e91,#1eb5b2 58%,#e5ad51)'}}><Plus size={28} strokeWidth={2.5}/></Link>;
 
           return (
             <Link
               key={path}
               to={path}
-              className={`flex-1 flex flex-col items-center justify-center h-full transition-colors active:scale-95 duration-150 relative ${isActive ? 'text-rose-500' : 'text-gray-400 hover:text-gray-600'
+              className={`flex-1 flex flex-col items-center justify-center h-full transition-colors active:scale-95 duration-150 relative ${isActive ? 'text-[color:var(--famo-cyan-deep)]' : 'text-gray-400 hover:text-gray-600'
                 }`}
             >
               <Icon size={24} className={isActive ? 'stroke-[2.5px]' : 'stroke-2'} />

@@ -12,6 +12,10 @@
 .visitor-actions .visitor-action-primary > div { width:22px; height:22px; background:none; box-shadow:none; transform:none; }
 .visitor-actions .visitor-action-primary svg,.visitor-actions .visitor-action-primary span { color:inherit; font-size:13px; }
 .visitor-profile button:focus-visible { outline:2px solid #7c3aed; outline-offset:4px; }
+.visitor-profile .visitor-actions .visitor-action-primary { background:linear-gradient(110deg,#087e9b,#f58a32); color:#fff; }
+.visitor-profile .visitor-actions .visitor-action-message { background:#e5f4f5; color:#087e9b; }
+.visitor-profile .visitor-profile-tabs [aria-current="page"] { background:linear-gradient(110deg,#087e9b,#f58a32); color:#fff; }
+.visitor-profile .visitor-cover { background:radial-gradient(ellipse at 80% 0%,#f58a3280,transparent 55%),radial-gradient(ellipse at 10% 90%,#10b7dd80,transparent 60%),linear-gradient(120deg,#263238,#45484d); }
 @media(min-width:900px) {
  .visitor-profile { display:grid; grid-template-columns:370px minmax(0,1fr); gap:24px; padding:24px; align-items:start; border-radius:28px; }
  .visitor-header { position:sticky; top:80px; min-width:0; }

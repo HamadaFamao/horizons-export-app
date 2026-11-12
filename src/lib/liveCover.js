@@ -1,5 +1,5 @@
 import {supabase} from './supabaseClient';
-export const liveCover=({session,channel,host}={})=>session?.cover_url||channel?.cover_url||host?.avatar_url||'/branding/logo-primary.png';
+export const liveCover=({session,channel,host}={})=>session?.cover_url||channel?.cover_url||host?.avatar_url||'/branding/famo-mark-approved-transparent.png';
 export async function uploadLiveCover(file,userId){
  if(!file?.type?.startsWith('image/')||file.size>15*1024*1024)throw Error('Choose an image smaller than 15 MB.');
  const bitmap=await createImageBitmap(file);

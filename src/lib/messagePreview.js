@@ -1,0 +1,28 @@
+// Display-only summary. Legacy gift bodies do not prove a settled transaction.
+const GIFT_PREFIX = 'SENT_GIFT_JSON:';
+export function messagePreview(body) {
+  if (typeof body !== 'string') return '';
+  if (!body.startsWith(GIFT_PREFIX)) return body;
+  const fallback = '🎁 Gift message';
+  if (body.length > 16384) return fallback;
+  try {
+    const payload = JSON.parse(body.slice(GIFT_PREFIX.length));
+    if (!payload || Array.isArray(payload) || typeof payload.giftName !== 'string') return fallback;
+    const name = payload.giftName.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!name || name === 'Gift' || name.includes(GIFT_PREFIX)) return fallback;
+    return fallback + ' · ' + Array.from(name).slice(0, 80).join('');
+  } catch { return fallback; }
+}
+
+// Only existing public Gift images on Famo's asset host; never arbitrary message URLs.
+export function giftMessageIcon(body) {
+  if (typeof body !== 'string' || !body.startsWith(GIFT_PREFIX) || body.length > 16384) return null;
+  try {
+    const { iconUrl } = JSON.parse(body.slice(GIFT_PREFIX.length));
+    if (typeof iconUrl !== 'string' || iconUrl.length > 2048) return null;
+    const url = new URL(iconUrl);
+    if (url.origin !== 'https://wymywyrdahtahkfxxkkt.supabase.co' || url.username || url.password || url.search || url.hash) return null;
+    if (!url.pathname.startsWith('/storage/v1/object/public/Gifts/') || !/\.(png|webp|jpe?g|gif|avif)$/i.test(url.pathname)) return null;
+    return url.href;
+  } catch { return null; }
+}

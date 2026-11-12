@@ -1,0 +1,2 @@
+export const premiumCategories=[['','All numbers',''],['Full repetition','Repeated','77777'],['Alternating pattern','Alternating','1212'],['Sequence','Sequence','12345'],['Partial repetition','Partial repeat','11127'],['Selected number','Selected','13795']];
+export function normalizeNumberSearch(value){return String(value).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c<='٩'?1632:1776))).replace(/\s/g,'');}

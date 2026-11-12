@@ -1,3 +1,4 @@
+import {studioReleasePolicy} from '@/lib/audioStudio/releasePolicy.mjs';
 import React, {useEffect, useRef, useState} from 'react';
 import {Link, useSearchParams} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
@@ -14,6 +15,9 @@ const studioIcons={podcast:Mic,story:BookOpen,gaming:Gamepad2,music:Music,live:R
 const suggestedFormats={text:['Text or photo','كلام أو صورة'],photo:['Photo · switch anytime','صورة · غيّر النوع وقت ما تحب'],video:['Video · switch anytime','فيديو · غيّر النوع وقت ما تحب']};
 
 export default function CreatorStudioPage(){
+  const studioRelease=studioReleasePolicy(import.meta.env);
+  const compactReview=studioRelease.review;
+  const PublisherShell=compactReview?'details':React.Fragment;
   const {i18n}=useTranslation(), ar=i18n.language.startsWith('ar');
   const {user,loading}=useAuth();
   const [params]=useSearchParams(), selected=studioById(params.get('studio'));
@@ -40,7 +44,7 @@ export default function CreatorStudioPage(){
     <Helmet><title>{ar?'استوديو الإبداع — Famo':'Creator Studio — Famo'}</title></Helmet>
     <header className="creator-top">
       <Link to="/" className="creator-back"><ArrowLeft size={18}/>{ar?'رجوع لـFamo':'Back to Famo'}</Link>
-      <Link to="/" aria-label="Famo home"><img src="/branding/logo-primary.png" alt="Famo" width="64" height="64"/></Link>
+      <Link to="/" aria-label="Famo home"><img src="/branding/famo-mark-approved-transparent.png" alt="Famo" width="64" height="64"/></Link>
       <Link className="creator-quick" to="/new-post"><Plus size={17}/>{ar?'بوست جديد':'New Post'}</Link>
     </header>
     <div className="creator-heading"><span>FAMO / CREATOR STUDIO</span><h1>{ar?'مساحتك. صوتك. حكايتك.':'Make something that feels like you.'}</h1><p>{ar?'اختار مساحتك وابدأ من هنا.':'Choose your space. Start right here.'}</p></div>
@@ -48,18 +52,21 @@ export default function CreatorStudioPage(){
     <nav ref={tabsRef} className="creator-tabs" aria-label={ar?'الاستوديوهات':'Studios'}>
       {creatorStudios.map(s=>{const Icon=studioIcons[s.id];return <Link key={s.id} to={`/creator?studio=${s.id}`} aria-current={s.id===selected.id?'page':undefined} style={{'--studio-accent':s.color}}><Icon size={17} aria-hidden="true"/>{ar?s.ar:s.en}</Link>;})}
     </nav>
-    {user&&<CreatorEnrollment userId={user.id} showPodcast={selected.id==='podcast'} ar={ar}/>} 
+    {user&&<CreatorEnrollment userId={user.id} showPodcast={selected.id==='podcast'} ar={ar}/>}
     {user&&selected.id==='live'&&<Link className="creator-quick" to="/live">{ar?'افتح Famo Live':'Open Famo Live'}</Link>}
-    {activeStudios.map(s=>{const Icon=studioIcons[s.id];return <section key={s.id} hidden={s.id!==selected.id} className="creator-workspace" aria-label={ar?s.ar:s.en} style={{'--studio-accent':s.color}}>
+    {studioRelease.visible && <Link className="creator-quick" to="/create-moment">🎬 Create a moment</Link>}
+    <PublisherShell>{compactReview&&<summary>Other publishing tools</summary>}{activeStudios.map(s=>{const Icon=studioIcons[s.id];return <section key={s.id} hidden={s.id!==selected.id} className="creator-workspace" aria-label={ar?s.ar:s.en} style={{'--studio-accent':s.color}}>
       <ManagedCreatorHero studio={s} active={s.id===selected.id} arabic={ar} Icon={Icon} onStart={startWriting}/>
       <div className="creator-desk" id={`workspace-${s.id}`} tabIndex={-1}>
         <header><span className="creator-desk-label">{ar?'مساحتك الإبداعية':'YOUR WORKSPACE'}</span><h2>{ar?s.ar:s.en}</h2><p>{ar?'ابدأ بفكرة بسيطة. خلّي الباقي على إحساسك.':'Start with a small idea. Make it your own.'}</p><div className="creator-format-hint"><Icon size={15} aria-hidden="true"/><span>{ar?'مقترح: ':'Suggested: '}{suggestedFormats[s.type][ar?1:0]}</span>{s.id==='podcast'&&<span className="creator-coming-soon">{ar?'الصوت · قريبًا':'Voice · Coming Soon'}</span>}</div></header>
-        {loading?<p role="status">{ar?'بنجهّز حسابك…':'Getting your account ready…'}</p>:user?<PostUploader initialType={s.type} onPostCreated={()=>setShared(s.id)}/>:<div className="creator-signin"><h3>{ar?'حكايتك ليها مكان هنا':'Your story belongs here'}</h3><p>{ar?'سجّل دخولك عشان تبدأ النشر.':'Sign in to start sharing.'}</p><Link to="/auth">{ar?'تسجيل الدخول':'Sign in'}<ArrowUpRight size={17}/></Link></div>}
+        {loading?<p role="status">{ar?'بنجهّز حسابك…':'Getting your account ready…'}</p>:user?<PostUploader localReview={compactReview} initialType={s.type} onPostCreated={()=>setShared(s.id)}/>:<div className="creator-signin"><h3>{ar?'حكايتك ليها مكان هنا':'Your story belongs here'}</h3><p>{ar?'سجّل دخولك عشان تبدأ النشر.':'Sign in to start sharing.'}</p><Link to="/auth">{ar?'تسجيل الدخول':'Sign in'}<ArrowUpRight size={17}/></Link></div>}
         {shared===s.id&&<p className="creator-success" role="status"><Check size={17}/>{ar?'بوستك اتنشر.':'Your post is shared.'} <Link to="/">{ar?'شوف Home':'View Home'}</Link></p>}
         <p className="creator-draft-note">{ar?'مسودتك بتفضل هنا أثناء تبديل الاستوديوهات، طول ما الصفحة مفتوحة.':'Your draft stays here as you switch studios while this page is open.'}</p>
       </div>
-    </section>;})}
+    </section>;})}</PublisherShell>
     <footer className="creator-inspiration"><Compass size={22}/><div><strong>{ar?'محتاج شرارة إلهام؟':'Looking for a little inspiration?'}</strong><p>{ar?'Creative Worlds مساحة للاستكشاف والخيال، وقت ما تحب.':'Creative Worlds is a place to explore and imagine, whenever you like.'}</p></div><Link to="/create">{ar?'استكشف العوالم':'Explore the worlds'}<ArrowUpRight size={17}/></Link></footer>
   </main>;
 }
+
+
 

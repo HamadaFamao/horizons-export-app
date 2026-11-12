@@ -1,0 +1,8 @@
+.famo-global-message { box-sizing: border-box; display: flex; align-items: center; flex: 0 0 auto; gap: 8px; width: 100%; min-width: 0; max-width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid #e6cf8f; border-radius: 10px; background: linear-gradient(110deg,#fff8df,#fffdf5); color: #69480e; text-align: start; overflow: hidden; }
+.famo-global-message > img { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; object-fit: cover; }
+.famo-global-message__text { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; font-size: 13px; line-height: 1.4; }
+.famo-global-message__text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.famo-global-message__text > span { overflow-wrap: anywhere; white-space: normal; max-height: 5.6em; overflow-y: auto; }
+.famo-global-message__action { flex-shrink: 0; }
+.famo-global-message:focus-visible { outline: 2px solid #128397; outline-offset: -3px; }
+.dark .famo-global-message { background: linear-gradient(110deg,#3b2d13,#241e15); color: #ffe6a5; border-color: #786039; }

@@ -30,3 +30,4 @@ export function teamArenaCommand({command,enabled=()=>false,now=Date.now}){
   return arenaPreparation(snapshot,actor,body.broadcastId,body.pkId,now());
  };
 }
+

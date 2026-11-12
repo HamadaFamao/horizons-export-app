@@ -32,9 +32,9 @@ export function createBroadcastMediaSessionStore(createController,onSuspend,onNa
    if(e.host)for(const other of entries.values())if(other!==e&&other.host)remove(other);
    return e.controller.connect(credential);
   },
-  async leave(e){clearTimeout(e.navigationTimer);e.credential=null;e.host=false;e.identity=null;await e.controller.disconnect();notify();},
+  async leave(e){clearTimeout(e.navigationTimer);e.credential=null;e.host=false;e.identity=null;notify();await e.controller.disconnect();},
   retained(userId){return [...entries.values()].find(e=>!e.restoreOwner&&e.credential&&e.key.startsWith(userId+':')&&['connected','reconnecting'].includes(e.state.status));},
-  async retire(userId,broadcastId){const e=entries.get(userId+':'+broadcastId);if(!e)return;await e.controller.disconnect();e.credential=null;remove(e);},
+  async retire(userId,broadcastId){const e=entries.get(userId+':'+broadcastId);if(!e)return;e.credential=null;e.host=false;e.identity=null;remove(e);},
   clearExcept(userId){for(const e of entries.values())if(!userId||!e.key.startsWith(userId+':'))remove(e);for(const key of preferences.keys())if(!userId||!key.startsWith(userId+':'))preferences.delete(key);},
   subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);},
  };

@@ -9,6 +9,8 @@ import { Loader2 } from 'lucide-react';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import { useTranslation } from 'react-i18next';
 import { getVipInfo } from '@/utils/vip';
+import { getStaffPresentation } from '@/lib/staffPresentation';
+import StaffIdentityBadge from '@/components/StaffIdentityBadge';
 
 export default function MatchesPage() {
     const [matches, setMatches] = useState([]);
@@ -52,7 +54,8 @@ export default function MatchesPage() {
                         name: otherUser.name,
                         avatar_url: otherUser.avatar_url,
                         age: otherUser.age,
-                        is_vip: vipInfo.isVip,
+                        public_badge: otherUser.public_badge,
+                        is_vip: !getStaffPresentation(otherUser) && vipInfo.isVip,
                         vip_label: vipInfo.label
                     };
                 });
@@ -126,6 +129,7 @@ export default function MatchesPage() {
                                         <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
                                             <div className="flex items-center gap-2">
                                                 <h2 className="text-white text-xl font-bold">{match.name}{match.age ? `, ${match.age}` : ''}</h2>
+                                                {getStaffPresentation(match) && <StaffIdentityBadge profile={match} />}
                                                 {match.is_vip && <span className="text-sm" title="VIP User">👑</span>}
                                             </div>
                                         </div>

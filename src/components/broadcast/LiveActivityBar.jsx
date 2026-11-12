@@ -9,16 +9,17 @@ import GlobalMessageBanner from '@/components/room/GlobalMessageBanner';
 import GiftActivityBanner from '@/components/room/GiftActivityBanner';
 import {getGiftTier} from '@/lib/roomGiftTier';
 import useParticipantIdentities from '@/hooks/useParticipantIdentities';
+import {useAuth} from '@/contexts/AuthContext';
 import useRoomGiftActivity from '@/hooks/useRoomGiftActivity';
-import {collectLiveActivities} from '@/lib/liveActivityEvents';
+import {collectLiveActivities,globalGiftPayload} from '@/lib/liveActivityEvents';
 export default function LiveActivityBar({state,following,pkActive=false}){
- const ended=state.broadcast.state==='ended';
+ const {user}=useAuth(),ended=state.broadcast.state==='ended';
  const announcement=useCommunityAnnouncement(state.broadcast.state!=='ended');
  const previous=useRef(null),seen=useRef(new Set()),[activity,setActivity]=useState(null);
  const previousFollowing=useRef(following);
  const identityFor=useParticipantIdentities([...(state.audience||[]).map(p=>({id:p.user_id,name:p.name,avatar_url:p.avatar_url})),...(state.giftEvents||[]).flatMap(g=>[{id:g.sender_id,name:g.sender_name},{id:g.recipient_id,name:g.recipient_name}]),...(announcement?[{id:announcement.user_id}]:[])]);
  const [queue,setQueue]=useState([]);
- useRoomGiftActivity(!ended,p=>{if(p.broadcast_id===state.broadcast.id)return;setQueue(v=>[...v,{key:p.event_id||'global:'+p.ts,global:p}].slice(-20));},()=>{setQueue(v=>v.filter(event=>!event.global));setActivity(event=>event?.global?null:event);});
+ const publishGlobal=useRoomGiftActivity(!ended,p=>{if(p.broadcast_id===state.broadcast.id)return;setQueue(v=>[...v,{key:p.event_id||'global:'+p.ts,global:p}].slice(-20));});
  useEffect(()=>{
   if(previousFollowing.current===false&&following===true)setActivity({key:'follow:'+Date.now(),text:'You are following this Channel'});
   previousFollowing.current=following;
@@ -27,6 +28,7 @@ export default function LiveActivityBar({state,following,pkActive=false}){
   if(state.broadcast.state==='ended'){setActivity(null);setQueue([]);return;}
   const events=collectLiveActivities(state,previous.current,seen.current);
   previous.current=state;if(events.length)setQueue(v=>[...v,...events].slice(-20));
+  for(const event of events)if(event.gift){const payload=globalGiftPayload(state,event.gift,user?.id,identityFor);if(payload)void publishGlobal(payload).catch(()=>{});}
  },[state]);
  useEffect(()=>{if(!ended&&!announcement&&!activity&&queue.length){setActivity(queue[0]);setQueue(v=>v.slice(1));}},[ended,announcement,activity,queue]);
  useEffect(()=>{if(!activity||announcement||activity.gift||activity.global?.animation_url)return;const timer=setTimeout(()=>setActivity(null),3500);return()=>clearTimeout(timer);},[activity,announcement]);

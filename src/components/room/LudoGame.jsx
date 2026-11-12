@@ -1,4 +1,3 @@
-import {createRoomEventChannel,removeRoomEventChannel} from '@/lib/approvedRoomEvents';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Loader2, X, Settings } from 'lucide-react';
@@ -25,6 +24,7 @@ import {
 } from './ludoUtils';
 
 export default function LudoGame({
+  staffPractice = false,
   open,
   onClose,
   roomId,
@@ -41,6 +41,7 @@ export default function LudoGame({
   const [maxPlayers, setMaxPlayers] = useState(4);
   const [teamMode, setTeamMode] = useState(false);
   const [entryCost, setEntryCost] = useState(100);
+  useEffect(() => { setEntryCost(staffPractice ? 0 : ENTRY_COST_OPTIONS[0]); }, [staffPractice]);
   const [seatOverrides, setSeatOverrides] = useState({});
   const [selectedTeamPlayerId, setSelectedTeamPlayerId] = useState(null);
   const [teamsDirty, setTeamsDirty] = useState(false);
@@ -351,7 +352,7 @@ const LUDO_EMOJIS = LUDO_EMOJI_IDS
   useEffect(() => {
     if (!open || !roomId) return;
     loadSession();
-  }, [open, roomId]);
+  }, [open, roomId, staffPractice]);
 
   useEffect(() => {
     if (currentSession?.status === 'playing' || !currentSession?.id) {
@@ -606,7 +607,8 @@ const LUDO_EMOJIS = LUDO_EMOJI_IDS
   useEffect(() => {
     if (!roomId) return;
 
-    const channel = createRoomEventChannel(supabase, roomId)
+    const channel = supabase
+      .channel(`${staffPractice ? 'staff_practice_' : ''}ludo_${roomId}`)
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
@@ -614,6 +616,7 @@ const LUDO_EMOJIS = LUDO_EMOJI_IDS
         filter: `room_id=eq.${roomId}`,
       }, (payload) => {
         const s = payload.new;
+        if (s?.id && Boolean(s.is_staff_practice) !== staffPractice) return;
         if (s?.status === 'finished') {
           if (resultFiredRef.current) return;
           resultFiredRef.current = true;
@@ -645,7 +648,7 @@ const LUDO_EMOJIS = LUDO_EMOJI_IDS
               setTimeout(() => setMessage(''), 3000);
 
               if (String(announcerId) === String(user?.id) && sortedWinners.length > 0) {
-                onLudoResult?.({
+                !staffPractice && onLudoResult?.({
                   teamMode: true,
                   winnerTeam: s.winner_team,
                   winningTeamPlayers: sortedWinners.map(p => ({
@@ -687,7 +690,7 @@ const LUDO_EMOJIS = LUDO_EMOJI_IDS
               setShowResult(true);
               setResignedTeammateName(null);
               if (String(s.winner_id) === String(user?.id)) {
-                onLudoResult?.({
+                !staffPractice && onLudoResult?.({
                   winnerName: w.name,
                   winnerAvatar: w.avatar_url,
                   winnerId: w.user_id,
@@ -755,11 +758,11 @@ const LUDO_EMOJIS = LUDO_EMOJI_IDS
   }, 3000);
 })
 
-      .subscribe(status=>{if(status==='SUBSCRIBED')void loadSession();});
+      .subscribe();
 
     channelRef.current = channel;
-    return () => removeRoomEventChannel(supabase,channel);
-  }, [roomId, currentSession?.id]);
+    return () => supabase.removeChannel(channel);
+  }, [roomId, currentSession?.id, staffPractice]);
 
   // FIX #5: drawBoard depends on movablePieces, selectedPiece, user too
   useEffect(() => {
@@ -791,6 +794,7 @@ const LUDO_EMOJIS = LUDO_EMOJI_IDS
         .from('room_ludo_sessions')
         .select('*')
         .eq('room_id', roomId)
+        .eq('is_staff_practice', staffPractice)
         .in('status', ['waiting', 'playing'])
         .order('created_at', { ascending: false })
         .limit(1)
@@ -2134,7 +2138,7 @@ autoPlayVersionRef.current += 1;
     try {
       const { data, error } = await supabase.rpc('create_board_game_session', {
         p_game: 'ludo', p_room_id: roomId, p_max_players: maxPlayers,
-        p_entry_cost: entryCost, p_team_mode: maxPlayers === 4 && teamMode,
+        p_entry_cost: staffPractice ? 0 : entryCost, p_team_mode: maxPlayers === 4 && teamMode,
       });
       if (error) throw error;
       setCurrentSession(data);
@@ -2615,6 +2619,7 @@ useEffect(() => {
           <div className="w-12 h-1.5 rounded-full bg-white/20" />
         </div>
 
+        {staffPractice && <div role="status" className="px-4 py-2 text-xs text-teal-100 bg-teal-900/70 border-b border-teal-400/30">Staff practice · Free entry · No Coins prizes or competition ranking</div>}
         {/* Header */}
         <div className="px-4 py-2.5 flex items-center justify-between border-b border-white/10 shrink-0">
           <div className="flex items-center gap-2">
@@ -3063,7 +3068,7 @@ onContextMenu={(e) => {
               <div className="flex flex-wrap gap-2 mt-1">
                 {!isJoined && !isFull && currentSession.status === 'waiting' && (
                   <button onClick={joinSession} disabled={joining} className="flex-1 py-2.5 rounded-xl bg-amber-500 text-white font-black text-xs disabled:opacity-50 active:scale-95 transition">
-                    {joining ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : `Join 🪙 ${currentSession.entry_cost.toLocaleString()}`}
+                    {joining ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : (staffPractice ? 'Join free practice' : `Join 🪙 ${currentSession.entry_cost.toLocaleString()}`)}
                   </button>
                 )}
                 {isJoined && currentSession.status === 'waiting' && (
@@ -3104,7 +3109,7 @@ onContextMenu={(e) => {
                 <div>
                   <div className="text-white/70 text-xs font-bold mb-2 uppercase tracking-wider">🪙 Entry Cost</div>
                   <div className="grid grid-cols-3 gap-2">
-                    {ENTRY_COST_OPTIONS.map(c => (
+                    {(staffPractice ? [0] : ENTRY_COST_OPTIONS).map(c => (
                       <button key={c} onClick={() => setEntryCost(c)}
                         className={`py-2.5 rounded-xl font-bold text-xs active:scale-95 transition ${entryCost === c ? 'bg-amber-500 text-white' : 'bg-white/10 text-white/70 hover:bg-white/20'}`}>
                         {c === 0 ? '🆓' : c >= 1000 ? (c/1000)+'k' : c}

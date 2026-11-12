@@ -1,44 +1,38 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Gamepad2, Mic, Radio, CalendarDays, Clapperboard, Trophy, Gift, HeartHandshake, ArrowUpRight } from 'lucide-react';
+import { Gamepad2, Mic, Radio, CalendarDays, Clapperboard, Trophy, Gift, HeartHandshake, ArrowUpRight, ChevronDown } from 'lucide-react';
 
 const districts = [
-  ['games', Gamepad2, 'Games', 'ألعاب', 'A little friendly competition.', 'منافسة خفيفة تجمعكم.'],
-  ['rooms', Mic, 'Voice Rooms', 'غرف صوتية', 'Find your kind of conversation.', 'كلام يشبهك وناس تسمعك.'],
-  ['live', Radio, 'Live', 'بث مباشر', 'Share a moment as it unfolds.', 'عيشوا اللحظة مع بعض.'],
-  ['events', CalendarDays, 'Events', 'فعاليات', 'Something to look forward to, together.', 'حاجة حلوة تستنوها سوا.'],
-  ['studio', Clapperboard, 'Creator Studio', 'Creator Studio', 'A future space for your ideas.', 'مساحة جاية لأفكارك.'],
-  ['championships', Trophy, 'Championships', 'بطولات', 'Make memories with your team.', 'لحظات تفتكرها مع فريقك.'],
-  ['rewards', Gift, 'Rewards', 'مكافآت', 'Little reasons to celebrate.', 'أسباب صغيرة للفرحة.'],
-  ['families', HeartHandshake, 'Families', 'عائلات', 'A place to feel you belong.', 'مكان تحس إنه مكانك.'],
+  {id:'games',icon:Gamepad2,title:'Games',arTitle:'ألعاب',category:'Play together',arCategory:'نلعب سوا',copy:'A little friendly competition.',arCopy:'منافسة خفيفة تجمعكم.',photo:'gaming',accent:'#bbd4ff'},
+  {id:'rooms',icon:Mic,title:'Voice Rooms',arTitle:'غرف صوتية',category:'Conversation',arCategory:'دردشة وونس',copy:'Find your kind of conversation.',arCopy:'كلام يشبهك وناس تسمعك.',photo:'funny',accent:'#e1c9ff'},
+  {id:'live',icon:Radio,title:'Live',arTitle:'بث مباشر',category:'Live broadcasting',arCategory:'لحظة بلحظة',copy:'Share a moment as it unfolds.',arCopy:'عيشوا اللحظة مع بعض.',photo:'live',accent:'#ffc1dc'},
+  {id:'events',icon:CalendarDays,title:'Events',arTitle:'فعاليات',category:'Community',arCategory:'لمة وحكايات',copy:'Something to look forward to, together.',arCopy:'حاجة حلوة تستنوها سوا.',photo:'music',accent:'#ffdeb7'},
+  {id:'studio',icon:Clapperboard,title:'Creator Studio',arTitle:'Creator Studio',category:'Creative workspace',arCategory:'مساحتك الإبداعية',copy:'Your ideas, in every format. Create & share.',arCopy:'أفكارك، بأي شكل. اصنع وشارك محتواك.',photo:'podcast',accent:'#bfe9f3'},
+  {id:'championships',icon:Trophy,title:'Championships',arTitle:'بطولات',category:'Competition',arCategory:'روح المنافسة',copy:'Make memories with your team.',arCopy:'لحظات تفتكرها مع فريقك.',photo:'competitions',accent:'#f8dfa2'},
+  {id:'rewards',icon:Gift,title:'Rewards',arTitle:'مكافآت',category:'Celebrate',arCategory:'فرحة تستاهلها',copy:'Little reasons to celebrate.',arCopy:'أسباب صغيرة للفرحة.',photo:'showcase-rewards',accent:'#c8eddf'},
+  {id:'families',icon:HeartHandshake,title:'Families',arTitle:'عائلات',category:'Belonging',arCategory:'ناسك ومكانك',copy:'A place to feel you belong.',arCopy:'مكان تحس إنه مكانك.',photo:'daily',accent:'#f2c9b6'},
 ];
 
-// Only existing destinations are linked. Future experiences have explicit previews.
-const destinations = { championships: '/championships', rooms: '/rooms', games: '/rooms', families: '/profile?space=family-hq', studio: '/creator' };
-export default function ExploreFamoShowcase({ arabic = false, live = false }) {
-  return <section className={`home-explore-showcase${live ? ' home-explore-showcase--live' : ''}`} dir={arabic ? 'rtl' : 'ltr'} aria-label={live ? 'Explore Famo' : 'Explore Famo preview'}>
-    <header>{!live && <small>{arabic ? 'تصور للمستقبل' : 'Future experience preview'}</small>}
-      <h2>{arabic ? 'اكتشف Famo' : 'Explore Famo'}</h2>
-      <p>{arabic ? 'كل طريق فيه حكاية.' : 'Every path has a story.'}</p>
-    </header>
+// Keep existing destinations and preview disclosures; photography is illustrative.
+const destinations = { live:'/live', rooms:'/rooms', games:'/rooms', families:'/profile?space=family-hq', studio:'/creator' };
+function CardContent({district,arabic,available}) {
+  const {icon:Icon,title,arTitle,category,arCategory,copy,arCopy,photo}=district;
+  return <>
+    <img className="home-showcase-photo" src={`/creator-photos/${photo}.webp`} alt="" width="640" height="480" loading="lazy" decoding="async"/>
+    <span className="home-showcase-category"><Icon size={15} aria-hidden="true"/>{arabic?arCategory:category}</span>
+    <span className="home-showcase-copy"><span className="home-district-title">{arabic?arTitle:title}</span><span className="home-showcase-subtitle">{arabic?arCopy:copy}</span></span>
+    <span className="home-showcase-footer"><small>{available?(district.id==='games'?(arabic?'داخل الغرف':'Inside rooms'):(arabic?'استكشف':'Explore')):(arabic?'نظرة للمستقبل':'Preview')}</small>{available?<ArrowUpRight size={17} aria-hidden="true"/>:<ChevronDown size={17} aria-hidden="true"/>}</span>
+  </>;
+}
+export default function ExploreFamoShowcase({arabic=false,live=false}) {
+  return <section className={`home-explore-showcase${live?' home-explore-showcase--live':''}`} dir={arabic?'rtl':'ltr'} aria-label={live?'Explore Famo':'Explore Famo preview'}>
+    <header>{!live&&<small>{arabic?'تصور للمستقبل':'Future experience preview'}</small>}<h2>{arabic?'اكتشف Famo':'Explore Famo'}</h2><p>{arabic?'كل طريق فيه حكاية.':'Every path has a story.'}</p></header>
     <div className="home-explore-districts">
-      {districts.map(([id, Icon, title, arTitle, copy, arCopy]) => {
-        const className = `home-district home-district--${id}`;
-        const identity = <><Icon size={27} aria-hidden="true" /><span className="home-district-title">{arabic ? arTitle : title}</span></>;
-        if (live && id === 'studio') return <Link key={id} className={`${className} home-creator-destination`} to={destinations[id]}>
-          <img className="home-creator-destination__photo" src="/creator-photos/podcast.webp" alt="" width="960" height="720" loading="lazy" decoding="async"/>
-          <span className="home-creator-destination__eyebrow"><Clapperboard size={15} aria-hidden="true"/>{arabic ? 'مساحتك لصناعة المحتوى' : 'YOUR CREATIVE WORKSPACE'}</span>
-          <span className="home-creator-destination__copy"><span className="home-district-title">Creator Studio</span><small>{arabic ? 'أفكارك، بأي شكل. اصنع وشارك محتواك.' : 'Your ideas, in every format. Create & share.'}</small></span>
-          <ArrowUpRight className="home-creator-destination__arrow" size={19} aria-hidden="true"/>
-        </Link>;
-        if (live && destinations[id]) return <Link key={id} className={className} to={destinations[id]}>
-          {identity}<small>{id === 'championships' ? (arabic ? 'اكتشف البطولات' : 'Explore championships') : id === 'games' ? (arabic ? 'داخل الغرف' : 'Inside rooms') : id === 'families' ? (arabic ? 'أدوات عائلتك' : 'Your family tools') : (arabic ? 'ادخل واكتشف' : 'Find a conversation')}</small>
-        </Link>;
-        return <details key={id} className={className}>
-          <summary>{identity}<small>{arabic ? 'نظرة للمستقبل' : 'Preview'}</small></summary>
-          <p>{arabic ? arCopy : copy}</p>
-          <small>{arabic ? 'تصور لتجربة مستقبلية، مش متاحة هنا حاليًا.' : 'A future experience, not available here yet.'}</small>
-        </details>;
+      {districts.map(d=>{
+        const available=live&&Boolean(destinations[d.id]);
+        const props={className:`home-district home-district--${d.id} home-showcase-card`,style:{'--showcase-accent':d.accent}};
+        const content=<CardContent district={d} arabic={arabic} available={available}/>;
+        return available?<Link key={d.id} {...props} to={destinations[d.id]}><span className="home-showcase-face">{content}</span></Link>:<details key={d.id} {...props}><summary className="home-showcase-face">{content}</summary><p className="home-showcase-preview-note">{arabic?'تصور لتجربة مستقبلية، مش متاحة هنا حاليًا.':'A future experience, not available here yet.'}</p></details>;
       })}
     </div>
   </section>;

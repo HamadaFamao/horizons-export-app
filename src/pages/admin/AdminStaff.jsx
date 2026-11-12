@@ -1,3 +1,4 @@
+import { staffRoleErrorMessage } from '@/lib/staffRoleError';
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
@@ -90,7 +91,7 @@ export default function AdminStaff() {
       });
       setEdits(initial);
     } catch (e) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+      toast({ title: 'Error', description: staffRoleErrorMessage(e), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -136,7 +137,7 @@ export default function AdminStaff() {
       toast({ title: '✅ Permissions saved', className: 'bg-green-50 border-green-200 text-green-800' });
       await fetchStaff();
     } catch (e) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+      toast({ title: 'Error', description: staffRoleErrorMessage(e), variant: 'destructive' });
     } finally {
       setSavingId(null);
     }
@@ -154,7 +155,7 @@ export default function AdminStaff() {
       toast({ title: '✅ Role updated', className: 'bg-green-50 border-green-200 text-green-800' });
       await fetchStaff();
     } catch (e) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+      toast({ title: 'Error', description: staffRoleErrorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -171,7 +172,7 @@ export default function AdminStaff() {
       toast({ title: '✅ Member removed' });
       await fetchStaff();
     } catch (e) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+      toast({ title: 'Error', description: staffRoleErrorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -194,7 +195,7 @@ export default function AdminStaff() {
       setNewRole('moderator');
       await fetchStaff();
     } catch (e) {
-      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+      toast({ title: 'Error', description: staffRoleErrorMessage(e), variant: 'destructive' });
     } finally {
       setAdding(false);
     }

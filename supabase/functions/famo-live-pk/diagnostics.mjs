@@ -1,3 +1,4 @@
+import {publicPkError} from './errors.mjs';
 // Log only typed identifiers/enums. Never copy a body, token, text or DB detail.
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)?v:null;
 const name=v=>typeof v==='string'&&/^[a-z_]{1,64}$/.test(v)?v:null;
@@ -13,5 +14,7 @@ export function rpcDiagnostic(fn,args,context={}){
 }
 export function rpcErrorDiagnostic(data){
  return {postgresCode:typeof data?.code==='string'&&/^[A-Z0-9]{5}$/.test(data.code)?data.code:null,
-  errorClass:typeof data?.message==='string'&&/^pk_[a-z_]{1,60}$/.test(data.message)?data.message:'unclassified_server_rejection'};
+  errorClass:publicPkError(data?.message)};
 }
+
+

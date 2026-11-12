@@ -1,3 +1,4 @@
+import {endBroadcast} from '@/lib/endBroadcast';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {supabase} from '@/lib/supabaseClient';
 import {watchCollaborationSignals} from '@/lib/collaborationRealtime';
@@ -27,7 +28,7 @@ export default function useBroadcast(id,userId){
  },[id,refresh]);
  const act=useCallback(async(action,body={})=>{
   if(lock.current)return null;lock.current=true;setBusy(true);setError('');setActionState({action,status:'pending',at:Date.now()});const ticket=++epoch.current;
-  try{const s=await broadcast(action,{...body,broadcastId:id});if(ticket===epoch.current){if(s.broadcast){terminal.current=s.broadcast.state==='ended';setState(s);}else queued.current=true;setSyncError('');setActionState({action,status:'success',at:Date.now()});}return ticket===epoch.current?s:null;}
+  try{const s=await (action==='end'?endBroadcast(broadcast,id):broadcast(action,{...body,broadcastId:id}));if(ticket===epoch.current){if(s.broadcast){terminal.current=s.broadcast.state==='ended';setState(s);}else queued.current=true;setSyncError('');setActionState({action,status:'success',at:Date.now()});}return ticket===epoch.current?s:null;}
   catch(e){if(ticket===epoch.current){setError(broadcastMessage(e));setActionState({action,status:'error',at:Date.now()});}return null;}
   finally{lock.current=false;setBusy(false);if(queued.current&&mounted.current){queued.current=false;queueMicrotask(()=>latestRefresh.current?.());}}
  },[id]);

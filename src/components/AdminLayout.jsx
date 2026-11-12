@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import {premiumIdEnabled} from '@/lib/premiumIdFeature';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { LayoutGrid, Users, CreditCard, ShieldAlert, Database, Settings, Home, Gem, Award, Wrench, ArrowDownLeftFromCircle, Building } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -30,6 +31,7 @@ const AdminLayout = () => {
     { name: 'Withdrawals', href: 'withdrawals', icon: ArrowDownLeftFromCircle },
     { name: 'Plans', href: 'plans', icon: CreditCard },
     { name: 'Coins', href: 'coins', icon: Gem },
+    ...(premiumIdEnabled ? [{name:'Premium IDs',href:'premium-ids',icon:Gem}] : []),
     { name: 'Rewards', href: 'rewards', icon: Award },
     { name: 'Reports', href: 'reports', icon: ShieldAlert },
     { name: 'Seed Data', href: 'seed', icon: Database },

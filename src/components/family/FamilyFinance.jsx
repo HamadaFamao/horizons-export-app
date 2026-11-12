@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { payoutProgress, reportTotals } from '@/lib/familyFinance';
 import './family-management.css';
 const gems = value => Number(value || 0).toLocaleString();
-const usd = value => `$${Number(value || 0).toFixed(2)}`;
+const usd = value => value == null ? '—' : `$${Number(value).toFixed(2)}`;
 
 export function FamilyPayoutTiers({ tiers, balance }) {
   const p = payoutProgress(tiers, balance);
@@ -31,7 +31,7 @@ export function FamilyEarningsReport({ rows, cycle, familyName }) {
     {!rows.length && <p>No member earnings to show yet.</p>}
     <div className="family-report-grid">{rows.map(row => <article className="family-report-card" key={row.user_id}>
       <header><Link className="font-semibold" to={`/user/${row.profile_id || row.user_id}`}>{row.name}</Link><p className="text-xs text-slate-500">#{row.profile_id || '—'} · {row.method === 'self' ? 'Self withdrawal' : `Through ${familyName}`}</p></header>
-      <dl><div><dt>Current Earnings</dt><dd>{gems(row.total)} gems</dd></div><div><dt>Commission</dt><dd>{gems(row.agentShare)} gems</dd><small>{usd(row.agentUsd)}</small></div><div><dt>Withdrawable</dt><dd>{gems(row.withdrawable)} gems</dd><small>{usd(row.memberUsd)}</small></div><div><dt>Status</dt><dd>{row.withdrawable > 0 ? 'Balance available' : 'Below payout threshold'}</dd></div><div><dt>Cycle</dt><dd>{cycleLabel}</dd></div><div><dt>Total</dt><dd>{gems(row.total)} gems</dd></div></dl>
+      <dl><div><dt>Current Earnings</dt><dd>{gems(row.total)} gems</dd></div><div><dt>Commission</dt><dd>{gems(row.agentShare)} gems</dd><small>Priced at the family tier</small></div><div><dt>Withdrawable</dt><dd>{gems(row.withdrawable)} gems</dd><small>{usd(row.memberUsd)}</small></div><div><dt>Status</dt><dd>{row.withdrawable > 0 ? 'Balance available' : 'Below payout threshold'}</dd></div><div><dt>Cycle</dt><dd>{cycleLabel}</dd></div><div><dt>Total</dt><dd>{gems(row.total)} gems</dd></div></dl>
       <details><summary>Earnings breakdown</summary><dl><div><dt>Before joining</dt><dd>{gems(row.before)}</dd></div><div><dt>Carried over</dt><dd>{gems(row.carried)}</dd></div><div><dt>After joining</dt><dd>{gems(row.after)}</dd></div></dl></details>
     </article>)}</div>
   </>;

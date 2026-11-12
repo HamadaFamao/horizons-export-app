@@ -1,3 +1,5 @@
+import { premiumIdEnabled } from '@/lib/premiumIdFeature';
+import { useCompetitionAdminAccess, canShowCompetitionAdmin } from '@/features/competitions/CompetitionAdminSession';
 import React, { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
@@ -21,7 +23,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
-import { useCompetitionAdminAccess, canShowCompetitionAdmin } from '@/features/competitions/CompetitionAdminSession';
 import { supabase } from '@/lib/supabaseClient';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -41,8 +42,7 @@ const AdminLayout = () => {
   const [pendingWithdrawalsCount, setPendingWithdrawalsCount] = useState(0);
 
   const allNavItems = [
-    // Competition uses its dedicated server-resolved flags, never the legacy Admin fallback.
-    { name: 'Competitions', href: 'competitions', icon: Trophy, iconEmoji: '🏆', permission: 'can_view_competitions' },
+    ...(premiumIdEnabled ? [{ name: 'Store', href: 'premium-ids', icon: Gem, iconEmoji: '🛍️', permission: null }] : []),
     { name: 'Overview',          href: 'dashboard',              icon: LayoutDashboard, iconEmoji: '📊', permission: null },
     { name: 'Users',             href: 'users',                  icon: Users,           iconEmoji: '👥', permission: 'can_manage_users' },
     { name: 'Account Migration', href: 'users/migration',        icon: ArrowLeftRight,  iconEmoji: '🔄', permission: 'can_manage_tools' },
@@ -74,8 +74,8 @@ const AdminLayout = () => {
   console.log('HAS MANAGE USERS', hasManageUsersAccess);
 
   const navItems = allNavItems.filter((item) => {
-    if (item.permission === 'can_manage_rewards') return canShowCompetitionAdmin(competitionAccess);
     if (!item.permission) return true;
+    if (item.permission === 'can_manage_rewards') return canShowCompetitionAdmin(competitionAccess);
     if (item.permission === 'can_manage_users') {
       return hasManageUsersAccess;
     }

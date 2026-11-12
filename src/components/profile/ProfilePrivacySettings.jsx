@@ -6,6 +6,7 @@ import './social-identity.css';
 import './privacy-settings.css';
 import { User, Users, Image, MessageCircle, ShieldCheck, ChevronDown } from 'lucide-react';
 import { PRIVACY_GROUPS } from '@/lib/privacyPresentation';
+import {PublicPhotoPreference} from './PublicProfilePhoto';
 const icons = { User, Users, Image, MessageCircle };
 const sectionLabel = (key, label) => key === 'gifts' ? 'Gift history' : key === 'comments' ? 'Comment history' : label;
 
@@ -41,6 +42,7 @@ export default function ProfilePrivacySettings() {
   };
   return <section className="famo-privacy bg-white border border-slate-200 rounded-2xl p-4 sm:p-6" aria-labelledby="profile-privacy-title">
     <div className="flex items-center gap-3"><span className="famo-privacy-icon"><ShieldCheck size={24} aria-hidden="true" /></span><div><p className="text-xs uppercase tracking-wider text-violet-600">Your space on Famo</p><h2 id="profile-privacy-title" className="font-bold text-xl">Profile privacy</h2></div></div>
+    <PublicPhotoPreference key={user?.id} userId={user?.id} actorId={user?.id}/>
     <p className="text-sm text-slate-500 mt-2">Choose who can see each section. Shared friends means people with an accepted friend in common, not mutual followers.</p>
     {!privacyApiEnabled && <p role="status" className="rounded-xl bg-amber-50 text-amber-900 p-3 my-4 text-sm">Preview · protection is awaiting activation. You can save a draft on this device; it does not hide information from other people.</p>}
     {loading && <p role="status" className="text-sm text-slate-500 my-4">Loading privacy settings…</p>}

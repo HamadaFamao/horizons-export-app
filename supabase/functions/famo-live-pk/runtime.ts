@@ -2,9 +2,13 @@ import {runtime as broadcastRuntime} from '../famo-live/runtime.ts';
 import {AccessToken} from 'npm:livekit-server-sdk@2.19.0';
 import {pkMedia,providerGrant} from './media.mjs';
 import {rpcDiagnostic,rpcErrorDiagnostic} from './diagnostics.mjs';
+import {publicPkError,rpcFailureClass} from './errors.mjs';
 import {teamCommand} from './team.mjs';
 import {teamArenaCommand} from './arena.mjs';
 import {teamMediaPreparationCommand} from './preparation.mjs';
+import {teamMedia,teamProviderGrant} from './team-media.mjs';
+import {prepareTeamCandidate} from './team-preflight.mjs';
+import {readyWake,mediaWake} from './start-wake.mjs';
 
 export function runtime(){
  const base=broadcastRuntime(),supabase=Deno.env.get('SUPABASE_URL')!,service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -21,8 +25,8 @@ export function runtime(){
    try{data=JSON.parse(text);}catch{throw Object.assign(Error('pk_service_unverified'),{classification:kind+'_non_json',status});}
    if(!response.ok){
     if(missing&&data?.code==='not_found')return null;
-    const safe=typeof data?.message==='string'&&/^pk_[a-z_]{1,60}$/.test(data.message)?data.message:'pk_service_unverified';
-    throw Object.assign(Error(safe),{classification:safe==='pk_unavailable'?'authorization_invalid':status>=500?kind+'_gateway_failure':kind+'_rejected',status,...rpcErrorDiagnostic(data)});
+    const safe=publicPkError(data?.message);
+    throw Object.assign(Error(safe),{classification:rpcFailureClass(kind,status,data,safe),status,...rpcErrorDiagnostic(data)});
    }
    return data;
   }catch(error){
@@ -46,6 +50,29 @@ export function runtime(){
   const expected=Deno.env.get('LIVE_BROADCAST_WORKER_SECRET');if(!expected||!value)return false;
   const hash=async(v:string)=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));const [a,b]=await Promise.all([hash(value),hash(expected)]);let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];return diff===0;
  };
- const command=(actor:string,action:string,body:unknown)=>rpc('live_pk_gateway',{p_actor:actor,p_action:action,p_body:body});
- return {event,authenticate,workerAuthorized,command:teamMediaPreparationCommand({command:teamArenaCommand({command:teamCommand({command,participant:(room:string,identity:string)=>provider('GetParticipant',{room,identity},true)}),enabled:()=>Deno.env.get('TEAM_PK_ARENA_PREPARATION')==='qa-presentation'}),db:(actor:string,action:string,body:unknown)=>rpc('live_pk_media_preparation',{p_actor:actor,p_action:action,p_body:body}),participant:(room:string,identity:string)=>provider('GetParticipant',{room,identity},true),enabled:()=>Deno.env.get('TEAM_PK_MEDIA_PREPARATION')==='qa-preparation'&&Deno.env.get('TEAM_PK_ARENA_PREPARATION')==='qa-presentation'}),media:pkMedia({db,provider,sign,url:base.url,event})};
+ const command=(actor:string,action:string,body:unknown)=>action==='poll'?rpc('live_pk_poll',{p_actor:actor,p_body:body}):rpc('live_pk_gateway',{p_actor:actor,p_action:action,p_body:body});
+ const teamEnabled=()=>Deno.env.get('TEAM_PK_RUNTIME')==='enabled';
+ const observed=teamCommand({command,participant:(room:string,identity:string)=>provider('GetParticipant',{room,identity},true),event});
+ const prepared=teamMediaPreparationCommand({command:teamArenaCommand({command:observed,enabled:()=>teamEnabled()||Deno.env.get('TEAM_PK_ARENA_PREPARATION')==='qa-presentation'}),db:(actor:string,action:string,body:unknown)=>rpc('live_pk_media_preparation',{p_actor:actor,p_action:action,p_body:body}),participant:(room:string,identity:string)=>provider('GetParticipant',{room,identity},true),enabled:()=>teamEnabled()||Deno.env.get('TEAM_PK_MEDIA_PREPARATION')==='qa-preparation'&&Deno.env.get('TEAM_PK_ARENA_PREPARATION')==='qa-presentation'});
+ const teamProvider=async(method:string,body:Record<string,unknown>,missing=false)=>{
+  const credential=new AccessToken(base.key,base.secret,{ttl:30});credential.addGrant(teamProviderGrant(method,body));
+  return json(base.url.replace('wss:','https:').replace(/\/$/,'')+'/twirp/livekit.RoomService/'+method,body,await credential.toJwt(),'livekit_provider',missing);
+ };
+ const team=teamMedia({db:(actor:string|null,action:string,body:unknown)=>rpc('live_pk_team_media_gateway',{p_actor:actor,p_action:action,p_body:body}),provider:teamProvider,sign,url:base.url,event,
+  prepare:async(item:{actorId:string;broadcastId:string;pkId:string})=>{
+   return prepareTeamCandidate({observe:observed,observeWithEvidence:observed.withEvidence,prepare:prepared},item);
+  }});
+ const single=pkMedia({db,provider,sign,url:base.url,event});
+ const readyCommand=readyWake({command:prepared,wake:(pkId:string)=>teamEnabled()?team.sweep(pkId):Promise.resolve(),waitUntil:(task:Promise<unknown>)=>EdgeRuntime.waitUntil(task),event});
+ const teamRequest=mediaWake({request:team.request,wake:(pkId:string)=>team.sweep(pkId),waitUntil:(task:Promise<unknown>)=>EdgeRuntime.waitUntil(task),event});
+ return {event,authenticate,workerAuthorized,command:readyCommand,media:{
+  request:(actor:string,action:string,body:unknown)=>action==='lobby_media_view'?rpc('live_pk_lobby_view',{p_actor:actor,p_body:body}):action.startsWith('team_media_')?(teamEnabled()?teamRequest(actor,action,body):Promise.reject(Error('pk_media_pending'))):single.request(actor,action,body),
+  sweep:async()=>{
+   const results=await Promise.allSettled([single.sweep(),teamEnabled()?team.sweep():Promise.resolve({team:[]})]);
+   return {single:results[0].status==='fulfilled'?results[0].value:{error:'pk_worker_unavailable'},
+    ...(results[1].status==='fulfilled'?results[1].value:{teamError:'pk_worker_unavailable'})};
+  }
+ }};
 }
+
+

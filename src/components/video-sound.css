@@ -1,0 +1,4 @@
+.famo-video-sound { position:absolute; z-index:5; right:12px; top:12px; display:grid; place-items:center; width:44px; height:44px; border:1px solid #ffffff80; border-radius:50%; color:#fff; background:#101727d9; cursor:pointer; }
+.famo-video-sound:focus-visible { outline:3px solid #67e8f9; outline-offset:3px; }
+.famo-media-viewer > .famo-video-sound { top:auto; bottom:max(24px,env(safe-area-inset-bottom)); background:#101727e8; }
+.famo-media-controls-visible > .famo-video-sound { bottom:210px; }

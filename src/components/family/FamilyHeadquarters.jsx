@@ -38,7 +38,7 @@ export default function FamilyHeadquarters({ family, children }) {
       <div className="family-hq__shell">
         <header className="family-hq__header">
           <Link to="/profile" className="family-hq__back"><ArrowLeft size={16} aria-hidden="true" />{ar ? 'الرجوع لملفك' : 'Back to your profile'}</Link>
-          <span className="family-hq__brand"><img src="/branding/logo-primary.png" alt="Famo" /><span>FAMILY HQ</span></span>
+          <span className="family-hq__brand"><img src="/branding/famo-mark-approved-transparent.png" alt="Famo" /><span>FAMILY HQ</span></span>
         </header>
 
         {!family ? <section className="family-hq__empty">

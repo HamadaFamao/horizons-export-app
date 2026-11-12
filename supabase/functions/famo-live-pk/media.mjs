@@ -1,3 +1,5 @@
+import {singleFlight,serialFlight} from './single-flight.mjs';
+import {claimRuntime} from './claim-runtime.mjs';
 // Durable state and authorization live in PostgreSQL. This actor owns no in-memory authority.
 export function providerGrant(method,body){
  if(!['ListRooms','GetParticipant','ListParticipants','CreateRoom','DeleteRoom','ForwardParticipant','RemoveParticipant'].includes(method))throw Error('pk_invalid');
@@ -12,14 +14,17 @@ export function providerGrant(method,body){
 export function pkMedia({db,provider,sign,url,uuid=()=>crypto.randomUUID(),event=()=>{}}){
  const emit=(operation,pkId,extra={})=>event({event:'live_pk_media',operation,pkId,at:Date.now(),...extra});
  const call=(actor,action,body,diagnostic)=>db(actor,action,body,diagnostic);
- const uncertain=error=>/^famo_rpc_(non_json|gateway_failure|transport_failure)$/.test(error.classification||'');
+ const uncertain=error=>/^(famo_rpc|livekit_provider)_(non_json|gateway_failure|transport_failure)$/.test(error.classification||'');
  function deferUncertain(pkId,extra={}){
   // No ownership proof means no destructive provider request. Durable non-CLOSED
   // rows remain visible to the existing worker; unknown scope never becomes a room-prefix sweep.
   emit('cleanup_pending',pkId,{classification:'authority_unverified',...extra});
  }
  async function remove(room,identity){await provider('RemoveParticipant',{room,identity,revokeTokenTs:String(Math.floor(Date.now()/1000)+60)},true);}
- async function reconcile(pkId){
+ function reconcile(pkId,targetId=null){
+  return singleFlight(JSON.stringify(['pk-reconcile',url,pkId,targetId]),()=>serialFlight(JSON.stringify(['pk-owner',url,pkId]),()=>runReconcile(pkId,targetId)));
+ }
+ async function runReconcile(pkId,targetId=null){
   const owner=uuid();let state;
   let diagnostic={stage:'reconcile'};
   const owned=(action,body={})=>call(null,action,{pkId,owner,...body},diagnostic);
@@ -34,14 +39,28 @@ export function pkMedia({db,provider,sign,url,uuid=()=>crypto.randomUUID(),event
    await owned('export_update',{exportId:ex.id,generation:ex.generation,state:'CLOSED'});ex.state='CLOSED';emit('export_closed',pkId,{generation:ex.generation});
   }
   try{
-   state=await owned('claim');
-   for(const o of state.observers){const ex=state.exports.find(e=>e.id===o.export_id);if(ex&&(!o.allowed||o.state==='REVOKED'))await closeObserver(o,ex);}
+   state=await claimRuntime(()=>owned('claim'),{busyCode:'pk_media_busy',sleep:ms=>new Promise(resolve=>setTimeout(resolve,ms))});
+   for(const o of state.observers){
+    const ex=state.exports.find(e=>e.id===o.export_id);
+    // claim omits CLOSED exports, but their revoked leases can outlive a failed
+    // acknowledgement. export_id is the database FK and canonical room suffix;
+    // retire only that exact observer, under this PK's current owner fence.
+    if(!ex||!o.allowed||o.state==='REVOKED')await closeObserver(o,ex||{room_name:'famo-pk-'+o.export_id});
+   }
    if(!state.active){for(const ex of state.exports)if(ex.state!=='CLOSED')await drain(ex);return {active:false};}
-   for(const side of state.sides){
+   // A withdrawn accepted Host must be retired even while other lobby Hosts remain.
+   for(const ex of state.exports)if(ex.state!=='CLOSED'&&!state.sides.some(s=>s.broadcast_id===ex.broadcast_id))await drain(ex);
+   // Admission materializes its requested destination only. The periodic worker
+   // still checks every source; adding a Host must not rebuild the whole lobby.
+   // Independent export rooms must stay fresh within their existing lease
+   // window. Await all sources before releasing ownership or starting cleanup.
+   const refreshed=await Promise.allSettled(state.sides.filter(s=>!targetId||s.broadcast_id===targetId).map(async side=>{
     let ex=state.exports.find(e=>e.broadcast_id===side.broadcast_id&&e.state!=='CLOSED');
+    let created=false;
+    try{
     diagnostic={stage:'reconcile_export',sourceBroadcastId:side.broadcast_id,destinationBroadcastId:state.sides.find(s=>s.broadcast_id!==side.broadcast_id)?.broadcast_id,exportId:ex?.id,generation:ex?.generation};
     const source=side.identity?await remote('GetParticipant',{room:side.source_room,identity:side.identity},true):null;
-    if(!source){if(ex)await drain(ex);continue;}
+    if(!source){if(ex)await drain(ex);return;}
     if(ex&&ex.state==='READY'&&ex.host_sid===source.sid){
      const roster=await remote('ListParticipants',{room:ex.room_name},true);
      // Admission can commit while provider calls are in flight. The initial
@@ -52,12 +71,12 @@ export function pkMedia({db,provider,sign,url,uuid=()=>crypto.randomUUID(),event
      const allowedObservers=new Set(current.observers.filter(o=>o.export_id===ex.id&&['PENDING','ACTIVE'].includes(o.state)&&o.allowed).map(o=>o.identity));
      const participants=roster?.participants||[];
      const valid=participants.some(p=>p.identity===side.identity&&p.sid===source.sid)&&participants.every(p=>p.identity===side.identity||allowedObservers.has(p.identity)&&!(p.tracks?.length));
-     if(valid){await owned('export_update',{exportId:ex.id,generation:ex.generation,state:'READY',tracks:normalizeTracks(source.tracks)});continue;}
+     if(valid){await owned('export_update',{exportId:ex.id,generation:ex.generation,state:'READY',tracks:normalizeTracks(source.tracks)});return;}
      emit('export_roster_changed',pkId,{generation:ex.generation,hostPresent:participants.some(p=>p.identity===side.identity&&p.sid===source.sid),unexpectedCount:participants.filter(p=>p.identity!==side.identity&&(!allowedObservers.has(p.identity)||p.tracks?.length)).length});
     }
     // A new original Host provider session is never substituted by Main Stage/Guest.
     if(ex)await drain(ex);
-    ex=await owned('allocate',{broadcastId:side.broadcast_id,hostIdentity:side.identity,hostSid:source.sid});state.exports.push(ex);
+    ex=await owned('allocate',{broadcastId:side.broadcast_id,hostIdentity:side.identity,hostSid:source.sid});state.exports.push(ex);created=true;
     if(!(await fence()).active)throw Error('pk_closed');
     await remote('CreateRoom',{name:ex.room_name,emptyTimeout:30,departureTimeout:10,maxParticipants:8});
     if(!(await fence()).active)throw Error('pk_closed');
@@ -68,12 +87,27 @@ export function pkMedia({db,provider,sign,url,uuid=()=>crypto.randomUUID(),event
     if(!current||current.sid!==source.sid)throw Error('pk_source_changed');
     await owned('export_update',{exportId:ex.id,generation:ex.generation,state:'READY',tracks:normalizeTracks(current.tracks)});ex.state='READY';
     emit('export_ready',pkId,{generation:ex.generation});
-   }
+    }catch(error){
+     // A failed source may retire its own new export, never healthy siblings.
+     // Unknown outcomes and lost ownership stay with the fenced worker. Existing
+     // leases still expire and every heartbeat rechecks database authority.
+     if(created&&ex&&error.message!=='pk_stale_owner'&&!uncertain(error)){
+      try{await drain(ex);}catch{emit('cleanup_pending',pkId,{generation:ex.generation});}
+     }
+     throw error;
+    }
+   }));
+   const failed=refreshed.find(result=>result.status==='rejected');
+   if(failed)throw failed.reason;
    return {active:true};
   }catch(error){
    emit('reconcile_failed',pkId,{classification:error.classification||error.message?.match(/^pk_[a-z_]+$/)?.[0]||'service_unverified',status:error.status||null});
    // Do not let an expired actor mutate a room now governed by a newer owner.
-   if(state&&error.message!=='pk_stale_owner')for(const ex of state.exports.filter(e=>e.state!=='CLOSED')){try{await drain(ex);}catch(cleanup){emit('cleanup_pending',pkId,{generation:ex.generation,classification:cleanup.classification||'service_unverified'});}}
+   // A transport timeout is not evidence that every verified export is unsafe.
+   // Keep durable rows for the fenced worker. Existing observer leases still
+   // expire and reauthorize; no new token is issued by this failed operation.
+   // Definitive access loss is handled by claim/closeObserver and inactive
+   // cleanup above. A reconciliation failure is not a revoke-all command.
    if(uncertain(error))deferUncertain(pkId);
    throw error;
   }finally{if(state)try{await owned('release');}catch{/* A newer owner must not be released. */}}
@@ -88,12 +122,13 @@ export function pkMedia({db,provider,sign,url,uuid=()=>crypto.randomUUID(),event
   // Rows remain REVOKED until the fenced reconciler confirms cleanup.
  }
  async function admission(actor,body){
-  const {pkId,primaryId}=body;let lease;
+  const {pkId,primaryId,targetId}=body;let lease;
   try{
-   await call(actor,'authorize',{pkId});
-   try{lease=await call(actor,'admit',{pkId,primaryId});}catch(e){
+   // admit itself checks actor, both Live contexts, access and the target export.
+   // Avoid a duplicate global-lock transaction before the same guarded admission.
+   try{lease=await call(actor,'admit',{pkId,primaryId,...(targetId?{targetId}:{})});}catch(e){
     if(!['pk_media_pending','pk_observer_cleanup_required'].includes(e.message))throw e;
-    await reconcile(pkId);lease=await call(actor,'admit',{pkId,primaryId});
+    await reconcile(pkId,targetId);lease=await call(actor,'admit',{pkId,primaryId,...(targetId?{targetId}:{})});
    }
    const token=await sign({identity:lease.identity,room:lease.room});
    const media=await call(actor,'commit',{pkId,observerId:lease.id});
@@ -104,7 +139,6 @@ export function pkMedia({db,provider,sign,url,uuid=()=>crypto.randomUUID(),event
   const {pkId}=body;
   if(action==='admit')return admission(actor,body);
   if(action==='source'){
-   await call(actor,'authorize',{pkId});
    // The gateway checks Host ownership, exact publication SID + MID, and current generation.
    // Authenticated publisher packet telemetry is corroboration, not provider-attested packet truth.
    return call(actor,'source',body);
@@ -130,7 +164,7 @@ export function pkMedia({db,provider,sign,url,uuid=()=>crypto.randomUUID(),event
     }
     if(!state.replaceHostSession)return state;
     await remove(state.room,state.identity);
-    return {replacement:await admission(actor,{pkId,primaryId:state.primaryId})};
+    return {replacement:await admission(actor,{pkId,primaryId:state.primaryId,targetId:state.targetId})};
    }
    if(action==='recover'){
     // Actor-local repair: no reconcile, forward, delete-room or original participant mutation.
@@ -149,7 +183,7 @@ export function pkMedia({db,provider,sign,url,uuid=()=>crypto.randomUUID(),event
    }
    throw Error('pk_invalid');
   }catch(error){
-   if(!['pk_media_unproven','pk_recovery_exhausted','pk_recovery_replayed','pk_invalid'].includes(error.message))try{await revokeLease(actor,pkId,body.observerId);}catch{emit('cleanup_pending',pkId,{observerId:body.observerId});}
+   if(!uncertain(error)&&!['pk_media_busy','pk_worker_busy','pk_media_unproven','pk_recovery_exhausted','pk_recovery_replayed','pk_invalid'].includes(error.message))try{await revokeLease(actor,pkId,body.observerId);}catch{emit('cleanup_pending',pkId,{observerId:body.observerId});}
    throw error;
   }
  }
@@ -157,3 +191,5 @@ export function pkMedia({db,provider,sign,url,uuid=()=>crypto.randomUUID(),event
  return {reconcile,request,sweep};
 }
 export function normalizeTracks(tracks=[]){return tracks.map(t=>({sid:t.sid,mid:t.mid,source:({1:'camera',2:'microphone',0:'music',CAMERA:'camera',MICROPHONE:'microphone',UNKNOWN:'music'})[t.source]||'unapproved',muted:!!t.muted}));}
+
+

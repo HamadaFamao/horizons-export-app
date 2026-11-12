@@ -1,3 +1,5 @@
+import {Link} from 'react-router-dom';
+import {studioReleasePolicy} from '@/lib/audioStudio/releasePolicy.mjs';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import FamoEmptyState from '@/components/FamoEmptyState';
 import { supabase } from '@/lib/supabaseClient';
@@ -132,6 +134,7 @@ export default function UserWall({ profileId, isOwner = false, initialFilter = '
         )}
       </div>
 
+      {isOwner && studioReleasePolicy(import.meta.env).visible && <nav aria-label="Create a post"><Link className="moment-entry" to="/create-moment"><span aria-hidden="true">🎬</span> Create a moment</Link></nav>}
       {/* Uploader */}
       {isOwner && showUploader && (
         <PostUploader onPostCreated={handlePostCreated} />

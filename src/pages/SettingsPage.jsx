@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Shield, Bell, Eye, Lock, Globe, UserX } from 'lucide-react';
+import { ArrowLeft, Bell, Lock, Globe, UserX, Sun, Moon, Monitor } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -9,12 +9,14 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslation } from 'react-i18next';
 import ProfilePrivacySettings from '@/components/profile/ProfilePrivacySettings';
+import { useTheme } from '@/contexts/ThemeContext';
 
 const SettingsPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { i18n } = useTranslation();
-  
+  const { preference, setTheme } = useTheme();
+
   const [settings, setSettings] = useState({
     profileVisibility: user?.privacy?.profileVisibility || 'public',
     photoVisibility: user?.privacy?.photoVisibility || 'public',
@@ -42,9 +44,9 @@ const SettingsPage = () => {
         <meta name="description" content="Manage your Famo account settings, privacy preferences, and notifications." />
       </Helmet>
 
-      <div className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50">
+      <div className="settings-page">
         {/* Header */}
-        <header className="bg-white/80 backdrop-blur-md border-b border-pink-100 sticky top-0 z-40">
+        <header className="settings-page__header backdrop-blur-md border-b sticky top-0 z-40">
           <div className="container mx-auto px-4 py-4">
             <div className="flex items-center justify-between">
               <Button variant="ghost" onClick={() => navigate(-1)}>
@@ -65,10 +67,33 @@ const SettingsPage = () => {
             animate={{ opacity: 1, y: 0 }}
             className="space-y-6"
           >
-            {/* Language Settings */}
-            <div className="card-gradient p-6 rounded-2xl shadow-lg">
+            <section className="settings-page__card p-6 rounded-2xl" aria-labelledby="appearance-title">
+              <div className="flex items-center gap-3 mb-2">
+                <Monitor className="w-6 h-6 settings-page__icon" />
+                <h2 id="appearance-title" className="text-xl font-bold">Appearance</h2>
+              </div>
+              <p className="settings-page__muted text-sm mb-5">Choose the look that feels right for you.</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="group" aria-label="Color theme">
+                {[
+                  { id: 'light', label: 'Light', detail: 'Bright and warm', Icon: Sun },
+                  { id: 'dark', label: 'Dark', detail: 'Easy on the eyes', Icon: Moon },
+                  { id: 'system', label: 'System', detail: 'Follow your device', Icon: Monitor },
+                ].map(({ id, label, detail, Icon }) => (
+                  <button key={id} type="button" aria-pressed={preference === id}
+                    className="theme-choice rounded-xl p-4 text-left"
+                    onClick={() => setTheme(id)}>
+                    <Icon className="w-5 h-5 settings-page__icon mb-3" aria-hidden="true" />
+                    <span className="block font-semibold">{label}</span>
+                    <span className="settings-page__muted block text-xs mt-1">{detail}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Language selector is intentionally retained; the full language experience is a later phase. */}
+            <div className="settings-page__card p-6 rounded-2xl">
               <div className="flex items-center gap-3 mb-4">
-                <Globe className="w-6 h-6 text-rose-500" />
+                <Globe className="w-6 h-6 settings-page__icon" />
                 <h2 className="text-xl font-bold">Language</h2>
               </div>
               <div>
@@ -77,7 +102,7 @@ const SettingsPage = () => {
                   id="language"
                   value={i18n.language}
                   onChange={(e) => handleLanguageChange(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500 mt-2"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500 mt-2"
                 >
                   <option value="en">🇬🇧 English</option>
                   <option value="ar">🇸🇦 العربية (Arabic)</option>
@@ -86,13 +111,13 @@ const SettingsPage = () => {
             </div>
 
             {/* Blocked Users Link - NEW */}
-            <div className="card-gradient p-6 rounded-2xl shadow-lg">
+            <div className="settings-page__card p-6 rounded-2xl">
               <div className="flex items-center gap-3 mb-4">
-                <UserX className="w-6 h-6 text-rose-500" />
+                <UserX className="w-6 h-6 settings-page__icon" />
                 <h2 className="text-xl font-bold">Blocked Users</h2>
               </div>
               <div className="flex items-center justify-between">
-                <div className="text-sm text-gray-600">Manage people you have blocked.</div>
+                <div className="settings-page__muted text-sm">Manage people you have blocked.</div>
                 <Button variant="outline" onClick={() => navigate('/blocked')}>
                     Manage Block List
                 </Button>
@@ -101,16 +126,16 @@ const SettingsPage = () => {
 
             <ProfilePrivacySettings />
             {/* Notification Settings */}
-            <div className="card-gradient p-6 rounded-2xl shadow-lg">
+            <div className="settings-page__card p-6 rounded-2xl">
               <div className="flex items-center gap-3 mb-4">
-                <Bell className="w-6 h-6 text-rose-500" />
+                <Bell className="w-6 h-6 settings-page__icon" />
                 <h2 className="text-xl font-bold">Notifications</h2>
               </div>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="font-medium">Push Notifications</div>
-                    <div className="text-sm text-gray-600">Receive notifications on your device</div>
+                    <div className="settings-page__muted text-sm">Receive notifications on your device</div>
                   </div>
                   <Switch
                     checked={settings.notifications}
@@ -121,7 +146,7 @@ const SettingsPage = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="font-medium">Email Notifications</div>
-                    <div className="text-sm text-gray-600">Receive updates via email</div>
+                    <div className="settings-page__muted text-sm">Receive updates via email</div>
                   </div>
                   <Switch
                     checked={settings.emailNotifications}
@@ -132,7 +157,7 @@ const SettingsPage = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="font-medium">Match Notifications</div>
-                    <div className="text-sm text-gray-600">Get notified when you have a new match</div>
+                    <div className="settings-page__muted text-sm">Get notified when you have a new match</div>
                   </div>
                   <Switch
                     checked={settings.matchNotifications}
@@ -143,9 +168,9 @@ const SettingsPage = () => {
             </div>
 
             {/* Account Actions */}
-            <div className="card-gradient p-6 rounded-2xl shadow-lg">
+            <div className="settings-page__card p-6 rounded-2xl">
               <div className="flex items-center gap-3 mb-4">
-                <Lock className="w-6 h-6 text-rose-500" />
+                <Lock className="w-6 h-6 settings-page__icon" />
                 <h2 className="text-xl font-bold">Account</h2>
               </div>
               <div className="space-y-3">

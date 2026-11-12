@@ -25,6 +25,7 @@ export default function RoomSeats({
   micSeatRefs,
   removeFromMic,
   leaveMySeat,
+  leaveSeatPending = false,
   openSeatMenu,
   openUserCard,
   toast,
@@ -144,8 +145,10 @@ export default function RoomSeats({
                         <button
                           type="button"
                           onClick={() => leaveMySeat(s.seat_no)}
+                          disabled={leaveSeatPending}
+                          aria-busy={leaveSeatPending}
                           className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition"
-                          title="Leave seat"
+                          title={leaveSeatPending ? "Leaving seat…" : "Leave seat"}
                         >
                           <XCircle className="w-3.5 h-3.5" />
                         </button>

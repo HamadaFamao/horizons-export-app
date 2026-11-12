@@ -5,12 +5,11 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { observeHomeFeedEnd } from "@/lib/homeFeedScroll";
 import { Helmet } from "react-helmet";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  Search,
-  PenSquare,
   ArrowUpRight,
   Mic,
   Users,
@@ -19,6 +18,8 @@ import {
   Sparkles,
   MessageCircle,
 } from "lucide-react";
+import HomeBackToTop from "@/components/home/HomeBackToTop";
+import HomeEntrance from "@/components/home/HomeEntrance";
 import AppHeader from "@/components/AppHeader";
 import PostCard from "@/components/PostCard";
 import PostUploader from "@/components/PostUploader";
@@ -34,7 +35,6 @@ import {
   nextHomeSeed,
 } from "@/lib/homeExperience";
 import {
-  LiveRibbon,
   DiscoveryModule,
   HomeSearch,
 } from "@/components/home/HomeDiscovery";
@@ -75,6 +75,7 @@ function HomeExperience() {
     generation = useRef(0),
     latest = useRef(null);
   const invitationAnchor = useRef(null);
+  const feedEnd = useRef(null), feedObserver = useRef(null), autoPage = useRef(null);
   const frozenTypes = useRef(initial?.types ?? null);
   if (posts.length && invitations && frozenTypes.current === null)
     frozenTypes.current = ["people", "rooms"].filter(
@@ -91,7 +92,6 @@ function HomeExperience() {
       busy.current = true;
       const run = generation.current;
       setLoading(true);
-      setError(false);
       if (reset) before.current = new Date().toISOString();
       try {
         const limit = HOME_PAGE_SIZE;
@@ -107,6 +107,7 @@ function HomeExperience() {
         );
         offset.current = (reset ? 0 : offset.current) + limit;
         setHasMore(result.hasMore);
+        setError(false);
       } catch {
         if (run === generation.current) setError(true);
       } finally {
@@ -141,6 +142,15 @@ function HomeExperience() {
       generation.current++;
     };
   }, [key, fetchPosts]);
+  autoPage.current = { canLoad: !loading && !error && hasMore && mediaIndex === null && posts.length > 0, fetchPosts };
+  useEffect(() => {
+    feedObserver.current = observeHomeFeedEnd(feedEnd.current,
+      () => autoPage.current.canLoad && !busy.current && !document.querySelector('[role="dialog"]'),
+      () => autoPage.current.fetchPosts());
+    return () => { feedObserver.current.dispose(); feedObserver.current = null; };
+  }, []);
+  useEffect(() => { feedObserver.current?.check(); }, [loading, error, hasMore, mediaIndex, posts.length]);
+
   useLayoutEffect(() => {
     const anchor = invitationAnchor.current;
     if (anchor?.element.isConnected) {
@@ -225,6 +235,7 @@ function HomeExperience() {
   };
   return (
     <div className="famo-home" dir={arabic ? "rtl" : "ltr"}>
+      <HomeBackToTop arabic={arabic} blocked={mediaIndex !== null || search || composer} />
       <Helmet>
         <title>
           Famo — {arabic ? "لحظات تجمعنا" : "Life is better together"}
@@ -232,35 +243,7 @@ function HomeExperience() {
       </Helmet>
       <div className="home-brand-entrance">
       <AppHeader />
-      <div className="home-toolbar">
-        <div>
-          <p className="home-brand-kicker">{arabic ? "عالمك يبدأ هنا" : "YOUR WORLD STARTS HERE"}</p>
-          <h1>
-            {arabic ? "أهلًا بيك في Famo" : "Life feels closer in Famo."}
-          </h1>
-          <p className="home-brand-copy">{arabic ? "ناس تشبهك. لحظات تجمعكم." : "Your people. Your moments. Your place."}</p>
-        </div>
-        <div className="home-toolbar__actions">
-          <button
-            className="home-icon"
-            onClick={() => setSearch(true)}
-            aria-label={arabic ? "ابحث في Famo" : "Search Famo"}
-          >
-            <Search size={22} />
-          </button>
-          <button
-            className="home-create"
-            aria-label={arabic ? "بوست جديد" : "New Post"}
-            onClick={() => navigate('/new-post')}
-          >
-            <PenSquare size={19} aria-hidden="true" />
-            <span>{arabic ? "بوست جديد" : "New Post"}</span>
-          </button>
-        </div>
-      </div>
-      <div className="home-ribbon-band">
-        <LiveRibbon moments={invitations?.moments} arabic={arabic} />
-      </div>
+      <HomeEntrance arabic={arabic} moments={invitations?.moments} onSearch={() => setSearch(true)} onCreate={() => navigate('/new-post')} />
       </div>
       <main className="home-layout">
         <div className="home-stream">
@@ -337,15 +320,18 @@ function HomeExperience() {
                   ))}
               </React.Fragment>
             ))}
-            {loading && !posts.length && (
+            {loading && !posts.length && !error && (
               <div className="home-loading" role="status">
-                <div />
-                <span>
+                <div className="home-loading__skeleton" aria-hidden="true">
+                  <div className="home-loading__author"><i /><div><b /><b /></div></div>
+                  <div className="home-loading__media" />
+                  <div className="home-loading__lines"><b /><b /></div>
+                </div>
+                <span className="home-loading__caption">
                   {arabic
                     ? "بنجهز لك اللحظات…"
                     : "Bringing the moments together…"}
                 </span>
-                <div className="home-loading__media" />
               </div>
             )}
             {error && (
@@ -357,11 +343,13 @@ function HomeExperience() {
                     ? "مش قادرين نحمّل اللحظات دلوقتي."
                     : "We couldn’t load these moments right now."}
                 </p>
+                {!!posts.length && <p className="home-retry-note">{arabic ? "المنشورات اللي حمّلتها لسه موجودة." : "Your loaded moments are still here."}</p>}
                 <button
                   onClick={() => fetchPosts(!posts.length)}
                   disabled={loading}
                 >
-                  {arabic ? "حاول تاني" : "Try again"}
+                  {loading && <RefreshCw size={16} className="home-loading-spin" aria-hidden="true" />}
+                  {loading ? (arabic ? "بنحاول تاني…" : "Trying again…") : (arabic ? "حاول تاني" : "Try again")}
                 </button>
               </div>
             )}
@@ -386,19 +374,14 @@ function HomeExperience() {
                 </Link>
               </div>
             )}
+            <div ref={feedEnd} aria-hidden="true" style={{ height: 1 }} />
             {!error && !!posts.length && (
               <div className="home-feed-end">
                 {hasMore ? (
-                  <button disabled={loading} onClick={() => fetchPosts()}>
-                    {loading
-                      ? arabic
-                        ? "بنحمّل…"
-                        : "Loading…"
-                      : arabic
-                        ? "لحظات أكتر"
-                        : "More moments"}
-                    <span aria-hidden="true">↓</span>
-                  </button>
+                  <span role="status" aria-live="polite">
+                    {loading && <RefreshCw size={16} className="home-loading-spin" aria-hidden="true" />}
+                    {loading ? (arabic ? "بنحمّل…" : "Loading…") : ""}
+                  </span>
                 ) : (
                   <>
                     <span className="home-title-dot" />

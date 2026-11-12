@@ -29,7 +29,7 @@ const Layout = ({ children }) => {
     <div className="min-h-screen bg-gray-50 flex flex-col">
       {!isRoomPage && <AppHeader />}
       <main
-        className={`container mx-auto px-4 py-6 flex-1 ${showBottomNav ? 'pb-24 md:pb-6' : ''
+        className={`famo-layout-main container mx-auto px-4 py-6 flex-1 ${showBottomNav ? 'pb-24 md:pb-6' : ''
           }`}
       >
         <MiniRoomBar />

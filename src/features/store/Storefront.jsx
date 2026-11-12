@@ -1,5 +1,5 @@
-import React,{useState} from 'react';
-import {Link,useSearchParams} from 'react-router-dom';
+import React,{useLayoutEffect,useState} from 'react';
+import {Link,useNavigate,useSearchParams} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
 import * as Dialog from '@radix-ui/react-dialog';
 import {ArrowUpRight,ArrowLeft,Lock,Coins,Crown,Gem,Car,Hash,X,Sparkles,Trophy} from 'lucide-react';
@@ -21,6 +21,8 @@ export function AccessoryPrice({item,ar=false}){
 }
 export function Storefront({arabic:ar=false,items=STORE_COLLECTION,premiumIdAvailable=false}){
  const [params,setParams]=useSearchParams(),[selected,setSelected]=useState(null);
+ const navigate=useNavigate();
+ useLayoutEffect(()=>{window.scrollTo({top:0,left:0,behavior:'instant'});document.scrollingElement?.scrollTo({top:0,left:0,behavior:'instant'});},[]);
  const current=categories.find(c=>c[0]===params.get('category'))||categories[0];
  const subtype=['avatar_frame','badge','chat_bubble'].includes(params.get('type'))?params.get('type'):'avatar_frame';
  const filtered=items.filter(item=>current[0]==='vehicles'?item.subtype==='vehicle':item.subtype===subtype);
@@ -28,7 +30,7 @@ export function Storefront({arabic:ar=false,items=STORE_COLLECTION,premiumIdAvai
  return <main className="famo-store" dir={ar?'rtl':'ltr'}>
   <Link className="famo-store-back" to="/profile"><ArrowLeft size={20}/>{ar?'العودة للبروفايل':'Back to Profile'}</Link>
   <header className="famo-store-hero"><div><span className="store-kicker">FAMO / STORE</span><h1>{ar?'حضورك، بتفاصيلك.':'A little more you.'}</h1><p>{ar?'تفاصيل تختارها. وإنجازات تستحقها.':'Details you choose. Distinctions you earn.'}</p></div><div className="famo-store-hero-art" aria-hidden="true"><AvatarFrame item={CHAMPIONSHIP_FRAMES[0]} animated/><Sparkles size={25}/></div></header>
-  <nav className="store-categories" aria-label={ar?'أقسام المتجر':'Store categories'}>{categories.map(([id,Icon,en,arabic,copy,copyAr])=><button key={id} type="button" onClick={()=>setParams({category:id})} aria-current={current[0]===id?'page':undefined}><span className={'store-category-icon store-category-icon--'+id}><Icon size={25}/></span><strong>{ar?arabic:en}</strong><small>{ar?copyAr:copy}</small><ArrowUpRight className="store-category-arrow" size={16}/></button>)}</nav>
+  <nav className="store-categories" aria-label={ar?'أقسام المتجر':'Store categories'}>{categories.map(([id,Icon,en,arabic,copy,copyAr])=><button key={id} type="button" onClick={()=>{if(id==='premium-id'&&premiumIdAvailable){navigate('/premium-id');return;}setParams({category:id});}} aria-current={current[0]===id?'page':undefined}><span className={'store-category-icon store-category-icon--'+id}><Icon size={25}/></span><strong>{ar?arabic:en}</strong><small>{ar?copyAr:copy}</small><ArrowUpRight className="store-category-arrow" size={16}/></button>)}</nav>
   <section className="store-collection" aria-labelledby="store-collection-title">
    <header><div><span className="store-kicker">{ar?'مجموعة فامو':'THE FAMO COLLECTION'}</span><h2 id="store-collection-title">{ar?current[3]:current[2]}</h2></div>{current[0]==='accessories'&&<span className="store-count">{items.filter(item=>item.subtype!=='vehicle').length} {ar?'تصميمات':'designs'}</span>}</header>
    {['accessories','vehicles'].includes(current[0])?<>

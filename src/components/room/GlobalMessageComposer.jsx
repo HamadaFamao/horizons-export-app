@@ -1,8 +1,9 @@
 import React from 'react';
 import {Loader2} from 'lucide-react';
 import {GLOBAL_MESSAGE_TEMPLATES} from '@/lib/globalMessageTemplates';
+import './global-message-composer.css';
 export default function GlobalMessageComposer({globalMsgText,setGlobalMsgText,sendingGlobalMsg,sendGlobalMessage,showTemplates,setShowTemplates,globalMsgCooldown,setIsGlobalMsgMode,templatesBelow=false}){return (
-            <div className="relative">
+            <div className="relative famo-global-composer">
               {showTemplates && (
                 <div className={(templatesBelow?'top-full mt-2 ':'bottom-full mb-2 ')+`absolute left-0 right-0 z-50
                   bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl

@@ -1,3 +1,5 @@
+import {getAllCountries} from './countries';
+import {hashtagPattern} from './hashtags';
 import { attachPublicIdentity } from './publicIdentity';
 import { loadPostEngagement, mergePostEngagement } from "./postEngagement";
 import { supabase } from "@/lib/supabaseClient";
@@ -20,6 +22,7 @@ export async function loadHomePosts({
   userId,
   before,
   postId,
+  hashtag,
   limit = HOME_PAGE_SIZE,
 } = {}) {
   let query = supabase
@@ -34,6 +37,7 @@ export async function loadHomePosts({
     .eq("is_public", true)
     .eq("is_active", true)
     .eq("visibility", "public");
+  if (hashtag != null) query = query.filter('caption', 'imatch', hashtagPattern(hashtag));
   if (before) query = query.lte("created_at", before);
   if (postId != null) query = query.eq("id", postId);
   const rows = await attachPublicIdentity(supabase, checked(
@@ -78,21 +82,43 @@ export async function loadHomePosts({
   };
 }
 
-export async function findHomePeople(query = null) {
+export async function findHomePeople(query = null, country = null) {
+  const text = String(query || "").trim();
+  let countryValue = country?.trim() || null;
+  if (countryValue) { const countries = await getAllCountries(); const match = countries.find(c => c.name.toLowerCase() === countryValue.toLowerCase() || c.code.toLowerCase() === countryValue.toLowerCase()); if (match) countryValue = match.code; }
   return checked(
     await supabase.rpc("search_profiles_rpc", {
       p_limit: 18,
       p_offset: 0,
-      p_query: query || null,
+      p_query: text || null,
       p_min_age: null,
       p_max_age: null,
       p_gender: null,
-      p_living_in: null,
+      p_living_in: countryValue,
       p_interests: null,
     }),
   );
 }
 
+// Public post search uses the same visibility filters and public identity boundary as Home.
+export async function findHomeContent(value = '') {
+  const text = String(value).trim().slice(0, 150);
+  if (!text) return [];
+  let request = supabase.from('posts').select('id,user_id,caption,type,created_at')
+    .eq('is_public', true).eq('is_active', true).eq('visibility', 'public');
+  if (text.startsWith('#')) {
+    let pattern; try { pattern = hashtagPattern(text); } catch { return []; }
+    request = request.filter('caption', 'imatch', pattern);
+  } else request = request.ilike('caption', '%' + text.replace(/[\\%_]/g, c => '\\' + c) + '%');
+  const rows = checked(await request.order('created_at', {ascending:false}).order('id', {ascending:false}).limit(18));
+  return (await attachPublicIdentity(supabase, rows)).filter(row => row.profiles);
+}
+
+export async function suggestHomeCountries(value = '') {
+  const text = String(value).trim().toLowerCase();
+  if (!text) return [];
+  return (await getAllCountries()).filter(c => c.name.toLowerCase().startsWith(text) || c.code.toLowerCase().startsWith(text));
+}
 export async function findHomeRooms(query = "") {
   let request = supabase
     .from("live_rooms")
@@ -102,8 +128,9 @@ export async function findHomeRooms(query = "") {
     .eq("is_active", true)
     .order("created_at", { ascending: false })
     .limit(18);
-  if (query.trim())
-    request = request.ilike("title", `%${query.trim().replace(/[%_]/g, "")}%`);
+  const text = query.trim().replace(/[٠-٩]/g, c => String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
+  if (/^\d{1,18}$/.test(text)) request = request.eq('public_room_id', text);
+  else if (text) request = request.ilike('title', '%' + text.replace(/[\\%_]/g, c => '\\' + c) + '%');
   return checked(await request);
 }
 

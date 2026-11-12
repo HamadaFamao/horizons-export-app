@@ -39,10 +39,12 @@ export function createPublicCompetitionRPC({accessToken=null,userId=null,onDenie
  }
 
  const source=accessToken&&userId&&identitySource?.viewerId===userId?identitySource:null;
+ const readBoard=(id,mode,signal)=>request('leaderboard',{competitionId:id,mode},signal);
  return Object.freeze({...unavailableCompetitionAdapter,kind:'published-rpc',signedOut:!accessToken,liveIdentities:Boolean(source),
  listCompetitions:({signal}={})=>request('list',{},signal),
  getCompetition:(id,{signal}={})=>request('detail',{competitionId:id},signal),
- getLeaderboard:(id,mode,{signal,onProgress}={})=>progressiveLeaderboard({readBoard:readSignal=>request('leaderboard',{competitionId:id,mode},readSignal),source,viewerId:userId,signal,onDenied,competitionId:id,mode,onProgress}),
+ getLeaderboardScores:(id,mode,{signal}={})=>readBoard(id,mode,signal),
+ getLeaderboard:(id,mode,{signal,onProgress}={})=>progressiveLeaderboard({readBoard:readSignal=>readBoard(id,mode,readSignal),source,viewerId:userId,signal,onDenied,competitionId:id,mode,onProgress}),
  getCompetitorAvatar:source?.getAvatar?async(src,options)=>{
   try{return await source.getAvatar(src,options);}catch(e){if([401,403].includes(e.status))onDenied(e.status);throw e;}
  }:null,

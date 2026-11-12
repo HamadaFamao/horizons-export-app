@@ -1,6 +1,12 @@
 import useCosmeticAppearance from '@/features/inventory/useCosmeticAppearance';
 import {CosmeticAvatar,CosmeticBadge} from '@/features/inventory/CosmeticAppearance';
+import {premiumIdEnabled} from '@/lib/premiumIdFeature';
+import {resolvePremiumNumber} from '@/lib/premiumIdIdentity';
+import usePremiumId from '@/hooks/usePremiumId';
+import ProfileIdBadge from '@/components/ProfileIdBadge';
 import { giftRequest } from '@/lib/giftRequest';
+import PersistentProfileCover from '@/components/profile/PersistentProfileCover';
+import {PublicProfilePhoto} from '@/components/profile/PublicProfilePhoto';
 import useConnectionStats from '@/hooks/useConnectionStats';
 import {setConnectionFollow,connectionCommand,connectionError} from '@/lib/connections';
 import VipBadge from '@/components/VipBadge';
@@ -14,6 +20,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { getLevelFromXp } from '@/lib/xpLevelUtils';
 import LevelBadge from '@/components/LevelBadge';
 import { getVipInfo, getVipStyle } from '@/utils/vip';
+import { getStaffPresentation } from '@/lib/staffPresentation';
 import { getOnlineStatus } from '@/lib/lastSeenUtils';
 import { getOrCreateThread } from '@/lib/messagingUtils';
 import GiftPanel from '@/components/GiftPanel';
@@ -37,6 +44,7 @@ export default function UserProfilePage() {
   const { toast } = useToast();
 
   const [profile, setProfile] = useState(null);
+  const premiumIdentity = usePremiumId(profile?.id);
   const [familyIdentity, setFamilyIdentity] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [photosLoading, setPhotosLoading] = useState(false);
@@ -69,6 +77,7 @@ export default function UserProfilePage() {
   const appearanceMap=useCosmeticAppearance({surface:'profile',contextId:profile?.id,targets:[profile?.id],enabled:!loading&&!error&&!!profile&&(String(profile.profile_id)===String(profileId)||profile.id===profileId)});
   const cosmeticAppearance=appearanceMap[profile?.id];
 
+
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [profileId]);
@@ -97,6 +106,11 @@ export default function UserProfilePage() {
         setError(null);
         setActiveTab('posts'); setSectionAccess(null); setSocialStats(null);
         if (!profileId) { setError('User ID not provided'); return; }
+        if(premiumIdEnabled && currentUser?.id && /^[1-9][0-9]{3,5}$/.test(profileId)){
+          const alias=await resolvePremiumNumber(supabase,profileId);
+          if(cancelled)return;
+          if(alias && String(alias.profile_id)!==String(profileId)){navigate(`/user/${alias.profile_id}`,{replace:true});return;}
+        }
 
         if (socialApiEnabled) {
           const result = await getSocialProfile(profileId);
@@ -127,7 +141,7 @@ export default function UserProfilePage() {
     };
     fetchProfile();
     return () => { cancelled = true; };
-  }, [profileId]);
+  }, [profileId,currentUser?.id,navigate]);
 
   // Fetch social stats + room
   useEffect(() => {
@@ -173,8 +187,9 @@ export default function UserProfilePage() {
     return () => { cancelled = true; };
   }, [profile?.id, activeTab]);
 
-  const vipInfo = getVipInfo(profile);
-  const vipStyle = getVipStyle(profile?.vip_number);
+  const staffPresentation = getStaffPresentation(profile);
+  const vipInfo = staffPresentation ? {isVip: false} : getVipInfo(profile);
+  const vipStyle = getVipStyle(staffPresentation ? null : profile?.vip_number);
   const displayLevel = profile?.xp ? getLevelFromXp(profile.xp)?.currentLevel : profile?.level;
   const onlineStatus = profile ? getOnlineStatus(profile) : null;
 
@@ -289,10 +304,10 @@ export default function UserProfilePage() {
 
         {/* Cover + Back */}
         <div className="visitor-header relative">
-          <div className="visitor-cover h-48 shadow-inner relative overflow-hidden">
+          <PersistentProfileCover key={`${profile.id}:${currentUser?.id}`} userId={profile.id} actorId={currentUser?.id} fallback={<div className="visitor-cover h-48 shadow-inner relative overflow-hidden">
             {/* Decorative subtle overlay */}
             <div className="absolute inset-0 bg-white/10 backdrop-blur-[2px]"></div>
-          </div>
+          </div>}/>
           
           <button
             aria-label="Go back" onClick={() => navigate(-1)}
@@ -336,7 +351,7 @@ export default function UserProfilePage() {
               {/* Avatar + Info */}
               <div className="visitor-identity flex items-start gap-5">
                 <div className="relative shrink-0">
-                  <CosmeticAvatar appearance={cosmeticAppearance}><img
+                  <CosmeticAvatar appearance={cosmeticAppearance}><PublicProfilePhoto key={`${profile.id}:${currentUser?.id}`} userId={profile.id} actorId={currentUser?.id} name={profile.name}><img
                     src={profile.avatar_url || '/default-avatar.svg'}
                     alt={profile.name}
                     data-vip-tier={vipInfo.isVip ? vipInfo.tier : undefined}
@@ -345,7 +360,7 @@ export default function UserProfilePage() {
                       vipStyle.avatarRingClassName
                     )}
                     onError={(e) => { e.currentTarget.src = '/default-avatar.svg'; }}
-                  /></CosmeticAvatar>
+                  /></PublicProfilePhoto></CosmeticAvatar>
                   {onlineStatus?.isOnline && (
                     <div className="absolute bottom-1.5 right-1.5 w-4 h-4 bg-green-500 border-2 border-white rounded-full shadow-sm">
                       <div className="absolute inset-0 rounded-full bg-green-500 animate-ping opacity-75"></div>
@@ -360,7 +375,7 @@ export default function UserProfilePage() {
 
                   <CosmeticBadge appearance={cosmeticAppearance}/>{/* Badges Row */}
                   <div className="flex flex-wrap gap-2 mt-2">
-                    {displayLevel > 0 && (
+                    {!staffPresentation && displayLevel > 0 && (
                       <div className="shadow-sm rounded-full">
                         <LevelBadge level={displayLevel} size="sm" showName={false} />
                       </div>
@@ -378,12 +393,8 @@ export default function UserProfilePage() {
 
                   {/* ID + Country */}
                   <div className="flex flex-wrap items-center gap-2 mt-2.5">
-                    {profile.profile_id && (
-                      <span className="text-xs font-semibold text-gray-500 bg-gray-100/80 px-2.5 py-1 rounded-full shadow-inner">
-                        ID: {profile.profile_id}
-                      </span>
-                    )}
-                    <ProfileLocation profile={profile} />
+                    <ProfileIdBadge originalId={profile.profile_id} identity={premiumIdentity} />
+                <ProfileLocation profile={profile} />
                   </div>
                 </div>
               </div>

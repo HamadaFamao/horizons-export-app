@@ -14,11 +14,11 @@ import {
   Compass,
 } from "lucide-react";
 import ProfileIdentity from "@/components/ProfileIdentity";
-import { findHomePeople, findHomeRooms } from "@/lib/homeApi";
+import { findHomePeople, findHomeRooms, findHomeContent, suggestHomeCountries } from "@/lib/homeApi";
 import useHomeBreakingMoments from "./useHomeBreakingMoments";
 const NO_MOMENTS = [];
 
-export function LiveRibbon({ moments = NO_MOMENTS, arabic = false }) {
+export function LiveRibbon({ moments = NO_MOMENTS, managedItems = NO_MOMENTS, arabic = false, preview = false, onSelect }) {
   const reduced = useReducedMotion();
   const [index, setIndex] = useState(0),
     [paused, setPaused] = useState(false),
@@ -28,7 +28,7 @@ export function LiveRibbon({ moments = NO_MOMENTS, arabic = false }) {
     moments,
     paused || interacting || !visible,
   );
-  const items = [
+  const defaults = [
     {
       id: "people",
       title: arabic
@@ -46,6 +46,7 @@ export function LiveRibbon({ moments = NO_MOMENTS, arabic = false }) {
       icon: Mic,
     },
   ];
+  const items = managedItems.length ? managedItems : defaults;
   const item = breaking || items[index % items.length],
     Icon = item.icon || Compass;
   useEffect(() => {
@@ -83,7 +84,7 @@ export function LiveRibbon({ moments = NO_MOMENTS, arabic = false }) {
         FAMO <span>moments</span>
       </span>
       <div className="home-ribbon__window">
-        <Link key={item.id} className="home-ribbon__moment" to={item.href}>
+        <Link key={item.id} className="home-ribbon__moment" to={item.href} onClick={preview ? (event) => { event.preventDefault(); onSelect?.(item.id); } : undefined}>
           <Icon size={16} />
           <span>{item.title}</span>
           <ArrowUpRight size={16} />
@@ -114,6 +115,7 @@ export function LiveRibbon({ moments = NO_MOMENTS, arabic = false }) {
 export { default as DiscoveryModule } from "./HomeCarousel";
 export function HomeSearch({ open, onOpenChange, arabic = false }) {
   const searchInput = useRef(null);
+  const [countries, setCountries] = useState([]);
   const [query, setQuery] = useState(""),
     [type, setType] = useState("people"),
     [retry, setRetry] = useState(0),
@@ -121,13 +123,18 @@ export function HomeSearch({ open, onOpenChange, arabic = false }) {
   useEffect(() => {
     if (!open) return;
     let active = true;
+    setCountries([]);
     setState({ loading: true, rows: [], error: false });
     const timer = setTimeout(async () => {
       try {
+        const suggestions = type === 'country' ? await suggestHomeCountries(query) : [];
+        const exactCountry = suggestions.find(c => c.name.toLowerCase() === query.trim().toLowerCase() || c.code.toLowerCase() === query.trim().toLowerCase());
         const rows = await (type === "people"
           ? findHomePeople(query.trim())
+          : type === 'country' ? (exactCountry ? findHomePeople(null, exactCountry.code) : [])
+          : type === 'content' ? findHomeContent(query)
           : findHomeRooms(query));
-        if (active) setState({ loading: false, rows, error: false });
+        if (active) { setCountries(suggestions); setState({ loading: false, rows, error: false }); }
       } catch {
         if (active) setState({ loading: false, rows: [], error: true });
       }
@@ -147,6 +154,7 @@ export function HomeSearch({ open, onOpenChange, arabic = false }) {
             searchInput.current?.focus();
           }}
           className="home-search"
+          style={{display:'block',overflowY:'auto'}}
           dir={arabic ? "rtl" : "ltr"}
         >
           <div className="home-search__heading">
@@ -173,28 +181,24 @@ export function HomeSearch({ open, onOpenChange, arabic = false }) {
               onChange={(e) => setQuery(e.target.value)}
               aria-label={arabic ? "ابحث في Famo" : "Search Famo"}
               placeholder={
-                arabic ? "بتدور على مين؟" : "Who or what are you looking for?"
+                type === 'country' ? 'Country name or code, e.g. Norway or NO' : type === 'content' ? 'Post title, caption or #hashtag' : type === 'rooms' ? 'Room name or Room ID' : 'Name or ID — start with one letter'
               }
             />
           </label>
-          <div className="home-search__types" aria-label="Search category">
-            {["people", "rooms"].map((value) => (
+          <div style={{flexWrap:"wrap"}} className="home-search__types" aria-label="Search category">
+            {["people", "country", "content", "rooms"].map((value) => (
               <button
                 key={value}
                 aria-pressed={type === value}
                 onClick={() => setType(value)}
               >
-                {value === "people" ? <Users size={17} /> : <Mic size={17} />}{" "}
-                {value === "people"
-                  ? arabic
-                    ? "ناس"
-                    : "People"
-                  : arabic
-                    ? "غرف"
-                    : "Rooms"}
+                {value === 'rooms' ? <Mic size={17}/> : <Search size={17}/>} {({people:'People',country:'Country',content:'Content / #',rooms:'Rooms'})[value]}
               </button>
             ))}
           </div>
+          {type === 'country' && countries.length > 0 && <div style={{display:'flex',flexWrap:'wrap',gap:8,maxHeight:160,minHeight:80,flexShrink:0,overflowY:'auto',padding:'8px 0'}} aria-label="Country suggestions">
+            {countries.map(c => <button style={{padding:'8px 12px',border:'1px solid #91b3b9',borderRadius:16,color:query === c.name?'white':'#174b55',background:query === c.name?'#174b55':'#f0f8f9',fontSize:14}} key={c.code} onClick={()=>setQuery(c.name)} aria-pressed={query === c.name}>{c.name}</button>)}
+          </div>}
           <div className="home-search__results" aria-busy={state.loading}>
             {state.loading ? (
               <p role="status">
@@ -216,7 +220,7 @@ export function HomeSearch({ open, onOpenChange, arabic = false }) {
               </div>
             ) : state.rows.length ? (
               state.rows.map((row) =>
-                type === "people" ? (
+                (type === "people" || type === "country") ? (
                   <ProfileIdentity
                     key={row.profile_id}
                     profile={{
@@ -226,10 +230,14 @@ export function HomeSearch({ open, onOpenChange, arabic = false }) {
                     }}
                     compact
                   />
+                ) : type === 'content' ? (
+                  <Link key={row.id} to={`/post/${row.id}`} onClick={()=>onOpenChange(false)}>
+                    <span><strong>{row.profiles?.name || 'Famo'}</strong><br/>{String(row.caption || 'Post').slice(0,180)}</span><ArrowUpRight size={17}/>
+                  </Link>
                 ) : (
-                  <Link key={row.id} to={`/rooms/${row.id}`}>
+                  <Link key={row.id} to={`/rooms/${row.id}`} onClick={()=>onOpenChange(false)}>
                     <Mic size={19} />
-                    <span>{row.title || "Famo room"}</span>
+                    <span>{row.title || "Famo room"}{row.public_room_id != null && <small style={{display:"block"}}>Room ID: {row.public_room_id}</small>}</span>
                     <ArrowUpRight size={17} />
                   </Link>
                 ),
@@ -238,21 +246,21 @@ export function HomeSearch({ open, onOpenChange, arabic = false }) {
               <p>
                 {arabic
                   ? "لسه مفيش نتائج. جرّب اسم تاني."
-                  : "No matches this time. Try another name."}
+                  : type === "country" && countries.length ? "Choose a country to find people." : "No matches. Try another name, country or keyword."}
               </p>
             )}
           </div>
-          <Link
+          {type !== "content" && <Link
             className="home-search__more"
-            to={type === "people" ? "/search" : "/rooms"}
+            to={type !== "rooms" ? "/search" : "/rooms"}
           >
             {arabic
               ? "استكشف أكتر"
-              : type === "people"
+              : type !== "rooms"
                 ? "More ways to find people"
                 : "Explore all rooms"}
             <ArrowUpRight size={16} />
-          </Link>
+          </Link>}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

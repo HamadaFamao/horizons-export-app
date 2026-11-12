@@ -1,3 +1,4 @@
+import { staffRoleErrorMessage } from '@/lib/staffRoleError';
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
@@ -106,7 +107,7 @@ export default function AdminUsers() {
       .update({ staff_role: role || null })
       .eq('id', userId);
     if (!error) toast({ title: '✅ Role updated' });
-    else toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    else toast({ title: 'Error', description: staffRoleErrorMessage(error), variant: 'destructive' });
   };
 
   const fetchUsers = async (currentPage = page) => {
@@ -129,7 +130,7 @@ export default function AdminUsers() {
         .range(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE - 1);
 
     if (error) {
-        toast({ title: "Error fetching users", description: error.message, variant: 'destructive' });
+        toast({ title: "Error fetching users", description: staffRoleErrorMessage(error), variant: 'destructive' });
         setLoading(false);
         return;
     }
@@ -194,7 +195,7 @@ export default function AdminUsers() {
     }).eq('profile_id', profile_id);
 
     if (error) {
-        toast({ title: "Error saving user", description: error.message, variant: 'destructive' });
+        toast({ title: "Error saving user", description: staffRoleErrorMessage(error), variant: 'destructive' });
     } else {
       // save staff_role separately using profile_id (more reliable)
       const { data: roleData, error: roleError } = await supabase
@@ -205,7 +206,7 @@ export default function AdminUsers() {
 
       if (roleError || !roleData?.success) {
         console.error('[STAFF_ROLE_UPDATE_ERROR]', roleError || roleData?.error);
-        toast({ title: "⚠️ Profile saved but role update failed", description: roleError?.message || roleData?.error, variant: 'destructive' });
+        toast({ title: "⚠️ Profile saved but role update failed", description: staffRoleErrorMessage(roleError || roleData?.error), variant: 'destructive' });
       } else {
         toast({ title: "✅ User updated successfully" });
       }
@@ -245,7 +246,7 @@ export default function AdminUsers() {
               const result = typeof data === 'string' ? JSON.parse(data) : data;
               toast({ title: `✅ ${result?.updated || 0} profiles updated online!` });
             } else {
-              toast({ title: 'Error', description: error.message, variant: 'destructive' });
+              toast({ title: 'Error', description: staffRoleErrorMessage(error), variant: 'destructive' });
             }
           }}
         >

@@ -1,10 +1,11 @@
-import {requiresApprovedRealtime} from '@/lib/realtimeCapabilities';
-import {roomGameResult} from '@/lib/roomGameResult';
-import ApprovedRoomBoundary, {useRoomRetirement} from '@/components/room/ApprovedRoomBoundary';
-import {createRoomEventChannel,removeRoomEventChannel,hasApprovedRoomEvents} from '@/lib/approvedRoomEvents';
-import useRoomGiftActivity from '@/hooks/useRoomGiftActivity';
+import useStaffPractice from '@/hooks/useStaffPractice';
+import {createVoiceReconnect} from '@/lib/voiceReconnect.mjs';
+import VoiceConnectionStatus from '@/components/room/VoiceConnectionStatus';
+import {changeVoiceMicrophone, voiceFailureMessage} from '@/lib/voiceMicrophone.mjs';
+import { withCanonicalPkScores, createPkReadFence } from '@/lib/staffPkScores';
 import GiftPresentation from '@/components/gifts/GiftPresentation';
-import { createChatInvalidator, readCanonicalChat } from '@/lib/messageAuthority';
+import { createChatInvalidator, readCanonicalChat, roomBroadcastFields } from '@/lib/messageAuthority';
+import { createRoomReadQueue, startRoomMicReconciliation } from '@/lib/roomMicSync.mjs';
 import { createVoiceSeatCleanupGate } from '@/lib/voiceSeatCleanup';
 import { createRoomMessageReader } from '@/lib/roomMessageReader';
 import { admitVoiceRoom, publicVoiceRoomFields } from '@/lib/voiceRoomAdmission';
@@ -19,6 +20,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { ROOM_EMOJIS } from "@/lib/roomEmojis";
 import { useAuth } from "@/contexts/AuthContext";
+import useStaffBenefits from '@/hooks/useStaffBenefits';
 import { useMiniRoom } from "@/contexts/MiniRoomContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +36,7 @@ import PkModal from "@/components/room/PkModal";
 import UserCardModal from "@/components/room/UserCardModal";
 import { fetchUserWallet } from "@/lib/walletUtils";
 import { connectVoice } from "@/lib/livekit";
+import { requestVoiceContext } from "@/lib/voiceContextProtocol.mjs";
 import { VOICE_FILTERS, applyVoiceFilter, cleanupFilters, setFilterMuted } from "@/lib/voiceFilters";
 import { roomMusicPlayer } from "@/lib/roomMusic";
 import { Track } from "livekit-client";
@@ -302,16 +305,17 @@ const PK_AUDIO_TRACKS = [
   '/sounds/pk-audio/crowd.mp3',
 ];
 
-export default function LiveRoomPage(){return <ApprovedRoomBoundary><LiveRoomContent/></ApprovedRoomBoundary>;}
-function LiveRoomContent() {
+export default function LiveRoomPage() {
   // ==========================================
   // 1. Contexts & Router
   // ==========================================
   const { roomId } = useParams();
   const navigate = useNavigate();
-  const retirement=useRoomRetirement();
-  const registerRetirement=retirement?.register;
   const { user } = useAuth();
+  const staffPractice = useStaffPractice(user?.id);
+  const staffPracticeRef = useRef(staffPractice);
+  staffPracticeRef.current = staffPractice;
+  const staffBenefits = useStaffBenefits(user?.id);
   const { setMiniRoomActive, setRoomData, miniRoomActive } = useMiniRoom();
 
   // ==========================================
@@ -342,7 +346,8 @@ function LiveRoomContent() {
   const rtNameRef = useRef(null);
   const rtAuthUnsubRef = useRef(null);
   const rtDebugBoundRef = useRef(false);
-  const rtStartedRef = useRef(false);
+  const rtGenerationRef = useRef(0);
+  const rtCleanupRef = useRef(Promise.resolve());
   const rtRoomIdRef = useRef(null);
   const pollRef = useRef(null);
   const lastJoinIdsRef = useRef(new Set());
@@ -357,6 +362,10 @@ function LiveRoomContent() {
   const userScrolledUpRef = useRef(false);
   const micGiftTotalsHydratedRef = useRef(false);
   const pkSessionRef = useRef(null);
+  const pkReadFenceRef = useRef(null);
+  if (!pkReadFenceRef.current) pkReadFenceRef.current = createPkReadFence();
+  pkReadFenceRef.current.setScope(`${roomId || ''}:${user?.id || ''}`);
+  useEffect(() => () => pkReadFenceRef.current.invalidate(), []);
   const pkParticipantsRef = useRef([]);
   const pkDisplaySidesRef = useRef({ A: [], B: [] });
   const pkFinishTriggeredRef = useRef(false);
@@ -381,8 +390,9 @@ function LiveRoomContent() {
   const [micMode, setMicMode] = useState("request");
   const [activeSpeakers, setActiveSpeakers] = useState({});
   const [voiceStatus, setVoiceStatus] = useState("idle");
+  const [voiceAudioBlocked, setVoiceAudioBlocked] = useState(false);
   const [voiceError, setVoiceError] = useState(null);
-  const [isMicMuted, setIsMicMuted] = useState(false);
+  const [isMicMuted, setIsMicMuted] = useState(true);
   const [mutedUsers, setMutedUsers] = useState({});
   const [micSeats, setMicSeats] = useState([]);
   const [micRequests, setMicRequests] = useState([]);
@@ -468,12 +478,13 @@ function LiveRoomContent() {
       .from('room_ludo_sessions')
       .select('id')
       .eq('room_id', roomId)
+        .eq('is_staff_practice', staffPracticeRef.current)
       .eq('status', 'playing')
       .maybeSingle()
       .then(({ data }) => {
         if (data?.id) activeLudoSessionIdRef.current = data.id;
       });
-  }, [showLudoGame, roomId]);
+  }, [showLudoGame, roomId, staffPractice]);
 
   const processGlobalMsgQueue = useCallback(() => {
     setGlobalMsgQueue(prev => {
@@ -556,7 +567,6 @@ function LiveRoomContent() {
   }, [addToGlobalMsgQueue]);
 
   useEffect(() => {
-    if(requiresApprovedRealtime(supabase))return;
     const channel = supabase
       .channel('global_messages_rt')
       .on(
@@ -593,11 +603,10 @@ function LiveRoomContent() {
     };
   }, [addToGlobalMsgQueue]);
 
+  const globalGiftChannelRef = useRef(null);
   const globalGiftSeenRef = useRef(new Set());
   const receiveGlobalGiftRef = useRef(null);
-  useRoomGiftActivity(Boolean(roomId), payload => receiveGlobalGiftRef.current?.({ payload }), () => {
-    setLargeGiftBanner(null);setRoomGiftEffects([]);globalGiftSeenRef.current.clear();
-  });
+  const publishedGlobalGiftIdsRef = useRef(new Set());
   useEffect(() => {
     const receiveGlobalGift = ({ payload }) => {
           if (!payload) return;
@@ -643,7 +652,15 @@ function LiveRoomContent() {
           }, 10000);
         };
     receiveGlobalGiftRef.current = receiveGlobalGift;
-    return () => { receiveGlobalGiftRef.current = null; };
+    const globalGiftChannel = supabase.channel('global_large_gifts')
+      .on('broadcast', { event: 'large_gift_banner' }, receiveGlobalGift).subscribe();
+
+    globalGiftChannelRef.current = globalGiftChannel;
+    return () => {
+      receiveGlobalGiftRef.current = null;
+      globalGiftChannelRef.current = null;
+      supabase.removeChannel(globalGiftChannel);
+    };
   }, [roomId]);
 
   const fetchRoomFollowState = async () => {
@@ -1072,11 +1089,20 @@ useEffect(() => {
   const [giftSelectedRecipient, setGiftSelectedRecipient] = useState(null);
   const [isJoinedToRoom, setIsJoinedToRoom] = useState(false);
   const [admittedContext, setAdmittedContext] = useState(null);
+  const admissionAttemptRef = useRef({ scope: null, epoch: 0, pending: null, accepted: null, leaving: false });
+  const admissionScope = roomId && user?.id ? `${roomId}:${user.id}` : null;
+  if (admissionAttemptRef.current.scope !== admissionScope) {
+    admissionAttemptRef.current = { scope: admissionScope, epoch: admissionAttemptRef.current.epoch + 1, pending: null, accepted: null, leaving: false };
+  }
   const seatCleanupGateRef = useRef(null);
   if (!seatCleanupGateRef.current) seatCleanupGateRef.current = createVoiceSeatCleanupGate();
   seatCleanupGateRef.current.setContext(roomId, user?.id);
   useEffect(() => () => seatCleanupGateRef.current.leave(roomId, user?.id), [roomId, user?.id]);
   const voiceAttemptRef = useRef(0);
+  const voiceConnectingRef = useRef(false);
+  const voiceContextRequestRef = useRef(null);
+  const voiceReconnectRef = useRef(null);
+  const latestVoiceStartRef = useRef(null);
   const [rtStatus, setRtStatus] = useState("INIT");
   const [showJoinPinModal, setShowJoinPinModal] = useState(false);
   const [joinPinInput, setJoinPinInput] = useState("");
@@ -1104,6 +1130,16 @@ useEffect(() => {
   const [showCrackGame, setShowCrackGame] = useState(false);
   const [showSlotGame, setShowSlotGame] = useState(false);
   const [activeSpinSession, setActiveSpinSession] = useState(null);
+  useEffect(() => {
+    if (!roomId) return;
+    let active = true;
+    setActiveSpinSession(null);
+    supabase.from('room_spin_sessions').select('*').eq('room_id', roomId)
+      .eq('is_staff_practice', staffPractice).in('status', ['waiting', 'spinning'])
+      .order('created_at', {ascending:false}).limit(1).maybeSingle()
+      .then(({data}) => { if (active) setActiveSpinSession(data || null); });
+    return () => { active = false; };
+  }, [roomId, staffPractice]);
   const [pkSeatA, setPkSeatA] = useState("");
   const [pkSeatB, setPkSeatB] = useState("");
   const [pkDuration, setPkDuration] = useState(5);
@@ -1187,7 +1223,9 @@ useEffect(() => {
         occupant =
           activeParticipants.find(p => String(p.user_id) === String(seat.user_id)) ||
           activeParticipants.find(p => String(p.id) === String(seat.user_id)) ||
-          null;
+          // Canonical seats have already been checked against active participants.
+          // A delayed public-profile read must not turn an occupied seat into Empty.
+          { user_id: seat.user_id, display_name: "User", avatar_url: null };
       }
 
       const renderedSeat = {
@@ -1341,18 +1379,24 @@ useEffect(() => {
     [user?.id]
   );
 
-  const toggleMicMute = useCallback(() => {
+  const micChangePendingRef = useRef(false);
+  const [micChangePending, setMicChangePending] = useState(false);
+  const toggleMicMute = useCallback(async () => {
+    if (micChangePendingRef.current) return;
     const lkRoom = livekitRoomRef.current;
-    if (!lkRoom) return;
     const nextMuted = !isMicMuted;
-    setIsMicMuted(nextMuted);
-    if (lkRoom.localParticipant) {
-      lkRoom.localParticipant.setMicrophoneEnabled(!nextMuted).catch((e) => {
-        console.error("[VOICE] toggle mic failed", e);
-      });
+    micChangePendingRef.current = true;
+    setMicChangePending(true);
+    try {
+      const hasSeat = (micSeats || []).some(s => String(s.user_id) === String(user?.id));
+      await changeVoiceMicrophone(lkRoom, nextMuted, hasSeat);
+      if (livekitRoomRef.current !== lkRoom) return;
+      setIsMicMuted(nextMuted);
       setFilterMuted(nextMuted);
-    }
-  }, [isMicMuted]);
+    } catch (error) {
+      if (livekitRoomRef.current === lkRoom && error?.message !== "voice_microphone_cancelled") toast(voiceFailureMessage(error), 4000);
+    } finally { micChangePendingRef.current = false; setMicChangePending(false); }
+  }, [isMicMuted, micSeats, user?.id]);
 
   // ==========================================
   // 5. Derived Variables
@@ -1626,7 +1670,6 @@ useEffect(() => {
           room_id: roomId,
           action: 'play',
           song_title: song.title,
-          song_id: song.id,
           song_index: index,
           started_by: user?.id,
           ts: Date.now(),
@@ -1951,6 +1994,9 @@ useEffect(() => {
           const pkAddedCoins = getPkEventCoins(enrichedEvent);
 
           if (pkAddedCoins > 0) {
+            if (import.meta.env.VITE_STAFF_POLICY_V1 === 'true') {
+              await loadCurrentPkSession();
+            } else {
             const { data: pkScoreRes, error: pkScoreErr } = await supabase.rpc(
               "get_live_room_pk_score",
               {
@@ -1988,6 +2034,7 @@ useEffect(() => {
                   },
                 });
               }
+            }
             }
           }
         }
@@ -2516,42 +2563,75 @@ useEffect(() => {
 
   const startVoice = async () => {
     if (!roomId || !user?.id) return;
-    if (livekitRoomRef.current) return;
+    if (livekitRoomRef.current || voiceConnectingRef.current) return;
+    if (voiceContextRequestRef.current) {
+      // A canceled token request can still commit on the server. Never mint a
+      // replacement until it settles, or the older request may retire the new one.
+      const attempt = voiceAttemptRef.current;
+      await voiceContextRequestRef.current.catch(() => {});
+      if (attempt === voiceAttemptRef.current) return latestVoiceStartRef.current?.();
+      return;
+    }
+    voiceConnectingRef.current = true;
     const attempt = ++voiceAttemptRef.current;
 
     try {
       setVoiceError(null);
       setVoiceStatus("connecting");
 
-      const { data, error } = await supabase.functions.invoke("livekit-token", {
-        body: { room: String(roomId), user: String(user.id) },
-      });
-
-      if (error) throw error;
-
-      if (attempt !== voiceAttemptRef.current) return;
-      const token = data?.token;
-      if (!token) throw new Error("No token returned from livekit-token");
+      const tokenRequest = requestVoiceContext(supabase, roomId, user.id);
+      voiceContextRequestRef.current = tokenRequest;
+      let data;
+      try { data = await tokenRequest; }
+      finally { if (voiceContextRequestRef.current === tokenRequest) voiceContextRequestRef.current = null; }
+      if (attempt !== voiceAttemptRef.current) {
+        await supabase.rpc('voice_media_close', { p_context_id: data.context.context_id });
+        return;
+      }
+      const token = data.token;
 
       const roomUrl = import.meta.env.VITE_LIVEKIT_URL;
       if (!roomUrl) throw new Error("Missing VITE_LIVEKIT_URL");
 
-      const lkRoom = await connectVoice(roomUrl, token);
+      const lkRoom = await connectVoice(roomUrl, token, {
+        client: supabase, context: data.context,
+        onMicrophoneFailure: (error) => {
+          if (attempt !== voiceAttemptRef.current) return;
+          setIsMicMuted(true);
+          setVoiceError(error);
+          toast(voiceFailureMessage(error), 4000);
+        },
+        onRetire: (error) => {
+          if (attempt !== voiceAttemptRef.current) return;
+          livekitRoomRef.current = null;
+          setIsMicMuted(true);
+          setVoiceError(error || new Error('voice_context_retired'));
+          setVoiceStatus('error');
+        },
+      });
 
       if (attempt !== voiceAttemptRef.current) { lkRoom.disconnect(); return; }
       livekitRoomRef.current = lkRoom;
+      const updateAudioPlayback = () => {
+        if (livekitRoomRef.current === lkRoom) setVoiceAudioBlocked(!lkRoom.canPlaybackAudio);
+      };
+      lkRoom.on('audioPlaybackChanged', updateAudioPlayback);
+      updateAudioPlayback();
       setVoiceStatus("connected");
 
     } catch (e) {
       if (attempt !== voiceAttemptRef.current) return;
       console.error("[VOICE] startVoice failed", e);
       setVoiceStatus("error");
-      setVoiceError(e?.message || "voice failed");
-    }
+      setVoiceError(e || new Error("voice_connection_failed"));
+    } finally { if (attempt === voiceAttemptRef.current) voiceConnectingRef.current = false; }
   };
+  latestVoiceStartRef.current = startVoice;
 
   const stopVoice = async () => {
     voiceAttemptRef.current += 1;
+    voiceConnectingRef.current = false;
+    voiceReconnectRef.current?.cancel();
     try {
       setVoiceError(null);
 
@@ -2561,6 +2641,7 @@ useEffect(() => {
       }
 
       livekitRoomRef.current = null;
+      setVoiceAudioBlocked(false);
       setVoiceStatus("idle");
     } catch (e) {
       console.error("Voice stop error:", e);
@@ -2568,15 +2649,6 @@ useEffect(() => {
       setVoiceError(e?.message || "stop voice failed");
     }
   };
-
-  useEffect(()=>{
-    if(!registerRetirement)return;
-    return registerRetirement(()=>{
-      miniRoomActiveRef.current=false;
-      setMiniRoomActive(false);setRoomData(null);
-      void stopVoice();roomMusicPlayer.stop();
-    });
-  },[registerRetirement]);
 
   const openProfile = (userId) => {
   if (!userId) return;
@@ -3073,9 +3145,29 @@ console.log("MODERATORS MAP:", nextMap);
     await seatCleanupGateRef.current.cleanup(supabase, roomId, user?.id);
   };
 
-  const loadMicSeats = async () => {
+  const roomReadScope = `${roomId || ''}:${user?.id || ''}`;
+  const roomReadScopeRef = useRef(roomReadScope);
+  roomReadScopeRef.current = roomReadScope;
+  const seatReadQueueRef = useRef(null);
+  const participantReadQueueRef = useRef(null);
+  const requestReadQueueRef = useRef(null);
+  if (!seatReadQueueRef.current) seatReadQueueRef.current = createRoomReadQueue();
+  if (!participantReadQueueRef.current) participantReadQueueRef.current = createRoomReadQueue();
+  if (!requestReadQueueRef.current) requestReadQueueRef.current = createRoomReadQueue();
+  seatReadQueueRef.current.setScope(roomReadScope);
+  participantReadQueueRef.current.setScope(roomReadScope);
+  requestReadQueueRef.current.setScope(roomReadScope);
+  const micSeatLoadRef = useRef(0);
+  const micSeatRoomRef = useRef(roomId);
+  micSeatRoomRef.current = roomId;
+  const readMicSeats = async () => {
+    const scope = roomReadScope;
+    const request = ++micSeatLoadRef.current;
+    const requestedRoom = roomId;
     try {
-      await cleanupStaleMicSeats();
+      // Maintenance must not delay ordinary seat rendering. Its own gate and
+      // the server still validate admission and bound cleanup frequency.
+      void cleanupStaleMicSeats();
 
       let { data, error } = await supabase
         .from("live_room_mic_seats")
@@ -3105,12 +3197,14 @@ console.log("MODERATORS MAP:", nextMap);
 
       const occupiedUserIds = result.filter(s => s.user_id).map(s => s.user_id);
       if (occupiedUserIds.length > 0) {
-        const { data: participantsData } = await supabase
+        const { data: participantsData, error: participantError } = await supabase
           .from("live_room_participants")
           .select("user_id, left_at")
           .eq("room_id", roomId)
           .in("user_id", occupiedUserIds);
 
+        // A failed read is not evidence that everyone left their seat.
+        if (participantError) throw participantError;
         const activeUsers = new Set(
           (participantsData || []).filter(p => p.left_at === null).map(p => p.user_id)
         );
@@ -3134,7 +3228,7 @@ console.log("MODERATORS MAP:", nextMap);
         ];
       }
 
-      if (mountedRef.current) {
+      if (mountedRef.current && request === micSeatLoadRef.current && requestedRoom === micSeatRoomRef.current && scope === roomReadScopeRef.current) {
         setMicSeats((prev) => {
           const prevMap = new Map(
             (prev || []).map(u => [u.user_id || u.id, u])
@@ -3156,39 +3250,20 @@ console.log("MODERATORS MAP:", nextMap);
       return result;
     } catch (err) {
       console.error('[MIC_SEATS_ERROR]', err);
-      const fallback = [
-        { seat_no: 1, user_id: null, locked: false },
-        { seat_no: 2, user_id: null, locked: false },
-        { seat_no: 3, user_id: null, locked: false },
-        { seat_no: 4, user_id: null, locked: false },
-        { seat_no: 5, user_id: null, locked: false },
-        { seat_no: 6, user_id: null, locked: false }
-      ];
-      if (mountedRef.current) {
-        setMicSeats((prev) => {
-          const prevMap = new Map(
-            (prev || []).map(u => [u.user_id || u.id, u])
-          );
-
-          return (fallback || []).map(seat => {
-            const id = seat.user_id || seat.id;
-            const existing = prevMap.get(id);
-
-            return {
-              ...seat,
-              is_self_muted: existing?.is_self_muted ?? false,
-              is_forced_muted: existing?.is_forced_muted ?? false,
-            };
-          });
-        });
-        console.log('[MIC_SEATS_MERGED]', fallback);
-      }
-      return fallback;
+      // Keep the last successful UI snapshot. Server audio authority still
+      // independently revokes a removed seat, mute or expired admission.
+      return null;
     }
   };
 
-  const loadActiveParticipants = async () => {
+  const loadMicSeats = () => roomReadScopeRef.current === roomReadScope
+    ? seatReadQueueRef.current.run(readMicSeats) : Promise.resolve(null);
+  const participantReadVersionRef = useRef(0);
+  const readActiveParticipants = async () => {
     if (!roomId) return [];
+    const scope = roomReadScope;
+    const version = ++participantReadVersionRef.current;
+    const isCurrent = () => mountedRef.current && scope === roomReadScopeRef.current && version === participantReadVersionRef.current;
     try {
       const { data: participantsData, error: participantsError } = await supabase
         .from('live_room_participants')
@@ -3202,7 +3277,7 @@ console.log("MODERATORS MAP:", nextMap);
       const rows = participantsData || [];
 
       if (rows.length === 0) {
-        if (mountedRef.current) {
+        if (isCurrent()) {
           setActiveParticipants([]);
           setParticipantsMap({});
         }
@@ -3239,7 +3314,7 @@ console.log("MODERATORS MAP:", nextMap);
         return participantObj;
       });
 
-      if (mountedRef.current) {
+      if (isCurrent()) {
         setActiveParticipants(combined);
         setParticipantsMap(newParticipantsMap);
       }
@@ -3249,6 +3324,9 @@ console.log("MODERATORS MAP:", nextMap);
       return [];
     }
   };
+
+  const loadActiveParticipants = () => roomReadScopeRef.current === roomReadScope
+    ? participantReadQueueRef.current.run(readActiveParticipants) : Promise.resolve(null);
 
   const chatInvalidatorRef = useRef(null);
   useEffect(() => {
@@ -3382,77 +3460,42 @@ console.log("MODERATORS MAP:", nextMap);
 
   const isInviteRow = (row) => String(row?.note || "").startsWith("invite|");
 
-  const loadMicRequests = async () => {
-  try {
-    const { data, error } = await supabase
-      .from("v_live_room_mic_requests")
-      .select("*")
-      .eq("room_id", roomId)
-      .eq("status", "pending");
-
-    if (error) throw error;
-
-    const requests = (data || []).filter((r) => !isInviteRow(r));
-    console.log("[MIC_REQUESTS_FETCHED]", requests);
-    return requests;
-  } catch (err) {
-    console.error("[MIC_REQUESTS_ERROR]", err);
-    return [];
+  const micRequestReadVersionRef = useRef(0);
+  const completedMicRequestsRef = useRef({ scope: null, ids: new Set() });
+  if (completedMicRequestsRef.current.scope !== roomReadScope) {
+    completedMicRequestsRef.current = { scope: roomReadScope, ids: new Set() };
   }
-};
-
-  const loadMyMicInvites = async () => {
-  if (!roomId || !user?.id) return;
-
-  console.log("[MY_MIC_INVITES_LOAD]", { roomId, userId: user.id });
-
-  try {
-    const { data, error } = await supabase
-      .from("v_live_room_mic_requests")
-      .select("*")
-      .eq("room_id", roomId)
-      .eq("status", "pending");
-
-    if (error) throw error;
-
-    const invites = (data || []).filter((r) => {
-      if (!isInviteRow(r)) return false;
-
-      const currentUserId = String(user.id);
-
-      return (
-        String(r.target_user_id || "") === currentUserId ||
-        String(r.invited_user_id || "") === currentUserId ||
-        String(r.receiver_user_id || "") === currentUserId ||
-        String(r.to_user_id || "") === currentUserId ||
-        String(r.user_id || "") === currentUserId
-      );
-    });
-
-    console.log("[MY_MIC_INVITES_RESULT]", invites);
-
-    if (mountedRef.current) {
-      setMyMicInvites(invites);
-    }
-  } catch (err) {
-    console.error("[MY_MIC_INVITES_ERROR]", err);
-  }
-};
-
-  const refreshMicRequestsState = async () => {
+  const readMicRequestsState = async () => {
+    if (!roomId || !user?.id) return null;
+    const scope = roomReadScope;
+    const version = ++micRequestReadVersionRef.current;
     try {
-      const req = await loadMicRequests();
-      if (mountedRef.current) {
-        setMicRequests(req || []);
-      }
-      await loadMyMicInvites();
-      console.log("[MIC_REQUESTS_STATE]", {
-        roomId,
-        pendingCount: (req || []).length
-      });
-    } catch (err) {
-      console.error("[MIC_REQUESTS_REFRESH_ERROR]", err);
+      const { data, error } = await supabase.from("v_live_room_mic_requests")
+        .select("*").eq("room_id", roomId).eq("status", "pending");
+      if (error) throw error;
+      if (!mountedRef.current || scope !== roomReadScopeRef.current || version !== micRequestReadVersionRef.current) return null;
+      const rows = (data || []).filter(row => !completedMicRequestsRef.current.ids.has(String(row.id)));
+      const requests = rows.filter(row => !isInviteRow(row));
+      const invites = rows.filter(row => isInviteRow(row) &&
+        [row.target_user_id, row.invited_user_id, row.receiver_user_id, row.to_user_id, row.user_id]
+          .some(id => String(id || '') === String(user.id)));
+      setMicRequests(requests);
+      setMyMicInvites(invites);
+      return { requests, invites };
+    } catch (error) {
+      console.error('[MIC_REQUESTS_ERROR]', error);
+      return null; // A failed read does not mean every pending request disappeared.
     }
+  };
+  const refreshMicRequestsState = () => roomReadScopeRef.current === roomReadScope
+    ? requestReadQueueRef.current.run(readMicRequestsState) : Promise.resolve(null);
+  const loadMicRequests = async () => (await refreshMicRequestsState())?.requests ?? null;
+  const loadMyMicInvites = async () => (await refreshMicRequestsState())?.invites ?? null;
+  const completeMicRequest = (requestId) => {
+    micRequestReadVersionRef.current += 1;
+    completedMicRequestsRef.current.ids.add(String(requestId));
+    setMicRequests(rows => rows.filter(row => String(row.id) !== String(requestId)));
+    setMyMicInvites(rows => rows.filter(row => String(row.id) !== String(requestId)));
   };
 
   const handleAcceptMyInvite = async (invite) => {
@@ -3497,11 +3540,11 @@ console.log("MODERATORS MAP:", nextMap);
     }
   };
 
-  const loadCurrentPkSession = async () => {
+  const loadCurrentPkSession = async (isCurrent = pkReadFenceRef.current.begin()) => {
     if (!roomId) return null;
 
     try {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from("live_room_pk_sessions")
         .select("*")
         .eq("room_id", roomId)
@@ -3511,6 +3554,9 @@ console.log("MODERATORS MAP:", nextMap);
         .maybeSingle();
 
       if (error) throw error;
+      if (import.meta.env.VITE_STAFF_POLICY_V1 === 'true') data = await withCanonicalPkScores(supabase, data);
+
+      if (!isCurrent() || !mountedRef.current) return undefined;
 
       console.log("[PK_SESSION_DB_SCORE]", {
         pkSessionId: data?.id || null,
@@ -3520,8 +3566,9 @@ console.log("MODERATORS MAP:", nextMap);
 
       if (data?.status === 'finished' && pkShownResultRef.current !== data.id &&
           (pkSessionRef.current?.id === data.id || Date.now() - new Date(data.ends_at).getTime() < 30000)) {
+        const players = await loadPkParticipants(data.id, isCurrent);
+        if (!isCurrent() || !mountedRef.current) return undefined;
         pkShownResultRef.current = data.id;
-        const players = await loadPkParticipants(data.id);
         if (mountedRef.current) {
           setPkResultData({ winnerSide: data.winner_side, scoreA: Number(data.score_a), scoreB: Number(data.score_b),
             session: data, sideAPlayers: players.filter(p => p.side === 'A'), sideBPlayers: players.filter(p => p.side === 'B') });
@@ -3544,6 +3591,7 @@ console.log("MODERATORS MAP:", nextMap);
 
       return active;
     } catch (err) {
+      if (!isCurrent() || !mountedRef.current) return undefined;
       console.error("[PK_LOAD_SESSION_ERROR]", err);
       if (mountedRef.current) {
         setPkSession(null);
@@ -3553,9 +3601,9 @@ console.log("MODERATORS MAP:", nextMap);
     }
   };
 
-  const loadPkParticipants = async (pkSessionId) => {
+  const loadPkParticipants = async (pkSessionId, isCurrent = () => true) => {
     if (!pkSessionId) {
-      if (mountedRef.current) setPkParticipants([]);
+      if (mountedRef.current && isCurrent()) setPkParticipants([]);
       return [];
     }
 
@@ -3624,7 +3672,7 @@ console.log("MODERATORS MAP:", nextMap);
         };
       });
 
-      if (mountedRef.current) {
+      if (mountedRef.current && isCurrent()) {
         setPkParticipants(merged);
 
         const hasRealMergedData = merged.some(
@@ -3655,7 +3703,7 @@ console.log("MODERATORS MAP:", nextMap);
       return merged;
     } catch (err) {
       console.error("[PK_LOAD_PARTICIPANTS_ERROR]", err);
-      if (mountedRef.current) {
+      if (mountedRef.current && isCurrent()) {
         setPkParticipants([]);
       }
       return [];
@@ -3665,9 +3713,11 @@ console.log("MODERATORS MAP:", nextMap);
   const loadPkState = async () => {
     setPkLoading(true);
     try {
-      const session = await loadCurrentPkSession();
+      const isCurrent = pkReadFenceRef.current.begin();
+      const session = await loadCurrentPkSession(isCurrent);
+      if (session === undefined || !isCurrent()) return;
       if (session?.id) {
-        await loadPkParticipants(session.id);
+        await loadPkParticipants(session.id, isCurrent);
       } else {
         if (mountedRef.current) setPkParticipants([]);
       }
@@ -3749,6 +3799,7 @@ console.log("MODERATORS MAP:", nextMap);
         .from('room_spin_sessions')
         .select('*')
         .eq('room_id', roomId)
+        .eq('is_staff_practice', staffPracticeRef.current)
         .in('status', ['waiting', 'spinning'])
         .order('created_at', { ascending: false })
         .limit(1)
@@ -3770,7 +3821,6 @@ console.log("MODERATORS MAP:", nextMap);
         await loadMyMicInvites();
 
         if (!mountedRef.current) return;
-        setMicRequests(req);
 
         setMutesMap(mutes);
         setMyRoomRole(role);
@@ -3874,19 +3924,41 @@ console.log("MODERATORS MAP:", nextMap);
 
   const ensureJoinedToRoom = async (candidatePin = null) => {
     if (!roomId || !user?.id) return false;
+    const scope = `${roomId}:${user.id}`;
+    const gate = admissionAttemptRef.current;
+    if (gate.scope !== scope || gate.leaving) return false;
+    const pin = candidatePin || null;
+    if (gate.pending?.pin === pin) return gate.pending.promise;
+    const epoch = ++gate.epoch;
+    const isCurrent = () => mountedRef.current && admissionAttemptRef.current === gate && gate.epoch === epoch && !gate.leaving;
     const cleanupTicket = seatCleanupGateRef.current.begin(roomId, user.id);
+    const operation = (async () => {
     try {
-      const {data, error} = await admitVoiceRoom(supabase, roomId, candidatePin);
-      if (error || data?.success !== true) throw error || new Error(data?.error || 'Failed to join room');
-      retirement?.onAdmission();
+      const {data, error} = await admitVoiceRoom(supabase, roomId, pin);
+      if (error) throw error;
+      if (data?.success !== true) throw Object.assign(new Error(data?.error || 'Failed to join room'), { admissionDenied: true });
+      if (!isCurrent()) return false;
+      gate.accepted = scope;
       setIsJoinedToRoom(true);
       seatCleanupGateRef.current.accept(cleanupTicket);
-      setAdmittedContext(`${roomId}:${user.id}`);
       setShowJoinPinModal(false); setJoinPinInput(""); setJoinPinError("");
       await loadActiveParticipants();
-      await cleanupStaleMicSeats();
+      await loadMicSeats();
+      if (!isCurrent()) return false;
+      setAdmittedContext(scope);
       return true;
     } catch (error) {
+      if (!isCurrent()) return false;
+      const denied = error?.admissionDenied === true || ['42501', '28000', '28P01', 'PGRST301', 'PGRST302'].includes(error?.code)
+        || [401, 403].includes(error?.status);
+      if (gate.accepted === scope && !denied) {
+        // A timeout checking an existing session does not revoke admission.
+        // The independent server snapshots still enforce every room permission.
+        seatCleanupGateRef.current.accept(cleanupTicket);
+        console.warn('[ROOM_ADMISSION_REFRESH_FAILED]', error?.code || error?.name || 'network');
+        return true;
+      }
+      gate.accepted = null;
       seatCleanupGateRef.current.reject(cleanupTicket);
       setIsJoinedToRoom(false);
       setAdmittedContext(null);
@@ -3898,6 +3970,10 @@ console.log("MODERATORS MAP:", nextMap);
       } else { setShowJoinPinModal(false); setErr(message); }
       return false;
     }
+    })();
+    gate.pending = { pin, promise: operation };
+    try { return await operation; }
+    finally { if (gate.epoch === epoch && gate.pending?.promise === operation) gate.pending = null; }
   };
 
   const touchPresence = async () => {
@@ -3913,6 +3989,13 @@ console.log("MODERATORS MAP:", nextMap);
   };
 
   const leaveRoomPresence = async () => {
+    const admission = admissionAttemptRef.current;
+    if (admission.scope === `${roomId}:${user?.id}`) {
+      admission.epoch += 1;
+      admission.pending = null;
+      admission.accepted = null;
+      admission.leaving = true;
+    }
     seatCleanupGateRef.current.leave(roomId, user?.id);
     chatInvalidatorRef.current?.stop();
     messageReaderRef.current?.stop();
@@ -3927,6 +4010,7 @@ console.log("MODERATORS MAP:", nextMap);
         .from("room_ludo_sessions")
         .select("id")
         .eq("room_id", roomId)
+        .eq('is_staff_practice', staffPracticeRef.current)
         .eq("status", "playing")
         .maybeSingle();
       if (ludoSession?.id) {
@@ -4132,6 +4216,12 @@ console.log("MODERATORS MAP:", nextMap);
         p_note: null
       });
 
+      if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
+      if (data?.error === 'already_on_mic' || data?.already_on_mic) {
+        void Promise.all([loadMicSeats(), loadActiveParticipants(), refreshMicRequestsState()]);
+        toast("You are already on mic", 1600);
+        return;
+      }
       if (error) {
         if (error.message?.toLowerCase().includes('duplicate') || error.message?.toLowerCase().includes('already exists') || error.code === '23505') {
           throw new Error("You already have a pending mic request");
@@ -4147,8 +4237,10 @@ console.log("MODERATORS MAP:", nextMap);
         throw new Error(data?.error || "Failed to request mic");
       }
 
+      void refreshMicRequestsState();
       toastSuccess("Mic request sent successfully", 1400);
     } catch (e) {
+      if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
       setErr(e?.message || "Failed to request mic");
     }
   };
@@ -4175,10 +4267,32 @@ console.log("MODERATORS MAP:", nextMap);
     }
   };
 
+  const leaveSeatPendingRef = useRef(null);
+  const [leaveSeatPending, setLeaveSeatPending] = useState(false);
+  useEffect(() => {
+    leaveSeatPendingRef.current = null;
+    setLeaveSeatPending(false);
+  }, [roomReadScope]);
   const leaveMySeat = async (seatNo) => {
-    if (!user?.id) return;
+    if (!user?.id || !roomId || leaveSeatPendingRef.current?.scope === roomReadScope) return;
+    const leavingUser = user.id;
+    const leavingRoom = roomId;
+    const operation = { scope: roomReadScope };
+    leaveSeatPendingRef.current = operation;
+    setLeaveSeatPending(true);
 
     try {
+      const { data, error } = await supabase.rpc("leave_mic_seat", { p_room_id: leavingRoom });
+      if (error) throw error;
+      if (data?.success !== true) throw new Error(data?.error || "Failed to leave seat");
+      if (!mountedRef.current || micSeatRoomRef.current !== leavingRoom || admissionAttemptRef.current.scope !== `${leavingRoom}:${leavingUser}`) return;
+      // The server has committed. Invalidate reads begun before that commit so
+      // an older response cannot put the departed user back onto their seat.
+      micSeatLoadRef.current += 1;
+      setMicSeats(previous => previous.map(seat => String(seat.user_id) === String(leavingUser)
+        ? { ...seat, user_id: null, is_self_muted: false, is_forced_muted: false } : seat));
+      setIsMicMuted(true);
+      void livekitRoomRef.current?.setVoiceMicrophoneEnabled(false).catch(() => {});
       // Cleanup voice filters
       cleanupFilters();
       setActiveFilter('none');
@@ -4187,14 +4301,15 @@ console.log("MODERATORS MAP:", nextMap);
         rawMicStreamRef.current = null;
       }
 
-      const { data, error } = await supabase.rpc("leave_mic_seat", { p_room_id: roomId });
-      if (error) throw error;
-      const ok = data?.success ?? data?.success === true;
-      if (data && ok === false) throw new Error(data?.error || "Failed to leave seat");
-
-      await loadMicSeats();
+      void loadMicSeats();
     } catch (e) {
+      if (!mountedRef.current || roomReadScopeRef.current !== operation.scope || leaveSeatPendingRef.current !== operation) return;
       setErr(e?.message || "Failed to leave seat");
+    } finally {
+      if (leaveSeatPendingRef.current === operation) {
+        leaveSeatPendingRef.current = null;
+        if (mountedRef.current && roomReadScopeRef.current === operation.scope) setLeaveSeatPending(false);
+      }
     }
   };
 
@@ -4362,7 +4477,6 @@ console.log("MODERATORS MAP:", nextMap);
       }
 
       const req = await loadMicRequests();
-      if (mountedRef.current) setMicRequests(req);
 
       toast("✅ Mic invite sent", 1200);
       setInviteOpen(false);
@@ -4416,15 +4530,8 @@ console.log("MODERATORS MAP:", nextMap);
   };
 
   const acceptRequest = async (requestId) => {
-    const req = micRequests.find(r => r.id === requestId);
-    if (req) {
-      const targetParticipant = participantsMap[req.user_id] || activeParticipants.find(p => String(p.user_id) === String(req.user_id));
-      if (!targetParticipant) {
-        setErr("User is no longer active in the room");
-        return;
-      }
-    }
-
+    // The RPC verifies current admission. Profile presentation can lag behind
+    // a real request and is not a reliable permission or presence check.
     try {
       const { data, error } = await supabase.rpc("approve_mic_request", {
         p_room_id: roomId,
@@ -4433,7 +4540,12 @@ console.log("MODERATORS MAP:", nextMap);
       });
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || "Failed to approve");
+      if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
+      completeMicRequest(requestId);
+      void Promise.all([loadMicSeats(), loadActiveParticipants(), refreshMicRequestsState()]);
+      toastSuccess(data.already_on_mic ? "User is already on mic. Request cleared." : "Mic request approved", 1600);
     } catch (e) {
+      if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
       setErr(e?.message || "Failed to approve mic request");
     }
   };
@@ -4459,13 +4571,12 @@ console.log("MODERATORS MAP:", nextMap);
         throw new Error(data?.error || 'mic_request_reject_failed');
       }
 
-      const req = await loadMicRequests();
-      if (mountedRef.current) setMicRequests(req);
-      await loadMyMicInvites();
-      await loadMicSeats();
-
+      if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
+      completeMicRequest(requestId);
+      void Promise.all([loadMicSeats(), loadActiveParticipants(), refreshMicRequestsState()]);
       toast("Mic request rejected", 1400);
     } catch (e) {
+      if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
       setErr(e?.message || "Failed to reject mic request");
     }
   };
@@ -5096,7 +5207,14 @@ if (!confirmed) return;
   })).catch(() => { /* The authoritative lock already succeeded; a broadcast is best effort. */ });
 }
 
-// Lobby readers reconcile canonical room state; no client publish.
+// broadcast global for lobby
+const globalChannel = supabase.channel('rooms_lobby_lock_rt');
+await Promise.resolve().then(() => globalChannel.send({
+  type: "broadcast",
+  event: "room_locked",
+  payload: { room_id: roomId, is_locked: result.is_locked },
+})).catch(() => { /* Do not present a completed charge as a failed operation. */ });
+supabase.removeChannel(globalChannel).catch(() => { });
 
       if (cost > 0) {
         fetchUserWallet(user.id).catch(() => { });
@@ -5137,7 +5255,14 @@ if (!confirmed) return;
         });
       }
 
-      // Lobby readers reconcile canonical room state; no client publish.
+      // broadcast global for lobby
+const globalChannel = supabase.channel('rooms_lobby_lock_rt');
+await globalChannel.send({
+  type: "broadcast",
+  event: "room_unlocked",
+  payload: { room_id: roomId, is_locked: false, lock_expires_at: room?.lock_expires_at },
+});
+supabase.removeChannel(globalChannel);
 
 toastSuccess("✅ Room unlocked", 1400);
 
@@ -5721,6 +5846,29 @@ useEffect(() => {
 
   useEffect(() => {
     if (!roomId || !user?.id || admittedContext !== `${roomId}:${user.id}`) return;
+    let active = true;
+    const recovery = createVoiceReconnect({
+      retry: () => latestVoiceStartRef.current?.(),
+      isActive: () => active && document.visibilityState !== 'hidden' && navigator.onLine !== false && !livekitRoomRef.current && !voiceConnectingRef.current,
+    });
+    voiceReconnectRef.current = recovery;
+    const resume = () => { if (!livekitRoomRef.current) recovery.schedule(); };
+    window.addEventListener('online', resume);
+    document.addEventListener('visibilitychange', resume);
+    return () => { active=false; recovery.dispose(); window.removeEventListener('online',resume); document.removeEventListener('visibilitychange',resume); if(voiceReconnectRef.current===recovery)voiceReconnectRef.current=null; };
+  }, [roomId,user?.id,admittedContext]);
+
+  useEffect(() => {
+    const recovery=voiceReconnectRef.current;
+    if(voiceStatus==='error') recovery?.schedule();
+    else recovery?.cancel();
+    // A brief reconnect must not create an unbounded retry loop.
+    const stable=voiceStatus==='connected'?setTimeout(()=>recovery?.reset(),30000):null;
+    return ()=>{if(stable)clearTimeout(stable);};
+  }, [voiceStatus,roomId,user?.id,admittedContext]);
+
+  useEffect(() => {
+    if (!roomId || !user?.id || admittedContext !== `${roomId}:${user.id}`) return;
 
     startVoice();
 
@@ -5730,6 +5878,20 @@ useEffect(() => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomId, user?.id, admittedContext]);
+
+  const voiceHasSeat = (micSeats || []).some(s => s.user_id && String(s.user_id) === String(user?.id));
+  const previousVoiceSeat = useRef({ admission: null, hasSeat: voiceHasSeat });
+  useEffect(() => {
+    const previous = previousVoiceSeat.current;
+    previousVoiceSeat.current = { admission: admittedContext, hasSeat: voiceHasSeat };
+    const changed = previous.admission === admittedContext && previous.hasSeat !== voiceHasSeat;
+    if (!changed || !roomId || !user?.id || admittedContext !== `${roomId}:${user.id}`) return;
+    // Stop invalidates old attempts synchronously. A new context always rechecks
+    // server admission and seat authority; it never grants a seat itself.
+    stopVoice();
+    setIsMicMuted(true);
+    startVoice();
+  }, [voiceHasSeat, roomId, user?.id, admittedContext]);
 
   useEffect(() => {
     const lkRoom = livekitRoomRef.current;
@@ -5747,13 +5909,15 @@ useEffect(() => {
         if (lp?.identity) {
           const level = Number(lp.audioLevel || 0);
           const speakingBoost = lp.isSpeaking ? Math.max(level, 0.18) : level;
-          levels[String(lp.identity)] = speakingBoost;
+          const actor = lkRoom.resolveVoiceActor(lp.identity);
+          if (actor) levels[actor] = speakingBoost;
         }
 
         lkRoom.remoteParticipants.forEach((p) => {
           const level = Number(p?.audioLevel || 0);
           const speakingBoost = p?.isSpeaking ? Math.max(level, 0.18) : level;
-          levels[String(p.identity)] = speakingBoost;
+          const actor = lkRoom.resolveVoiceActor(p.identity);
+          if (actor) levels[actor] = speakingBoost;
         });
       } catch { }
 
@@ -5808,11 +5972,12 @@ useEffect(() => {
     });
 
     if (lkRoom.localParticipant) {
-      lkRoom.localParticipant.setMicrophoneEnabled(shouldEnableMic).catch((e) => {
+      lkRoom.setVoiceMicrophoneEnabled(shouldEnableMic).catch((e) => {
+        if (livekitRoomRef.current === lkRoom && shouldEnableMic) setIsMicMuted(true);
         console.error("[VOICE] sync mic state failed", e);
       });
     }
-  }, [user?.id, isMicMuted, (micSeats || []).map((s) => `${s.seat_no}:${s.user_id || ""}`).join("|")]);
+  }, [voiceStatus, user?.id, isMicMuted, voiceHasSeat]);
 
   useEffect(() => {
     const lkRoom = livekitRoomRef.current;
@@ -5824,13 +5989,15 @@ useEffect(() => {
       try {
         const localMicPub = lkRoom.localParticipant?.getTrackPublication?.("microphone");
         if (lkRoom.localParticipant?.identity) {
-          next[String(lkRoom.localParticipant.identity)] = !!localMicPub?.isMuted;
+          const actor = lkRoom.resolveVoiceActor(lkRoom.localParticipant.identity);
+          if (actor) next[actor] = !localMicPub || !!localMicPub.isMuted;
         }
 
         lkRoom.remoteParticipants.forEach((p) => {
           const micPub = p?.getTrackPublication?.("microphone");
           if (p?.identity) {
-            next[String(p.identity)] = !!micPub?.isMuted;
+            const actor = lkRoom.resolveVoiceActor(p.identity);
+            if (actor) next[actor] = !micPub || !!micPub.isMuted;
           }
         });
       } catch (e) {
@@ -6085,97 +6252,786 @@ useEffect(() => {
   }, [roomId]);
 
   useEffect(() => {
-    if (!roomId || !user?.id) return;
-    let stopped = false;
-    const ch = createRoomEventChannel(supabase, roomId);
-    channelRef.current = ch;
-    const listen = (table, callback) => ch.on('postgres_changes', {event:'*',table}, callback);
-    const refreshPeople = async () => {
-      const people = await loadActiveParticipants();
-      if(stopped)return;
-      const previous=lastJoinIdsRef.current||new Set();
-      for(const p of people||[])if(!previous.has(String(p.user_id))&&String(p.user_id)!==String(user.id))pushJoinNotif(p);
-      lastJoinIdsRef.current=new Set((people||[]).map(p=>String(p.user_id)));
-    };
-    listen('live_rooms', async ({new:row}) => {
-      if(stopped)return;
-      setRoom(prev=>prev?{...prev,...publicVoiceRoomFields(row)}:prev);
-      await fetchMessages();
-      if(row.gift_counters_reset_at){setMicGiftTotals({});await loadMicSeats();}
+    if (!roomId || !user?.id || admittedContext !== `${roomId}:${user.id}`) return;
+    let active = true;
+    const stop = startRoomMicReconciliation({
+      isVisible: () => active && document.visibilityState !== 'hidden',
+      read: () => Promise.all([loadMicSeats(), loadActiveParticipants(), refreshMicRequestsState()]),
     });
-    listen('live_room_gift_events', async ({new:row})=>{
-      if(row.id&&!processedRoomGiftIdsRef.current.has(row.id))
-        await handleIncomingRoomGiftEvent(row.id,0,null,false);
-      scheduleLeaderboardRefresh(300);
-    });
-    listen('live_room_messages',()=>fetchMessages());
-    listen('live_room_participants',refreshPeople);
-    listen('live_room_presence',refreshPeople);
-    listen('live_room_mic_seats',()=>loadMicSeats());
-    listen('live_room_mic_requests',()=>refreshMicRequestsState());
-    listen('live_room_mutes',async()=>{const m=await fetchMutes();if(!stopped)setMutesMap(m);});
-    listen('live_room_roles',()=>loadRoomRole());
-    listen('live_room_follows',()=>fetchRoomFollowState());
-    listen('room_songs',()=>fetchPlaylist());
-    for(const table of ['live_room_pk_sessions','live_room_pk_participants'])
-      listen(table,async()=>{await loadPkState();await loadCurrentPkSession();});
-    listen('room_spin_sessions',({new:s})=>setActiveSpinSession(['waiting','spinning'].includes(s.status)?s:null));
-    listen('room_trivia_sessions',({new:s})=>{if(['waiting','active'].includes(s.status))setShowTriviaGame(true);});
-    for(const game of ['spin','race','ludo','trivia'])listen('room_'+game+'_sessions',({new:s})=>{
-      const message=roomGameResult(game,s);if(!message)return;
-      setRoomGiftMessages(prev=>prev.some(m=>m.id===message.id)?prev:[...prev,message]);
-    });
-    const musicState=async()=>{
-      const {data,error}=await supabase.from('room_music_state').select('song_id,started_by,playing').eq('room_id',roomId).maybeSingle();
-      if(stopped||error)return;
-      setMusicPlaying(!!(data?.playing&&data?.song_id));setMusicStartedBy(data?.playing&&data?.song_id?data.started_by:null);
-      if(!data?.playing||!data?.song_id){roomMusicPlayer.stop();setCurrentSongIndex(null);setMusicProgress(0);clearInterval(musicProgressIntervalRef.current);}
-    };
-    listen('room_music_state',musicState);
-    ch.on('broadcast',{event:'room_emoji'},({payload})=>{
-      if(String(payload.user_id)!==String(user.id))showEmojiEffect(payload.user_id,payload.emoji_src,payload.is_on_seat,payload.emoji_flip);
-    });
-    ch.subscribe(status=>{if(!stopped)setRtStatus(status);});
-    let reconciling=false;
-    const reconcile=async()=>{
-      if(reconciling||stopped)return;reconciling=true;
-      try{
-        const {data,error}=await supabase.rpc('approved_room_access',{p_room_id:roomId});
-        if(stopped||error||data!==true)return;
-        await Promise.all([loadRoomCore(),refreshPeople(),loadMicSeats(),fetchMessages(),refreshMicRequestsState(),fetchPlaylist(),musicState()]);
-      }finally{reconciling=false;}
-    };
-    void reconcile();
-    const timer=setInterval(reconcile,5000);
-    return()=>{
-      stopped=true;clearInterval(timer);void removeRoomEventChannel(supabase,ch);
-      if(channelRef.current===ch)channelRef.current=null;
-    };
-  }, [roomId,user?.id]);
+    return () => { active = false; stop(); };
+  }, [roomId, user?.id, admittedContext]);
 
   useEffect(() => {
     if (!roomId || !user?.id) return;
-    if (!canModerate) return;
 
-    let stopped = false;
-
-    const tick = async () => {
-      if (stopped) return;
-      await refreshMicRequestsState();
+    mountedRef.current = true;
+    let active = true;
+    let polling = null;
+    const generation = ++rtGenerationRef.current;
+    const ownedChannels = new Set();
+    const isCurrent = () => active && rtGenerationRef.current === generation &&
+      roomReadScopeRef.current === roomReadScope;
+    const channelRefs = [channelRef, participantsChannelRef, micSeatsChannelRef,
+      micRequestsChannelRef, roomSongsChannelRef];
+    const retireChannels = (channels) => {
+      // Detach synchronously. A late unsubscribe must never remove the next
+      // room/account effect's channel by reading a mutable shared ref again.
+      for (const ref of channelRefs) if (channels.has(ref.current)) ref.current = null;
+      return Promise.all([...channels].map(async channel => {
+        try { await channel.unsubscribe(); } catch { }
+        try { await supabase.removeChannel(channel); } catch { }
+      }));
     };
 
-    tick();
-    const id = setInterval(tick, 3000);
+    const stopPolling = () => {
+      if (polling) {
+        clearInterval(polling);
+        if (pollRef.current === polling) pollRef.current = null;
+        polling = null;
+      }
+    };
+
+    const startPolling = () => {
+      if (!isCurrent() || polling) return;
+      polling = setInterval(async () => {
+        if (!isCurrent()) return;
+        try {
+          const ppl = await loadActiveParticipants();
+          const [, req, , mutes] = await Promise.all([
+            loadMicSeats(),
+            loadMicRequests(),
+            fetchMessages(),
+            fetchMutes(),
+          ]);
+          if (!mountedRef.current || !isCurrent()) return;
+
+          setMutesMap(mutes);
+
+          const currentIds = new Set((ppl || []).map((x) => String(x.user_id)));
+          const prevIds = lastJoinIdsRef.current || new Set();
+
+          (ppl || []).forEach((p) => {
+            const id = String(p.user_id);
+            if (!prevIds.has(id)) {
+              if (user?.id && String(user.id) !== id) {
+                try { pushJoinNotif(p); } catch { }
+              }
+            }
+          });
+
+          lastJoinIdsRef.current = currentIds;
+        } catch {
+        }
+      }, 2500);
+      pollRef.current = polling;
+    };
+
+    const run = async () => {
+      if (rtRoomIdRef.current !== roomId) {
+        rtRoomIdRef.current = roomId;
+        lastJoinIdsRef.current = new Set();
+      }
+      startPolling();
+      // Cleanup belongs to the effect which created those channel objects.
+      // Wait before using the same channel topics after an auth change/replay.
+      await rtCleanupRef.current;
+      if (!isCurrent()) return;
+      const retained = new Set(channelRefs.map(ref => ref.current).filter(Boolean));
+      if (retained.size) {
+        rtCleanupRef.current = Promise.all([rtCleanupRef.current, retireChannels(retained)]);
+        await rtCleanupRef.current;
+      }
+      if (!isCurrent()) return;
+
+      console.log('[CHANNEL_SETUP]', roomId);
+      const ch = supabase.channel(`lr_${roomId}`, {
+        config: {
+          broadcast: { self: true },
+        },
+      });
+
+      ownedChannels.add(ch);
+
+      console.log("[ROOM_GIFT_RT_MODE]", {
+        mode: "broadcast_only",
+        roomId
+      });
+
+      console.log("[ROOM_GIFT_PK_MODE]", {
+        roomId,
+        giftBroadcastMode: "ui_only_for_receivers",
+        localSendMode: "authoritative_pk_write",
+      });
+
+      ch.on("broadcast", { event: "kick" }, async ({ payload }) => {
+        try {
+          const targetId = payload?.user_id;
+          if (!targetId || !user?.id) return;
+          if (String(targetId) !== String(user.id)) return;
+
+          await leaveRoomPresence();
+
+          if (payload?.isBan) setErr("⛔ You have been banned from this room.");
+          else if (payload?.until) setErr(`👢 You were kicked until ${new Date(payload.until).toLocaleString()}`);
+          else setErr("👢 You were kicked.");
+
+          setTimeout(() => navigate("/rooms", { replace: true }), 600);
+        } catch { }
+      });
+
+      ch.on("broadcast", { event: "gift" }, async ({ payload }) => {
+        try {
+          console.log("[ROOM_GIFT_BROADCAST_RECEIVED]", payload);
+
+          const eventId = payload?.event_id;
+          const payloadRoomId = payload?.room_id;
+          const qty = payload?.quantity || 1;
+          const broadcastEffectLevel = payload?.effect_level || null;
+          const broadcastAnimationType = payload?.animation_type || null;
+
+          if (!eventId) return;
+          if (payloadRoomId && String(payloadRoomId) !== String(roomId)) return;
+          if (processedRoomGiftIdsRef.current.has(eventId)) return;
+
+          // PK score always affects DB regardless of who sent the gift
+          await handleIncomingRoomGiftEvent(eventId, 0, qty, true, true, false);
+        } catch (err) {
+          console.error("[ROOM_GIFT_BROADCAST_ERROR]", err);
+        }
+      });
+
+      ch.on("broadcast", { event: "gift_counters_reset" }, async ({ payload }) => {
+        try {
+          if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
+
+          const resetAt = payload?.reset_at || new Date().toISOString();
+
+          setMicGiftTotals({});
+          setMicGiftTotalsReady(true);
+          setRoom((prev) => ({
+            ...(prev || {}),
+            gift_counters_reset_at: resetAt
+          }));
+
+          try {
+            sessionStorage.removeItem(getMicGiftTotalsStorageKey(roomId));
+          } catch { }
+
+          await fetchAll();
+        } catch (err) {
+          console.error("[ROOM_GIFT_COUNTERS_RESET_BROADCAST_ERROR]", err);
+        }
+      });
+
+      ch.on("broadcast", { event: "gift_sent" }, ({ payload }) => {
+        try {
+          if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
+
+          // Show gift overlay
+          setGiftOverlay({
+            senderName: payload.sender_name,
+            senderAvatar: payload.sender_avatar,
+            receiverName: payload.receiver_name || 'Everyone',
+            receiverAvatar: payload.receiver_avatar || null,
+            isToAll: !!payload.is_to_all,
+            giftName: payload.gift_name,
+            giftIcon: payload.gift_icon,
+            quantity: payload.quantity,
+            coinsSpent: payload.coins_spent,
+          });
+          if (giftOverlayTimerRef.current) clearTimeout(giftOverlayTimerRef.current);
+          giftOverlayTimerRef.current = setTimeout(() => setGiftOverlay(null), 4000);
+
+          // Add gift notification to room chat
+          const giftNotifMsg = {
+            id: `gift_notif_${payload.ts || Date.now()}_${payload.sender_id}`,
+            type: 'gift_notification',
+            sender_id: payload.sender_id,
+            sender_name: payload.sender_name,
+            sender_avatar: payload.sender_avatar,
+            receiver_id: payload.receiver_id,
+            receiver_name: payload.receiver_name || 'User',
+            is_to_all: payload.is_to_all || false,
+            gift_name: payload.gift_name,
+            gift_icon: payload.gift_icon,
+            quantity: payload.quantity,
+            created_at: new Date(payload.ts || Date.now()).toISOString(),
+          };
+          setRoomGiftMessages(prev => {
+            if ((prev || []).some(m => m.id === giftNotifMsg.id)) return prev;
+            return [...(prev || []), giftNotifMsg];
+          });
+
+          // Animation is admitted only through the confirmed `gift` event or
+          // postgres listener below. gift_sent is a compatibility banner, not
+          // a second price-selected renderer. Old clients already send both.
+          const tier = getGiftTier(Number(payload?.coins_spent || 0));
+          if (['large', 'global'].includes(tier)) {
+            const globalPayload = {
+              ...payload, event_id: payload.event_id ? 'room:' + roomId + ':' + payload.event_id : undefined,
+              animation_url: payload.gift_animation_url || payload.gift_icon,
+              is_global: tier === 'global',
+            };
+            // The Global transport does not echo to its sender by default.
+            // Every origin viewer admits its banner locally; media still enters
+            // only through the canonical confirmed event. Network echoes dedupe.
+            receiveGlobalGiftRef.current?.({ payload: globalPayload });
+            const publicationId = globalPayload.event_id || [roomId, payload.ts, payload.sender_id, payload.gift_id].join(':');
+            if (String(payload.sender_id) === String(user?.id) && !publishedGlobalGiftIdsRef.current.has(publicationId)) {
+              publishedGlobalGiftIdsRef.current.add(publicationId);
+              while (publishedGlobalGiftIdsRef.current.size > 200) publishedGlobalGiftIdsRef.current.delete(publishedGlobalGiftIdsRef.current.values().next().value);
+              void supabase.channel('global_large_gifts').send({
+                type: 'broadcast', event: 'large_gift_banner', payload: globalPayload,
+              });
+            }
+          }
+
+          // Schedule leaderboard refresh
+          scheduleLeaderboardRefresh(400);
+        } catch (err) {
+          console.error("[GIFT_SENT_BROADCAST_ERROR]", err);
+        }
+      });
+
+      ch.on("broadcast", { event: "trivia_session_created" }, ({ payload }) => {
+        if (String(payload.room_id) !== String(roomId)) return;
+        // Auto-open trivia for all users in room
+        setShowTriviaGame(true);
+      });
+
+      ch.on("broadcast", { event: "trivia_question" }, ({ payload }) => {
+        if (String(payload.room_id) !== String(roomId)) return;
+        setShowTriviaGame(true);
+      });
+
+      ch.on("broadcast", { event: "spin_result" }, ({ payload }) => {
+        if (!payload) return;
+        if (String(payload.room_id) !== String(roomId)) return;
+
+        const resultMsg = {
+          id: payload.id || `result_${payload.winner_id}_${payload.room_id}`,
+          type: 'spin_result',
+          winner_name: payload.winner_name,
+          winner_avatar: payload.winner_avatar,
+          winner_id: payload.winner_id,
+          winner_coins: payload.winner_coins,
+          total_players: payload.total_players,
+          game_type: payload.game_type || 'spin',
+          team_mode: !!payload.team_mode,
+          winner_team: payload.winner_team || null,
+          winning_team_names: payload.winning_team_names || null,
+          winning_team_avatars: payload.winning_team_avatars || null,
+          per_player_prize: payload.per_player_prize || null,
+          total_team_prize: payload.total_team_prize || null,
+          announcement_text: payload.announcement_text || null,
+          entry_cost: payload.entry_cost,
+          created_at: new Date((payload.ts || Date.now()) + 1000).toISOString(),
+        };
+
+        setRoomGiftMessages(prev => {
+          if (prev.some(m => m.id === resultMsg.id)) return prev;
+          return [...prev, resultMsg];
+        });
+      });
+
+      ch.on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'live_room_gift_events',
+          filter: `room_id=eq.${roomId}`,
+        },
+        async (payload) => {
+          try {
+            if (!payload?.new) return;
+            const event = payload.new;
+            console.log('[GIFT_EVENT_RT]', event);
+            // The broadcast "gift" listener (shouldAffectPkDb=true) is authoritative for PK scoring.
+            // This postgres_changes listener is unreliable (often doesn't fire), so display-only (shouldAffectPkDb=false).
+            if (processedRoomGiftIdsRef.current.has(event.id)) return;
+            await handleIncomingRoomGiftEvent(event.id, 0, null, false);
+          } catch (err) {
+            console.error('[GIFT_EVENT_RT_ERROR]', err);
+          }
+        }
+      );
+
+      ch.on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'room_spin_sessions',
+          filter: `room_id=eq.${roomId}`,
+        },
+        async (payload) => {
+          const session = payload?.new;
+          if (session?.id && Boolean(session.is_staff_practice) !== staffPracticeRef.current) return;
+          if (session?.status === 'waiting' ||
+              session?.status === 'spinning') {
+            setActiveSpinSession(session);
+          } else {
+            setActiveSpinSession(null);
+          }
+        }
+      );
+
+      ch.on("broadcast", { event: "pk_score_updated" }, async ({ payload }) => {
+        try {
+          if (payload?.room_id && String(payload.room_id) === String(roomId)) {
+            if (import.meta.env.VITE_STAFF_POLICY_V1 === 'true') {
+              await loadCurrentPkSession();
+            } else {
+            setPkScores({
+              A: Number(payload?.score_a || 0),
+              B: Number(payload?.score_b || 0),
+            });
+            }
+
+            // Refresh leaderboard if open
+            if (showLeaderboard) {
+              scheduleLeaderboardRefresh(300);
+            }
+          }
+        } catch (err) {
+          console.error("[PK_SCORE_UPDATED_BROADCAST_ERROR]", err);
+        }
+      });
+
+      ch.on("broadcast", { event: "pk_updated" }, async ({ payload }) => {
+        try {
+          if (payload?.room_id && String(payload.room_id) === String(roomId)) {
+            console.log("[PK_BROADCAST_DISPLAY_SYNC]", {
+              hasDisplaySides: !!payload?.display_sides,
+              displaySides: payload?.display_sides || null
+            });
+            if (payload?.display_sides) {
+              setPkDisplaySides(payload.display_sides);
+            }
+            await loadPkState();
+            await loadCurrentPkSession();
+          }
+        } catch (err) {
+          console.error("[PK_UPDATED_BROADCAST_ERROR]", err);
+        }
+      });
+
+      ch.on("broadcast", { event: "pk_result" }, async ({ payload }) => {
+        if (String(payload?.room_id) === String(roomId)) await loadPkState();
+      });
+
+      ch.on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "live_room_mic_seats", filter: `room_id=eq.${roomId}` },
+        async () => {
+          if (!isCurrent()) return;
+          try {
+            await loadMicSeats();
+          } catch { }
+        }
+      );
+
+      ch.on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "live_room_presence", filter: `room_id=eq.${roomId}` },
+        async (payload) => {
+          if (!isCurrent()) return;
+          try {
+            const ppl = await loadActiveParticipants();
+            if (!isCurrent()) return;
+
+            if (payload?.eventType === "INSERT") {
+              const uid = payload?.new?.user_id;
+              if (uid) {
+                const joined = ppl.find((x) => String(x.user_id) === String(uid));
+                if (joined) pushJoinNotif(joined);
+              }
+            }
+          } catch { }
+        }
+      );
+
+      ch.on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "live_room_mutes", filter: `room_id=eq.${roomId}` },
+        async () => {
+          if (!isCurrent()) return;
+          try {
+            const m = await fetchMutes();
+            if (mountedRef.current && isCurrent()) setMutesMap(m);
+          } catch { }
+        }
+      );
+
+      ch.on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "live_room_roles", filter: `room_id=eq.${roomId}` },
+        async (payload) => {
+          try {
+            await loadRoomRole();
+          } catch { }
+        }
+      );
+
+      ch.on("broadcast", { event: "chat_cleared" }, ({ payload }) => {
+  void chatInvalidatorRef.current?.hint(payload);
+});
+
+      ch.on("broadcast", { event: "chat_toggled" }, ({ payload }) => {
+  void chatInvalidatorRef.current?.hint(payload);
+});
+
+      ch.on("broadcast", { event: "room_locked" }, ({ payload }) => {
+  if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
+  setRoom((prev) => ({
+    ...prev,
+    is_locked: payload?.is_locked ?? true,
+    lock_expires_at: payload?.lock_expires_at ?? prev?.lock_expires_at,
+  }));
+});
+
+      ch.on("broadcast", { event: "room_unlocked" }, ({ payload }) => {
+  if (String(payload?.room_id) === String(roomId)) {
+    setRoom((prev) => ({
+      ...prev,
+      is_locked: false,
+      lock_expires_at: payload?.lock_expires_at ?? prev?.lock_expires_at,
+    }));
+  }
+});
+
+      ch.on("broadcast", { event: "admin_room_update" }, ({ payload }) => {
+  if (!payload || String(payload.room_id) !== String(roomId)) return;
+  setRoom(prev => prev ? { ...prev, ...roomBroadcastFields(payload) } : prev);
+  void chatInvalidatorRef.current?.hint(payload);
+  if (payload.action === 'ban' || payload.is_active === false) {
+    toast('⛔ This room has been closed by admin');
+    setTimeout(() => navigate('/rooms', { replace: true }), 2000);
+  }
+  if (payload.action === 'clear_background') {
+    setRoom(prev => prev ? { ...prev, background_url: null } : prev);
+  }
+});
+
+      ch.on("broadcast", { event: "background_changed" }, ({ payload }) => {
+        if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
+        if (payload?.background_url !== undefined) {
+          setRoom(prev => prev ? { ...prev, background_url: payload.background_url } : prev);
+        }
+      });
+
+      ch.on("broadcast", { event: "room_emoji" }, ({ payload }) => {
+        if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
+        if (payload?.user_id && String(payload.user_id) === String(user?.id)) return;
+        if (payload?.emoji_src) {
+          showEmojiEffect(
+            payload.user_id,
+            payload.emoji_src,
+            payload.is_on_seat,
+            payload.emoji_flip,
+            payload.emoji_animation
+          );
+        }
+      });
+
+      ch.on("broadcast", { event: "room_follow_changed" }, ({ payload }) => {
+        if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
+
+        if (payload?.action === 'follow') {
+          setFollowsCount((prev) => prev + 1);
+
+          if (payload?.profile) {
+            setFollowersList((prev) => {
+              const exists = prev.some(
+                (f) => String(f.user_id) === String(payload.user_id)
+              );
+              if (exists) return prev;
+              return [{
+                user_id: payload.user_id,
+                name: payload.profile.name || 'User',
+                avatar_url: payload.profile.avatar_url || null,
+                is_vip: !!payload.profile.is_vip,
+                vip_number: payload.profile.vip_number || null,
+                followed_at: new Date().toISOString(),
+              }, ...prev];
+            });
+          }
+
+          if (String(payload.user_id) === String(user?.id)) {
+            setIsFollowingRoom(true);
+          }
+        }
+
+        if (payload?.action === 'unfollow') {
+          setFollowsCount((prev) => Math.max(0, prev - 1));
+
+          setFollowersList((prev) =>
+            prev.filter((f) =>
+              String(f.user_id) !== String(payload.user_id)
+            )
+          );
+
+          if (String(payload.user_id) === String(user?.id)) {
+            setIsFollowingRoom(false);
+          }
+        }
+      });
+
+      ch.on('broadcast', { event: 'music_playing' }, ({ payload }) => {
+        if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
+        if (payload?.action === 'stop') {
+          roomMusicPlayer.stop();
+          setMusicPlaying(false);
+          setMusicStartedBy(null);
+          setCurrentSongIndex(null);
+          setMusicProgress(0);
+          clearInterval(musicProgressIntervalRef.current);
+          toast('🎵 Music stopped', 1200);
+        }
+
+        if (payload?.action === 'play') {
+          setMusicPlaying(true);
+          setCurrentSongIndex(payload?.song_index ?? null);
+          setMusicStartedBy(payload?.started_by ?? null);
+          if (String(payload?.started_by) !== String(user?.id)) {
+            toast(`🎵 Now playing: ${payload?.song_title}`, 2000);
+          }
+        }
+      });
+
+      ch.on(
+  "postgres_changes",
+  { event: "UPDATE", schema: "public", table: "live_rooms", filter: `id=eq.${roomId}` },
+  (payload) => {
+    if (!payload?.new) return;
+    const updated = publicVoiceRoomFields(payload.new);
+
+    // حدّث كل التغييرات دفعة واحدة
+    setRoom(prev => prev ? { ...prev, ...updated } : prev);
+
+    // لو الغرفة اتحظرت - اطرد الكل
+    if (updated.is_active === false) {
+      setTimeout(() => navigate('/rooms', { replace: true }), 2000);
+    }
+  }
+);
+
+      channelRef.current = ch;
+
+      ch.subscribe((status) => {
+        if (!mountedRef.current || !isCurrent()) return;
+
+        if (status === "SUBSCRIBED") {
+          setRtStatus("SUBSCRIBED");
+          stopPolling();
+        } else if (status === "CLOSED") {
+          setRtStatus("CLOSED");
+          startPolling();
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          setRtStatus("ERROR");
+          startPolling();
+        }
+      });
+
+      const participantsChannel = supabase
+        .channel(`live-room-participants-${roomId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'live_room_participants',
+            filter: `room_id=eq.${roomId}`
+          },
+          async (payload) => {
+            if (!isCurrent()) return;
+            const userId = payload.new?.user_id;
+            await loadActiveParticipants();
+            if (!isCurrent()) return;
+
+            let displayName = "User";
+            let avatarUrl = null;
+
+            if (userId) {
+              const joinedUser =
+                participantsMapRef.current?.[String(userId)] ||
+                activeParticipantsRef.current.find(p => String(p.user_id) === String(userId)) ||
+                null;
+
+              let profileRow = null;
+              if (!joinedUser) {
+                const { data } = await supabase
+                  .from('v_user_profile_public')
+                  .select('id, name, avatar_url')
+                  .eq('id', userId)
+                  .limit(1)
+                  .maybeSingle();
+                profileRow = data;
+              }
+
+              displayName =
+                joinedUser?.display_name ||
+                joinedUser?.full_name ||
+                joinedUser?.raw_profile?.name ||
+                profileRow?.name ||
+                'User';
+
+              avatarUrl =
+                joinedUser?.avatar_url ||
+                joinedUser?.raw_profile?.avatar_url ||
+                profileRow?.avatar_url ||
+                null;
+            }
+
+            if (!isCurrent()) return;
+            if (userId && (!user?.id || String(userId) !== String(user.id))) {
+                pushJoinNotif({ user_id: userId, display_name: displayName, avatar_url: avatarUrl });
+                
+                const joinMsg = {
+                  id: `join_${userId}_${Date.now()}`,
+                  type: 'join_notification',
+                  name: displayName,
+                  avatar: avatarUrl,
+                  created_at: new Date().toISOString(),
+                };
+                setMessages((prev) => [...prev, joinMsg]);
+              }
+            }
+          )
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'live_room_participants',
+            filter: `room_id=eq.${roomId}`
+          },
+          async (payload) => {
+            if (!isCurrent()) return;
+            if (payload.new?.left_at === null && payload.old?.left_at !== null) {
+              const userId = payload.new?.user_id;
+              await loadActiveParticipants();
+              if (!isCurrent()) return;
+
+              let displayName = "User";
+              let avatarUrl = null;
+
+              if (userId) {
+                const joinedUser =
+                  participantsMapRef.current?.[String(userId)] ||
+                  activeParticipantsRef.current.find(p => String(p.user_id) === String(userId)) ||
+                  null;
+
+                let profileRow = null;
+                if (!joinedUser) {
+                  const { data } = await supabase
+                    .from('v_user_profile_public')
+                    .select('id, name, avatar_url')
+                    .eq('id', userId)
+                    .limit(1)
+                    .maybeSingle();
+                  profileRow = data;
+                }
+
+                displayName =
+                  joinedUser?.display_name ||
+                  joinedUser?.full_name ||
+                  joinedUser?.raw_profile?.name ||
+                  profileRow?.name ||
+                  'User';
+
+                avatarUrl =
+                  joinedUser?.avatar_url ||
+                  joinedUser?.raw_profile?.avatar_url ||
+                  profileRow?.avatar_url ||
+                  null;
+              }
+
+              if (!isCurrent()) return;
+            if (userId && (!user?.id || String(userId) !== String(user.id))) {
+                pushJoinNotif({ user_id: userId, display_name: displayName, avatar_url: avatarUrl });
+                setMessages((prev) => [...prev, {
+                  id: `join_${userId}_${Date.now()}`,
+                  type: 'join_notification',
+                  name: displayName,
+                  avatar: avatarUrl,
+                  created_at: new Date().toISOString(),
+                }]);
+              }
+            } else if (payload.new?.left_at && !payload.old?.left_at) {
+              await loadActiveParticipants();
+            }
+          }
+        )
+        .subscribe();
+
+      ownedChannels.add(participantsChannel);
+      participantsChannelRef.current = participantsChannel;
+
+      // Mic-seat changes already share the primary room channel above, whose
+      // failure handler also enables polling. Do not subscribe a second time.
+
+      const micRequestsChannel = supabase
+        .channel(`live-room-mic-requests-${roomId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'live_room_mic_requests',
+            filter: `room_id=eq.${roomId}`
+          },
+          async () => {
+            if (!isCurrent()) return;
+            await refreshMicRequestsState();
+          }
+        )
+        .subscribe();
+
+      ownedChannels.add(micRequestsChannel);
+      micRequestsChannelRef.current = micRequestsChannel;
+
+      const roomSongsChannel = supabase
+        .channel(`live-room-songs-${roomId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'room_songs',
+            filter: `room_id=eq.${roomId}`
+          },
+          async () => {
+            try {
+              await fetchPlaylist();
+            } catch {}
+          }
+        )
+        .subscribe();
+
+      ownedChannels.add(roomSongsChannel);
+      roomSongsChannelRef.current = roomSongsChannel;
+    };
+
+    run();
 
     return () => {
-      stopped = true;
-      clearInterval(id);
+      active = false;
+      mountedRef.current = false;
+      stopPolling();
+      if (largeGiftBannerTimerRef.current) {
+        clearTimeout(largeGiftBannerTimerRef.current);
+      }
+      if (miniRoomActiveRef.current) return;
+      rtCleanupRef.current = Promise.all([rtCleanupRef.current, retireChannels(ownedChannels)]);
     };
-  }, [roomId, user?.id, canModerate]);
+  }, [roomId, user?.id]);
+
+
 
   useEffect(() => {
     if (!user?.id) return;
-    if(requiresApprovedRealtime(supabase))return;
     const msgChannel = supabase
       .channel(`private_msgs_notif_${user.id}`)
       .on(
@@ -6293,7 +7149,6 @@ useEffect(() => {
         }, 150);
       });
 
-    if(requiresApprovedRealtime(supabase))return;
     const channel = supabase
       .channel(`mini_chat_${inRoomChatThreadId}`)
       .on(
@@ -6870,6 +7725,14 @@ useEffect(() => {
         onGlobalMsgClick={() => setShowRoomJoinConfirm(true)}
       />
 
+      <VoiceConnectionStatus status={voiceStatus} error={voiceError} onRetry={startVoice} audioBlocked={voiceAudioBlocked} onEnableAudio={async () => {
+        const currentRoom = livekitRoomRef.current;
+        if (!currentRoom) return;
+        try { await currentRoom.startAudio(); }
+        catch { toast('Audio could not start. Tap Enable audio to try again.', 3000); }
+        finally { if (livekitRoomRef.current === currentRoom) setVoiceAudioBlocked(!currentRoom.canPlaybackAudio); }
+      }} />
+
       {showMusicPanel && canModerate && (<RoomMusicPanel {...{setShowMusicPanel,playlist,musicPlaying,currentSongIndex,canModerate,playSong,stopMusic,musicProgress,roomMusicPlayer,musicVolume,changeMusicVolume,songInputRef,handleSongUpload,uploadingSong,setMusicPlaying,moveSong,deleteSong}}/>
       )}
 
@@ -7184,6 +8047,7 @@ useEffect(() => {
             micSeatRefs={micSeatRefs}
             removeFromMic={removeFromMic}
             leaveMySeat={leaveMySeat}
+            leaveSeatPending={leaveSeatPending}
             openSeatMenu={openSeatMenu}
             openUserCard={openUserCard}
             toast={toast}
@@ -7196,7 +8060,7 @@ useEffect(() => {
           />
 
           {/* Side action column */}
-          <div className="absolute right-0 bottom-28 sm:bottom-16 z-30 flex flex-col gap-2 pr-1.5">
+          <div className="absolute right-0 bottom-16 z-30 flex flex-col gap-2 pr-1.5">
             {/* Follow */}
             <button
               onClick={toggleFollowRoom}
@@ -7265,6 +8129,8 @@ useEffect(() => {
             user={user}
             toggleMicMute={toggleMicMute}
             isMicMuted={isMicMuted}
+            micChangePending={micChangePending}
+            voiceConnecting={voiceStatus === "connecting"}
             requestMic={requestMic}
             myPendingRequest={myPendingRequest}
             text={text}
@@ -7822,7 +8688,7 @@ useEffect(() => {
                   setFloatingRepeat(null);
                 }, 8000);
               }}
-              isVIP={isVipActive(currentUserProfile)}
+              isVIP={staffBenefits.vip_gift_catalog === true || isVipActive(currentUserProfile)}
               userCoins={userWalletCoins}
               seatedUsers={seatedUsers}
               allParticipants={
@@ -7887,6 +8753,7 @@ useEffect(() => {
       )}
 
       <GamesLobby
+        staffPractice={staffPractice}
         open={showGamesLobby}
         onClose={() => setShowGamesLobby(false)}
         activeSpinSession={activeSpinSession}
@@ -7904,6 +8771,8 @@ useEffect(() => {
       />
 
       <SpinGame
+          key={`${user?.id}:${staffPractice}`}
+          staffPractice={staffPractice}
         open={showSpinGame}
         onClose={() => setShowSpinGame(false)}
         roomId={roomId}
@@ -7930,7 +8799,7 @@ useEffect(() => {
             console.log('[SPIN_RESULT_MSG]', resultMsg);
 
             // Add locally
-            if(!hasApprovedRoomEvents(supabase))setRoomGiftMessages(prev => {
+            setRoomGiftMessages(prev => {
               if (prev.some(m => m.id === resultMsg.id)) return prev;
               return [...prev, resultMsg];
             });
@@ -7969,6 +8838,25 @@ useEffect(() => {
               setLargeGiftBanner(null);
             }, 10000);
 
+            if (globalGiftChannelRef.current) {
+              globalGiftChannelRef.current.send({
+                type: 'broadcast',
+                event: 'large_gift_banner',
+                payload: {
+                  room_id: roomId,
+                  sender_name: winnerName,
+                  sender_avatar: winnerAvatar,
+                  receiver_name: `🪙 ${winnerCoins.toLocaleString()}`,
+                  receiver_avatar: null,
+                  gift_name: '🎡 Spin Winner',
+                  gift_icon: null,
+                  animation_url: null,
+                  is_to_all: false,
+                  is_global: winnerCoins >= 50000,
+                  ts: Date.now(),
+                },
+              });
+            }
           }
         }}
         onCoinsUpdated={() => {
@@ -7983,6 +8871,8 @@ useEffect(() => {
       />
 
       <RaceGame
+          key={`${user?.id}:${staffPractice}`}
+          staffPractice={staffPractice}
         open={showRaceGame}
         onClose={() => setShowRaceGame(false)}
         roomId={roomId}
@@ -8014,7 +8904,7 @@ useEffect(() => {
             created_at: new Date(now + 1000).toISOString(),
           };
 
-          if(!hasApprovedRoomEvents(supabase))setRoomGiftMessages(prev => {
+          setRoomGiftMessages(prev => {
             if (prev.some(m => m.id === resultMsg.id)) return prev;
             return [...prev, resultMsg];
           });
@@ -8054,11 +8944,32 @@ useEffect(() => {
               setLargeGiftBanner(null);
             }, 10000);
 
+            if (globalGiftChannelRef.current) {
+              globalGiftChannelRef.current.send({
+                type: 'broadcast',
+                event: 'large_gift_banner',
+                payload: {
+                  room_id: roomId,
+                  sender_name: winnerName,
+                  sender_avatar: winnerAvatar,
+                  receiver_name: `🪙 ${winnerCoins.toLocaleString()}`,
+                  receiver_avatar: null,
+                  gift_name: '🎲 Race Winner',
+                  gift_icon: null,
+                  animation_url: null,
+                  is_to_all: false,
+                  is_global: winnerCoins >= 50000,
+                  ts: Date.now(),
+                },
+              });
+            }
           }
         }}
       />
 
       <LudoGame
+          key={`${user?.id}:${staffPractice}`}
+          staffPractice={staffPractice}
         open={showLudoGame}
         onClose={() => setShowLudoGame(false)}
         roomId={roomId}
@@ -8117,7 +9028,7 @@ useEffect(() => {
             created_at: new Date(now + 1000).toISOString(),
           };
 
-          if(!hasApprovedRoomEvents(supabase))setRoomGiftMessages(prev => {
+          setRoomGiftMessages(prev => {
             if (prev.some(m => m.id === resultMsg.id)) return prev;
             return [...prev, resultMsg];
           });
@@ -8171,6 +9082,26 @@ useEffect(() => {
               setLargeGiftBanner(null);
             }, 10000);
 
+            if (globalGiftChannelRef.current) {
+              globalGiftChannelRef.current.send({
+                type: 'broadcast',
+                event: 'large_gift_banner',
+                payload: {
+                  room_id: roomId,
+                  sender_name: bannerSenderName,
+                  sender_avatar: bannerSenderAvatar,
+                  receiver_name: bannerReceiverName,
+                  team_winner_names: teamMode ? teamNames : null,
+                  team_winner_avatars: teamMode ? teamAvatars : null,
+                  gift_name: '🎯 Ludo Winner',
+                  gift_icon: null,
+                  animation_url: null,
+                  is_to_all: false,
+                  is_global: isGlobalBanner,
+                  ts: Date.now(),
+                },
+              });
+            }
           }
         }}
       />
@@ -8210,6 +9141,14 @@ useEffect(() => {
             ts: Date.now(),
           };
 
+          // Send via the already-subscribed global channel
+          if (globalGiftChannelRef.current) {
+            globalGiftChannelRef.current.send({
+              type: 'broadcast',
+              event: 'large_gift_banner',
+              payload: bannerPayload,
+            });
+          }
 
           // Show locally for sender immediately (listener filters out same room)
           if (largeGiftBannerTimerRef.current) clearTimeout(largeGiftBannerTimerRef.current);
@@ -8265,6 +9204,26 @@ useEffect(() => {
             });
             largeGiftBannerTimerRef.current = setTimeout(() => setLargeGiftBanner(null), 10000);
 
+            // بعت لباقي اللاعبين
+            if (globalGiftChannelRef.current) {
+              globalGiftChannelRef.current.send({
+                type: 'broadcast',
+                event: 'large_gift_banner',
+                payload: {
+                  room_id: roomId,
+                  sender_name: currentUserProfile?.name || 'Player',
+                  sender_avatar: currentUserProfile?.avatar_url || null,
+                  receiver_name: receiverName,
+                  receiver_avatar: null,
+                  gift_name: '🎰 Slot Machine',
+                  gift_icon: giftIcon || null,
+                  animation_url: null,
+                  is_to_all: false,
+                  is_global: isGlobal,
+                  ts: Date.now(),
+                },
+              });
+            }
           }
         }}
       />
@@ -8340,6 +9299,8 @@ useEffect(() => {
 )}
 
       <TriviaGame
+          key={`${user?.id}:${staffPractice}`}
+          staffPractice={staffPractice}
         open={showTriviaGame}
         onClose={() => setShowTriviaGame(false)}
         roomId={roomId}
@@ -8371,7 +9332,7 @@ useEffect(() => {
             created_at: new Date(now + 1000).toISOString(),
           };
 
-          if(!hasApprovedRoomEvents(supabase))setRoomGiftMessages(prev => {
+          setRoomGiftMessages(prev => {
             if (prev.some(m => m.id === resultMsg.id)) return prev;
             return [...prev, resultMsg];
           });

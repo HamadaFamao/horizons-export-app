@@ -447,13 +447,22 @@
   font-size: 12px;
   color: #6a7d88;
 }
-.home-loading > div:first-child {
-  height: 36px;
-  width: 36px;
-  border-radius: 50%;
-  background: #edf1f3;
-  margin-bottom: 12px;
-}
+.home-loading__author {display:flex;align-items:center;gap:12px;}
+.home-loading__author i {width:40px;height:40px;border-radius:50%;flex-shrink:0;}
+.home-loading__author > div {width:42%;}
+.home-loading__skeleton b {display:block;height:10px;border-radius:6px;margin:8px 0;}
+.home-loading__skeleton b:last-child {width:65%;}
+.home-loading__skeleton i,.home-loading__skeleton b {background:#edf1f3;}
+.home-loading__skeleton {animation:home-loading-pulse 1.8s ease-in-out infinite;}
+.home-loading__lines {width:70%;margin-top:16px;}
+.home-loading__caption {display:block;margin-top:16px;}
+.home-loading-spin {display:inline-block;vertical-align:middle;margin-inline-end:7px;animation:home-loading-turn 1s linear infinite;}
+.home-state .home-retry-note {font-size:12px;opacity:.8;}
+.dark .home-loading {background:#202629;border-color:#3b4043;color:#c3c7c8;}
+.dark .home-loading__skeleton i,.dark .home-loading__skeleton b,.dark .home-loading__media {background:#374248;}
+@keyframes home-loading-pulse {50%{opacity:.55;}}
+@keyframes home-loading-turn {to{transform:rotate(360deg);}}
+@media(prefers-reduced-motion:reduce){.home-loading__skeleton,.home-loading-spin{animation:none;}}
 .home-loading__media {
   margin-top: 20px;
   height: 280px;
@@ -1147,7 +1156,7 @@ body:has([role=dialog]) .home-continue {display:none;}
 .home-brand-entrance .home-create { background:linear-gradient(130deg,#236b78,#425f88); box-shadow:0 3px 12px #265e8120; }
 .home-brand-entrance .home-toolbar__actions { gap:5px; }
 .home-brand-entrance .home-toolbar__actions>.home-icon { background:#ffffffa0; border:1px solid #dce9eb; }
-.home-brand-entrance header a img[alt="Famo"] { height:70px; width:90px; }
+.home-brand-entrance header a img[alt="Famo"] { height:40px; width:40px; }
 .home-explore-showcase--live { margin:16px 0 10px; padding:0 16px; border:0; border-radius:0; background:transparent; }
 .home-explore-showcase--live>header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:10px; }
 .home-explore-showcase--live h2 { font-size:15px; margin:0; letter-spacing:-.2px; }
@@ -1204,3 +1213,145 @@ body:has([role=dialog]) .home-continue {display:none;}
 @media(max-width:740px){.home-explore-showcase--live .home-showcase-card{flex-basis:min(224px,78%)}.home-showcase-face{min-height:194px;padding:16px}.home-explore-showcase--live .home-explore-districts{gap:11px}}
 @media(prefers-reduced-motion:no-preference){.home-showcase-card{transition:box-shadow 160ms ease-out,border-color 160ms ease-out}.home-showcase-photo{transition:transform 200ms ease-out}}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){.home-showcase-card:hover{box-shadow:0 8px 20px #193b4926;border-color:#8fbac4}.home-showcase-card:hover .home-showcase-photo{transform:scale(1.025)}}
+
+/* Famo identity layer: warm paper, graphite, cyan and a restrained orange accent. */
+.famo-home { --home-ink:#45484d; --home-line:#e8eaec; color:#45484d; background:#faf9f6; }
+.famo-home > header,
+.famo-home .home-brand-entrance,
+.famo-home .home-toolbar { color:#45484d; }
+.famo-home .home-brand-entrance { background:radial-gradient(ellipse at 8% 5%,#10b7dd20,transparent 58%),radial-gradient(ellipse at 92% 70%,#f58a3218,transparent 55%),#faf9f6; border-bottom-color:#e8eaec; }
+.famo-home .home-toolbar { background:#faf9f6f5; }
+.famo-home .home-eyebrow { color:#68747a; }
+.famo-home .home-title-dot { background:#10b7dd; }
+.famo-home .home-create,
+.famo-home .home-brand-entrance .home-create { background:#087e9b; color:#fff; box-shadow:0 4px 12px #087e9b24; }
+.famo-home .home-icon { color:#45484d; }
+.famo-home .home-icon:hover { background:#10b7dd18; }
+.famo-home .home-ribbon-band,
+.famo-home .home-ribbon { background-color:transparent; }
+.famo-home .home-ribbon { color:#45484d; border-color:#e8eaec; }
+.famo-home .home-ribbon__moment svg,
+.famo-home .home-explore-showcase .home-showcase-footer { color:#087e9b; }
+.famo-home .home-search,
+.famo-home .home-uploader,
+.famo-home .home-person-slide,
+.famo-home .home-room-slide { border-color:#e8eaec; }
+.famo-home .home-composer__spark { color:#087e9b; border-color:#e8eaec; }
+.famo-home button:focus-visible,
+.famo-home a:focus-visible,
+.home-search button:focus-visible,
+.home-search a:focus-visible { outline-color:#087e9b; }
+.dark .famo-home { --home-ink:#f4f3ef; --home-line:#393d40; color:#f4f3ef; background:#191b1d; }
+.dark .famo-home > header,
+.dark .famo-home .home-brand-entrance,
+.dark .famo-home .home-toolbar { color:#f4f3ef; background-color:#1c1f21; border-color:#393d40; }
+.dark .famo-home .home-brand-entrance { background:radial-gradient(ellipse at 8% 5%,#10b7dd22,transparent 58%),radial-gradient(ellipse at 92% 70%,#f58a321c,transparent 55%),#1c1f21; }
+.dark .famo-home .home-toolbar { background:#1c1f21f5; }
+.dark .famo-home .home-eyebrow,
+.dark .famo-home .home-toolbar h1,
+.dark .famo-home .home-icon { color:#f4f3ef; }
+.dark .famo-home .home-ribbon-band { background:#191b1d; }
+.dark .famo-home .home-ribbon { color:#e7e8e5; border-color:#393d40; }
+.dark .famo-home .home-composer__spark,
+.dark .famo-home .home-uploader,
+.dark .famo-home .home-person-slide,
+.dark .famo-home .home-room-slide,
+.dark .famo-home .home-search { background:#222528; color:#f4f3ef; border-color:#393d40; }
+.dark .famo-home .home-composer > button:not(.home-icon) { color:#c3c7c8; }
+.dark .famo-home .home-explore-showcase { color:#f4f3ef; }
+
+/* Equal-size cards make People, Rooms and Explore feel like one Home system. */
+.famo-home .home-carousel > *,
+.famo-home .home-carousel--rooms > * { flex-basis:176px; }
+.famo-home .home-room-slide { display:block; padding:4px; border:1px solid var(--home-line); border-radius:20px; background:linear-gradient(155deg,#fff 62%,#fcf3eb); }
+.famo-home .home-room-slide__cover { height:182px; border-radius:16px; overflow:hidden; }
+.famo-home .home-room-slide__info { padding:11px 9px; }
+.famo-home .home-room-slide__info > strong { font-size:14px; }
+.famo-home .home-room-slide__info > small { margin-top:5px; color:#68747a; }
+.famo-home .home-room-slide__info > .home-room-activity { margin-top:6px; }
+.famo-home .home-room-slide__info > .home-room-activity > span { font-size:9px; padding:3px 6px; }
+.famo-home .home-explore-showcase--live .home-district { flex:0 0 176px; width:176px; min-height:238px; }
+.famo-home .home-explore-showcase--live .home-explore-districts > .home-district.famo-size-portrait { flex:0 0 176px; width:176px; max-width:none; min-height:238px; height:238px; aspect-ratio:auto; }
+.famo-home .home-explore-showcase--live .home-showcase-card { flex:0 0 176px; }
+.famo-home .home-explore-showcase .home-showcase-face { min-height:238px; padding:14px; }
+.famo-home .home-explore-showcase .home-district-title { font-size:17px; }
+.famo-home .home-showcase-subtitle { font-size:10px; min-height:30px; }
+@media(max-width:740px) {
+  .famo-home .home-carousel > *,
+  .famo-home .home-carousel--rooms > * { flex-basis:158px; }
+  .famo-home .home-room-slide__cover { height:174px; }
+  .famo-home .home-explore-showcase--live .home-district { flex-basis:158px; width:158px; min-height:238px; }
+  .famo-home .home-explore-showcase--live .home-explore-districts > .home-district.famo-size-portrait { flex-basis:158px; width:158px; height:238px; }
+  .famo-home .home-explore-showcase--live .home-showcase-card { flex-basis:158px; }
+  .famo-home .home-explore-showcase .home-showcase-face { min-height:238px; padding:12px; }
+}
+
+/* Shared Home card dimensions: retain all metadata without changing actions. */
+.famo-home .home-person-slide { height:280px; flex-shrink:0; }
+.famo-home .home-person-slide__photo { height:174px; }
+.famo-home .home-room-slide__info { gap:4px; padding:10px 9px; }
+.famo-home .home-room-slide__info > small { margin-top:0; font-size:10px; line-height:1.4; }
+.famo-home .home-room-slide__info > .home-room-activity { margin-top:0; gap:3px; }
+.famo-home .home-room-slide__info > .home-room-activity > span { padding:2px 4px; min-width:0; }
+.famo-home .home-explore-showcase--live .home-showcase-card,
+.famo-home .home-explore-showcase--live .home-explore-districts > .home-district.famo-size-portrait { height:280px; min-height:280px; }
+.famo-home .home-explore-showcase .home-showcase-face { height:278px; min-height:278px; }
+.famo-home .home-explore-showcase details[open].home-showcase-card { height:auto; }
+@media(max-width:740px) { .famo-home .home-person-slide__photo { height:166px; } }
+.dark .famo-home .home-invitation { background:linear-gradient(145deg,#292b2d,#222528); border-color:#393d40; color:#f4f3ef; }
+.dark .famo-home .home-invitation__heading h2 { color:#f4f3ef; }
+.dark .famo-home .home-person-slide__info > small,
+.dark .famo-home .home-room-slide__info > small { color:#bac3c7; }
+.dark .famo-home .home-explore-showcase header p { color:#bac3c7; }
+.dark .famo-home .home-explore-showcase .home-showcase-footer { color:#71d7ed; }
+
+/* Home entrance shares the approved graphite/orange/cyan identity. */
+.famo-home .home-brand-entrance {background:var(--background);border-radius:0;box-shadow:none;}
+.famo-home .home-brand-entrance .home-toolbar {max-width:720px;margin:16px auto 0;padding:22px 20px 18px;border:1px solid #45484d16;border-bottom:0;border-radius:24px 24px 0 0;background:linear-gradient(120deg,#fffaf4,#f5f7f8 65%,#eaf8fb);align-items:center;}
+.famo-home .home-brand-kicker {color:#946020;font-size:9px;letter-spacing:.12em;line-height:1.6;}
+.famo-home .home-brand-entrance h1 {color:#45484d;font-size:28px;line-height:1.2;letter-spacing:-.8px;}
+.famo-home .home-brand-copy {color:#717579;font-size:12px;line-height:1.6;}
+.famo-home .home-brand-entrance .home-create {background:#45484d;box-shadow:0 4px 12px #45484d18;border-radius:16px;}
+.famo-home .home-brand-entrance .home-toolbar__actions>.home-icon {color:#45484d;background:#fff;border-color:#45484d20;}
+.famo-home .home-brand-entrance .home-ribbon-band {max-width:720px;margin:auto;padding:0 20px 16px;border:1px solid #45484d16;border-top:0;border-radius:0 0 24px 24px;background:linear-gradient(120deg,#fffaf4,#f5f7f8 65%,#eaf8fb);}
+.famo-home .home-ribbon {border-top:1px solid #45484d16;padding-top:10px;}
+.famo-home .home-ribbon__label {color:#45484d;font-size:10px;letter-spacing:.04em;border-color:#45484d20;white-space:nowrap;}
+.famo-home .home-ribbon__label span {color:#946020;}
+.famo-home .home-ribbon__moment {color:#5c6266;font-size:12px;}
+.famo-home .home-ribbon .home-icon {color:#5c6266;}
+.dark .famo-home .home-brand-entrance {background:#191b1d;}
+.dark .famo-home .home-brand-entrance .home-toolbar,.dark .famo-home .home-brand-entrance .home-ribbon-band {background:linear-gradient(120deg,#2b2521,#222528 65%,#203137);border-color:#3b4043;}
+.dark .famo-home .home-brand-entrance h1,.dark .famo-home .home-ribbon__label {color:#f4f3ef;}
+.dark .famo-home .home-brand-kicker,.dark .famo-home .home-ribbon__label span {color:#ffb76a;}
+.dark .famo-home .home-brand-copy,.dark .famo-home .home-ribbon__moment,.dark .famo-home .home-ribbon .home-icon {color:#c3c7c8;}
+.dark .famo-home .home-ribbon {border-color:#3b4043;}
+.dark .famo-home .home-brand-entrance .home-create {background:#10b7dd;color:#15272d;}
+.dark .famo-home .home-brand-entrance .home-toolbar__actions>.home-icon {background:#292e32;color:#f4f3ef;border-color:#454b50;}
+@media(max-width:740px){.famo-home .home-brand-entrance .home-toolbar {margin:12px 12px 0;padding:18px 16px 14px;gap:10px;}.famo-home .home-brand-entrance .home-ribbon-band {margin:0 12px;padding:0 16px 12px;}.famo-home .home-brand-entrance h1{font-size:24px;max-width:260px;}.famo-home .home-brand-copy{font-size:11px;}.famo-home .home-ribbon__moment{font-size:11px;}.famo-home .home-ribbon__label{font-size:9px;}.famo-home .home-brand-entrance .home-create{min-width:58px;}}
+@media(max-width:360px){.famo-home .home-brand-entrance h1{font-size:21px;}.famo-home .home-brand-entrance .home-toolbar{padding-inline:12px;gap:6px;}.famo-home .home-brand-entrance .home-ribbon-band{padding-inline:12px;}.famo-home .home-ribbon__label{font-size:8px;}}
+
+.home-back-to-top {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--home-line);
+  border-radius: 999px;
+  color: var(--home-ink);
+  background: hsl(var(--background, 40 33% 98%));
+  box-shadow: 0 4px 18px rgb(0 0 0 / 12%);
+}
+.dark .home-back-to-top { background: #18232b; color: #f3f5f7; border-color: #41525d; }
+/* Keep both controls reachable when the watching chip spans the mobile center. */
+@media (max-width: 540px) {
+  body:has(.home-continue) .home-back-to-top {
+    bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+  }
+}

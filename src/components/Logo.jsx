@@ -2,52 +2,30 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 
 const Logo = ({ className, textClassName, showText = true, size = "default" }) => {
-  // Size variants for the icon wrapper (used when showText is false)
-  // Scaled to ~2.5x the original icon dimensions (w-8/10/16/24 -> below)
   const iconSizes = {
-    sm: "w-20 h-20",
-    default: "w-[6.25rem] h-[6.25rem]",
-    lg: "w-40 h-40",
-    xl: "w-60 h-60"
+    sm: "h-8 w-8",
+    default: "h-10 w-10",
+    lg: "h-14 w-14",
+    xl: "h-[5.5rem] w-[5.5rem]"
   };
-
-  // Size variants for the full lockup (icon + wordmark) when showText is true
-  // Scaled to ~2.5x the original height (h-8/10/16/24 -> below); width follows
-  // automatically via w-auto so the source aspect ratio is preserved.
-  const primarySizes = {
-    sm: "h-20",
-    default: "h-[6.25rem]",
-    lg: "h-40",
-    xl: "h-60"
+  const wordmarkSizes = {
+    sm: "text-lg",
+    default: "text-xl",
+    lg: "text-2xl",
+    xl: "text-4xl"
   };
-
-  if (!showText) {
-    return (
-      <div className={cn("flex items-center select-none", className)}>
-        <img
-          src="/branding/logo-mark.png"
-          alt="Famo"
-          className={cn(
-            "w-auto object-contain drop-shadow-sm transition-transform hover:scale-105",
-            iconSizes[size] || iconSizes.default,
-            textClassName
-          )}
-        />
-      </div>
-    );
-  }
 
   return (
-    <div className={cn("flex items-center select-none", className)}>
+    <div className={cn("famo-logo flex items-center gap-2.5 select-none", className)}>
       <img
-        src="/branding/logo-primary.png"
+        src="/branding/famo-mark-approved-transparent.png"
         alt="Famo"
         className={cn(
-          "w-auto object-contain drop-shadow-sm transition-transform hover:scale-105",
-          primarySizes[size] || primarySizes.default,
-          textClassName
+          "famo-logo__mark shrink-0 object-contain transition-transform hover:scale-[1.03]",
+          iconSizes[size] || iconSizes.default
         )}
       />
+      {showText && <span className={cn('famo-logo__wordmark font-extrabold tracking-[0.12em]', wordmarkSizes[size] || wordmarkSizes.default, textClassName)}>FAMO</span>}
     </div>
   );
 };

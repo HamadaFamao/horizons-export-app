@@ -4,7 +4,23 @@ import importPlugin from 'eslint-plugin-import';
 import globals from 'globals';
 
 export default [
-	{ ignores: ['node_modules/**', 'dist/**', 'build/**', 'vite.config.js'] },
+	{
+		ignores: [
+			'**/node_modules/**',
+			'dist/**',
+			'build/**',
+			'dev-dist/**',
+			'vite.config.js',
+			'output/**',
+			'.vercel/**',
+			'.local-*/**',
+			'tmp/**',
+			'Claude outputs/**',
+			'supabase/**',
+			'public/meeting-backgrounds/wasm/**',
+			'tests/**',
+		],
+	},
 	{
 		files: ['**/*.js', '**/*.jsx'],
 		plugins: { react, 'react-hooks': reactHooks, import: importPlugin },
@@ -31,8 +47,8 @@ export default [
 			'react/no-unescaped-entities': 'off',
 			'react/display-name': 'off', // Non-critical, component works without displayName
 			'react/jsx-uses-react': 'off', // Not needed in React 17+, non-critical
-			'react/react-in-jsx-scope': 'off', // Not needed in React 17+, non-critical
 			'react/jsx-uses-vars': 'off', // Non-critical, code works fine
+			'react/react-in-jsx-scope': 'off', // Not needed in React 17+, non-critical
 			'react/jsx-no-comment-textnodes': 'off', // Non-critical, comments could be visible if put inside the JSX, most cases are just rendering text like '///'
 
 			'no-unused-vars': 'off', // Non-critical, code works fine with unused vars
@@ -49,5 +65,8 @@ export default [
 			'import/no-cycle': 'off', // AI rarely makes this error, and the rule is very slow to run
 		},
 	},
-	{ files: ['tools/**/*.js', 'tailwind.config.js'], languageOptions: { globals: globals.node } },
+	{
+		files: ['tools/**/*.js', 'tailwind.config.js', 'postcss.config.js'],
+		languageOptions: { globals: globals.node },
+	},
 ];

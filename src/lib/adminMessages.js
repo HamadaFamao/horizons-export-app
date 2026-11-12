@@ -1,5 +1,5 @@
 export const ADMIN_MESSAGE_BUCKET = 'admin-content';
-export const FAMO_SYSTEM_LOGO = '/branding/logo-primary.png';
+export const FAMO_SYSTEM_LOGO = '/branding/famo-mark-approved-transparent.png';
 export const FAMO_READ_EVENT = 'famo-system-read';
 
 // System Inbox never reads or writes private-chat tables.

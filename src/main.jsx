@@ -5,6 +5,7 @@ import App from '@/App';
 import '@/index.css';
 import '@/i18n';
 
+import { ThemeProvider } from '@/contexts/ThemeContext';
 import { AuthProvider } from '@/contexts/AuthContext';
 import AppErrorBoundary from '@/components/AppErrorBoundary';
 import { LanguageProvider } from '@/contexts/LanguageContext';
@@ -36,7 +37,9 @@ function bootstrap() {
           <AuthProvider>
             <LanguageProvider>
               <MiniRoomProvider>
-                <App />
+                <ThemeProvider>
+                  <App />
+                </ThemeProvider>
               </MiniRoomProvider>
             </LanguageProvider>
           </AuthProvider>

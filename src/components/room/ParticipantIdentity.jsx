@@ -2,9 +2,11 @@ import React from 'react';
 import VipBadge from '@/components/VipBadge';
 import LevelBadge from '@/components/LevelBadge';
 import {getLevelFromXp} from '@/lib/xpLevelUtils';
+import {getStaffPresentation} from '@/lib/staffPresentation';
 // Shared directly with the established Voice Room participant card.
 export default function ParticipantIdentity({profile:presentationProfile,selectedUserId,hostUserId,selectedUserIsMod,FALLBACK_AVATAR='/default-avatar.svg'}){
   const cardName = presentationProfile?.name || "User";
+const staffPresentation = getStaffPresentation(presentationProfile);
 const cardAvatar = presentationProfile?.avatar_url || FALLBACK_AVATAR;
 
 const cardId =
@@ -29,9 +31,9 @@ const computedLevel = cardXp > 0
   : (cardLevel || null);
 
 // Preserve this card's established display mapping without exposing raw authority.
-const cardStaffRole = presentationProfile && Object.prototype.hasOwnProperty.call(presentationProfile, 'room_badge')
+const cardStaffRole = staffPresentation?.role || (presentationProfile && Object.prototype.hasOwnProperty.call(presentationProfile, 'room_badge')
   ? presentationProfile.room_badge
-  : presentationProfile?.staff_role || presentationProfile?.staffRole || null;
+  : presentationProfile?.staff_role || presentationProfile?.staffRole || null);
 const cardOccupation = presentationProfile?.occupation || null;
 
 const cardFamily =
@@ -69,7 +71,7 @@ const vipBadgeMap = {
 };
 
 const vipBadge =
-  vipNumber > 0 ? vipBadgeMap[Math.min(vipNumber, 4)] : null;
+  !staffPresentation && vipNumber > 0 ? vipBadgeMap[Math.min(vipNumber, 4)] : null;
 
 const planKey = String(presentationProfile?.plan || "").toLowerCase();
 
@@ -93,7 +95,7 @@ const planBadgeMap = {
   },
 };
 
-const planBadge = planBadgeMap[planKey] || null;
+const planBadge = !staffPresentation && planBadgeMap[planKey] || null;
 
 const cardIsMod = !!selectedUserIsMod;
 
@@ -141,7 +143,7 @@ return (<div className="flex items-center gap-3">
   </span>
 ) : null}
 
-{computedLevel && computedLevel > 0 ? (
+{!staffPresentation && computedLevel && computedLevel > 0 ? (
   <LevelBadge level={computedLevel} size="sm" showName={false} />
 ) : null}
 

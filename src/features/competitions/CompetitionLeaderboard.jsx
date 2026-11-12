@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useRef } from 'react';
 import {redactCompetitorIdentities} from './identities';
 import {useIdentityFreshness} from './useIdentityFreshness';
 import { RefreshCw } from 'lucide-react';
@@ -7,15 +7,32 @@ import { Leaderboard, QueryState } from './CompetitionViews';
 import { CLOSED_STATES, leaderboardCycle, rankingPresentation, validateLeaderboardResponse, visibleLeaderboard } from './model';
 
 // Shared read-only surface. The adapter remains responsible for approved reads.
-export default function CompetitionLeaderboard({ cycle, mode, active = true }) {
+export default function CompetitionLeaderboard({ cycle, mode, active = true, prefetch=null }) {
   const { adapter, arabic: ar } = useCompetition();
   const { id, state, revision, contract_version, cancellation_reason: cancellation } = cycle;
   const cancelled = state === 'cancelled' || Boolean(cancellation);
   const enabled = state !== 'draft' && !cancelled;
+  const pendingPrefetch = useRef(null);
+  if (prefetch && pendingPrefetch.current?.entry !== prefetch) pendingPrefetch.current = {entry:prefetch, consumed:false};
   const load = useCallback(async (signal, onProgress) => {
-    const result = await adapter.getLeaderboard(id, mode, { signal, onProgress: partial => onProgress?.(validateLeaderboardResponse(leaderboardCycle({id,state,revision,contract_version},partial),partial,mode)) });
+    const publish = partial => onProgress?.(validateLeaderboardResponse(leaderboardCycle({id,state,revision,contract_version},partial),partial,mode));
+    const first = pendingPrefetch.current;
+    if (prefetch && first?.entry === prefetch && !first.consumed) {
+      first.consumed = true;
+      const unsubscribe = prefetch.subscribe(publish);
+      try {
+        const result = await prefetch.promise;
+        signal?.throwIfAborted();
+        return validateLeaderboardResponse(leaderboardCycle({id,state,revision,contract_version},result),result,mode);
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        const result = await adapter.getLeaderboard(id,mode,{signal,onProgress:publish});
+        return validateLeaderboardResponse(leaderboardCycle({id,state,revision,contract_version},result),result,mode);
+      } finally { unsubscribe(); if(signal?.aborted)first.consumed=false; }
+    }
+    const result = await adapter.getLeaderboard(id, mode, { signal, onProgress: publish });
     return validateLeaderboardResponse(leaderboardCycle({ id, state, revision, contract_version }, result), result, mode);
-  }, [adapter, id, mode, state, revision, contract_version]);
+  }, [adapter, id, mode, state, revision, contract_version, prefetch]);
   const query = useCompetitionQuery(load, id + ':' + mode, { enabled, active, poll: adapter.liveIdentities || !CLOSED_STATES.includes(state) });
   const identityFresh = useIdentityFreshness(query);
   const displayedCycle = leaderboardCycle(cycle, query.data);

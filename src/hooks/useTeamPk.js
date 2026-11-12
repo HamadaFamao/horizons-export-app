@@ -1,0 +1,50 @@
+import {createPkReceiverPool} from '@/lib/pkReceiverPool';
+import {useCallback,useEffect,useRef,useState} from 'react';
+import {Room,RoomEvent} from 'livekit-client';
+import {livePk,pkMessage} from '@/lib/livePk';
+import {createTeamPkObserver} from '@/lib/teamPkObserver';
+export default function useTeamPk({broadcastId,enabled,beforeAudio,arenaId=null,gatheringId=null}){
+ const [snapshot,setSnapshot]=useState(null),[media,setMedia]=useState({status:'idle',tracks:[]}),[error,setError]=useState('');
+ const controller=useRef(null),selection=useRef(null),clockOffset=useRef(0),audioHandoff=useRef(beforeAudio),cleanupTail=useRef(Promise.resolve());audioHandoff.current=beforeAudio;
+ const serverNow=useCallback(()=>Date.now()+clockOffset.current,[]);
+ useEffect(()=>{
+  setError('');if(!enabled||!arenaId){setSnapshot(null);return;}
+  // Keep the existing stage during a verified successor lookup. This is only
+  // presentation: the observer still retires/reauthorizes its own RTC lease.
+  let alive=true,timer;const update=async()=>{
+   if(!alive)return;
+   try{if(!document.hidden){
+    const found={pkId:arenaId};
+    if(!alive)return;
+    if(!found.pkId){setSnapshot(null);setError('');}
+    else {const current=await livePk('team_media_read',{pkId:found.pkId,primaryId:broadcastId});if(alive){clockOffset.current=Date.parse(current.serverTime)-Date.now();setSnapshot(current);setError('');}}
+   }}catch(e){if(alive){if(['pk_unavailable','pk_auth_required','pk_closed'].includes(e.message))setSnapshot(null);if(e.message!=='pk_media_pending')setError(pkMessage(e));}}
+   finally{if(alive)timer=setTimeout(update,2000);}
+  };void update();return()=>{alive=false;clearTimeout(timer);};
+ },[broadcastId,enabled,arenaId]);
+
+ // Receiver ownership is stable across same-gathering round IDs. The pool
+ // retires old audio before new audio attaches and bounds overlap to 8 seconds;
+ // each observer still enforces its independent server lease and authorization.
+ const pkId=snapshot?.pkId,pool=useRef(null);
+ if(!pool.current)pool.current=createPkReceiverPool({
+  create:options=>createTeamPkObserver({Room,RoomEvent,request:livePk,document,...options,beforeAudio:()=>{options.beforeAudio?.();audioHandoff.current?.();}}),
+  onChange:(key,patch)=>{if(key===selection.current?.pkId+':team')setMedia(value=>({...value,...patch}));}
+ });
+ useEffect(()=>{return()=>{selection.current=null;void pool.current.dispose();};},[broadcastId]);
+ useEffect(()=>{
+  if(!enabled||!pkId){selection.current=null;void pool.current.sync({pkId:null,primaryId:broadcastId,targets:[],gatheringId});setMedia({status:'idle',tracks:[]});return;}
+  if(!snapshot?.mediaReady)return;
+  const next={pkId,primaryId:broadcastId,targets:['team'],team:true,gatheringId};selection.current=next;void pool.current.sync(next);
+ },[enabled,pkId,broadcastId,snapshot?.mediaReady,gatheringId]);
+ useEffect(()=>{
+  if(!enabled||!pkId||!snapshot?.mediaReady)return;
+  let retry;
+  const reconnect=()=>{if(!document.hidden&&selection.current?.pkId===pkId)pool.current.retry(selection.current);};
+  if(['unavailable','disconnected'].includes(media.status))retry=setTimeout(reconnect,5000);
+  document.addEventListener('visibilitychange',reconnect);
+  return()=>{clearTimeout(retry);document.removeEventListener('visibilitychange',reconnect);};
+ },[enabled,pkId,snapshot?.mediaReady,media.status]);
+
+ return {snapshot,media,error,serverNow,stop:()=>pool.current.dispose(),retry:()=>selection.current&&pool.current.retry(selection.current),startAudio:()=>pool.current.startAudio()};
+}

@@ -1,0 +1,4 @@
+// Preview subscriptions are presentation, not the authority for Ready.
+// The authenticated server still validates every original Host and consent.
+export function teamPreviewSelection(state){const lobby=state?.lobby,session=lobby?.session||state?.session;if(!lobby)return session?.mode==='team2v2';return session?.mode==='team2v2'||!!session?.lobby_expanded||(lobby.slots?.length||0)>2||(lobby.hosts?.length||0)>2||!!state?.teamSnapshot?.assemblies?.some(s=>s.id===session?.id&&s.mode==='team2v2');}
+export function canConfirmLobbyReady({session,busy,confirmed,allConnected}){if(!session||busy||confirmed||!['assembling','assembled'].includes(session.state))return false;const accepted=session.slots.filter(q=>q.status==='accepted');return [2,4].includes(accepted.length)&&!session.slots.some(q=>q.status==='pending')&&(accepted.length===4||allConnected);}

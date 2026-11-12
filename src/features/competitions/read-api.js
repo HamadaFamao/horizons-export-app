@@ -15,13 +15,15 @@ export function createCompetitionReadAPI({ endpoint, accessToken, userId, onDeni
   if(value.user_id!==userId){onDenied(401);throw Error('Competition session identity changed.');}
   return value;
  }
+ const getLeaderboardScores=(id,mode,{signal}={})=>get('/'+encodeURIComponent(id)+'/leaderboards/'+encodeURIComponent(mode),signal);
  return Object.freeze({
   kind:'local-authenticated-read',
   liveIdentities:Boolean(identitySource),
   listCompetitions:({signal}={})=>get('',signal),
   getCompetition:(id,{signal}={})=>get('/'+encodeURIComponent(id),signal),
+  getLeaderboardScores,
   getLeaderboard:async(id,mode,{signal}={})=>readCompetitorIdentities(
-   await get('/'+encodeURIComponent(id)+'/leaderboards/'+encodeURIComponent(mode),signal),
+   await getLeaderboardScores(id,mode,{signal}),
    {source:identitySource,viewerId:userId,signal,onDenied,competitionId:id,mode}),
   getCompetitorAvatar:identitySource?.getAvatar?async(src,options)=>{
    try{return await identitySource.getAvatar(src,options);}catch(e){if([401,403].includes(e.status))onDenied(e.status);throw e;}

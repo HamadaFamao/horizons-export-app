@@ -62,8 +62,8 @@ function RoomSlide({ room, arabic }) {
     );
   const count = room.participant_count;
   return (
-    <Link className="home-room-slide" to={`/rooms/${room.id}`}>
-      <div className="home-room-slide__cover">
+    <Link className="home-person-slide home-room-slide" to={`/rooms/${room.id}`}>
+      <div className="home-person-slide__photo home-room-slide__cover">
         <img
           src={room.avatar_url}
           alt=""
@@ -81,7 +81,7 @@ function RoomSlide({ room, arabic }) {
               : "Voice room"}
         </span>
       </div>
-      <div className="home-room-slide__info">
+      <div className="home-person-slide__info home-room-slide__info">
         <strong>{room.title || "Famo room"}</strong>
         <small>
           <Users size={14} />

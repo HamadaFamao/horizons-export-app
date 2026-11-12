@@ -32,7 +32,7 @@ export default function FamilyStudio({ family }) {
       <div className="family-studio__shell">
         <header className="family-studio__header">
           <Link to={FAMILY_HQ_PATH} className="family-studio__back"><ArrowLeft size={16} aria-hidden="true" />{ar ? 'الرجوع لمقر العيلة' : 'Back to Headquarters'}</Link>
-          <span className="family-studio__brand"><img src="/branding/logo-primary.png" alt="Famo" /><span>FAMILY HQ</span></span>
+          <span className="family-studio__brand"><img src="/branding/famo-mark-approved-transparent.png" alt="Famo" /><span>FAMILY HQ</span></span>
         </header>
 
         <div className="family-studio__identity">

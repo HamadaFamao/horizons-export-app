@@ -1,0 +1,5 @@
+import React from 'react';
+import {Link} from 'react-router-dom';
+import {Gem, ArrowUpRight, ShoppingBag} from 'lucide-react';
+import './premium-id.css';
+export default function StorePage(){return <main className="famo-store premium-shop"><Link to="/profile" className="store-back">← Back to profile</Link><header className="store-hero"><span className="store-eyebrow"><ShoppingBag size={16}/> FAMO STORE</span><h1>A little more<br/>uniquely you.</h1><p>Discover special touches for your Famo profile.</p></header><Link to="/premium-id" className="store-service"><div className="store-service-top"><span className="store-gem"><Gem size={28}/></span><span className="store-pill">PROFILE IDENTITY</span></div><div className="store-number" aria-hidden="true">YOUR ID<span>✦</span></div><h2>Premium ID</h2><p>A distinctive number. A golden signature.<br/>Choose your pattern and make it yours.</p><span className="store-service-action">Explore numbers <ArrowUpRight size={20}/></span></Link><p className="store-footer">More ways to make Famo yours, coming later.</p></main>}

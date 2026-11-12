@@ -2,7 +2,10 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {useCompetition} from './CompetitionContext';
 export default function CompetitorAvatar({name,src,preview,revision,active=true,priority}){
  const {adapter}=useCompetition(),load=adapter.getCompetitorAvatar;
- const context=useMemo(()=>({src,load,preview}),[src,load,preview]);
+ // A new stream promise is a refresh, not a new identity. Keep already-authorized
+ // pixels for the same source only until their ORIGINAL deadline while it loads.
+ // Account/token changes replace load; changed/hidden photos replace src.
+ const context=useMemo(()=>({src,load}),[src,load]);
  const allocated=useRef(new Set());
  const objectURL=blob=>{const url=URL.createObjectURL(blob);allocated.current.add(url);return url;};
  const current=useRef(null),jobRef=useRef(null);current.current={context,until:revision};
@@ -29,7 +32,7 @@ export default function CompetitorAvatar({name,src,preview,revision,active=true,
   };
   jobRef.current=job;job.refresh();
   return()=>{job.alive=false;job.controller?.abort();if(jobRef.current===job)jobRef.current=null;};
- },[context,src,load,active,priority]);
+ },[context,src,load,preview,active,priority]);
  useEffect(()=>{if(jobRef.current?.context===context)jobRef.current.refresh();},[context,revision]);
  useEffect(()=>{if(image?.context!==context)setImage(null);},[context]);
  useEffect(()=>{

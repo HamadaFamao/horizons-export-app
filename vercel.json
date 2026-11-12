@@ -7,9 +7,26 @@
     "api/social-image.mjs": {
       "includeFiles": "public/branding/logo-primary.png",
       "maxDuration": 10
+    },
+    "api/competition-identity.mjs": {
+      "maxDuration": 60,
+      "regions": [
+        "arn1"
+      ]
+    },
+    "api/competition-identity-cleanup.mjs": {
+      "maxDuration": 60
     }
   },
   "routes": [
+    {
+      "src": "/api/competitions/identity/(.*)",
+      "dest": "/api/competition-identity?_identity_path=/api/competitions/identity/$1"
+    },
+    {
+      "src": "/competition-identity-media/(.*)",
+      "dest": "/api/competition-identity?_identity_path=/competition-identity-media/$1"
+    },
     {
       "src": "/share-image/post/([1-9][0-9]{0,17})/([a-f0-9]{16})",
       "dest": "/api/social-image?postId=$1"
@@ -19,11 +36,29 @@
       "dest": "/api/social-preview?postId=$1"
     },
     {
+      "src": "/privacy/?",
+      "dest": "/privacy/index.html"
+    },
+    {
+      "src": "/data-deletion/?",
+      "dest": "/data-deletion/index.html"
+    },
+    {
       "handle": "filesystem"
     },
     {
       "src": "/(.*)",
       "dest": "/index.html"
+    }
+  ],
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "npm ci --omit=dev",
+  "outputDirectory": "dist",
+  "crons": [
+    {
+      "path": "/api/competition-identity-cleanup",
+      "schedule": "17 3 * * *"
     }
   ]
 }

@@ -24,7 +24,7 @@ export default function CreativeWorldsPage() {
     <Helmet><title>{arabic ? 'عوالم Famo الإبداعية' : 'Creative Worlds — Famo'}</title></Helmet>
     <header className="creative-topbar">
       <button className="creative-back" onClick={backHome}><ArrowLeft size={18}/><span>{arabic ? 'رجوع لـFamo' : 'Back to Famo'}</span></button>
-      <Link to="/" aria-label="Famo home"><img src="/branding/logo-primary.png" alt="Famo" width="70" height="70"/></Link>
+      <Link to="/" aria-label="Famo home"><img src="/branding/famo-mark-approved-transparent.png" alt="Famo" width="70" height="70"/></Link>
       <Link className="creative-back" to="/creator">{arabic ? 'Creator Studio' : 'Creator Studio'} <ArrowUpRight size={17}/></Link>
     </header>
     <main className="creative-main">

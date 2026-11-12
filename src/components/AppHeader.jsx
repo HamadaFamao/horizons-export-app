@@ -254,13 +254,13 @@ const AppHeader = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-pink-100 h-16">
+    <header className="famo-app-header sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-pink-100 h-16">
       <div className="container mx-auto px-4 h-full">
         <div className="flex items-center justify-between h-full">
           {/* LEFT */}
           <div className="min-w-[120px] flex-shrink-0">
             <Link to="/" className="hover:opacity-90 transition-opacity block">
-              <Logo size="default" textClassName="hidden sm:block" />
+              <Logo size="default" textClassName="text-base sm:text-xl" />
             </Link>
           </div>
 
@@ -273,7 +273,7 @@ const AppHeader = () => {
                   to={link.href}
                   end={link.href === '/'}
                   className={({ isActive }) =>
-                    `relative text-base font-medium transition-colors flex items-center gap-1 whitespace-nowrap ${isActive ? 'text-rose-500' : 'text-gray-600 hover:text-rose-500'
+                    `relative text-base font-medium transition-colors flex items-center gap-1 whitespace-nowrap ${isActive ? 'text-[color:var(--famo-cyan-deep)]' : 'text-gray-600 hover:text-[color:var(--famo-cyan-deep)]'
                     }`
                   }
                 >

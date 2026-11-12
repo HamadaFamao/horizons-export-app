@@ -5,6 +5,8 @@
 .social-identity__body { display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; }
 .social-identity__body strong { font-size:14px; color:#17233c; overflow-wrap:anywhere; }
 .social-identity__body small { color:#64748b; font-size:11px; overflow-wrap:anywhere; }
+.dark .social-identity__body strong {color:#f4f3ef;}
+.dark .social-identity__body small {color:#c3c7cb;}
 .social-identity__actions { display:flex; gap:6px; flex-wrap:wrap; }
 .social-identity__link:focus-visible { outline:2px solid #8b5cf6; outline-offset:4px; }
 .social-page { max-width:900px; margin:auto; padding:24px 16px 100px; }

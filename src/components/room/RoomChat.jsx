@@ -146,6 +146,8 @@ export default function RoomChat({
   user,
   toggleMicMute,
   isMicMuted,
+  micChangePending = false,
+  voiceConnecting = false,
   requestMic,
   myPendingRequest,
   text,
@@ -441,9 +443,9 @@ export default function RoomChat({
                             )}
                             <span className="text-amber-300 font-black break-words">{announcementText}</span>
                           </div>
-                          {m.total_players != null && <div className="text-white/30 text-[10px] shrink-0">
+                          <div className="text-white/30 text-[10px] shrink-0">
                             {m.total_players} players
-                          </div>}
+                          </div>
                         </div>
                       );
                     }
@@ -476,9 +478,9 @@ export default function RoomChat({
                             🪙 {(m.winner_coins || 0).toLocaleString()}
                           </span>
                         </div>
-                        {m.total_players != null && <div className="text-white/30 text-[10px] shrink-0">
+                        <div className="text-white/30 text-[10px] shrink-0">
                           {m.total_players} players
-                        </div>}
+                        </div>
                       </div>
                     );
                   }
@@ -821,18 +823,22 @@ export default function RoomChat({
         ) : null}
           {isGlobalMsgMode ? (<GlobalMessageComposer {...{globalMsgText,setGlobalMsgText,sendingGlobalMsg,sendGlobalMessage,showTemplates,setShowTemplates,globalMsgCooldown,setIsGlobalMsgMode}}/>
           ) : (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             {((effectiveSeats || []).some((s) => s.user_id && String(s.user_id) === String(user?.id))) ? (
               <button
                 type="button"
                 onClick={toggleMicMute}
+                disabled={micChangePending || voiceConnecting}
+                aria-busy={micChangePending || voiceConnecting}
                 className={`shrink-0 h-10 w-10 rounded-xl border flex items-center justify-center transition-colors ${isMicMuted
-                  ? "bg-amber-50/50 border-amber-200/50 text-amber-600 hover:bg-amber-100/50 backdrop-blur-sm"
-                  : "bg-white/20 border-slate-200/50 text-slate-700 hover:bg-slate-50/50 backdrop-blur-sm"
+                  ? "bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200"
+                  : "bg-cyan-700 border-cyan-300 text-white hover:bg-cyan-600 backdrop-blur-sm"
                   }`}
-                title={isMicMuted ? "Unmute" : "Mute"}
+                aria-label={voiceConnecting ? "Connecting microphone" : micChangePending ? "Updating microphone" : isMicMuted ? "Unmute microphone" : "Mute microphone"}
+                aria-pressed={!isMicMuted}
+                title={voiceConnecting ? "Connecting microphone…" : micChangePending ? "Updating microphone…" : isMicMuted ? "Unmute" : "Mute"}
               >
-                {isMicMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
+                {micChangePending || voiceConnecting ? <Loader2 className="w-5 h-5 animate-spin" /> : isMicMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
               </button>
             ) : !canModerate ? (
               <button
@@ -840,8 +846,8 @@ export default function RoomChat({
                 onClick={requestMic}
                 disabled={!user?.id || !!myPendingRequest}
                 className={`shrink-0 h-10 w-10 rounded-xl border flex items-center justify-center transition-colors disabled:opacity-60 disabled:cursor-not-allowed backdrop-blur-sm ${myPendingRequest
-                  ? "bg-yellow-100/50 border-yellow-200/50 text-yellow-600"
-                  : "bg-white/20 border-slate-200/50 text-slate-700 hover:bg-slate-50/50"
+                  ? "bg-amber-100 border-amber-300 text-amber-900"
+                  : "bg-cyan-700 border-cyan-300 text-white hover:bg-cyan-600"
                   }`}
                 title={myPendingRequest ? "Request Sent" : "Request Mic"}
               >
@@ -850,8 +856,7 @@ export default function RoomChat({
             ) : null}
 
             <Input
-              className="order-first min-w-0 flex-none w-full sm:order-none sm:flex-1 sm:w-auto"
-              aria-label="Room message"
+              className="flex-1"
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={

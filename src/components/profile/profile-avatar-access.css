@@ -1,0 +1,8 @@
+.profile-avatar-open{display:block;line-height:0;padding:0;border:0;border-radius:50%;background:transparent;cursor:zoom-in}
+.profile-avatar-open:disabled{cursor:default}.profile-avatar-open:focus-visible{outline:3px solid #10b7dd;outline-offset:4px}
+.profile-avatar-dialog{width:calc(100% - 24px);max-width:760px;border-radius:22px;background:var(--famo-surface,#fff);color:var(--famo-graphite,#45484d)}
+.profile-avatar-dialog>img{width:100%;max-height:70dvh;object-fit:contain;border-radius:14px}
+.profile-avatar-preference{padding:16px 20px;border-top:1px solid var(--famo-line,#eee)}
+.profile-avatar-preference label{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}
+.profile-avatar-preference input{accent-color:#087e9b}.profile-avatar-preference p{font-size:12px;color:var(--famo-muted,#626970);margin-top:8px}
+.profile-avatar-preview{padding:8px;border-radius:8px;background:#f58a321a}

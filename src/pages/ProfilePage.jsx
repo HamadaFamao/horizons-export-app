@@ -1,6 +1,11 @@
 import useCosmeticAppearance from '@/features/inventory/useCosmeticAppearance';
 import {CosmeticAvatar,CosmeticBadge} from '@/features/inventory/CosmeticAppearance';
+import usePremiumId from '@/hooks/usePremiumId';
+import ProfileIdBadge from '@/components/ProfileIdBadge';
+import {premiumIdEnabled} from '@/lib/premiumIdFeature';
 import ProfileCollectionsEntry from '@/components/profile/ProfileCollectionsEntry';
+import PersistentProfileCover from '@/components/profile/PersistentProfileCover';
+import {PublicProfilePhoto} from '@/components/profile/PublicProfilePhoto';
 import FamoEmptyState from '@/components/FamoEmptyState';
 import OwnerProfileLinks from '@/components/profile/OwnerProfileLinks';
 import ProfileSocialSummary from '@/components/profile/ProfileSocialSummary';
@@ -22,6 +27,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getLevelFromXp } from '@/lib/xpLevelUtils';
 import { getLevelStats } from '@/utils/levels';
 import { getVipInfo, getVipStyle } from '@/utils/vip';
+import { getStaffPresentation } from '@/lib/staffPresentation';
 import AgencyChatPage from '@/pages/AgencyChatPage';
 import LevelBadge from '@/components/LevelBadge';
 import ProfileLocation from '@/components/profile/ProfileLocation';
@@ -70,6 +76,7 @@ export default function ProfilePage() {
   const { staffRole } = useAdminPermissions();
 
   const fileInputRef = useRef(null);
+  const avatarFileInputRef = useRef(null);
   const panelsRef = useRef(null);
   const [activeTab, setActiveTab] = useState('posts');
   const [visitedTabs, setVisitedTabs] = useState(() => new Set(['posts']));
@@ -81,6 +88,7 @@ export default function ProfilePage() {
 
   const [baseProfile, setProfile] = useState(null);
   const profile = useMemo(() => profileWithFamily(baseProfile, currentFamily), [baseProfile, currentFamily]);
+  const premiumIdentity = usePremiumId(profile?.id);
   const appearanceMap=useCosmeticAppearance({surface:'profile',contextId:authUser?.id,targets:[authUser?.id],enabled:profile?.id===authUser?.id});
   const cosmeticAppearance=appearanceMap[authUser?.id];
   const [galleryPhotos, setGalleryPhotos] = useState([]);
@@ -90,6 +98,7 @@ export default function ProfilePage() {
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const [uploadError, setUploadError] = useState(null);
   const [settingProfilePhoto, setSettingProfilePhoto] = useState(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
 
   const [isRechargeAgent, setIsRechargeAgent] = useState(false);
@@ -196,6 +205,35 @@ export default function ProfilePage() {
 
   const handleAddPhotosClick = () => {
     fileInputRef.current?.click();
+  };
+
+  const handleAvatarFileSelect = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !authUser?.id) return;
+    if (!file.type.startsWith('image/')) {
+      toast({ title: 'Choose an image', description: 'Profile photos must be image files.', variant: 'destructive' });
+      return;
+    }
+    setUploadingAvatar(true);
+    try {
+      const extension = file.name.split('.').pop()?.replace(/[^a-zA-Z0-9]/g, '') || 'jpg';
+      const filePath = `photos/${authUser.id}/avatar-${crypto.randomUUID()}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from('profile-photos').upload(filePath, file, { contentType: file.type, upsert: false });
+      if (uploadError) throw uploadError;
+      const { data } = supabase.storage.from('profile-photos').getPublicUrl(filePath);
+      const avatarUrl = data?.publicUrl;
+      if (!avatarUrl) throw new Error('The uploaded image URL is unavailable.');
+      const { error: profileError } = await supabase.from('profiles').update({ avatar_url: avatarUrl }).eq('id', authUser.id);
+      if (profileError) throw profileError;
+      setProfile(previous => previous ? { ...previous, avatar_url: avatarUrl } : previous);
+      await refreshUserProfile(authUser.id);
+      toast({ title: 'Profile photo updated' });
+    } catch (error) {
+      toast({ title: 'Could not update profile photo', description: error?.message || 'Please try again.', variant: 'destructive' });
+    } finally {
+      setUploadingAvatar(false);
+    }
   };
 
   const handleFileSelect = async (event) => {
@@ -350,8 +388,9 @@ export default function ProfilePage() {
 
   const displayLevel = profile?.xp ? getLevelFromXp(profile.xp)?.currentLevel : (profile?.level || 1);
   const onlineStatus = getOnlineStatus(profile);
-  const vipInfo = getVipInfo(profile);
-  const vipStyle = getVipStyle(profile?.vip_number);
+  const staffPresentation = getStaffPresentation(profile);
+  const vipInfo = staffPresentation ? {isVip: false} : getVipInfo(profile);
+  const vipStyle = getVipStyle(staffPresentation ? null : profile?.vip_number);
   const canManagePhotos = Boolean(authUser?.id && profile?.id && authUser.id === profile.id);
   const interests = Array.isArray(profile?.interests) ? profile.interests : [];
   const levelStats = profile?.xp !== undefined ? getLevelStats(profile.xp) : null;
@@ -379,19 +418,20 @@ export default function ProfilePage() {
         onChange={handleFileSelect}
         className="hidden"
       />
+      <input ref={avatarFileInputRef} type="file" accept="image/*" onChange={handleAvatarFileSelect} className="hidden" />
 
 
       <main className="owner-profile__main">
         <section aria-label="Your profile" className="owner-profile__header">
-          <div className="owner-profile__cover" aria-hidden="true"><span>FAMO</span><div className="owner-profile__orbit" /></div>
+          <PersistentProfileCover key={`${profile.id}:${authUser?.id}`} userId={profile.id} actorId={authUser?.id} fallback={<div className="owner-profile__cover" aria-hidden="true"><span>FAMO</span><div className="owner-profile__orbit" /></div>}/>
           <div className="owner-profile__header-body">
           <div className="owner-profile__identity">
             <div className="relative shrink-0 self-start">
-              <CosmeticAvatar appearance={cosmeticAppearance}><img src={profile.avatar_url || '/default-avatar.svg'} alt={profile.name || 'Your avatar'}
+              <CosmeticAvatar appearance={cosmeticAppearance}><PublicProfilePhoto userId={profile.id} actorId={authUser?.id} name={profile.name}><img src={profile.avatar_url || '/default-avatar.svg'} alt={profile.name || 'Your avatar'}
                 data-vip-tier={vipInfo.isVip ? vipInfo.tier : undefined}
                 className={cn('famo-identity-avatar owner-profile__avatar w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-4 border-white shadow-lg', vipStyle.avatarRingClassName)}
-                onError={event => { if (!event.currentTarget.src.endsWith('/default-avatar.svg')) event.currentTarget.src = '/default-avatar.svg'; }} /></CosmeticAvatar>
-              <button onClick={() => navigate('/profile/edit')} aria-label="Change avatar" className="absolute bottom-0 right-0 rounded-full bg-rose-500 text-white p-2 border-2 border-white shadow-sm hover:bg-rose-600"><Pencil className="w-4 h-4" /></button>
+                onError={event => { if (!event.currentTarget.src.endsWith('/default-avatar.svg')) event.currentTarget.src = '/default-avatar.svg'; }} /></PublicProfilePhoto></CosmeticAvatar>
+              <button type="button" onClick={() => avatarFileInputRef.current?.click()} aria-label={uploadingAvatar ? 'Uploading profile photo' : 'Change profile photo'} disabled={uploadingAvatar} className="owner-profile__avatar-edit absolute bottom-0 right-0 rounded-full bg-rose-500 text-white p-2 border-2 border-white shadow-sm hover:bg-rose-600 disabled:opacity-60"><Pencil className="w-4 h-4" /></button>
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -402,7 +442,7 @@ export default function ProfilePage() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 mt-3">
-                <CosmeticBadge appearance={cosmeticAppearance}/><LevelBadge level={displayLevel} size="sm" showName={true} />
+                <CosmeticBadge appearance={cosmeticAppearance}/>{!staffPresentation && <LevelBadge level={displayLevel} size="sm" showName={true} />}
                 {staffRole && <span className={cn('rounded-full px-3 py-1 text-xs font-semibold border', staffRole === 'manager' ? 'bg-purple-100 text-purple-800 border-purple-200' : staffRole === 'admin' ? 'bg-red-100 text-red-800 border-red-200' : 'bg-blue-100 text-blue-800 border-blue-200')}>🛡️ {staffRole === 'manager' ? 'Manager' : staffRole === 'admin' ? 'Admin' : 'Moderator'}</span>}
                 {vipInfo.isVip && <VipBadge tier={vipInfo.tier} title={vipInfo.expiresLabel || undefined} />}
                 <span className="inline-flex items-center gap-1.5 text-xs text-gray-500"><span className={cn('w-2 h-2 rounded-full', onlineStatus.isOnline ? 'bg-emerald-500' : 'bg-gray-300')} />{onlineStatus.text}</span>
@@ -413,7 +453,7 @@ export default function ProfilePage() {
                 {currentFamily.isLeader && <FamilyLeaderBadge />}
               </div>}
               <div className="flex flex-wrap items-center gap-3 mt-3">
-                {profile.profile_id && <button onClick={handleCopyProfileId} className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-500 hover:bg-gray-200" aria-label="Copy profile ID"><Copy className="w-3 h-3" /> ID: {profile.profile_id}<span aria-live="polite">{copiedId ? 'Copied ✓' : ''}</span></button>}
+                <ProfileIdBadge originalId={profile.profile_id} identity={premiumIdentity} />
                 <ProfileLocation profile={profile} />
                 {profile.gender && <span className="text-xs font-medium text-gray-600 rounded-full border border-gray-100 px-2.5 py-1">{profile.gender}</span>}
               </div>
@@ -428,22 +468,23 @@ export default function ProfilePage() {
 
         <div className="owner-profile__body">
         <aside className="owner-profile__sidebar" aria-label="Profile overview">
-        <section className="owner-profile__about"><p className="owner-profile__eyebrow">About me</p>
+        <ProfileSocialSummary profileId={profile.profile_id}/>
+        <details className="owner-profile__extras owner-profile__disclosure"><summary>Profile details & tools</summary><div className="owner-profile__extras-content">
+        <details className="owner-profile__about owner-profile__disclosure"><summary>About me & interests</summary>
           {profile.bio && <p className="text-sm sm:text-base leading-relaxed text-gray-600 whitespace-pre-wrap break-words mt-5">{profile.bio}</p>}
           {interests.length > 0 && <div aria-label="Interests" className="flex flex-wrap gap-2 mt-4">{interests.map((interest, index) => <span key={index} className="rounded-full border border-indigo-100/50 bg-gradient-to-r from-indigo-50 to-purple-50 px-3 py-1 text-xs font-semibold text-indigo-700">{interest}</span>)}</div>}
 
 
-        </section>
-        <section className="owner-profile__wallet"><div className="owner-profile__section-heading"><h2>My wallet & growth</h2><Sparkles className="w-4 h-4" /></div>
+        </details>
+        <details className="owner-profile__wallet owner-profile__disclosure"><summary>My wallet & growth</summary>
         <OwnerProfileStats profile={profile} levelStats={levelStats} onCoins={() => navigate('/plans?tab=coins')} onConvert={handleConversionClick} />
         <div className="owner-profile__wallet-actions"><Button variant="ghost" size="sm" onClick={() => navigate('/wallet-activity')} className="rounded-xl self-center text-gray-500 sm:ml-auto"><History className="w-4 h-4 mr-1.5" />Wallet Activity</Button>{isRechargeAgent && <Button variant="outline" size="sm" onClick={() => navigate('/recharge-agent')} className="rounded-xl self-center text-indigo-600 border-indigo-100"><Zap className="w-4 h-4 mr-1.5" />Recharge Agent</Button>}</div>
-        </section>
-        <ProfileSocialSummary profileId={profile.profile_id}/>
+        </details>
         <OwnerProfileLinks profileId={profile.profile_id} />
+        <ProfileCollectionsEntry />
+        </div></details>
         </aside>
         <section className="owner-profile__content" aria-label="Profile content area">
-        <div className="owner-profile__content-heading"><div><p className="owner-profile__eyebrow">Your collection</p><h2>Made of moments.</h2></div></div>
-        <ProfileCollectionsEntry />
         <Tabs value={activeTab} onValueChange={handleTabChange} className="min-w-0">
           <TabsList aria-label="Profile content" className="owner-profile__tabs flex w-full h-auto justify-start sm:justify-between overflow-x-auto rounded-2xl bg-white border border-gray-100 p-1.5 shadow-sm gap-1">
             {PROFILE_TABS.map(({ key, label, icon: Icon }) => <TabsTrigger key={key} value={key} className="shrink-0 sm:flex-1 gap-1.5 rounded-xl px-3 py-3 text-xs sm:text-sm font-bold data-[state=active]:bg-rose-500 data-[state=active]:text-white data-[state=active]:shadow-md"><Icon className="w-4 h-4" />{label}</TabsTrigger>)}

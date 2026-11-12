@@ -9,9 +9,10 @@ export function liveClock(b, now) {
 // Rank only server-returned presence. Optional future support values must also
 // originate from the server; absence is zero, never inferred from local UI.
 export function rankedAudience(people=[]) {
- return [...people].sort((a,b)=>(Number(b.interaction_score)||0)-(Number(a.interaction_score)||0)
-  ||(Number(b.confirmed_gift_value)||0)-(Number(a.confirmed_gift_value)||0)
-  ||(Number(b.level)||0)-(Number(a.level)||0)
+ return [...people].sort((a,b)=>Number(a.competition_excluded === true)-Number(b.competition_excluded === true)
+  ||(a.competition_excluded === true && b.competition_excluded === true ? 0 : (Number(b.interaction_score)||0)-(Number(a.interaction_score)||0))
+  ||(a.competition_excluded === true && b.competition_excluded === true ? 0 : (Number(b.confirmed_gift_value)||0)-(Number(a.confirmed_gift_value)||0))
+  ||(a.competition_excluded === true && b.competition_excluded === true ? 0 : (Number(b.level)||0)-(Number(a.level)||0))
   ||Date.parse(a.joined_at||a.first_seen_at||0)-Date.parse(b.joined_at||b.first_seen_at||0)
   ||String(a.user_id).localeCompare(String(b.user_id)));
 }

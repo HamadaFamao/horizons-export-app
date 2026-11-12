@@ -64,7 +64,7 @@ const GAMES = [
   },
 ];
 
-export default function GamesLobby({ open, onClose, onSelectGame, activeSpinSession }) {
+export default function GamesLobby({ staffPractice = false, open, onClose, onSelectGame, activeSpinSession }) {
   if (!open) return null;
 
   return (
@@ -92,6 +92,7 @@ export default function GamesLobby({ open, onClose, onSelectGame, activeSpinSess
           </button>
         </div>
 
+        {staffPractice && <p className="px-4 pt-3 text-xs text-teal-200">Ludo · Race · Spin · Trivia: free Staff practice, without Coins prizes.</p>}
         {/* Games Grid */}
         <div className="flex-1 overflow-y-auto p-4">
           <div className="grid grid-cols-3 gap-3">

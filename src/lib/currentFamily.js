@@ -1,4 +1,3 @@
-import {requiresApprovedRealtime} from './realtimeCapabilities.js';
 // Family access follows current ownership/membership, never cached profile flags.
 const FAMILY_FIELDS = 'id, name, agency_code, owner_user_id';
 
@@ -43,18 +42,18 @@ export function profileWithFamily(profile, family) {
 export function watchCurrentFamily({ client, userId, familyId, refresh, view = window, page = document }) {
   let active = true;
   const visibleRefresh = () => { if (active && page.visibilityState !== 'hidden') refresh(); };
-  const channel = requiresApprovedRealtime(client)?null:client.channel(`family-access:${userId}:${familyId || 'none'}`)
+  const channel = client.channel(`family-access:${userId}:${familyId || 'none'}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'agency_memberships', filter: `user_id=eq.${userId}` }, visibleRefresh)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'agencies', filter: `owner_user_id=eq.${userId}` }, visibleRefresh);
-  if (familyId) channel?.on('postgres_changes', { event: '*', schema: 'public', table: 'agencies', filter: `id=eq.${familyId}` }, visibleRefresh);
-  channel?.subscribe(status => { if (status === 'SUBSCRIBED') visibleRefresh(); });
+  if (familyId) channel.on('postgres_changes', { event: '*', schema: 'public', table: 'agencies', filter: `id=eq.${familyId}` }, visibleRefresh);
+  channel.subscribe(status => { if (status === 'SUBSCRIBED') visibleRefresh(); });
   view.addEventListener('focus', visibleRefresh);
   view.addEventListener('online', visibleRefresh);
   page.addEventListener('visibilitychange', visibleRefresh);
   const interval = view.setInterval(visibleRefresh, 15000);
   return () => {
     active = false;
-    if(channel)client.removeChannel(channel);
+    client.removeChannel(channel);
     view.removeEventListener('focus', visibleRefresh);
     view.removeEventListener('online', visibleRefresh);
     page.removeEventListener('visibilitychange', visibleRefresh);

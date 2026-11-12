@@ -10,8 +10,6 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 
-const STORAGE_KEY = 'famo-pwa-installed';
-
 // True once the app is actually running as an installed PWA (Chromium's
 // display-mode media query, or iOS Safari's legacy navigator.standalone flag).
 const isStandaloneDisplay = () => {
@@ -20,23 +18,6 @@ const isStandaloneDisplay = () => {
     window.matchMedia?.('(display-mode: standalone)').matches ||
     window.navigator.standalone === true
   );
-};
-
-const hasInstalledFlag = () => {
-  if (typeof window === 'undefined') return false;
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) === 'true';
-  } catch {
-    return false;
-  }
-};
-
-const markInstalled = () => {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, 'true');
-  } catch {
-    // localStorage unavailable (private browsing, blocked storage, etc.) - safe to ignore.
-  }
 };
 
 const detectPlatform = () => {
@@ -104,60 +85,38 @@ const INSTRUCTIONS = {
  */
 export default function PwaInstallButton() {
   const location = useLocation();
-  const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [isHidden, setIsHidden] = useState(() => isStandaloneDisplay() || hasInstalledFlag());
+  const [deferredPrompt, setDeferredPrompt] = useState(() => window.famoInstallOffer?.snapshot().event ?? null);
+  const [isHidden, setIsHidden] = useState(() => isStandaloneDisplay() || !!window.famoInstallOffer?.snapshot().installed);
   const [showInstructions, setShowInstructions] = useState(false);
   const platform = useMemo(() => detectPlatform(), []);
 
   useEffect(() => {
-    if (isStandaloneDisplay() || hasInstalledFlag()) {
-      setIsHidden(true);
-      return undefined;
-    }
-
-    const handleBeforeInstallPrompt = (event) => {
-      event.preventDefault();
-      setDeferredPrompt(event);
+    const sync = () => {
+      const state = window.famoInstallOffer?.snapshot();
+      setDeferredPrompt(state?.event ?? null);
+      setIsHidden(isStandaloneDisplay() || !!state?.installed);
+      if (state?.installed) setShowInstructions(false);
     };
-
-    const handleAppInstalled = () => {
-      markInstalled();
-      setDeferredPrompt(null);
-      setShowInstructions(false);
-      setIsHidden(true);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
-    };
+    window.addEventListener('famo-install-change', sync);
+    sync();
+    return () => window.removeEventListener('famo-install-change', sync);
   }, []);
 
   const handleInstallClick = useCallback(async () => {
-    // Native install flow first, whenever the browser has offered it.
-    if (deferredPrompt) {
+    // Consume once, synchronously within the click's user activation.
+    const offer = window.famoInstallOffer?.take();
+    if (offer) {
       try {
-        deferredPrompt.prompt();
-        const choice = await deferredPrompt.userChoice;
-        if (choice?.outcome === 'accepted') {
-          markInstalled();
-          setIsHidden(true);
-        }
+        await offer.prompt();
+        const choice = await offer.userChoice;
+        if (choice?.outcome === 'accepted') setIsHidden(true);
       } catch {
-        // Prompt could not be shown (already consumed, browser quirk, etc.) -
-        // the manual instructions modal remains available on the next click.
-      } finally {
-        setDeferredPrompt(null);
+        setShowInstructions(true);
       }
       return;
     }
-
-    // No native prompt available - fall back to manual instructions.
     setShowInstructions(true);
-  }, [deferredPrompt]);
+  }, []);
 
   // Keep the meeting toolbar clear; installation remains available elsewhere.
   if (isHidden || location.pathname.startsWith('/live/') || (location.pathname === '/live' && new URLSearchParams(location.search).has('create')) || (location.pathname === '/profile' && new URLSearchParams(location.search).get('space') === 'family-meeting')) return null;
@@ -175,12 +134,12 @@ export default function PwaInstallButton() {
           <Button
             type="button"
             onClick={handleInstallClick}
-            aria-label="Install Famo app"
+            aria-label={deferredPrompt ? "Install Famo app" : "How to install Famo"}
             className="relative h-auto gap-2 rounded-full px-5 py-3.5 text-sm font-semibold text-white shadow-xl shadow-rose-500/30 bg-gradient-to-r from-rose-500 via-pink-500 to-orange-500 hover:from-rose-600 hover:via-pink-600 hover:to-orange-600 transition-transform duration-300 hover:scale-105 active:scale-95"
           >
             <Download className="h-4 w-4 shrink-0" />
-            <span className="hidden sm:inline">Install App</span>
-            <span className="sm:hidden">Install</span>
+            <span className="hidden sm:inline">{deferredPrompt ? "Install App" : "How to install"}</span>
+            <span className="sm:hidden">{deferredPrompt ? "Install" : "Install help"}</span>
           </Button>
         </div>
       </div>

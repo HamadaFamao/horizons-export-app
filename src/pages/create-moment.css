@@ -1,0 +1,55 @@
+.create-moment-page{max-width:800px;margin:0 auto;padding:16px 12px max(24px,env(safe-area-inset-bottom));color:hsl(var(--foreground,210 20% 20%))}
+.moment-page-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.moment-page-header a{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:600;text-decoration:none;color:inherit}
+.moment-page-header img{width:30px;height:36px;object-fit:contain}.moment-page-header strong{letter-spacing:.1em}
+.create-moment-page .compact-studio{margin:0;padding:16px;max-width:none}
+.compact-studio.moment-editor .moment-save-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.compact-studio.moment-editor form{padding:0;border:0;box-shadow:none;background:transparent}
+.compact-studio.moment-editor .moment-privacy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.compact-studio.moment-editor .moment-privacy button{margin:0;word-break:normal;min-width:0;white-space:nowrap}
+.compact-studio.moment-editor .moment-publish{position:sticky;bottom:max(10px,env(safe-area-inset-bottom));z-index:5;margin:18px 0 0;width:100%;min-height:52px;background:linear-gradient(105deg,#087e9b,#07536a);color:white;border-color:#087e9b;box-shadow:0 5px 20px #06334230;font-size:1rem}
+.compact-studio.moment-editor .moment-publish:disabled{background:var(--famo-surface,#fff);color:var(--studio-muted,#52636c);box-shadow:none}
+.compact-studio.moment-editor .moment-preview{scroll-margin-top:16px;border-radius:16px;background:#101419}
+.compact-studio.moment-editor .moment-preview video{display:block;max-height:48svh;object-fit:contain;width:100%}
+.compact-studio.moment-editor .moment-extra{padding:10px 14px}
+.compact-studio.moment-editor .moment-extra .studio-download{background:transparent;color:inherit;border:1px solid var(--famo-line,#89959b);box-shadow:none}
+.compact-studio.moment-editor .audio-draft{margin-top:8px;padding:12px}
+.moment-entry{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:14px;border:1px solid var(--famo-line,#dce3e6);background:var(--famo-surface,#fff);color:hsl(var(--foreground,210 20% 20%));font-weight:700;text-decoration:none}
+.moment-photo-list{display:grid;gap:8px;margin:12px 0}
+.moment-photo-list>div{display:grid;grid-template-columns:48px minmax(0,1fr) 40px 40px;align-items:center;gap:6px}
+.moment-photo-list img{width:48px!important;height:56px!important;border-radius:8px;background:#10151b}
+.moment-photo-list span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem}
+.compact-studio .moment-photo-list button{width:40px;min-height:40px;margin:0;padding:4px}
+.device-composition input[type=number]{width:64px;margin-left:8px;padding:6px;border:1px solid var(--famo-line,#ccd6dc);border-radius:8px;background:transparent;color:inherit}
+.device-composition progress{width:100%;accent-color:#087e9b}
+.device-composition a[download]{display:block;min-height:44px;padding:12px;text-align:center;color:inherit;border:1px solid var(--famo-line,#ccd6dc);border-radius:12px;text-decoration:none}
+@media(min-width:520px){.compact-studio.moment-editor .moment-privacy{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.photo-timeline-preview{display:block;width:100%;height:240px;object-fit:contain;background:#10151b;border-radius:14px}
+.photo-track-scroll{overflow-x:auto;padding:14px 0;overscroll-behavior-x:contain}
+.photo-track{position:relative;min-height:116px}
+.photo-track-clips{display:flex;height:84px}
+.photo-clip{position:relative;flex:none;box-sizing:border-box;border:2px solid #0d8096;border-radius:8px;overflow:visible}
+.compact-studio .photo-clip>button{display:block;width:100%;height:80px;min-height:0;padding:0;margin:0;overflow:hidden;border:0;border-radius:5px;background:#123341}
+.photo-clip img{width:100%;height:100%;object-fit:cover;opacity:.85}
+.photo-clip span{position:absolute;left:3px;bottom:4px;color:white;background:#102630;padding:2px;font-size:11px;pointer-events:none}
+.photo-clip>button[aria-pressed=true]{outline:3px solid #eda950;outline-offset:0}
+.photo-resize{position:absolute;right:-11px;top:0;width:24px;height:80px;display:grid;place-items:center;background:#087e91;color:white;border:2px solid white;border-radius:9px;touch-action:none;cursor:ew-resize;z-index:3;box-sizing:border-box}
+.photo-music-track{margin-top:6px;background:#0d8096;color:white;border-radius:6px;padding:4px;white-space:nowrap;overflow:hidden;height:28px;font-size:12px}
+.photo-playhead{position:absolute;top:0;bottom:0;width:2px;background:#ffad55;pointer-events:none;z-index:4}
+
+/* Distinct creation and publication actions, with unchanged availability rules. */
+.compact-studio .audio-draft button.moment-prepare{width:100%;min-height:52px;margin:16px 0 8px;background:linear-gradient(110deg,#ffd080,#f2a64d);color:#282016;border:2px solid #b57526;font-size:1rem;font-weight:750;box-shadow:0 4px 12px #af6c2026}
+.compact-studio.moment-editor button.moment-publish{background:linear-gradient(110deg,#087e91,#075367);color:#fff;border:2px solid #07677b;font-weight:750;box-shadow:0 4px 14px #087e9133}
+.compact-studio .audio-draft button.moment-prepare:disabled,.compact-studio fieldset:disabled button.moment-prepare{background:#e8ddcc;color:#655a49;border-color:#c5b89f;opacity:1;box-shadow:none;cursor:not-allowed}
+.compact-studio.moment-editor button.moment-publish:disabled{background:#d6e5e8;color:#4b6268;border-color:#a4bec4;opacity:1;box-shadow:none;cursor:not-allowed}
+.compact-studio .audio-draft button.moment-prepare:focus-visible,.compact-studio.moment-editor button.moment-publish:focus-visible{outline:3px solid #8c5bc2;outline-offset:3px}
+
+.moment-preparation-status{text-align:center;padding:16px 8px;margin:12px 0;border:1px solid #087e9140;border-radius:16px;background:var(--famo-surface,#fff)}
+.moment-progress-ring{position:relative;width:104px;height:104px;margin:0 auto 10px;color:#087e91}
+.moment-progress-ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+.moment-progress-ring circle{fill:none;stroke-width:7}
+.moment-progress-track{stroke:#087e9125}
+.moment-progress-value{stroke:#087e91;stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+.moment-progress-ring strong{position:absolute;inset:0;display:grid;place-items:center;font-size:1.3rem}
+@media(prefers-reduced-motion:reduce){.moment-progress-value{transition:none}}

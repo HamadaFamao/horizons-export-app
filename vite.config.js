@@ -287,7 +287,7 @@ export default defineConfig({
 		VitePWA({
 			registerType: 'autoUpdate',
 			injectRegister: 'auto',
-			// favicon.ico/-96x96.png/apple-touch-icon.png are already picked up by the
+			// favicon.ico/-96x96.png/famo-launch-v2-any-180.png are already picked up by the
 			// workbox globPatterns below (ico/png extensions); favicon.svg is deliberately
 			// excluded there (see globIgnores) since it is an oversized asset unsuited to
 			// eager precaching, so it is intentionally left out of includeAssets too.
@@ -297,42 +297,42 @@ export default defineConfig({
 				description: 'Meet new people, make friends, and discover meaningful connections with Famo.',
 				display: 'standalone',
 				orientation: 'portrait',
-				theme_color: '#ffffff',
-				background_color: '#ffffff',
+				theme_color: '#faf9f6',
+				background_color: '#faf9f6',
 				scope: '/',
 				start_url: '/',
 				icons: [
 					{
-						src: '/favicon-96x96.png',
+						src: '/famo-launch-v2-any-96.png',
 						sizes: '96x96',
 						type: 'image/png',
 					},
 					{
-						src: '/apple-touch-icon.png',
+						src: '/famo-launch-v2-any-180.png',
 						sizes: '180x180',
 						type: 'image/png',
-						purpose: 'apple touch icon',
+						purpose: 'any',
 					},
 					{
-						src: '/web-app-manifest-192x192.png',
+						src: '/famo-launch-v2-any-192.png',
 						sizes: '192x192',
 						type: 'image/png',
 						purpose: 'any',
 					},
 					{
-						src: '/web-app-manifest-192x192.png',
+						src: '/famo-launch-v2-maskable-192.png',
 						sizes: '192x192',
 						type: 'image/png',
 						purpose: 'maskable',
 					},
 					{
-						src: '/web-app-manifest-512x512.png',
+						src: '/famo-launch-v2-any-512.png',
 						sizes: '512x512',
 						type: 'image/png',
 						purpose: 'any',
 					},
 					{
-						src: '/web-app-manifest-512x512.png',
+						src: '/famo-launch-v2-maskable-512.png',
 						sizes: '512x512',
 						type: 'image/png',
 						purpose: 'maskable',
@@ -346,7 +346,7 @@ export default defineConfig({
 				// fast; they're still cached on first use via the runtime "images" rule below.
 				globIgnores: ['**/favicon.svg', '**/branding/**', '**/creator-photos/**', '**/live-studios/**', '**/vision_bundle-*.js'],
 				maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MiB, covers the main app bundle
-				navigateFallbackDenylist: [/^\/api\//],
+				navigateFallbackDenylist: [/^\/api\//, /^\/(?:privacy|data-deletion)(?:\/|\?|$)/],
 				runtimeCaching: [
 					{
 						// Never cache Supabase API requests (auth, rest, storage, realtime)

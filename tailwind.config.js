@@ -80,3 +80,9 @@ module.exports = {
 	},
 	plugins: [require('tailwindcss-animate')],
 };
+module.exports.safelist = [...(module.exports.safelist || []), "animate-[marquee_15s_linear_infinite]", "to-yellow-500/10"];
+
+module.exports.safelist = [...(module.exports.safelist || []), "animate-[marquee_15s_linear_infinite]", "to-yellow-500/10"];
+
+module.exports.safelist = [...(module.exports.safelist || []), "animate-[marquee_15s_linear_infinite]", "to-yellow-500/10"];
+module.exports.safelist = [...(module.exports.safelist || []), "border-yellow-200/50", "bg-amber-50/50", "bg-yellow-100/50", "hover:bg-amber-100/50", "hover:bg-slate-50/50"];

@@ -1,3 +1,5 @@
+import {premiumIdEnabled} from '@/lib/premiumIdFeature';
+import {resolvePremiumNumber,fetchPremiumIdentities,attachPremiumIdentities} from '@/lib/premiumIdIdentity';
 import React, { useState, useEffect } from 'react';
 import useSharedIdentities from '@/hooks/useSharedIdentities';
 import { useNavigate } from 'react-router-dom';
@@ -95,7 +97,11 @@ export default function SearchPage() {
 
       // Apply filters only if they are set
       if (filters.name) {
-        query = query.ilike('name', `%${filters.name}%`);
+        const text=filters.name.trim();
+        if(premiumIdEnabled && /^\d+$/.test(text)){
+          const alias=await resolvePremiumNumber(supabase,text);
+          query=query.eq('profile_id',alias?.profile_id ?? text);
+        } else query=query.ilike('name', `%${filters.name}%`);
       }
 
       if (filters.gender) {
@@ -146,6 +152,10 @@ export default function SearchPage() {
           );
         }
 
+        if(premiumIdEnabled){
+          const aliases=await fetchPremiumIdentities(supabase,filteredData.map(p=>p.id));
+          filteredData=attachPremiumIdentities(filteredData,aliases);
+        }
         setResults(filteredData);
         setResultCount(filteredData.length);
       }
@@ -174,14 +184,14 @@ export default function SearchPage() {
                 {/* Name Filter */}
                 <div>
                   <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Name
+                    {premiumIdEnabled ? 'Name or Premium ID' : 'Name'}
                   </label>
                   <input
                     type="text"
                     name="name"
                     value={filters.name}
                     onChange={handleFilterChange}
-                    placeholder="Search by name…"
+                    placeholder={premiumIdEnabled ? 'Search by name or Premium ID…' : 'Search by name…'}
                     className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition text-sm"
                   />
                 </div>
@@ -343,7 +353,7 @@ export default function SearchPage() {
                   {results.map((user) => (
                     <UserCard
                       key={user.id}
-                      profile={identityFor(user)}
+                      profile={{...identityFor(user),premium_id:user.premium_id,premium_expires_at:user.premium_expires_at,premium_server_now:user.premium_server_now}}
                       onClick={() => navigate(`/user/${user.profile_id}`)}
                     />
                   ))}

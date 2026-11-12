@@ -46,3 +46,21 @@
  @keyframes famo-comment-fade { from { opacity:0; } to { opacity:1; } }
 }
 @media(prefers-reduced-motion:reduce) { .famo-post { transition:none; } }
+
+/* Natural video dimensions: full post width without portrait letterboxing or cropping. */
+.visitor-profile .famo-post:not(.famo-post--typing) .famo-post-video { aspect-ratio:auto!important; }
+.visitor-profile .famo-post:not(.famo-post--typing) .famo-post-video video { display:block; width:100%; height:auto; aspect-ratio:var(--post-video-ratio, auto); object-fit:contain; }
+
+/* Remove Layout's outer gutter only for the mobile visitor wall. */
+@media(max-width:639px) { .famo-layout-main:has(.visitor-profile) { padding-inline:0; } }
+
+.famo-comment-mentions { max-height:180px; max-height:min(180px,28dvh); overflow-y:auto; overscroll-behavior:contain; }
+.famo-comment-mention-toggle { flex:0 0 44px; border:1px solid currentColor; border-radius:50%; font-size:20px; }
+/* Keep the comment composer and friend labels readable in the dark theme. */
+.dark .famo-comments-sheet,.dark .famo-comments-compose { background:#20252c; color:#eef2f6; }
+.dark .famo-comments-heading,.dark .famo-comments-compose { border-color:#414954; }
+.dark .famo-comments-heading h2,.dark .famo-comments-list p,.dark .famo-comments-list a,.dark .famo-comment-mentions .famo-share-person { color:#eef2f6; }
+.dark .famo-comments-list .bg-indigo-50 { background:#303944; }
+.dark .famo-comments-list button,.dark .famo-comment-mentions .famo-share-hint { color:#bac6d4; }
+.dark .famo-comment-mentions .famo-share-search { background:#303944; border-color:#566272; }
+.dark .famo-comment-mentions .famo-share-search input { color:#eef2f6; }

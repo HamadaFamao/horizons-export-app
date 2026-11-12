@@ -1,11 +1,15 @@
-
-import React, { useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
-import { CompetitionProvider } from '@/features/competitions/CompetitionContext';
+import {createHostedIdentitySource} from '@/features/competitions/hosted-identity-source';
+import StorePage from '@/features/store/Storefront';
+import PremiumIdPage from '@/pages/PremiumIdPage';
+import AdminPremiumIds from '@/pages/admin/AdminPremiumIds';
 import ChampionshipsHub from '@/features/competitions/ChampionshipsHub';
 import WeeklyChampionship from '@/features/competitions/WeeklyChampionship';
+import CompetitionPublicBridge from '@/features/competitions/CompetitionPublicBridge';
 import AdminCompetitions from '@/features/competitions/AdminCompetitions';
 import { CompetitionAdminSessionBridge } from '@/features/competitions/CompetitionAdminSessionBridge';
+import HashtagPage from '@/pages/HashtagPage';
+
+import React, { useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 
@@ -23,7 +27,6 @@ import SystemChatPage from '@/pages/SystemChatPage';
 import MatchesPage from '@/pages/MatchesPage';
 import SettingsPage from '@/pages/SettingsPage';
 import PlansPage from '@/pages/PlansPage';
-import StorePage from '@/features/store/Storefront';
 import WalletPage from '@/pages/WalletPage';
 import WalletActivityPage from '@/pages/WalletActivityPage';
 
@@ -64,6 +67,7 @@ import AdminMessages from '@/pages/admin/AdminMessages';
 
 import WebsiteLayout from '@/components/WebsiteLayout';
 import CreatorStudioPage from '@/pages/CreatorStudioPage';
+import CreateMomentPage from '@/pages/CreateMomentPage';
 import CollaborationSession from '@/pages/CollaborationSession';
 import InvitationCenter, {InvitationPopup} from '@/components/collaboration/InvitationCenter';
 import {CollaborationInvitationProvider} from '@/hooks/useCollaborationInvitations';
@@ -124,7 +128,6 @@ function HorizonsPreviewBlocked() {
 }
 
 function AppContent() {
-  const { i18n } = useTranslation();
   useUpdateLastSeen();
   usePageVisibility();
 
@@ -199,10 +202,10 @@ function AppContent() {
   }, []);
 
   return (
-    <CompetitionProvider locale={i18n.language || 'en'}><div className="flex min-h-[100dvh] flex-col relative overflow-visible">
+    <div className="flex min-h-[100dvh] flex-col relative overflow-visible">
       <PwaInstallButton />
       {!isChatRoute && <MiniRoomBar />}
-      <Routes>
+      <CompetitionPublicBridge identitySourceFactory={createHostedIdentitySource}><Routes>
         {/* Website Layout */}
         <Route element={<WebsiteLayout />}>
           {/* Public Routes */}
@@ -211,6 +214,7 @@ function AppContent() {
           <Route path="/championships/:competitionId" element={<WeeklyChampionship />} />
           <Route path="/create" element={<CreativeWorldsPage />} />
           <Route path="/creator" element={<CreatorStudioPage />} />
+          <Route path="/create-moment" element={<ProtectedRoute><CreateMomentPage /></ProtectedRoute>} />
           <Route path="/invitations" element={<ProtectedRoute><InvitationCenter /></ProtectedRoute>} />
           <Route path="/creator/session/:sessionId" element={<ProtectedRoute><CollaborationSession /></ProtectedRoute>} />
           <Route path="/discover/podcasts" element={<ProtectedRoute><CollaborationDiscover /></ProtectedRoute>} />
@@ -230,9 +234,10 @@ function AppContent() {
           <Route path="/home" element={<Navigate to="/" replace />} />
 
           {/* Semi-Protected / Public accessible */}
+          <Route path="/store" element={<ProtectedRoute><StorePage premiumIdAvailable /></ProtectedRoute>} />
+          <Route path="/premium-id" element={<ProtectedRoute><PremiumIdPage /></ProtectedRoute>} />
           <Route path="/plans" element={<PlansPage />} />
-          <Route path="/store" element={<StorePage />} />
-          <Route path="/search" element={<SearchPage />} />
+          <Route path="/search" element={<SearchPage />} /><Route path="/hashtags/:tag" element={<HashtagPage />} />
           <Route path="/user/:profileId" element={<UserProfilePage />} />
           <Route path="/user/:profileId/connections/:kind" element={<SocialConnectionsPage />} />
           <Route path="/post/:postId" element={<PostPage />} />
@@ -443,14 +448,13 @@ function AppContent() {
           element={
             <ProtectedRoute adminOnly={true}>
               <AdminErrorBoundary>
-                <CompetitionAdminSessionBridge><AdminLayout /></CompetitionAdminSessionBridge>
+                <CompetitionAdminSessionBridge identitySourceFactory={createHostedIdentitySource}><AdminLayout /></CompetitionAdminSessionBridge>
               </AdminErrorBoundary>
             </ProtectedRoute>
           }
         >
           <Route index element={<Navigate to="dashboard" />} />
           <Route path="dashboard" element={<AdminOverview />} />
-          <Route path="competitions" element={<AdminCompetitions />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="users/migration" element={<AccountMigrationPage />} />
           <Route path="users/migration-history" element={<MigrationHistoryPage />} />
@@ -463,15 +467,18 @@ function AppContent() {
           <Route path="tools/profile-id" element={<ProfileIdTool />} />
           <Route path="withdrawals" element={<AdminWithdrawals />} />
           <Route path="staff" element={<AdminStaff />} />
+          <Route path="competitions" element={<AdminCompetitions />} />
+          <Route path="rewards" element={<Navigate to="/admin/competitions" replace />} />
           <Route path="coins" element={<AdminCoins />} />
+          <Route path="premium-ids" element={<AdminPremiumIds />} />
           <Route path="gifts" element={<AdminGiftsPage />} />  {/* ✅ ADDED */}
           <Route path="messages" element={<AdminMessages />} />
         </Route>
-      </Routes><ActiveBroadcastReturn/>
+      </Routes></CompetitionPublicBridge><ActiveBroadcastReturn/>
 
       <InvitationPopup />
       <Toaster />
-    </div></CompetitionProvider>
+    </div>
   );
 }
 
@@ -498,5 +505,3 @@ function App() {
 }
 
 export default App;
-
-

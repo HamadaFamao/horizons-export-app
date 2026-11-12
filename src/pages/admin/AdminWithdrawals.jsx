@@ -641,7 +641,7 @@ export default function AdminWithdrawals() {
                               <span className="text-xs text-gray-500">💎</span>
                             </div>
                             <span className="text-xs text-green-700 font-semibold">
-                              ${(Number(req.gems_requested || 0) * 0.0005).toFixed(2)}
+                              {req.payout_usd == null ? 'Pricing review required' : `$${Number(req.payout_usd).toFixed(2)}`}
                             </span>
                           </div>
                         </TableCell>

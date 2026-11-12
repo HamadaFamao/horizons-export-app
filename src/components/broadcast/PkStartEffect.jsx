@@ -1,0 +1,15 @@
+import React,{useEffect,useRef,useState} from 'react';
+import './pk-live-lobby.css';
+export default function PkStartEffect({id,state,startsAt,now=Date.now(),team=false}){
+ const prior=useRef({id:null,state:null}),[show,setShow]=useState(false);
+ const running=state==='battle'||state==='countdown'&&Number.isFinite(Date.parse(startsAt))&&now>=Date.parse(startsAt);
+ useEffect(()=>{
+  const previous=prior.current;
+  if(id&&previous.id===id&&running&&!previous.running)setShow(true);
+  if(previous.id!==id)setShow(false);
+  prior.current={id,state,running};
+ },[id,state,running]);
+ useEffect(()=>{if(!show)return;const timer=setTimeout(()=>setShow(false),1600);return()=>clearTimeout(timer);},[show]);
+ if(!show)return null;
+ return <div className="pk-start-effect" role="status" aria-live="polite"><div className="pk-start-left" aria-hidden="true">✦</div><strong><span>⚔</span>{team?'TEAM BATTLE':'BATTLE ON'}</strong><div className="pk-start-right" aria-hidden="true">✦</div><span className="sr-only">The round has started</span></div>;
+}

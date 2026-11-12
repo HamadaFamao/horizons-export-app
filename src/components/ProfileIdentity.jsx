@@ -4,11 +4,12 @@ import ProfileIdentityBadges from './ProfileIdentityBadges';
 import { getOnlineStatus } from '@/lib/lastSeenUtils';
 import { getVipInfo } from '@/utils/vip';
 import './profile/social-identity.css';
+import { getStaffPresentation } from '@/lib/staffPresentation';
 
 function ProfileIdentity({ profile, subtitle, linked = true, compact = false, newTab = false, children }) {
   if (!profile) return null;
   const status = getOnlineStatus(profile);
-  const vip = getVipInfo(profile);
+  const vip = getStaffPresentation(profile) ? {isVip: false} : getVipInfo(profile);
   const content = <><span className="relative shrink-0 inline-flex"><img className="famo-identity-avatar social-identity__avatar" data-vip-tier={vip.isVip ? vip.tier : undefined}
     src={profile.avatar_url || '/default-avatar.svg'} alt="" loading="lazy"
     onError={event => { if (!event.currentTarget.src.endsWith('/default-avatar.svg')) event.currentTarget.src = '/default-avatar.svg'; }} />

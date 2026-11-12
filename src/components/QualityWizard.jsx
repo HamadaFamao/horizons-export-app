@@ -1,4 +1,3 @@
-import PrivateQualityWizard from '@/features/profile/PrivateQualityWizard';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Camera, Check, Loader2 } from 'lucide-react';
@@ -6,10 +5,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { compressImage } from '@/utils/imageUtils';
 
-export default function QualityWizard(props) {
-  return props.profileAdapter ? <PrivateQualityWizard {...props}/> : <LegacyQualityWizard {...props}/>;
-}
-function LegacyQualityWizard({ status, userId, onComplete, onLater }) {
+export default function QualityWizard({ status, userId, onComplete, onLater }) {
   const { i18n } = useTranslation();
   const ar = i18n.language.startsWith('ar');
   const { signOut, refreshUserProfile } = useAuth();
@@ -48,7 +44,7 @@ function LegacyQualityWizard({ status, userId, onComplete, onLater }) {
   }
   return <main dir={ar ? 'rtl' : 'ltr'} className="min-h-[100dvh] bg-gradient-to-br from-rose-50 via-white to-sky-50 px-5 py-8 sm:py-14 grid place-items-center">
     <section className="w-full max-w-md rounded-3xl border border-white bg-white/90 p-6 sm:p-9 shadow-xl shadow-rose-100/40" aria-labelledby="quality-title">
-      <img src="/branding/logo-primary.png" alt="Famo" className="h-20 w-20 object-contain mx-auto" />
+      <img src="/branding/famo-mark-approved-transparent.png" alt="Famo" className="h-20 w-20 object-contain mx-auto" />
       <h1 id="quality-title" className="mt-5 text-3xl font-bold text-slate-900">{ar ? 'أهلًا بيك في Famo' : 'Welcome to Famo'}</h1>
       <p className="mt-3 text-slate-600 leading-relaxed">{ar ? 'خلّينا نكمّل بروفايلك. صورتك واسمك بيساعدوا أصحابك يعرفوك ويحسّوا إنهم قريبين منك.' : 'Let’s finish your profile. A photo and display name help your friends recognize you and feel connected.'}</p>
       <form onSubmit={save} className="mt-7 space-y-5">

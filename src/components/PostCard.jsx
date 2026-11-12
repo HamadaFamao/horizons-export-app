@@ -1,4 +1,10 @@
+import FriendsPicker from './FriendsPicker';
+import {insertCommentMention,sendPostComment} from '@/lib/commentMentions';
+import PostCaption from './PostCaption';
+import RepostDialog from './RepostDialog';
+import {applyVideoSound} from '@/lib/videoSoundPreference';
 import { attachCommentIdentity } from '@/lib/publicIdentity';
+import VideoSoundButton from '@/components/VideoSoundButton';
 import useSilentPreview from '@/hooks/useSilentPreview';
 import ContentShareDialog from '@/components/ContentShareDialog';
 import { useQualityGate } from '@/contexts/QualityGateContext';
@@ -61,6 +67,11 @@ export default function PostCard({ post, currentUserId, onUpdate, onOpenMedia, m
   const author = {id:post.user_id,profile_id:post.user_profile_id,name:post.user_name,avatar_url:post.user_avatar,...post.identity};
   const identityFor = useSharedIdentities([author,...comments.flatMap(comment => [{...comment.profiles,id:comment.user_id},...(comment.replies || []).map(reply => reply.profiles)])]);
   const [newComment, setNewComment] = useState('');
+  const [mentionOpen,setMentionOpen]=useState(false),[commentError,setCommentError]=useState('');
+  const commentLock=useRef(false),commentScope=useRef(null);
+  const commentKey=String(post.id)+':'+String(currentUserId);
+  if(commentScope.current?.key!==commentKey)commentScope.current={key:commentKey,active:true};
+  useEffect(()=>{const scope=commentScope.current;scope.active=true;return()=>{scope.active=false;};},[commentKey]);
   const [replyTo, setReplyTo] = useState(null);
   const [replyContent, setReplyContent] = useState('');
   const [loadingComments, setLoadingComments] = useState(false);
@@ -70,6 +81,9 @@ export default function PostCard({ post, currentUserId, onUpdate, onOpenMedia, m
   const [showGifts, setShowGifts] = useState(false);
   const [loadingGifts, setLoadingGifts] = useState(false);
   const videoRef = useRef(null);
+  const [videoSize, setVideoSize] = useState(null);
+  const previewMuted = useRef(true);
+  useEffect(() => { previewMuted.current = true; }, [post.media_url]);
   const commentsButton = useRef(null);
   const commentInput = useRef(null);
   const commentsClose = useRef(null);
@@ -81,12 +95,12 @@ export default function PostCard({ post, currentUserId, onUpdate, onOpenMedia, m
   const ownerMenuRef = useRef(null);
   const [playing, setPlaying] = useState(false);
     const [showLightbox, setShowLightbox] = useState(false);
-  useSilentPreview(videoRef, silentPreview, previewBlocked || showComments);
+  useSilentPreview(videoRef, silentPreview, previewBlocked || showComments, previewMuted);
   const openMedia = () => {
     const inline = videoRef.current;
     const bridge = inline ? { url: post.media_url, time: inline.currentTime, paused: inline.paused, muted: inline.muted, volume: inline.volume, rate: inline.playbackRate, restore: state => {
       if (!inline.isConnected) return;
-      inline.currentTime = state.time; inline.muted = silentPreview ? true : state.muted; inline.volume = state.volume; inline.playbackRate = state.rate;
+      inline.currentTime = state.time; inline.muted = silentPreview ? previewMuted.current : state.muted; inline.volume = state.volume; inline.playbackRate = state.rate; applyVideoSound(inline);
       if (!silentPreview && !state.paused) inline.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
     }} : null;
     playbackBridge.current = bridge;
@@ -207,12 +221,12 @@ const { toast } = useToast();
           p_post_id: post.id,
           p_user_id: currentUserId
         });
-        console.log('[VIEW_COUNT_COOLDOWN]', { 
-          post_id: post.id, 
-          post_type: post.type, 
+        console.log('[VIEW_COUNT_COOLDOWN]', {
+          post_id: post.id,
+          post_type: post.type,
           user_id: currentUserId,
-          data, 
-          error: viewErr 
+          data,
+          error: viewErr
         });
 
         if (!viewErr && data?.success) {
@@ -248,41 +262,25 @@ const { toast } = useToast();
     setShowComments(!showComments);
   };
 
-  const handleSubmitComment = async () => {
-    if (!newComment.trim() || !currentUserId) return;
-    setSubmittingComment(true);
-    try {
-      const { data } = await supabase.rpc('add_post_comment', {
-        p_post_id: post.id,
-        p_content: newComment.trim(),
-      });
-      if (data?.success) {
-        setNewComment('');
-        fetchComments();
-        void refreshCommentCount();
-      }
-    } finally {
-      setSubmittingComment(false);
-    }
+  const submitComment = async (content,parentId=null) => {
+    if(!content.trim()||!currentUserId||commentLock.current)return;
+    const scope=commentScope.current;commentLock.current=true;setSubmittingComment(true);setCommentError('');
+    try{
+      await sendPostComment(supabase,{postId:post.id,content,parentId});
+      if(commentScope.current!==scope||!scope.active)return;
+      if(parentId!=null){setReplyContent('');setReplyTo(null);}else setNewComment('');
+      setMentionOpen(false);void fetchComments();void refreshCommentCount();
+    }catch(error){if(commentScope.current===scope&&scope.active)setCommentError(error.message);}
+    finally{commentLock.current=false;if(commentScope.current===scope&&scope.active)setSubmittingComment(false);}
   };
-
-  const handleSubmitReply = async (parentId) => {
-    if (!replyContent.trim() || !currentUserId) return;
-    try {
-      const { data } = await supabase.rpc('add_post_comment', {
-        p_post_id: post.id,
-        p_content: replyContent.trim(),
-        p_parent_id: parentId,
-      });
-      if (data?.success) {
-        setReplyContent('');
-        setReplyTo(null);
-        fetchComments();
-        void refreshCommentCount();
-      }
-    } catch (err) {
-      console.error(err);
-    }
+  const handleSubmitComment=()=>submitComment(newComment);
+  const handleSubmitReply=parentId=>submitComment(replyContent,parentId);
+  const selectCommentFriend=person=>{
+    const input=commentInput.current,text=replyTo?replyContent:newComment;
+    try{const next=insertCommentMention(text,person,input?.selectionStart??text.length,input?.selectionEnd??text.length);
+      if(replyTo)setReplyContent(next.text);else setNewComment(next.text);
+      setMentionOpen(false);setCommentError('');requestAnimationFrame(()=>{input?.focus({preventScroll:true});input?.setSelectionRange(next.cursor,next.cursor);});
+    }catch{setCommentError('This friend is unavailable. Choose another friend.');}
   };
 
   return (
@@ -505,7 +503,7 @@ const { toast } = useToast();
       {post.media_url && (
         <div className="famo-post-media relative bg-black">
           {post.type === 'video' ? (
-            <div className="famo-post-video relative mx-auto w-full" style={{ aspectRatio: '9/16' }}>
+            <div className="famo-post-video relative mx-auto w-full" style={{ aspectRatio: '9/16', '--post-video-ratio': videoSize?.url === post.media_url ? videoSize.ratio : 'auto' }}>
               <video
                 ref={videoRef}
                 src={post.media_url}
@@ -514,11 +512,12 @@ const { toast } = useToast();
                 controls={!silentPreview && playing} muted={silentPreview} preload="metadata"
                 playsInline
                 poster={post.thumbnail_url || undefined}
-                onLoadedMetadata={event => { if (!silentPreview) restorePlayback(event.currentTarget, readPlayback(post.media_url)); }}
+                onLoadedMetadata={event => { const video = event.currentTarget; if (video.videoWidth && video.videoHeight) setVideoSize({url:post.media_url,ratio:`${video.videoWidth} / ${video.videoHeight}`}); if (!silentPreview) restorePlayback(event.currentTarget, readPlayback(post.media_url)); applyVideoSound(video); }}
                 onTimeUpdate={event => { if (!silentPreview) savePlayback(post.media_url, playbackState(event.currentTarget)); }}
                 onPlay={() => setPlaying(true)} onPause={event => { if (!silentPreview) savePlayback(post.media_url, playbackState(event.currentTarget)); setPlaying(false); }}
                 onEnded={() => setPlaying(false)}
               />
+              <VideoSoundButton videoRef={videoRef} source={post.media_url} onSoundChange={muted => { previewMuted.current = muted; }} />
               {!playing && (
                 <button
                   onClick={openMedia}
@@ -552,7 +551,7 @@ const { toast } = useToast();
       {/* Caption */}
       {post.caption && (
         <div className="px-4 py-3">
-          <p className="text-sm text-gray-800 leading-relaxed">{post.caption}</p>
+          <p className="text-sm text-gray-800 leading-relaxed"><PostCaption text={post.caption}/></p>
         </div>
       )}
 
@@ -647,15 +646,16 @@ const { toast } = useToast();
                   <div className="flex-1">
                     <div className="bg-gray-50 rounded-2xl px-3 py-2">
                       <ProfileIdentity compact profile={identityFor({...c.profiles,id:c.user_id})}/>
-                      <p className="text-sm text-gray-700">{c.content}</p>
+                      <p className="text-sm text-gray-700"><PostCaption text={c.content||''}/></p>
                     </div>
                     <button
                       onClick={() => {
                         setReplyTo((prev) => (prev === c.id ? null : c.id));
                         setReplyContent('');
+                        setMentionOpen(false);setCommentError('');
                         commentInput.current?.focus({ preventScroll: true });
                       }}
-                      className="text-xs text-gray-400 hover:text-indigo-500 mt-1 ml-2 transition"
+                      disabled={submittingComment} className="text-xs text-gray-400 hover:text-indigo-500 mt-1 ml-2 transition"
                     >
                       Reply
                     </button>
@@ -667,7 +667,7 @@ const { toast } = useToast();
                           <div key={r.id} className="flex gap-2">
                             <div className="bg-indigo-50 rounded-2xl px-3 py-1.5 flex-1">
                               <ProfileIdentity compact profile={identityFor(r.profiles)}/>
-                              <p className="text-xs text-gray-700">{r.content}</p>
+                              <p className="text-xs text-gray-700"><PostCaption text={r.content||''}/></p>
                             </div>
                           </div>
                         ))}
@@ -682,14 +682,17 @@ const { toast } = useToast();
             {/* Add Comment */}
             {currentUserId && (
               <div className="famo-comments-compose">
-                {replyTo && <div className="flex justify-between items-center text-xs text-indigo-600"><span>Replying to {comments.find(c => c.id === replyTo)?.profiles?.name || 'a Famo member'}</span><button onClick={() => setReplyTo(null)} aria-label="Cancel reply"><X size={16}/></button></div>}
+                {replyTo && <div className="flex justify-between items-center text-xs text-indigo-600"><span>Replying to {comments.find(c => c.id === replyTo)?.profiles?.name || 'a Famo member'}</span><button disabled={submittingComment} onClick={() => {setReplyTo(null);setMentionOpen(false);setCommentError('');}} aria-label="Cancel reply"><X size={16}/></button></div>}
+                {mentionOpen&&<div className="famo-comment-mentions"><FriendsPicker variant="share" actionLabel="Mention" disabled={submittingComment} hint="Choose a friend to link in your comment. No new mention notification is sent." onSelect={selectCommentFriend}/></div>}
+                {commentError&&<p role="alert" className="text-sm">{commentError}</p>}
                 <div className="famo-comments-compose-row">
+                <button type="button" className="famo-comment-mention-toggle" aria-label="Mention a friend" aria-expanded={mentionOpen} disabled={submittingComment} onClick={()=>setMentionOpen(v=>!v)}> @ </button>
                 <input
                   type="text"
                   value={replyTo ? replyContent : newComment}
                   onChange={(e) => replyTo ? setReplyContent(e.target.value) : setNewComment(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && (replyTo ? handleSubmitReply(replyTo) : handleSubmitComment())}
-                  ref={commentInput} aria-label="Add a comment" placeholder="Add a comment..."
+                  disabled={submittingComment} ref={commentInput} aria-label="Add a comment" placeholder="Add a comment..."
                   className="flex-1 bg-gray-100 rounded-full px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-300"
                 />
                 <button
@@ -794,52 +797,7 @@ const { toast } = useToast();
 
 
       <MediaViewer onActionHost={setLocalActionHost} playbackBridge={playbackBridge.current} items={[{url:post.media_url,type:post.type,title:post.caption,poster:post.thumbnail_url,creator:identityFor(author),onPlay:recordVideoView}]} index={showLightbox ? 0 : null} onIndexChange={() => {}} onClose={() => setShowLightbox(false)} />
-      {showRepostConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
-          onClick={() => setShowRepostConfirm(false)}>
-          <div className="bg-white rounded-2xl p-5 w-full max-w-sm shadow-xl"
-            onClick={e => e.stopPropagation()}>
-            <h3 className="font-bold text-gray-900 mb-2">🔄 Repost</h3>
-            <p className="text-sm text-gray-500 mb-4">
-              This post will appear on your profile with a reference to the original author.
-            </p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setShowRepostConfirm(false)}
-                className="flex-1 py-2.5 rounded-xl text-sm font-medium bg-gray-100 text-gray-600"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={async () => {
-                  try {
-                    if (!requireQuality()) return;
-                    const { error } = await supabase.from('posts').insert({
-                      user_id: currentUserId,
-                      type: post.type,
-                      caption: post.caption,
-                      media_url: post.media_url,
-                      thumbnail_url: post.thumbnail_url,
-                      duration_seconds: post.duration_seconds,
-                      visibility: 'public',
-                      repost_of: post.id,
-                      repost_user_id: post.user_id,
-                    });
-                    if (error) throw error;
-                    toast({ title: '✅ Reposted!', className: 'bg-green-50 border-green-200 text-green-800' });
-                    setShowRepostConfirm(false);
-                  } catch {
-                    toast({ title: 'Error reposting', variant: 'destructive' });
-                  }
-                }}
-                className="flex-1 py-2.5 rounded-xl text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-700"
-              >
-                Repost ✓
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {showRepostConfirm && <RepostDialog key={post.id} post={post} userId={currentUserId} requireQuality={requireQuality} onClose={()=>setShowRepostConfirm(false)} onSuccess={()=>toast({title:'✅ Reposted!',className:'bg-green-50 border-green-200 text-green-800'})}/>}
     </div>
   );
 }

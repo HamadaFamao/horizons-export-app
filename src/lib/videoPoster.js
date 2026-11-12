@@ -21,8 +21,15 @@ export async function generateVideoPoster(file,{document:doc=globalThis.document
   video.muted=true;video.playsInline=true;video.preload='auto';
   try{
     const metadata=waitFor(video,'loadedmetadata',timeout);video.src=url;video.load();await metadata;
-    const bounds=posterBounds(video.videoWidth,video.videoHeight),time=posterFrameTime(video.duration);
-    const decoded=waitFor(video,'seeked',timeout);video.currentTime=time;await decoded;
+    const bounds=posterBounds(video.videoWidth,video.videoHeight);
+    // MediaRecorder WebM may have no duration index. It is still decodable:
+    // use its first decoded frame instead of seeking an unknown timeline.
+    if(video.duration === Infinity){
+      if(video.readyState<2)await waitFor(video,'loadeddata',timeout);
+    }else{
+      const time=posterFrameTime(video.duration);
+      const decoded=waitFor(video,'seeked',timeout);video.currentTime=time;await decoded;
+    }
     const canvas=doc.createElement('canvas');canvas.width=1200;canvas.height=630;
     const context=canvas.getContext('2d');if(!context)throw Error('Your browser could not prepare a video preview. Please try another browser.');
     context.fillStyle='#111827';context.fillRect(0,0,1200,630);

@@ -15,7 +15,7 @@ export function familyReportRows(members, ownerUserId) {
     user_id: m.user_id, name: m.profile?.name || 'Unknown', profile_id: m.profile?.profile_id,
     method: m.withdrawal_method || 'agent', before: number(m.gems_before_join), carried: number(m.carried_over_gems),
     after: number(m.gems_after_join), total: number(m.current_gems), agentShare: number(m.agent_share_gems),
-    withdrawable: number(m.withdrawable_gems), memberUsd: number(m.withdrawable_gems) * .0005, agentUsd: number(m.agent_share_gems) * .0005,
+    withdrawable: number(m.withdrawable_gems), memberUsd: m.payout_usd == null ? null : number(m.payout_usd), agentUsd: null,
   })).sort((a, b) => b.total - a.total);
 }
 

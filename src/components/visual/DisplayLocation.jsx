@@ -17,8 +17,7 @@ export function VisualCard({item,arabic=false,preview=false,onSelect}) {
 export function VisualLocationView({items,layout='cards',arabic=false,preview=false,onSelect}) {return <div className={`visual-location visual-location--${layout}`} dir={arabic?'rtl':'ltr'}>{layoutItems(items).map(item=><VisualCard key={item.id||'draft'} item={item} arabic={arabic} preview={preview} onSelect={onSelect}/>)}</div>;}
 export default function DisplayLocation({locationKey,enabled=true}) {
  const {i18n}=useTranslation(),{items,location}=useDisplayLocation(locationKey,enabled);
+ if(!enabled || (!items.length && locationKey!=='rooms.lobby.banner'))return null;
  const arabic=i18n.language.startsWith('ar');
- if(locationKey==='rooms.lobby.banner'&&enabled)return <section aria-label={location?.label||locationKey}><CompetitionRoomsCarousel items={layoutItems(items)} arabic={arabic} renderCard={item=><VisualCard item={item} arabic={arabic}/>}/></section>;
- if(!items.length)return null;
- return <section aria-label={location?.label||locationKey}>{<VisualLocationView items={items} layout={location?.layout} arabic={arabic}/>}</section>;
+ return <section aria-label={location?.label||locationKey}>{locationKey==='rooms.lobby.banner'?<CompetitionRoomsCarousel items={layoutItems(items)} arabic={arabic} renderCard={item=><VisualCard item={item} arabic={arabic}/>}/>:<VisualLocationView items={items} layout={location?.layout} arabic={arabic}/>}</section>;
 }

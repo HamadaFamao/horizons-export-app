@@ -1,3 +1,4 @@
+import PremiumIdText from '@/components/PremiumIdText';
 import VipBadge from '@/components/VipBadge';
 import ProfileIdentityBadges from '@/components/ProfileIdentityBadges';
 import React from 'react';
@@ -34,7 +35,7 @@ export default function UserCard({ profile }) {
             </div>
 
             {/* VIP Badge - Top Right */}
-            <div className="absolute top-3 left-3 right-3 z-20"><ProfileIdentityBadges profile={profile}/></div>
+            <div className="absolute top-3 left-3 right-3 z-20"><ProfileIdentityBadges profile={profile}/><PremiumIdText number={profile.premium_id} expiresAt={profile.premium_expires_at} serverNow={profile.premium_server_now}/></div>
 
             <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent z-20">
                 <h3 className="text-white text-lg sm:text-xl font-bold flex items-center gap-1">

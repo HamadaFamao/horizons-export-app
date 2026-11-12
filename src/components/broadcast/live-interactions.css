@@ -210,3 +210,14 @@ main.invisible-live[data-ui1][data-ui11] .classic-chat-welcome:not(:empty)::befo
   main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>button{width:46px;min-width:46px;height:48px}
   main.invisible-live[data-ui1][data-ui11] .classic-chat-composer form>input{height:48px;font-size:16px}
 }
+
+/* Host controls sit over More, leaving the sender/chat side clear. */
+.classic-chat-composer .live-quick-media{position:absolute;right:10px;bottom:calc(100% + 10px);display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+.classic-chat-composer .live-quick-media button{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1px solid #ffffff80;background:#163e49eF;color:#fff;box-shadow:0 3px 14px #00131f50;backdrop-filter:blur(12px)}
+.classic-chat-composer .live-quick-media button[aria-pressed="false"]{background:#fff2d9;color:#673f12;border-color:#e6c888}
+.classic-chat-composer .live-quick-media button:disabled{opacity:.55;cursor:wait}
+.classic-chat-composer .live-quick-media button:focus-visible{outline:3px solid #50e1db;outline-offset:3px}
+.classic-chat-composer .live-quick-media button:active{transform:scale(.94)}
+.live-device-spinner{animation:live-device-spin .8s linear infinite}
+@keyframes live-device-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.live-device-spinner{animation:none}}

@@ -1,14 +1,15 @@
+import {videoMutedPreference} from '@/lib/videoSoundPreference';
 import { useEffect } from 'react';
 import { manualMediaPause } from '@/lib/mediaIntent';
 
-export default function useSilentPreview(ref, enabled, blocked) {
+export default function useSilentPreview(ref, enabled, blocked, mutedPreference) {
   useEffect(() => {
     const node = ref.current;
     if (!enabled || !node) return;
     let visible = false;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => {
-      node.muted = true;
+      node.muted = videoMutedPreference(mutedPreference?.current ?? true);
       if (visible && !blocked && !document.hidden && !reduced.matches && !navigator.connection?.saveData && !manualMediaPause() && !document.querySelector('[role="dialog"]')) node.play().catch(() => {});
       else node.pause();
     };
@@ -19,5 +20,5 @@ export default function useSilentPreview(ref, enabled, blocked) {
     document.addEventListener('visibilitychange',sync);
     reduced.addEventListener('change',sync);
     return () => { observer.disconnect(); dialogs.disconnect(); document.removeEventListener('visibilitychange',sync); reduced.removeEventListener('change',sync); node.pause(); };
-  }, [ref,enabled,blocked]);
+  }, [ref,enabled,blocked,mutedPreference]);
 }

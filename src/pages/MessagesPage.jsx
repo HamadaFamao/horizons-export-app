@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Helmet } from 'react-helmet';
 import { supabase } from '@/lib/supabaseClient';
 import { fetchUserThreads, formatMessageTime } from '@/lib/messagingUtils';
+import { messagePreview } from '@/lib/messagePreview';
 import { ArrowLeft, MessageCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AppHeader from '@/components/AppHeader';
@@ -167,7 +168,7 @@ export default function MessagesPage() {
                       {threads.map((thread) => {
                         const unreadCount = getThreadUnread(thread.id);
 
-                        const previewText = thread.lastMessage || '';
+                        const previewText = messagePreview(thread.lastMessage);
 
                         return (
                           <div

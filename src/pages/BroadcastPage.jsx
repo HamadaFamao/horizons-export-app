@@ -1,14 +1,24 @@
+import {retainsDuel} from '@/lib/pkGatheringView';
+import PkGatheringControls from '@/components/broadcast/PkGatheringControls';
 import LiveShellHeader from '@/components/broadcast/LiveShellHeader';
 import LiveStageDiscovery from '@/components/broadcast/LiveStageDiscovery';
 import LiveEndedScreen from '@/components/broadcast/LiveEndedScreen';
 import useLiveViewerFeed from '@/hooks/useLiveViewerFeed';
 import useLivePk from '@/hooks/useLivePk';
+import useTeamPk from '@/hooks/useTeamPk';
+import {teamPkStageSlot} from '@/lib/teamPkStage';
+import {useTeamPkLayout} from '@/hooks/useTeamPkLayout';
+import '@/components/broadcast/team-pk-mobile.css';
+import PkLobbyStage from '@/components/broadcast/PkLobbyStage';
+import TeamPkArena from '@/components/broadcast/TeamPkArena';
+import {canReadLivePk} from '@/lib/livePkEligibility';
 import LivePkArena from '@/components/broadcast/LivePkArena';
 import LiveVideoFilters from '@/components/broadcast/LiveVideoFilters';
 import {readVideoFilter,saveVideoFilter} from '@/lib/liveVideoFilter';
 import ClassicStudioTools from '@/components/broadcast/ClassicStudioTools';
 import LiveWelcomeEditor from '@/components/broadcast/LiveWelcomeEditor';
 import {readBroadcastDiagnostics} from '@/lib/broadcastDiagnostics';
+import LiveMediaControls from '@/components/broadcast/LiveMediaControls';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Link,useParams,useNavigate,useLocation} from 'react-router-dom';
 import {Camera,CameraOff,Mic,MicOff,RefreshCw,Users,MessageCircle,UserPlus,Share2,PhoneOff,Eye,LayoutGrid} from 'lucide-react';
@@ -73,8 +83,28 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  useEffect(()=>setPodcastFailed(false),[broadcastId,state?.broadcast?.stage_presentation?.mode]);
  const joining=useRef(false),autoPreview=useRef(false),credentialIdentity=useRef(null),wanted=useRef(false),deviceLock=useRef(false);
  const b=state?.broadcast,isHost=b?.host_id===user.id,ended=b?.state==='ended',social=!!b?.qa_test||['friends_beta','classic'].includes(b?.rollout_scope),preLive=isHost&&b?.state==='preparing';
- const pk=useLivePk({broadcastId,enabled:!!b?.qa_test&&!podcast&&!preLive&&!ended&&b?.visibility==='public'&&state?.self?.admitted&&state?.context?.phase==='active'&&state.context.broadcastId===broadcastId,host:isHost,sourceProgress:media.sourceProgress});
- const pkActive=['setup','countdown','battle'].includes(pk.state?.session?.state);
+ const lobbyAudioHandoff=useRef(()=>{}),duelAudioHandoff=useRef(()=>{});
+ const [duelHandoff,setDuelHandoff]=useState(null);
+ const [teamConnected,setTeamConnected]=useState(false);
+ const pk=useLivePk({broadcastId,beforeAudio:()=>duelAudioHandoff.current(),suppressPreview:!!teamConnected,enabled:canReadLivePk({broadcast:b,self:state?.self,context:state?.context,broadcastId,podcast}),host:isHost,sourceProgress:media.sourceProgress});
+ const hidePriorTeam=!!duelHandoff&&duelHandoff.from===pk.state?.arena?.pkId;
+ const teamPk=useTeamPk({broadcastId,gatheringId:pk.state?.gathering?.id,arenaId:hidePriorTeam?null:pk.state?.arena?.pkId,beforeAudio:()=>lobbyAudioHandoff.current(),enabled:canReadLivePk({broadcast:b,self:state?.self,context:state?.context,broadcastId,podcast})});
+ // Once the authorized Team export is ready, retire previews before joining.
+ // A stale read must not restart twelve preview receivers during Team recovery.
+ useEffect(()=>{const s=teamPk.snapshot;setTeamConnected(current=>!s?.pkId||s.result&&!s.gathering?false:current===s.pkId||s.mediaReady||['connected','reconnecting'].includes(teamPk.media.status)?s.pkId:false);},[teamPk.snapshot?.pkId,teamPk.snapshot?.mediaReady,teamPk.snapshot?.gathering,teamPk.snapshot?.result,teamPk.media.status]);
+ lobbyAudioHandoff.current=()=>{if(!pk.duelId)pk.stopPreview();};
+ duelAudioHandoff.current=()=>{if(pk.duelId){void teamPk.stop();setDuelHandoff({from:pk.state.arena.pkId,to:pk.duelId});}};
+ useEffect(()=>{if(pk.duelId&&Object.entries(pk.received||{}).some(([key,value])=>key.startsWith(pk.duelId+':')&&value.status==='connected'))duelAudioHandoff.current();},[pk.duelId,pk.received]);
+ useEffect(()=>setDuelHandoff(null),[broadcastId]);
+ // Authorized stage identity survives receiver retries; RTC leases still expire independently.
+ const teamSlot=hidePriorTeam?null:teamPkStageSlot(teamPk.snapshot,broadcastId);
+ const lobbyIndex=teamSlot?undefined:(pk.state?.lobby?.slots||pk.state?.lobby?.hosts)?.findIndex(h=>h.broadcast_id===broadcastId);
+ const teamLayoutEnabled=!!teamSlot||!!(teamPk.snapshot&&(!teamPk.snapshot.result||teamPk.snapshot.gathering))||!!pk.state?.lobby?.session?.lobby_expanded||(pk.state?.lobby?.hosts?.length||0)>2;
+ const teamLayout=useTeamPkLayout(teamLayoutEnabled);
+ const pkActive=!!teamPk.snapshot?.gathering||!!pk.state?.lobby||!!teamSlot||['setup','countdown','battle'].includes(pk.state?.session?.state);
+ // Keep the accepted split layout while a completed duel's gathering is retained.
+ // Presentation only: media hooks and guest authority continue to use pkActive.
+ const pkLayoutActive=pkActive||retainsDuel(pk.state,broadcastId);
  const guestRestricted=pkActive||state?.guestManagementRestricted===true;
  const leaveMedia=media.leave,connectMedia=media.connect,enableMediaDevice=media.device;
  const feed=useLiveViewerFeed({userId:user.id,broadcastId,state,syncError,disabled:!!panel||filtersOpen||confirm||transition||busy||!!isHost||state?.self?.role==='guest',onRetire:()=>{wanted.current=false;autoPreview.current=true;credentialIdentity.current=null;}});
@@ -93,7 +123,7 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  },[isHost,ended,b?.host_away,media.sleeping,media.status,join]);
  const leave=async()=>{if(joining.current||busy)return;joining.current=true;wanted.current=false;const identity=credentialIdentity.current;try{if(!isHost){const result=await act('leave',{identity});if(!result)return;}credentialIdentity.current=null;await media.leave();if(!isHost)navigate('/live');}finally{joining.current=false;}};
  useEffect(()=>{if(state?.retirementOnly){wanted.current=false;credentialIdentity.current=null;void leaveMedia();}},[state?.retirementOnly,leaveMedia]);
- const end=async()=>{if(endLock.current)return;endLock.current=true;setEnding(true);try{const result=await act('end');if(result?.broadcast?.state!=='ended')return;wanted.current=false;await media.leave();credentialIdentity.current=null;setConfirm(false);onEnded?.();}finally{endLock.current=false;setEnding(false);}};
+ const end=async()=>{if(endLock.current)return;endLock.current=true;setEnding(true);try{const result=await act('end');if(result?.broadcast?.state!=='ended')return;wanted.current=false;credentialIdentity.current=null;setConfirm(false);void media.leave().catch(()=>{});onEnded?.();}finally{endLock.current=false;setEnding(false);}};
  useEffect(()=>{if(!feed.blocked.current&&shouldAutoWatch(state,isHost)&&!autoPreview.current){autoPreview.current=true;if(state.self?.admitted&&media.retainedIdentity&&media.retainedIdentity===state.self?.identity&&['connected','reconnecting'].includes(media.status)){credentialIdentity.current=media.retainedIdentity;wanted.current=true;}else void join();}},[state,isHost,ended,join,media.retainedHost,media.retainedIdentity,media.status]);
  // Reconnect to rotated server credentials, never automatically open devices.
  // A kick must not automatically re-admit the removed viewer.
@@ -123,14 +153,14 @@ function ClassicBroadcastPage({sessionId,onEnded,channel,relationshipBusy,onRela
  // One terminal owner: stale errors, posters and handoff controls cannot stack here.
  if(state?.retirementOnly)return <main className="broadcast-page"><h1>{ended?'Live ended':'Live access has ended'}</h1><p>{ended?'Your Live is finished.':'You can safely finish your existing Live.'}</p>{!ended&&<button disabled={busy} onClick={()=>act(isHost?'end':'leave',isHost?{}:{identity:state.retirementIdentity})}>{isHost?'End Live':'Leave Live'}</button>}{error&&<p role="alert">{error}</p>}<Link to="/live">Back to Live discovery</Link></main>;
  if(ended)return <LiveEndedScreen host={isHost} broadcast={b} duration={duration} cleanupPending={state.mediaCleanupPending} hasAlternative={!isHost&&feed.hasAlternative} switching={feed.status==='switching'} onNext={feed.next} handlers={isHost?{}:feed.handlers}/>;
- return <main {...feed.handlers} data-live-dragging={!!feed.drag||undefined} data-live-feed={feed.enabled||feed.status!=='idle'||undefined} data-pk={pkActive||undefined} data-ui1 data-ui11={!podcast||undefined} data-stage-guests={!!state?.guests?.length||undefined} data-tool-open={!!panel||undefined} style={{...(!podcast?chatViewport.style:{}),'--live-feed-drag':feed.drag+'px'}} data-keyboard={!podcast&&chatViewport.typing||undefined} className="broadcast-page live-experience invisible-live" data-audience-view={audienceView||undefined} data-podcast={podcast||undefined} data-classic={!podcast||undefined} data-layout={b?.stage_layout||'overlay'} data-chrome-hidden={chromeHidden||undefined}>
+ return <main ref={teamLayout.ref} data-team-layout={teamLayoutEnabled||undefined} {...feed.handlers} data-live-dragging={!!feed.drag||undefined} data-live-feed={feed.enabled||feed.status!=='idle'||undefined} data-pk={pkLayoutActive||undefined} data-team-pk={teamSlot||undefined} data-lobby-index={lobbyIndex>=0?lobbyIndex:undefined} data-ui1 data-ui11={!podcast||undefined} data-stage-guests={!!state?.guests?.length||undefined} data-tool-open={!!panel||undefined} style={{...(!podcast?chatViewport.style:{}),...teamLayout.style,'--live-feed-drag':feed.drag+'px'}} data-keyboard={!podcast&&chatViewport.typing||undefined} className="broadcast-page live-experience invisible-live" data-audience-view={audienceView||undefined} data-podcast={podcast||undefined} data-classic={!podcast||undefined} data-layout={b?.stage_layout||'overlay'} data-chrome-hidden={chromeHidden||undefined}>
  <LiveShellHeader compact={!podcast} channel={channel} relationshipBusy={relationshipBusy} onRelationship={onRelationship} b={b} state={state} isHost={isHost} ended={ended} connected={connected} media={media} clock={clock} setPanel={setPanel} selectPerson={selectPerson}/>
  {!b&&<p role="status">Loading Live…</p>}{b&&<>
  <>
 
  {filtersOpen&&!ended&&!podcast&&publisher&&<LiveVideoFilters value={media.videoFilter} error={media.videoFilterError} onClose={()=>setFiltersOpen(false)} onChange={value=>{saveVideoFilter(user.id,value);void media.setVideoFilter(value);}}/>}
- {preLive&&<div className="live-prelive-heading"><h1>Before you go Live</h1><p>Choose your camera and microphone, then start when you’re ready.</p></div>}{podcast?<PodcastStudio state={state} media={media} onSelect={selectPerson} onFallback={failPodcast}/>:<BroadcastStage state={state} media={media} isHost={isHost} preLive={preLive} onSelect={selectPerson} selfId={user.id} onLeaveSeat={isGuest?leaveSeat:undefined} onSwitchCamera={publisher?()=>device('switch',media.switchCamera):undefined} deviceBusy={deviceBusy} onDevice={publisher&&preLive?(kind,enabled)=>device(kind,()=>toggleDevice(kind,enabled)):undefined}/>}
- <LivePkArena entryTarget={podcast?undefined:pkEntryTarget} onEntryOpen={()=>setPanel(null)} pk={pk} broadcastId={broadcastId} user={user} isHost={isHost} sourceProgress={media.sourceProgress}/>{podcastFailed&&<p className="studio-render-notice" role="status">Shared Studio unavailable on this device · Classic video is continuing.</p>}{social&&!preLive&&<ChatComponent onGuests={!podcast?()=>setPanel('guests'):undefined} onShare={!podcast?()=>setPanel('share'):undefined} onMore={!podcast?()=>setPanel('more'):undefined} pendingGuests={pending.length} toolOpen={!!panel} giftEvents={state.giftEvents||[]} onGlobalMessage={!podcast?()=>setPanel('globalMessage'):undefined} onViewport={setChatViewport} mentionTarget={mentionTarget} onMentionConsumed={clearMention} onGift={!podcast?()=>setPanel('gifts'):undefined} people={[{...state.host,user_id:b.host_id},...(state.audience||[]),...(state.guests||[])]} onSelect={selectPerson} id={b.id} expanded={podcast||panel==='chat'} onOpen={podcast?undefined:()=>interact('chat')} onClose={()=>setPanel(null)} canWrite={(isHost||joined)&&!state.self?.chat_muted} onJoin={()=>joinForInteraction({joined,act})} inlineComposer={!podcast} muted={!!state.self?.chat_muted} moderator={canModerate} onModerate={act} actionBusy={busy} draft={draft} onDraft={setDraft}/>}
+ {preLive&&<div className="live-prelive-heading"><h1>Before you go Live</h1><p>Choose your camera and microphone, then start when you’re ready.</p></div>}{podcast?<PodcastStudio state={state} media={media} onSelect={selectPerson} onFallback={failPodcast}/>:<BroadcastStage state={state} media={media} isHost={isHost} preLive={preLive} onSelect={selectPerson} selfId={user.id} onLeaveSeat={isGuest?leaveSeat:undefined} onSwitchCamera={publisher?()=>device('switch',media.switchCamera):undefined} deviceBusy={deviceBusy} onDevice={publisher?(kind,enabled)=>device(kind,()=>toggleDevice(kind,enabled)):undefined}/>}
+ <PkLobbyStage pk={pk} broadcastId={broadcastId} hidden={!!teamSlot}/><TeamPkArena gatheringControls={teamPk.snapshot?.state==='result'&&pk.state?.gathering?<PkGatheringControls pk={pk} broadcastId={broadcastId}/>:null} team={teamPk} hidden={hidePriorTeam||(!teamSlot&&!teamPk.snapshot?.result)} broadcastId={broadcastId}/><LivePkArena teamActive={!!teamSlot} entryTarget={podcast?undefined:pkEntryTarget} onEntryOpen={()=>setPanel(null)} pk={pk} broadcastId={broadcastId} user={user} isHost={isHost} sourceProgress={media.sourceProgress}/>{podcastFailed&&<p className="studio-render-notice" role="status">Shared Studio unavailable on this device · Classic video is continuing.</p>}{social&&!preLive&&<ChatComponent mediaControls={isHost&&!b.host_away?<LiveMediaControls camera={media.camera} mic={media.mic} busy={deviceBusy} connected={connected} micBlocked={state.self?.mic_blocked} onDevice={(kind,enabled)=>device(kind,()=>toggleDevice(kind,enabled))}/>:null} onGuests={!podcast?()=>setPanel('guests'):undefined} onShare={!podcast?()=>setPanel('share'):undefined} onMore={!podcast?()=>setPanel('more'):undefined} pendingGuests={pending.length} toolOpen={!!panel} giftEvents={state.giftEvents||[]} onGlobalMessage={!podcast?()=>setPanel('globalMessage'):undefined} onViewport={setChatViewport} mentionTarget={mentionTarget} onMentionConsumed={clearMention} onGift={!podcast?()=>setPanel('gifts'):undefined} people={[{...state.host,user_id:b.host_id},...(state.audience||[]),...(state.guests||[])]} onSelect={selectPerson} id={b.id} expanded={podcast||panel==='chat'} onOpen={podcast?undefined:()=>interact('chat')} onClose={()=>setPanel(null)} canWrite={(isHost||joined)&&!state.self?.chat_muted} onJoin={()=>joinForInteraction({joined,act})} inlineComposer={!podcast} muted={!!state.self?.chat_muted} moderator={canModerate} onModerate={act} actionBusy={busy} draft={draft} onDraft={setDraft}/>}
  {!podcast&&!preLive&&<LiveActivityBar state={state} following={channel?.following} pkActive={pkActive}/>}
  {!preLive&&<button className="live-presence-bar" onClick={()=>social&&setPanel('audience')} aria-label="Open audience"><span className="live-audience-faces">{rankedAudience(state.audience).slice(0,3).map(p=><img key={p.user_id} src={p.avatar_url||'/default-avatar.svg'} alt=""/>)}{counts.joined>3&&<small>+{counts.joined-3}</small>}</span><span aria-label={`${social?counts.joined:b.viewer_count} joined`}><Eye size={15}/>{social?counts.joined:b.viewer_count}</span></button>}
  {podcast&&!isHost&&channel&&onRelationship&&<div className="live-channel-actions"><button aria-pressed={channel.following} disabled={relationshipBusy} onClick={()=>onRelationship(true)}>{channel.following?'♥ Following':'♡ Follow'}</button><button aria-pressed={channel.favorite} disabled={relationshipBusy} onClick={()=>onRelationship(false)}>{channel.favorite?'✓ Saved':'☆ Save'}</button></div>}

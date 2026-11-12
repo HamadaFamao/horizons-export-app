@@ -24,48 +24,58 @@ body,
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 40 33% 98%;
+    --foreground: 210 6% 24%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 210 6% 24%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --popover-foreground: 210 6% 24%;
+    --primary: 192 83% 35%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 40 20% 94%;
+    --secondary-foreground: 210 6% 24%;
+    --muted: 40 15% 94%;
+    --muted-foreground: 210 5% 43%;
+    --accent: 190 40% 92%;
+    --accent-foreground: 192 83% 25%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 210 8% 88%;
+    --input: 210 8% 86%;
+    --ring: 192 83% 35%;
     --radius: 0.5rem;
+    --famo-graphite: #45484d;
+    --famo-cyan: #10b7dd;
+    --famo-cyan-deep: #087e9b;
+    --famo-orange: #f58a32;
+    --famo-paper: #faf9f6;
+    --famo-surface: #ffffff;
+    --famo-line: #e8eaec;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --background: 220 8% 10%;
+    --foreground: 40 15% 94%;
+    --card: 220 7% 14%;
+    --card-foreground: 40 15% 94%;
+    --popover: 220 7% 14%;
+    --popover-foreground: 40 15% 94%;
+    --primary: 190 83% 48%;
+    --primary-foreground: 220 8% 10%;
+    --secondary: 220 6% 20%;
+    --secondary-foreground: 40 15% 94%;
+    --muted: 220 6% 20%;
+    --muted-foreground: 210 7% 68%;
+    --accent: 190 35% 21%;
+    --accent-foreground: 190 83% 74%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+    --border: 220 6% 27%;
+    --input: 220 6% 29%;
+    --ring: 190 83% 48%;
+    --famo-surface: #222528;
+    --famo-line: #393d40;
+    --famo-cyan-deep: #10b7dd;
   }
 }
 
@@ -85,17 +95,97 @@ body,
 
 @layer utilities {
   .gradient-text {
-    @apply bg-gradient-to-r from-rose-500 via-pink-500 to-orange-500 bg-clip-text text-transparent;
+    background: linear-gradient(105deg, var(--famo-cyan-deep), var(--famo-orange));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
   .btn-gradient {
-    @apply bg-gradient-to-r from-rose-500 via-pink-500 to-orange-500 hover:from-rose-600 hover:via-pink-600 hover:to-orange-600 transition-all duration-300;
+    background: linear-gradient(105deg, var(--famo-cyan-deep), #087e9b);
+    color: white;
+    transition: filter 180ms ease, transform 180ms ease;
+  }
+  .btn-gradient:hover {
+    filter: brightness(1.08);
   }
 
   .card-gradient {
-    @apply bg-white/80 backdrop-blur-md;
+    background: color-mix(in srgb, var(--famo-surface) 94%, transparent);
+    border: 1px solid var(--famo-line);
+    backdrop-filter: blur(14px);
   }
 }
+
+.famo-logo__mark { border-radius: 0; background: transparent; box-shadow: none; }
+.famo-logo__wordmark { color: var(--famo-graphite); line-height: 1; }
+.dark .famo-logo__wordmark { color: #f4f3ef; }
+
+/* Shared interaction polish for the updated Famo identity. */
+button, a, [role="button"] { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible { outline: 2px solid var(--famo-cyan-deep); outline-offset: 3px; }
+button:disabled { cursor: not-allowed; }
+.btn-gradient { background: linear-gradient(110deg, var(--famo-cyan-deep), var(--famo-orange)); color: #fff; border-radius: 14px; box-shadow: 0 5px 15px color-mix(in srgb, var(--famo-cyan-deep) 18%, transparent); }
+.btn-gradient:hover { filter: saturate(1.08) brightness(1.03); transform: translateY(-1px); }
+.btn-gradient:active { transform: translateY(0); }
+
+/* Carry the approved orange/cyan identity through legacy accent utilities. */
+.text-rose-500, .text-rose-600, .text-pink-500 { color: var(--famo-cyan-deep) !important; }
+.bg-rose-500, .bg-pink-500 { background-color: var(--famo-cyan-deep) !important; }
+.border-rose-100, .border-rose-200, .border-pink-100 { border-color: color-mix(in srgb, var(--famo-cyan) 24%, var(--famo-line)) !important; }
+.from-rose-500, .from-pink-500 { --tw-gradient-from: var(--famo-cyan-deep) var(--tw-gradient-from-position); --tw-gradient-to: rgb(8 126 155 / 0) var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+.to-pink-500, .to-rose-500 { --tw-gradient-to: var(--famo-orange) var(--tw-gradient-to-position); }
+.focus\:ring-rose-500:focus, .focus\:ring-pink-500:focus { --tw-ring-color: var(--famo-cyan); }
+.hover\:border-rose-500:hover, .hover\:border-pink-500:hover { border-color: var(--famo-cyan-deep); }
+.social-action { background: color-mix(in srgb, var(--famo-cyan) 12%, var(--famo-surface)); color: var(--famo-cyan-deep); transition: background-color 160ms ease, transform 160ms ease; }
+.social-action:hover:not(:disabled) { background: color-mix(in srgb, var(--famo-cyan) 20%, var(--famo-surface)); transform: translateY(-1px); }
+
+/* Shared application chrome follows the selected Famo theme. */
+.famo-app-header { background: color-mix(in srgb, var(--famo-surface) 90%, transparent) !important; border-color: var(--famo-line) !important; }
+.famo-mobile-nav { background: var(--famo-surface) !important; border-color: var(--famo-line) !important; }
+.dark .famo-app-header,
+.dark .famo-mobile-nav { color: var(--foreground); }
+.dark .famo-app-header .text-gray-600,
+.dark .famo-mobile-nav .text-gray-400 { color: #b9bec2 !important; }
+.dark .famo-app-header .text-rose-500,
+.dark .famo-mobile-nav .text-rose-500 { color: var(--famo-cyan) !important; }
+.dark .famo-app-header [class*="famo-cyan-deep"],
+.dark .famo-mobile-nav [class*="famo-cyan-deep"] { color: var(--famo-cyan) !important; }
+
+/* Theme the most common shared surfaces while keeping media and status colors intact. */
+.dark .bg-white { background-color: #222528 !important; }
+.dark .bg-white\/80 { background-color: rgb(34 37 40 / 88%) !important; }
+.dark .bg-gray-50 { background-color: #1c1f21 !important; }
+.dark .bg-gray-100 { background-color: #2d3033 !important; }
+.dark .text-gray-900 { color: #f4f3ef !important; }
+.dark .text-gray-800,
+.dark .text-gray-700 { color: #e4e5e4 !important; }
+.dark .text-gray-600,
+.dark .text-gray-500 { color: #b8bdc0 !important; }
+.dark .text-gray-400 { color: #9ca3a6 !important; }
+.dark :is(.owner-profile, .visitor-profile) .text-slate-800 { color: #f4f3ef; }
+.dark :is(.owner-profile, .visitor-profile) .text-slate-500 { color: #c3c7cb; }
+.dark .border-gray-100,
+.dark .border-gray-200,
+.dark .border-pink-100 { border-color: #393d40 !important; }
+.dark input:not([type="checkbox"]),
+.dark textarea,
+.dark select { background-color: #24282a; color: #f4f3ef; border-color: #454b4e; }
+.dark input::placeholder,
+.dark textarea::placeholder { color: #9ca3a6; }
+
+.settings-page { min-height: 100vh; background: var(--famo-paper); color: var(--famo-graphite); }
+.settings-page__header { background: color-mix(in srgb, var(--famo-surface) 90%, transparent); border-color: var(--famo-line); }
+.settings-page__card { background: var(--famo-surface); border: 1px solid var(--famo-line); color: hsl(var(--foreground)); box-shadow: 0 8px 28px #28343b0b; }
+.settings-page__muted { color: hsl(var(--muted-foreground)); }
+.settings-page__icon { color: var(--famo-cyan-deep); }
+.dark .settings-page { background: #191b1d; color: #f4f3ef; }
+.dark .settings-page__header { background: rgb(34 37 40 / 92%); }
+.dark .settings-page__card { box-shadow: 0 8px 28px #0003; }
+.theme-choice { min-height: 112px; border: 1px solid var(--famo-line); background: var(--famo-surface); color: hsl(var(--foreground)); transition: border-color 160ms ease, background 160ms ease, transform 160ms ease; }
+.theme-choice:hover { transform: translateY(-1px); border-color: var(--famo-cyan); }
+.theme-choice[aria-pressed="true"] { border-color: var(--famo-cyan-deep); box-shadow: 0 0 0 2px color-mix(in srgb, var(--famo-cyan) 24%, transparent); background: color-mix(in srgb, var(--famo-cyan) 7%, var(--famo-surface)); }
+.dark .theme-choice[aria-pressed="true"] { background: color-mix(in srgb, var(--famo-cyan) 13%, var(--famo-surface)); }
 
 /* Fix z-index issues for dropdowns and popovers */
 [data-radix-popper-content-wrapper] {

@@ -4,6 +4,7 @@ import useCurrentFamily from '@/hooks/useCurrentFamily';
 import ServiceRecovery from '@/components/ServiceRecovery';
 import { backendDeadline, isTransientBackendError } from '@/lib/backendDeadline';
 import { refreshedIdentity } from '@/lib/refreshedIdentity';
+import { validateSessionUser } from '@/lib/validateSessionUser';
 
 const AuthContext = createContext({});
 export const useAuth = () => useContext(AuthContext);
@@ -14,6 +15,8 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [isHydrating, setIsHydrating] = useState(true);
   const [bootstrapError, setBootstrapError] = useState(false);
+  const [bootstrapStep, setBootstrapStep] = useState('session');
+  const retryBootstrap = useRef(null);
   const authEpoch = useRef(0);
   const familyAccess = useCurrentFamily(user?.id);
 
@@ -62,14 +65,12 @@ export const AuthProvider = ({ children }) => {
     setBootstrapError(false);
     console.warn('[AuthContext] Logging out (forced).', reason);
 
-    // The SDK reads the stored access token to revoke the server session.
-    // Clear local storage only after that request has had access to the token.
+    clearSupabaseStorage();
     try {
       await supabase.auth.signOut();
     } catch {
-      // Local sign-out still completes if the provider is unreachable.
+      // ignore
     }
-    clearSupabaseStorage();
 
     setSession(null);
     setUser(null);
@@ -83,6 +84,7 @@ export const AuthProvider = ({ children }) => {
     const epoch = authEpoch.current;
 
     try {
+      setBootstrapStep('profile');
       // Check ban first
       const { data: banData, error: banError } = await backendDeadline(signal => supabase
         .from('user_bans')
@@ -198,7 +200,9 @@ export const AuthProvider = ({ children }) => {
       }
 
       // ✅ Validate against server
-      const { data: userRes, error: userError } = await backendDeadline(() => supabase.auth.getUser());
+      setBootstrapStep('verify');
+      const { data: userRes, error: userError } = await backendDeadline(() =>
+        validateSessionUser(supabase.auth, candidateSession).then(user => ({ data: { user } }), error => ({ error })));
       if (!mounted || epoch !== authEpoch.current) return;
       if (userError) {
         if (isAuthTokenError(userError)) {
@@ -229,6 +233,8 @@ export const AuthProvider = ({ children }) => {
       validationPending = true;
       const epoch = authEpoch.current;
       try {
+        setBootstrapStep('session');
+        setBootstrapError(false);
         if (!initialFetchDone.current) setIsHydrating(true);
 
         const { data: sessionRes, error: sessionError } = await backendDeadline(() => supabase.auth.getSession());
@@ -251,6 +257,7 @@ export const AuthProvider = ({ children }) => {
       }
     };
 
+    retryBootstrap.current = initAuth;
     initAuth();
 
     // Check ban every 60 seconds
@@ -313,6 +320,7 @@ export const AuthProvider = ({ children }) => {
 
     return () => {
       mounted = false;
+      retryBootstrap.current = null;
       // This is a generation counter, not a DOM ref; invalidate pending requests.
       // eslint-disable-next-line react-hooks/exhaustive-deps
       authEpoch.current++;
@@ -332,5 +340,5 @@ export const AuthProvider = ({ children }) => {
     signOut,
   };
 
-  return <AuthContext.Provider value={value}>{bootstrapError || loading || isHydrating ? <ServiceRecovery failed={bootstrapError} /> : children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={value}>{bootstrapError || loading || isHydrating ? <ServiceRecovery failed={bootstrapError} step={bootstrapStep} onRetry={() => retryBootstrap.current?.()} /> : children}</AuthContext.Provider>;
 };

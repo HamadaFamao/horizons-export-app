@@ -73,7 +73,7 @@ export function FamilyMeetingView({ family, userId, state, recording, ar = false
     <div className="family-meeting__shell">
       <header className="family-meeting__navigation">
         {joined ? <button onClick={leaveAndBack}><ArrowLeft size={16} />{t('Leave & return to Studio', 'غادر وارجع للاستوديو')}</button> : <Link to={FAMILY_STUDIO_PATH}><ArrowLeft size={16} />{t('Back to Studio', 'الرجوع للاستوديو')}</Link>}
-        <span><img src="/branding/logo-primary.png" alt="Famo" /> FAMILY STUDIO</span>
+        <span><img src="/branding/famo-mark-approved-transparent.png" alt="Famo" /> FAMILY STUDIO</span>
       </header>
       <section className="family-meeting__room" aria-labelledby="meeting-title">
         <header className="family-meeting__heading">

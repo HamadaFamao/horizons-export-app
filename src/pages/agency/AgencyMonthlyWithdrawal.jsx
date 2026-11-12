@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import useWithdrawalSubmission from '@/hooks/useWithdrawalSubmission';
 import { supabase } from '@/lib/supabaseClient';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -12,10 +13,18 @@ import { Loader2, AlertTriangle, CheckCircle2, Wallet, Users, Calendar, ArrowLef
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import { useNavigate } from 'react-router-dom';
+import useWithdrawalPricing from '@/hooks/useWithdrawalPricing';
+import { quoteUsd } from '@/lib/withdrawalPricing';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function AgencyMonthlyWithdrawal() {
+  const { user } = useAuth();
+  return <MonthlyWithdrawalForm key={user?.id || 'signed-out'} />;
+}
+function MonthlyWithdrawalForm() {
+  const submitWithdrawal = useWithdrawalSubmission();
+  const pricing = useWithdrawalPricing();
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -27,8 +36,9 @@ export default function AgencyMonthlyWithdrawal() {
   const [rechargeAgents, setRechargeAgents] = useState([]);
 
   // ✅ Cycle computed balances (not wallet)
-  const [usedCycleGems, setUsedCycleGems] = useState(0);
-  const [availableCycleGems, setAvailableCycleGems] = useState(0);
+  const usedCycleGems = 0;
+  const availableCycleGems = Number(pricing.quote?.withdrawable_gems || 0);
+  useEffect(() => { setAmount(pricing.status === 'ready' ? String(pricing.quote.withdrawable_gems) : ''); }, [pricing.quote, pricing.status]);
 
   // Form State
   const [amount, setAmount] = useState('');
@@ -39,43 +49,6 @@ export default function AgencyMonthlyWithdrawal() {
     if (user) fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
-
-  const fetchCycleUsage = async (cycleId, lockedGems) => {
-    // 1) Get requests for this cycle that should reserve balance
-    const { data: reqs, error: reqErr } = await supabase
-      .from('gem_withdrawal_requests')
-      .select('batch_id, status')
-      .eq('cycle_id', cycleId)
-      .in('status', ['pending', 'approved', 'paid', 'processing']);
-
-    if (reqErr) throw reqErr;
-
-    const batchIds = (reqs || []).map(r => r.batch_id).filter(Boolean);
-    if (batchIds.length === 0) {
-      setUsedCycleGems(0);
-      const avail = Math.max((lockedGems || 0), 0);
-      setAvailableCycleGems(avail);
-      setAmount(avail > 0 ? String(avail) : '');
-      return;
-    }
-
-    // 2) Sum splits for those batches
-    const { data: splits, error: splitErr } = await supabase
-      .from('gem_withdrawal_splits')
-      .select('batch_id, gems')
-      .in('batch_id', batchIds);
-
-    if (splitErr) throw splitErr;
-
-    const used = (splits || []).reduce((sum, s) => sum + (Number(s.gems) || 0), 0);
-    setUsedCycleGems(used);
-
-    const avail = Math.max((Number(lockedGems) || 0) - used, 0);
-    setAvailableCycleGems(avail);
-
-    // prefill max
-    setAmount(avail > 0 ? String(avail) : '');
-  };
 
   const fetchData = async () => {
     setLoading(true);
@@ -95,8 +68,8 @@ export default function AgencyMonthlyWithdrawal() {
 
       // Reset computed balances if no cycle
       if (!cycleData) {
-        setUsedCycleGems(0);
-        setAvailableCycleGems(0);
+
+
         setAmount('');
         setSnapshotRows([]);
         setRechargeAgents([]);
@@ -104,7 +77,7 @@ export default function AgencyMonthlyWithdrawal() {
       }
 
       // ✅ 2) Compute AVAILABLE from cycle - used (NOT wallets)
-      await fetchCycleUsage(cycleData.id, cycleData.locked_gems);
+      // Available amount and carryover come from the authenticated server quote.
 
       // 3) Fetch Earnings Snapshot (same as before)
       const { data: snapshotData, error: snapshotError } = await supabase
@@ -163,7 +136,7 @@ export default function AgencyMonthlyWithdrawal() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!cycle) return;
+    if (!cycle || pricing.status !== 'ready') return;
 
     const gemsAmount = parseInt(amount, 10);
     if (isNaN(gemsAmount) || gemsAmount <= 0) {
@@ -172,7 +145,7 @@ export default function AgencyMonthlyWithdrawal() {
     }
 
     // ✅ Validate against cycle AVAILABLE (not wallet)
-    if (gemsAmount > availableCycleGems) {
+    if (gemsAmount !== availableCycleGems) {
       toast({
         title: "رصيد غير كاف",
         description: "المبلغ المطلوب أكبر من الرصيد المتاح للسحب في هذه الدورة",
@@ -195,10 +168,12 @@ export default function AgencyMonthlyWithdrawal() {
         note: 'سحب أرباح شهرية'
       }];
 
-      const { data, error } = await supabase.rpc('create_gem_withdrawal_request', {
+      const result = await submitWithdrawal({
         p_splits: splits,
         p_note: 'سحب أرباح شهرية'
       });
+      if (!result) return;
+      const { data, error } = result;
 
       if (error) throw error;
       if (data && data.success === false) throw new Error(data.error);
@@ -210,7 +185,10 @@ export default function AgencyMonthlyWithdrawal() {
       });
 
       // Refresh data to show updated balance
+      await pricing.refresh();
+      if (!result.isCurrent()) return;
       await fetchData();
+      if (!result.isCurrent()) return;
       setSelectedAgentId('');
 
     } catch (err) {
@@ -329,6 +307,8 @@ export default function AgencyMonthlyWithdrawal() {
               <Wallet className="h-4 w-4 text-green-600" />
             </CardHeader>
             <CardContent>
+              <p role="status">{pricing.status === 'review_required' ? 'الرصيد القديم يحتاج مراجعة' : pricing.status === 'ready' ? `قيمة الشريحة: $${quoteUsd(pricing.quote.usd_cents)} · المُرحّل: ${pricing.quote.carried_gems} جوهرة` : 'سعر السحب غير متاح'}</p>
+              <Button variant="outline" onClick={pricing.refresh}>تحديث السعر</Button>
               <div className="text-2xl font-bold text-green-700">{(availableCycleGems || 0).toLocaleString()}</div>
               <p className="text-xs text-green-600/80 mt-1">جوهرة (المتبقي داخل الدورة)</p>
               {!!usedCycleGems && (
@@ -448,7 +428,8 @@ export default function AgencyMonthlyWithdrawal() {
                     submitting ||
                     isAvailableZero ||
                     !amount ||
-                    parseInt(amount, 10) > (availableCycleGems || 0) ||
+                    pricing.status !== 'ready' ||
+                    parseInt(amount, 10) !== availableCycleGems ||
                     !selectedAgentId
                   }
                 >

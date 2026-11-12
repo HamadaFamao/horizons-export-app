@@ -18,9 +18,9 @@
 }
 .family-identity-badge bdi { min-width: 0; overflow-wrap: anywhere; }
 .family-identity-badge--entrance {
-  min-height: 44px;
-  padding: .55rem 1rem;
-  font-size: .875rem;
+  min-height: 32px;
+  padding: .32rem .7rem;
+  font-size: .75rem;
   color: #65492d;
   border-color: #ddc79f;
   background: linear-gradient(125deg, #fffaf0, #f7ead1);

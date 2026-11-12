@@ -1,3 +1,4 @@
+import {endBroadcast} from '@/lib/endBroadcast';
 import React,{useEffect,useRef,useState} from 'react';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
@@ -31,7 +32,7 @@ export default function ActiveBroadcastReturn(){
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;pending.current?.resolve(null);};},[]);
  useEffect(()=>sessions.subscribe(()=>render(n=>n+1)),[]);
  useEffect(()=>{sessions.clearExcept(user?.id);setContext(null);let active=true;
-  const refresh=async()=>{if(!user?.id||document.hidden||lock.current)return;const ticket=updates.current;try{const r=await broadcast('context_read');if(active&&ticket===updates.current&&!lock.current){if(r.retirementOnly&&r.context?.broadcastId)await sessions.retire(user.id,r.context.broadcastId);setContext(r.context);}}catch{/* Unknown is never an admission grant. */}};
+  const refresh=async()=>{if(!user?.id||document.hidden||lock.current)return;const ticket=updates.current;try{const r=await broadcast('context_read');if(active&&ticket===updates.current&&!lock.current){const terminal=r.retirementOnly||r.context?.state==='ended';if(terminal&&r.context?.broadcastId)await sessions.retire(user.id,r.context.broadcastId);else if(!r.context&&latest.current.context?.broadcastId)await sessions.retire(user.id,latest.current.context.broadcastId);setContext(terminal?null:r.context);}}catch{/* Unknown is never an admission grant. */}};
   void refresh();const timer=setInterval(refresh,5000);document.addEventListener('visibilitychange',refresh);
   return()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
  },[user?.id,location.pathname]);
@@ -42,7 +43,9 @@ export default function ActiveBroadcastReturn(){
  const cancel=()=>{if(lock.current)return;pending.current?.resolve(null);pending.current=null;setDialog(null);setError('');};
  const confirm=async()=>{if(lock.current||!user)return;lock.current=true;updates.current++;setBusy(true);setError('');
   try{
-   const fresh=(await broadcast('context_read')).context;if(!fresh)throw Error('broadcast_context_changed');
+   const result=await broadcast('context_read'),fresh=result.context;
+   if(dialog==='leave'&&intent?.broadcastId&&(!fresh||fresh.broadcastId===intent.broadcastId&&fresh.generation===intent.generation&&(result.retirementOnly||fresh.state==='ended'))){await sessions.retire(user.id,intent.broadcastId);setContext(null);setDialog(null);return;}
+   if(!fresh)throw Error('broadcast_context_changed');
    if(dialog==='switch'){
     const p=pending.current;if(!p)throw Error('broadcast_context_changed');
     const r=await broadcast(p.current.phase==='switching'?'context_finish':'context_switch',{broadcastId:p.destination,generation:p.current.generation,operationId:p.operationId});
@@ -52,9 +55,9 @@ export default function ActiveBroadcastReturn(){
    }else{
     if(fresh.broadcastId!==intent?.broadcastId||fresh.generation!==intent.generation||fresh.role!==intent.role)throw Error('broadcast_context_changed');
     const id=fresh.broadcastId;
-    if(fresh.role==='host'){const ended=await broadcast('end',{broadcastId:id});if(ended.broadcast?.state!=='ended')throw Error('broadcast_context_changed');}
+    if(fresh.role==='host'){const ended=await endBroadcast(broadcast,id);if(ended.broadcast?.state!=='ended')throw Error('broadcast_context_changed');}
     else{const before=await broadcast('read',{broadcastId:id});if(fresh.role==='guest'&&!before.retirementOnly)await broadcast('guest_leave',{broadcastId:id});const state=before.retirementOnly?before:await broadcast('read',{broadcastId:id});await broadcast('leave',{broadcastId:id,identity:state.retirementIdentity||state.self?.identity});}
-    await sessions.retire(user.id,id);setContext((await broadcast('context_read')).context);setDialog(null);
+    await sessions.retire(user.id,id);setContext(null);setDialog(null);
    }
   }catch(e){if(mounted.current)setError(broadcastMessage(e));}finally{lock.current=false;if(mounted.current)setBusy(false);}
  };
