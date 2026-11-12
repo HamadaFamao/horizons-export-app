@@ -49,21 +49,31 @@ const BlockedUsersPage = () => {
   }, [navigate]);
 
   const handleUnblock = async (blockedUserId) => {
+    if (!blockedUserId) return;
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return;
 
-    const { error } = await supabase
-      .from('blocks')
-      .delete()
-      .eq('blocker', user.id)
-      .eq('blocked', blockedUserId);
+    const { data, error } = await supabase.rpc('toggle_user_block', {
+      p_target_user_id: blockedUserId,
+    });
 
-    if (!error) {
-      setBlockedUsers(prev => prev.filter(u => u.id !== blockedUserId));
-      toast({ title: "User Unblocked", description: "User has been removed from your block list." });
-    } else {
-        toast({ title: "Error", description: "Failed to unblock user.", variant: "destructive" });
+    if (error) {
+      toast({ title: "Error", description: error.message || "Failed to unblock user.", variant: "destructive" });
+      return;
     }
+
+    if (data?.blocked === true) {
+      const { error: retryError } = await supabase.rpc('toggle_user_block', {
+        p_target_user_id: blockedUserId,
+      });
+      if (retryError) {
+        toast({ title: "Error", description: retryError.message || "Failed to unblock user.", variant: "destructive" });
+        return;
+      }
+    }
+
+    setBlockedUsers(prev => prev.filter(u => u.id !== blockedUserId));
+    toast({ title: "User Unblocked", description: "User has been removed from your block list." });
   };
 
   if (loading) {

@@ -38,7 +38,7 @@ export default function AdminRooms() {
 
   const { staffRole } = useAdminPermissions();
   const { toast } = useToast();
-  const isManager = staffRole === 'manager';
+  const isManager = staffRole === 'manager' || staffRole === 'admin';
 
   // ============================================
   // FETCH ROOMS
@@ -164,14 +164,28 @@ export default function AdminRooms() {
   // فتح قفل الغرفة (للأدمن فقط)
   const handleUnlockRoom = async (room) => {
     if (!isManager) return;
-    const { error } = await supabase
-      .from('live_rooms')
-      .update({ is_locked: false, lock_pin: null, lock_expires_at: null })
-      .eq('id', room.id);
+    const { error } = await supabase.rpc('admin_unlock_live_room', {
+      p_room_id: room.id,
+    });
     if (!error) {
       toast({ title: '🔓 Room unlocked' });
       fetchRooms();
-      if (managingRoom?.id === room.id) setManagingRoom(prev => ({ ...prev, is_locked: false }));
+      setRooms(prev =>
+        prev.map(r =>
+          r.id === room.id
+            ? { ...r, is_locked: false, has_pin: false, lock_expires_at: null }
+            : r
+        )
+      );
+      if (managingRoom?.id === room.id) {
+        setManagingRoom(prev =>
+          prev
+            ? { ...prev, is_locked: false, has_pin: false, lock_expires_at: null }
+            : prev
+        );
+      }
+    } else {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
     }
   };
 

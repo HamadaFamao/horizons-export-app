@@ -74,7 +74,7 @@ const TermsOfService = () => {
 
               <section>
                 <h2 className="text-2xl font-bold mb-3">7. Contact Information</h2>
-                <p>For questions about these Terms of Service, please contact us at legal@singles.com</p>
+                <p>For questions about these Terms of Service, please contact us at legal@getfamo.com</p>
               </section>
             </div>
           </motion.div>

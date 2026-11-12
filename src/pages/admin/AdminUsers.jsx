@@ -101,13 +101,30 @@ export default function AdminUsers() {
     }
   };
 
-  const handleSetStaffRole = async (userId, role) => {
-    const { error } = await supabase
-      .from('profiles')
-      .update({ staff_role: role || null })
-      .eq('id', userId);
-    if (!error) toast({ title: '✅ Role updated' });
-    else toast({ title: 'Error', description: staffRoleErrorMessage(error), variant: 'destructive' });
+  const handleSetStaffRole = async (userOrId, role) => {
+    const targetUser =
+      typeof userOrId === 'object' && userOrId !== null
+        ? userOrId
+        : users.find((u) => u.user_uuid === userOrId || u.profile_id === userOrId);
+    const targetProfileId =
+      targetUser?.profile_id ?? (typeof userOrId === 'number' ? userOrId : null);
+
+    if (!targetProfileId) {
+      toast({ title: 'Error', description: 'Could not resolve user profile_id.', variant: 'destructive' });
+      return;
+    }
+
+    const { data: roleData, error } = await supabase.rpc('update_user_staff_role', {
+      p_profile_id: targetProfileId,
+      p_staff_role: role || 'none',
+    });
+
+    if (!error && roleData?.success !== false) {
+      toast({ title: '✅ Role updated' });
+      fetchUsers();
+    } else {
+      toast({ title: 'Error', description: staffRoleErrorMessage(error || roleData?.error), variant: 'destructive' });
+    }
   };
 
   const fetchUsers = async (currentPage = page) => {
@@ -160,13 +177,6 @@ export default function AdminUsers() {
 
   useEffect(() => {
     fetchUsers();
-    // Auto-simulate online activity every 10 minutes
-    const interval = setInterval(async () => {
-      await supabase.rpc('simulate_online_activity');
-    }, 10 * 60 * 1000);
-    // Run once on load
-    supabase.rpc('simulate_online_activity');
-    return () => clearInterval(interval);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -236,22 +246,6 @@ export default function AdminUsers() {
     <div className="p-4 md:p-6">
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-2xl font-bold">Users Management</h1>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={async () => {
-            const { data, error } = await supabase.rpc('simulate_online_activity');
-            console.log('[SIMULATE]', { data, error });
-            if (!error) {
-              const result = typeof data === 'string' ? JSON.parse(data) : data;
-              toast({ title: `✅ ${result?.updated || 0} profiles updated online!` });
-            } else {
-              toast({ title: 'Error', description: staffRoleErrorMessage(error), variant: 'destructive' });
-            }
-          }}
-        >
-          🟢 Simulate Online
-        </Button>
       </div>
 
       <form onSubmit={handleSearch} className="flex gap-2 mb-6">

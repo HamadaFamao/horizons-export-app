@@ -1,4 +1,148 @@
 import { supabase } from './supabaseClient';
+import { loadPublicIdentity } from './publicIdentity';
+
+/**
+ * Check mutual block status between two users (`public.blocks`: `blocker`, `blocked`)
+ */
+export const checkBlockStatus = async (currentUserId, otherUserId) => {
+  if (!currentUserId || !otherUserId || currentUserId === otherUserId) {
+    return { isBlocked: false, blockedByMe: false, blockedByOther: false };
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('blocks')
+      .select('blocker, blocked')
+      .or(
+        `and(blocker.eq.${currentUserId},blocked.eq.${otherUserId}),and(blocker.eq.${otherUserId},blocked.eq.${currentUserId})`
+      );
+
+    if (error || !Array.isArray(data)) {
+      return { isBlocked: false, blockedByMe: false, blockedByOther: false };
+    }
+
+    const blockedByMe = data.some(
+      (row) => row.blocker === currentUserId && row.blocked === otherUserId
+    );
+    const blockedByOther = data.some(
+      (row) => row.blocker === otherUserId && row.blocked === currentUserId
+    );
+
+    return {
+      isBlocked: blockedByMe || blockedByOther,
+      blockedByMe,
+      blockedByOther,
+    };
+  } catch (err) {
+    console.error('Error checking block status:', err);
+    return { isBlocked: false, blockedByMe: false, blockedByOther: false };
+  }
+};
+
+/**
+ * Normalize a raw thread row (from `get_user_threads_with_details` RPC or bounded fallback)
+ * so both `MessagesPage` and `InboxPage` receive the exact expected shape.
+ */
+export const normalizeThreadRow = (raw, currentUserId = null) => {
+  if (!raw || typeof raw !== 'object') return null;
+
+  const threadId = raw.id || raw.thread_id || null;
+  if (!threadId) return null;
+
+  const nestedProfile =
+    raw.other_user ||
+    raw.participant ||
+    raw.otherUserProfile ||
+    raw.other_participant ||
+    null;
+
+  const nestedLastMsg =
+    raw.last_message && typeof raw.last_message === 'object'
+      ? raw.last_message
+      : null;
+
+  const otherUserId =
+    nestedProfile?.id ||
+    raw.other_user_id ||
+    raw.otherUserId ||
+    (currentUserId && raw.user_a && raw.user_b
+      ? raw.user_a === currentUserId
+        ? raw.user_b
+        : raw.user_a
+      : null);
+
+  const otherUserProfile = {
+    id: otherUserId,
+    profile_id: nestedProfile?.profile_id ?? raw.other_user_profile_id ?? null,
+    name: nestedProfile?.name ?? raw.other_user_name ?? null,
+    age: nestedProfile?.age ?? raw.other_user_age ?? null,
+    gender: nestedProfile?.gender ?? raw.other_user_gender ?? null,
+    avatar_url: nestedProfile?.avatar_url ?? raw.other_user_avatar_url ?? null,
+    verified: Boolean(nestedProfile?.verified ?? raw.other_user_verified ?? false),
+    is_vip: Boolean(nestedProfile?.is_vip ?? raw.other_user_is_vip ?? false),
+    vip_until: nestedProfile?.vip_until ?? raw.other_user_vip_until ?? null,
+    plan: nestedProfile?.plan ?? raw.other_user_plan ?? null,
+    living_in: nestedProfile?.living_in ?? raw.other_user_living_in ?? null,
+    country: nestedProfile?.country ?? raw.other_user_country ?? null,
+    last_seen: nestedProfile?.last_seen ?? raw.other_user_last_seen ?? null,
+  };
+
+  const rawBody =
+    nestedLastMsg?.content ??
+    nestedLastMsg?.body ??
+    (typeof raw.last_message === 'string' ? raw.last_message : null) ??
+    raw.last_message_body ??
+    raw.last_message_content ??
+    raw.lastMessage ??
+    '';
+
+  const cleanBody = typeof rawBody === 'string' ? rawBody : '';
+
+  const lastMessageTime =
+    nestedLastMsg?.created_at ??
+    raw.last_message_created_at ??
+    raw.lastMessageTime ??
+    raw.updated_at ??
+    raw.created_at ??
+    null;
+
+  const lastMessageSenderId =
+    nestedLastMsg?.sender_id ??
+    raw.last_message_sender_id ??
+    raw.lastMessageSenderId ??
+    null;
+
+  const unreadCount = Number(raw.unread_count ?? raw.unreadCount ?? 0) || 0;
+  const blockedByMe = Boolean(raw.blocked_by_me ?? raw.blockedByMe ?? false);
+  const blockedByOther = Boolean(raw.blocked_by_other ?? raw.blockedByOther ?? false);
+  const isBlocked = Boolean(
+    raw.is_blocked ?? raw.isBlocked ?? (blockedByMe || blockedByOther)
+  );
+
+  return {
+    id: threadId,
+    thread_id: threadId,
+    otherUserId,
+    other_user_id: otherUserId,
+    other_user: otherUserProfile,
+    otherUserProfile,
+    other_user_profile_id: otherUserProfile.profile_id,
+    other_user_name: otherUserProfile.name,
+    other_user_avatar_url: otherUserProfile.avatar_url,
+    lastMessage: cleanBody || 'No messages yet',
+    last_message_body: cleanBody,
+    lastMessageTime,
+    last_message_created_at: lastMessageTime,
+    lastMessageSenderId,
+    unreadCount,
+    unread_count: unreadCount,
+    isBlocked,
+    is_blocked: isBlocked,
+    blockedByMe,
+    blockedByOther,
+    openUntil: raw.open_until ?? raw.openUntil ?? null,
+  };
+};
 
 /**
  * Get or create a thread between two users
@@ -9,20 +153,19 @@ export const getOrCreateThread = async (currentUserId, otherUserId) => {
   }
 
   try {
-    // Check if thread already exists
-    const { data: existingThread, error: selectError } = await supabase
+    const { data: existingThread } = await supabase
       .from('threads')
       .select('id')
       .or(
         `and(user_a.eq.${currentUserId},user_b.eq.${otherUserId}),and(user_a.eq.${otherUserId},user_b.eq.${currentUserId})`
       )
-      .single();
+      .limit(1)
+      .maybeSingle();
 
-    if (existingThread) {
+    if (existingThread?.id) {
       return existingThread.id;
     }
 
-    // Create new thread
     const { data: newThread, error: insertError } = await supabase
       .from('threads')
       .insert({
@@ -41,72 +184,162 @@ export const getOrCreateThread = async (currentUserId, otherUserId) => {
 };
 
 /**
- * Fetch all threads for current user with last message info
+ * Bounded batch fallback for fetching user threads (uses `loadPublicIdentity` -> `v_user_profile_public` only)
  */
-export const fetchUserThreads = async (userId) => {
+const fetchUserThreadsFallback = async (userId, limit = 50, offset = 0) => {
+  const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
+  const safeOffset = Math.max(Number(offset) || 0, 0);
+
+  const { data: threads, error: threadsError } = await supabase
+    .from('threads')
+    .select(
+      `
+      id,
+      user_a,
+      user_b,
+      created_at,
+      open_until,
+      messages (
+        id,
+        body,
+        created_at,
+        sender_id,
+        deleted_for_user_a,
+        deleted_for_user_b
+      )
+    `
+    )
+    .or(`user_a.eq.${userId},user_b.eq.${userId}`)
+    .order('created_at', { ascending: false })
+    .order('created_at', { foreignTable: 'messages', ascending: false })
+    .limit(1, { foreignTable: 'messages' })
+    .range(safeOffset, safeOffset + safeLimit - 1);
+
+  if (threadsError) throw threadsError;
+  if (!Array.isArray(threads) || threads.length === 0) {
+    return [];
+  }
+
+  const threadIds = threads.map((t) => t.id).filter(Boolean);
+  const otherUserIds = [
+    ...new Set(
+      threads
+        .map((t) => (t.user_a === userId ? t.user_b : t.user_a))
+        .filter(Boolean)
+    ),
+  ];
+
+  const [identityMap, unreadRes, blocksRes] = await Promise.all([
+    otherUserIds.length > 0
+      ? loadPublicIdentity(supabase, otherUserIds).catch(() => new Map())
+      : Promise.resolve(new Map()),
+    threadIds.length > 0
+      ? supabase
+          .from('unread_messages')
+          .select('thread_id, unread_count')
+          .eq('user_id', userId)
+          .in('thread_id', threadIds)
+      : Promise.resolve({ data: [], error: null }),
+    supabase
+      .from('blocks')
+      .select('blocker, blocked')
+      .or(`blocker.eq.${userId},blocked.eq.${userId}`),
+  ]);
+
+  const unreadMap = new Map(
+    (unreadRes.data || []).map((u) => [u.thread_id, Number(u.unread_count) || 0])
+  );
+
+  const blockedByMeSet = new Set();
+  const blockedByOtherSet = new Set();
+  (blocksRes.data || []).forEach((b) => {
+    if (b.blocker === userId && b.blocked) blockedByMeSet.add(b.blocked);
+    if (b.blocked === userId && b.blocker) blockedByOtherSet.add(b.blocker);
+  });
+
+  const normalized = threads
+    .map((thread) => {
+      const isUserA = thread.user_a === userId;
+      const otherUserId = isUserA ? thread.user_b : thread.user_a;
+      const deleteFlag = isUserA ? 'deleted_for_user_a' : 'deleted_for_user_b';
+      const visibleMessages = (thread.messages || []).filter((m) => !m[deleteFlag]);
+      const latestMsg = visibleMessages[0] || null;
+      const blockedByMe = Boolean(otherUserId && blockedByMeSet.has(otherUserId));
+      const blockedByOther = Boolean(otherUserId && blockedByOtherSet.has(otherUserId));
+
+      return normalizeThreadRow(
+        {
+          id: thread.id,
+          created_at: thread.created_at,
+          open_until: thread.open_until,
+          other_user_id: otherUserId,
+          other_user: identityMap.get(otherUserId) || { id: otherUserId },
+          last_message: latestMsg
+            ? {
+                content: latestMsg.body,
+                created_at: latestMsg.created_at,
+                sender_id: latestMsg.sender_id,
+              }
+            : null,
+          unread_count: unreadMap.get(thread.id) || 0,
+          blocked_by_me: blockedByMe,
+          blocked_by_other: blockedByOther,
+          is_blocked: blockedByMe || blockedByOther,
+        },
+        userId
+      );
+    })
+    .filter(Boolean);
+
+  return normalized.sort((a, b) => {
+    const timeA = a.lastMessageTime ? new Date(a.lastMessageTime).getTime() : 0;
+    const timeB = b.lastMessageTime ? new Date(b.lastMessageTime).getTime() : 0;
+    return timeB - timeA;
+  });
+};
+
+/**
+ * Fetch paginated threads for current user via single-query RPC `get_user_threads_with_details`.
+ */
+export const fetchUserThreads = async (userId, { limit = 50, offset = 0 } = {}) => {
   if (!userId) {
     throw new Error('User ID is required');
   }
 
+  const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
+  const safeOffset = Math.max(Number(offset) || 0, 0);
+
   try {
-    const { data: threads, error } = await supabase
-      .from('threads')
-      .select(
-        `
-        id,
-        user_a,
-        user_b,
-        created_at,
-        messages (
-          id,
-          content:body,
-          created_at,
-          sender_id,
-          deleted_for_user_a,
-          deleted_for_user_b
-        )
-      `
-      )
-      .or(`user_a.eq.${userId},user_b.eq.${userId}`)
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-
-    // Enrich with participant profile data
-    const enrichedThreads = await Promise.all(
-      threads.map(async (thread) => {
-        const otherUserId = thread.user_a === userId ? thread.user_b : thread.user_a;
-
-        const { data: profile } = await supabase
-          .from('v_user_profile_public')
-          .select('id, name, age, avatar_url')
-          .eq('id', otherUserId)
-          .single();
-
-        const sortedMessages = (thread.messages || [])
-          .filter((msg) => {
-            if (thread.user_a === userId) {
-              return !msg.deleted_for_user_a;
-            }
-            return !msg.deleted_for_user_b;
-          })
-          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-        const lastMessage = sortedMessages[0] || null;
-
-        return {
-          id: thread.id,
-          otherUserId,
-          otherUserProfile: profile,
-          lastMessage: lastMessage?.content || 'No messages yet',
-          lastMessageTime: lastMessage?.created_at || thread.created_at,
-          lastMessageSenderId: lastMessage?.sender_id,
-        };
-      })
+    const { data: rpcData, error: rpcError } = await supabase.rpc(
+      'get_user_threads_with_details',
+      {
+        p_limit: safeLimit,
+        p_offset: safeOffset,
+      }
     );
 
-    return enrichedThreads.sort(
-      (a, b) => new Date(b.lastMessageTime) - new Date(a.lastMessageTime)
-    );
+    if (!rpcError && rpcData != null) {
+      const rawRows = Array.isArray(rpcData)
+        ? rpcData
+        : Array.isArray(rpcData?.threads)
+          ? rpcData.threads
+          : Array.isArray(rpcData?.items)
+            ? rpcData.items
+            : null;
+
+      if (Array.isArray(rawRows)) {
+        return rawRows
+          .map((row) => normalizeThreadRow(row, userId))
+          .filter(Boolean)
+          .sort((a, b) => {
+            const timeA = a.lastMessageTime ? new Date(a.lastMessageTime).getTime() : 0;
+            const timeB = b.lastMessageTime ? new Date(b.lastMessageTime).getTime() : 0;
+            return timeB - timeA;
+          });
+      }
+    }
+
+    return await fetchUserThreadsFallback(userId, safeLimit, safeOffset);
   } catch (error) {
     console.error('Error fetching threads:', error);
     throw error;
@@ -114,22 +347,24 @@ export const fetchUserThreads = async (userId) => {
 };
 
 /**
- * Fetch all messages for a thread
+ * Fetch recent messages for a thread (bounded to prevent full-history memory spikes)
  */
-export const fetchThreadMessages = async (threadId) => {
+export const fetchThreadMessages = async (threadId, limit = 100) => {
   if (!threadId) {
     throw new Error('Thread ID is required');
   }
 
   try {
+    const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 500);
     const { data: messages, error } = await supabase
       .from('messages')
       .select('id, thread_id, sender_id, content:body, created_at, seen_at')
       .eq('thread_id', threadId)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: false })
+      .limit(safeLimit);
 
     if (error) throw error;
-    return messages || [];
+    return (messages || []).slice().reverse();
   } catch (error) {
     console.error('Error fetching messages:', error);
     throw error;
@@ -185,7 +420,7 @@ export const subscribeToThreadMessages = (threadId, callback) => {
       (payload) => {
         const newMessage = {
           ...payload.new,
-          content: payload.new.body, 
+          content: payload.new.body,
         };
         callback(newMessage);
       }
@@ -198,24 +433,26 @@ export const subscribeToThreadMessages = (threadId, callback) => {
 };
 
 /**
- * Format relative time for message timestamps
+ * Format relative time for message timestamps (bilingual EN/AR)
  */
-export const formatMessageTime = (dateString) => {
+export const formatMessageTime = (dateString, isAr = false) => {
   if (!dateString) return '';
 
   const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return '';
+
   const now = new Date();
   const diffMs = now - date;
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMins / 60);
   const diffDays = Math.floor(diffHours / 24);
 
-  if (diffMins < 1) return 'now';
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
+  if (diffMins < 1) return isAr ? 'الآن' : 'now';
+  if (diffMins < 60) return isAr ? `منذ ${diffMins} د` : `${diffMins}m ago`;
+  if (diffHours < 24) return isAr ? `منذ ${diffHours} س` : `${diffHours}h ago`;
+  if (diffDays < 7) return isAr ? `منذ ${diffDays} ي` : `${diffDays}d ago`;
 
-  return date.toLocaleDateString();
+  return date.toLocaleDateString(isAr ? 'ar' : undefined);
 };
 
 /**
@@ -225,7 +462,6 @@ export const markThreadAsRead = async (userId, threadId) => {
   if (!userId || !threadId) return;
 
   try {
-    // We reset unread_count to 0 for this user/thread
     await supabase
       .from('unread_messages')
       .update({ unread_count: 0 })
@@ -248,7 +484,7 @@ export const getThreadUnreadCount = async (userId, threadId) => {
       .select('unread_count')
       .eq('user_id', userId)
       .eq('thread_id', threadId)
-      .single();
+      .maybeSingle();
 
     if (error || !data) return 0;
     return data.unread_count || 0;
@@ -306,29 +542,22 @@ export const subscribeToUnreadMessages = (userId, callback) => {
 };
 
 /**
- * Subscribe to new messages globally to update unread state
+ * Subscribe to new messages for a user's unread notifications
  */
 export const subscribeToNewMessages = (userId, callback) => {
   if (!userId) return () => {};
 
-  // We listen to all insertions to see if we are the target
   const channel = supabase
-    .channel(`messages:global`)
+    .channel(`messages:unread:${userId}`)
     .on(
       'postgres_changes',
       {
-        event: 'INSERT',
+        event: '*',
         schema: 'public',
-        table: 'messages',
+        table: 'unread_messages',
+        filter: `user_id=eq.${userId}`,
       },
-      async (payload) => {
-        // Since messages table doesn't store recipient directly in our schema
-        // we might rely on the 'unread_messages' subscription mostly.
-        // However, if we want immediate ping, we can try to deduce.
-        // Ideally, the `unread_messages` update is enough.
-        // We will keep this if we want to process the message content itself.
-        
-        // For now, simply callback if it exists
+      (payload) => {
         if (callback) callback(payload.new);
       }
     )

@@ -38,7 +38,11 @@ import { fetchUserWallet } from "@/lib/walletUtils";
 import { connectVoice } from "@/lib/livekit";
 import { requestVoiceContext } from "@/lib/voiceContextProtocol.mjs";
 import { VOICE_FILTERS, applyVoiceFilter, cleanupFilters, setFilterMuted } from "@/lib/voiceFilters";
-import { roomMusicPlayer } from "@/lib/roomMusic";
+import {
+  roomMusicPlayer,
+  isLicensedAudioUrl,
+  getLicensedTrackMeta,
+} from "@/lib/roomMusic";
 import { Track } from "livekit-client";
 import {
   sendLiveRoomGift,
@@ -413,6 +417,8 @@ export default function LiveRoomPage() {
   const [showFilterPanel, setShowFilterPanel] = useState(false);
   const [playlist, setPlaylist] = useState([]);
   const [currentSongIndex, setCurrentSongIndex] = useState(null);
+  const [activeLicensedTrack, setActiveLicensedTrack] = useState(null);
+  const [addingTrackUrl, setAddingTrackUrl] = useState(null);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.8);
   const [showMusicPanel, setShowMusicPanel] = useState(false);
@@ -1586,81 +1592,88 @@ useEffect(() => {
     if (!error) setPlaylist(data || []);
   };
 
-  const handleSongUpload = async (e) => {
-    if (!canModerate) return;
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const maxSize = 50 * 1024 * 1024;
-    if (file.size > maxSize) {
-      toast('File too large. Max 50MB', 1400);
+  const handleAddLicensedTrack = async (track) => {
+    if (!canModerate || !roomId || !user?.id) return;
+    const trackUrl = String(track?.audio_url || track?.file_url || '').trim();
+    if (!trackUrl || !isLicensedAudioUrl(trackUrl)) {
+      toast('Only Famo licensed audio tracks are allowed', 1500);
       return;
     }
 
-    const allowedTypes = ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/ogg'];
-    if (!allowedTypes.includes(file.type)) {
-      toast('Only MP3, WAV, OGG supported', 1400);
+    if (playlist.some((s) => (s.file_url || s.audio_url) === trackUrl)) {
+      toast('Track is already in room playlist', 1300);
       return;
     }
 
+    setAddingTrackUrl(trackUrl);
     setUploadingSong(true);
     try {
-      const ext = file.name.split('.').pop();
-      const filePath = `${roomId}/${Date.now()}.${ext}`;
-
-      const { error: uploadError, data: uploadData } = await supabase.storage
-        .from('room-songs')
-        .upload(filePath, file, { upsert: false });
-
-      if (uploadError) {
-        console.error('[SONG_UPLOAD_ERROR]', uploadError);
-        throw new Error(uploadError.message);
-      }
-
-      console.log('[SONG_UPLOAD_SUCCESS]', uploadData);
-
-      const { data: urlData } = supabase.storage
-        .from('room-songs')
-        .getPublicUrl(filePath);
-
-      const title = file.name.replace(/\.[^/.]+$/, '');
-
+      const title = track.title || 'Licensed Track';
       const { error: dbError } = await supabase
         .from('room_songs')
         .insert({
           room_id: roomId,
           uploaded_by: user.id,
           title,
-          file_url: urlData.publicUrl,
+          file_url: trackUrl,
           sort_order: playlist.length,
         });
 
-      if (dbError) throw dbError;
+      if (dbError) {
+        // Sub-moderator fallback if `can_manage_live_room` restricts DB playlist writes to owner/staff
+        setPlaylist((prev) => [
+          ...prev,
+          {
+            id: `local-${Date.now()}`,
+            room_id: roomId,
+            uploaded_by: user.id,
+            title,
+            file_url: trackUrl,
+            sort_order: prev.length,
+            isSessionOnly: true,
+          },
+        ]);
+        toastSuccess('🎵 Added to session playlist!', 1400);
+        return;
+      }
 
       await fetchPlaylist();
-      toastSuccess('🎵 Song added!', 1400);
+      toastSuccess('🎵 Licensed track added!', 1400);
     } catch (err) {
-      toast(err.message || 'Upload failed', 1400);
+      toast(err?.message || 'Failed to add track', 1400);
     } finally {
+      setAddingTrackUrl(null);
       setUploadingSong(false);
-      if (songInputRef.current) songInputRef.current.value = '';
     }
+  };
+
+  const startMusicProgressLoop = () => {
+    clearInterval(musicProgressIntervalRef.current);
+    musicProgressIntervalRef.current = setInterval(() => {
+      const current = roomMusicPlayer.getCurrentTime();
+      const duration = roomMusicPlayer.getDuration();
+      if (duration > 0) {
+        setMusicProgress((current / duration) * 100);
+      }
+    }, 500);
   };
 
   const playSong = async (index) => {
     if (!canModerate) return;
 
+    const song = playlist[index];
+    if (!song) return;
+
     // Stop current song silently before playing new one
     if (musicPlaying) {
-      roomMusicPlayer.stop();
+      await roomMusicPlayer.stop();
       setMusicPlaying(false);
       setMusicProgress(0);
       clearInterval(musicProgressIntervalRef.current);
-      await new Promise(resolve => setTimeout(resolve, 200));
     }
 
-    const song = playlist[index];
-    if (!song) return;
+    const meta = getLicensedTrackMeta(song) || song;
+    const fileUrl = song.file_url || song.audio_url;
 
     if (channelRef.current) {
       await channelRef.current.send({
@@ -1670,6 +1683,9 @@ useEffect(() => {
           room_id: roomId,
           action: 'play',
           song_title: song.title,
+          file_url: fileUrl,
+          artist_name: meta?.artist_name || 'Famo Studio',
+          license_type: meta?.license_type || 'royalty_free',
           song_index: index,
           started_by: user?.id,
           ts: Date.now(),
@@ -1678,16 +1694,22 @@ useEffect(() => {
     }
 
     setCurrentSongIndex(index);
+    setActiveLicensedTrack(meta);
     setMusicPlaying(true);
     setMusicStartedBy(user?.id);
 
     roomMusicPlayer.onEnded = () => {
       const nextIndex = index + 1;
       if (nextIndex < playlist.length) {
-        playSong(nextIndex);
+        void playSong(nextIndex);
       } else {
+        setMusicPlaying(false);
+        setCurrentSongIndex(null);
+        setActiveLicensedTrack(null);
+        setMusicProgress(0);
+        clearInterval(musicProgressIntervalRef.current);
         if (channelRef.current) {
-          channelRef.current.send({
+          void channelRef.current.send({
             type: 'broadcast',
             event: 'music_playing',
             payload: {
@@ -1701,29 +1723,145 @@ useEffect(() => {
     };
 
     const success = await roomMusicPlayer.playSong(
-      song.file_url,
+      fileUrl,
       livekitRoomRef.current
     );
 
     if (!success) {
-      toast('Failed to play song', 1400);
+      toast('Failed to play licensed track', 1400);
       setMusicPlaying(false);
       setCurrentSongIndex(null);
+      setActiveLicensedTrack(null);
       setMusicStartedBy(null);
       return;
     }
 
-    clearInterval(musicProgressIntervalRef.current);
-    musicProgressIntervalRef.current = setInterval(() => {
-      const current = roomMusicPlayer.getCurrentTime();
-      const duration = roomMusicPlayer.getDuration();
-      if (duration > 0) {
-        setMusicProgress((current / duration) * 100);
+    startMusicProgressLoop();
+  };
+
+  const playLicensedTrack = async (track) => {
+    if (!canModerate || !track) return;
+    const trackUrl = String(track.audio_url || track.file_url || '').trim();
+    if (!trackUrl) return;
+
+    const isSfx = track.track_kind === 'sfx' || track.category === 'sfx';
+    if (isSfx) {
+      const played = await roomMusicPlayer.playSfx(track, livekitRoomRef.current);
+      if (played && channelRef.current) {
+        await channelRef.current.send({
+          type: 'broadcast',
+          event: 'music_playing',
+          payload: {
+            room_id: roomId,
+            action: 'sfx',
+            song_title: track.title,
+            file_url: trackUrl,
+            started_by: user?.id,
+            ts: Date.now(),
+          },
+        });
       }
-    }, 500);
+      return;
+    }
+
+    const existingIndex = playlist.findIndex(
+      (s) => (s.file_url || s.audio_url) === trackUrl
+    );
+    if (existingIndex >= 0) {
+      await playSong(existingIndex);
+      return;
+    }
+
+    if (musicPlaying) {
+      await roomMusicPlayer.stop();
+      setMusicPlaying(false);
+      setMusicProgress(0);
+      clearInterval(musicProgressIntervalRef.current);
+    }
+
+    const meta = getLicensedTrackMeta(track) || track;
+    setCurrentSongIndex(null);
+    setActiveLicensedTrack(meta);
+    setMusicPlaying(true);
+    setMusicStartedBy(user?.id);
+
+    if (channelRef.current) {
+      await channelRef.current.send({
+        type: 'broadcast',
+        event: 'music_playing',
+        payload: {
+          room_id: roomId,
+          action: 'play',
+          song_title: meta.title || 'Licensed Track',
+          file_url: trackUrl,
+          artist_name: meta.artist_name || 'Famo Studio',
+          license_type: meta.license_type || 'royalty_free',
+          song_index: null,
+          started_by: user?.id,
+          ts: Date.now(),
+        },
+      });
+    }
+
+    roomMusicPlayer.onEnded = () => {
+      setMusicPlaying(false);
+      setActiveLicensedTrack(null);
+      setMusicProgress(0);
+      clearInterval(musicProgressIntervalRef.current);
+      if (channelRef.current) {
+        void channelRef.current.send({
+          type: 'broadcast',
+          event: 'music_playing',
+          payload: { room_id: roomId, action: 'stop', ts: Date.now() },
+        });
+      }
+    };
+
+    const success = await roomMusicPlayer.playSong(meta, livekitRoomRef.current);
+    if (!success) {
+      toast('Failed to play licensed track', 1400);
+      setMusicPlaying(false);
+      setActiveLicensedTrack(null);
+      setMusicStartedBy(null);
+      return;
+    }
+
+    startMusicProgressLoop();
+  };
+
+  const pauseRoomMusic = async () => {
+    roomMusicPlayer.pause();
+    setMusicPlaying(false);
+    if (canModerate && channelRef.current) {
+      await channelRef.current.send({
+        type: 'broadcast',
+        event: 'music_playing',
+        payload: { room_id: roomId, action: 'pause', started_by: user?.id, ts: Date.now() },
+      });
+    }
+  };
+
+  const resumeRoomMusic = async () => {
+    const ok = await roomMusicPlayer.resume();
+    setMusicPlaying(ok !== false);
+    if (ok !== false && canModerate && channelRef.current) {
+      await channelRef.current.send({
+        type: 'broadcast',
+        event: 'music_playing',
+        payload: { room_id: roomId, action: 'resume', started_by: user?.id, ts: Date.now() },
+      });
+    }
   };
 
   const stopMusic = async () => {
+    await roomMusicPlayer.stop();
+    setMusicPlaying(false);
+    setMusicStartedBy(null);
+    setCurrentSongIndex(null);
+    setActiveLicensedTrack(null);
+    setMusicProgress(0);
+    clearInterval(musicProgressIntervalRef.current);
+
     if (channelRef.current) {
       await channelRef.current.send({
         type: 'broadcast',
@@ -1744,9 +1882,10 @@ useEffect(() => {
 
     // Stop if deleting currently playing song
     if (deletingIndex === currentSongIndex && musicPlaying) {
-      roomMusicPlayer.stop();
+      await roomMusicPlayer.stop();
       setMusicPlaying(false);
       setCurrentSongIndex(null);
+      setActiveLicensedTrack(null);
       setMusicProgress(0);
       clearInterval(musicProgressIntervalRef.current);
 
@@ -1757,6 +1896,15 @@ useEffect(() => {
           payload: { room_id: roomId, action: 'stop', ts: Date.now() },
         });
       }
+    }
+
+    if (String(songId).startsWith('local-')) {
+      setPlaylist((prev) => prev.filter((s) => s.id !== songId));
+      if (currentSongIndex !== null && deletingIndex >= 0 && deletingIndex < currentSongIndex) {
+        setCurrentSongIndex((prev) => prev - 1);
+      }
+      toastSuccess('🗑 Song removed', 1200);
+      return;
     }
 
     const { error } = await supabase
@@ -1788,11 +1936,13 @@ useEffect(() => {
     [newPlaylist[index], newPlaylist[targetIndex]] =
       [newPlaylist[targetIndex], newPlaylist[index]];
 
-    await Promise.all(newPlaylist.map((song, i) =>
-      supabase.from('room_songs')
-        .update({ sort_order: i })
-        .eq('id', song.id)
-    ));
+    await Promise.all(
+      newPlaylist
+        .filter((song) => !String(song.id).startsWith('local-'))
+        .map((song, i) =>
+          supabase.from('room_songs').update({ sort_order: i }).eq('id', song.id)
+        )
+    );
 
     setPlaylist(newPlaylist);
   };
@@ -2590,7 +2740,7 @@ useEffect(() => {
       }
       const token = data.token;
 
-      const roomUrl = import.meta.env.VITE_LIVEKIT_URL;
+      const roomUrl = data?.url || import.meta.env.VITE_LIVEKIT_URL;
       if (!roomUrl) throw new Error("Missing VITE_LIVEKIT_URL");
 
       const lkRoom = await connectVoice(roomUrl, token, {
@@ -6780,21 +6930,61 @@ useEffect(() => {
 
       ch.on('broadcast', { event: 'music_playing' }, ({ payload }) => {
         if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
+        const fromOtherUser = String(payload?.started_by) !== String(user?.id);
+
         if (payload?.action === 'stop') {
-          roomMusicPlayer.stop();
+          void roomMusicPlayer.stop();
           setMusicPlaying(false);
           setMusicStartedBy(null);
           setCurrentSongIndex(null);
+          setActiveLicensedTrack(null);
           setMusicProgress(0);
           clearInterval(musicProgressIntervalRef.current);
           toast('🎵 Music stopped', 1200);
+          return;
+        }
+
+        if (payload?.action === 'pause') {
+          if (fromOtherUser) roomMusicPlayer.pause();
+          setMusicPlaying(false);
+          return;
+        }
+
+        if (payload?.action === 'resume') {
+          if (fromOtherUser) void roomMusicPlayer.resume();
+          setMusicPlaying(true);
+          return;
+        }
+
+        if (payload?.action === 'sfx') {
+          if (fromOtherUser && payload?.file_url) {
+            void roomMusicPlayer.playSfx(payload.file_url);
+          }
+          return;
         }
 
         if (payload?.action === 'play') {
           setMusicPlaying(true);
           setCurrentSongIndex(payload?.song_index ?? null);
           setMusicStartedBy(payload?.started_by ?? null);
-          if (String(payload?.started_by) !== String(user?.id)) {
+          if (payload?.file_url) {
+            const meta =
+              getLicensedTrackMeta({
+                file_url: payload.file_url,
+                title: payload.song_title,
+              }) || {
+                title: payload.song_title || 'Licensed Audio',
+                file_url: payload.file_url,
+                audio_url: payload.file_url,
+                artist_name: payload.artist_name || 'Famo Studio',
+                license_type: payload.license_type || 'royalty_free',
+              };
+            setActiveLicensedTrack(meta);
+            if (fromOtherUser) {
+              void roomMusicPlayer.playSong(payload.file_url);
+            }
+          }
+          if (fromOtherUser) {
             toast(`🎵 Now playing: ${payload?.song_title}`, 2000);
           }
         }
@@ -7733,7 +7923,30 @@ useEffect(() => {
         finally { if (livekitRoomRef.current === currentRoom) setVoiceAudioBlocked(!currentRoom.canPlaybackAudio); }
       }} />
 
-      {showMusicPanel && canModerate && (<RoomMusicPanel {...{setShowMusicPanel,playlist,musicPlaying,currentSongIndex,canModerate,playSong,stopMusic,musicProgress,roomMusicPlayer,musicVolume,changeMusicVolume,songInputRef,handleSongUpload,uploadingSong,setMusicPlaying,moveSong,deleteSong}}/>
+      {showMusicPanel && (
+        <RoomMusicPanel
+          setShowMusicPanel={setShowMusicPanel}
+          playlist={playlist}
+          musicPlaying={musicPlaying}
+          currentSongIndex={currentSongIndex}
+          activeTrack={activeLicensedTrack}
+          canModerate={canModerate}
+          playSong={playSong}
+          playLicensedTrack={playLicensedTrack}
+          pauseRoomMusic={pauseRoomMusic}
+          resumeRoomMusic={resumeRoomMusic}
+          stopMusic={stopMusic}
+          musicProgress={musicProgress}
+          roomMusicPlayer={roomMusicPlayer}
+          musicVolume={musicVolume}
+          changeMusicVolume={changeMusicVolume}
+          addLicensedTrackToPlaylist={handleAddLicensedTrack}
+          addingTrackUrl={addingTrackUrl}
+          setMusicPlaying={setMusicPlaying}
+          moveSong={moveSong}
+          deleteSong={deleteSong}
+          roomId={roomId}
+        />
       )}
 
       <div
@@ -8080,19 +8293,17 @@ useEffect(() => {
             </button>
 
             {/* Music */}
-            {canModerate && (
-              <button
-                onClick={() => setShowMusicPanel(true)}
-                className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition active:scale-90 shadow-lg ${
-                  musicPlaying
-                    ? 'bg-emerald-500 text-white shadow-emerald-500/40 animate-pulse'
-                    : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
-                }`}
-                title="Music"
-              >
-                🎵
-              </button>
-            )}
+            <button
+              onClick={() => setShowMusicPanel(true)}
+              className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition active:scale-90 shadow-lg ${
+                musicPlaying
+                  ? 'bg-emerald-500 text-white shadow-emerald-500/40 animate-pulse'
+                  : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
+              }`}
+              title="Licensed Music & SFX"
+            >
+              🎵
+            </button>
 
             {/* Games */}
             <button

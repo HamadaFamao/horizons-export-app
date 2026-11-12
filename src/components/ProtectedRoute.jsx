@@ -18,9 +18,11 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
   const authUser = session?.user || null;
   const authUserId = authUser?.id || null;
 
-  // Admin check state
-  const [isAdmin, setIsAdmin] = useState(null);
+  // Admin check state (keyed by authUserId so account switches re-verify cleanly)
+  const [adminCheckState, setAdminCheckState] = useState({ userId: null, isAdmin: null });
   const [profileCheckLoading, setProfileCheckLoading] = useState(false);
+
+  const isAdmin = adminCheckState.userId === authUserId ? adminCheckState.isAdmin : null;
 
   const abortControllerRef = useRef(null);
   const isMountedRef = useRef(true);
@@ -41,7 +43,7 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
   useEffect(() => {
     // Reset on logout / missing auth
     if (!authUserId) {
-      setIsAdmin(null);
+      setAdminCheckState({ userId: null, isAdmin: null });
       setProfileCheckLoading(false);
       return;
     }
@@ -52,7 +54,7 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
       return;
     }
 
-    // Already determined
+    // Already determined for current user
     if (isAdmin !== null) return;
 
     const checkAdminStatus = async () => {
@@ -80,7 +82,7 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
           if (isStillBanned) {
             console.warn(`[PROTECTED ROUTE] User ${authUserId} is banned`);
             await supabase.auth.signOut();
-            if (isMountedRef.current) setIsAdmin(false);
+            if (isMountedRef.current) setAdminCheckState({ userId: authUserId, isAdmin: false });
             return;
           } else {
             // Ban expired - auto-lift
@@ -99,21 +101,21 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
 
         if (error) {
           console.error('[PROTECTED ROUTE] Error fetching profile:', error);
-          setIsAdmin(false);
+          setAdminCheckState({ userId: authUserId, isAdmin: false });
         } else {
           const isUserAdmin = data?.isadmin === true || !!data?.staff_role;
           console.log(`[PROTECTED ROUTE] Admin access verified: ${isUserAdmin}`, {
             isadmin: data?.isadmin,
             staff_role: data?.staff_role,
           });
-          setIsAdmin(isUserAdmin);
+          setAdminCheckState({ userId: authUserId, isAdmin: isUserAdmin });
         }
       } catch (err) {
         if (err?.name === 'AbortError') {
           console.log('[PROTECTED ROUTE] Admin check aborted');
         } else {
           console.error('[PROTECTED ROUTE] Unexpected error:', err);
-          if (isMountedRef.current) setIsAdmin(false);
+          if (isMountedRef.current) setAdminCheckState({ userId: authUserId, isAdmin: false });
         }
       } finally {
         if (isMountedRef.current) setProfileCheckLoading(false);
@@ -156,9 +158,9 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
   if (adminOnly) {
     if (isAdmin === true) return children;
 
-    console.warn(`[PROTECTED ROUTE] Admin denied for user ${authUserId}. Redirecting to Discover.`);
-    logRedirect(`ProtectedRoute: Admin Access Denied (${authUserId})`, '/discover');
-    return <Navigate to="/discover" replace />;
+    console.warn(`[PROTECTED ROUTE] Admin denied for user ${authUserId}. Redirecting to Home.`);
+    logRedirect(`ProtectedRoute: Admin Access Denied (${authUserId})`, '/');
+    return <Navigate to="/" replace />;
   }
 
   // 4) AUTHENTICATED

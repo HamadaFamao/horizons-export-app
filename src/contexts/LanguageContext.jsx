@@ -1,61 +1,197 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { useTranslation } from 'react-i18next';
-import { useAuth } from './AuthContext';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react';
+import { useTranslation as useI18NextTranslation } from 'react-i18next';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/lib/supabaseClient';
+import {
+  RTL_LANGUAGES,
+  SUPPORTED_LANGUAGES,
+  SUPPORTED_LANGUAGE_CODES,
+  SESSION_LANGUAGE_OVERRIDE_KEY,
+  normalizeLanguage,
+  isRTLLanguage,
+  getLanguageDirection,
+  applyDocumentDirection,
+  ensureLocaleLoaded,
+  syncLanguagePreferenceToDb,
+  getLoadingLanguage,
+  subscribeLanguageLoading,
+} from '@/i18n';
 
-const LanguageContext = createContext(null);
+export const LanguageContext = createContext(null);
 
 export const LanguageProvider = ({ children }) => {
-  const { i18n } = useTranslation();
-  const { user } = useAuth();
-  const [language, setLanguage] = useState(i18n.language || 'en');
+  const { t, i18n } = useI18NextTranslation('common');
+  const auth = useAuth();
+  const user = auth?.user ?? null;
 
-  // Effect to update language when i18n instance changes or user logs in/out
+  const [language, setLanguage] = useState(() =>
+    normalizeLanguage(i18n.language || i18n.resolvedLanguage || 'en')
+  );
+  const [loadingLanguage, setLoadingLanguage] = useState(() => getLoadingLanguage());
+  const hydratedUserIdRef = useRef(null);
+
+  useEffect(() => {
+    return subscribeLanguageLoading((nextLoadingLang) => {
+      setLoadingLanguage(nextLoadingLang);
+    });
+  }, []);
+
   useEffect(() => {
     const handleLanguageChange = (lng) => {
-      const sanitizedLng = (typeof lng === 'string' && lng) ? lng : 'en';
-      setLanguage(sanitizedLng);
-      document.documentElement.lang = sanitizedLng;
-      document.documentElement.dir = i18n.dir(sanitizedLng);
+      const normalized = normalizeLanguage(lng);
+      setLanguage(normalized);
+      applyDocumentDirection(normalized);
     };
 
     i18n.on('languageChanged', handleLanguageChange);
-    
-    // Set initial language correctly
-    handleLanguageChange(i18n.language);
-
-    // Re-detect language when user auth state changes
-    if (user) {
-        i18n.reloadResources(i18n.languages);
-    }
+    handleLanguageChange(i18n.language || i18n.resolvedLanguage || 'en');
 
     return () => {
       i18n.off('languageChanged', handleLanguageChange);
     };
-  }, [i18n, user]);
-
-  const changeLanguage = useCallback((lng) => {
-    if (typeof lng === 'string' && lng) {
-      i18n.changeLanguage(lng);
-    }
   }, [i18n]);
 
-  const value = {
-    language,
-    changeLanguage,
-    isRTL: language === 'ar'
-  };
+  useEffect(() => {
+    let cancelled = false;
 
-  return (
-    <LanguageContext.Provider value={value}>
-      {children}
-    </LanguageContext.Provider>
+    const hydrateUserLanguage = async () => {
+      if (!user?.id) {
+        hydratedUserIdRef.current = null;
+        return;
+      }
+
+      if (hydratedUserIdRef.current === user.id) {
+        return;
+      }
+      hydratedUserIdRef.current = user.id;
+
+      let sessionOverride = null;
+      try {
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          sessionOverride = window.sessionStorage.getItem(SESSION_LANGUAGE_OVERRIDE_KEY);
+        }
+      } catch {
+        sessionOverride = null;
+      }
+
+      if (sessionOverride) {
+        const normalizedOverride = normalizeLanguage(sessionOverride);
+        if (SUPPORTED_LANGUAGE_CODES.includes(normalizedOverride)) {
+          await ensureLocaleLoaded(normalizedOverride);
+          void syncLanguagePreferenceToDb(normalizedOverride);
+          return;
+        }
+      }
+
+      let dbLanguage = user?.settings?.language;
+
+      if (!dbLanguage) {
+        try {
+          const { data, error } = await supabase
+            .from('v_user_profile_with_wallet')
+            .select('settings')
+            .eq('id', user.id)
+            .maybeSingle();
+
+          if (!error && data?.settings && typeof data.settings === 'object') {
+            dbLanguage = data.settings.language;
+          }
+        } catch {
+          // Ignore non-fatal self-profile settings read error
+        }
+      }
+
+      if (cancelled || typeof dbLanguage !== 'string' || !dbLanguage.trim()) {
+        return;
+      }
+
+      const normalizedDbLang = normalizeLanguage(dbLanguage);
+      const currentNormalized = normalizeLanguage(i18n.language || i18n.resolvedLanguage);
+
+      if (normalizedDbLang !== currentNormalized) {
+        await i18n.changeLanguage(normalizedDbLang, { skipDbSync: true });
+      } else {
+        await ensureLocaleLoaded(normalizedDbLang);
+      }
+    };
+
+    void hydrateUserLanguage();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, user?.settings?.language, i18n]);
+
+  const changeLanguage = useCallback(
+    async (lng) => {
+      const normalized = normalizeLanguage(lng);
+      await ensureLocaleLoaded(normalized);
+      return i18n.changeLanguage(normalized);
+    },
+    [i18n]
   );
+
+  const dir = getLanguageDirection(language);
+  const isRTL = isRTLLanguage(language);
+  const isLoadingLanguage = Boolean(loadingLanguage);
+
+  const value = useMemo(
+    () => ({
+      language,
+      currentLanguage: language,
+      dir,
+      isRTL,
+      isLoadingLanguage,
+      loadingLanguage,
+      rtlLanguages: RTL_LANGUAGES,
+      t,
+      i18n,
+      changeLanguage,
+      supportedLanguages: SUPPORTED_LANGUAGES,
+    }),
+    [language, dir, isRTL, isLoadingLanguage, loadingLanguage, t, i18n, changeLanguage]
+  );
+
+  return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 };
 
 export const useLanguage = () => {
   const context = useContext(LanguageContext);
-  if (!context) {
-    throw new Error('useLanguage must be used within a LanguageProvider');
+  const { t, i18n } = useI18NextTranslation('common');
+
+  if (context) {
+    return context;
   }
-  return context;
+
+  const language = normalizeLanguage(i18n.language || i18n.resolvedLanguage || 'en');
+  const dir = getLanguageDirection(language);
+  const loadingLanguage = getLoadingLanguage();
+
+  return {
+    language,
+    currentLanguage: language,
+    dir,
+    isRTL: isRTLLanguage(language),
+    isLoadingLanguage: Boolean(loadingLanguage),
+    loadingLanguage,
+    rtlLanguages: RTL_LANGUAGES,
+    t,
+    i18n,
+    changeLanguage: async (lng) => {
+      const normalized = normalizeLanguage(lng);
+      await ensureLocaleLoaded(normalized);
+      return i18n.changeLanguage(normalized);
+    },
+    supportedLanguages: SUPPORTED_LANGUAGES,
+  };
 };
+
+export default LanguageContext;

@@ -725,7 +725,10 @@ export default function ChatPage() {
     if (!currentUser?.id || !recipientId || blocking) return;
     setBlocking(true);
     try {
-      const { error } = await supabase.from('blocks').insert({ blocker: currentUser.id, blocked: recipientId });
+      let { data: blockData, error } = await supabase.rpc('toggle_user_block', { p_target_user_id: recipientId });
+      if (!error && blockData?.blocked === false) {
+        ({ error } = await supabase.rpc('toggle_user_block', { p_target_user_id: recipientId }));
+      }
       if (error) throw error;
       setIsBlocked(true);
       setShowBlockConfirm(false);
@@ -741,7 +744,10 @@ export default function ChatPage() {
     if (!currentUser?.id || !recipientId || blocking) return;
     setBlocking(true);
     try {
-      const { error } = await supabase.from('blocks').delete().eq('blocker', currentUser.id).eq('blocked', recipientId);
+      let { data: unblockData, error } = await supabase.rpc('toggle_user_block', { p_target_user_id: recipientId });
+      if (!error && unblockData?.blocked === true) {
+        ({ error } = await supabase.rpc('toggle_user_block', { p_target_user_id: recipientId }));
+      }
       if (error) throw error;
       setIsBlocked(false);
       toast({ title: '✅ Unblocked', description: `${otherUser?.name} has been unblocked.` });

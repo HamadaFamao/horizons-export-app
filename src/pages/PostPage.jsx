@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
 import { loadPostEngagement } from '@/lib/postEngagement';
+import { loadPublicIdentity } from '@/lib/publicIdentity';
+import { getPostById, hydrateMissingPostAudio, normalizePost } from '@/lib/postsService';
 import PostCard from '@/components/PostCard';
 
 export default function PostPage() {
@@ -15,83 +17,179 @@ export default function PostPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    let active = true;
-    const fetchPost = async () => {
-      if (!postId) return;
+  const loadSinglePost = useCallback(async () => {
+    if (!postId) return null;
 
-      setLoading(true);
-      setError(null);
-      setPost(null);
-
-      const { data, error: fetchError } = await supabase.rpc('get_shared_content', { p_kind: 'post', p_id: postId });
-      if (!active) return;
-
-      if (fetchError) {
-        setError('This post could not be loaded. Please try again.');
-      } else if (!data?.available) {
-        setError('This post is unavailable or you do not have access.');
-      } else {
-        const counts = await loadPostEngagement(supabase, [data.id], user?.id);
-        if (!active) return;
-        const engagement = counts.get(String(data.id));
-        if (!engagement) { setError('This post is unavailable or you do not have access.'); setLoading(false); return; }
-        setPost({
-          id: data.id,
-          user_id: data.user_id,
-          user_name: data.user_name || 'Famo member',
-          user_avatar: data.user_avatar,
-          user_profile_id: data.user_profile_id,
-          type: data.type,
-          caption: data.caption,
-          media_url: data.media_url,
-          thumbnail_url: data.thumbnail_url,
-          duration_seconds: data.duration_seconds,
-          visibility: data.visibility,
-          is_active: data.is_active,
-          is_pinned: data.is_pinned,
-          created_at: data.created_at,
-          view_count: 0,
-          ...engagement,
-          save_count: 0,
-          gift_count: 0,
-          total_gems_from_gifts: 0,
-          is_saved: false,
-        });
+    // 1. Authenticated Phase 4 RPC (`get_post_by_id`)
+    if (user?.id) {
+      const rpcRes = await getPostById(postId);
+      if (rpcRes.success && rpcRes.post) {
+        let enriched = rpcRes.post;
+        try {
+          const byId = await loadPublicIdentity(supabase, [enriched.user_id].filter(Boolean));
+          const pub = byId.get(enriched.user_id);
+          if (pub) {
+            const mergedProfile = { ...(enriched.profiles || {}), ...(enriched.identity || {}), ...pub };
+            enriched = {
+              ...enriched,
+              user_name: pub.name || enriched.user_name || 'Famo member',
+              user_avatar: pub.avatar_url ?? enriched.user_avatar ?? null,
+              user_profile_id: pub.profile_id ?? enriched.user_profile_id ?? null,
+              profiles: mergedProfile,
+              identity: mergedProfile,
+            };
+          }
+        } catch {
+          /* keep RPC author identity */
+        }
+        return enriched;
       }
+      if (rpcRes.error === 'not_found' || rpcRes.error === 'blocked' || rpcRes.error === 'forbidden') {
+        throw Object.assign(new Error('unavailable'), { code: 'unavailable' });
+      }
+    }
 
-      setLoading(false);
+    // 2. Shared-content + public Phase 4 metadata path (guests or fallback)
+    const { data, error: fetchError } = await supabase.rpc('get_shared_content', {
+      p_kind: 'post',
+      p_id: postId,
+    });
+    if (fetchError) throw fetchError;
+    if (!data?.available) {
+      throw Object.assign(new Error('unavailable'), { code: 'unavailable' });
+    }
+
+    const [counts, extraRowRes, identityMap] = await Promise.all([
+      loadPostEngagement(supabase, [data.id], user?.id),
+      supabase
+        .from('posts')
+        .select(
+          'id, view_count, filter_preset, text_overlays, trim_start_sec, trim_end_sec, audio_track_id, audio_volume, original_audio, repost_of'
+        )
+        .eq('id', data.id)
+        .maybeSingle(),
+      loadPublicIdentity(supabase, [data.user_id].filter(Boolean)).catch(() => new Map()),
+    ]);
+
+    const engagement = counts.get(String(data.id));
+    if (!engagement) {
+      throw Object.assign(new Error('unavailable'), { code: 'unavailable' });
+    }
+
+    const extra = extraRowRes?.data || {};
+    const pub = identityMap.get(data.user_id) || null;
+    const rawCombined = {
+      id: data.id,
+      user_id: data.user_id,
+      user_name: pub?.name || data.user_name || 'Famo member',
+      user_avatar: pub?.avatar_url ?? data.user_avatar,
+      user_profile_id: pub?.profile_id ?? data.user_profile_id,
+      profiles: pub || {
+        id: data.user_id,
+        name: data.user_name || 'Famo member',
+        avatar_url: data.user_avatar,
+        profile_id: data.user_profile_id,
+      },
+      identity: pub || null,
+      type: data.type,
+      caption: data.caption,
+      media_url: data.media_url,
+      thumbnail_url: data.thumbnail_url,
+      duration_seconds: data.duration_seconds,
+      visibility: data.visibility,
+      is_active: data.is_active,
+      is_pinned: data.is_pinned,
+      created_at: data.created_at,
+      view_count: extra.view_count ?? 0,
+      filter_preset: extra.filter_preset ?? 'none',
+      text_overlays: extra.text_overlays ?? [],
+      trim_start_sec: extra.trim_start_sec ?? null,
+      trim_end_sec: extra.trim_end_sec ?? null,
+      audio_track_id: extra.audio_track_id ?? null,
+      audio_volume: extra.audio_volume ?? 1,
+      original_audio: extra.original_audio ?? true,
+      repost_of: extra.repost_of ?? null,
+      ...engagement,
+      save_count: 0,
+      gift_count: 0,
+      total_gems_from_gifts: 0,
+      is_saved: false,
     };
 
-    fetchPost().catch(() => { if (active) { setError('This post could not be loaded. Please try again.'); setLoading(false); } });
-    return () => { active = false; };
+    const normalized = normalizePost(rawCombined);
+    await hydrateMissingPostAudio([normalized]);
+    return {
+      ...rawCombined,
+      ...normalized,
+      profiles: rawCombined.profiles,
+      identity: rawCombined.identity || rawCombined.profiles,
+    };
   }, [postId, user?.id]);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    setPost(null);
+
+    loadSinglePost()
+      .then((loaded) => {
+        if (!active) return;
+        if (!loaded) {
+          setError('This post is unavailable or you do not have access.');
+        } else {
+          setPost(loaded);
+        }
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err?.code === 'unavailable'
+            ? 'This post is unavailable or you do not have access.'
+            : 'This post could not be loaded. Please try again.'
+        );
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [loadSinglePost]);
+
+  const handleRefreshInPlace = async () => {
+    try {
+      const updated = await loadSinglePost();
+      if (updated) setPost(updated);
+      else navigate('/');
+    } catch {
+      navigate('/');
+    }
+  };
 
   return (
     <Layout>
       <div className="min-h-screen bg-gray-50 px-4 py-4 pb-20">
-        <div className="max-w-lg mx-auto">
+        <div className="mx-auto max-w-lg">
           <button
             onClick={() => navigate(-1)}
             className="mb-4 inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="h-4 w-4" />
             Back
           </button>
 
           {loading ? (
             <div className="py-16 text-center">
-              <Loader2 className="w-8 h-8 animate-spin mx-auto text-indigo-400" />
+              <Loader2 className="mx-auto h-8 w-8 animate-spin text-indigo-400" />
             </div>
           ) : error ? (
-            <div className="rounded-xl border bg-white p-8 text-center text-gray-500">
-              {error}
-            </div>
+            <div className="rounded-xl border bg-white p-8 text-center text-gray-500">{error}</div>
           ) : (
             <PostCard
               post={post}
               currentUserId={user?.id}
-              onUpdate={() => navigate(0)}
+              onUpdate={handleRefreshInPlace}
             />
           )}
         </div>

@@ -1,113 +1,532 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import HttpBackend from 'i18next-http-backend';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { supabase } from '@/lib/supabaseClient';
 
-const supabaseDetector = {
-  name: 'supabase',
-  
-  async lookup(options) {
-    try {
-      // Check for an active session
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user) {
-        return undefined; // No user logged in, so no language to look up
-      }
+import arLocale from './locales/ar.json';
+import enLocale from './locales/en.json';
 
-      // Fetch user's profile settings
-      const { data: profile, error } = await supabase
-        .from('v_user_profile_with_wallet')
-        .select('settings')
-        .eq('id', session.user.id)
-        .single();
-    
-      // Handle errors or missing profiles gracefully
-      if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
-        console.error("i18n: Supabase detector lookup error:", error.message);
-        return undefined;
-      }
-      
-      // Extract language from settings, ensuring it's a string
-      const lang = profile?.settings?.language;
-      if (typeof lang === 'string' && lang) {
-        return lang;
-      }
+export const RTL_LANGUAGES = new Set(['ar', 'ur', 'fa', 'he']);
+export const EAGER_LANGUAGES = new Set(['ar', 'en']);
 
-      return undefined; // No language set in profile
-    } catch (e) {
-      console.error("i18n: Exception in Supabase detector lookup:", e);
-      return undefined;
-    }
+export const SUPPORTED_LANGUAGES = [
+  {
+    code: 'ar',
+    label: 'العربية',
+    englishName: 'Arabic',
+    shortLabel: 'AR',
+    flag: '🇸🇦',
+    dir: 'rtl',
+    eager: true,
+    aliases: ['arabic', 'عربي', 'العربيه'],
   },
+  {
+    code: 'en',
+    label: 'English',
+    englishName: 'English',
+    shortLabel: 'EN',
+    flag: '🇺🇸',
+    dir: 'ltr',
+    eager: true,
+    aliases: ['en-us', 'en-gb', 'english'],
+  },
+  {
+    code: 'nb',
+    label: 'Norsk bokmål',
+    englishName: 'Norwegian',
+    shortLabel: 'NO',
+    flag: '🇳🇴',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['no', 'nb-no', 'no-no', 'nn', 'norsk', 'norwegian', 'bokmål', 'bokmal'],
+  },
+  {
+    code: 'tr',
+    label: 'Türkçe',
+    englishName: 'Turkish',
+    shortLabel: 'TR',
+    flag: '🇹🇷',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['turkce', 'turkish'],
+  },
+  {
+    code: 'fr',
+    label: 'Français',
+    englishName: 'French',
+    shortLabel: 'FR',
+    flag: '🇫🇷',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['francais', 'french'],
+  },
+  {
+    code: 'es',
+    label: 'Español',
+    englishName: 'Spanish',
+    shortLabel: 'ES',
+    flag: '🇪🇸',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['espanol', 'spanish'],
+  },
+  {
+    code: 'de',
+    label: 'Deutsch',
+    englishName: 'German',
+    shortLabel: 'DE',
+    flag: '🇩🇪',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['german', 'deutsch'],
+  },
+  {
+    code: 'pt',
+    label: 'Português',
+    englishName: 'Portuguese',
+    shortLabel: 'PT',
+    flag: '🇵🇹',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['portugues', 'portuguese', 'pt-br'],
+  },
+  {
+    code: 'it',
+    label: 'Italiano',
+    englishName: 'Italian',
+    shortLabel: 'IT',
+    flag: '🇮🇹',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['italian'],
+  },
+  {
+    code: 'nl',
+    label: 'Nederlands',
+    englishName: 'Dutch',
+    shortLabel: 'NL',
+    flag: '🇳🇱',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['dutch', 'hollands'],
+  },
+  {
+    code: 'pl',
+    label: 'Polski',
+    englishName: 'Polish',
+    shortLabel: 'PL',
+    flag: '🇵🇱',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['polish'],
+  },
+  {
+    code: 'ru',
+    label: 'Русский',
+    englishName: 'Russian',
+    shortLabel: 'RU',
+    flag: '🇷🇺',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['russian', 'russkiy'],
+  },
+  {
+    code: 'ur',
+    label: 'اردو',
+    englishName: 'Urdu',
+    shortLabel: 'UR',
+    flag: '🇵🇰',
+    dir: 'rtl',
+    eager: false,
+    aliases: ['urdu'],
+  },
+  {
+    code: 'fa',
+    label: 'فارسی',
+    englishName: 'Persian',
+    shortLabel: 'FA',
+    flag: '🇮🇷',
+    dir: 'rtl',
+    eager: false,
+    aliases: ['farsi', 'persian'],
+  },
+  {
+    code: 'hi',
+    label: 'हिन्दी',
+    englishName: 'Hindi',
+    shortLabel: 'HI',
+    flag: '🇮🇳',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['hindi'],
+  },
+  {
+    code: 'id',
+    label: 'Bahasa Indonesia',
+    englishName: 'Indonesian',
+    shortLabel: 'ID',
+    flag: '🇮🇩',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['indonesian', 'indonesia'],
+  },
+  {
+    code: 'ms',
+    label: 'Bahasa Melayu',
+    englishName: 'Malay',
+    shortLabel: 'MS',
+    flag: '🇲🇾',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['malay', 'melayu'],
+  },
+  {
+    code: 'vi',
+    label: 'Tiếng Việt',
+    englishName: 'Vietnamese',
+    shortLabel: 'VI',
+    flag: '🇻🇳',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['tieng viet', 'vietnamese'],
+  },
+  {
+    code: 'zh',
+    label: '中文',
+    englishName: 'Chinese',
+    shortLabel: 'ZH',
+    flag: '🇨🇳',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['chinese', 'mandarin', 'zh-cn', 'zh-tw'],
+  },
+  {
+    code: 'ja',
+    label: '日本語',
+    englishName: 'Japanese',
+    shortLabel: 'JA',
+    flag: '🇯🇵',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['japanese', 'nihongo'],
+  },
+  {
+    code: 'ko',
+    label: '한국어',
+    englishName: 'Korean',
+    shortLabel: 'KO',
+    flag: '🇰🇷',
+    dir: 'ltr',
+    eager: false,
+    aliases: ['korean', 'hanguk'],
+  },
+];
 
-  async cacheUserLanguage(lng, options) {
-    // Only cache if lng is a valid string
-    if (typeof lng !== 'string' || !lng) return;
-    
+export const SUPPORTED_LANGUAGE_CODES = SUPPORTED_LANGUAGES.map((item) => item.code);
+
+export const LANGUAGE_CODE_ALIASES = {
+  no: 'nb',
+  'nb-no': 'nb',
+  'no-no': 'nb',
+  nn: 'nb',
+  'nn-no': 'nb',
+};
+
+export const LOCALE_LOADERS = {
+  nb: () => import('./locales/nb.json'),
+  tr: () => import('./locales/tr.json'),
+  fr: () => import('./locales/fr.json'),
+  es: () => import('./locales/es.json'),
+  de: () => import('./locales/de.json'),
+  pt: () => import('./locales/pt.json'),
+  it: () => import('./locales/it.json'),
+  nl: () => import('./locales/nl.json'),
+  pl: () => import('./locales/pl.json'),
+  ru: () => import('./locales/ru.json'),
+  ur: () => import('./locales/ur.json'),
+  fa: () => import('./locales/fa.json'),
+  hi: () => import('./locales/hi.json'),
+  id: () => import('./locales/id.json'),
+  ms: () => import('./locales/ms.json'),
+  vi: () => import('./locales/vi.json'),
+  zh: () => import('./locales/zh.json'),
+  ja: () => import('./locales/ja.json'),
+  ko: () => import('./locales/ko.json'),
+};
+
+export const LANGUAGE_STORAGE_KEY = 'i18nextLng';
+export const LEGACY_LANGUAGE_STORAGE_KEY = 'language';
+export const SESSION_LANGUAGE_OVERRIDE_KEY = 'famo_lang_session_override';
+
+const I18N_NAMESPACES = ['translation', 'common', 'profile', 'auth'];
+const loadedLocales = new Set(['ar', 'en']);
+const pendingLocaleLoads = new Map();
+const loadingSubscribers = new Set();
+let activeLoadingLanguage = null;
+
+const notifyLoadingSubscribers = () => {
+  loadingSubscribers.forEach((listener) => {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.user) return; // Can't save language if not logged in
-      
-      // Update the user's settings with the new language
-      const { error } = await supabase
-        .from('profiles')
-        .update({ settings: { language: lng } })
-        .eq('id', session.user.id);
-      
-      if(error) {
-          console.error("i18n: Error saving language to Supabase:", error);
-      }
-    } catch (e) {
-      console.error("i18n: Exception in Supabase detector cacheUserLanguage:", e);
+      listener(activeLoadingLanguage);
+    } catch {
+      // Ignore subscriber errors
     }
+  });
+};
+
+export const getLoadingLanguage = () => activeLoadingLanguage;
+
+export const subscribeLanguageLoading = (listener) => {
+  if (typeof listener !== 'function') {
+    return () => {};
+  }
+  loadingSubscribers.add(listener);
+  return () => {
+    loadingSubscribers.delete(listener);
+  };
+};
+
+export const normalizeLanguage = (lng) => {
+  if (typeof lng !== 'string' || !lng.trim()) {
+    return 'en';
+  }
+  const cleaned = lng.trim().toLowerCase().replace(/_/g, '-');
+  if (LANGUAGE_CODE_ALIASES[cleaned]) {
+    return LANGUAGE_CODE_ALIASES[cleaned];
+  }
+  const base = cleaned.split('-')[0];
+  if (LANGUAGE_CODE_ALIASES[base]) {
+    return LANGUAGE_CODE_ALIASES[base];
+  }
+  return SUPPORTED_LANGUAGE_CODES.includes(base) ? base : 'en';
+};
+
+export const isLocaleBundleLoaded = (lng) => {
+  if (typeof lng !== 'string' || !lng.trim()) return false;
+  return loadedLocales.has(normalizeLanguage(lng));
+};
+
+export const isRTLLanguage = (lng) => {
+  if (typeof lng !== 'string' || !lng.trim()) {
+    return false;
+  }
+  const normalized = normalizeLanguage(lng);
+  const base = lng.trim().toLowerCase().split(/[-_]/)[0];
+  return RTL_LANGUAGES.has(normalized) || RTL_LANGUAGES.has(base);
+};
+
+export const getLanguageDirection = (lng) => {
+  return isRTLLanguage(lng) ? 'rtl' : 'ltr';
+};
+
+export const applyDocumentDirection = (lng) => {
+  const normalized = normalizeLanguage(lng);
+  const dir = getLanguageDirection(normalized);
+
+  if (typeof document !== 'undefined' && document.documentElement) {
+    document.documentElement.lang = normalized;
+    document.documentElement.dir = dir;
+    document.documentElement.classList.toggle('rtl', dir === 'rtl');
+    document.documentElement.classList.toggle('ltr', dir === 'ltr');
+  }
+
+  return { language: normalized, dir };
+};
+
+export const persistLanguageLocally = (lng, markExplicit = false) => {
+  const normalized = normalizeLanguage(lng);
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, normalized);
+      window.localStorage.setItem(LEGACY_LANGUAGE_STORAGE_KEY, normalized);
+    }
+    if (markExplicit && typeof window !== 'undefined' && window.sessionStorage) {
+      window.sessionStorage.setItem(SESSION_LANGUAGE_OVERRIDE_KEY, normalized);
+    }
+  } catch {
+    // Ignore storage quota / private mode restrictions
+  }
+  return normalized;
+};
+
+let lastSyncedUserLangKey = null;
+
+export const syncLanguagePreferenceToDb = async (lng) => {
+  const normalized = persistLanguageLocally(lng, false);
+
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const userId = sessionData?.session?.user?.id;
+    if (!userId) {
+      return { synced: false, reason: 'unauthenticated', language: normalized };
+    }
+
+    const dedupeKey = `${userId}:${normalized}`;
+    if (lastSyncedUserLangKey === dedupeKey) {
+      return { synced: true, cached: true, language: normalized };
+    }
+
+    const { error } = await supabase.rpc('update_my_user_settings', {
+      p_patch: { language: normalized },
+    });
+
+    if (error) {
+      console.warn('[i18n] Non-fatal warning syncing language via update_my_user_settings:', error.message);
+      return { synced: false, reason: error.message, language: normalized };
+    }
+
+    lastSyncedUserLangKey = dedupeKey;
+    return { synced: true, language: normalized };
+  } catch (err) {
+    console.warn('[i18n] Non-fatal exception syncing language preference:', err);
+    return { synced: false, reason: 'exception', language: normalized };
   }
 };
 
-const languageDetector = new LanguageDetector();
-languageDetector.addDetector(supabaseDetector);
+const registerLocaleNamespaces = (lng, localeData) => {
+  I18N_NAMESPACES.forEach((ns) => {
+    i18n.addResourceBundle(lng, ns, localeData, true, true);
+  });
+};
+
+export const ensureLocaleLoaded = async (lng) => {
+  const normalized = normalizeLanguage(lng);
+
+  if (loadedLocales.has(normalized)) {
+    return true;
+  }
+
+  if (pendingLocaleLoads.has(normalized)) {
+    return pendingLocaleLoads.get(normalized);
+  }
+
+  const loader = LOCALE_LOADERS[normalized];
+  if (typeof loader !== 'function') {
+    return false;
+  }
+
+  activeLoadingLanguage = normalized;
+  notifyLoadingSubscribers();
+
+  const loadPromise = loader()
+    .then((mod) => {
+      const localeData = mod?.default || mod;
+      if (localeData && typeof localeData === 'object') {
+        registerLocaleNamespaces(normalized, localeData);
+        loadedLocales.add(normalized);
+        return true;
+      }
+      return false;
+    })
+    .catch((err) => {
+      console.error(`[i18n] Failed to lazy-load locale bundle "${normalized}":`, err);
+      return false;
+    })
+    .finally(() => {
+      pendingLocaleLoads.delete(normalized);
+      if (activeLoadingLanguage === normalized) {
+        activeLoadingLanguage =
+          pendingLocaleLoads.size > 0 ? Array.from(pendingLocaleLoads.keys())[0] : null;
+        notifyLoadingSubscribers();
+      }
+    });
+
+  pendingLocaleLoads.set(normalized, loadPromise);
+  return loadPromise;
+};
+
+const buildNamespaceBundle = (localeData) => ({
+  translation: localeData,
+  common: localeData,
+  profile: localeData,
+  auth: localeData,
+});
+
+const resources = {
+  ar: buildNamespaceBundle(arLocale),
+  en: buildNamespaceBundle(enLocale),
+};
 
 i18n
-  .use(HttpBackend)
-  .use(languageDetector)
+  .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    fallbackLng: 'en', // Always have a solid fallback
+    resources,
+    fallbackLng: 'en',
+    supportedLngs: SUPPORTED_LANGUAGE_CODES,
+    nonExplicitSupportedLngs: true,
+    load: 'languageOnly',
+    initImmediate: false,
     debug: false,
-    ns: ['common', 'profile', 'auth'],
+    ns: I18N_NAMESPACES,
     defaultNS: 'common',
+    fallbackNS: I18N_NAMESPACES,
     detection: {
-      order: ['supabase', 'localStorage', 'navigator', 'htmlTag'],
-      caches: ['localStorage'], // Cache in localStorage as a backup
+      order: ['querystring', 'localStorage', 'navigator', 'htmlTag'],
+      lookupQuerystring: 'lng',
+      lookupLocalStorage: LANGUAGE_STORAGE_KEY,
+      caches: ['localStorage'],
+      convertDetectedLanguage: (lng) => normalizeLanguage(lng),
     },
     interpolation: {
       escapeValue: false,
     },
-    backend: {
-      loadPath: '/locales/{{lng}}/{{ns}}.json',
+    react: {
+      useSuspense: false,
+      bindI18n: 'languageChanged loaded',
+      bindI18nStore: 'added removed',
     },
-    // Ensure the language passed is always valid
-    load: 'currentOnly',
-    saveMissing: false,
+    returnNull: false,
+    returnEmptyString: false,
   });
 
-// Sanitize and set language on change
-const originalChangeLanguage = i18n.changeLanguage;
-i18n.changeLanguage = (lng, ...args) => {
-  const sanitizedLng = (typeof lng === 'string' && lng) ? lng : 'en';
-  return originalChangeLanguage(sanitizedLng, ...args);
+i18n.dir = (lng) => getLanguageDirection(lng || i18n.resolvedLanguage || i18n.language || 'en');
+
+const rawChangeLanguage = i18n.changeLanguage.bind(i18n);
+
+i18n.changeLanguage = async (lng, callbackOrOptions) => {
+  const isOptionsObject =
+    callbackOrOptions !== null &&
+    typeof callbackOrOptions === 'object' &&
+    typeof callbackOrOptions !== 'function';
+
+  const skipDbSync = Boolean(isOptionsObject && callbackOrOptions.skipDbSync);
+  const callback = typeof callbackOrOptions === 'function' ? callbackOrOptions : undefined;
+
+  const normalized = normalizeLanguage(lng);
+  applyDocumentDirection(normalized);
+  persistLanguageLocally(normalized, !skipDbSync);
+
+  await ensureLocaleLoaded(normalized);
+
+  const result = await rawChangeLanguage(normalized, callback);
+  applyDocumentDirection(normalized);
+
+  if (!skipDbSync) {
+    void syncLanguagePreferenceToDb(normalized);
+  }
+
+  return result;
 };
 
-
 i18n.on('languageChanged', (lng) => {
-  const sanitizedLng = (typeof lng === 'string' && lng) ? lng : 'en';
-  document.documentElement.lang = sanitizedLng;
-  document.documentElement.dir = i18n.dir(sanitizedLng);
-  if (sanitizedLng === 'ar') {
-    document.documentElement.classList.add('rtl');
-  } else {
-    document.documentElement.classList.remove('rtl');
-  }
+  const normalized = normalizeLanguage(lng);
+  applyDocumentDirection(normalized);
+  persistLanguageLocally(normalized, false);
 });
+
+const initialLanguage = normalizeLanguage(i18n.language || i18n.resolvedLanguage || 'en');
+applyDocumentDirection(initialLanguage);
+
+if (!loadedLocales.has(initialLanguage)) {
+  void ensureLocaleLoaded(initialLanguage).then((loaded) => {
+    if (loaded) {
+      const currentTarget = normalizeLanguage(i18n.language || initialLanguage);
+      if (currentTarget === initialLanguage) {
+        void rawChangeLanguage(initialLanguage);
+      }
+    }
+  });
+}
 
 export default i18n;

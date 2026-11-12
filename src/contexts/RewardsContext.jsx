@@ -40,7 +40,7 @@ export const RewardsProvider = ({ children }) => {
     });
     const [history, setHistory] = useState([]);
     const [loading, setLoading] = useState(true);
-    
+
     // Ref to prevent double-claiming in StrictMode or rapid clicks
     const claimInProgressRef = useRef(false);
 
@@ -61,7 +61,7 @@ export const RewardsProvider = ({ children }) => {
                 .single();
 
             if (rewardsError && rewardsError.code !== 'PGRST116') throw rewardsError;
-            
+
             const effectiveRewards = rewardsData || { points: 0, streak_days: 0, referral_count: 0 };
             setRewards({ ...effectiveRewards, level: getLevel(effectiveRewards.points) });
 
@@ -87,32 +87,7 @@ export const RewardsProvider = ({ children }) => {
         fetchRewardsData();
     }, [fetchRewardsData]);
 
-    const addPoints = async (amount, type, meta = {}) => {
-        if (!user) return;
-        
-        try {
-            const { data, error } = await supabase.rpc('add_reward_points', {
-                p_user_id: user.id,
-                p_points: amount,
-                p_type: type,
-                p_meta: meta
-            });
-
-            if (error) throw error;
-            
-            await fetchRewardsData(); // Refresh data from DB
-
-            toast({
-                title: `+${amount} Points! ⭐`,
-                description: meta.description || `You earned points for ${type}.`,
-            });
-        } catch(error) {
-            console.error('Error adding points:', error.message);
-            toast({ title: 'Error', description: 'Could not add points.', variant: 'destructive'});
-        }
-    };
-    
-    // NEW: Manual claim function instead of auto-effect
+    // Manual claim function
     const claimDailyReward = useCallback(async () => {
         if (!user) return;
 
@@ -122,10 +97,10 @@ export const RewardsProvider = ({ children }) => {
         // 2. Check Local Storage
         const today = new Date().toISOString().split('T')[0];
         const storageKey = `daily_reward_claimed_${user.id}_${today}`;
-        
+
         if (localStorage.getItem(storageKey)) {
-             toast({ 
-                 title: 'Already Claimed', 
+             toast({
+                 title: 'Already Claimed',
                  description: 'You have already claimed your daily reward today.',
                  variant: "default"
              });
@@ -135,8 +110,8 @@ export const RewardsProvider = ({ children }) => {
         // 3. Database check (optimistic)
         if (rewards.last_streak_at === today) {
             localStorage.setItem(storageKey, 'true'); // Sync if missing
-            toast({ 
-                 title: 'Already Claimed', 
+            toast({
+                 title: 'Already Claimed',
                  description: 'You have already claimed your daily reward today.',
                  variant: "default"
              });
@@ -147,13 +122,13 @@ export const RewardsProvider = ({ children }) => {
 
         try {
             const { error } = await supabase.rpc('claim_daily_reward', { p_user_id: user.id });
-            
+
             if (error) {
                 // If backend says already claimed, trust it and update local storage
                 if (error.message && error.message.toLowerCase().includes("already claimed")) {
                     localStorage.setItem(storageKey, 'true');
-                    toast({ 
-                         title: 'Already Claimed', 
+                    toast({
+                         title: 'Already Claimed',
                          description: 'You have already claimed your daily reward today.',
                          variant: "default"
                      });
@@ -182,11 +157,10 @@ export const RewardsProvider = ({ children }) => {
         rewards,
         history,
         loading,
-        addPoints,
         getLevel,
         getPointsForNextLevel,
         fetchRewardsData,
-        claimDailyReward, // Exposed for manual trigger
+        claimDailyReward,
     };
 
     return <RewardsContext.Provider value={value}>{children}</RewardsContext.Provider>;

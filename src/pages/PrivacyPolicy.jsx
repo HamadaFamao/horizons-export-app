@@ -69,7 +69,7 @@ const PrivacyPolicy = () => {
 
               <section>
                 <h2 className="text-2xl font-bold mb-3">6. Contact Us</h2>
-                <p>If you have any questions about this Privacy Policy, please contact us at privacy@singles.com</p>
+                <p>If you have any questions about this Privacy Policy, please contact us at privacy@getfamo.com</p>
               </section>
             </div>
           </motion.div>

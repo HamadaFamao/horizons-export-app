@@ -9,39 +9,45 @@ const BlockButton = ({ targetUserId, isBlocked, onBlockChange }) => {
   const { toast } = useToast();
 
   const handleToggleBlock = async () => {
+    if (!targetUserId || loading) return;
     setLoading(true);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) return;
 
-      if (isBlocked) {
-        // Unblock
-        const { error: deleteError } = await supabase
-          .from('blocks')
-          .delete()
-          .eq('blocked', targetUserId)
-          .eq('blocker', user.id);
+      const { data, error } = await supabase.rpc('toggle_user_block', {
+        p_target_user_id: targetUserId,
+      });
 
-        if (deleteError) throw deleteError;
-        onBlockChange(false);
-        toast({ title: "User Unblocked", description: "You can now interact with this user again." });
+      if (error) throw error;
+
+      const nextBlocked = typeof data?.blocked === 'boolean' ? data.blocked : !isBlocked;
+      if (typeof onBlockChange === 'function') {
+        onBlockChange(nextBlocked);
+      }
+
+      if (nextBlocked) {
+        toast({
+          title: 'User Blocked',
+          description: 'You will no longer see or receive messages from this user.',
+          variant: 'destructive',
+        });
       } else {
-        // Block
-        const { error: insertError } = await supabase
-          .from('blocks')
-          .insert({
-            blocker: user.id,
-            blocked: targetUserId,
-          });
-
-        if (insertError) throw insertError;
-        onBlockChange(true);
-        toast({ title: "User Blocked", description: "You will no longer see this user.", variant: "destructive" });
+        toast({
+          title: 'User Unblocked',
+          description: 'You can now interact with this user again.',
+        });
       }
     } catch (err) {
-      console.error(err);
-      toast({ title: "Error", description: "Failed to update block status", variant: "destructive" });
+      console.error('[BlockButton] toggle_user_block error:', err);
+      toast({
+        title: 'Error',
+        description: err?.message || 'Failed to update block status',
+        variant: 'destructive',
+      });
     } finally {
       setLoading(false);
     }
@@ -49,14 +55,14 @@ const BlockButton = ({ targetUserId, isBlocked, onBlockChange }) => {
 
   return (
     <Button
-      variant={isBlocked ? "secondary" : "destructive"}
+      variant={isBlocked ? 'secondary' : 'destructive'}
       size="sm"
       onClick={handleToggleBlock}
       disabled={loading}
       className="flex items-center gap-2"
     >
       {loading ? (
-         <span>Loading...</span>
+        <span>Loading...</span>
       ) : isBlocked ? (
         <>
           <Unlock className="w-4 h-4" /> Unblock

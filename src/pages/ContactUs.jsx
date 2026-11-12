@@ -78,7 +78,7 @@ const ContactUs = () => {
                       </div>
                       <div>
                         <div className="font-semibold mb-1">Email</div>
-                        <div className="text-gray-600">support@singles.com</div>
+                        <div className="text-gray-600">support@getfamo.com</div>
                       </div>
                     </div>
 

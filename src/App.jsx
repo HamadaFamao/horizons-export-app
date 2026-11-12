@@ -1,81 +1,17 @@
-import {createHostedIdentitySource} from '@/features/competitions/hosted-identity-source';
-import StorePage from '@/features/store/Storefront';
-import PremiumIdPage from '@/pages/PremiumIdPage';
-import AdminPremiumIds from '@/pages/admin/AdminPremiumIds';
-import ChampionshipsHub from '@/features/competitions/ChampionshipsHub';
-import WeeklyChampionship from '@/features/competitions/WeeklyChampionship';
-import CompetitionPublicBridge from '@/features/competitions/CompetitionPublicBridge';
-import AdminCompetitions from '@/features/competitions/AdminCompetitions';
-import { CompetitionAdminSessionBridge } from '@/features/competitions/CompetitionAdminSessionBridge';
-import HashtagPage from '@/pages/HashtagPage';
-
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 
+import { createHostedIdentitySource } from '@/features/competitions/hosted-identity-source';
+import CompetitionPublicBridge from '@/features/competitions/CompetitionPublicBridge';
+import { CompetitionAdminSessionBridge } from '@/features/competitions/CompetitionAdminSessionBridge';
+
 import AuthPage from '@/pages/AuthPage';
 import AuthCallback from '@/pages/AuthCallback';
-import UserProfilePage from '@/pages/UserProfilePage';
-import SocialConnectionsPage from '@/pages/SocialConnectionsPage';
-import ProfilePage from '@/pages/ProfilePage';
-import ProfileEditPage from '@/pages/ProfileEditPage';
 import HomePage from '@/pages/HomePage';
-import CreativeWorldsPage from '@/pages/CreativeWorldsPage';
-import MessagesPage from '@/pages/MessagesPage';
-import ChatPage from '@/pages/ChatPage';
-import SystemChatPage from '@/pages/SystemChatPage';
-import MatchesPage from '@/pages/MatchesPage';
-import SettingsPage from '@/pages/SettingsPage';
-import PlansPage from '@/pages/PlansPage';
-import WalletPage from '@/pages/WalletPage';
-import WalletActivityPage from '@/pages/WalletActivityPage';
-
-import AgencyEarningsPage from '@/pages/AgencyEarningsPage';
-import AgencyMonthlyWithdrawal from '@/pages/agency/AgencyMonthlyWithdrawal';
-import AgencyWithdrawal from '@/pages/agency/AgencyWithdrawal';
-
-import RechargeAgentPanel from '@/pages/RechargeAgentPanel';
-import RechargeAgentPage from '@/pages/recharge/RechargeAgentPage';
-import RechargeAgentActivityPage from '@/pages/recharge-agent/RechargeAgentActivityPage';
-import AgentWithdrawals from '@/pages/recharge-agent/AgentWithdrawals';
-
-import SearchPage from '@/pages/SearchPage';
-import InboxPage from '@/pages/InboxPage';
-import SavedPostsPage from '@/pages/SavedPostsPage';
-import PostPage from '@/pages/PostPage';
-import BlockedUsersPage from '@/pages/BlockedUsersPage';
-import RoomsLobby from '@/pages/RoomsLobby';
-import LiveRoomPage from '@/pages/LiveRoomPage'; 
-
-import AdminLayout from '@/pages/admin/AdminLayout';
-import AdminOverview from '@/pages/admin/AdminOverview';
-import AdminUsers from '@/pages/admin/AdminUsers';
-import AdminVisualContent from '@/pages/admin/AdminVisualContent';
-import AdminRooms from '@/pages/admin/AdminRooms';
-import AdminAgencies from '@/pages/admin/AdminAgencies';
-import AdminSeed from '@/pages/admin/AdminSeed';
-import ProfileIdTool from '@/pages/admin/ProfileIdTool';
-import AdminWithdrawals from '@/pages/admin/AdminWithdrawals';
-import AdminReports from '@/pages/admin/AdminReports';
-import AccountMigrationPage from '@/pages/admin/AccountMigrationPage';
-import MigrationHistoryPage from '@/pages/admin/MigrationHistoryPage';
-import IdentityManagerPage from '@/pages/admin/IdentityManagerPage';
-import AdminGiftsPage from '@/pages/AdminGiftsPage'; // ✅ ADDED
-import AdminStaff from '@/pages/admin/AdminStaff';
-import AdminCoins from '@/pages/admin/AdminCoins';
-import AdminMessages from '@/pages/admin/AdminMessages';
-
 import WebsiteLayout from '@/components/WebsiteLayout';
-import CreatorStudioPage from '@/pages/CreatorStudioPage';
-import CreateMomentPage from '@/pages/CreateMomentPage';
-import CollaborationSession from '@/pages/CollaborationSession';
-import InvitationCenter, {InvitationPopup} from '@/components/collaboration/InvitationCenter';
-import {CollaborationInvitationProvider} from '@/hooks/useCollaborationInvitations';
-import CollaborationDiscover from '@/pages/CollaborationDiscover';
-import BroadcastDirectory from '@/pages/BroadcastDirectory';
-import LiveRoute from '@/pages/LiveRoute';
-import LiveChannelPage from '@/pages/LiveChannelPage';
-import NewPostPage from '@/pages/NewPostPage';
+import InvitationCenter, { InvitationPopup } from '@/components/collaboration/InvitationCenter';
+import { CollaborationInvitationProvider } from '@/hooks/useCollaborationInvitations';
 import AdminErrorBoundary from '@/components/AdminErrorBoundary';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { QualityGateProvider } from '@/contexts/QualityGateContext';
@@ -88,7 +24,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { CoinsProvider } from '@/contexts/CoinsContext';
 import { RewardsProvider } from '@/contexts/RewardsContext';
 import { UnreadProvider } from '@/context/UnreadContext';
-import { LanguageProvider } from '@/contexts/LanguageContext';
 import { UnsavedChangesProvider } from '@/contexts/UnsavedChangesContext';
 import { AdminPermissionsProvider } from '@/contexts/AdminPermissionsContext';
 
@@ -96,6 +31,88 @@ import { useUpdateLastSeen } from '@/hooks/useUpdateLastSeen';
 import { usePageVisibility } from '@/hooks/usePageVisibility';
 import { updateLastSeen } from '@/lib/lastSeenUtils';
 import { fetchUserWallet } from '@/lib/walletUtils';
+
+// Lazy-loaded non-landing routes (isolated under RouteLoadingFallback Suspense inside AppContent)
+const StorePage = lazy(() => import('@/features/store/Storefront'));
+const PremiumIdPage = lazy(() => import('@/pages/PremiumIdPage'));
+const ChampionshipsHub = lazy(() => import('@/features/competitions/ChampionshipsHub'));
+const WeeklyChampionship = lazy(() => import('@/features/competitions/WeeklyChampionship'));
+const HashtagPage = lazy(() => import('@/pages/HashtagPage'));
+
+const UserProfilePage = lazy(() => import('@/pages/UserProfilePage'));
+const SocialConnectionsPage = lazy(() => import('@/pages/SocialConnectionsPage'));
+const ProfilePage = lazy(() => import('@/pages/ProfilePage'));
+const ProfileEditPage = lazy(() => import('@/pages/ProfileEditPage'));
+const CreativeWorldsPage = lazy(() => import('@/pages/CreativeWorldsPage'));
+const MessagesPage = lazy(() => import('@/pages/MessagesPage'));
+const ChatPage = lazy(() => import('@/pages/ChatPage'));
+const SystemChatPage = lazy(() => import('@/pages/SystemChatPage'));
+const MatchesPage = lazy(() => import('@/pages/MatchesPage'));
+const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
+const PlansPage = lazy(() => import('@/pages/PlansPage'));
+const WalletPage = lazy(() => import('@/pages/WalletPage'));
+const WalletActivityPage = lazy(() => import('@/pages/WalletActivityPage'));
+
+const AgencyEarningsPage = lazy(() => import('@/pages/AgencyEarningsPage'));
+const AgencyMonthlyWithdrawal = lazy(() => import('@/pages/agency/AgencyMonthlyWithdrawal'));
+const AgencyWithdrawal = lazy(() => import('@/pages/agency/AgencyWithdrawal'));
+
+const RechargeAgentPanel = lazy(() => import('@/pages/RechargeAgentPanel'));
+const RechargeAgentPage = lazy(() => import('@/pages/recharge/RechargeAgentPage'));
+const RechargeAgentActivityPage = lazy(() => import('@/pages/recharge-agent/RechargeAgentActivityPage'));
+const AgentWithdrawals = lazy(() => import('@/pages/recharge-agent/AgentWithdrawals'));
+
+const SearchPage = lazy(() => import('@/pages/SearchPage'));
+const InboxPage = lazy(() => import('@/pages/InboxPage'));
+const SavedPostsPage = lazy(() => import('@/pages/SavedPostsPage'));
+const PostPage = lazy(() => import('@/pages/PostPage'));
+const BlockedUsersPage = lazy(() => import('@/pages/BlockedUsersPage'));
+const RoomsLobby = lazy(() => import('@/pages/RoomsLobby'));
+const LiveRoomPage = lazy(() => import('@/pages/LiveRoomPage'));
+
+const CreatorStudioPage = lazy(() => import('@/pages/CreatorStudioPage'));
+const CreateMomentPage = lazy(() => import('@/pages/CreateMomentPage'));
+const CollaborationSession = lazy(() => import('@/pages/CollaborationSession'));
+const CollaborationDiscover = lazy(() => import('@/pages/CollaborationDiscover'));
+const BroadcastDirectory = lazy(() => import('@/pages/BroadcastDirectory'));
+const LiveRoute = lazy(() => import('@/pages/LiveRoute'));
+const LiveChannelPage = lazy(() => import('@/pages/LiveChannelPage'));
+const NewPostPage = lazy(() => import('@/pages/NewPostPage'));
+
+const TermsOfService = lazy(() => import('@/pages/TermsOfService'));
+const ContactUs = lazy(() => import('@/pages/ContactUs'));
+const PrivacyPolicy = lazy(() => import('@/pages/PrivacyPolicy'));
+
+// Lazy-loaded Admin routes
+const AdminLayout = lazy(() => import('@/pages/admin/AdminLayout'));
+const AdminOverview = lazy(() => import('@/pages/admin/AdminOverview'));
+const AdminUsers = lazy(() => import('@/pages/admin/AdminUsers'));
+const AdminVisualContent = lazy(() => import('@/pages/admin/AdminVisualContent'));
+const AdminRooms = lazy(() => import('@/pages/admin/AdminRooms'));
+const AdminAgencies = lazy(() => import('@/pages/admin/AdminAgencies'));
+const AdminSeed = lazy(() => import('@/pages/admin/AdminSeed'));
+const ProfileIdTool = lazy(() => import('@/pages/admin/ProfileIdTool'));
+const AdminWithdrawals = lazy(() => import('@/pages/admin/AdminWithdrawals'));
+const AdminReports = lazy(() => import('@/pages/admin/AdminReports'));
+const AccountMigrationPage = lazy(() => import('@/pages/admin/AccountMigrationPage'));
+const MigrationHistoryPage = lazy(() => import('@/pages/admin/MigrationHistoryPage'));
+const IdentityManagerPage = lazy(() => import('@/pages/admin/IdentityManagerPage'));
+const AdminGiftsPage = lazy(() => import('@/pages/AdminGiftsPage'));
+const AdminStaff = lazy(() => import('@/pages/admin/AdminStaff'));
+const AdminCoins = lazy(() => import('@/pages/admin/AdminCoins'));
+const AdminPremiumIds = lazy(() => import('@/pages/admin/AdminPremiumIds'));
+const AdminCompetitions = lazy(() => import('@/features/competitions/AdminCompetitions'));
+const AdminMessages = lazy(() => import('@/pages/admin/AdminMessages'));
+
+const RouteLoadingFallback = () => (
+  <div
+    className="flex min-h-[50vh] w-full items-center justify-center p-6"
+    role="status"
+    aria-live="polite"
+  >
+    <div className="h-8 w-8 animate-spin rounded-full border-2 border-[color:var(--famo-cyan)] border-t-transparent" />
+  </div>
+);
 
 const isHorizonsPreview =
   typeof window !== 'undefined' &&
@@ -190,7 +207,7 @@ function AppContent() {
     };
 
     handleReferral();
-  }, [user?.id]);
+  }, [user?.id, user?.created_at]);
 
   // كمان احفظ الـ ref code لما يجي في الـ URL قبل التسجيل
   useEffect(() => {
@@ -205,276 +222,353 @@ function AppContent() {
     <div className="flex min-h-[100dvh] flex-col relative overflow-visible">
       <PwaInstallButton />
       {!isChatRoute && <MiniRoomBar />}
-      <CompetitionPublicBridge identitySourceFactory={createHostedIdentitySource}><Routes>
-        {/* Website Layout */}
-        <Route element={<WebsiteLayout />}>
-          {/* Public Routes */}
-          <Route path="/" element={<HomePage />} />
-          <Route path="/championships" element={<ChampionshipsHub />} />
-          <Route path="/championships/:competitionId" element={<WeeklyChampionship />} />
-          <Route path="/create" element={<CreativeWorldsPage />} />
-          <Route path="/creator" element={<CreatorStudioPage />} />
-          <Route path="/create-moment" element={<ProtectedRoute><CreateMomentPage /></ProtectedRoute>} />
-          <Route path="/invitations" element={<ProtectedRoute><InvitationCenter /></ProtectedRoute>} />
-          <Route path="/creator/session/:sessionId" element={<ProtectedRoute><CollaborationSession /></ProtectedRoute>} />
-          <Route path="/discover/podcasts" element={<ProtectedRoute><CollaborationDiscover /></ProtectedRoute>} />
-          <Route path="/live" element={<ProtectedRoute><BroadcastDirectory /></ProtectedRoute>} />
-          <Route path="/live/channel/:channelId" element={<ProtectedRoute><LiveChannelPage /></ProtectedRoute>} />
-<Route path="/live/:broadcastId" element={<ProtectedRoute><LiveRoute /></ProtectedRoute>} />
-          <Route path="/new-post" element={<NewPostPage />} />
-          <Route path="/auth" element={<AuthPage />} />
-          <Route path="/auth/callback" element={<AuthCallback />} />
+      <CompetitionPublicBridge identitySourceFactory={createHostedIdentitySource}>
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <Routes>
+            {/* Website Layout */}
+            <Route element={<WebsiteLayout />}>
+              {/* Public Routes */}
+              <Route path="/" element={<HomePage />} />
+              <Route path="/championships" element={<ChampionshipsHub />} />
+              <Route path="/championships/:competitionId" element={<WeeklyChampionship />} />
+              <Route path="/create" element={<CreativeWorldsPage />} />
+              <Route path="/creator" element={<CreatorStudioPage />} />
+              <Route
+                path="/create-moment"
+                element={
+                  <ProtectedRoute>
+                    <CreateMomentPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/invitations"
+                element={
+                  <ProtectedRoute>
+                    <InvitationCenter />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/creator/session/:sessionId"
+                element={
+                  <ProtectedRoute>
+                    <CollaborationSession />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/discover/podcasts"
+                element={
+                  <ProtectedRoute>
+                    <CollaborationDiscover />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/live"
+                element={
+                  <ProtectedRoute>
+                    <BroadcastDirectory />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/live/channel/:channelId"
+                element={
+                  <ProtectedRoute>
+                    <LiveChannelPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/live/:broadcastId"
+                element={
+                  <ProtectedRoute>
+                    <LiveRoute />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/new-post" element={<NewPostPage />} />
+              <Route path="/auth" element={<AuthPage />} />
+              <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route path="/terms" element={<TermsOfService />} />
+              <Route path="/contact" element={<ContactUs />} />
+              <Route path="/privacy" element={<PrivacyPolicy />} />
 
-          {/* Redirects */}
-          <Route path="/discover" element={<Navigate to="/" replace />} />
-          <Route path="/login" element={<Navigate to="/auth" replace />} />
-          <Route path="/signup" element={<Navigate to="/auth" replace />} />
-          <Route path="/landing" element={<Navigate to="/" replace />} />
-          <Route path="/dashboard" element={<Navigate to="/profile" replace />} />
-          <Route path="/home" element={<Navigate to="/" replace />} />
+              {/* Redirects */}
+              <Route path="/discover" element={<Navigate to="/" replace />} />
+              <Route path="/login" element={<Navigate to="/auth" replace />} />
+              <Route path="/signup" element={<Navigate to="/auth" replace />} />
+              <Route path="/landing" element={<Navigate to="/" replace />} />
+              <Route path="/dashboard" element={<Navigate to="/profile" replace />} />
+              <Route path="/home" element={<Navigate to="/" replace />} />
 
-          {/* Semi-Protected / Public accessible */}
-          <Route path="/store" element={<ProtectedRoute><StorePage premiumIdAvailable /></ProtectedRoute>} />
-          <Route path="/premium-id" element={<ProtectedRoute><PremiumIdPage /></ProtectedRoute>} />
-          <Route path="/plans" element={<PlansPage />} />
-          <Route path="/search" element={<SearchPage />} /><Route path="/hashtags/:tag" element={<HashtagPage />} />
-          <Route path="/user/:profileId" element={<UserProfilePage />} />
-          <Route path="/user/:profileId/connections/:kind" element={<SocialConnectionsPage />} />
-          <Route path="/post/:postId" element={<PostPage />} />
+              {/* Semi-Protected / Public accessible */}
+              <Route
+                path="/store"
+                element={
+                  <ProtectedRoute>
+                    <StorePage premiumIdAvailable />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/premium-id"
+                element={
+                  <ProtectedRoute>
+                    <PremiumIdPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/plans" element={<PlansPage />} />
+              <Route path="/search" element={<SearchPage />} />
+              <Route path="/hashtags/:tag" element={<HashtagPage />} />
+              <Route path="/user/:profileId" element={<UserProfilePage />} />
+              <Route path="/user/:profileId/connections/:kind" element={<SocialConnectionsPage />} />
+              <Route path="/post/:postId" element={<PostPage />} />
 
-          {/* Protected Routes */}
-          <Route
-            path="/rooms"
-            element={
-              <ProtectedRoute>
-                <RoomsLobby />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/rooms/:roomId"
-            element={
-              <ProtectedRoute>
-                <LiveRoomPage />
-              </ProtectedRoute>
-            }
-          />
+              {/* Protected Routes */}
+              <Route
+                path="/rooms"
+                element={
+                  <ProtectedRoute>
+                    <RoomsLobby />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/rooms/:roomId"
+                element={
+                  <ProtectedRoute>
+                    <LiveRoomPage />
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <ProfilePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="/saved" element={<ProtectedRoute><SavedPostsPage /></ProtectedRoute>} />
-          <Route
-            path="/profile/edit"
-            element={
-              <ProtectedRoute>
-                <ProfileEditPage />
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <ProfilePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/saved"
+                element={
+                  <ProtectedRoute>
+                    <SavedPostsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/profile/edit"
+                element={
+                  <ProtectedRoute>
+                    <ProfileEditPage />
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/messages"
-            element={
-              <ProtectedRoute>
-                <MessagesPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/messages/system"
-            element={<ProtectedRoute><SystemChatPage /></ProtectedRoute>}
-          />
-          <Route
-            path="/messages/:threadId"
-            element={
-              <ProtectedRoute>
-                <ChatPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/matches"
-            element={
-              <ProtectedRoute>
-                <MatchesPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/settings"
-            element={
-              <ProtectedRoute>
-                <SettingsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/wallet"
-            element={
-              <ProtectedRoute>
-                <WalletPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/wallet-activity"
-            element={
-              <ProtectedRoute>
-                <WalletActivityPage />
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/messages"
+                element={
+                  <ProtectedRoute>
+                    <MessagesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/messages/system"
+                element={
+                  <ProtectedRoute>
+                    <SystemChatPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/messages/:threadId"
+                element={
+                  <ProtectedRoute>
+                    <ChatPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/matches"
+                element={
+                  <ProtectedRoute>
+                    <MatchesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/settings"
+                element={
+                  <ProtectedRoute>
+                    <SettingsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/wallet"
+                element={
+                  <ProtectedRoute>
+                    <WalletPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/wallet-activity"
+                element={
+                  <ProtectedRoute>
+                    <WalletActivityPage />
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/agency-earnings"
-            element={
-              <ProtectedRoute>
-                <AgencyEarningsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/agency/dashboard"
-            element={
-              <ProtectedRoute>
-                <Navigate to="/profile?space=family-hq#hq-family" replace />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/agency/monthly-withdrawal"
-            element={
-              <ProtectedRoute>
-                <AgencyMonthlyWithdrawal />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/agency/withdrawal"
-            element={
-              <ProtectedRoute>
-                <AgencyWithdrawal />
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/agency-earnings"
+                element={
+                  <ProtectedRoute>
+                    <AgencyEarningsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/agency/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <Navigate to="/profile?space=family-hq#hq-family" replace />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/agency/monthly-withdrawal"
+                element={
+                  <ProtectedRoute>
+                    <AgencyMonthlyWithdrawal />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/agency/withdrawal"
+                element={
+                  <ProtectedRoute>
+                    <AgencyWithdrawal />
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/agency/chat"
-            element={
-              <ProtectedRoute>
-                <Navigate to="/profile?space=family-chat" replace />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="/agency-chat" element={<Navigate to="/agency/chat" replace />} />
+              <Route
+                path="/agency/chat"
+                element={
+                  <ProtectedRoute>
+                    <Navigate to="/profile?space=family-chat" replace />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="/agency-chat" element={<Navigate to="/agency/chat" replace />} />
 
-          <Route
-            path="/agency-chat/:chatId"
-            element={
-              <ProtectedRoute>
-                <Navigate to="/profile?space=family-chat" replace />
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/agency-chat/:chatId"
+                element={
+                  <ProtectedRoute>
+                    <Navigate to="/profile?space=family-chat" replace />
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/recharge-agent"
-            element={
-              <ProtectedRoute>
-                <RechargeAgentPanel />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/recharge-agent/buy"
-            element={
-              <ProtectedRoute>
-                <RechargeAgentPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/recharge-agent/activity"
-            element={
-              <ProtectedRoute>
-                <RechargeAgentActivityPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/recharge-agent/withdrawals"
-            element={
-              <ProtectedRoute>
-                <AgentWithdrawals />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/recharge-agent/activity"
-            element={
-              <ProtectedRoute>
-                <RechargeAgentActivityPage />
-              </ProtectedRoute>
-            }
-          />
+              <Route
+                path="/recharge-agent"
+                element={
+                  <ProtectedRoute>
+                    <RechargeAgentPanel />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/recharge-agent/buy"
+                element={
+                  <ProtectedRoute>
+                    <RechargeAgentPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/recharge-agent/activity"
+                element={
+                  <ProtectedRoute>
+                    <RechargeAgentActivityPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/recharge-agent/withdrawals"
+                element={
+                  <ProtectedRoute>
+                    <AgentWithdrawals />
+                  </ProtectedRoute>
+                }
+              />
 
-          <Route
-            path="/inbox"
-            element={
-              <ProtectedRoute>
-                <InboxPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/blocked"
-            element={
-              <ProtectedRoute>
-                <BlockedUsersPage />
-              </ProtectedRoute>
-            }
-          />
-        </Route>
+              <Route
+                path="/inbox"
+                element={
+                  <ProtectedRoute>
+                    <InboxPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/blocked"
+                element={
+                  <ProtectedRoute>
+                    <BlockedUsersPage />
+                  </ProtectedRoute>
+                }
+              />
+            </Route>
 
-        {/* Admin Routes */}
-        <Route
-          path="/admin"
-          element={
-            <ProtectedRoute adminOnly={true}>
-              <AdminErrorBoundary>
-                <CompetitionAdminSessionBridge identitySourceFactory={createHostedIdentitySource}><AdminLayout /></CompetitionAdminSessionBridge>
-              </AdminErrorBoundary>
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<Navigate to="dashboard" />} />
-          <Route path="dashboard" element={<AdminOverview />} />
-          <Route path="users" element={<AdminUsers />} />
-          <Route path="users/migration" element={<AccountMigrationPage />} />
-          <Route path="users/migration-history" element={<MigrationHistoryPage />} />
-          <Route path="users/identity-manager" element={<IdentityManagerPage />} />
-          <Route path="rooms" element={<AdminRooms />} />
-          <Route path="visual-content" element={<AdminVisualContent />} />
-          <Route path="/admin/agencies" element={<AdminAgencies />} />
-          <Route path="reports" element={<AdminReports />} />
-          <Route path="seed" element={<AdminSeed />} />
-          <Route path="tools/profile-id" element={<ProfileIdTool />} />
-          <Route path="withdrawals" element={<AdminWithdrawals />} />
-          <Route path="staff" element={<AdminStaff />} />
-          <Route path="competitions" element={<AdminCompetitions />} />
-          <Route path="rewards" element={<Navigate to="/admin/competitions" replace />} />
-          <Route path="coins" element={<AdminCoins />} />
-          <Route path="premium-ids" element={<AdminPremiumIds />} />
-          <Route path="gifts" element={<AdminGiftsPage />} />  {/* ✅ ADDED */}
-          <Route path="messages" element={<AdminMessages />} />
-        </Route>
-      </Routes></CompetitionPublicBridge><ActiveBroadcastReturn/>
+            {/* Admin Routes */}
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute adminOnly={true}>
+                  <AdminErrorBoundary>
+                    <CompetitionAdminSessionBridge identitySourceFactory={createHostedIdentitySource}>
+                      <AdminLayout />
+                    </CompetitionAdminSessionBridge>
+                  </AdminErrorBoundary>
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<Navigate to="dashboard" />} />
+              <Route path="dashboard" element={<AdminOverview />} />
+              <Route path="users" element={<AdminUsers />} />
+              <Route path="users/migration" element={<AccountMigrationPage />} />
+              <Route path="users/migration-history" element={<MigrationHistoryPage />} />
+              <Route path="users/identity-manager" element={<IdentityManagerPage />} />
+              <Route path="rooms" element={<AdminRooms />} />
+              <Route path="visual-content" element={<AdminVisualContent />} />
+              <Route path="/admin/agencies" element={<AdminAgencies />} />
+              <Route path="reports" element={<AdminReports />} />
+              <Route path="seed" element={<AdminSeed />} />
+              <Route path="tools/profile-id" element={<ProfileIdTool />} />
+              <Route path="withdrawals" element={<AdminWithdrawals />} />
+              <Route path="staff" element={<AdminStaff />} />
+              <Route path="competitions" element={<AdminCompetitions />} />
+              <Route path="rewards" element={<Navigate to="/admin/competitions" replace />} />
+              <Route path="coins" element={<AdminCoins />} />
+              <Route path="premium-ids" element={<AdminPremiumIds />} />
+              <Route path="gifts" element={<AdminGiftsPage />} />
+              <Route path="messages" element={<AdminMessages />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      </CompetitionPublicBridge>
+      <ActiveBroadcastReturn />
 
       <InvitationPopup />
       <Toaster />
@@ -491,13 +585,15 @@ function App() {
     <CoinsProvider>
       <RewardsProvider>
         <UnreadProvider>
-          <LanguageProvider>
-            <UnsavedChangesProvider>
-              <AdminPermissionsProvider>
-                <QualityGateProvider><CollaborationInvitationProvider><AppContent /></CollaborationInvitationProvider></QualityGateProvider>
-              </AdminPermissionsProvider>
-            </UnsavedChangesProvider>
-          </LanguageProvider>
+          <UnsavedChangesProvider>
+            <AdminPermissionsProvider>
+              <QualityGateProvider>
+                <CollaborationInvitationProvider>
+                  <AppContent />
+                </CollaborationInvitationProvider>
+              </QualityGateProvider>
+            </AdminPermissionsProvider>
+          </UnsavedChangesProvider>
         </UnreadProvider>
       </RewardsProvider>
     </CoinsProvider>

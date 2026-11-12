@@ -272,7 +272,10 @@ export default function UserProfilePage() {
     setShowMoreMenu(false);
     if (!window.confirm('Block this user?')) return;
     if (!currentUser?.id || !profile?.id) return;
-    const { error } = await supabase.from('blocks').insert({ blocker: currentUser.id, blocked: profile.id });
+    let { data: blockData, error } = await supabase.rpc('toggle_user_block', { p_target_user_id: profile.id });
+    if (!error && blockData?.blocked === false) {
+      ({ error } = await supabase.rpc('toggle_user_block', { p_target_user_id: profile.id }));
+    }
     if (error) { toast({ title: 'Unable to block', description: error.message, variant: 'destructive' }); return; }
     toast({ title: 'User blocked' });
     navigate(-1);
