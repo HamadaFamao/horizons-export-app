@@ -1,0 +1,22 @@
+node_modules/
+.git/
+.vercel/
+.local-*/
+output/
+docs/
+src/
+supabase/
+tests/
+baseline/
+tmp/
+plugins/
+dev-dist/
+Claude outputs/
+.env
+.env.*
+*.log
+*.trace
+*.pem
+*.key
+team-pk-arena-d0.html
+FAMO-A12-READ-COUNT-SHARE.md
