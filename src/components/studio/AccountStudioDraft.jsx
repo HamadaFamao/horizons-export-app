@@ -291,19 +291,7 @@ function Workspace({
                 />
               );
             }
-            return (
-              <details className="mb-3 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-xs">
-                <summary className="cursor-pointer font-semibold text-slate-700">
-                  {t('studio_ai.moment_draft.device_audio_mix_summary')}
-                </summary>
-                <div className="mt-2">
-                  <DeviceCompositionEditor
-                    key={`${p.sourceFile.name}:${p.sourceFile.size}`}
-                    {...p}
-                  />
-                </div>
-              </details>
-            );
+            return null;
           }}
         />
       )}

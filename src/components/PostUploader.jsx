@@ -33,10 +33,14 @@ import TextOverlayEditor from '@/components/studio/TextOverlayEditor';
 import StudioTimeline from '@/components/studio/StudioTimeline';
 import CoverFramePicker from '@/components/studio/CoverFramePicker';
 import StudioPreview from '@/components/studio/StudioPreview';
-import VirtualBackgroundPicker, { getBackgroundCssStyle } from '@/components/studio/VirtualBackgroundPicker';
+import VirtualBackgroundPicker from '@/components/studio/VirtualBackgroundPicker';
 import AiVideoGeneratorModal from '@/components/studio/AiVideoGeneratorModal';
 import MusicRecorder from '@/components/studio/MusicRecorder';
 import { bakeMediaWithStudioBackground } from '@/lib/aiVideoRenderer';
+import {
+  deriveTitleFromFileName,
+  uploadAndRegisterAudioTrack,
+} from '@/lib/audioLibraryClient';
 import {
   Camera,
   ChevronDown,
@@ -445,6 +449,41 @@ export default function PostUploader({
     [validateVideoFileSize, maxVideoMb, t, toast, resetEnhancements, caption, draftMode, onLocalDraftChange, tagDraft, visibility]
   );
 
+  const handleCustomBgChange = useCallback((urlOrFile) => {
+    if (typeof urlOrFile === 'string') {
+      setCustomBgUrl(urlOrFile);
+    } else if (urlOrFile instanceof Blob) {
+      setCustomBgUrl(URL.createObjectURL(urlOrFile));
+    }
+  }, []);
+
+  const handleLocalAudioImport = useCallback(
+    async (audioFile) => {
+      if (!audioFile) return;
+      try {
+        const res = await uploadAndRegisterAudioTrack({
+          file: audioFile,
+          title: deriveTitleFromFileName(audioFile.name) || 'My Audio',
+          visibility: 'personal',
+        });
+        if (res?.track) {
+          setSelectedTrack(res.track);
+          setAudioSheetOpen(false);
+          toast({ title: res.track.title });
+          return;
+        }
+        throw new Error(res?.error?.message || res?.error || t('studio_ai.uploader.err_share_generic'));
+      } catch (err) {
+        toast({
+          title: t('studio_ai.uploader.before_share_title'),
+          description: err?.message || String(err),
+          variant: 'destructive',
+        });
+      }
+    },
+    [t, toast]
+  );
+
   const handleBakeBackground = useCallback(async () => {
     if (!file || !bgPreset || bgPreset === 'none' || bakingBg) return;
     setBakingBg(true);
@@ -677,17 +716,18 @@ export default function PostUploader({
     setUploadProgress(10);
 
     try {
-      // Automatically bake Virtual Background for photos if user picked one
+      // Automatically bake Virtual Background (AI Person Segmentation) for photos & videos if selected
       let uploadFile = file;
       let activeFilterForRpc = filterPreset;
-      if (type === 'photo' && uploadFile && bgPreset && bgPreset !== 'none') {
+      if ((type === 'photo' || type === 'video') && uploadFile && bgPreset && bgPreset !== 'none') {
         uploadFile = await bakeMediaWithStudioBackground({
           file: uploadFile,
-          kind: 'photo',
+          kind: type === 'photo' ? 'photo' : 'video',
           bgPreset,
           customBgUrl,
           filterPreset,
           aspectRatio: isShortMode ? '9:16' : '16:9',
+          onProgress: (p) => setUploadProgress(Math.round(5 + p * 35)),
         });
         activeFilterForRpc = 'none';
       }
@@ -948,12 +988,12 @@ export default function PostUploader({
   );
   const showInteractiveStudioPreview = enhanceOpen || hasActiveEnhancements;
   const captionLimit = draftMode ? 500 : MAX_CAPTION_LENGTH;
-  const liveBgCss = getBackgroundCssStyle(bgPreset, customBgUrl);
 
   const showTypeToggle =
     !momentLayout || effectiveContentKind === 'story' || type !== 'video';
 
   return (
+    <>
     <form
       aria-label={t('studio_ai.uploader.form_aria')}
       dir={isRtl ? 'rtl' : 'ltr'}
@@ -1024,17 +1064,6 @@ export default function PostUploader({
                 {t('studio_ai.uploader.type_text')}
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                if (type !== 'video') setType('video');
-                setAiModalOpen(true);
-              }}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:opacity-95"
-            >
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              {t('studio_ai.uploader.ai_video_pill')}
-            </button>
           </div>
         )}
 
@@ -1106,49 +1135,45 @@ export default function PostUploader({
         {type !== 'text' && !preview && !(draftMode && renderRecorder && type === 'video') && (
           type === 'video' ? (
             <div className="space-y-3">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                <button
-                  type="button"
-                  disabled={draftMode && !localDraftSaved}
-                  aria-pressed={cameraStudioOpen}
-                  onClick={() => setCameraStudioOpen((v) => !v)}
-                  className={cn(
-                    'flex items-center justify-center gap-2 rounded-xl py-3 px-3 text-sm font-semibold transition',
-                    cameraStudioOpen
-                      ? 'bg-purple-600 text-white shadow-md'
-                      : 'bg-purple-100 text-purple-800 hover:bg-purple-200'
-                  )}
-                >
-                  <Camera className="h-4 w-4" aria-hidden="true" />
-                  <span>{t('studio_ai.uploader.record_video_btn')}</span>
-                </button>
-
-                <label className="cursor-pointer">
-                  <input
-                    ref={fileInputRef}
-                    aria-label={t('studio_ai.uploader.upload_video_aria')}
-                    type="file"
+              {!cameraStudioOpen && (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <button
+                    type="button"
                     disabled={draftMode && !localDraftSaved}
-                    accept="video/*"
-                    onChange={handleFileSelect}
-                    className="hidden"
-                  />
-                  <span className="flex h-full items-center justify-center gap-2 rounded-xl bg-gray-100 py-3 px-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-200">
-                    <Upload className="h-4 w-4" aria-hidden="true" />
-                    <span>{t('studio_ai.uploader.upload_video_btn')}</span>
-                  </span>
-                </label>
+                    onClick={() => setCameraStudioOpen(true)}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-purple-100 py-3 px-3 text-sm font-semibold text-purple-800 transition hover:bg-purple-200"
+                  >
+                    <Camera className="h-4 w-4" aria-hidden="true" />
+                    <span>{t('studio_ai.uploader.record_video_btn')}</span>
+                  </button>
 
-                <button
-                  type="button"
-                  disabled={draftMode && !localDraftSaved}
-                  onClick={() => setAiModalOpen(true)}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 py-3 px-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-95"
-                >
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  <span>{t('studio_ai.uploader.generate_ai_video_btn')}</span>
-                </button>
-              </div>
+                  <label className="cursor-pointer">
+                    <input
+                      ref={fileInputRef}
+                      aria-label={t('studio_ai.uploader.upload_video_aria')}
+                      type="file"
+                      disabled={draftMode && !localDraftSaved}
+                      accept="video/*"
+                      onChange={handleFileSelect}
+                      className="hidden"
+                    />
+                    <span className="flex h-full items-center justify-center gap-2 rounded-xl bg-gray-100 py-3 px-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-200">
+                      <Upload className="h-4 w-4" aria-hidden="true" />
+                      <span>{t('studio_ai.uploader.upload_video_btn')}</span>
+                    </span>
+                  </label>
+
+                  <button
+                    type="button"
+                    disabled={draftMode && !localDraftSaved}
+                    onClick={() => setAiModalOpen(true)}
+                    className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 py-3 px-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-95"
+                  >
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    <span>{t('studio_ai.uploader.generate_ai_video_btn')}</span>
+                  </button>
+                </div>
+              )}
 
               {/* Native fallback capture input if browser lacks getUserMedia */}
               <input
@@ -1199,38 +1224,27 @@ export default function PostUploader({
           )
         )}
 
-        {/* Media Preview + Live Virtual Background Wrapper */}
+        {/* Media Preview + Live AI Virtual Background Compositing */}
         {type !== 'text' && preview && (
           <div
             ref={momentPreviewRef}
             tabIndex={momentLayout ? -1 : undefined}
             aria-label={momentLayout ? t('studio_ai.uploader.saved_preview_aria') : undefined}
-            style={liveBgCss}
             className={cn(
               'relative mb-3 overflow-hidden rounded-2xl transition-all',
-              liveBgCss && 'p-3 sm:p-4 shadow-inner',
               momentLayout && 'moment-preview'
             )}
           >
-            {bgPreset === 'blur' && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 scale-110 opacity-65 blur-xl"
-                style={{
-                  backgroundImage: type === 'photo' ? `url(${preview})` : undefined,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                }}
-              />
-            )}
-
-            <div className={cn('relative z-[1]', liveBgCss && 'overflow-hidden rounded-xl shadow-2xl')}>
+            <div className="relative z-[1]">
               {showInteractiveStudioPreview ? (
                 <StudioPreview
                   kind={type === 'video' ? 'video' : 'image'}
                   mediaUrl={preview}
                   videoRef={studioVideoRef}
                   filterPreset={filterPreset}
+                  bgPreset={bgPreset}
+                  customBgUrl={customBgUrl}
+                  aspectClass={isShortMode ? 'aspect-[9/16] max-w-[320px]' : 'aspect-video max-w-[560px]'}
                   overlays={textOverlays}
                   selectedOverlayId={selectedOverlayId}
                   onSelectOverlay={setSelectedOverlayId}
@@ -1282,25 +1296,27 @@ export default function PostUploader({
                 />
               </button>
 
-              <button
-                type="button"
-                onClick={() => setAudioSheetOpen(true)}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition',
-                  selectedTrack
-                    ? 'bg-rose-500 text-white shadow-sm hover:bg-rose-600'
-                    : 'border border-rose-200 bg-white text-rose-600 hover:bg-rose-50'
-                )}
-              >
-                <Music className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="max-w-[10rem] truncate">
-                  {selectedTrack
-                    ? preferArMeta && selectedTrack.title_ar
-                      ? selectedTrack.title_ar
-                      : selectedTrack.title
-                    : t('studio_ai.uploader.choose_music_btn')}
-                </span>
-              </button>
+              {!enhanceOpen && (
+                <button
+                  type="button"
+                  onClick={() => setAudioSheetOpen(true)}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition',
+                    selectedTrack
+                      ? 'bg-rose-500 text-white shadow-sm hover:bg-rose-600'
+                      : 'border border-rose-200 bg-white text-rose-600 hover:bg-rose-50'
+                  )}
+                >
+                  <Music className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="max-w-[10rem] truncate">
+                    {selectedTrack
+                      ? preferArMeta && selectedTrack.title_ar
+                        ? selectedTrack.title_ar
+                        : selectedTrack.title
+                      : t('studio_ai.uploader.choose_music_btn')}
+                  </span>
+                </button>
+              )}
             </div>
 
             {selectedTrack && !enhanceOpen && (
@@ -1429,7 +1445,7 @@ export default function PostUploader({
                       value={bgPreset}
                       onChange={setBgPreset}
                       customBgUrl={customBgUrl}
-                      onCustomBgChange={setCustomBgUrl}
+                      onCustomBgChange={handleCustomBgChange}
                       canBake={type === 'video'}
                       onBakeToVideo={handleBakeBackground}
                       baking={bakingBg}
@@ -1572,20 +1588,6 @@ export default function PostUploader({
                 )}
               </div>
             )}
-
-            <AudioPickerSheet
-              open={audioSheetOpen}
-              onOpenChange={setAudioSheetOpen}
-              selectedTrack={selectedTrack}
-              onSelect={setSelectedTrack}
-              onSelectTrack={setSelectedTrack}
-              volume={audioVolume}
-              onVolume={setAudioVolume}
-              mixOriginal={mixOriginal}
-              onMixOriginal={setMixOriginal}
-              hasVideo={type === 'video'}
-              isBusiness={isBusiness}
-            />
           </div>
         )}
 
@@ -1841,15 +1843,31 @@ export default function PostUploader({
           t('studio_ai.uploader.share_post_btn')
         )}
       </button>
-
-      {/* AI Video Studio Modal */}
-      <AiVideoGeneratorModal
-        open={aiModalOpen}
-        onOpenChange={setAiModalOpen}
-        defaultAspectRatio={isShortMode ? '9:16' : '16:9'}
-        initialPrompt={initialAiPrompt}
-        onGenerated={handleAiVideoGenerated}
-      />
     </form>
+
+    {/* Audio Picker & AI Video Studio Modals (outside <form> so nested actions never submit post form) */}
+    <AudioPickerSheet
+      open={audioSheetOpen}
+      onOpenChange={setAudioSheetOpen}
+      selectedTrack={selectedTrack}
+      onSelect={setSelectedTrack}
+      onSelectTrack={setSelectedTrack}
+      onLocalFileSelect={handleLocalAudioImport}
+      volume={audioVolume}
+      onVolume={setAudioVolume}
+      mixOriginal={mixOriginal}
+      onMixOriginal={setMixOriginal}
+      hasVideo={type === 'video'}
+      isBusiness={isBusiness}
+    />
+
+    <AiVideoGeneratorModal
+      open={aiModalOpen}
+      onOpenChange={setAiModalOpen}
+      defaultAspectRatio={isShortMode ? '9:16' : '16:9'}
+      initialPrompt={initialAiPrompt}
+      onGenerated={handleAiVideoGenerated}
+    />
+    </>
   );
 }

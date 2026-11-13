@@ -851,7 +851,9 @@
       "remove_selected": "Ausgewählten Titel entfernen",
       "terms_link": "Bedingungen",
       "title": "Famo Musik- & Soundbibliothek",
-      "volume_label": "Musiklautstärke"
+      "volume_label": "Musiklautstärke",
+      "device_audio_label": "Audiodatei vom Gerät importieren",
+      "choose_audio_btn": "Audio importieren"
     },
     "post_badge": {
       "details_aria": "Titel- und Lizenzdetails",
@@ -1387,7 +1389,7 @@
     },
     "bg": {
       "bake_btn": "Hintergrund auf Clip anwenden",
-      "bake_hint": "Rendert den ausgewählten virtuellen Hintergrund direkt in dein Video, damit er überall angezeigt wird.",
+      "bake_hint": "KI ersetzt den Hintergrund hinter dir direkt im Video.",
       "baking": "Hintergrund wird gerendert…",
       "blur": "Porträt-Unschärfe",
       "cinema_dark": "Kino Dunkel",
@@ -1398,7 +1400,9 @@
       "none": "Original",
       "royal_violet": "Königsviolett",
       "title": "Virtuelle Hintergründe",
-      "upload_custom": "Eigenes Bild auswählen"
+      "upload_custom": "Hintergrund hochladen",
+      "studio_room": "Studio",
+      "office_room": "Büro"
     },
     "composition": {
       "added_music_aria": "Lautstärke der hinzugefügten Musik",
@@ -1647,7 +1651,7 @@
       "create_moment_shortcut": "Moment erstellen",
       "create_story_shortcut": "Story erstellen",
       "eyebrow": "FAMO / NEUER BEITRAG",
-      "heading": "Ein Moment, den es zu teilen lohnt.",
+      "heading": "Neuen Beitrag erstellen",
       "page_title": "Neuer Beitrag — Famo",
       "quick_ai_video": "KI-Video generieren ✨",
       "quick_long_video": "Langes Video hochladen (bis 30 Min.)",

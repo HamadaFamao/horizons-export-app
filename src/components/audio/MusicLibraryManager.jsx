@@ -262,7 +262,8 @@ export default function MusicLibraryManager({
   };
 
   const handleConfirmPublishToGlobal = async (e) => {
-    e.preventDefault();
+    if (e?.preventDefault) e.preventDefault();
+    if (e?.stopPropagation) e.stopPropagation();
     if (!publishTarget?.id) return;
     setPublishingBusy(true);
     setErrorMsg('');
@@ -373,6 +374,7 @@ export default function MusicLibraryManager({
 
     setUploadFile(file);
     setUploadPreviewUrl(nextPreview);
+    setCopyrightConfirmed(true);
     if (!uploadTitle.trim()) {
       setUploadTitle(deriveTitleFromFileName(file.name));
     }
@@ -384,7 +386,8 @@ export default function MusicLibraryManager({
   };
 
   const handleUploadSubmit = async (e) => {
-    e.preventDefault();
+    if (e?.preventDefault) e.preventDefault();
+    if (e?.stopPropagation) e.stopPropagation();
     if (!uploadFile) {
       setUploadError(
         t('music_lib.errors.select_file', {
@@ -582,8 +585,17 @@ export default function MusicLibraryManager({
 
       {/* Upload Song / Sound Drawer */}
       {uploadOpen && (
-        <form
-          onSubmit={handleUploadSubmit}
+        <div
+          role="region"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && e.target?.tagName === 'INPUT') {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!uploading && uploadFile) {
+                void handleUploadSubmit(e);
+              }
+            }
+          }}
           className={`mx-3.5 mt-2.5 p-3.5 rounded-2xl border space-y-3 shrink-0 max-h-[58vh] overflow-y-auto ${
             isDark
               ? 'bg-slate-950/95 border-emerald-500/35 text-white'
@@ -613,8 +625,23 @@ export default function MusicLibraryManager({
             </span>
           </div>
 
+          <input
+            ref={fileInputRef}
+            type="file"
+            hidden
+            accept={AUDIO_FILE_ACCEPT}
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) void handleFileChosen(f);
+              e.target.value = '';
+            }}
+          />
+
           {/* File Dropzone / Picker */}
           <div
+            role="button"
+            tabIndex={0}
             onDragOver={(e) => {
               e.preventDefault();
               setDragActive(true);
@@ -626,7 +653,18 @@ export default function MusicLibraryManager({
               const dropped = e.dataTransfer?.files?.[0];
               if (dropped) void handleFileChosen(dropped);
             }}
-            onClick={() => !uploading && fileInputRef.current?.click()}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!uploading) fileInputRef.current?.click();
+            }}
+            onKeyDown={(e) => {
+              if ((e.key === 'Enter' || e.key === ' ') && !uploading) {
+                e.preventDefault();
+                e.stopPropagation();
+                fileInputRef.current?.click();
+              }
+            }}
             className={`p-3 rounded-xl border-2 border-dashed text-center cursor-pointer transition ${
               dragActive
                 ? isDark
@@ -637,17 +675,6 @@ export default function MusicLibraryManager({
                   : 'border-gray-300 hover:border-rose-400 bg-white'
             }`}
           >
-            <input
-              ref={fileInputRef}
-              type="file"
-              hidden
-              accept={AUDIO_FILE_ACCEPT}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void handleFileChosen(f);
-                e.target.value = '';
-              }}
-            />
             {uploadFile ? (
               <div className="space-y-1">
                 <p className="text-xs font-semibold truncate">{uploadFile.name}</p>
@@ -903,8 +930,9 @@ export default function MusicLibraryManager({
               {t('music_lib.common.cancel', { defaultValue: 'Cancel' })}
             </button>
             <button
-              type="submit"
+              type="button"
               disabled={uploading || !uploadFile}
+              onClick={(e) => void handleUploadSubmit(e)}
               className={`px-4 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50 ${
                 isDark
                   ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
@@ -923,13 +951,20 @@ export default function MusicLibraryManager({
               </span>
             </button>
           </div>
-        </form>
+        </div>
       )}
 
       {/* Share Private Track to Global Library Inline Drawer */}
       {publishTarget && (
-        <form
-          onSubmit={handleConfirmPublishToGlobal}
+        <div
+          role="region"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && e.target?.tagName === 'INPUT') {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!publishingBusy) void handleConfirmPublishToGlobal(e);
+            }
+          }}
           className={`mx-3.5 mt-2.5 p-3 rounded-2xl border space-y-2.5 shrink-0 ${
             isDark
               ? 'bg-slate-950 border-sky-400/40 text-white'
@@ -1003,8 +1038,9 @@ export default function MusicLibraryManager({
               {t('music_lib.common.cancel', { defaultValue: 'Cancel' })}
             </button>
             <button
-              type="submit"
+              type="button"
               disabled={publishingBusy}
+              onClick={(e) => void handleConfirmPublishToGlobal(e)}
               className="px-3.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               {publishingBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
@@ -1013,7 +1049,7 @@ export default function MusicLibraryManager({
               </span>
             </button>
           </div>
-        </form>
+        </div>
       )}
 
       {/* Search & Category Filter Pills */}

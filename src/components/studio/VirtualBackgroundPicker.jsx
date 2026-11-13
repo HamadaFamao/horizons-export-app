@@ -1,7 +1,11 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ImagePlus, Layers, Loader2, Sparkles, Wand2 } from 'lucide-react';
+import { ImagePlus, Layers, Loader2, Sparkles, Upload, Wand2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+  compositeSegmentedPerson,
+  ensurePersonSegmenter,
+} from '@/lib/virtualBackgroundSegmenter';
 
 export const VIRTUAL_BACKGROUNDS = [
   {
@@ -12,11 +16,36 @@ export const VIRTUAL_BACKGROUNDS = [
     glow: 'rgba(148, 163, 184, 0.25)',
   },
   {
+    id: 'custom',
+    labelKey: 'studio_ai.bg.custom',
+    swatch: 'linear-gradient(135deg, #4f46e5 0%, #9333ea 50%, #ec4899 100%)',
+    colors: ['#1e1b4b', '#4338ca', '#ec4899'],
+    glow: 'rgba(236, 72, 153, 0.35)',
+  },
+  {
     id: 'blur',
     labelKey: 'studio_ai.bg.blur',
     swatch: 'radial-gradient(circle at 50% 35%, #f8fafc 0%, #94a3b8 48%, #334155 100%)',
     colors: ['#0f172a', '#1e293b', '#334155'],
     glow: 'rgba(226, 232, 240, 0.28)',
+  },
+  {
+    id: 'studio_room',
+    labelKey: 'studio_ai.bg.studio_room',
+    defaultLabel: 'Studio',
+    sceneUrl: '/meeting-backgrounds/studio.svg',
+    swatch: 'linear-gradient(135deg, #1e293b 0%, #334155 50%, #6366f1 100%)',
+    colors: ['#0f172a', '#1e293b', '#4338ca'],
+    glow: 'rgba(99, 102, 241, 0.38)',
+  },
+  {
+    id: 'office_room',
+    labelKey: 'studio_ai.bg.office_room',
+    defaultLabel: 'Office',
+    sceneUrl: '/meeting-backgrounds/office.svg',
+    swatch: 'linear-gradient(135deg, #1f2937 0%, #475569 52%, #0ea5e9 100%)',
+    colors: ['#111827', '#334155', '#0284c7'],
+    glow: 'rgba(56, 189, 248, 0.35)',
   },
   {
     id: 'neon_cyber',
@@ -53,16 +82,33 @@ export const VIRTUAL_BACKGROUNDS = [
     colors: ['#09090b', '#18181b', '#3f3f46'],
     glow: 'rgba(244, 63, 94, 0.24)',
   },
-  {
-    id: 'custom',
-    labelKey: 'studio_ai.bg.custom',
-    swatch: 'linear-gradient(135deg, #312e81 0%, #4f46e5 50%, #ec4899 100%)',
-    colors: ['#1e1b4b', '#4338ca', '#ec4899'],
-    glow: 'rgba(236, 72, 153, 0.35)',
-  },
 ];
 
 const BG_MAP = new Map(VIRTUAL_BACKGROUNDS.map((b) => [b.id, b]));
+const sceneImageCache = new Map();
+
+function getCachedSceneImage(url) {
+  if (!url || typeof Image === 'undefined') return null;
+  const cleanUrl = typeof url === 'string' ? url.trim() : '';
+  if (!cleanUrl) return null;
+  const cached = sceneImageCache.get(cleanUrl);
+  if (cached) return cached.ready ? cached.img : null;
+
+  const entry = { img: new Image(), ready: false };
+  entry.img.crossOrigin = 'anonymous';
+  entry.img.onload = () => {
+    entry.ready = true;
+  };
+  entry.img.src = cleanUrl;
+  sceneImageCache.set(cleanUrl, entry);
+  return null;
+}
+
+export function resolveCustomBgUrl(customBg) {
+  if (!customBg) return '';
+  if (typeof customBg === 'string') return customBg;
+  return '';
+}
 
 export function getVirtualBackgroundDef(id) {
   return BG_MAP.get(id || 'none') || VIRTUAL_BACKGROUNDS[0];
@@ -70,14 +116,22 @@ export function getVirtualBackgroundDef(id) {
 
 export function getBackgroundCssStyle(bgPreset, customBgUrl = '') {
   if (!bgPreset || bgPreset === 'none') return undefined;
-  if (bgPreset === 'custom' && customBgUrl) {
+  const cleanCustomUrl = resolveCustomBgUrl(customBgUrl);
+  if (bgPreset === 'custom' && cleanCustomUrl) {
     return {
-      backgroundImage: `url(${customBgUrl})`,
+      backgroundImage: `url(${cleanCustomUrl})`,
       backgroundSize: 'cover',
       backgroundPosition: 'center',
     };
   }
   const def = getVirtualBackgroundDef(bgPreset);
+  if (def.sceneUrl) {
+    return {
+      backgroundImage: `url(${def.sceneUrl})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+    };
+  }
   return { background: def.swatch };
 }
 
@@ -103,8 +157,10 @@ function drawRoundedPath(ctx, x, y, w, h, r) {
 }
 
 /**
- * Draws a live camera or uploaded video/photo frame onto `ctx` with the selected
- * Virtual Background (`blur`, studio gradients, or `custom` image) and CSS filter.
+ * Draws a live camera or uploaded video/photo frame onto `ctx` with real AI Person
+ * Segmentation background replacement (`blur`, studio rooms/gradients, or user-uploaded
+ * `custom` background image) and CSS color filter.
+ * Falls back cleanly to a studio backdrop frame only if no person is present in the media.
  */
 export function drawCanvasWithBackground(
   ctx,
@@ -112,7 +168,7 @@ export function drawCanvasWithBackground(
   canvasW,
   canvasH,
   bgPreset = 'none',
-  customImgEl = null,
+  customImgOrUrl = null,
   filterCss = 'none',
   options = {}
 ) {
@@ -146,30 +202,49 @@ export function drawCanvasWithBackground(
     return;
   }
 
-  // 1. Render background layer
+  const resolvedCustomImg =
+    customImgOrUrl && typeof customImgOrUrl === 'object' && (customImgOrUrl.naturalWidth || customImgOrUrl.width)
+      ? customImgOrUrl
+      : typeof customImgOrUrl === 'string' && customImgOrUrl
+        ? getCachedSceneImage(customImgOrUrl)
+        : typeof options.customBgUrl === 'string' && options.customBgUrl
+          ? getCachedSceneImage(options.customBgUrl)
+          : null;
+
+  const sceneImg = def.sceneUrl ? getCachedSceneImage(def.sceneUrl) : null;
+
+  // 1. Render full-bleed replacement background across 100% of the canvas
   if (bgPreset === 'blur') {
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(0, 0, canvasW, canvasH);
     ctx.save();
-    ctx.filter = 'blur(26px) brightness(0.72) saturate(1.22)';
+    ctx.filter = 'blur(24px) brightness(0.84) saturate(1.16)';
     if (mirror) {
       ctx.translate(canvasW, 0);
       ctx.scale(-1, 1);
     }
-    drawCoverRect(ctx, mediaEl, srcW, srcH, canvasW, canvasH, 1.16);
+    drawCoverRect(ctx, mediaEl, srcW, srcH, canvasW, canvasH, 1.15);
     ctx.restore();
-  } else if (bgPreset === 'custom' && customImgEl && (customImgEl.naturalWidth || customImgEl.width)) {
+  } else if (bgPreset === 'custom' && resolvedCustomImg) {
     drawCoverRect(
       ctx,
-      customImgEl,
-      customImgEl.naturalWidth || customImgEl.width,
-      customImgEl.naturalHeight || customImgEl.height,
+      resolvedCustomImg,
+      resolvedCustomImg.naturalWidth || resolvedCustomImg.width,
+      resolvedCustomImg.naturalHeight || resolvedCustomImg.height,
       canvasW,
       canvasH,
-      1.02
+      1.01
     );
-    ctx.fillStyle = 'rgba(9, 13, 22, 0.22)';
-    ctx.fillRect(0, 0, canvasW, canvasH);
+  } else if (sceneImg) {
+    drawCoverRect(
+      ctx,
+      sceneImg,
+      sceneImg.naturalWidth || sceneImg.width,
+      sceneImg.naturalHeight || sceneImg.height,
+      canvasW,
+      canvasH,
+      1.01
+    );
   } else {
     const grad = ctx.createLinearGradient(0, 0, canvasW, canvasH);
     grad.addColorStop(0, def.colors[0]);
@@ -178,17 +253,33 @@ export function drawCanvasWithBackground(
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, canvasW, canvasH);
 
-    // Subtle animated ambient studio light orb
-    const orbX = canvasW * (0.5 + 0.18 * Math.sin(timeSec * 0.7));
-    const orbY = canvasH * (0.32 + 0.12 * Math.cos(timeSec * 0.55));
-    const radial = ctx.createRadialGradient(orbX, orbY, canvasW * 0.04, orbX, orbY, canvasW * 0.65);
+    const orbX = canvasW * (0.5 + 0.2 * Math.sin(timeSec * 0.7));
+    const orbY = canvasH * (0.32 + 0.14 * Math.cos(timeSec * 0.55));
+    const radial = ctx.createRadialGradient(orbX, orbY, canvasW * 0.04, orbX, orbY, canvasW * 0.68);
     radial.addColorStop(0, def.glow);
     radial.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = radial;
     ctx.fillRect(0, 0, canvasW, canvasH);
   }
 
-  // 2. Render foreground framed subject stage
+  // 2. Primary Path: Real AI Person Cutout composited directly onto the new background
+  if (options.mode !== 'frame') {
+    const segmentedOk = compositeSegmentedPerson(
+      ctx,
+      mediaEl,
+      srcW,
+      srcH,
+      canvasW,
+      canvasH,
+      { mirror, filterCss: activeFilter }
+    );
+    if (segmentedOk) {
+      ctx.restore();
+      return;
+    }
+  }
+
+  // 3. Fallback Path (only when clip contains no person or WASM is still initializing)
   const padX = Math.round(canvasW * 0.055);
   const padY = Math.round(canvasH * 0.055);
   const maxStageW = canvasW - padX * 2;
@@ -198,12 +289,12 @@ export function drawCanvasWithBackground(
   const stageH = Math.round(srcH * fitScale);
   const stageX = Math.round((canvasW - stageW) / 2);
   const stageY = Math.round((canvasH - stageH) / 2);
-  const radius = Math.round(Math.min(canvasW, canvasH) * 0.036);
+  const radius = Math.round(Math.min(canvasW, canvasH) * 0.032);
 
   ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-  ctx.shadowBlur = 28;
-  ctx.shadowOffsetY = 10;
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 8;
   drawRoundedPath(ctx, stageX, stageY, stageW, stageH, radius);
   ctx.fillStyle = '#090d14';
   ctx.fill();
@@ -222,14 +313,6 @@ export function drawCanvasWithBackground(
   }
   ctx.restore();
 
-  // Subtle glass border around stage
-  ctx.save();
-  drawRoundedPath(ctx, stageX, stageY, stageW, stageH, radius);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.restore();
-
   ctx.restore();
 }
 
@@ -245,38 +328,83 @@ export default function VirtualBackgroundPicker({
 }) {
   const { t } = useTranslation();
   const fileInputRef = useRef(null);
+  const localObjectUrlRef = useRef('');
+
+  useEffect(() => {
+    void ensurePersonSegmenter();
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (localObjectUrlRef.current) {
+        try {
+          URL.revokeObjectURL(localObjectUrlRef.current);
+        } catch {
+          /* ignore */
+        }
+      }
+    };
+  }, []);
+
+  const displayCustomUrl = useMemo(() => {
+    if (typeof customBgUrl === 'string' && customBgUrl) return customBgUrl;
+    return localObjectUrlRef.current || '';
+  }, [customBgUrl]);
+
+  const openCustomPicker = (e) => {
+    if (e?.preventDefault) e.preventDefault();
+    if (e?.stopPropagation) e.stopPropagation();
+    fileInputRef.current?.click();
+  };
 
   const handleCustomSelect = (event) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file || !file.type.startsWith('image/')) return;
-    onCustomBgChange?.(file);
+
+    if (localObjectUrlRef.current) {
+      try {
+        URL.revokeObjectURL(localObjectUrlRef.current);
+      } catch {
+        /* ignore */
+      }
+    }
+    const nextUrl = URL.createObjectURL(file);
+    localObjectUrlRef.current = nextUrl;
+
+    // Pre-cache image immediately so canvas rendering has zero frame delay
+    getCachedSceneImage(nextUrl);
+
+    // Emit string object URL (plus attach file reference on callback 2nd arg for callers that inspect File)
+    onCustomBgChange?.(nextUrl, file);
     onChange?.('custom');
   };
 
   return (
     <div className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        onClick={(e) => e.stopPropagation()}
+        onChange={handleCustomSelect}
+        className="hidden"
+        aria-label={t('studio_ai.bg.upload_custom')}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700">
           <Layers className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
           {t('studio_ai.bg.title')}
         </span>
         <button
           type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50/70 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
+          onClick={openCustomPicker}
+          className="inline-flex items-center gap-1.5 rounded-full border border-indigo-300 bg-indigo-600 px-3 py-1 text-[11px] font-semibold text-white shadow-sm transition hover:bg-indigo-700"
         >
-          <ImagePlus className="h-3 w-3" aria-hidden="true" />
+          <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
           {t('studio_ai.bg.upload_custom')}
         </button>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={handleCustomSelect}
-          className="hidden"
-          aria-label={t('studio_ai.bg.upload_custom')}
-        />
       </div>
 
       <div
@@ -286,16 +414,16 @@ export default function VirtualBackgroundPicker({
       >
         {VIRTUAL_BACKGROUNDS.map((bg) => {
           const selected = (value || 'none') === bg.id;
-          const isCustomWithImg = bg.id === 'custom' && Boolean(customBgUrl);
+          const isCustomWithImg = bg.id === 'custom' && Boolean(displayCustomUrl);
           return (
             <button
               key={bg.id}
               type="button"
               role="radio"
               aria-checked={selected}
-              onClick={() => {
-                if (bg.id === 'custom' && !customBgUrl) {
-                  fileInputRef.current?.click();
+              onClick={(e) => {
+                if (bg.id === 'custom' && (!displayCustomUrl || selected)) {
+                  openCustomPicker(e);
                 } else {
                   onChange?.(bg.id);
                 }
@@ -316,11 +444,17 @@ export default function VirtualBackgroundPicker({
                 style={
                   isCustomWithImg
                     ? {
-                        backgroundImage: `url(${customBgUrl})`,
+                        backgroundImage: `url(${displayCustomUrl})`,
                         backgroundSize: 'cover',
                         backgroundPosition: 'center',
                       }
-                    : { background: bg.swatch }
+                    : bg.sceneUrl
+                      ? {
+                          backgroundImage: `url(${bg.sceneUrl})`,
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center',
+                        }
+                      : { background: bg.swatch }
                 }
                 aria-hidden="true"
               >
@@ -329,8 +463,13 @@ export default function VirtualBackgroundPicker({
                     Blur
                   </span>
                 )}
-                {bg.id === 'custom' && !isCustomWithImg && (
-                  <Sparkles className="h-4 w-4 text-white/90" />
+                {bg.id === 'custom' && (
+                  <span className="inline-flex flex-col items-center justify-center rounded-md bg-black/35 px-1.5 py-0.5 text-white backdrop-blur-[2px]">
+                    <Upload className="h-3.5 w-3.5" />
+                  </span>
+                )}
+                {bg.sceneUrl && (
+                  <Sparkles className="h-3.5 w-3.5 text-white/90 drop-shadow" />
                 )}
               </span>
               <span
@@ -339,7 +478,7 @@ export default function VirtualBackgroundPicker({
                   selected ? 'font-semibold text-indigo-700' : 'text-gray-600'
                 )}
               >
-                {t(bg.labelKey)}
+                {t(bg.labelKey, { defaultValue: bg.defaultLabel || bg.id })}
               </span>
             </button>
           );

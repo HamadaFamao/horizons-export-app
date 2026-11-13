@@ -851,7 +851,9 @@
       "remove_selected": "Seçili parçayı kaldır",
       "terms_link": "Koşullar",
       "title": "Famo Müzik ve Ses Kütüphanesi",
-      "volume_label": "Müzik sesi"
+      "volume_label": "Müzik sesi",
+      "device_audio_label": "Cihazınızdan ses dosyası içe aktarın",
+      "choose_audio_btn": "Ses İçe Aktar"
     },
     "post_badge": {
       "details_aria": "Parça ve lisans ayrıntıları",
@@ -1387,7 +1389,7 @@
     },
     "bg": {
       "bake_btn": "Arka Planı Klibe Uygula",
-      "bake_hint": "Seçili sanal arka planı her yerde oynatılabilmesi için videonuza işler.",
+      "bake_hint": "Yapay zeka arkanızdaki arka planı değiştirip videoya işler.",
       "baking": "Arka plan işleniyor…",
       "blur": "Portre Bulanıklığı",
       "cinema_dark": "Karanlık Sinema",
@@ -1398,7 +1400,9 @@
       "none": "Orijinal",
       "royal_violet": "Kraliyet Moru",
       "title": "Sanal Arka Planlar",
-      "upload_custom": "Özel görsel seç"
+      "upload_custom": "Arka Plan Yükle",
+      "studio_room": "Stüdyo",
+      "office_room": "Ofis"
     },
     "composition": {
       "added_music_aria": "Eklenen müzik seviyesi",
@@ -1647,7 +1651,7 @@
       "create_moment_shortcut": "Bir An Oluştur",
       "create_story_shortcut": "Hikaye Oluştur",
       "eyebrow": "FAMO / YENİ GÖNDERİ",
-      "heading": "Paylaşmaya değer bir an.",
+      "heading": "Yeni Gönderi Oluştur",
       "page_title": "Yeni Gönderi — Famo",
       "quick_ai_video": "Yapay Zeka Videosu Oluştur ✨",
       "quick_long_video": "Uzun Video Yükle (30 dk'ya kadar)",

@@ -977,37 +977,68 @@ async function renderSynthTrackToWavFile(track) {
   return new File([wavBuffer], `${safeName}.wav`, { type: 'audio/wav' });
 }
 
+function inferTrackMimeAndExt(url, blobType) {
+  const cleanType = String(blobType || '')
+    .toLowerCase()
+    .split(';')[0]
+    .trim();
+  const cleanUrl = String(url || '')
+    .split('?')[0]
+    .toLowerCase();
+
+  if (cleanUrl.endsWith('.wav') || cleanType.includes('wav')) return { mime: 'audio/wav', ext: 'wav' };
+  if (cleanUrl.endsWith('.ogg') || cleanUrl.endsWith('.opus') || cleanType.includes('ogg') || cleanType.includes('opus')) {
+    return { mime: 'audio/ogg', ext: 'ogg' };
+  }
+  if (cleanUrl.endsWith('.m4a') || cleanUrl.endsWith('.mp4') || cleanType.includes('mp4') || cleanType.includes('m4a')) {
+    return { mime: 'audio/mp4', ext: 'm4a' };
+  }
+  if (cleanUrl.endsWith('.aac') || cleanType.includes('aac')) return { mime: 'audio/aac', ext: 'aac' };
+  if (cleanUrl.endsWith('.flac') || cleanType.includes('flac')) return { mime: 'audio/flac', ext: 'flac' };
+  if (cleanUrl.endsWith('.webm') || cleanType.includes('webm')) return { mime: 'audio/webm', ext: 'webm' };
+  return { mime: 'audio/mpeg', ext: 'mp3' };
+}
+
 /**
  * Materializes a licensed `platform_audio_tracks` item into a decodable browser `File`
- * (`<= 25 MiB`) so Compact Studio (`MusicRecorder` & `DeviceCompositionEditor`) can mix
+ * (`<= 45 MiB`) so Compact Studio (`MusicRecorder` & `DeviceCompositionEditor`) can mix
  * both HTTPS/bundled tracks and procedural `synth://` tracks locally on-device.
  */
 export async function materializeLicensedTrackFile(track) {
-  if (!track?.audio_url) throw new Error(i18n.t('studio_ai.service.err_track_unavailable'));
-  const url = String(track.audio_url).trim();
+  const rawUrl = track?.audio_url || track?.file_url || track?.url;
+  if (!rawUrl) throw new Error(i18n.t('studio_ai.service.err_track_unavailable'));
+  const url = String(rawUrl).trim();
 
   if (/^synth:\/\//i.test(url)) {
     return renderSynthTrackToWavFile(track);
   }
 
-  if (/^(https?:\/\/|\/sounds\/)/i.test(url)) {
+  if (/^(https?:\/\/|\/sounds\/|blob:)/i.test(url)) {
+    let response = null;
     try {
-      const response = await fetch(url, { mode: 'cors' });
+      response = await fetch(url, { mode: 'cors' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const blob = await response.blob();
-      if (blob.size > 0 && blob.size <= 45 * 1024 * 1024) {
-        const mime = blob.type && blob.type.startsWith('audio/') ? blob.type : 'audio/mpeg';
-        const ext = mime.includes('wav') ? 'wav' : mime.includes('ogg') ? 'ogg' : 'mp3';
-        const safeName = String(track.title || 'famo-licensed-sound')
-          .replace(/[^\w\s-]/g, '')
-          .trim()
-          .replace(/\s+/g, '-')
-          .toLowerCase() || 'famo-licensed-sound';
-        return new File([blob], `${safeName}.${ext}`, { type: mime });
-      }
     } catch {
-      return renderSynthTrackToWavFile(track);
+      // Retry bypassing stale non-CORS cached <audio> entries in Chromium
+      response = await fetch(url, { mode: 'cors', cache: 'reload' });
+      if (!response.ok) {
+        throw new Error(i18n.t('studio_ai.service.err_track_unavailable'));
+      }
     }
+
+    const blob = await response.blob();
+    if (!blob.size || blob.size > 50 * 1024 * 1024) {
+      throw new Error(i18n.t('studio_ai.service.err_track_unavailable'));
+    }
+
+    const { mime, ext } = inferTrackMimeAndExt(url, blob.type);
+    const safeName =
+      String(track.title || 'famo-track')
+        .replace(/[^\w\s-]/g, '')
+        .trim()
+        .replace(/\s+/g, '-')
+        .toLowerCase() || 'famo-track';
+    return new File([blob], `${safeName}.${ext}`, { type: mime });
   }
 
   throw new Error(i18n.t('studio_ai.service.err_unsupported_audio'));

@@ -1,7 +1,11 @@
 import i18n from '@/i18n';
 import { supabase } from '@/lib/supabaseClient';
 import { getFilterCss } from '@/lib/postFilters';
-import { drawCanvasWithBackground } from '@/components/studio/VirtualBackgroundPicker';
+import {
+  drawCanvasWithBackground,
+  getVirtualBackgroundDef,
+} from '@/components/studio/VirtualBackgroundPicker';
+import { ensurePersonSegmenter } from '@/lib/virtualBackgroundSegmenter';
 
 export const AI_VIDEO_STYLES = [
   { id: 'cinematic', labelKey: 'studio_ai.ai.style_cinematic', icon: '🎬', accent: 'from-amber-500 to-rose-600' },
@@ -607,7 +611,14 @@ export async function bakeMediaWithStudioBackground({
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) throw new Error(i18n.t('studio_ai.ai.err_browser_unsupported'));
 
-  const customImg = bgPreset === 'custom' && customBgUrl ? await loadImageSafe(customBgUrl) : null;
+  await ensurePersonSegmenter();
+  const bgDef = getVirtualBackgroundDef(bgPreset);
+  const customImg =
+    bgPreset === 'custom' && customBgUrl
+      ? await loadImageSafe(customBgUrl)
+      : bgDef?.sceneUrl
+        ? await loadImageSafe(bgDef.sceneUrl)
+        : null;
   const filterCss = getFilterCss(filterPreset);
 
   if (kind === 'photo' || file.type.startsWith('image/')) {

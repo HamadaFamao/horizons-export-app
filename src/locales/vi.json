@@ -851,7 +851,9 @@
       "remove_selected": "Xóa bản nhạc đã chọn",
       "terms_link": "Điều khoản",
       "title": "Thư viện Nhạc & Âm thanh Famo",
-      "volume_label": "Âm lượng nhạc"
+      "volume_label": "Âm lượng nhạc",
+      "device_audio_label": "Nhập tệp âm thanh từ thiết bị của bạn",
+      "choose_audio_btn": "Nhập âm thanh"
     },
     "post_badge": {
       "details_aria": "Chi tiết bản nhạc và giấy phép",
@@ -1387,7 +1389,7 @@
     },
     "bg": {
       "bake_btn": "Áp dụng nền cho clip",
-      "bake_hint": "Kết xuất phông nền ảo đã chọn vào video để phát ở mọi nơi.",
+      "bake_hint": "AI tách nền phía sau bạn và ghép trực tiếp vào video.",
       "baking": "Đang kết xuất phông nền…",
       "blur": "Làm mờ chân dung",
       "cinema_dark": "Rạp phim tối",
@@ -1398,7 +1400,9 @@
       "none": "Bản gốc",
       "royal_violet": "Tím Hoàng gia",
       "title": "Phông nền ảo",
-      "upload_custom": "Chọn ảnh tùy chỉnh"
+      "upload_custom": "Tải nền lên",
+      "studio_room": "Phòng thu",
+      "office_room": "Văn phòng"
     },
     "composition": {
       "added_music_aria": "Mức âm lượng nhạc đã thêm",
@@ -1647,7 +1651,7 @@
       "create_moment_shortcut": "Tạo Khoảnh khắc",
       "create_story_shortcut": "Tạo Tin",
       "eyebrow": "FAMO / BÀI VIẾT MỚI",
-      "heading": "Một khoảnh khắc đáng để chia sẻ.",
+      "heading": "Tạo bài viết mới",
       "page_title": "Bài viết mới — Famo",
       "quick_ai_video": "Tạo video AI ✨",
       "quick_long_video": "Tải video dài (tối đa 30 phút)",

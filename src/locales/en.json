@@ -851,7 +851,9 @@
       "remove_selected": "Remove selected track",
       "terms_link": "Terms",
       "title": "Famo Music & Sound Library",
-      "volume_label": "Music volume"
+      "volume_label": "Music volume",
+      "device_audio_label": "Import audio file from your device",
+      "choose_audio_btn": "Import Audio"
     },
     "post_badge": {
       "details_aria": "Track and license details",
@@ -1387,7 +1389,7 @@
     },
     "bg": {
       "bake_btn": "Apply Background to Clip",
-      "bake_hint": "Renders the selected virtual backdrop into your video so it plays everywhere.",
+      "bake_hint": "AI replaces the background behind you and embeds it into your video.",
       "baking": "Rendering backdrop…",
       "blur": "Portrait Blur",
       "cinema_dark": "Cinema Dark",
@@ -1398,7 +1400,9 @@
       "none": "Original",
       "royal_violet": "Royal Violet",
       "title": "Virtual Backgrounds",
-      "upload_custom": "Choose custom image"
+      "upload_custom": "Upload Background",
+      "studio_room": "Studio",
+      "office_room": "Office"
     },
     "composition": {
       "added_music_aria": "Added music level",
@@ -1647,7 +1651,7 @@
       "create_moment_shortcut": "Create a Moment",
       "create_story_shortcut": "Create Story",
       "eyebrow": "FAMO / NEW POST",
-      "heading": "A moment worth sharing.",
+      "heading": "Create a New Post",
       "page_title": "New Post — Famo",
       "quick_ai_video": "Generate AI Video ✨",
       "quick_long_video": "Upload Long Video (up to 30m)",

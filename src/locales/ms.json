@@ -851,7 +851,9 @@
       "remove_selected": "Buang trek dipilih",
       "terms_link": "Terma",
       "title": "Pustaka Muzik & Bunyi Famo",
-      "volume_label": "Kelantangan muzik"
+      "volume_label": "Kelantangan muzik",
+      "device_audio_label": "Import fail audio daripada peranti anda",
+      "choose_audio_btn": "Import Audio"
     },
     "post_badge": {
       "details_aria": "Butiran trek dan lesen",
@@ -1387,7 +1389,7 @@
     },
     "bg": {
       "bake_btn": "Gunakan Latar Belakang pada Klip",
-      "bake_hint": "Memaparkan latar belakang maya yang dipilih ke dalam video anda supaya ia dimainkan di mana-mana.",
+      "bake_hint": "AI menggantikan latar belakang di belakang anda terus ke dalam video.",
       "baking": "Memaparkan latar belakang…",
       "blur": "Kabur Potret",
       "cinema_dark": "Sinema Gelap",
@@ -1398,7 +1400,9 @@
       "none": "Asal",
       "royal_violet": "Ungu Diraja",
       "title": "Latar Belakang Maya",
-      "upload_custom": "Pilih imej tersuai"
+      "upload_custom": "Muat Naik Latar",
+      "studio_room": "Studio",
+      "office_room": "Pejabat"
     },
     "composition": {
       "added_music_aria": "Tahap muzik tambahan",
@@ -1647,7 +1651,7 @@
       "create_moment_shortcut": "Cipta Momen",
       "create_story_shortcut": "Cipta Cerita",
       "eyebrow": "FAMO / SIARAN BAHARU",
-      "heading": "Detik yang berbaloi dikongsi.",
+      "heading": "Cipta Siaran Baharu",
       "page_title": "Siaran Baharu — Famo",
       "quick_ai_video": "Jana Video AI ✨",
       "quick_long_video": "Muat Naik Video Panjang (sehingga 30m)",

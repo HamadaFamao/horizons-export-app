@@ -851,7 +851,9 @@
       "remove_selected": "선택한 트랙 제거",
       "terms_link": "이용약관",
       "title": "Famo 음악 & 사운드 라이브러리",
-      "volume_label": "음악 볼륨"
+      "volume_label": "음악 볼륨",
+      "device_audio_label": "기기에서 오디오 파일 가져오기",
+      "choose_audio_btn": "오디오 가져오기"
     },
     "post_badge": {
       "details_aria": "트랙 및 라이선스 정보",
@@ -1387,7 +1389,7 @@
     },
     "bg": {
       "bake_btn": "클립에 배경 적용",
-      "bake_hint": "선택한 가상 배경을 동영상에 렌더링하여 어디서나 동일하게 재생되도록 합니다.",
+      "bake_hint": "AI가 인물 뒤의 배경을 분리하여 동영상에 바로 합성합니다.",
       "baking": "배경 렌더링 중…",
       "blur": "인물 흐림",
       "cinema_dark": "시네마 다크",
@@ -1398,7 +1400,9 @@
       "none": "원본",
       "royal_violet": "로열 바이올렛",
       "title": "가상 배경",
-      "upload_custom": "사용자 지정 이미지 선택"
+      "upload_custom": "배경 업로드",
+      "studio_room": "스튜디오",
+      "office_room": "오피스"
     },
     "composition": {
       "added_music_aria": "추가된 음악 볼륨",
@@ -1647,7 +1651,7 @@
       "create_moment_shortcut": "모멘트 만들기",
       "create_story_shortcut": "스토리 만들기",
       "eyebrow": "FAMO / 새 게시물",
-      "heading": "공유할 가치가 있는 순간.",
+      "heading": "새 게시물 만들기",
       "page_title": "새 게시물 — Famo",
       "quick_ai_video": "AI 동영상 생성 ✨",
       "quick_long_video": "긴 동영상 업로드 (최대 30분)",

@@ -3,19 +3,27 @@ import { useTranslation } from 'react-i18next';
 import { Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { getFilterCss, overlayFontPx } from '@/lib/postFilters';
 import { createLicensedPostPlayer } from '@/lib/studioService';
+import {
+  drawCanvasWithBackground,
+  resolveCustomBgUrl,
+} from '@/components/studio/VirtualBackgroundPicker';
+import { ensurePersonSegmenter } from '@/lib/virtualBackgroundSegmenter';
 
 const KEY_STEP = 0.01;
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
 
 /**
- * Live preview of the post: media + CSS filter + draggable text overlays +
- * trim-aware looping playback + isolated licensed-track mix.
+ * Live preview of the post: media + real-time AI Person Segmentation Virtual Background +
+ * CSS filter + draggable text overlays + trim-aware looping playback + isolated licensed-track mix.
  */
 const StudioPreview = ({
   kind,
   mediaUrl,
   videoRef,
   filterPreset,
+  bgPreset = 'none',
+  customBgUrl = '',
+  aspectClass = 'aspect-[9/16] max-w-[320px]',
   overlays = [],
   selectedOverlayId,
   onSelectOverlay,
@@ -28,6 +36,9 @@ const StudioPreview = ({
 }) => {
   const { t } = useTranslation();
   const internalVideoRef = useRef(null);
+  const imgRef = useRef(null);
+  const bgCanvasRef = useRef(null);
+  const customBgImgRef = useRef(null);
   const activeVideoRef = videoRef || internalVideoRef;
   const containerRef = useRef(null);
   const playerRef = useRef(null);
@@ -36,9 +47,122 @@ const StudioPreview = ({
   const [width, setWidth] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
+  const [segmenterTick, setSegmenterTick] = useState(0);
 
-  const hasTrack = Boolean(audioTrack?.audio_url);
+  const hasTrack = Boolean(audioTrack?.audio_url || audioTrack?.file_url);
   const filterCss = getFilterCss(filterPreset);
+  const hasVirtualBg = Boolean(bgPreset && bgPreset !== 'none');
+  const cleanCustomBgUrl = resolveCustomBgUrl(customBgUrl);
+
+  // Auto-unmute preview when a user picks a music track so they can hear it immediately on play
+  useEffect(() => {
+    if (hasTrack) {
+      setSoundOn(true);
+    }
+  }, [hasTrack, audioTrack?.id]);
+
+  // Preload custom background image when selected
+  useEffect(() => {
+    if (!cleanCustomBgUrl) {
+      customBgImgRef.current = null;
+      return undefined;
+    }
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (!cancelled) {
+        customBgImgRef.current = img;
+        setSegmenterTick((n) => n + 1);
+      }
+    };
+    img.src = cleanCustomBgUrl;
+    return () => {
+      cancelled = true;
+    };
+  }, [cleanCustomBgUrl]);
+
+  // Warm MediaPipe Person Segmenter whenever Virtual Background is enabled
+  useEffect(() => {
+    if (!hasVirtualBg) return undefined;
+    let cancelled = false;
+    ensurePersonSegmenter().then(() => {
+      if (!cancelled) setSegmenterTick((n) => n + 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [hasVirtualBg]);
+
+  // Live Canvas compositor for AI Person Segmentation Virtual Backgrounds
+  useEffect(() => {
+    if (!hasVirtualBg) return undefined;
+    const canvas = bgCanvasRef.current;
+    if (!canvas) return undefined;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) return undefined;
+
+    let rafId = 0;
+    let stopped = false;
+
+    const renderOnce = () => {
+      const mediaEl = kind === 'video' ? activeVideoRef?.current : imgRef.current;
+      if (!mediaEl) return;
+      const ready =
+        kind === 'video'
+          ? mediaEl.readyState >= 2 && mediaEl.videoWidth > 0
+          : mediaEl.complete && mediaEl.naturalWidth > 0;
+      if (!ready) return;
+
+      const srcW = kind === 'video' ? mediaEl.videoWidth : mediaEl.naturalWidth;
+      const srcH = kind === 'video' ? mediaEl.videoHeight : mediaEl.naturalHeight;
+      const targetW = 540;
+      const targetH = Math.max(320, Math.round((targetW * srcH) / Math.max(1, srcW)));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      drawCanvasWithBackground(
+        ctx,
+        mediaEl,
+        canvas.width,
+        canvas.height,
+        bgPreset,
+        customBgImgRef.current || cleanCustomBgUrl,
+        filterCss,
+        { timeSec: kind === 'video' ? mediaEl.currentTime || 0 : 0 }
+      );
+    };
+
+    const loop = () => {
+      if (stopped) return;
+      renderOnce();
+      if (kind === 'video') {
+        rafId = window.requestAnimationFrame(loop);
+      }
+    };
+
+    renderOnce();
+    if (kind === 'video') {
+      rafId = window.requestAnimationFrame(loop);
+    }
+
+    return () => {
+      stopped = true;
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [
+    hasVirtualBg,
+    kind,
+    mediaUrl,
+    bgPreset,
+    cleanCustomBgUrl,
+    filterCss,
+    playing,
+    segmenterTick,
+    activeVideoRef,
+  ]);
 
   useEffect(() => {
     const node = containerRef.current;
@@ -80,7 +204,7 @@ const StudioPreview = ({
       playerRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasTrack, audioTrack?.id]);
+  }, [hasTrack, audioTrack?.id, audioTrack?.audio_url]);
 
   useEffect(() => {
     playerRef.current?.setVolume(clamp01(audioVolume));
@@ -97,7 +221,7 @@ const StudioPreview = ({
       player.stop();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, playing, soundOn, hasTrack, audioTrack?.id]);
+  }, [kind, playing, soundOn, hasTrack, audioTrack?.id, audioTrack?.audio_url]);
 
   // Honour trim range while playing.
   useEffect(() => {
@@ -185,19 +309,21 @@ const StudioPreview = ({
   return (
     <div
       ref={containerRef}
-      className="relative mx-auto aspect-[9/16] max-h-[60vh] w-full max-w-[320px] overflow-hidden rounded-2xl bg-black"
+      className={`relative mx-auto max-h-[60vh] w-full overflow-hidden rounded-2xl bg-black ${aspectClass}`}
       onPointerDown={() => onSelectOverlay?.(null)}
     >
       {kind === 'video' ? (
         <video
           ref={activeVideoRef}
           src={mediaUrl}
-          className="absolute inset-0 h-full w-full object-contain"
-          style={filterCss !== 'none' ? { filter: filterCss } : undefined}
+          className={`absolute inset-0 h-full w-full object-contain ${hasVirtualBg ? 'opacity-0 pointer-events-none' : ''}`}
+          style={!hasVirtualBg && filterCss !== 'none' ? { filter: filterCss } : undefined}
           playsInline
           muted
           preload="auto"
           loop={false}
+          onLoadedData={() => setSegmenterTick((n) => n + 1)}
+          onSeeked={() => setSegmenterTick((n) => n + 1)}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onEnded={() => {
@@ -210,11 +336,21 @@ const StudioPreview = ({
         />
       ) : (
         <img
+          ref={imgRef}
           src={mediaUrl}
           alt={t('studio.preview.alt', 'Post preview')}
-          className="absolute inset-0 h-full w-full object-contain"
-          style={filterCss !== 'none' ? { filter: filterCss } : undefined}
+          className={`absolute inset-0 h-full w-full object-contain ${hasVirtualBg ? 'opacity-0 pointer-events-none' : ''}`}
+          style={!hasVirtualBg && filterCss !== 'none' ? { filter: filterCss } : undefined}
           draggable={false}
+          onLoad={() => setSegmenterTick((n) => n + 1)}
+        />
+      )}
+
+      {hasVirtualBg && (
+        <canvas
+          ref={bgCanvasRef}
+          className="absolute inset-0 h-full w-full object-contain"
+          aria-hidden="true"
         />
       )}
 

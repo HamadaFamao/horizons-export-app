@@ -851,7 +851,9 @@
       "remove_selected": "移除已选曲目",
       "terms_link": "服务条款",
       "title": "Famo 音乐与声音库",
-      "volume_label": "音乐音量"
+      "volume_label": "音乐音量",
+      "device_audio_label": "从设备导入音频文件",
+      "choose_audio_btn": "导入音频"
     },
     "post_badge": {
       "details_aria": "曲目与授权详情",
@@ -1387,7 +1389,7 @@
     },
     "bg": {
       "bake_btn": "将背景应用到片段",
-      "bake_hint": "将所选虚拟背景渲染到视频中，使其在任何地方都能正常播放。",
+      "bake_hint": "AI 会自动抠像替换您身后的背景并合成到视频中。",
       "baking": "正在渲染背景…",
       "blur": "人像虚化",
       "cinema_dark": "暗黑影院",
@@ -1398,7 +1400,9 @@
       "none": "原片",
       "royal_violet": "皇家紫",
       "title": "虚拟背景",
-      "upload_custom": "选择自定义图片"
+      "upload_custom": "上传自定义背景",
+      "studio_room": "演播室",
+      "office_room": "办公室"
     },
     "composition": {
       "added_music_aria": "添加的音乐音量",
@@ -1647,7 +1651,7 @@
       "create_moment_shortcut": "创建瞬间",
       "create_story_shortcut": "创建故事",
       "eyebrow": "FAMO / 新帖子",
-      "heading": "值得分享的一刻。",
+      "heading": "创建新帖子",
       "page_title": "新帖子 — Famo",
       "quick_ai_video": "生成 AI 视频 ✨",
       "quick_long_video": "上传长视频（最长 30 分钟）",

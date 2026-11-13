@@ -851,7 +851,9 @@
       "remove_selected": "Quitar pista seleccionada",
       "terms_link": "Términos",
       "title": "Biblioteca de música y sonidos de Famo",
-      "volume_label": "Volumen de la música"
+      "volume_label": "Volumen de la música",
+      "device_audio_label": "Importar archivo de audio desde tu dispositivo",
+      "choose_audio_btn": "Importar audio"
     },
     "post_badge": {
       "details_aria": "Detalles de la pista y licencia",
@@ -1387,7 +1389,7 @@
     },
     "bg": {
       "bake_btn": "Aplicar fondo al clip",
-      "bake_hint": "Renderiza el fondo virtual seleccionado en tu video para que se reproduzca en todas partes.",
+      "bake_hint": "La IA reemplaza el fondo detrás de ti y lo integra en tu video.",
       "baking": "Renderizando fondo…",
       "blur": "Desenfoque de retrato",
       "cinema_dark": "Cine Oscuro",
@@ -1398,7 +1400,9 @@
       "none": "Original",
       "royal_violet": "Violeta Real",
       "title": "Fondos virtuales",
-      "upload_custom": "Elegir imagen personalizada"
+      "upload_custom": "Subir fondo",
+      "studio_room": "Estudio",
+      "office_room": "Oficina"
     },
     "composition": {
       "added_music_aria": "Nivel de música añadida",
@@ -1647,7 +1651,7 @@
       "create_moment_shortcut": "Crear un Momento",
       "create_story_shortcut": "Crear Historia",
       "eyebrow": "FAMO / NUEVA PUBLICACIÓN",
-      "heading": "Un momento que vale la pena compartir.",
+      "heading": "Crear nueva publicación",
       "page_title": "Nueva publicación — Famo",
       "quick_ai_video": "Generar video con IA ✨",
       "quick_long_video": "Subir video largo (hasta 30 min)",

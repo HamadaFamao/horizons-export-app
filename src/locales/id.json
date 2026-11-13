@@ -851,7 +851,9 @@
       "remove_selected": "Hapus trek terpilih",
       "terms_link": "Ketentuan",
       "title": "Pustaka Musik & Suara Famo",
-      "volume_label": "Volume musik"
+      "volume_label": "Volume musik",
+      "device_audio_label": "Impor file audio dari perangkat Anda",
+      "choose_audio_btn": "Impor Audio"
     },
     "post_badge": {
       "details_aria": "Detail trek dan lisensi",
@@ -1387,7 +1389,7 @@
     },
     "bg": {
       "bake_btn": "Terapkan Latar Belakang ke Klip",
-      "bake_hint": "Merender latar belakang virtual yang dipilih ke dalam video Anda agar tampil di mana saja.",
+      "bake_hint": "AI mengganti latar belakang di belakang Anda langsung ke dalam video.",
       "baking": "Merender latar belakang…",
       "blur": "Blur Potret",
       "cinema_dark": "Sinema Gelap",
@@ -1398,7 +1400,9 @@
       "none": "Asli",
       "royal_violet": "Ungu Royal",
       "title": "Latar Belakang Virtual",
-      "upload_custom": "Pilih gambar kustom"
+      "upload_custom": "Unggah Latar",
+      "studio_room": "Studio",
+      "office_room": "Kantor"
     },
     "composition": {
       "added_music_aria": "Volume musik tambahan",
@@ -1647,7 +1651,7 @@
       "create_moment_shortcut": "Buat Momen",
       "create_story_shortcut": "Buat Cerita",
       "eyebrow": "FAMO / POSTINGAN BARU",
-      "heading": "Momen yang layak dibagikan.",
+      "heading": "Buat Postingan Baru",
       "page_title": "Postingan Baru — Famo",
       "quick_ai_video": "Buat Video AI ✨",
       "quick_long_video": "Unggah Video Panjang (maks 30 mnt)",

@@ -851,7 +851,9 @@
       "remove_selected": "Usuń wybrany utwór",
       "terms_link": "Regulamin",
       "title": "Biblioteka muzyki i dźwięków Famo",
-      "volume_label": "Głośność muzyki"
+      "volume_label": "Głośność muzyki",
+      "device_audio_label": "Importuj plik audio z urządzenia",
+      "choose_audio_btn": "Importuj dźwięk"
     },
     "post_badge": {
       "details_aria": "Szczegóły utworu i licencji",
@@ -1387,7 +1389,7 @@
     },
     "bg": {
       "bake_btn": "Zastosuj tło do klipu",
-      "bake_hint": "Renderuje wybrane wirtualne tło bezpośrednio w wideo, aby było widoczne wszędzie.",
+      "bake_hint": "AI zastępuje tło za Tobą bezpośrednio w nagraniu wideo.",
       "baking": "Renderowanie tła…",
       "blur": "Rozmycie portretowe",
       "cinema_dark": "Ciemne kino",
@@ -1398,7 +1400,9 @@
       "none": "Oryginał",
       "royal_violet": "Królewski fiolet",
       "title": "Wirtualne tła",
-      "upload_custom": "Wybierz własny obraz"
+      "upload_custom": "Prześlij tło",
+      "studio_room": "Studio",
+      "office_room": "Biuro"
     },
     "composition": {
       "added_music_aria": "Poziom dodanej muzyki",
@@ -1647,7 +1651,7 @@
       "create_moment_shortcut": "Utwórz Moment",
       "create_story_shortcut": "Utwórz Relację",
       "eyebrow": "FAMO / NOWY POST",
-      "heading": "Chwila warta podzielenia się.",
+      "heading": "Utwórz nowy post",
       "page_title": "Nowy post — Famo",
       "quick_ai_video": "Generuj wideo AI ✨",
       "quick_long_video": "Prześlij długie wideo (do 30 min)",

@@ -13,7 +13,6 @@ import {
   Play,
   RotateCcw,
   Square,
-  Upload,
   Video,
   X,
 } from 'lucide-react';
@@ -24,6 +23,8 @@ import FilterPicker from '@/components/studio/FilterPicker';
 import VirtualBackgroundPicker, { drawCanvasWithBackground } from '@/components/studio/VirtualBackgroundPicker';
 import { FILTER_PRESETS, getFilterCss } from '@/lib/postFilters';
 import { materializeLicensedTrackFile, licenseLabel } from '@/lib/studioService';
+import { detectAudioFileDuration } from '@/lib/audioLibraryClient';
+import { ensurePersonSegmenter } from '@/lib/virtualBackgroundSegmenter';
 import { formatDuration } from '@/lib/mediaProcessing';
 import { cn } from '@/lib/utils';
 
@@ -213,7 +214,7 @@ export default function MusicRecorder({
   const customBgImgRef = useRef(null);
 
   const music = useRef(null);
-  const input = useRef(null);
+  const soundLoadingRef = useRef(false);
   const stream = useRef(null);
   const recorder = useRef(null);
   const alive = useRef(true);
@@ -282,19 +283,34 @@ export default function MusicRecorder({
     return () => URL.revokeObjectURL(url);
   }, [sound]);
 
+  useEffect(() => {
+    if (bgPreset && bgPreset !== 'none') {
+      void ensurePersonSegmenter();
+    }
+  }, [bgPreset]);
+
+  const ownedBgBlobRef = useRef('');
   useEffect(
     () => () => {
-      if (customBgUrl) URL.revokeObjectURL(customBgUrl);
+      if (ownedBgBlobRef.current) URL.revokeObjectURL(ownedBgBlobRef.current);
     },
-    [customBgUrl]
+    []
   );
 
-  const handleCustomBgSelect = (file) => {
-    if (!file) return;
-    if (customBgUrl) URL.revokeObjectURL(customBgUrl);
-    const url = URL.createObjectURL(file);
+  const handleCustomBgSelect = (urlOrFile) => {
+    if (!urlOrFile) return;
+    let url = '';
+    if (typeof urlOrFile === 'string') {
+      url = urlOrFile;
+    } else if (urlOrFile instanceof Blob) {
+      if (ownedBgBlobRef.current) URL.revokeObjectURL(ownedBgBlobRef.current);
+      url = URL.createObjectURL(urlOrFile);
+      ownedBgBlobRef.current = url;
+    }
+    if (!url) return;
     setCustomBgUrl(url);
     const img = new Image();
+    img.crossOrigin = 'anonymous';
     img.onload = () => {
       customBgImgRef.current = img;
     };
@@ -494,38 +510,20 @@ export default function MusicRecorder({
   }, []);
 
   async function selectSoundFile(file, customProvenance = null) {
-    if (!file || locked.current) return;
-    locked.current = true;
-    const prevPhase = phase;
-    if (prevPhase === 'idle') setPhase('saving');
+    if (!file || soundLoadingRef.current || ['recording', 'finishing'].includes(phase)) return;
+    soundLoadingRef.current = true;
     setError('');
-    let url;
     try {
-      if (file.size > 45 * 1024 * 1024) {
+      if (file.size > 50 * 1024 * 1024) {
         throw new Error(t('studio_ai.recorder.err_sound_size'));
       }
-      url = URL.createObjectURL(file);
-      const a = new Audio(url);
-      await new Promise((resolve, reject) => {
-        const timeout = setTimeout(
-          () => reject(new Error(t('studio_ai.recorder.err_sound_timeout'))),
-          10000
-        );
-        a.onloadedmetadata = () => {
-          clearTimeout(timeout);
-          resolve();
-        };
-        a.onerror = () => {
-          clearTimeout(timeout);
-          reject(new Error(t('studio_ai.recorder.err_sound_unplayable')));
-        };
-      });
-      if (!Number.isFinite(a.duration) || a.duration <= 0 || a.duration > 1800) {
-        throw new Error(t('studio_ai.recorder.err_sound_duration'));
-      }
+      const fallbackDur = Math.max(1, Number(customProvenance?.durationSec) || 30);
+      const detectedDur = await detectAudioFileDuration(file, fallbackDur);
+      const safeDur = Math.max(1, Math.min(7200, Number(detectedDur) || fallbackDur));
+
       const nextSound = {
         name: file.name,
-        duration: a.duration,
+        duration: safeDur,
         originalBlob: file,
         previewBlob: file,
         provenance: customProvenance || { source: 'device', rights: 'unverified' },
@@ -537,36 +535,39 @@ export default function MusicRecorder({
         if (!customProvenance) setSelectedLicensed(null);
       }
     } catch (err) {
-      if (alive.current) setError(err.message);
+      if (alive.current) setError(err?.message || t('studio_ai.recorder.err_sound_unplayable'));
     } finally {
-      if (url) URL.revokeObjectURL(url);
-      locked.current = false;
-      if (alive.current && prevPhase === 'idle') setPhase('idle');
+      soundLoadingRef.current = false;
     }
   }
 
   async function handleLicensedSelect(track) {
     if (!track) {
-      setSelectedLicensed(null);
+      await clearSelectedSound();
       return;
     }
     setSelectedLicensed(track);
     setError('');
     try {
       const file = await materializeLicensedTrackFile(track);
+      const extMatch = /\.([a-z0-9]{2,5})$/i.exec(file.name || '');
+      const extSuffix = extMatch ? `.${extMatch[1]}` : '.mp3';
       const displayFile = new File(
         [file],
-        `${track.title || 'Famo'} — ${track.artist_name || 'Famo'}`,
+        `${track.title || 'Famo'} — ${track.artist_name || 'Famo'}${extSuffix}`,
         { type: file.type }
       );
       await selectSoundFile(displayFile, {
         source: 'famo_licensed',
         trackId: track.id,
         licenseType: track.license_type,
+        durationSec: track.duration_sec,
         rights: 'verified',
       });
-    } catch {
-      if (alive.current) setError(t('studio_ai.recorder.err_licensed_prepare'));
+    } catch (err) {
+      if (alive.current) {
+        setError(err?.message || t('studio_ai.recorder.err_licensed_prepare'));
+      }
     }
   }
 
@@ -926,26 +927,6 @@ export default function MusicRecorder({
             >
               {aspectRatio}
             </button>
-
-            <button
-              type="button"
-              disabled={['recording', 'paused', 'countdown'].includes(phase)}
-              onClick={() => input.current?.click()}
-              className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
-            >
-              <Upload className="h-3 w-3" aria-hidden="true" />
-              {t('studio_ai.recorder.upload_audio_btn')}
-            </button>
-            <input
-              hidden
-              ref={input}
-              type="file"
-              accept="audio/*"
-              onChange={(e) => {
-                void selectSoundFile(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
           </div>
 
           {/* Expandable Live Filters */}
@@ -1302,6 +1283,7 @@ export default function MusicRecorder({
         selectedTrack={selectedLicensed}
         hideMixControls
         autoCloseOnSelect
+        onLocalFileSelect={(f) => selectSoundFile(f)}
         onSelect={handleLicensedSelect}
         onSelectTrack={handleLicensedSelect}
       />

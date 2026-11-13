@@ -851,7 +851,9 @@
       "remove_selected": "Fjern valgt spor",
       "terms_link": "Vilkår",
       "title": "Famo musikk- og lydbibliotek",
-      "volume_label": "Musikkvolum"
+      "volume_label": "Musikkvolum",
+      "device_audio_label": "Importer lydfil fra enheten din",
+      "choose_audio_btn": "Importer lyd"
     },
     "post_badge": {
       "details_aria": "Spor- og lisensdetaljer",
@@ -1387,7 +1389,7 @@
     },
     "bg": {
       "bake_btn": "Bruk bakgrunn på klipp",
-      "bake_hint": "Renderer den valgte virtuelle bakgrunnen inn i videoen slik at den vises overalt.",
+      "bake_hint": "AI erstatter bakgrunnen bak deg og legger den inn i videoen.",
       "baking": "Renderer bakgrunn…",
       "blur": "Portrettuskarphet",
       "cinema_dark": "Mørk kino",
@@ -1398,7 +1400,9 @@
       "none": "Original",
       "royal_violet": "Kongelig fiolett",
       "title": "Virtuelle bakgrunner",
-      "upload_custom": "Velg eget bilde"
+      "upload_custom": "Last opp bakgrunn",
+      "studio_room": "Studio",
+      "office_room": "Kontor"
     },
     "composition": {
       "added_music_aria": "Nivå for lagt til musikk",
@@ -1647,7 +1651,7 @@
       "create_moment_shortcut": "Opprett et Øyeblikk",
       "create_story_shortcut": "Opprett historie",
       "eyebrow": "FAMO / NYTT INNLEGG",
-      "heading": "Et øyeblikk verdt å dele.",
+      "heading": "Opprett nytt innlegg",
       "page_title": "Nytt innlegg — Famo",
       "quick_ai_video": "Generer AI-video ✨",
       "quick_long_video": "Last opp lang video (opptil 30 m)",

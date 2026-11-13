@@ -33,29 +33,56 @@ export {
 };
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const SUPABASE_URL = String(import.meta.env?.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+const SUPABASE_URL = String(
+  import.meta.env?.VITE_SUPABASE_URL || 'https://wymywyrdahtahkfxxkkt.supabase.co'
+).replace(/\/+$/, '');
 const SUPABASE_ANON_KEY = String(import.meta.env?.VITE_SUPABASE_ANON_KEY || '');
 
 export const AUDIO_STORAGE_BUCKET = 'room-songs';
 export const MAX_AUDIO_UPLOAD_MB = 45;
 export const MAX_AUDIO_UPLOAD_BYTES = MAX_AUDIO_UPLOAD_MB * 1024 * 1024;
-export const ALLOWED_AUDIO_EXTENSIONS = ['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.webm'];
+export const ALLOWED_AUDIO_EXTENSIONS = [
+  '.mp3',
+  '.wav',
+  '.m4a',
+  '.aac',
+  '.ogg',
+  '.opus',
+  '.flac',
+  '.webm',
+  '.mp4',
+  '.mov',
+];
 export const ALLOWED_AUDIO_MIME_PREFIXES = [
   'audio/mpeg',
   'audio/mp3',
+  'audio/mpeg3',
+  'audio/x-mpeg',
+  'audio/x-mpeg-3',
   'audio/wav',
   'audio/x-wav',
   'audio/wave',
+  'audio/vnd.wave',
   'audio/mp4',
   'audio/x-m4a',
   'audio/m4a',
+  'audio/mp4a-latm',
   'audio/aac',
+  'audio/aacp',
   'audio/ogg',
+  'audio/opus',
+  'audio/flac',
+  'audio/x-flac',
+  'audio/3gpp',
+  'audio/amr',
   'audio/webm',
   'video/webm',
+  'video/mp4',
+  'video/quicktime',
+  'application/ogg',
 ];
 export const AUDIO_FILE_ACCEPT =
-  '.mp3,.wav,.m4a,.aac,.ogg,.webm,audio/mpeg,audio/wav,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/webm';
+  '.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.webm,.mp4,audio/*,video/mp4,video/webm';
 
 export const POST_AUDIO_CATEGORIES = AUDIO_CATEGORIES.filter((c) => c.id !== 'sfx');
 
@@ -110,9 +137,10 @@ export function sanitizeAudioFileName(rawName, mimeType = '') {
   if (!ALLOWED_AUDIO_EXTENSIONS.includes(ext)) {
     const lowerMime = String(mimeType || '').toLowerCase();
     if (lowerMime.includes('wav')) ext = '.wav';
-    else if (lowerMime.includes('m4a') || lowerMime.includes('mp4')) ext = '.m4a';
+    else if (lowerMime.includes('flac')) ext = '.flac';
+    else if (lowerMime.includes('m4a') || lowerMime.includes('mp4') || lowerMime.includes('quicktime')) ext = '.m4a';
     else if (lowerMime.includes('aac')) ext = '.aac';
-    else if (lowerMime.includes('ogg')) ext = '.ogg';
+    else if (lowerMime.includes('opus') || lowerMime.includes('ogg')) ext = '.ogg';
     else if (lowerMime.includes('webm')) ext = '.webm';
     else ext = '.mp3';
   }
@@ -457,11 +485,59 @@ export async function fetchAudioLibrary({
   }
 }
 
-async function uploadFileToRoomSongsBucket({ file, objectPath, onProgress, signal }) {
-  const contentType = file.type || 'audio/mpeg';
-  const { data: sessionData } = await supabase.auth.getSession();
-  const token = sessionData?.session?.access_token;
+function normalizeAudioUploadMime(file) {
+  const rawMime = String(file?.type || '')
+    .toLowerCase()
+    .split(';')[0]
+    .trim();
+  const nameLower = String(file?.name || '').toLowerCase();
 
+  if (nameLower.endsWith('.mp3')) return 'audio/mpeg';
+  if (nameLower.endsWith('.wav')) return 'audio/wav';
+  if (nameLower.endsWith('.m4a') || nameLower.endsWith('.mp4') || nameLower.endsWith('.mov')) {
+    return 'audio/mp4';
+  }
+  if (nameLower.endsWith('.aac')) return 'audio/aac';
+  if (nameLower.endsWith('.ogg') || nameLower.endsWith('.opus')) return 'audio/ogg';
+  if (nameLower.endsWith('.flac')) return 'audio/flac';
+  if (nameLower.endsWith('.webm')) return rawMime === 'video/webm' ? 'video/webm' : 'audio/webm';
+
+  if (rawMime === 'audio/mp3' || rawMime === 'audio/mpeg3' || rawMime === 'audio/x-mpeg' || rawMime === 'audio/x-mpeg-3') {
+    return 'audio/mpeg';
+  }
+  if (rawMime === 'audio/mp4a-latm' || rawMime === 'video/mp4' || rawMime === 'video/quicktime') {
+    return 'audio/mp4';
+  }
+  if (rawMime === 'audio/opus' || rawMime === 'application/ogg') {
+    return 'audio/ogg';
+  }
+  if (rawMime === 'audio/x-flac') {
+    return 'audio/flac';
+  }
+  if (rawMime && rawMime !== 'application/octet-stream' && rawMime !== 'binary/octet-stream') {
+    return rawMime;
+  }
+  return 'audio/mpeg';
+}
+
+async function uploadFileToRoomSongsBucket({ file, objectPath, onProgress, signal }) {
+  const contentType = normalizeAudioUploadMime(file);
+  const uploadPayload =
+    file.type === contentType ? file : new Blob([file], { type: contentType });
+
+  let token = null;
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    token = sessionData?.session?.access_token || null;
+    if (!token) {
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      token = refreshed?.session?.access_token || null;
+    }
+  } catch {
+    token = null;
+  }
+
+  let uploadedViaXhr = false;
   if (
     typeof XMLHttpRequest !== 'undefined' &&
     SUPABASE_URL &&
@@ -471,67 +547,79 @@ async function uploadFileToRoomSongsBucket({ file, objectPath, onProgress, signa
     const encodedPath = objectPath.split('/').map(encodeURIComponent).join('/');
     const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${AUDIO_STORAGE_BUCKET}/${encodedPath}`;
 
-    await new Promise((resolve, reject) => {
-      if (signal?.aborted) {
-        reject(new Error(tr('music_lib.errors.upload_cancelled', 'Upload cancelled.')));
-        return;
-      }
-
-      const xhr = new XMLHttpRequest();
-      const onAbort = () => xhr.abort();
-      const cleanup = () => signal?.removeEventListener('abort', onAbort);
-
-      xhr.open('POST', uploadUrl, true);
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-      xhr.setRequestHeader('apikey', SUPABASE_ANON_KEY);
-      xhr.setRequestHeader('x-upsert', 'false');
-      xhr.setRequestHeader('cache-control', 'max-age=31536000');
-      xhr.setRequestHeader('Content-Type', contentType);
-
-      xhr.upload.onprogress = (ev) => {
-        if (ev.lengthComputable && typeof onProgress === 'function') {
-          onProgress(Math.min(0.9, (ev.loaded / ev.total) * 0.9));
+    try {
+      await new Promise((resolve, reject) => {
+        if (signal?.aborted) {
+          const abortErr = new Error(tr('music_lib.errors.upload_cancelled', 'Upload cancelled.'));
+          abortErr.isAbort = true;
+          reject(abortErr);
+          return;
         }
-      };
 
-      xhr.onload = () => {
-        cleanup();
-        if (xhr.status >= 200 && xhr.status < 300) {
-          onProgress?.(0.9);
-          resolve();
-        } else {
-          let msg = tr('music_lib.errors.upload_failed', 'Failed to upload audio file.');
-          try {
-            const body = JSON.parse(xhr.responseText);
-            if (body?.message || body?.error) msg = body.message || body.error;
-          } catch {
-            // Keep default message
+        const xhr = new XMLHttpRequest();
+        const onAbort = () => xhr.abort();
+        const cleanup = () => signal?.removeEventListener('abort', onAbort);
+
+        xhr.open('POST', uploadUrl, true);
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+        xhr.setRequestHeader('apikey', SUPABASE_ANON_KEY);
+        xhr.setRequestHeader('x-upsert', 'true');
+        xhr.setRequestHeader('cache-control', 'max-age=31536000');
+        xhr.setRequestHeader('Content-Type', contentType);
+
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable && typeof onProgress === 'function') {
+            onProgress(Math.min(0.9, (ev.loaded / ev.total) * 0.9));
           }
-          reject(new Error(msg));
-        }
-      };
+        };
 
-      xhr.onerror = () => {
-        cleanup();
-        reject(new Error(tr('music_lib.errors.network_error', 'Network error while uploading audio.')));
-      };
+        xhr.onload = () => {
+          cleanup();
+          if (xhr.status >= 200 && xhr.status < 300) {
+            onProgress?.(0.9);
+            resolve();
+          } else {
+            let msg = tr('music_lib.errors.upload_failed', 'Failed to upload audio file.');
+            try {
+              const body = JSON.parse(xhr.responseText);
+              if (body?.message || body?.error) msg = body.message || body.error;
+            } catch {
+              // Keep default message
+            }
+            reject(new Error(msg));
+          }
+        };
 
-      xhr.onabort = () => {
-        cleanup();
-        reject(new Error(tr('music_lib.errors.upload_cancelled', 'Upload cancelled.')));
-      };
+        xhr.onerror = () => {
+          cleanup();
+          reject(new Error(tr('music_lib.errors.network_error', 'Network error while uploading audio.')));
+        };
 
-      signal?.addEventListener('abort', onAbort);
-      xhr.send(file);
-    });
-  } else {
+        xhr.onabort = () => {
+          cleanup();
+          const abortErr = new Error(tr('music_lib.errors.upload_cancelled', 'Upload cancelled.'));
+          abortErr.isAbort = true;
+          reject(abortErr);
+        };
+
+        signal?.addEventListener('abort', onAbort);
+        xhr.send(uploadPayload);
+      });
+      uploadedViaXhr = true;
+    } catch (xhrErr) {
+      if (xhrErr?.isAbort || signal?.aborted) throw xhrErr;
+      // Fall back cleanly to Supabase SDK storage client (handles token refresh automatically)
+    }
+  }
+
+  if (!uploadedViaXhr) {
     onProgress?.(0.25);
     const { error: uploadErr } = await supabase.storage
       .from(AUDIO_STORAGE_BUCKET)
-      .upload(objectPath, file, {
+      .upload(objectPath, uploadPayload, {
         contentType,
         cacheControl: '31536000',
-        upsert: false,
+        upsert: true,
       });
     if (uploadErr) {
       throw new Error(

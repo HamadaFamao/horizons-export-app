@@ -851,7 +851,9 @@
       "remove_selected": "Rimuovi brano selezionato",
       "terms_link": "Termini",
       "title": "Libreria musicale e sonora Famo",
-      "volume_label": "Volume musica"
+      "volume_label": "Volume musica",
+      "device_audio_label": "Importa file audio dal dispositivo",
+      "choose_audio_btn": "Importa audio"
     },
     "post_badge": {
       "details_aria": "Dettagli brano e licenza",
@@ -1387,7 +1389,7 @@
     },
     "bg": {
       "bake_btn": "Applica sfondo alla clip",
-      "bake_hint": "Renderizza lo sfondo virtuale selezionato nel tuo video così da riprodurlo ovunque.",
+      "bake_hint": "L’IA sostituisce lo sfondo dietro di te direttamente nel video.",
       "baking": "Rendering dello sfondo…",
       "blur": "Sfocatura ritratto",
       "cinema_dark": "Cinema Scuro",
@@ -1398,7 +1400,9 @@
       "none": "Originale",
       "royal_violet": "Viola Reale",
       "title": "Sfondi virtuali",
-      "upload_custom": "Scegli immagine personalizzata"
+      "upload_custom": "Carica sfondo",
+      "studio_room": "Studio",
+      "office_room": "Ufficio"
     },
     "composition": {
       "added_music_aria": "Livello musica aggiunta",
@@ -1647,7 +1651,7 @@
       "create_moment_shortcut": "Crea un Momento",
       "create_story_shortcut": "Crea Storia",
       "eyebrow": "FAMO / NUOVO POST",
-      "heading": "Un momento che vale la pena condividere.",
+      "heading": "Crea nuovo post",
       "page_title": "Nuovo post — Famo",
       "quick_ai_video": "Genera video IA ✨",
       "quick_long_video": "Carica video lungo (fino a 30 min)",

@@ -851,7 +851,9 @@
       "remove_selected": "Geselecteerd nummer verwijderen",
       "terms_link": "Voorwaarden",
       "title": "Famo muziek- en geluidsbibliotheek",
-      "volume_label": "Muziekvolume"
+      "volume_label": "Muziekvolume",
+      "device_audio_label": "Audiobestand importeren vanaf je apparaat",
+      "choose_audio_btn": "Audio importeren"
     },
     "post_badge": {
       "details_aria": "Nummer- en licentiedetails",
@@ -1387,7 +1389,7 @@
     },
     "bg": {
       "bake_btn": "Achtergrond toepassen op clip",
-      "bake_hint": "Rendert de geselecteerde virtuele achtergrond in je video zodat deze overal wordt afgespeeld.",
+      "bake_hint": "AI vervangt de achtergrond achter je direct in de video.",
       "baking": "Achtergrond renderen…",
       "blur": "Portretvervaging",
       "cinema_dark": "Bioscoop Donker",
@@ -1398,7 +1400,9 @@
       "none": "Origineel",
       "royal_violet": "Koninklijk Violet",
       "title": "Virtuele achtergronden",
-      "upload_custom": "Eigen afbeelding kiezen"
+      "upload_custom": "Achtergrond uploaden",
+      "studio_room": "Studio",
+      "office_room": "Kantoor"
     },
     "composition": {
       "added_music_aria": "Niveau van toegevoegde muziek",
@@ -1647,7 +1651,7 @@
       "create_moment_shortcut": "Maak een Moment",
       "create_story_shortcut": "Verhaal maken",
       "eyebrow": "FAMO / NIEUW BERICHT",
-      "heading": "Een moment dat het delen waard is.",
+      "heading": "Nieuw bericht maken",
       "page_title": "Nieuw bericht — Famo",
       "quick_ai_video": "AI-video genereren ✨",
       "quick_long_video": "Lange video uploaden (tot 30 min.)",

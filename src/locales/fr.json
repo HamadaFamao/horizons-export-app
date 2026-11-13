@@ -851,7 +851,9 @@
       "remove_selected": "Retirer la piste sélectionnée",
       "terms_link": "Conditions",
       "title": "Bibliothèque musicale et sonore Famo",
-      "volume_label": "Volume de la musique"
+      "volume_label": "Volume de la musique",
+      "device_audio_label": "Importer un fichier audio depuis votre appareil",
+      "choose_audio_btn": "Importer un son"
     },
     "post_badge": {
       "details_aria": "Détails de la piste et de la licence",
@@ -1387,7 +1389,7 @@
     },
     "bg": {
       "bake_btn": "Appliquer l'arrière-plan au clip",
-      "bake_hint": "Intègre l'arrière-plan virtuel sélectionné dans votre vidéo pour qu'il s'affiche partout.",
+      "bake_hint": "L’IA remplace l’arrière-plan derrière vous directement dans la vidéo.",
       "baking": "Rendu de l'arrière-plan…",
       "blur": "Flou portrait",
       "cinema_dark": "Cinéma Sombre",
@@ -1398,7 +1400,9 @@
       "none": "Original",
       "royal_violet": "Violet Royal",
       "title": "Arrière-plans virtuels",
-      "upload_custom": "Choisir une image personnalisée"
+      "upload_custom": "Importer un fond",
+      "studio_room": "Studio",
+      "office_room": "Bureau"
     },
     "composition": {
       "added_music_aria": "Niveau de la musique ajoutée",
@@ -1647,7 +1651,7 @@
       "create_moment_shortcut": "Créer un Moment",
       "create_story_shortcut": "Créer une Story",
       "eyebrow": "FAMO / NOUVELLE PUBLICATION",
-      "heading": "Un moment qui mérite d'être partagé.",
+      "heading": "Créer une publication",
       "page_title": "Nouvelle publication — Famo",
       "quick_ai_video": "Générer une vidéo IA ✨",
       "quick_long_video": "Importer une longue vidéo (jusqu'à 30 min)",

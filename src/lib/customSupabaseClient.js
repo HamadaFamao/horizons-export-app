@@ -1,13 +1,12 @@
-import { createClient } from '@supabase/supabase-js';
+import { supabase } from '@/lib/supabaseClient';
 
-const supabaseUrl = 'https://wymywyrdahtahkfxxkkt.supabase.co';
-const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind5bXl3eXJkYWh0YWhrZnh4a2t0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA5NjA1NDksImV4cCI6MjA3NjUzNjU0OX0.k9HIGpScpsPt1zwnVOPnkDpizpDh9lbsy4baflpTa2I';
-
-const customSupabaseClient = createClient(supabaseUrl, supabaseAnonKey);
+// Canonical singleton re-export so every legacy import shares the exact same
+// GoTrue auth session and token refresh lifecycle as AuthContext.
+const customSupabaseClient = supabase;
 
 export default customSupabaseClient;
 
-export { 
-    customSupabaseClient,
-    customSupabaseClient as supabase,
+export {
+  customSupabaseClient,
+  customSupabaseClient as supabase,
 };
