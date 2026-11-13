@@ -1,10 +1,20 @@
-import React,{useMemo} from 'react';
-import {useAuth} from '@/contexts/AuthContext';
-import {supabase} from '@/lib/supabaseClient';
+import React, { useMemo } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/lib/supabaseClient';
 import Inventory from './Inventory';
-import {createInventoryAdapter} from './adapter';
-export default function ProfileInventory(){
- const {user,session}=useAuth();
- const adapter=useMemo(()=>createInventoryAdapter(supabase,user?.id),[user?.id,session?.access_token]);
- return <Inventory key={(user?.id||'signed-out')+':'+(session?.access_token||'')} adapter={adapter} arabic={document.documentElement.lang==='ar'}/>;
+import { createInventoryAdapter } from './adapter';
+
+export default function ProfileInventory() {
+  const { user, session } = useAuth();
+  const adapter = useMemo(
+    () => createInventoryAdapter(supabase, user?.id),
+    [user?.id, session?.access_token]
+  );
+
+  return (
+    <Inventory
+      key={(user?.id || 'signed-out') + ':' + (session?.access_token || '')}
+      adapter={adapter}
+    />
+  );
 }

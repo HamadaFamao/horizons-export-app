@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Check,
   CheckCircle2,
   Flag,
   ListMusic,
@@ -10,21 +9,21 @@ import {
   Pause,
   Play,
   Plus,
-  Search,
   ShieldAlert,
   SkipBack,
   SkipForward,
   Square,
+  User,
   Volume2,
   X,
 } from 'lucide-react';
+import MusicLibraryManager from '@/components/audio/MusicLibraryManager';
 import {
-  AUDIO_CATEGORIES,
-  fetchLicensedAudioLibrary,
-  formatTrackDuration,
+  fetchAudioLibrary,
   getLicensedTrackMeta,
   licenseLabel,
   submitAudioCopyrightReport,
+  trackDisplayTitle,
 } from '@/lib/audioLibraryClient';
 
 export default function RoomMusicPanel({
@@ -50,18 +49,16 @@ export default function RoomMusicPanel({
   deleteSong,
   roomId = null,
   embedded = false,
-  title = 'Room Music & SFX',
+  title = null,
 }) {
-  const { i18n } = useTranslation();
-  const lang = String(i18n?.language || 'en').toLowerCase();
-  const isAr = lang.startsWith('ar');
-  const isRTL = ['ar', 'ur', 'fa'].some((code) => lang.startsWith(code));
+  const { t, i18n } = useTranslation();
+  const isRtl =
+    typeof i18n.dir === 'function'
+      ? i18n.dir() === 'rtl'
+      : /^(ar|ur|fa)\b/i.test(i18n.language || '');
 
   const [tab, setTab] = useState(() => (playlist.length > 0 ? 'playlist' : 'library'));
-  const [libraryTracks, setLibraryTracks] = useState([]);
-  const [loadingLibrary, setLoadingLibrary] = useState(false);
-  const [category, setCategory] = useState('all');
-  const [search, setSearch] = useState('');
+  const [catalogVersion, setCatalogVersion] = useState(0);
   const [notice, setNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -81,35 +78,19 @@ export default function RoomMusicPanel({
     };
   }, []);
 
-  const loadLibrary = useCallback(async () => {
-    setLoadingLibrary(true);
-    try {
-      const items = await fetchLicensedAudioLibrary({
-        scope: 'rooms',
-        category: category === 'all' ? null : category,
-        search: search.trim() || null,
-      });
-      if (mountedRef.current) {
-        setLibraryTracks(Array.isArray(items) ? items : []);
-      }
-    } catch {
-      if (mountedRef.current) {
-        const fallback = roomMusicPlayer?.getBuiltInTracks?.() || [];
-        setLibraryTracks(Array.isArray(fallback) ? fallback : []);
-      }
-    } finally {
-      if (mountedRef.current) {
-        setLoadingLibrary(false);
-      }
-    }
-  }, [category, search, roomMusicPlayer]);
-
+  // Hydrate track metadata registry when opening directly into a populated Room Playlist
   useEffect(() => {
-    const timer = setTimeout(() => {
-      void loadLibrary();
-    }, search ? 180 : 0);
-    return () => clearTimeout(timer);
-  }, [loadLibrary, search]);
+    if (playlist.length === 0) return;
+    let cancelled = false;
+    void fetchAudioLibrary({ scope: 'global', surface: 'rooms', limit: 100 }).then(() => {
+      if (!cancelled && mountedRef.current) {
+        setCatalogVersion((v) => v + 1);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [playlist.length]);
 
   const playlistUrls = useMemo(
     () =>
@@ -123,12 +104,13 @@ export default function RoomMusicPanel({
 
   const nowPlayingMeta = useMemo(() => {
     if (currentSongIndex !== null && playlist[currentSongIndex]) {
+      const item = playlist[currentSongIndex];
       return (
-        getLicensedTrackMeta(playlist[currentSongIndex]) || {
-          ...playlist[currentSongIndex],
-          artist_name: 'Famo Studio',
+        getLicensedTrackMeta(item) || {
+          ...item,
+          artist_name: t('music_lib.common.famo_studio', { defaultValue: 'Famo Studio' }),
+          original_source: t('music_lib.common.famo_studio', { defaultValue: 'Famo Studio' }),
           license_type: 'royalty_free',
-          copyright_holder: 'Famo Media',
         }
       );
     }
@@ -136,7 +118,13 @@ export default function RoomMusicPanel({
       return getLicensedTrackMeta(activeTrack) || activeTrack;
     }
     return null;
-  }, [currentSongIndex, playlist, activeTrack]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSongIndex, playlist, activeTrack, catalogVersion, t]);
+
+  const resolvedPanelTitle =
+    !title || title === 'Room Music & SFX'
+      ? t('music_lib.room.panel_title', { defaultValue: 'Room Music & Sound Library' })
+      : title;
 
   const handleTogglePauseResume = () => {
     if (musicPlaying) {
@@ -155,13 +143,36 @@ export default function RoomMusicPanel({
     }
   };
 
+  const handlePlayTrackInRoom = (track) => {
+    if (!canModerate || !track) return;
+    const trackUrl = track.audio_url || track.file_url;
+    const nowUrl = nowPlayingMeta?.audio_url || nowPlayingMeta?.file_url;
+
+    if (nowUrl && trackUrl && nowUrl === trackUrl) {
+      handleTogglePauseResume();
+      return;
+    }
+
+    if (playLicensedTrack) {
+      void playLicensedTrack(track);
+      return;
+    }
+
+    const existingIdx = playlist.findIndex((s) => (s.file_url || s.audio_url) === trackUrl);
+    if (existingIdx >= 0) {
+      playSong?.(existingIdx);
+    } else if (addLicensedTrackToPlaylist) {
+      void addLicensedTrackToPlaylist(track);
+    }
+  };
+
   const handleSubmitCopyrightReport = async (e) => {
     e.preventDefault();
     if (!rightsHolder.trim() || !claimDetails.trim()) {
       setErrorMsg(
-        isAr
-          ? 'يرجى إدخال اسم صاحب الحقوق وتفاصيل البلاغ.'
-          : 'Please enter the rights holder name and claim details.'
+        t('music_lib.dmca.error_required', {
+          defaultValue: 'Please enter the rights holder name and claim details.',
+        })
       );
       return;
     }
@@ -178,13 +189,20 @@ export default function RoomMusicPanel({
         evidenceUrl: evidenceUrl.trim() || null,
       });
       if (!res.success) {
-        throw res.error || new Error('Could not submit copyright report.');
+        throw (
+          res.error ||
+          new Error(
+            t('music_lib.dmca.error_submit', {
+              defaultValue: 'Failed to submit copyright report.',
+            })
+          )
+        );
       }
       if (mountedRef.current) {
         setNotice(
-          isAr
-            ? 'تم إرسال بلاغ حقوق الملكية بنجاح للمراجعة.'
-            : 'Copyright report submitted for review.'
+          t('music_lib.dmca.submitted_notice', {
+            defaultValue: 'Copyright report submitted for review.',
+          })
         );
         setReportTarget(null);
         setRightsHolder('');
@@ -195,7 +213,9 @@ export default function RoomMusicPanel({
       if (mountedRef.current) {
         setErrorMsg(
           err?.message ||
-            (isAr ? 'تعذر إرسال البلاغ حالياً.' : 'Failed to submit copyright report.')
+            t('music_lib.dmca.error_submit', {
+              defaultValue: 'Failed to submit copyright report.',
+            })
         );
       }
     } finally {
@@ -205,13 +225,16 @@ export default function RoomMusicPanel({
     }
   };
 
+  const nowPlayingSource =
+    nowPlayingMeta?.original_source ||
+    nowPlayingMeta?.artist_name ||
+    t('music_lib.common.famo_studio', { defaultValue: 'Famo Studio' });
+
   return (
     <div
-      dir={isRTL ? 'rtl' : 'ltr'}
+      dir={isRtl ? 'rtl' : 'ltr'}
       className={
-        embedded
-          ? 'room-music-panel relative'
-          : 'room-music-panel fixed inset-0 z-[85]'
+        embedded ? 'room-music-panel relative' : 'room-music-panel fixed inset-0 z-[85]'
       }
       onClick={() => setShowMusicPanel?.(false)}
     >
@@ -219,7 +242,7 @@ export default function RoomMusicPanel({
       <div
         className={
           (embedded ? 'relative ' : 'absolute inset-x-0 bottom-0 sm:max-w-lg sm:mx-auto ') +
-          'bg-slate-900 border-t sm:border border-white/10 rounded-t-3xl shadow-2xl max-h-[82vh] flex flex-col overflow-hidden text-white'
+          'bg-slate-900 border-t sm:border border-white/10 rounded-t-3xl shadow-2xl max-h-[85vh] flex flex-col overflow-hidden text-white'
         }
         onClick={(e) => e.stopPropagation()}
       >
@@ -233,15 +256,15 @@ export default function RoomMusicPanel({
             <div className="flex items-center gap-2">
               <Music className="w-4 h-4 text-emerald-400 shrink-0" />
               <span className="font-bold text-white text-sm truncate">
-                {isAr && title === 'Room Music & SFX' ? 'موسيقى ومؤثرات الغرفة المرخصة' : title}
+                {resolvedPanelTitle}
               </span>
             </div>
             <div className="text-[11px] text-emerald-300/80 flex items-center gap-1 mt-0.5">
               <CheckCircle2 className="w-3 h-3 shrink-0" />
               <span className="truncate">
-                {isAr
-                  ? 'مكتبة فامو المرخصة 100% — محمية لحقوق الملكية'
-                  : '100% Copyright-Safe Famo Licensed Audio'}
+                {t('music_lib.room.panel_subtitle', {
+                  defaultValue: 'My Library • Global Library • Synced Room Playback',
+                })}
               </span>
             </div>
           </div>
@@ -250,7 +273,7 @@ export default function RoomMusicPanel({
             type="button"
             onClick={() => setShowMusicPanel?.(false)}
             className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 hover:text-white transition shrink-0"
-            aria-label="Close"
+            aria-label={t('music_lib.common.close', { defaultValue: 'Close' })}
           >
             <X className="w-4 h-4" />
           </button>
@@ -260,24 +283,54 @@ export default function RoomMusicPanel({
         {nowPlayingMeta && (
           <div className="px-4 py-3 bg-emerald-950/50 border-b border-emerald-500/25 shrink-0">
             <div className="flex items-center justify-between gap-2.5">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="text-[11px] text-emerald-400 font-bold">
                   🎵{' '}
                   {musicPlaying
-                    ? isAr
-                      ? 'يعمل الآن'
-                      : 'Now Playing'
-                    : isAr
-                    ? 'متوقف مؤقتاً'
-                    : 'Paused'}
+                    ? t('music_lib.room.now_playing', { defaultValue: 'Now Playing' })
+                    : t('music_lib.room.paused', { defaultValue: 'Paused' })}
                 </div>
                 <div className="text-sm text-white font-semibold truncate">
-                  {isAr ? nowPlayingMeta.title_ar || nowPlayingMeta.title : nowPlayingMeta.title}
+                  {trackDisplayTitle(nowPlayingMeta, i18n.language)}
                 </div>
-                <div className="text-[11px] text-emerald-200/75 truncate">
-                  {nowPlayingMeta.artist_name || 'Famo Studio'} •{' '}
-                  {licenseLabel(nowPlayingMeta.license_type, isAr)}
+                <div className="text-[11px] text-emerald-200/80 truncate">
+                  <span className="text-emerald-200/60">
+                    {t('music_lib.attribution.original_source', {
+                      defaultValue: 'Original Source:',
+                    })}
+                  </span>{' '}
+                  <span>{nowPlayingSource}</span> •{' '}
+                  <span>{licenseLabel(nowPlayingMeta.license_type)}</span>
                 </div>
+                {(nowPlayingMeta.publisher_name || nowPlayingMeta.publisher_username) && (
+                  <div className="text-[11px] text-emerald-300/90 flex items-center gap-1.5 truncate">
+                    <span className="text-emerald-200/60">
+                      {t('music_lib.attribution.original_publisher', {
+                        defaultValue: 'Publisher:',
+                      })}
+                    </span>
+                    {nowPlayingMeta.publisher_avatar ? (
+                      <img
+                        src={nowPlayingMeta.publisher_avatar}
+                        alt=""
+                        className="w-3.5 h-3.5 rounded-full object-cover shrink-0"
+                      />
+                    ) : (
+                      <User className="w-3 h-3 shrink-0" />
+                    )}
+                    <span className="font-semibold truncate">
+                      {nowPlayingMeta.publisher_name ||
+                        t('music_lib.attribution.famo_creator', {
+                          defaultValue: 'Famo Member',
+                        })}
+                    </span>
+                    {nowPlayingMeta.publisher_username && (
+                      <span className="text-[10px] text-emerald-200/65 truncate" dir="ltr">
+                        @{String(nowPlayingMeta.publisher_username).replace(/^@/, '')}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
@@ -291,7 +344,8 @@ export default function RoomMusicPanel({
                       }}
                       disabled={currentSongIndex === null || currentSongIndex <= 0}
                       className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white disabled:opacity-30 transition"
-                      title={isAr ? 'السابق' : 'Previous'}
+                      title={t('music_lib.controls.previous', { defaultValue: 'Previous' })}
+                      aria-label={t('music_lib.controls.previous', { defaultValue: 'Previous' })}
                     >
                       <SkipBack className="w-3.5 h-3.5" />
                     </button>
@@ -300,7 +354,16 @@ export default function RoomMusicPanel({
                       type="button"
                       onClick={handleTogglePauseResume}
                       className="w-8 h-8 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center transition"
-                      title={musicPlaying ? 'Pause' : 'Resume'}
+                      title={
+                        musicPlaying
+                          ? t('music_lib.controls.pause', { defaultValue: 'Pause' })
+                          : t('music_lib.controls.resume', { defaultValue: 'Resume' })
+                      }
+                      aria-label={
+                        musicPlaying
+                          ? t('music_lib.controls.pause', { defaultValue: 'Pause' })
+                          : t('music_lib.controls.resume', { defaultValue: 'Resume' })
+                      }
                     >
                       {musicPlaying ? (
                         <Pause className="w-3.5 h-3.5" />
@@ -321,7 +384,8 @@ export default function RoomMusicPanel({
                         currentSongIndex === null || currentSongIndex >= playlist.length - 1
                       }
                       className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white disabled:opacity-30 transition"
-                      title={isAr ? 'التالي' : 'Next'}
+                      title={t('music_lib.controls.next', { defaultValue: 'Next' })}
+                      aria-label={t('music_lib.controls.next', { defaultValue: 'Next' })}
                     >
                       <SkipForward className="w-3.5 h-3.5" />
                     </button>
@@ -329,9 +393,11 @@ export default function RoomMusicPanel({
                     <button
                       type="button"
                       onClick={stopMusic}
-                      aria-label="Stop music"
+                      aria-label={t('music_lib.controls.stop_music', {
+                        defaultValue: 'Stop music',
+                      })}
+                      title={t('music_lib.controls.stop', { defaultValue: 'Stop' })}
                       className="w-8 h-8 rounded-full bg-rose-500/80 text-white flex items-center justify-center hover:bg-rose-500 transition"
-                      title={isAr ? 'إيقاف' : 'Stop'}
                     >
                       <Square className="w-3.5 h-3.5" />
                     </button>
@@ -345,11 +411,13 @@ export default function RoomMusicPanel({
                     setNotice('');
                     setReportTarget(nowPlayingMeta);
                   }}
-                  title={isAr ? 'الإبلاغ عن حقوق ملكية' : 'Report Copyright / DMCA'}
+                  title={t('music_lib.dmca.report_btn_title', {
+                    defaultValue: 'Report Copyright / DMCA',
+                  })}
                   className="px-2 h-8 rounded-xl bg-white/10 hover:bg-amber-500/30 text-[10px] font-bold text-amber-200 flex items-center gap-1 transition"
                 >
                   <Flag className="w-3 h-3" />
-                  <span>DMCA</span>
+                  <span>{t('music_lib.dmca.badge', { defaultValue: 'DMCA' })}</span>
                 </button>
               </div>
             </div>
@@ -357,7 +425,7 @@ export default function RoomMusicPanel({
             {canModerate && roomMusicPlayer && (
               <input
                 type="range"
-                aria-label="Seek music"
+                aria-label={t('music_lib.controls.seek_aria', { defaultValue: 'Seek music' })}
                 min="0"
                 max="100"
                 step="0.2"
@@ -382,7 +450,7 @@ export default function RoomMusicPanel({
             <Volume2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <input
               type="range"
-              aria-label="Music volume"
+              aria-label={t('music_lib.controls.volume_aria', { defaultValue: 'Music volume' })}
               min="0"
               max="1"
               step="0.05"
@@ -396,7 +464,7 @@ export default function RoomMusicPanel({
           </div>
         )}
 
-        {/* View Switcher Tabs: Room Playlist vs Licensed Audio Library */}
+        {/* View Switcher Tabs: Music Library vs Room Playlist */}
         <div className="px-4 pt-2.5 pb-2 flex items-center gap-2 border-b border-white/10 shrink-0">
           <button
             type="button"
@@ -408,7 +476,9 @@ export default function RoomMusicPanel({
             }`}
           >
             <Music className="w-3.5 h-3.5" />
-            <span>{isAr ? 'المكتبة المرخصة' : 'Licensed Library'}</span>
+            <span>
+              {t('music_lib.room.tab_library', { defaultValue: 'Music Library' })}
+            </span>
           </button>
 
           <button
@@ -422,14 +492,17 @@ export default function RoomMusicPanel({
           >
             <ListMusic className="w-3.5 h-3.5" />
             <span>
-              {isAr ? 'قائمة الغرفة' : 'Room Playlist'} ({playlist.length})
+              {t('music_lib.room.tab_playlist', {
+                defaultValue: 'Room Playlist ({{count}})',
+                count: playlist.length,
+              })}
             </span>
           </button>
         </div>
 
         {/* Status / Error Alerts */}
         {(errorMsg || notice) && (
-          <div className="px-4 pt-2 shrink-0">
+          <div className="px-4 pt-2 space-y-1.5 shrink-0">
             {errorMsg && (
               <div
                 role="alert"
@@ -439,6 +512,7 @@ export default function RoomMusicPanel({
                 <button
                   type="button"
                   onClick={() => setErrorMsg('')}
+                  aria-label={t('music_lib.common.close', { defaultValue: 'Close' })}
                   className="text-rose-200/70 hover:text-white"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -451,6 +525,7 @@ export default function RoomMusicPanel({
                 <button
                   type="button"
                   onClick={() => setNotice('')}
+                  aria-label={t('music_lib.common.close', { defaultValue: 'Close' })}
                   className="text-emerald-200/70 hover:text-white"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -460,217 +535,51 @@ export default function RoomMusicPanel({
           </div>
         )}
 
-        {/* TAB 1: LICENSED LIBRARY BROWSER */}
+        {/* TAB 1: 2-TIER MUSIC LIBRARY (MY LIBRARY + GLOBAL LIBRARY + UPLOAD) */}
         {tab === 'library' ? (
-          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-            <div className="px-4 pt-2.5 pb-2 space-y-2 shrink-0">
-              <div className="relative">
-                <Search className="w-3.5 h-3.5 text-white/40 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={
-                    isAr
-                      ? 'ابحث عن موسيقى أو مؤثر صوتي مرخص...'
-                      : 'Search licensed music, moods, or SFX...'
-                  }
-                  className="w-full ps-8 pe-8 py-2 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder:text-white/45 focus:outline-none focus:border-emerald-400/60"
-                />
-                {search && (
-                  <button
-                    type="button"
-                    onClick={() => setSearch('')}
-                    className="absolute end-2.5 top-1/2 -translate-y-1/2 text-white/50 hover:text-white"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-                {AUDIO_CATEGORIES.map((cat) => (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => setCategory(cat.id)}
-                    className={`px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
-                      category === cat.id
-                        ? 'bg-emerald-500 text-slate-950'
-                        : 'bg-white/10 hover:bg-white/15 text-white/75'
-                    }`}
-                  >
-                    {isAr ? cat.labelAr : cat.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-3 space-y-2">
-              {loadingLibrary ? (
-                <div className="py-10 flex items-center justify-center gap-2 text-xs text-white/55">
-                  <Loader2 className="w-5 h-5 animate-spin text-emerald-400" />
-                  <span>{isAr ? 'جاري التحميل...' : 'Loading licensed tracks...'}</span>
-                </div>
-              ) : libraryTracks.length === 0 ? (
-                <div className="py-10 text-center text-xs text-white/45">
-                  {isAr
-                    ? 'لا توجد مقاطع مطابقة لخيارات البحث.'
-                    : 'No licensed tracks match your search.'}
-                </div>
-              ) : (
-                libraryTracks.map((track) => {
-                  const trackUrl = track.audio_url || track.file_url;
-                  const alreadyInPlaylist = playlistUrls.has(trackUrl);
-                  const isAdding = addingTrackUrl === trackUrl;
-                  const isCurrentPlaying =
-                    musicPlaying &&
-                    nowPlayingMeta &&
-                    (nowPlayingMeta.audio_url === trackUrl ||
-                      nowPlayingMeta.file_url === trackUrl);
-                  const isSfx = track.track_kind === 'sfx' || track.category === 'sfx';
-                  const badge = isSfx ? 'SFX' : licenseLabel(track.license_type, isAr);
-
-                  return (
-                    <div
-                      key={track.id || trackUrl}
-                      className={`p-3 rounded-2xl border flex items-center justify-between gap-2.5 transition ${
-                        isCurrentPlaying
-                          ? 'bg-emerald-900/35 border-emerald-400/50'
-                          : 'bg-white/5 hover:bg-white/10 border-white/10'
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs font-bold text-white truncate">
-                            {isAr ? track.title_ar || track.title : track.title}
-                          </span>
-                          <span
-                            className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${
-                              isSfx
-                                ? 'bg-amber-500/25 text-amber-200'
-                                : 'bg-emerald-500/20 text-emerald-200'
-                            }`}
-                          >
-                            {badge}
-                          </span>
-                          <span className="text-[10px] text-white/45 tabular-nums">
-                            {formatTrackDuration(track.duration_sec)}
-                          </span>
-                        </div>
-
-                        <div className="text-[11px] text-white/65 truncate mt-0.5">
-                          {track.artist_name || 'Famo Studio'} • ©{' '}
-                          {track.copyright_holder || 'Famo Media'}
-                        </div>
-
-                        {track.attribution_text && (
-                          <div className="text-[10px] text-white/45 truncate mt-0.5">
-                            {track.attribution_text}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {canModerate && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (isCurrentPlaying) {
-                                  handleTogglePauseResume();
-                                } else if (playLicensedTrack) {
-                                  void playLicensedTrack(track);
-                                } else {
-                                  const existingIdx = playlist.findIndex(
-                                    (s) => (s.file_url || s.audio_url) === trackUrl
-                                  );
-                                  if (existingIdx >= 0) playSong?.(existingIdx);
-                                }
-                              }}
-                              className={`px-2.5 h-8 rounded-xl text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
-                                isCurrentPlaying
-                                  ? 'bg-emerald-400 text-slate-950'
-                                  : 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                              }`}
-                              title={isCurrentPlaying ? 'Pause' : 'Play in Room'}
-                            >
-                              {isCurrentPlaying ? (
-                                <Pause className="w-3.5 h-3.5" />
-                              ) : (
-                                <Play className="w-3.5 h-3.5" />
-                              )}
-                              <span>
-                                {isCurrentPlaying
-                                  ? isAr
-                                    ? 'إيقاف'
-                                    : 'Pause'
-                                  : isAr
-                                  ? 'تشغيل'
-                                  : 'Play'}
-                              </span>
-                            </button>
-
-                            {addLicensedTrackToPlaylist && !isSfx && (
-                              <button
-                                type="button"
-                                disabled={alreadyInPlaylist || isAdding}
-                                onClick={() => void addLicensedTrackToPlaylist(track)}
-                                title={
-                                  alreadyInPlaylist
-                                    ? isAr
-                                      ? 'موجود في قائمة الغرفة'
-                                      : 'Already in Room Playlist'
-                                    : isAr
-                                    ? 'إضافة لقائمة الغرفة'
-                                    : 'Add to Room Playlist'
-                                }
-                                className={`w-8 h-8 rounded-xl flex items-center justify-center transition ${
-                                  alreadyInPlaylist
-                                    ? 'bg-emerald-500/20 text-emerald-300 cursor-default'
-                                    : 'bg-white/10 hover:bg-white/20 text-white cursor-pointer'
-                                }`}
-                              >
-                                {isAdding ? (
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                ) : alreadyInPlaylist ? (
-                                  <Check className="w-3.5 h-3.5" />
-                                ) : (
-                                  <Plus className="w-3.5 h-3.5" />
-                                )}
-                              </button>
-                            )}
-                          </>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setErrorMsg('');
-                            setNotice('');
-                            setReportTarget(track);
-                          }}
-                          title={isAr ? 'الإبلاغ عن حقوق ملكية' : 'Report Copyright Issue'}
-                          className="w-8 h-8 rounded-xl bg-white/10 hover:bg-amber-500/30 text-white/65 hover:text-amber-200 flex items-center justify-center transition cursor-pointer"
-                        >
-                          <Flag className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
+          <MusicLibraryManager
+            surface="rooms"
+            variant="dark"
+            canUsePrimaryAction={Boolean(canModerate)}
+            primaryActionLabel={t('music_lib.actions.play', { defaultValue: 'Play' })}
+            activeTrackId={nowPlayingMeta?.id || null}
+            activeTrackUrl={nowPlayingMeta?.audio_url || nowPlayingMeta?.file_url || null}
+            isPrimaryPlaying={Boolean(musicPlaying)}
+            onPrimaryAction={handlePlayTrackInRoom}
+            onAddToQueue={
+              canModerate && addLicensedTrackToPlaylist
+                ? (track) => addLicensedTrackToPlaylist(track)
+                : null
+            }
+            queuedUrls={playlistUrls}
+            addingQueueUrl={addingTrackUrl}
+            previewVolume={musicVolume}
+            onTracksLoaded={() => setCatalogVersion((v) => v + 1)}
+            onTrackUploaded={(createdTrack) => {
+              setCatalogVersion((v) => v + 1);
+              if (
+                canModerate &&
+                addLicensedTrackToPlaylist &&
+                createdTrack?.track_kind !== 'sfx'
+              ) {
+                void addLicensedTrackToPlaylist(createdTrack);
+              }
+            }}
+            onReportTrack={(track) => {
+              setErrorMsg('');
+              setNotice('');
+              setReportTarget(track);
+            }}
+          />
         ) : (
           /* TAB 2: ROOM PLAYLIST */
           <div className="flex-1 min-h-0 overflow-y-auto">
             {playlist.length === 0 ? (
               <div className="text-center py-10 px-4 space-y-3">
                 <p className="text-white/45 text-sm">
-                  {isAr
-                    ? 'قائمة تشغيل الغرفة فارغة حالياً.'
-                    : 'No licensed tracks in room playlist yet.'}
+                  {t('music_lib.room.playlist_empty', {
+                    defaultValue: 'No tracks in the room playlist yet.',
+                  })}
                 </p>
                 <button
                   type="button"
@@ -679,7 +588,9 @@ export default function RoomMusicPanel({
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>
-                    {isAr ? 'استعرض المكتبة المرخصة' : 'Browse Famo Licensed Library'}
+                    {t('music_lib.room.browse_library_btn', {
+                      defaultValue: 'Browse My Library & Global Library',
+                    })}
                   </span>
                 </button>
               </div>
@@ -687,9 +598,14 @@ export default function RoomMusicPanel({
               <div className="p-3 space-y-1.5">
                 {playlist.map((song, index) => {
                   const meta = getLicensedTrackMeta(song);
-                  const artist = meta?.artist_name || 'Famo Studio';
-                  const licLabel = licenseLabel(meta?.license_type || 'royalty_free', isAr);
+                  const sourceText =
+                    meta?.original_source ||
+                    meta?.artist_name ||
+                    song.artist_name ||
+                    t('music_lib.common.famo_studio', { defaultValue: 'Famo Studio' });
+                  const licLabel = licenseLabel(meta?.license_type || 'royalty_free');
                   const isCurrent = currentSongIndex === index;
+                  const displayTitle = trackDisplayTitle(meta || song, i18n.language);
 
                   return (
                     <div
@@ -708,19 +624,39 @@ export default function RoomMusicPanel({
                         )}
                       </div>
 
-                      <div className="flex-1 min-w-0">
+                      <div className="flex-1 min-w-0 space-y-0.5">
                         <div
                           className={`text-xs font-bold truncate ${
                             isCurrent ? 'text-emerald-300' : 'text-white'
                           }`}
                         >
-                          {song.title}
+                          {displayTitle}
                         </div>
-                        <div className="text-[11px] text-white/60 truncate mt-0.5 flex items-center gap-1.5">
-                          <span>{artist}</span>
+                        <div className="text-[11px] text-white/65 truncate flex items-center gap-1.5">
+                          <span className="truncate">{sourceText}</span>
                           <span>•</span>
-                          <span className="text-emerald-300/85">{licLabel}</span>
+                          <span className="text-emerald-300/85 shrink-0">{licLabel}</span>
                         </div>
+                        {(meta?.publisher_name || meta?.publisher_username) && (
+                          <div className="text-[10px] text-emerald-200/80 flex items-center gap-1 truncate">
+                            <span className="text-white/45">
+                              {t('music_lib.attribution.original_publisher', {
+                                defaultValue: 'Publisher:',
+                              })}
+                            </span>
+                            <span className="font-medium truncate">
+                              {meta.publisher_name ||
+                                t('music_lib.attribution.famo_creator', {
+                                  defaultValue: 'Famo Member',
+                                })}
+                            </span>
+                            {meta.publisher_username && (
+                              <span className="text-white/45 truncate" dir="ltr">
+                                @{String(meta.publisher_username).replace(/^@/, '')}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       <div className="shrink-0 flex items-center gap-1">
@@ -729,12 +665,18 @@ export default function RoomMusicPanel({
                             <button
                               type="button"
                               aria-label={
-                                (isCurrent && musicPlaying ? 'Pause ' : 'Play ') + song.title
+                                isCurrent && musicPlaying
+                                  ? t('music_lib.room.pause_song_aria', {
+                                      defaultValue: 'Pause {{title}}',
+                                      title: displayTitle,
+                                    })
+                                  : t('music_lib.room.play_song_aria', {
+                                      defaultValue: 'Play {{title}}',
+                                      title: displayTitle,
+                                    })
                               }
                               onClick={() => {
-                                if (isCurrent && musicPlaying) {
-                                  handleTogglePauseResume();
-                                } else if (isCurrent && !musicPlaying) {
+                                if (isCurrent) {
                                   handleTogglePauseResume();
                                 } else {
                                   playSong?.(index);
@@ -752,7 +694,10 @@ export default function RoomMusicPanel({
                             {moveSong && index > 0 && (
                               <button
                                 type="button"
-                                aria-label={'Move up ' + song.title}
+                                aria-label={t('music_lib.room.move_up_aria', {
+                                  defaultValue: 'Move up {{title}}',
+                                  title: displayTitle,
+                                })}
                                 onClick={() => moveSong(index, 'up')}
                                 className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/20 flex items-center justify-center text-xs text-white/60 hover:text-white transition"
                               >
@@ -763,7 +708,10 @@ export default function RoomMusicPanel({
                             {moveSong && index < playlist.length - 1 && (
                               <button
                                 type="button"
-                                aria-label={'Move down ' + song.title}
+                                aria-label={t('music_lib.room.move_down_aria', {
+                                  defaultValue: 'Move down {{title}}',
+                                  title: displayTitle,
+                                })}
                                 onClick={() => moveSong(index, 'down')}
                                 className="w-7 h-7 rounded-full bg-white/5 hover:bg-white/20 flex items-center justify-center text-xs text-white/60 hover:text-white transition"
                               >
@@ -774,7 +722,10 @@ export default function RoomMusicPanel({
                             {deleteSong && (
                               <button
                                 type="button"
-                                aria-label={'Delete ' + song.title}
+                                aria-label={t('music_lib.room.remove_song_aria', {
+                                  defaultValue: 'Remove {{title}}',
+                                  title: displayTitle,
+                                })}
                                 onClick={() => deleteSong(song.id)}
                                 className="w-7 h-7 rounded-full bg-white/5 hover:bg-rose-500/80 flex items-center justify-center text-xs text-white/40 hover:text-white transition"
                               >
@@ -791,7 +742,9 @@ export default function RoomMusicPanel({
                             setNotice('');
                             setReportTarget(meta || song);
                           }}
-                          title={isAr ? 'الإبلاغ عن حقوق ملكية' : 'Report Copyright Issue'}
+                          title={t('music_lib.dmca.report_btn_title', {
+                            defaultValue: 'Report Copyright / DMCA',
+                          })}
                           className="w-7 h-7 rounded-full bg-white/5 hover:bg-amber-500/30 flex items-center justify-center text-white/55 hover:text-amber-200 transition"
                         >
                           <Flag className="w-3 h-3" />
@@ -815,14 +768,16 @@ export default function RoomMusicPanel({
               <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5 truncate">
                 <ShieldAlert className="w-4 h-4 shrink-0" />
                 <span className="truncate">
-                  {isAr
-                    ? `بلاغ حقوق ملكية: ${reportTarget.title_ar || reportTarget.title}`
-                    : `Report Copyright Issue: ${reportTarget.title}`}
+                  {t('music_lib.dmca.modal_title', {
+                    defaultValue: 'Report Copyright Issue: {{title}}',
+                    title: trackDisplayTitle(reportTarget, i18n.language),
+                  })}
                 </span>
               </span>
               <button
                 type="button"
                 onClick={() => setReportTarget(null)}
+                aria-label={t('music_lib.common.close', { defaultValue: 'Close' })}
                 className="text-white/60 hover:text-white"
               >
                 <X className="w-4 h-4" />
@@ -834,11 +789,9 @@ export default function RoomMusicPanel({
               required
               value={rightsHolder}
               onChange={(e) => setRightsHolder(e.target.value)}
-              placeholder={
-                isAr
-                  ? 'اسم صاحب الحقوق / الجهة المالكة'
-                  : 'Rights holder or organization name'
-              }
+              placeholder={t('music_lib.dmca.rights_holder_placeholder', {
+                defaultValue: 'Rights holder or organization name',
+              })}
               className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder:text-white/45 focus:outline-none"
             />
 
@@ -847,11 +800,9 @@ export default function RoomMusicPanel({
               required
               value={claimDetails}
               onChange={(e) => setClaimDetails(e.target.value)}
-              placeholder={
-                isAr
-                  ? 'تفاصيل المطالبة أو سبب الإبلاغ...'
-                  : 'Describe the copyright claim...'
-              }
+              placeholder={t('music_lib.dmca.claim_details_placeholder', {
+                defaultValue: 'Describe the copyright claim...',
+              })}
               className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder:text-white/45 focus:outline-none resize-none"
             />
 
@@ -859,11 +810,9 @@ export default function RoomMusicPanel({
               type="url"
               value={evidenceUrl}
               onChange={(e) => setEvidenceUrl(e.target.value)}
-              placeholder={
-                isAr
-                  ? 'رابط إثبات الملكية (https://... اختياري)'
-                  : 'Reference / evidence URL (https://... optional)'
-              }
+              placeholder={t('music_lib.dmca.evidence_url_placeholder', {
+                defaultValue: 'Reference / evidence URL (https://... optional)',
+              })}
               className="w-full px-3 py-2 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder:text-white/45 focus:outline-none"
             />
 
@@ -873,7 +822,7 @@ export default function RoomMusicPanel({
                 onClick={() => setReportTarget(null)}
                 className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-semibold text-white/85"
               >
-                {isAr ? 'إلغاء' : 'Cancel'}
+                {t('music_lib.common.cancel', { defaultValue: 'Cancel' })}
               </button>
               <button
                 type="submit"
@@ -881,7 +830,9 @@ export default function RoomMusicPanel({
                 className="px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
               >
                 {submittingReport && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>{isAr ? 'إرسال البلاغ' : 'Submit Report'}</span>
+                <span>
+                  {t('music_lib.dmca.submit_btn', { defaultValue: 'Submit Report' })}
+                </span>
               </button>
             </div>
           </form>

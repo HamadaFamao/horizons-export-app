@@ -1,0 +1,374 @@
+import React, { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ImagePlus, Layers, Loader2, Sparkles, Wand2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+export const VIRTUAL_BACKGROUNDS = [
+  {
+    id: 'none',
+    labelKey: 'studio_ai.bg.none',
+    swatch: 'linear-gradient(135deg, #64748b 0%, #cbd5e1 100%)',
+    colors: ['#0b0f17', '#111827', '#1e293b'],
+    glow: 'rgba(148, 163, 184, 0.25)',
+  },
+  {
+    id: 'blur',
+    labelKey: 'studio_ai.bg.blur',
+    swatch: 'radial-gradient(circle at 50% 35%, #f8fafc 0%, #94a3b8 48%, #334155 100%)',
+    colors: ['#0f172a', '#1e293b', '#334155'],
+    glow: 'rgba(226, 232, 240, 0.28)',
+  },
+  {
+    id: 'neon_cyber',
+    labelKey: 'studio_ai.bg.neon_cyber',
+    swatch: 'linear-gradient(135deg, #0f172a 0%, #86198f 52%, #06b6d4 100%)',
+    colors: ['#0f172a', '#86198f', '#06b6d4'],
+    glow: 'rgba(6, 182, 212, 0.45)',
+  },
+  {
+    id: 'golden_hour',
+    labelKey: 'studio_ai.bg.golden_hour',
+    swatch: 'linear-gradient(135deg, #451a03 0%, #d97706 52%, #fb7185 100%)',
+    colors: ['#451a03', '#d97706', '#fb7185'],
+    glow: 'rgba(251, 146, 60, 0.45)',
+  },
+  {
+    id: 'royal_violet',
+    labelKey: 'studio_ai.bg.royal_violet',
+    swatch: 'linear-gradient(135deg, #1e1b4b 0%, #6b21a8 55%, #db2777 100%)',
+    colors: ['#1e1b4b', '#6b21a8', '#db2777'],
+    glow: 'rgba(192, 132, 252, 0.42)',
+  },
+  {
+    id: 'emerald_aurora',
+    labelKey: 'studio_ai.bg.emerald_aurora',
+    swatch: 'linear-gradient(135deg, #022c22 0%, #0d9488 55%, #38bdf8 100%)',
+    colors: ['#022c22', '#0d9488', '#38bdf8'],
+    glow: 'rgba(45, 212, 191, 0.42)',
+  },
+  {
+    id: 'cinema_dark',
+    labelKey: 'studio_ai.bg.cinema_dark',
+    swatch: 'linear-gradient(135deg, #09090b 0%, #18181b 55%, #3f3f46 100%)',
+    colors: ['#09090b', '#18181b', '#3f3f46'],
+    glow: 'rgba(244, 63, 94, 0.24)',
+  },
+  {
+    id: 'custom',
+    labelKey: 'studio_ai.bg.custom',
+    swatch: 'linear-gradient(135deg, #312e81 0%, #4f46e5 50%, #ec4899 100%)',
+    colors: ['#1e1b4b', '#4338ca', '#ec4899'],
+    glow: 'rgba(236, 72, 153, 0.35)',
+  },
+];
+
+const BG_MAP = new Map(VIRTUAL_BACKGROUNDS.map((b) => [b.id, b]));
+
+export function getVirtualBackgroundDef(id) {
+  return BG_MAP.get(id || 'none') || VIRTUAL_BACKGROUNDS[0];
+}
+
+export function getBackgroundCssStyle(bgPreset, customBgUrl = '') {
+  if (!bgPreset || bgPreset === 'none') return undefined;
+  if (bgPreset === 'custom' && customBgUrl) {
+    return {
+      backgroundImage: `url(${customBgUrl})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+    };
+  }
+  const def = getVirtualBackgroundDef(bgPreset);
+  return { background: def.swatch };
+}
+
+function drawCoverRect(ctx, source, srcW, srcH, dstW, dstH, extraScale = 1) {
+  if (!srcW || !srcH) return;
+  const scale = Math.max(dstW / srcW, dstH / srcH) * extraScale;
+  const drawW = srcW * scale;
+  const drawH = srcH * scale;
+  const x = (dstW - drawW) / 2;
+  const y = (dstH - drawH) / 2;
+  ctx.drawImage(source, x, y, drawW, drawH);
+}
+
+function drawRoundedPath(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+/**
+ * Draws a live camera or uploaded video/photo frame onto `ctx` with the selected
+ * Virtual Background (`blur`, studio gradients, or `custom` image) and CSS filter.
+ */
+export function drawCanvasWithBackground(
+  ctx,
+  mediaEl,
+  canvasW,
+  canvasH,
+  bgPreset = 'none',
+  customImgEl = null,
+  filterCss = 'none',
+  options = {}
+) {
+  const srcW = mediaEl?.videoWidth || mediaEl?.naturalWidth || canvasW;
+  const srcH = mediaEl?.videoHeight || mediaEl?.naturalHeight || canvasH;
+  const mirror = Boolean(options.mirror);
+  const timeSec = Number(options.timeSec) || 0;
+  const activeFilter = filterCss && filterCss !== 'none' ? filterCss : 'none';
+  const def = getVirtualBackgroundDef(bgPreset);
+
+  ctx.save();
+  ctx.filter = 'none';
+
+  if (!bgPreset || bgPreset === 'none') {
+    ctx.fillStyle = '#090d14';
+    ctx.fillRect(0, 0, canvasW, canvasH);
+    const scale = Math.min(canvasW / srcW, canvasH / srcH);
+    const drawW = srcW * scale;
+    const drawH = srcH * scale;
+    const dx = (canvasW - drawW) / 2;
+    const dy = (canvasH - drawH) / 2;
+    if (activeFilter !== 'none') ctx.filter = activeFilter;
+    if (mirror) {
+      ctx.translate(canvasW, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(mediaEl, canvasW - dx - drawW, dy, drawW, drawH);
+    } else {
+      ctx.drawImage(mediaEl, dx, dy, drawW, drawH);
+    }
+    ctx.restore();
+    return;
+  }
+
+  // 1. Render background layer
+  if (bgPreset === 'blur') {
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, canvasW, canvasH);
+    ctx.save();
+    ctx.filter = 'blur(26px) brightness(0.72) saturate(1.22)';
+    if (mirror) {
+      ctx.translate(canvasW, 0);
+      ctx.scale(-1, 1);
+    }
+    drawCoverRect(ctx, mediaEl, srcW, srcH, canvasW, canvasH, 1.16);
+    ctx.restore();
+  } else if (bgPreset === 'custom' && customImgEl && (customImgEl.naturalWidth || customImgEl.width)) {
+    drawCoverRect(
+      ctx,
+      customImgEl,
+      customImgEl.naturalWidth || customImgEl.width,
+      customImgEl.naturalHeight || customImgEl.height,
+      canvasW,
+      canvasH,
+      1.02
+    );
+    ctx.fillStyle = 'rgba(9, 13, 22, 0.22)';
+    ctx.fillRect(0, 0, canvasW, canvasH);
+  } else {
+    const grad = ctx.createLinearGradient(0, 0, canvasW, canvasH);
+    grad.addColorStop(0, def.colors[0]);
+    grad.addColorStop(0.52, def.colors[1]);
+    grad.addColorStop(1, def.colors[2]);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvasW, canvasH);
+
+    // Subtle animated ambient studio light orb
+    const orbX = canvasW * (0.5 + 0.18 * Math.sin(timeSec * 0.7));
+    const orbY = canvasH * (0.32 + 0.12 * Math.cos(timeSec * 0.55));
+    const radial = ctx.createRadialGradient(orbX, orbY, canvasW * 0.04, orbX, orbY, canvasW * 0.65);
+    radial.addColorStop(0, def.glow);
+    radial.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = radial;
+    ctx.fillRect(0, 0, canvasW, canvasH);
+  }
+
+  // 2. Render foreground framed subject stage
+  const padX = Math.round(canvasW * 0.055);
+  const padY = Math.round(canvasH * 0.055);
+  const maxStageW = canvasW - padX * 2;
+  const maxStageH = canvasH - padY * 2;
+  const fitScale = Math.min(maxStageW / srcW, maxStageH / srcH);
+  const stageW = Math.round(srcW * fitScale);
+  const stageH = Math.round(srcH * fitScale);
+  const stageX = Math.round((canvasW - stageW) / 2);
+  const stageY = Math.round((canvasH - stageH) / 2);
+  const radius = Math.round(Math.min(canvasW, canvasH) * 0.036);
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+  ctx.shadowBlur = 28;
+  ctx.shadowOffsetY = 10;
+  drawRoundedPath(ctx, stageX, stageY, stageW, stageH, radius);
+  ctx.fillStyle = '#090d14';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  drawRoundedPath(ctx, stageX, stageY, stageW, stageH, radius);
+  ctx.clip();
+  if (activeFilter !== 'none') ctx.filter = activeFilter;
+  if (mirror) {
+    ctx.translate(canvasW, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(mediaEl, canvasW - stageX - stageW, stageY, stageW, stageH);
+  } else {
+    ctx.drawImage(mediaEl, stageX, stageY, stageW, stageH);
+  }
+  ctx.restore();
+
+  // Subtle glass border around stage
+  ctx.save();
+  drawRoundedPath(ctx, stageX, stageY, stageW, stageH, radius);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+export default function VirtualBackgroundPicker({
+  value = 'none',
+  onChange,
+  customBgUrl = '',
+  onCustomBgChange,
+  onBakeToVideo,
+  baking = false,
+  canBake = false,
+  compact = false,
+}) {
+  const { t } = useTranslation();
+  const fileInputRef = useRef(null);
+
+  const handleCustomSelect = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    onCustomBgChange?.(file);
+    onChange?.('custom');
+  };
+
+  return (
+    <div className="space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-700">
+          <Layers className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
+          {t('studio_ai.bg.title')}
+        </span>
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50/70 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
+        >
+          <ImagePlus className="h-3 w-3" aria-hidden="true" />
+          {t('studio_ai.bg.upload_custom')}
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={handleCustomSelect}
+          className="hidden"
+          aria-label={t('studio_ai.bg.upload_custom')}
+        />
+      </div>
+
+      <div
+        role="radiogroup"
+        aria-label={t('studio_ai.bg.title')}
+        className="flex gap-2.5 overflow-x-auto pb-1.5"
+      >
+        {VIRTUAL_BACKGROUNDS.map((bg) => {
+          const selected = (value || 'none') === bg.id;
+          const isCustomWithImg = bg.id === 'custom' && Boolean(customBgUrl);
+          return (
+            <button
+              key={bg.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => {
+                if (bg.id === 'custom' && !customBgUrl) {
+                  fileInputRef.current?.click();
+                } else {
+                  onChange?.(bg.id);
+                }
+              }}
+              className={cn(
+                'flex shrink-0 flex-col items-center gap-1 focus-visible:outline-none',
+                compact ? 'w-14' : 'w-16'
+              )}
+            >
+              <span
+                className={cn(
+                  'relative flex items-center justify-center overflow-hidden rounded-xl border-2 transition-all',
+                  compact ? 'h-12 w-12' : 'h-14 w-14',
+                  selected
+                    ? 'border-indigo-600 ring-2 ring-indigo-500/40'
+                    : 'border-gray-200 hover:border-gray-300'
+                )}
+                style={
+                  isCustomWithImg
+                    ? {
+                        backgroundImage: `url(${customBgUrl})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                      }
+                    : { background: bg.swatch }
+                }
+                aria-hidden="true"
+              >
+                {bg.id === 'blur' && (
+                  <span className="rounded-md bg-white/25 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+                    Blur
+                  </span>
+                )}
+                {bg.id === 'custom' && !isCustomWithImg && (
+                  <Sparkles className="h-4 w-4 text-white/90" />
+                )}
+              </span>
+              <span
+                className={cn(
+                  'max-w-full truncate text-[11px]',
+                  selected ? 'font-semibold text-indigo-700' : 'text-gray-600'
+                )}
+              >
+                {t(bg.labelKey)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {!compact && value && value !== 'none' && canBake && onBakeToVideo && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-100 bg-indigo-50/60 px-3 py-2">
+          <p className="text-xs text-indigo-900">{t('studio_ai.bg.bake_hint')}</p>
+          <button
+            type="button"
+            disabled={baking}
+            onClick={onBakeToVideo}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60"
+          >
+            {baking ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                {t('studio_ai.bg.baking')}
+              </>
+            ) : (
+              <>
+                <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+                {t('studio_ai.bg.bake_btn')}
+              </>
+            )}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

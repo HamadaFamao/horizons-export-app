@@ -1,12 +1,12 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Link,useNavigate,useSearchParams} from 'react-router-dom';
-import {ArrowLeft,ArrowUpRight,Radio,Video,Users} from 'lucide-react';
+import {useTranslation} from 'react-i18next';
+import {ArrowLeft,ArrowUpRight,Radio,Video} from 'lucide-react';
 import {useAuth} from '@/contexts/AuthContext';
 import useClassicLiveEligibility from '@/hooks/useClassicLiveEligibility';
 import {broadcast,broadcastMessage} from '@/lib/broadcast';
 import {collaboration,collaborationMessage} from '@/lib/collaboration';
 import CollaborationUserSearch from '@/components/collaboration/CollaborationUserSearch';
-import {liveArtwork} from '@/lib/broadcastEntry';
 import './broadcast.css';
 import ChannelCollections from '@/components/broadcast/ChannelCollections';
 import LivePreparation from '@/components/broadcast/LivePreparation';
@@ -14,13 +14,15 @@ import LiveAppearance from '@/components/broadcast/LiveAppearance';
 import LivePreviewCard from '@/components/broadcast/LivePreviewCard';
 
 export default function BroadcastDirectory(){
+ const {t}=useTranslation();
  const {loading,classicEligible,retirementBroadcastId,error,retry}=useClassicLiveEligibility();
- if(loading)return <main className="broadcast-page" role="status">Checking Live access…</main>;
- if(error)return <main className="broadcast-page"><p>Live access could not be checked. Check your connection and retry.</p><button onClick={retry}>Retry</button><Link to="/">Back to Home</Link></main>;
- if(!classicEligible)return <main className="broadcast-page"><p>Live isn’t available for this account.</p>{retirementBroadcastId&&<Link to={'/live/'+retirementBroadcastId}>Finish your current Live</Link>}<Link to="/">Back to Home</Link></main>;
+ if(loading)return <main className="broadcast-page" role="status">{t('s3.directory.checkingAccess')}</main>;
+ if(error)return <main className="broadcast-page"><p>{t('s3.directory.accessError')}</p><button onClick={retry}>{t('s3.directory.retry')}</button><Link to="/">{t('s3.directory.backToHome')}</Link></main>;
+ if(!classicEligible)return <main className="broadcast-page"><p>{t('s3.directory.unavailableForAccount')}</p>{retirementBroadcastId&&<Link to={'/live/'+retirementBroadcastId}>{t('s3.directory.finishCurrentLive')}</Link>}<Link to="/">{t('s3.directory.backToHome')}</Link></main>;
  return <ClassicBroadcastDirectory/>;
 }
 function ClassicBroadcastDirectory(){
+ const {t}=useTranslation();
  const {user}=useAuth(),navigate=useNavigate(),[params,setParams]=useSearchParams();
  const creating=params.get('create')==='1';
  const [mine,setMine]=useState([]),[publicLive,setPublic]=useState([]),[title,setTitle]=useState(''),[visibility,setVisibility]=useState('public');
@@ -55,28 +57,28 @@ function ClassicBroadcastDirectory(){
   }catch(e){setCreateError(broadcastMessage(e));}finally{lock.current=false;setBusy(false);}
  };
  return <main className="broadcast-page live-directory">
-  <header className="live-directory-top"><Link to="/" aria-label="Back to Home"><ArrowLeft size={20}/></Link><span>FAMO / LIVE</span><Link className="live-create-link" to={current?'/live/'+current.id:'/live?create=1'}><Video size={18}/>{current?'Your Live':'Go Live'}</Link></header>
+  <header className="live-directory-top"><Link to="/" aria-label={t('s3.directory.backToHome')}><ArrowLeft size={20}/></Link><span>{t('s3.directory.brandEyebrow')}</span><Link className="live-create-link" to={current?'/live/'+current.id:'/live?create=1'}><Video size={18}/>{current?t('s3.directory.yourLive'):t('s3.directory.goLive')}</Link></header>
   {creating?<>
-   <div className="live-directory-intro"><span className="live-eyebrow">YOUR MOMENT</span><h1>Make it a Live.</h1><p>A conversation, an idea, a moment together. What’s yours?</p></div>
-   {current?<section className="live-resume"><h2>Your Live is waiting</h2><p>{current.title}</p><Link to={'/live/'+current.id}>Return to your Live <ArrowUpRight size={18}/></Link></section>:<LivePreparation userId={user.id} title={title} visibility={visibility} facing={facing} ready={setupReady&&!loading} busy={busy} error={createError} avatar={user.avatar_url} onStart={create} onClose={()=>setParams({})}><div className="live-prepare-form" aria-busy={busy}>
-    {!setupReady&&<p role="status">Loading your saved Live setup… {createError&&<button type="button" onClick={()=>setSetupAttempt(n=>n+1)}>Retry setup</button>}</p>}<label>Give your Live a title<input required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)} placeholder="What would you like to share?" disabled={busy||!setupReady}/></label>
-    <label>Category<input maxLength={60} value={category} onChange={e=>setCategory(e.target.value)} disabled={busy} placeholder="Conversation, music, learning…"/></label>
-    <p>Use Flip in the preview to choose your camera. That choice is saved when you start.</p>
-    <label>Who can watch?<select value={visibility} onChange={e=>setVisibility(e.target.value)} disabled={busy}><option value="public">Public · visible in Live</option><option value="unlisted">Unlisted · people with the link</option><option value="private">Private · people you allow</option></select></label>
-    <details><summary>Saved Moderators ({moderators.length})</summary><p>They receive moderation access after joining each new Live. Private access is still required. You can remove them during any session.</p>{moderators.map(p=><div key={p.id}>{p.name} <button type="button" disabled={busy} onClick={()=>setModerators(list=>list.filter(x=>x.id!==p.id))}>Remove default</button></div>)}<CollaborationUserSearch selectOnly disabled={busy||moderators.length>=20} onSelect={p=>{if(p.id!==user.id)setModerators(list=>list.some(x=>x.id===p.id)?list:[...list,p]);}}/></details>
-    <details><summary>Cover & camera background</summary><LiveAppearance userId={user.id} cover={cover||user.avatar_url} background={background} busy={busy} onChange={value=>{if(Object.hasOwn(value,'coverUrl'))setCover(value.coverUrl);if(value.background)setBackground(value.background);}}/></details>
-    <p className="live-hint">Changes apply when you choose Start Live. No recording or replay.</p>
+   <div className="live-directory-intro"><span className="live-eyebrow">{t('s3.directory.yourMoment')}</span><h1>{t('s3.directory.makeItALive')}</h1><p>{t('s3.directory.createSubtitle')}</p></div>
+   {current?<section className="live-resume"><h2>{t('s3.directory.yourLiveIsWaiting')}</h2><p>{current.title}</p><Link to={'/live/'+current.id}>{t('s3.directory.returnToYourLive')} <ArrowUpRight size={18}/></Link></section>:<LivePreparation userId={user.id} title={title} visibility={visibility} facing={facing} ready={setupReady&&!loading} busy={busy} error={createError} avatar={user.avatar_url} onStart={create} onClose={()=>setParams({})}><div className="live-prepare-form" aria-busy={busy}>
+    {!setupReady&&<p role="status">{t('s3.directory.loadingSetup')} {createError&&<button type="button" onClick={()=>setSetupAttempt(n=>n+1)}>{t('s3.directory.retrySetup')}</button>}</p>}<label>{t('s3.directory.titleLabel')}<input required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)} placeholder={t('s3.directory.titlePlaceholder')} disabled={busy||!setupReady}/></label>
+    <label>{t('s3.directory.categoryLabel')}<input maxLength={60} value={category} onChange={e=>setCategory(e.target.value)} disabled={busy} placeholder={t('s3.directory.categoryPlaceholder')}/></label>
+    <p>{t('s3.directory.flipCameraHint')}</p>
+    <label>{t('s3.directory.whoCanWatch')}<select value={visibility} onChange={e=>setVisibility(e.target.value)} disabled={busy}><option value="public">{t('s3.directory.visibilityPublic')}</option><option value="unlisted">{t('s3.directory.visibilityUnlisted')}</option><option value="private">{t('s3.directory.visibilityPrivate')}</option></select></label>
+    <details><summary>{t('s3.directory.savedModerators',{count:moderators.length})}</summary><p>{t('s3.directory.moderatorsHint')}</p>{moderators.map(p=><div key={p.id}>{p.name} <button type="button" disabled={busy} onClick={()=>setModerators(list=>list.filter(x=>x.id!==p.id))}>{t('s3.directory.removeDefault')}</button></div>)}<CollaborationUserSearch selectOnly disabled={busy||moderators.length>=20} onSelect={p=>{if(p.id!==user.id)setModerators(list=>list.some(x=>x.id===p.id)?list:[...list,p]);}}/></details>
+    <details><summary>{t('s3.directory.coverAndBackground')}</summary><LiveAppearance userId={user.id} cover={cover||user.avatar_url} background={background} busy={busy} onChange={value=>{if(Object.hasOwn(value,'coverUrl'))setCover(value.coverUrl);if(value.background)setBackground(value.background);}}/></details>
+    <p className="live-hint">{t('s3.directory.startApplyHint')}</p>
     {createError&&<p role="alert">{createError}</p>}
    </div></LivePreparation>}
   </>:<>
-   <div className="live-directory-intro"><span className="live-eyebrow"><Radio size={16}/> RIGHT HERE, RIGHT NOW</span><h1>Be part of the moment.</h1><p>Meet the people going Live. Watch first, join the conversation when you’re ready.</p></div>
-   {channelId&&!current&&<Link className="live-resume" to={'/live/channel/'+channelId}>Your Channel · OFFLINE</Link>}
-   {current&&<Link className="live-resume" to={'/live/'+current.id}><Video size={22}/><span><strong>Return to your Live</strong><small>{current.title}</small></span><ArrowUpRight size={20}/></Link>}
-   <ChannelCollections/><div className="live-discovery-heading"><h2>Live now</h2><button onClick={load} disabled={loading}>Refresh</button></div>
-   {loading?<p role="status">Finding live moments…</p>:publicLive.length?<div className="live-discovery-grid">{publicLive.map(b=><LivePreviewCard key={b.id} item={b}/>)}</div>:!error&&<section className="live-directory-empty"><Radio size={38}/><h2>No one is live right now.</h2><p>The next good conversation could be yours. Come back soon, or share a moment.</p><Link to="/live?create=1">Go Live <ArrowUpRight size={18}/></Link></section>}
-   {mine.some(b=>b.state==='ended')&&<details className="live-history"><summary>Your recent Lives</summary>{mine.filter(b=>b.state==='ended').slice(0,5).map(b=><Link className="broadcast-list-item" key={b.id} to={'/live/'+b.id}>{b.title}<small>View summary</small></Link>)}</details>}
+   <div className="live-directory-intro"><span className="live-eyebrow"><Radio size={16}/> {t('s3.directory.rightHereNow')}</span><h1>{t('s3.directory.bePartOfMoment')}</h1><p>{t('s3.directory.discoverSubtitle')}</p></div>
+   {channelId&&!current&&<Link className="live-resume" to={'/live/channel/'+channelId}>{t('s3.directory.yourChannelOffline')}</Link>}
+   {current&&<Link className="live-resume" to={'/live/'+current.id}><Video size={22}/><span><strong>{t('s3.directory.returnToYourLive')}</strong><small>{current.title}</small></span><ArrowUpRight size={20}/></Link>}
+   <ChannelCollections/><div className="live-discovery-heading"><h2>{t('s3.directory.liveNow')}</h2><button onClick={load} disabled={loading}>{t('s3.directory.refresh')}</button></div>
+   {loading?<p role="status">{t('s3.directory.findingMoments')}</p>:publicLive.length?<div className="live-discovery-grid">{publicLive.map(b=><LivePreviewCard key={b.id} item={b}/>)}</div>:!error&&<section className="live-directory-empty"><Radio size={38}/><h2>{t('s3.directory.emptyTitle')}</h2><p>{t('s3.directory.emptyDescription')}</p><Link to="/live?create=1">{t('s3.directory.goLive')} <ArrowUpRight size={18}/></Link></section>}
+   {mine.some(b=>b.state==='ended')&&<details className="live-history"><summary>{t('s3.directory.recentLives')}</summary>{mine.filter(b=>b.state==='ended').slice(0,5).map(b=><Link className="broadcast-list-item" key={b.id} to={'/live/'+b.id}>{b.title}<small>{t('s3.directory.viewSummary')}</small></Link>)}</details>}
   </>}
-  {error&&<p role="alert">Live updates are unavailable. {error} <button onClick={load}>Try again</button></p>}
-  <footer className="live-directory-footer"><Link to="/creator?studio=live">Creator Studio <ArrowUpRight size={16}/></Link></footer>
+  {error&&<p role="alert">{t('s3.directory.updatesUnavailable')} {error} <button onClick={load}>{t('s3.directory.tryAgain')}</button></p>}
+  <footer className="live-directory-footer"><Link to="/creator?studio=live">{t('s3.directory.creatorStudio')} <ArrowUpRight size={16}/></Link></footer>
  </main>;
 }

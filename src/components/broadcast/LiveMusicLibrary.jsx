@@ -3,69 +3,71 @@ import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
   Flag,
-  Headphones,
   Loader2,
   Music,
   Pause,
   Play,
   Radio,
-  Search,
   ShieldAlert,
   SkipBack,
   SkipForward,
   Square,
+  User,
   Volume2,
   X,
 } from 'lucide-react';
+import MusicLibraryManager from '@/components/audio/MusicLibraryManager';
 import {
-  AUDIO_CATEGORIES,
-  SharedAudioPreview,
-  fetchLicensedAudioLibrary,
   formatTrackDuration,
   getLicensedTrackMeta,
   licenseLabel,
   submitAudioCopyrightReport,
+  trackDisplayTitle,
 } from '@/lib/audioLibraryClient';
 
-function toBroadcastSong(track, isAr = false) {
+function toBroadcastSong(track, language, defaultStudioLabel, defaultTrackLabel) {
   const url = track.audio_url || track.file_url || track.url || '';
-  const displayTitle = isAr ? track.title_ar || track.title : track.title;
-  const artist = track.artist_name || track.artist || 'Famo Studio';
+  const displayTitle = trackDisplayTitle(track, language) || defaultTrackLabel;
+  const artist = track.artist_name || track.artist || defaultStudioLabel;
+  const originalSource = track.original_source || artist;
+
   return {
     id: track.id || `track-${url}`,
     url,
     file_url: url,
     audio_url: url,
-    title: displayTitle || 'Licensed Track',
-    raw_title: track.title,
-    title_ar: track.title_ar || track.title,
+    title: displayTitle,
+    raw_title: track.title || displayTitle,
+    title_ar: track.title_ar || track.title || displayTitle,
     artist,
     artist_name: artist,
+    original_source: originalSource,
     category: track.category || 'ambient',
     track_kind: track.track_kind || 'music',
     duration_sec: Number(track.duration_sec) || 30,
     license_type: track.license_type || 'royalty_free',
-    copyright_holder: track.copyright_holder || 'Famo Media',
+    copyright_holder: track.copyright_holder || artist,
     attribution_text: track.attribution_text || '',
+    uploaded_by: track.uploaded_by || null,
+    publisher_name: track.publisher_name || null,
+    publisher_username: track.publisher_username || null,
+    publisher_avatar: track.publisher_avatar || null,
     isBuiltIn: Boolean(track.isBuiltIn),
   };
 }
 
 export default function LiveMusicLibrary({ media, onClose }) {
-  const { i18n } = useTranslation();
-  const lang = String(i18n?.language || 'en').toLowerCase();
-  const isAr = lang.startsWith('ar');
-  const isRTL = ['ar', 'ur', 'fa'].some((code) => lang.startsWith(code));
+  const { t, i18n } = useTranslation();
+  const isRtl =
+    typeof i18n.dir === 'function'
+      ? i18n.dir() === 'rtl'
+      : /^(ar|ur|fa)\b/i.test(i18n.language || '');
 
   const [tracks, setTracks] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [category, setCategory] = useState('all');
-  const [search, setSearch] = useState('');
   const [error, setError] = useState('');
   const [statusNotice, setStatusNotice] = useState('');
   const [volume, setVolume] = useState(0.8);
   const [playbackStats, setPlaybackStats] = useState({ currentTime: 0, duration: 0 });
-  const [previewId, setPreviewId] = useState(null);
 
   // DMCA / Copyright Report form state
   const [reportTrack, setReportTrack] = useState(null);
@@ -76,59 +78,13 @@ export default function LiveMusicLibrary({ media, onClose }) {
 
   const lockRef = useRef(false);
   const activeRef = useRef(true);
-  const previewRef = useRef(null);
-
-  if (!previewRef.current) {
-    previewRef.current = new SharedAudioPreview();
-  }
 
   useEffect(() => {
     activeRef.current = true;
-    const preview = previewRef.current;
-    const unsubscribe = preview.subscribe((id) => {
-      if (activeRef.current) setPreviewId(id);
-    });
     return () => {
       activeRef.current = false;
-      unsubscribe();
-      preview.destroy();
     };
   }, []);
-
-  const loadLibrary = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const items = await fetchLicensedAudioLibrary({
-        scope: 'live',
-        category: category === 'all' ? null : category,
-        search: search.trim() || null,
-      });
-      if (activeRef.current) {
-        setTracks(Array.isArray(items) ? items : []);
-      }
-    } catch (err) {
-      if (activeRef.current) {
-        setError(
-          err?.message ||
-            (isAr
-              ? 'تعذر تحميل مكتبة الموسيقى المرخصة.'
-              : 'Could not load licensed music library.')
-        );
-      }
-    } finally {
-      if (activeRef.current) {
-        setLoading(false);
-      }
-    }
-  }, [category, search, isAr]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      void loadLibrary();
-    }, search ? 200 : 0);
-    return () => clearTimeout(timer);
-  }, [loadLibrary, search]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -143,9 +99,19 @@ export default function LiveMusicLibrary({ media, onClose }) {
     return () => clearInterval(timer);
   }, [media]);
 
+  const defaultStudioLabel = t('music_lib.common.famo_studio', {
+    defaultValue: 'Famo Studio',
+  });
+  const defaultTrackLabel = t('music_lib.common.licensed_track', {
+    defaultValue: 'Licensed Track',
+  });
+
   const broadcastPlaylist = useMemo(
-    () => tracks.map((t) => toBroadcastSong(t, isAr)),
-    [tracks, isAr]
+    () =>
+      tracks.map((item) =>
+        toBroadcastSong(item, i18n.language, defaultStudioLabel, defaultTrackLabel)
+      ),
+    [tracks, i18n.language, defaultStudioLabel, defaultTrackLabel]
   );
 
   const activeIndex = useMemo(
@@ -158,16 +124,25 @@ export default function LiveMusicLibrary({ media, onClose }) {
     if (activeIndex >= 0) return broadcastPlaylist[activeIndex];
     const meta = getLicensedTrackMeta({ id: media.musicSongId, title: media.musicTitle });
     return meta
-      ? toBroadcastSong(meta, isAr)
+      ? toBroadcastSong(meta, i18n.language, defaultStudioLabel, defaultTrackLabel)
       : {
           id: media.musicSongId,
-          title: media.musicTitle || 'Licensed Audio',
-          artist: 'Famo Studio',
-          artist_name: 'Famo Studio',
+          title: media.musicTitle || defaultTrackLabel,
+          artist: defaultStudioLabel,
+          artist_name: defaultStudioLabel,
+          original_source: defaultStudioLabel,
           license_type: 'royalty_free',
-          copyright_holder: 'Famo Media',
+          duration_sec: 0,
         };
-  }, [media?.musicSongId, media?.musicTitle, activeIndex, broadcastPlaylist, isAr]);
+  }, [
+    media?.musicSongId,
+    media?.musicTitle,
+    activeIndex,
+    broadcastPlaylist,
+    i18n.language,
+    defaultStudioLabel,
+    defaultTrackLabel,
+  ]);
 
   const runAction = async (fn) => {
     if (lockRef.current) return;
@@ -177,54 +152,91 @@ export default function LiveMusicLibrary({ media, onClose }) {
       const ok = await fn();
       if (ok === false) {
         throw new Error(
-          isAr
-            ? 'تعذر بدء الموسيقى على البث. تأكد من صلاحية الصوت وحاول مجدداً.'
-            : 'Audio could not start on stage. Please retry.'
+          t('music_lib.live.error_stage_start', {
+            defaultValue: 'Audio could not start on stage. Check audio permissions and retry.',
+          })
         );
       }
     } catch (err) {
       if (activeRef.current) {
-        setError(err?.message || (isAr ? 'يرجى المحاولة مرة أخرى.' : 'Please retry.'));
+        setError(
+          err?.message ||
+            t('music_lib.common.please_retry', {
+              defaultValue: 'Please try again.',
+            })
+        );
       }
     } finally {
       lockRef.current = false;
     }
   };
 
-  const handleBroadcastSelect = (songItem) => {
-    previewRef.current?.stop();
-    const isSameSong = media?.musicSongId === songItem.id;
-    if (isSameSong) {
-      void runAction(() =>
-        media.musicControl(media.musicPlaying ? 'pause' : 'resume')
+  const handleBroadcastSelect = useCallback(
+    (rawTrack, currentList) => {
+      if (!rawTrack || !media) return;
+      const songItem = toBroadcastSong(
+        rawTrack,
+        i18n.language,
+        defaultStudioLabel,
+        defaultTrackLabel
       );
-      return;
-    }
-    void runAction(() => media.playMusic(songItem, broadcastPlaylist));
-  };
+      const listToUse = Array.isArray(currentList) && currentList.length > 0
+        ? currentList.map((item) =>
+            toBroadcastSong(item, i18n.language, defaultStudioLabel, defaultTrackLabel)
+          )
+        : broadcastPlaylist;
 
-  const handleTogglePreview = async (songItem) => {
-    setError('');
-    if (media?.musicPlaying) {
-      await media.musicControl('pause');
+      const isSameSong = media?.musicSongId === songItem.id;
+      if (isSameSong) {
+        void runAction(() =>
+          media.musicControl?.(media.musicPlaying ? 'pause' : 'resume')
+        );
+        return;
+      }
+
+      void runAction(async () => {
+        const started = media.playMusic
+          ? await media.playMusic(songItem, listToUse)
+          : await media.startBroadcastMusic?.(songItem, listToUse);
+        if (started !== false) {
+          await Promise.resolve(
+            media.musicControl
+              ? media.musicControl('volume', volume)
+              : media.setBroadcastMusicVolume?.(volume)
+          ).catch(() => {});
+        }
+        return started;
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [media, i18n.language, defaultStudioLabel, defaultTrackLabel, broadcastPlaylist, volume]
+  );
+
+  const handleStopStageMusic = () => {
+    if (media?.stopMusic) {
+      media.stopMusic();
+    } else {
+      media?.stopBroadcastMusic?.();
     }
-    await previewRef.current?.toggle(songItem, volume);
   };
 
   const handleVolumeChange = (val) => {
     const clamped = Math.max(0, Math.min(1, Number(val) || 0));
     setVolume(clamped);
-    previewRef.current?.setVolume(clamped);
-    void media?.musicControl?.('volume', clamped);
+    if (media?.musicControl) {
+      void media.musicControl('volume', clamped);
+    } else {
+      void media?.setBroadcastMusicVolume?.(clamped);
+    }
   };
 
   const handleSubmitReport = async (e) => {
     e.preventDefault();
     if (!rightsHolder.trim() || !claimDetails.trim()) {
       setError(
-        isAr
-          ? 'يرجى إدخال اسم صاحب الحقوق وتفاصيل المطالبة.'
-          : 'Rights holder name and claim details are required.'
+        t('music_lib.dmca.error_required', {
+          defaultValue: 'Rights holder name and claim details are required.',
+        })
       );
       return;
     }
@@ -240,13 +252,20 @@ export default function LiveMusicLibrary({ media, onClose }) {
         evidenceUrl: evidenceUrl.trim() || null,
       });
       if (!res.success) {
-        throw res.error || new Error('Failed to submit copyright report.');
+        throw (
+          res.error ||
+          new Error(
+            t('music_lib.dmca.error_submit', {
+              defaultValue: 'Failed to submit copyright report.',
+            })
+          )
+        );
       }
       if (activeRef.current) {
         setStatusNotice(
-          isAr
-            ? 'تم استلام بلاغ حقوق الملكية بنجاح وسيتم مراجعته فوراً.'
-            : 'Copyright report submitted for review.'
+          t('music_lib.dmca.submitted_notice', {
+            defaultValue: 'Copyright report submitted for review.',
+          })
         );
         setReportTrack(null);
         setRightsHolder('');
@@ -257,7 +276,9 @@ export default function LiveMusicLibrary({ media, onClose }) {
       if (activeRef.current) {
         setError(
           err?.message ||
-            (isAr ? 'تعذر إرسال البلاغ حالياً.' : 'Could not submit copyright report.')
+            t('music_lib.dmca.error_submit', {
+              defaultValue: 'Could not submit copyright report.',
+            })
         );
       }
     } finally {
@@ -274,25 +295,27 @@ export default function LiveMusicLibrary({ media, onClose }) {
 
   return (
     <div
-      dir={isRTL ? 'rtl' : 'ltr'}
-      className="room-music-panel relative bg-slate-900/95 rounded-2xl border border-white/10 shadow-2xl p-3.5 text-white flex flex-col max-h-[68vh] overflow-hidden"
+      dir={isRtl ? 'rtl' : 'ltr'}
+      className="room-music-panel relative bg-slate-900/95 rounded-2xl border border-white/10 shadow-2xl text-white flex flex-col max-h-[76vh] overflow-hidden"
       onClick={(e) => e.stopPropagation()}
     >
       {/* Header */}
-      <div className="flex items-start justify-between gap-2 pb-2.5 border-b border-white/10 shrink-0">
+      <div className="px-3.5 pt-3.5 pb-2.5 flex items-start justify-between gap-2 border-b border-white/10 shrink-0">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <Music className="w-4 h-4 text-emerald-400 shrink-0" />
             <h4 className="text-sm font-bold text-white truncate">
-              {isAr ? 'مكتبة موسيقى فامو المرخصة' : 'Famo Licensed Music Library'}
+              {t('music_lib.live.panel_title', {
+                defaultValue: 'Live Broadcast Music Library',
+              })}
             </h4>
           </div>
           <p className="text-[11px] text-emerald-300/85 mt-0.5 flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3 shrink-0" />
             <span className="truncate">
-              {isAr
-                ? 'آمنة 100% لحقوق النشر — بث مباشر عبر LiveKit'
-                : '100% Copyright-Safe • Published cleanly to Live stage'}
+              {t('music_lib.live.panel_subtitle', {
+                defaultValue: 'My Library • Global Library • LiveKit Stage Mix',
+              })}
             </span>
           </p>
         </div>
@@ -301,7 +324,7 @@ export default function LiveMusicLibrary({ media, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            aria-label={isAr ? 'إغلاق' : 'Close'}
+            aria-label={t('music_lib.common.close', { defaultValue: 'Close' })}
             className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/70 hover:text-white shrink-0 transition"
           >
             <X className="w-4 h-4" />
@@ -311,27 +334,62 @@ export default function LiveMusicLibrary({ media, onClose }) {
 
       {/* Active Stage Broadcast Bar */}
       {activeTrackMeta && (
-        <div className="mt-2.5 p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/30 shrink-0 space-y-2">
+        <div className="mx-3.5 mt-2.5 p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/30 shrink-0 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex items-center gap-1.5">
                 <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse shrink-0" />
                 <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-300">
                   {media?.musicPlaying
-                    ? isAr
-                      ? 'يبث الآن للجمهور'
-                      : 'On Air • Live Stage'
-                    : isAr
-                    ? 'متوقف مؤقتاً'
-                    : 'Stage Paused'}
+                    ? t('music_lib.live.on_air_badge', {
+                        defaultValue: 'On Air • Live Stage',
+                      })
+                    : t('music_lib.live.stage_paused_badge', {
+                        defaultValue: 'Stage Paused',
+                      })}
                 </span>
               </div>
-              <div className="text-xs font-bold text-white truncate mt-0.5">
+              <div className="text-xs font-bold text-white truncate">
                 {activeTrackMeta.title}
               </div>
-              <div className="text-[10px] text-emerald-200/80 truncate">
-                {activeTrackMeta.artist} • {licenseLabel(activeTrackMeta.license_type, isAr)}
+              <div className="text-[10px] text-emerald-200/85 truncate">
+                <span className="text-emerald-200/60">
+                  {t('music_lib.attribution.original_source', {
+                    defaultValue: 'Original Source:',
+                  })}
+                </span>{' '}
+                <span>{activeTrackMeta.original_source || activeTrackMeta.artist}</span> •{' '}
+                <span>{licenseLabel(activeTrackMeta.license_type)}</span>
               </div>
+              {(activeTrackMeta.publisher_name || activeTrackMeta.publisher_username) && (
+                <div className="text-[10px] text-emerald-300/90 flex items-center gap-1 truncate">
+                  <span className="text-emerald-200/60">
+                    {t('music_lib.attribution.original_publisher', {
+                      defaultValue: 'Publisher:',
+                    })}
+                  </span>
+                  {activeTrackMeta.publisher_avatar ? (
+                    <img
+                      src={activeTrackMeta.publisher_avatar}
+                      alt=""
+                      className="w-3.5 h-3.5 rounded-full object-cover shrink-0"
+                    />
+                  ) : (
+                    <User className="w-3 h-3 shrink-0" />
+                  )}
+                  <span className="font-semibold truncate">
+                    {activeTrackMeta.publisher_name ||
+                      t('music_lib.attribution.famo_creator', {
+                        defaultValue: 'Famo Member',
+                      })}
+                  </span>
+                  {activeTrackMeta.publisher_username && (
+                    <span className="text-emerald-200/65 truncate" dir="ltr">
+                      @{String(activeTrackMeta.publisher_username).replace(/^@/, '')}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
@@ -339,9 +397,12 @@ export default function LiveMusicLibrary({ media, onClose }) {
                 type="button"
                 disabled={activeIndex <= 0}
                 onClick={() => {
-                  if (activeIndex > 0) handleBroadcastSelect(broadcastPlaylist[activeIndex - 1]);
+                  if (activeIndex > 0) {
+                    handleBroadcastSelect(broadcastPlaylist[activeIndex - 1], broadcastPlaylist);
+                  }
                 }}
-                title={isAr ? 'السابق' : 'Previous'}
+                title={t('music_lib.controls.previous', { defaultValue: 'Previous' })}
+                aria-label={t('music_lib.controls.previous', { defaultValue: 'Previous' })}
                 className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30 flex items-center justify-center text-white transition"
               >
                 <SkipBack className="w-3.5 h-3.5" />
@@ -351,10 +412,18 @@ export default function LiveMusicLibrary({ media, onClose }) {
                 type="button"
                 onClick={() =>
                   void runAction(() =>
-                    media.musicControl(media.musicPlaying ? 'pause' : 'resume')
+                    media.musicControl?.(media.musicPlaying ? 'pause' : 'resume')
                   )
                 }
-                aria-label={media?.musicPlaying ? 'Pause stage music' : 'Resume stage music'}
+                aria-label={
+                  media?.musicPlaying
+                    ? t('music_lib.live.pause_stage_aria', {
+                        defaultValue: 'Pause stage music',
+                      })
+                    : t('music_lib.live.resume_stage_aria', {
+                        defaultValue: 'Resume stage music',
+                      })
+                }
                 className="w-8 h-8 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 flex items-center justify-center font-bold transition"
               >
                 {media?.musicPlaying ? (
@@ -369,10 +438,11 @@ export default function LiveMusicLibrary({ media, onClose }) {
                 disabled={activeIndex < 0 || activeIndex >= broadcastPlaylist.length - 1}
                 onClick={() => {
                   if (activeIndex >= 0 && activeIndex < broadcastPlaylist.length - 1) {
-                    handleBroadcastSelect(broadcastPlaylist[activeIndex + 1]);
+                    handleBroadcastSelect(broadcastPlaylist[activeIndex + 1], broadcastPlaylist);
                   }
                 }}
-                title={isAr ? 'التالي' : 'Next'}
+                title={t('music_lib.controls.next', { defaultValue: 'Next' })}
+                aria-label={t('music_lib.controls.next', { defaultValue: 'Next' })}
                 className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-30 flex items-center justify-center text-white transition"
               >
                 <SkipForward className="w-3.5 h-3.5" />
@@ -380,9 +450,9 @@ export default function LiveMusicLibrary({ media, onClose }) {
 
               <button
                 type="button"
-                onClick={() => media?.stopMusic?.()}
-                aria-label="Stop music"
-                title={isAr ? 'إيقاف' : 'Stop'}
+                onClick={handleStopStageMusic}
+                aria-label={t('music_lib.controls.stop_music', { defaultValue: 'Stop music' })}
+                title={t('music_lib.controls.stop', { defaultValue: 'Stop' })}
                 className="w-7 h-7 rounded-full bg-rose-500/80 hover:bg-rose-500 text-white flex items-center justify-center transition"
               >
                 <Square className="w-3 h-3" />
@@ -394,11 +464,13 @@ export default function LiveMusicLibrary({ media, onClose }) {
                   setStatusNotice('');
                   setReportTrack(activeTrackMeta);
                 }}
-                title={isAr ? 'الإبلاغ عن حقوق ملكية' : 'Report Copyright / DMCA'}
+                title={t('music_lib.dmca.report_btn_title', {
+                  defaultValue: 'Report Copyright / DMCA',
+                })}
                 className="px-2 h-7 rounded-lg bg-white/10 hover:bg-amber-500/30 text-[10px] font-semibold text-amber-200 flex items-center gap-1 transition"
               >
                 <Flag className="w-3 h-3" />
-                <span>DMCA</span>
+                <span>{t('music_lib.dmca.badge', { defaultValue: 'DMCA' })}</span>
               </button>
             </div>
           </div>
@@ -410,7 +482,7 @@ export default function LiveMusicLibrary({ media, onClose }) {
             </span>
             <input
               type="range"
-              aria-label="Seek music"
+              aria-label={t('music_lib.controls.seek_aria', { defaultValue: 'Seek music' })}
               min="0"
               max="100"
               step="0.5"
@@ -431,12 +503,12 @@ export default function LiveMusicLibrary({ media, onClose }) {
         </div>
       )}
 
-      {/* Volume Control */}
-      <div className="py-2 flex items-center gap-2.5 border-b border-white/10 shrink-0">
+      {/* Live Mix Volume Slider */}
+      <div className="px-3.5 py-2 flex items-center gap-2.5 border-b border-white/10 shrink-0">
         <Volume2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
         <input
           type="range"
-          aria-label="Music volume"
+          aria-label={t('music_lib.controls.volume_aria', { defaultValue: 'Music volume' })}
           min="0"
           max="1"
           step="0.05"
@@ -449,217 +521,87 @@ export default function LiveMusicLibrary({ media, onClose }) {
         </span>
       </div>
 
-      {/* Search + Mood / Genre Filter Pills */}
-      <div className="pt-2.5 pb-2 space-y-2 shrink-0">
-        <div className="relative">
-          <Search className="w-3.5 h-3.5 text-white/40 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={
-              isAr
-                ? 'ابحث بالعنوان أو الفنان أو المزاج...'
-                : 'Search licensed tracks, moods, or SFX...'
-            }
-            className="w-full ps-8 pe-7 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs text-white placeholder:text-white/45 focus:outline-none focus:border-emerald-400/60"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              aria-label="Clear search"
-              className="absolute end-2.5 top-1/2 -translate-y-1/2 text-white/50 hover:text-white"
+      {/* Stage Alerts */}
+      {(error || statusNotice) && (
+        <div className="px-3.5 pt-2 space-y-1.5 shrink-0">
+          {error && (
+            <div
+              role="alert"
+              className="px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs text-rose-200 flex items-center justify-between gap-2"
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => setError('')}
+                aria-label={t('music_lib.common.close', { defaultValue: 'Close' })}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+          {statusNotice && (
+            <div className="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs text-emerald-200 flex items-center justify-between gap-2">
+              <span>{statusNotice}</span>
+              <button
+                type="button"
+                onClick={() => setStatusNotice('')}
+                aria-label={t('music_lib.common.close', { defaultValue: 'Close' })}
+                className="text-emerald-200/70 hover:text-white"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
           )}
         </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-          {AUDIO_CATEGORIES.map((cat) => {
-            const selected = category === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setCategory(cat.id)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
-                  selected
-                    ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                    : 'bg-white/10 hover:bg-white/15 text-white/75'
-                }`}
-              >
-                {isAr ? cat.labelAr : cat.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Alerts */}
-      {error && (
-        <p
-          role="alert"
-          className="mb-2 px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs text-rose-200 shrink-0"
-        >
-          {error}
-        </p>
-      )}
-      {statusNotice && (
-        <div className="mb-2 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs text-emerald-200 flex items-center justify-between gap-2 shrink-0">
-          <span>{statusNotice}</span>
-          <button
-            type="button"
-            onClick={() => setStatusNotice('')}
-            className="text-emerald-200/70 hover:text-white"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
       )}
 
-      {/* Track Catalog List */}
-      <div className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pe-0.5">
-        {loading ? (
-          <div className="py-8 flex items-center justify-center gap-2 text-white/60 text-xs">
-            <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
-            <span>{isAr ? 'جاري تحميل المقاطع المرخصة...' : 'Loading licensed library...'}</span>
-          </div>
-        ) : broadcastPlaylist.length === 0 ? (
-          <div className="py-8 text-center text-xs text-white/45">
-            {isAr
-              ? 'لا توجد مقاطع مطابقة لخيارات البحث.'
-              : 'No licensed tracks match your search.'}
-          </div>
-        ) : (
-          broadcastPlaylist.map((song) => {
-            const isStageCurrent = media?.musicSongId === song.id;
-            const isStagePlaying = isStageCurrent && Boolean(media?.musicPlaying);
-            const isPreviewing = previewId === (song.id || song.audio_url);
-            const isSfx = song.track_kind === 'sfx' || song.category === 'sfx';
-            const badgeText = isSfx ? 'SFX' : licenseLabel(song.license_type, isAr);
-
-            return (
-              <div
-                key={song.id}
-                className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 transition ${
-                  isStageCurrent
-                    ? 'bg-emerald-900/35 border-emerald-400/50'
-                    : 'bg-white/5 hover:bg-white/10 border-white/10'
-                }`}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-xs font-bold text-white truncate">{song.title}</span>
-                    <span
-                      className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${
-                        isSfx
-                          ? 'bg-amber-500/25 text-amber-200'
-                          : 'bg-emerald-500/20 text-emerald-200'
-                      }`}
-                    >
-                      {badgeText}
-                    </span>
-                    <span className="text-[10px] text-white/45 tabular-nums">
-                      {formatTrackDuration(song.duration_sec)}
-                    </span>
-                  </div>
-
-                  <div className="text-[11px] text-white/65 truncate mt-0.5">
-                    {song.artist} • © {song.copyright_holder}
-                  </div>
-
-                  {song.attribution_text && (
-                    <div className="text-[10px] text-white/40 truncate mt-0.5">
-                      {song.attribution_text}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-1 shrink-0">
-                  {/* Local Headphone Preview */}
-                  <button
-                    type="button"
-                    onClick={() => void handleTogglePreview(song)}
-                    title={
-                      isPreviewing
-                        ? isAr
-                          ? 'إيقاف المعاينة'
-                          : 'Stop preview'
-                        : isAr
-                        ? 'معاينة محلية فقط'
-                        : 'Preview locally'
-                    }
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center transition cursor-pointer ${
-                      isPreviewing
-                        ? 'bg-sky-500 text-slate-950'
-                        : 'bg-white/10 hover:bg-white/20 text-white/75 hover:text-white'
-                    }`}
-                  >
-                    <Headphones className="w-3.5 h-3.5" />
-                  </button>
-
-                  {/* Broadcast to LiveKit Stage */}
-                  <button
-                    type="button"
-                    onClick={() => handleBroadcastSelect(song)}
-                    className={`px-2.5 h-7 rounded-lg text-[11px] font-bold flex items-center gap-1 transition cursor-pointer ${
-                      isStagePlaying
-                        ? 'bg-emerald-400 text-slate-950'
-                        : 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                    }`}
-                  >
-                    {isStagePlaying ? (
-                      <>
-                        <Pause className="w-3 h-3" />
-                        <span>{isAr ? 'إيقاف' : 'Pause'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play className="w-3 h-3" />
-                        <span>{isAr ? 'بث' : 'Play'}</span>
-                      </>
-                    )}
-                  </button>
-
-                  {/* DMCA Report */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStatusNotice('');
-                      setReportTrack(song);
-                    }}
-                    title={isAr ? 'الإبلاغ عن حقوق ملكية' : 'Report Copyright / DMCA'}
-                    className="w-7 h-7 rounded-lg bg-white/5 hover:bg-amber-500/25 text-white/55 hover:text-amber-200 flex items-center justify-center transition cursor-pointer"
-                  >
-                    <Flag className="w-3 h-3" />
-                  </button>
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
+      {/* 2-Tier Music Library (My Library + Global Library + Upload Song) */}
+      <MusicLibraryManager
+        surface="live"
+        variant="dark"
+        canUsePrimaryAction={true}
+        primaryActionLabel={t('music_lib.actions.broadcast_play', {
+          defaultValue: 'Play Live',
+        })}
+        activeTrackId={media?.musicSongId || null}
+        isPrimaryPlaying={Boolean(media?.musicPlaying)}
+        onPrimaryAction={handleBroadcastSelect}
+        previewVolume={volume}
+        onBeforePreview={async () => {
+          if (media?.musicPlaying) {
+            await media?.musicControl?.('pause');
+          }
+        }}
+        onTracksLoaded={(nextTracks) => setTracks(nextTracks)}
+        onTrackUploaded={(createdTrack) => {
+          setTracks((prev) => [createdTrack, ...prev.filter((item) => item.id !== createdTrack.id)]);
+        }}
+        onReportTrack={(track) => {
+          setStatusNotice('');
+          setReportTrack(track);
+        }}
+      />
 
       {/* Inline DMCA / Copyright Report Form */}
       {reportTrack && (
         <form
           onSubmit={handleSubmitReport}
-          className="mt-2.5 p-3 rounded-xl bg-slate-950 border border-amber-400/40 space-y-2 shrink-0"
+          className="mx-3.5 mb-3 p-3 rounded-xl bg-slate-950 border border-amber-400/40 space-y-2 shrink-0"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5 truncate">
               <ShieldAlert className="w-4 h-4 shrink-0" />
               <span className="truncate">
-                {isAr
-                  ? `بلاغ حقوق ملكية: ${reportTrack.title}`
-                  : `DMCA / Copyright Report: ${reportTrack.title}`}
+                {t('music_lib.dmca.modal_title', {
+                  defaultValue: 'Report Copyright Issue: {{title}}',
+                  title: trackDisplayTitle(reportTrack, i18n.language),
+                })}
               </span>
             </span>
             <button
               type="button"
               onClick={() => setReportTrack(null)}
+              aria-label={t('music_lib.common.close', { defaultValue: 'Close' })}
               className="text-white/55 hover:text-white"
             >
               <X className="w-4 h-4" />
@@ -671,9 +613,9 @@ export default function LiveMusicLibrary({ media, onClose }) {
             required
             value={rightsHolder}
             onChange={(e) => setRightsHolder(e.target.value)}
-            placeholder={
-              isAr ? 'اسم صاحب الحقوق أو الجهة المالكة' : 'Rights holder or organization name'
-            }
+            placeholder={t('music_lib.dmca.rights_holder_placeholder', {
+              defaultValue: 'Rights holder or organization name',
+            })}
             className="w-full px-2.5 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs text-white placeholder:text-white/45 focus:outline-none"
           />
 
@@ -682,9 +624,9 @@ export default function LiveMusicLibrary({ media, onClose }) {
             required
             value={claimDetails}
             onChange={(e) => setClaimDetails(e.target.value)}
-            placeholder={
-              isAr ? 'تفاصيل مطالبة حقوق النشر...' : 'Describe the copyright or licensing claim...'
-            }
+            placeholder={t('music_lib.dmca.claim_details_placeholder', {
+              defaultValue: 'Describe the copyright claim...',
+            })}
             className="w-full px-2.5 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs text-white placeholder:text-white/45 focus:outline-none resize-none"
           />
 
@@ -692,9 +634,9 @@ export default function LiveMusicLibrary({ media, onClose }) {
             type="url"
             value={evidenceUrl}
             onChange={(e) => setEvidenceUrl(e.target.value)}
-            placeholder={
-              isAr ? 'رابط إثبات الملكية (https://... اختياري)' : 'Reference URL (https://... optional)'
-            }
+            placeholder={t('music_lib.dmca.evidence_url_placeholder', {
+              defaultValue: 'Reference / evidence URL (https://... optional)',
+            })}
             className="w-full px-2.5 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs text-white placeholder:text-white/45 focus:outline-none"
           />
 
@@ -704,15 +646,17 @@ export default function LiveMusicLibrary({ media, onClose }) {
               onClick={() => setReportTrack(null)}
               className="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-semibold text-white/80"
             >
-              {isAr ? 'إلغاء' : 'Cancel'}
+              {t('music_lib.common.cancel', { defaultValue: 'Cancel' })}
             </button>
             <button
               type="submit"
               disabled={submittingReport}
-              className="px-3.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5"
+              className="px-3.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               {submittingReport && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>{isAr ? 'إرسال البلاغ' : 'Submit Report'}</span>
+              <span>
+                {t('music_lib.dmca.submit_btn', { defaultValue: 'Submit Report' })}
+              </span>
             </button>
           </div>
         </form>

@@ -1,12 +1,12 @@
 import ParticipantIdentity from './ParticipantIdentity';
 import useSharedIdentities from '@/hooks/useParticipantIdentities';
 import React from "react";
+import { useTranslation } from "react-i18next";
 import {
   Loader2,
   AtSign,
   Heart,
   Gift,
-  Crown,
   ShieldBan,
   Shield,
   Mic,
@@ -15,8 +15,6 @@ import {
   User as UserIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-
 
 export default function UserCardModal({
   open,
@@ -29,7 +27,6 @@ export default function UserCardModal({
   isOwner,
   hostUserId,
   targetMutedActive,
-  moderatorsMap,
   effectiveSeats = [],
   FALLBACK_AVATAR,
   mentionUser,
@@ -49,14 +46,12 @@ export default function UserCardModal({
   assignModerator,
   removeModerator,
 }) {
+  const { t } = useTranslation();
   const identityFor = useSharedIdentities(open && selectedUserProfile ? [selectedUserProfile] : []);
   const presentationProfile = identityFor(selectedUserProfile);
   if (!open) return null;
 
-  const safeModeratorsMap =
-    moderatorsMap instanceof Map ? moderatorsMap : new Map();
-
-  const cardIsMod=!!selectedUserIsMod;
+  const cardIsMod = !!selectedUserIsMod;
 
   const handleInviteMic = () => {
     if (!selectedUserId) return;
@@ -68,7 +63,7 @@ export default function UserCardModal({
       null;
 
     if (!firstEmptySeatNo) {
-      toast("No empty seat", 1200);
+      toast(t("s2.roomModals.noEmptySeat"), 1200);
       return;
     }
 
@@ -105,16 +100,16 @@ export default function UserCardModal({
   };
 
   const handleModeratorToggle = () => {
-  if (!selectedUserId) return;
+    if (!selectedUserId) return;
 
-  if (cardIsMod) {
-    removeModerator(selectedUserId);
-  } else {
-    assignModerator(selectedUserId);
-  }
+    if (cardIsMod) {
+      removeModerator(selectedUserId);
+    } else {
+      assignModerator(selectedUserId);
+    }
 
-  onClose();
-};
+    onClose();
+  };
 
   return (
     <div
@@ -128,7 +123,7 @@ export default function UserCardModal({
         <div className="px-4 py-3 border-b border-violet-100 bg-gradient-to-r from-violet-50 to-rose-50 flex items-center justify-between">
           <div className="font-semibold flex items-center gap-2">
             <UserIcon className="w-4 h-4 text-slate-600" />
-            User
+            {t("s2.roomModals.userCardTitle")}
           </div>
 
           <button
@@ -136,7 +131,7 @@ export default function UserCardModal({
             onClick={onClose}
             type="button"
           >
-            Close
+            {t("s2.roomModals.close")}
           </button>
         </div>
 
@@ -144,11 +139,17 @@ export default function UserCardModal({
           {cardLoading ? (
             <div className="flex items-center gap-2 text-slate-600">
               <Loader2 className="w-4 h-4 animate-spin" />
-              Loading...
+              {t("s2.roomModals.loading")}
             </div>
           ) : selectedUserProfile ? (
             <>
-              <ParticipantIdentity profile={presentationProfile} selectedUserId={selectedUserId} hostUserId={hostUserId} selectedUserIsMod={selectedUserIsMod} FALLBACK_AVATAR={FALLBACK_AVATAR}/>
+              <ParticipantIdentity
+                profile={presentationProfile}
+                selectedUserId={selectedUserId}
+                hostUserId={hostUserId}
+                selectedUserIsMod={selectedUserIsMod}
+                FALLBACK_AVATAR={FALLBACK_AVATAR}
+              />
 
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <Button
@@ -158,7 +159,7 @@ export default function UserCardModal({
                   onClick={() => mentionUser(selectedUserProfile)}
                 >
                   <AtSign className="w-4 h-4" />
-                  Mention
+                  {t("s2.roomModals.mention")}
                 </Button>
 
                 <Button
@@ -166,12 +167,12 @@ export default function UserCardModal({
                   className="gap-2 min-h-[44px]"
                   disabled={isSelfCard}
                   onClick={() => {
-                    toast("❤️ Like (soon)", 1200);
+                    toast(t("s2.roomModals.likeSoon"), 1200);
                     onClose();
                   }}
                 >
                   <Heart className="w-4 h-4" />
-                  Like
+                  {t("s2.roomModals.like")}
                 </Button>
 
                 <Button
@@ -184,7 +185,7 @@ export default function UserCardModal({
                   }}
                 >
                   <Gift className="w-4 h-4" />
-                  Send Gift
+                  {t("s2.roomModals.sendGift")}
                 </Button>
 
                 <Button
@@ -195,14 +196,14 @@ export default function UserCardModal({
                     goToProfilePage(selectedUserId);
                   }}
                 >
-                  View Profile
+                  {t("s2.roomModals.viewProfile")}
                 </Button>
               </div>
 
               {canShowOwnerTools ? (
                 <div className="mt-4 border-t pt-3">
                   <div className="text-xs text-slate-500 mb-2">
-                    Owner / Moderator tools
+                    {t("s2.roomModals.ownerModTools")}
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -212,7 +213,7 @@ export default function UserCardModal({
                       onClick={handleInviteMic}
                     >
                       <Mic className="w-4 h-4" />
-                      Invite Mic
+                      {t("s2.roomModals.inviteMic")}
                     </Button>
 
                     <Button
@@ -221,7 +222,7 @@ export default function UserCardModal({
                       onClick={handleMuteToggle}
                     >
                       <XCircle className="w-4 h-4" />
-                      {targetMutedActive ? "Unmute Chat" : "Mute Chat"}
+                      {targetMutedActive ? t("s2.roomModals.unmuteChat") : t("s2.roomModals.muteChat")}
                     </Button>
 
                     <Button
@@ -230,7 +231,7 @@ export default function UserCardModal({
                       onClick={handleKick}
                     >
                       <X className="w-4 h-4" />
-                      Kick
+                      {t("s2.roomModals.kick")}
                     </Button>
 
                     <Button
@@ -238,25 +239,25 @@ export default function UserCardModal({
                       onClick={handleBan}
                     >
                       <ShieldBan className="w-4 h-4" />
-                      Ban
+                      {t("s2.roomModals.ban")}
                     </Button>
 
                     {isOwner ? (
-  <Button
-    variant="outline"
-    className="gap-2 min-h-[44px]"
-    onClick={handleModeratorToggle}
-  >
-    <Shield className="w-4 h-4" />
-    {cardIsMod ? "Remove Mod" : "Make Mod"}
-  </Button>
-) : null}
+                      <Button
+                        variant="outline"
+                        className="gap-2 min-h-[44px]"
+                        onClick={handleModeratorToggle}
+                      >
+                        <Shield className="w-4 h-4" />
+                        {cardIsMod ? t("s2.roomModals.removeMod") : t("s2.roomModals.makeMod")}
+                      </Button>
+                    ) : null}
                   </div>
                 </div>
               ) : null}
             </>
           ) : (
-            <div className="text-sm text-slate-500">No user data</div>
+            <div className="text-sm text-slate-500">{t("s2.roomModals.noUserData")}</div>
           )}
         </div>
       </div>

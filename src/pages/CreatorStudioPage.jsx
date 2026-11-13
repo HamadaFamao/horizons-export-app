@@ -1,72 +1,311 @@
-import {studioReleasePolicy} from '@/lib/audioStudio/releasePolicy.mjs';
-import React, {useEffect, useRef, useState} from 'react';
-import {Link, useSearchParams} from 'react-router-dom';
-import {useTranslation} from 'react-i18next';
-import {Helmet} from 'react-helmet';
-import {ArrowLeft, ArrowUpRight, Compass, Plus, Check, ChevronLeft, ChevronRight, Mic, BookOpen, Gamepad2, Music, Radio, Utensils, Plane, Sun, Smile, Trophy} from 'lucide-react';
+import { studioReleasePolicy } from '@/lib/audioStudio/releasePolicy.mjs';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { Helmet } from 'react-helmet';
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Film,
+  Gamepad2,
+  Mic,
+  Music,
+  Plane,
+  Plus,
+  Radio,
+  Smile,
+  Sparkles,
+  Sun,
+  Trophy,
+  Utensils,
+  Wand2,
+} from 'lucide-react';
 import ManagedCreatorHero from '@/components/visual/ManagedCreatorHero';
 import PostUploader from '@/components/PostUploader';
 import CreatorEnrollment from '@/components/collaboration/CreatorEnrollment';
-import {useAuth} from '@/contexts/AuthContext';
-import {creatorStudios, studioById} from '@/lib/creatorStudios';
+import AiVideoGeneratorModal from '@/components/studio/AiVideoGeneratorModal';
+import { useAuth } from '@/contexts/AuthContext';
+import { creatorStudios, studioById } from '@/lib/creatorStudios';
 import './creator-studio.css';
 
-const studioIcons={podcast:Mic,story:BookOpen,gaming:Gamepad2,music:Music,live:Radio,cooking:Utensils,travel:Plane,daily:Sun,funny:Smile,competitions:Trophy};
-const suggestedFormats={text:['Text or photo','كلام أو صورة'],photo:['Photo · switch anytime','صورة · غيّر النوع وقت ما تحب'],video:['Video · switch anytime','فيديو · غيّر النوع وقت ما تحب']};
+const studioIcons = {
+  podcast: Mic,
+  story: BookOpen,
+  gaming: Gamepad2,
+  music: Music,
+  live: Radio,
+  cooking: Utensils,
+  travel: Plane,
+  daily: Sun,
+  funny: Smile,
+  competitions: Trophy,
+};
 
-export default function CreatorStudioPage(){
-  const studioRelease=studioReleasePolicy(import.meta.env);
-  const compactReview=studioRelease.review;
-  const PublisherShell=compactReview?'details':React.Fragment;
-  const {i18n}=useTranslation(), ar=i18n.language.startsWith('ar');
-  const {user,loading}=useAuth();
-  const [params]=useSearchParams(), selected=studioById(params.get('studio'));
-  const [visited,setVisited]=useState(()=>[selected.id]);
-  const [shared,setShared]=useState(null);
-  const workspaceRoot=useRef(null);
-  const tabsRef=useRef(null);
-  useEffect(()=>{setVisited(previous=>previous.includes(selected.id)?previous:[...previous,selected.id]);},[selected.id]);
-  useEffect(()=>{workspaceRoot.current?.querySelectorAll('[hidden] video').forEach(video=>video.pause());},[selected.id]);
-  useEffect(()=>{
-    const tabs=tabsRef.current, active=tabs?.querySelector('[aria-current="page"]');
-    if(!active)return;
-    const row=tabs.getBoundingClientRect(), item=active.getBoundingClientRect();
-    tabs.scrollBy({left:item.left-row.left-(row.width-item.width)/2,behavior:'instant'});
-  },[selected.id]);
-  const activeStudios=creatorStudios.filter(s=>visited.includes(s.id)||s.id===selected.id);
-  const scrollStudios=direction=>tabsRef.current?.scrollBy({left:direction*(ar?-1:1)*tabsRef.current.clientWidth*.7,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-  const startWriting=id=>{
-    const desk=workspaceRoot.current?.querySelector(`#workspace-${id}`);
-    desk?.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-    (desk?.querySelector('textarea, a')||desk)?.focus({preventScroll:true});
+const formatSuggestionKey = {
+  text: 'studio_ai.creator_studio.suggested_text',
+  photo: 'studio_ai.creator_studio.suggested_photo',
+  video: 'studio_ai.creator_studio.suggested_video',
+};
+
+export default function CreatorStudioPage() {
+  const studioRelease = studioReleasePolicy(import.meta.env);
+  const compactReview = studioRelease.review;
+  const momentToolsVisible = import.meta.env?.VITE_STUDIO_RELEASE !== '0';
+  const PublisherShell = compactReview ? 'details' : React.Fragment;
+
+  const { t, i18n } = useTranslation();
+  const isRtl = typeof i18n.dir === 'function' ? i18n.dir() === 'rtl' : /^(ar|ur|fa)\b/i.test(i18n.language || '');
+  const isArProp = String(i18n.language || '').startsWith('ar');
+
+  const { user, loading } = useAuth();
+  const [params] = useSearchParams();
+  const selected = studioById(params.get('studio'));
+  const [visited, setVisited] = useState(() => [selected.id]);
+  const [shared, setShared] = useState(null);
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [studioAiMedia, setStudioAiMedia] = useState({});
+
+  const workspaceRoot = useRef(null);
+  const tabsRef = useRef(null);
+
+  useEffect(() => {
+    setVisited((previous) => (previous.includes(selected.id) ? previous : [...previous, selected.id]));
+  }, [selected.id]);
+
+  useEffect(() => {
+    workspaceRoot.current?.querySelectorAll('[hidden] video').forEach((video) => video.pause());
+  }, [selected.id]);
+
+  useEffect(() => {
+    const tabs = tabsRef.current;
+    const active = tabs?.querySelector('[aria-current="page"]');
+    if (!active) return;
+    const row = tabs.getBoundingClientRect();
+    const item = active.getBoundingClientRect();
+    tabs.scrollBy({
+      left: item.left - row.left - (row.width - item.width) / 2,
+      behavior: 'instant',
+    });
+  }, [selected.id]);
+
+  const activeStudios = creatorStudios.filter((s) => visited.includes(s.id) || s.id === selected.id);
+
+  const scrollStudios = (direction) =>
+    tabsRef.current?.scrollBy({
+      left: direction * (isRtl ? -1 : 1) * tabsRef.current.clientWidth * 0.7,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+
+  const startWriting = (id) => {
+    const desk = workspaceRoot.current?.querySelector(`#workspace-${id}`);
+    desk?.scrollIntoView({
+      block: 'start',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+    (desk?.querySelector('textarea, a') || desk)?.focus({ preventScroll: true });
   };
-  return <main ref={workspaceRoot} className="creator-entry creator-entry--studio" dir={ar?'rtl':'ltr'}>
-    <Helmet><title>{ar?'استوديو الإبداع — Famo':'Creator Studio — Famo'}</title></Helmet>
-    <header className="creator-top">
-      <Link to="/" className="creator-back"><ArrowLeft size={18}/>{ar?'رجوع لـFamo':'Back to Famo'}</Link>
-      <Link to="/" aria-label="Famo home"><img src="/branding/famo-mark-approved-transparent.png" alt="Famo" width="64" height="64"/></Link>
-      <Link className="creator-quick" to="/new-post"><Plus size={17}/>{ar?'بوست جديد':'New Post'}</Link>
-    </header>
-    <div className="creator-heading"><span>FAMO / CREATOR STUDIO</span><h1>{ar?'مساحتك. صوتك. حكايتك.':'Make something that feels like you.'}</h1><p>{ar?'اختار مساحتك وابدأ من هنا.':'Choose your space. Start right here.'}</p></div>
-    <div className="creator-switcher-label"><span>{ar?'اختار الاستوديو':'CHOOSE YOUR STUDIO'}</span><div><button type="button" onClick={()=>scrollStudios(-1)} aria-label={ar?'الاستوديوهات السابقة':'Previous studios'}><ChevronLeft size={18}/></button><button type="button" onClick={()=>scrollStudios(1)} aria-label={ar?'الاستوديوهات التالية':'Next studios'}><ChevronRight size={18}/></button></div></div>
-    <nav ref={tabsRef} className="creator-tabs" aria-label={ar?'الاستوديوهات':'Studios'}>
-      {creatorStudios.map(s=>{const Icon=studioIcons[s.id];return <Link key={s.id} to={`/creator?studio=${s.id}`} aria-current={s.id===selected.id?'page':undefined} style={{'--studio-accent':s.color}}><Icon size={17} aria-hidden="true"/>{ar?s.ar:s.en}</Link>;})}
-    </nav>
-    {user&&<CreatorEnrollment userId={user.id} showPodcast={selected.id==='podcast'} ar={ar}/>}
-    {user&&selected.id==='live'&&<Link className="creator-quick" to="/live">{ar?'افتح Famo Live':'Open Famo Live'}</Link>}
-    {studioRelease.visible && <Link className="creator-quick" to="/create-moment">🎬 Create a moment</Link>}
-    <PublisherShell>{compactReview&&<summary>Other publishing tools</summary>}{activeStudios.map(s=>{const Icon=studioIcons[s.id];return <section key={s.id} hidden={s.id!==selected.id} className="creator-workspace" aria-label={ar?s.ar:s.en} style={{'--studio-accent':s.color}}>
-      <ManagedCreatorHero studio={s} active={s.id===selected.id} arabic={ar} Icon={Icon} onStart={startWriting}/>
-      <div className="creator-desk" id={`workspace-${s.id}`} tabIndex={-1}>
-        <header><span className="creator-desk-label">{ar?'مساحتك الإبداعية':'YOUR WORKSPACE'}</span><h2>{ar?s.ar:s.en}</h2><p>{ar?'ابدأ بفكرة بسيطة. خلّي الباقي على إحساسك.':'Start with a small idea. Make it your own.'}</p><div className="creator-format-hint"><Icon size={15} aria-hidden="true"/><span>{ar?'مقترح: ':'Suggested: '}{suggestedFormats[s.type][ar?1:0]}</span>{s.id==='podcast'&&<span className="creator-coming-soon">{ar?'الصوت · قريبًا':'Voice · Coming Soon'}</span>}</div></header>
-        {loading?<p role="status">{ar?'بنجهّز حسابك…':'Getting your account ready…'}</p>:user?<PostUploader localReview={compactReview} initialType={s.type} onPostCreated={()=>setShared(s.id)}/>:<div className="creator-signin"><h3>{ar?'حكايتك ليها مكان هنا':'Your story belongs here'}</h3><p>{ar?'سجّل دخولك عشان تبدأ النشر.':'Sign in to start sharing.'}</p><Link to="/auth">{ar?'تسجيل الدخول':'Sign in'}<ArrowUpRight size={17}/></Link></div>}
-        {shared===s.id&&<p className="creator-success" role="status"><Check size={17}/>{ar?'بوستك اتنشر.':'Your post is shared.'} <Link to="/">{ar?'شوف Home':'View Home'}</Link></p>}
-        <p className="creator-draft-note">{ar?'مسودتك بتفضل هنا أثناء تبديل الاستوديوهات، طول ما الصفحة مفتوحة.':'Your draft stays here as you switch studios while this page is open.'}</p>
+
+  return (
+    <main ref={workspaceRoot} className="creator-entry creator-entry--studio" dir={isRtl ? 'rtl' : 'ltr'}>
+      <Helmet>
+        <title>{t('studio_ai.creator_studio.page_title')}</title>
+      </Helmet>
+
+      <header className="creator-top">
+        <Link to="/" className="creator-back">
+          <ArrowLeft size={18} />
+          {t('studio_ai.creator_studio.back_home')}
+        </Link>
+        <Link to="/" aria-label={t('studio_ai.creator_studio.home_aria')}>
+          <img src="/branding/famo-mark-approved-transparent.png" alt="Famo" width="64" height="64" />
+        </Link>
+        <Link className="creator-quick" to="/new-post">
+          <Plus size={17} />
+          {t('studio_ai.creator_studio.new_post_btn')}
+        </Link>
+      </header>
+
+      <div className="creator-heading">
+        <span>{t('studio_ai.creator_studio.eyebrow')}</span>
+        <h1>{t('studio_ai.creator_studio.heading')}</h1>
+        <p>{t('studio_ai.creator_studio.subheading')}</p>
       </div>
-    </section>;})}</PublisherShell>
-    <footer className="creator-inspiration"><Compass size={22}/><div><strong>{ar?'محتاج شرارة إلهام؟':'Looking for a little inspiration?'}</strong><p>{ar?'Creative Worlds مساحة للاستكشاف والخيال، وقت ما تحب.':'Creative Worlds is a place to explore and imagine, whenever you like.'}</p></div><Link to="/create">{ar?'استكشف العوالم':'Explore the worlds'}<ArrowUpRight size={17}/></Link></footer>
-  </main>;
+
+      <div className="creator-switcher-label">
+        <span>{t('studio_ai.creator_studio.choose_studio_label')}</span>
+        <div>
+          <button
+            type="button"
+            onClick={() => scrollStudios(-1)}
+            aria-label={t('studio_ai.creator_studio.prev_studios_aria')}
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollStudios(1)}
+            aria-label={t('studio_ai.creator_studio.next_studios_aria')}
+          >
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      </div>
+
+      <nav ref={tabsRef} className="creator-tabs" aria-label={t('studio_ai.creator_studio.studios_nav_aria')}>
+        {creatorStudios.map((s) => {
+          const Icon = studioIcons[s.id];
+          return (
+            <Link
+              key={s.id}
+              to={`/creator?studio=${s.id}`}
+              aria-current={s.id === selected.id ? 'page' : undefined}
+              style={{ '--studio-accent': s.color }}
+            >
+              <Icon size={17} aria-hidden="true" />
+              {s.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {user && <CreatorEnrollment userId={user.id} showPodcast={selected.id === 'podcast'} ar={isArProp} />}
+
+      {/* Quick Action Row: Live, Moment, Story, AI Video Studio */}
+      <div className="my-3 flex flex-wrap items-center gap-2">
+        {user && selected.id === 'live' && (
+          <Link className="creator-quick" to="/live">
+            {t('studio_ai.creator_studio.open_live_btn')}
+          </Link>
+        )}
+        {momentToolsVisible && (
+          <>
+            <Link className="creator-quick inline-flex items-center gap-1.5" to="/create-moment">
+              <Film size={15} aria-hidden="true" />
+              {t('studio_ai.creator_studio.create_moment_btn')}
+            </Link>
+            <Link className="creator-quick inline-flex items-center gap-1.5" to="/create-moment?mode=story">
+              <Sparkles size={15} aria-hidden="true" />
+              {t('studio_ai.creator_studio.create_story_btn')}
+            </Link>
+          </>
+        )}
+        {user && (
+          <button
+            type="button"
+            onClick={() => setAiModalOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:opacity-95"
+          >
+            <Wand2 size={15} aria-hidden="true" />
+            {t('studio_ai.creator_studio.ai_video_studio_btn')}
+          </button>
+        )}
+      </div>
+
+      <PublisherShell>
+        {compactReview && <summary>{t('studio_ai.creator_studio.other_tools_summary')}</summary>}
+        {activeStudios.map((s) => {
+          const Icon = studioIcons[s.id];
+          const aiForStudio = studioAiMedia[s.id];
+          return (
+            <section
+              key={s.id}
+              hidden={s.id !== selected.id}
+              className="creator-workspace"
+              aria-label={s.label}
+              style={{ '--studio-accent': s.color }}
+            >
+              <ManagedCreatorHero
+                studio={s}
+                active={s.id === selected.id}
+                arabic={isArProp}
+                Icon={Icon}
+                onStart={startWriting}
+              />
+              <div className="creator-desk" id={`workspace-${s.id}`} tabIndex={-1}>
+                <header>
+                  <span className="creator-desk-label">
+                    {t('studio_ai.creator_studio.workspace_eyebrow')}
+                  </span>
+                  <h2>{s.label}</h2>
+                  <p>{t('studio_ai.creator_studio.workspace_desc')}</p>
+                  <div className="creator-format-hint">
+                    <Icon size={15} aria-hidden="true" />
+                    <span>
+                      {t('studio_ai.creator_studio.suggested_prefix')}{' '}
+                      {t(formatSuggestionKey[s.type] || 'studio_ai.creator_studio.suggested_video')}
+                    </span>
+                    {s.id === 'podcast' && (
+                      <span className="creator-coming-soon">
+                        {t('studio_ai.creator_studio.voice_coming_soon')}
+                      </span>
+                    )}
+                  </div>
+                </header>
+
+                {loading ? (
+                  <p role="status">{t('studio_ai.creator_studio.account_loading')}</p>
+                ) : user ? (
+                  <PostUploader
+                    localReview={compactReview}
+                    initialType={aiForStudio ? 'video' : s.type}
+                    initialFile={aiForStudio?.file || null}
+                    initialCaption={aiForStudio?.suggestedCaption || ''}
+                    onPostCreated={() => setShared(s.id)}
+                  />
+                ) : (
+                  <div className="creator-signin">
+                    <h3>{t('studio_ai.creator_studio.signin_heading')}</h3>
+                    <p>{t('studio_ai.creator_studio.signin_desc')}</p>
+                    <Link to="/auth">
+                      {t('studio_ai.creator_studio.signin_btn')}
+                      <ArrowUpRight size={17} />
+                    </Link>
+                  </div>
+                )}
+
+                {shared === s.id && (
+                  <p className="creator-success" role="status">
+                    <Check size={17} />
+                    {t('studio_ai.creator_studio.post_shared_status')}{' '}
+                    <Link to="/">{t('studio_ai.creator_studio.view_home_link')}</Link>
+                  </p>
+                )}
+
+                <p className="creator-draft-note">
+                  {t('studio_ai.creator_studio.draft_persistence_note')}
+                </p>
+              </div>
+            </section>
+          );
+        })}
+      </PublisherShell>
+
+      <footer className="creator-inspiration">
+        <Compass size={22} />
+        <div>
+          <strong>{t('studio_ai.creator_studio.inspiration_heading')}</strong>
+          <p>{t('studio_ai.creator_studio.inspiration_desc')}</p>
+        </div>
+        <Link to="/create">
+          {t('studio_ai.creator_studio.explore_worlds_btn')}
+          <ArrowUpRight size={17} />
+        </Link>
+      </footer>
+
+      <AiVideoGeneratorModal
+        open={aiModalOpen}
+        onOpenChange={setAiModalOpen}
+        defaultAspectRatio="16:9"
+        onGenerated={(gen) => {
+          setStudioAiMedia((prev) => ({ ...prev, [selected.id]: gen }));
+          startWriting(selected.id);
+        }}
+      />
+    </main>
+  );
 }
-
-
-

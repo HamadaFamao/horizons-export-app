@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import { supabase } from '@/lib/supabaseClient';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -7,23 +8,68 @@ function sanitizeUuid(val) {
   return UUID_REGEX.test(str) ? str : null;
 }
 
+function tr(key, defaultValue, options = {}) {
+  try {
+    if (i18n && typeof i18n.t === 'function') {
+      return i18n.t(key, { defaultValue, ...options });
+    }
+  } catch {
+    // Fallback to defaultValue if i18n is not yet initialized
+  }
+  return defaultValue;
+}
+
 export const LICENSE_TYPE_LABELS = {
   platform_original: { en: 'Famo Original', ar: 'إنتاج المنصة الأصلي' },
   royalty_free: { en: 'Royalty-Free Licensed', ar: 'مرخص بدون حقوق ملكية' },
   cc0: { en: 'Public Domain (CC0)', ar: 'ملكية عامة (CC0)' },
   cc_by: { en: 'Creative Commons (CC-BY)', ar: 'مشاع إبداعي (CC-BY)' },
   commercial_licensed: { en: 'Commercial License', ar: 'ترخيص تجاري معتمد' },
+  user_uploaded: { en: 'Community Upload', ar: 'رفع المجتمع' },
+  community: { en: 'Community Audio', ar: 'صوت المجتمع' },
 };
+
+export function getLocalizedLicenseLabel(licenseType) {
+  const clean = String(licenseType || 'royalty_free').trim().toLowerCase();
+  const defaults = {
+    platform_original: 'Famo Original',
+    royalty_free: 'Royalty-Free Licensed',
+    cc0: 'Public Domain (CC0)',
+    cc_by: 'Creative Commons (CC-BY)',
+    commercial_licensed: 'Commercial License',
+    user_uploaded: 'Community Upload',
+    community: 'Community Audio',
+  };
+  const fallback = defaults[clean] || defaults.royalty_free;
+  return tr(`music_lib.license.${clean}`, fallback);
+}
 
 export const AUDIO_CATEGORIES = [
   { id: 'all', label: 'All', labelAr: 'الكل', en: 'All', ar: 'الكل' },
-  { id: 'chill', label: 'Chill & Lofi', labelAr: 'هادئ ولو-فاي', en: 'Chill & Lofi', ar: 'هادئ ولو-فاي' },
+  { id: 'community', label: 'Community', labelAr: 'إبداعات المجتمع', en: 'Community', ar: 'إبداعات المجتمع' },
   { id: 'arabic', label: 'Oriental & Oud', labelAr: 'شرقي وعود', en: 'Oriental & Oud', ar: 'شرقي وعود' },
+  { id: 'chill', label: 'Chill & Lofi', labelAr: 'هادئ ولو-فاي', en: 'Chill & Lofi', ar: 'هادئ ولو-فاي' },
   { id: 'upbeat', label: 'Upbeat Party', labelAr: 'حماسي وسهرة', en: 'Upbeat Party', ar: 'حماسي وسهرة' },
   { id: 'gaming', label: 'Gaming', labelAr: 'ألعاب وتحدي', en: 'Gaming', ar: 'ألعاب وتحدي' },
   { id: 'ambient', label: 'Ambient', labelAr: 'محيطي', en: 'Ambient', ar: 'محيطي' },
   { id: 'sfx', label: 'Sound Effects', labelAr: 'مؤثرات صوتية', en: 'Sound Effects', ar: 'مؤثرات صوتية' },
 ];
+
+export function getLocalizedCategoryLabel(categoryId) {
+  const clean = String(categoryId || 'all').trim().toLowerCase();
+  const found = AUDIO_CATEGORIES.find((c) => c.id === clean);
+  const fallback = found ? found.label : clean;
+  return tr(`music_lib.categories.${clean}`, fallback);
+}
+
+export function getLocalizedTrackTitle(track, langOverride) {
+  if (!track) return tr('music_lib.common.untitled_track', 'Untitled Track');
+  const lang = String(langOverride || i18n?.resolvedLanguage || i18n?.language || 'en').toLowerCase();
+  if (lang.startsWith('ar') && track.title_ar) {
+    return track.title_ar;
+  }
+  return track.title || track.title_ar || tr('music_lib.common.untitled_track', 'Untitled Track');
+}
 
 export const BUILTIN_LICENSED_TRACKS = [
   {
@@ -31,12 +77,14 @@ export const BUILTIN_LICENSED_TRACKS = [
     title: 'Chill Oasis',
     title_ar: 'واحة الهدوء',
     artist_name: 'Famo Studio',
+    original_source: 'Famo Studio',
     category: 'chill',
     track_kind: 'music',
     audio_url: 'synth://chill-oasis',
     file_url: 'synth://chill-oasis',
     cover_url: null,
     duration_sec: 120,
+    visibility: 'global',
     license_type: 'platform_original',
     copyright_holder: 'Famo Media',
     attribution_text: 'Original procedural Lofi composition © Famo Studio — 100% Copyright-Safe',
@@ -50,12 +98,14 @@ export const BUILTIN_LICENSED_TRACKS = [
     title: 'Oriental Oud Nights',
     title_ar: 'ليالي العود الشرقية',
     artist_name: 'Famo Oriental Ensemble',
+    original_source: 'Famo Oriental Ensemble',
     category: 'arabic',
     track_kind: 'music',
     audio_url: 'synth://oriental-nights',
     file_url: 'synth://oriental-nights',
     cover_url: null,
     duration_sec: 120,
+    visibility: 'global',
     license_type: 'platform_original',
     copyright_holder: 'Famo Media',
     attribution_text: 'Original Hijaz Maqam synthesis © Famo Media — 100% Copyright-Safe',
@@ -69,12 +119,14 @@ export const BUILTIN_LICENSED_TRACKS = [
     title: 'Upbeat Lounge Groove',
     title_ar: 'إيقاع السهرة المبهج',
     artist_name: 'Famo Studio',
+    original_source: 'Famo Studio',
     category: 'upbeat',
     track_kind: 'music',
     audio_url: 'synth://upbeat-party',
     file_url: 'synth://upbeat-party',
     cover_url: null,
     duration_sec: 90,
+    visibility: 'global',
     license_type: 'platform_original',
     copyright_holder: 'Famo Media',
     attribution_text: 'Original Upbeat Lounge groove © Famo Studio — 100% Copyright-Safe',
@@ -88,12 +140,14 @@ export const BUILTIN_LICENSED_TRACKS = [
     title: 'Arena Gaming Pulse',
     title_ar: 'نبض الحماس والألعاب',
     artist_name: 'Famo Arcade Lab',
+    original_source: 'Famo Arcade Lab',
     category: 'gaming',
     track_kind: 'music',
     audio_url: 'synth://gaming-pulse',
     file_url: 'synth://gaming-pulse',
     cover_url: null,
     duration_sec: 90,
+    visibility: 'global',
     license_type: 'platform_original',
     copyright_holder: 'Famo Media',
     attribution_text: 'Original Arena Synthwave loop © Famo Media — 100% Copyright-Safe',
@@ -107,12 +161,14 @@ export const BUILTIN_LICENSED_TRACKS = [
     title: 'Midnight Aurora',
     title_ar: 'شفق منتصف الليل',
     artist_name: 'Famo Ambient Collective',
+    original_source: 'Famo Ambient Collective',
     category: 'ambient',
     track_kind: 'music',
     audio_url: 'synth://ambient-aurora',
     file_url: 'synth://ambient-aurora',
     cover_url: null,
     duration_sec: 150,
+    visibility: 'global',
     license_type: 'royalty_free',
     copyright_holder: 'Famo Media',
     attribution_text: 'Royalty-free ambient soundscape cleared for rooms, live broadcasts, and posts.',
@@ -126,12 +182,14 @@ export const BUILTIN_LICENSED_TRACKS = [
     title: 'Desert Breeze Maqam',
     title_ar: 'نسيم الصحراء الشرقي',
     artist_name: 'Famo Oriental Ensemble',
+    original_source: 'Famo Oriental Ensemble',
     category: 'arabic',
     track_kind: 'music',
     audio_url: 'synth://desert-breeze',
     file_url: 'synth://desert-breeze',
     cover_url: null,
     duration_sec: 110,
+    visibility: 'global',
     license_type: 'royalty_free',
     copyright_holder: 'Famo Media',
     attribution_text: 'Royalty-free warm Oriental lounge backing track © Famo Media.',
@@ -145,12 +203,14 @@ export const BUILTIN_LICENSED_TRACKS = [
     title: 'Starlight Lo-Fi Beats',
     title_ar: 'إيقاع النجوم الهادئ',
     artist_name: 'Famo Studio',
+    original_source: 'Famo Studio',
     category: 'chill',
     track_kind: 'music',
     audio_url: 'synth://lofi-starlight',
     file_url: 'synth://lofi-starlight',
     cover_url: null,
     duration_sec: 120,
+    visibility: 'global',
     license_type: 'cc0',
     copyright_holder: 'Famo Media (CC0 Dedication)',
     attribution_text: 'CC0 public-domain dedication synthesized lo-fi loop by Famo Studio.',
@@ -164,12 +224,14 @@ export const BUILTIN_LICENSED_TRACKS = [
     title: 'Celebration Chime',
     title_ar: 'نغمة الاحتفال',
     artist_name: 'Famo Sound Lab',
+    original_source: 'Famo Sound Lab',
     category: 'sfx',
     track_kind: 'sfx',
     audio_url: '/sounds/0403.mp3',
     file_url: '/sounds/0403.mp3',
     cover_url: null,
     duration_sec: 4,
+    visibility: 'global',
     license_type: 'platform_original',
     copyright_holder: 'Famo Media',
     attribution_text: 'Built-in Famo Sound Lab room & broadcast sound effect © Famo Media',
@@ -183,12 +245,14 @@ export const BUILTIN_LICENSED_TRACKS = [
     title: 'Victory Spotlight',
     title_ar: 'تأثير الفوز والتألق',
     artist_name: 'Famo Sound Lab',
+    original_source: 'Famo Sound Lab',
     category: 'sfx',
     track_kind: 'sfx',
     audio_url: '/sounds/0404.mp3',
     file_url: '/sounds/0404.mp3',
     cover_url: null,
     duration_sec: 4,
+    visibility: 'global',
     license_type: 'platform_original',
     copyright_holder: 'Famo Media',
     attribution_text: 'Built-in Famo Sound Lab PK & game victory sound effect © Famo Media',
@@ -202,12 +266,14 @@ export const BUILTIN_LICENSED_TRACKS = [
     title: 'Stage Applause & Cheer',
     title_ar: 'تصفيق وتحية الجمهور',
     artist_name: 'Famo Sound Lab',
+    original_source: 'Famo Sound Lab',
     category: 'sfx',
     track_kind: 'sfx',
     audio_url: '/sounds/0405.mp3',
     file_url: '/sounds/0405.mp3',
     cover_url: null,
     duration_sec: 4,
+    visibility: 'global',
     license_type: 'platform_original',
     copyright_holder: 'Famo Media',
     attribution_text: 'Built-in Famo Sound Lab live stage applause sound effect © Famo Media',
@@ -218,76 +284,206 @@ export const BUILTIN_LICENSED_TRACKS = [
   },
 ];
 
-// Approved track registry hydrated from BUILTIN_LICENSED_TRACKS + `list_platform_audio_tracks`
+// Approved track registries hydrated from BUILTIN_LICENSED_TRACKS + `get_audio_library` / `list_platform_audio_tracks`
 const licensedUrlMap = new Map();
+const licensedIdMap = new Map();
 let licensedLibraryHydrated = false;
 
-function normalizeTrackRecord(raw) {
+export function isLicensedLibraryHydrated() {
+  return licensedLibraryHydrated;
+}
+
+export function normalizeAudioTrackRecord(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const audioUrl = String(raw.audio_url || raw.file_url || raw.url || '').trim();
   if (!audioUrl) return null;
 
-  const id = String(raw.id || `track-${audioUrl}`).trim();
-  const artistName = raw.artist_name || raw.artistName || raw.artist || 'Famo Studio';
-  const copyrightHolder = raw.copyright_holder || 'Famo Media';
-  const title = raw.title || 'Licensed Track';
+  const id = String(raw.id || raw.track_id || `track-${audioUrl}`).trim();
+  const uploadedBy = sanitizeUuid(raw.uploaded_by || raw.uploadedBy);
+  const publisherName =
+    String(raw.publisher_name || raw.publisherName || '').trim() || null;
+  const publisherUsername =
+    String(raw.publisher_username || raw.publisherUsername || '').trim() || null;
+  const publisherAvatar =
+    String(raw.publisher_avatar || raw.publisherAvatar || '').trim() || null;
+
+  const defaultStudio = tr('music_lib.common.famo_studio', 'Famo Studio');
+  const artistName =
+    String(raw.artist_name || raw.artistName || raw.artist || '').trim() ||
+    publisherName ||
+    defaultStudio;
+  const originalSource =
+    String(raw.original_source || raw.originalSource || '').trim() ||
+    artistName;
+  const copyrightHolder =
+    String(raw.copyright_holder || '').trim() ||
+    publisherName ||
+    tr('music_lib.common.famo_media', 'Famo Media');
+  const title =
+    String(raw.title || '').trim() ||
+    tr('music_lib.common.licensed_track', 'Licensed Track');
+  const visibility =
+    raw.visibility === 'personal' ? 'personal' : 'global';
+  const licenseType =
+    raw.license_type ||
+    (uploadedBy ? 'user_uploaded' : 'royalty_free');
 
   return {
     id,
     title,
-    title_ar: raw.title_ar || raw.titleAr || title,
+    title_ar: String(raw.title_ar || raw.titleAr || '').trim() || title,
     artist_name: artistName,
     artist: artistName,
-    category: raw.category || 'ambient',
+    original_source: originalSource,
+    source_url: raw.source_url || raw.sourceUrl || null,
+    category: raw.category || (uploadedBy ? 'community' : 'ambient'),
     track_kind: raw.track_kind || (raw.category === 'sfx' ? 'sfx' : 'music'),
     audio_url: audioUrl,
     file_url: audioUrl,
     url: audioUrl,
     cover_url: raw.cover_url || null,
-    duration_sec: Math.max(1, Number(raw.duration_sec) || 30),
-    license_type: raw.license_type || 'royalty_free',
+    duration_sec: Math.max(1, Math.round(Number(raw.duration_sec ?? raw.duration_seconds) || 30)),
+    visibility,
+    license_type: licenseType,
     copyright_holder: copyrightHolder,
     attribution_text:
-      raw.attribution_text || `${title} — Licensed via ${copyrightHolder}`,
+      raw.attribution_text ||
+      (publisherName
+        ? `${title} — ${originalSource}`
+        : `${title} — ${copyrightHolder}`),
     license_reference_url: raw.license_reference_url || null,
     allowed_in_rooms: raw.allowed_in_rooms !== false,
     allowed_in_posts: raw.allowed_in_posts !== false,
     allowed_for_commercial: raw.allowed_for_commercial !== false,
-    play_count: Number(raw.play_count || 0),
+    play_count: Math.max(0, Number(raw.play_count || 0)),
+    save_count: Math.max(0, Number(raw.save_count || 0)),
+    uploaded_by: uploadedBy,
+    publisher_name: publisherName,
+    publisher_username: publisherUsername,
+    publisher_avatar: publisherAvatar,
+    is_saved_by_me: Boolean(raw.is_saved_by_me ?? raw.isSavedByMe ?? false),
+    is_owned_by_me: Boolean(raw.is_owned_by_me ?? raw.isOwnedByMe ?? false),
+    created_at: raw.created_at || null,
     isBuiltIn: !UUID_REGEX.test(id),
   };
 }
 
-BUILTIN_LICENSED_TRACKS.forEach((item) => {
-  const normalized = normalizeTrackRecord(item);
-  if (normalized) {
-    licensedUrlMap.set(normalized.audio_url, normalized);
+export function registerLicensedTrack(rawOrTrack) {
+  const normalized = normalizeAudioTrackRecord(rawOrTrack);
+  if (!normalized) return null;
+  const existingByUrl = licensedUrlMap.get(normalized.audio_url);
+  const merged = existingByUrl
+    ? {
+        ...existingByUrl,
+        ...normalized,
+        publisher_name: normalized.publisher_name || existingByUrl.publisher_name,
+        publisher_username: normalized.publisher_username || existingByUrl.publisher_username,
+        publisher_avatar: normalized.publisher_avatar || existingByUrl.publisher_avatar,
+        original_source: normalized.original_source || existingByUrl.original_source,
+      }
+    : normalized;
+  licensedUrlMap.set(merged.audio_url, merged);
+  if (UUID_REGEX.test(merged.id)) {
+    licensedIdMap.set(merged.id, merged);
   }
+  return merged;
+}
+
+export function registerLicensedTracks(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map(registerLicensedTrack).filter(Boolean);
+}
+
+export function unregisterLicensedTrack(trackIdOrUrl) {
+  const key = String(trackIdOrUrl || '').trim();
+  if (!key) return;
+  if (licensedIdMap.has(key)) {
+    const found = licensedIdMap.get(key);
+    licensedIdMap.delete(key);
+    if (found?.audio_url) {
+      licensedUrlMap.delete(found.audio_url);
+    }
+    return;
+  }
+  if (licensedUrlMap.has(key)) {
+    const found = licensedUrlMap.get(key);
+    licensedUrlMap.delete(key);
+    if (found?.id) {
+      licensedIdMap.delete(found.id);
+    }
+  }
+}
+
+export function getTrackMetaById(trackId) {
+  const clean = sanitizeUuid(trackId);
+  if (!clean) return null;
+  return licensedIdMap.get(clean) || null;
+}
+
+BUILTIN_LICENSED_TRACKS.forEach((item) => {
+  registerLicensedTrack(item);
 });
 
+function isFamoRoomSongsStorageUrl(cleanUrl) {
+  if (
+    /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/(?:public|sign)\/room-songs\/.+/i.test(
+      cleanUrl
+    )
+  ) {
+    return true;
+  }
+  const supaBase = String(import.meta.env?.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+  if (
+    supaBase &&
+    cleanUrl.startsWith(`${supaBase}/storage/v1/object/`) &&
+    cleanUrl.includes('/room-songs/')
+  ) {
+    return true;
+  }
+  return false;
+}
+
 /**
- * Checks whether an audio URL is approved under platform copyright policy.
- * Rejects arbitrary user-supplied http(s)://, blob:, or data: URLs unless
- * explicitly present in `platform_audio_tracks`.
+ * Checks whether an audio URL is approved for playback across Famo surfaces.
+ * Accepts:
+ * - Built-in `synth://*` procedural audio and `/sounds/*` SFX
+ * - Registered `platform_audio_tracks` catalog URLs (Personal & Global libraries)
+ * - Authenticated user uploads & all 40 restored historical tracks in Famo's `room-songs` bucket
+ * Rejects arbitrary third-party external http(s)://, blob:, and data: URLs.
  */
 export function isLicensedAudioUrl(url) {
   const clean = String(url || '').trim();
   if (!clean) return false;
   if (clean.startsWith('synth://')) return true;
-  if (/^\/sounds\/[a-zA-Z0-9/_-]+\.(mp3|wav|ogg)$/i.test(clean)) return true;
-  return licensedUrlMap.has(clean);
+  if (/^\/sounds\/[a-zA-Z0-9/_-]+\.(mp3|wav|ogg|m4a|aac|webm)$/i.test(clean)) return true;
+  if (licensedUrlMap.has(clean)) return true;
+  if (isFamoRoomSongsStorageUrl(clean)) return true;
+  return false;
 }
 
 /**
- * Looks up licensed metadata (artist, license badge, copyright holder, DB track UUID)
+ * Looks up metadata (artist, original source, publisher, license badge, DB track UUID)
  * for any track URL or playlist item.
  */
 export function getLicensedTrackMeta(urlOrTrack) {
   if (!urlOrTrack) return null;
+  if (typeof urlOrTrack === 'object') {
+    const trackId = sanitizeUuid(urlOrTrack.track_id || urlOrTrack.id);
+    if (trackId && licensedIdMap.has(trackId)) {
+      const registeredById = licensedIdMap.get(trackId);
+      return {
+        ...registeredById,
+        playlist_row_id: urlOrTrack.id,
+        title: urlOrTrack.title || registeredById.title,
+      };
+    }
+  }
+
   const url =
     typeof urlOrTrack === 'string'
       ? urlOrTrack.trim()
       : String(urlOrTrack.audio_url || urlOrTrack.file_url || urlOrTrack.url || '').trim();
+
   if (url && licensedUrlMap.has(url)) {
     const registered = licensedUrlMap.get(url);
     if (typeof urlOrTrack === 'object') {
@@ -299,8 +495,9 @@ export function getLicensedTrackMeta(urlOrTrack) {
     }
     return registered;
   }
+
   if (typeof urlOrTrack === 'object') {
-    return normalizeTrackRecord(urlOrTrack);
+    return normalizeAudioTrackRecord(urlOrTrack);
   }
   return null;
 }
@@ -313,24 +510,67 @@ function matchesTrackFilters(track, { scope, category, search, commercialOnly })
   if (category && category !== 'all') {
     if (category === 'music' && track.track_kind !== 'music') return false;
     if (category === 'sfx' && track.track_kind !== 'sfx' && track.category !== 'sfx') return false;
-    if (category !== 'music' && category !== 'sfx' && track.category !== category) return false;
+    if (category === 'community' && !track.uploaded_by && track.category !== 'community') {
+      return false;
+    }
+    if (
+      category !== 'music' &&
+      category !== 'sfx' &&
+      category !== 'community' &&
+      track.category !== category
+    ) {
+      return false;
+    }
   }
   if (search) {
     const q = search.toLowerCase();
-    const hay = `${track.title || ''} ${track.title_ar || ''} ${track.artist_name || ''} ${track.category || ''}`.toLowerCase();
+    const hay = [
+      track.title,
+      track.title_ar,
+      track.artist_name,
+      track.original_source,
+      track.publisher_name,
+      track.publisher_username,
+      track.category,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
     if (!hay.includes(q)) return false;
   }
   return true;
 }
 
+function extractTrackArray(data) {
+  if (Array.isArray(data)) return data;
+  if (typeof data === 'string') {
+    try {
+      const parsed = JSON.parse(data);
+      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed?.tracks)) return parsed.tracks;
+      if (Array.isArray(parsed?.items)) return parsed.items;
+    } catch {
+      return null;
+    }
+  }
+  if (data && typeof data === 'object') {
+    if (Array.isArray(data.tracks)) return data.tracks;
+    if (Array.isArray(data.items)) return data.items;
+  }
+  return null;
+}
+
 /**
- * Loads active, non-DMCA-muted tracks from `list_platform_audio_tracks` RPC,
- * registers their URLs in the client copyright whitelist, and guarantees the
- * built-in procedural synth + licensed SFX tracks are available.
+ * Loads active, non-DMCA-muted tracks from `get_audio_library` (with graceful fallback to
+ * `list_platform_audio_tracks`), registers their URLs in the client registry, and guarantees
+ * built-in procedural synth + SFX tracks are available.
  */
 export async function fetchLicensedAudioLibrary(opts = {}) {
   const safeOpts = opts && typeof opts === 'object' ? opts : {};
   const scope = String(safeOpts.scope ?? safeOpts.p_scope ?? 'rooms').trim() || 'rooms';
+  const libraryScope = String(safeOpts.libraryScope || 'global').trim() || 'global';
+  const surface =
+    scope === 'posts' ? 'posts' : scope === 'rooms' || scope === 'live' ? 'rooms' : 'all';
   const rawCategory = safeOpts.category ?? safeOpts.p_category ?? null;
   const category =
     rawCategory && String(rawCategory).trim() && String(rawCategory).trim() !== 'all'
@@ -343,32 +583,62 @@ export async function fetchLicensedAudioLibrary(opts = {}) {
   );
 
   let dbTracks = [];
+  let loadedFromPrimary = false;
+
   try {
-    const { data, error } = await supabase.rpc('list_platform_audio_tracks', {
-      p_scope: scope,
-      p_category: category,
+    const { data, error } = await supabase.rpc('get_audio_library', {
+      p_scope: libraryScope,
       p_search: search,
-      p_commercial_only: commercialOnly,
+      p_category: category,
+      p_surface: surface,
+      p_limit: Number(safeOpts.limit) || 100,
+      p_offset: Number(safeOpts.offset) || 0,
     });
 
-    if (!error && Array.isArray(data)) {
-      dbTracks = data.map(normalizeTrackRecord).filter(Boolean);
-      dbTracks.forEach((track) => {
-        licensedUrlMap.set(track.audio_url, track);
-      });
-      if (!category && !search) {
+    const rows = !error ? extractTrackArray(data) : null;
+    if (rows) {
+      dbTracks = registerLicensedTracks(rows);
+      if (commercialOnly) {
+        dbTracks = dbTracks.filter((t) => t.allowed_for_commercial !== false);
+      }
+      loadedFromPrimary = true;
+      if (!category && !search && libraryScope === 'global') {
         licensedLibraryHydrated = true;
       }
     }
-  } catch (err) {
-    console.warn('[ROOM_MUSIC] Falling back to built-in licensed catalog:', err?.message || err);
+  } catch {
+    // Fall through to legacy RPC
+  }
+
+  if (!loadedFromPrimary && libraryScope !== 'mine') {
+    try {
+      const { data, error } = await supabase.rpc('list_platform_audio_tracks', {
+        p_scope: scope === 'live' ? 'rooms' : scope,
+        p_category: category,
+        p_search: search,
+        p_commercial_only: commercialOnly,
+      });
+
+      if (!error && Array.isArray(data)) {
+        dbTracks = registerLicensedTracks(data);
+        if (!category && !search) {
+          licensedLibraryHydrated = true;
+        }
+      }
+    } catch (err) {
+      console.warn('[ROOM_MUSIC] Falling back to built-in catalog:', err?.message || err);
+    }
+  }
+
+  if (libraryScope === 'mine' || libraryScope === 'community') {
+    return dbTracks;
   }
 
   const merged = [...dbTracks];
   const seenUrls = new Set(dbTracks.map((t) => t.audio_url));
 
   BUILTIN_LICENSED_TRACKS.forEach((builtin) => {
-    const normalized = normalizeTrackRecord(builtin);
+    const normalized = registerLicensedTrack(builtin);
     if (
       normalized &&
       !seenUrls.has(normalized.audio_url) &&
@@ -404,7 +674,12 @@ export async function submitAudioCopyrightReport(payload = {}) {
   ).trim();
 
   if (!rightsHolder || !details) {
-    const validationError = new Error('Rights holder name and claim details are required.');
+    const validationError = new Error(
+      tr(
+        'music_lib.dmca.error_required',
+        'Rights holder name and claim details are required.'
+      )
+    );
     return { success: false, data: null, error: validationError };
   }
 
@@ -413,7 +688,12 @@ export async function submitAudioCopyrightReport(payload = {}) {
   ).trim();
 
   if (rawEvidence && !/^https?:\/\//i.test(rawEvidence)) {
-    const urlError = new Error('Evidence URL must start with http:// or https://');
+    const urlError = new Error(
+      tr(
+        'music_lib.dmca.error_invalid_url',
+        'Evidence URL must start with http:// or https://'
+      )
+    );
     return { success: false, data: null, error: urlError };
   }
 
@@ -482,7 +762,6 @@ const SYNTH_PRESETS = {
     padWave: 'triangle',
     leadWave: 'sawtooth',
     filterCutoff: 1900,
-    // D Hijaz Maqam: D(62), Eb(63), F#(66), G(67), A(69), Bb(70), C(72), D(74)
     chords: [
       [50, 57, 62],
       [51, 55, 63],
@@ -496,7 +775,6 @@ const SYNTH_PRESETS = {
     padWave: 'sine',
     leadWave: 'triangle',
     filterCutoff: 1750,
-    // Warm Oriental A Hijaz / Bayati feel
     chords: [
       [45, 52, 57],
       [46, 53, 58],
@@ -511,10 +789,10 @@ const SYNTH_PRESETS = {
     leadWave: 'square',
     filterCutoff: 2300,
     chords: [
-      [57, 60, 64], // Am
-      [53, 57, 60], // F
-      [48, 52, 55], // C
-      [55, 59, 62], // G
+      [57, 60, 64],
+      [53, 57, 60],
+      [48, 52, 55],
+      [55, 59, 62],
     ],
     melody: [69, 72, 76, 72, 69, 76, 74, 72, 67, 72, 76, 79, 74, 71, 67, null],
   },
@@ -524,10 +802,10 @@ const SYNTH_PRESETS = {
     leadWave: 'sawtooth',
     filterCutoff: 2100,
     chords: [
-      [45, 52, 57], // A5
-      [41, 48, 53], // F5
-      [43, 50, 55], // G5
-      [40, 47, 52], // E5
+      [45, 52, 57],
+      [41, 48, 53],
+      [43, 50, 55],
+      [40, 47, 52],
     ],
     melody: [69, 72, 76, 81, 76, 72, 69, 72, 65, 69, 72, 77, 74, 71, 68, 64],
   },
@@ -594,12 +872,6 @@ function getAudioContextConstructor() {
   return window.AudioContext || window.webkitAudioContext || null;
 }
 
-/**
- * Checks whether `lkRoom` permits publishing a secondary `{ name: 'music', source: 'unknown' }`
- * audio track (`Track.Source.Unknown === 0`).
- * - Video Broadcast (`famo-live` with `music_allowed`): `canPublish === true` and `canPublishSources` includes `0` -> true.
- * - Voice Rooms (`voice-context-v1`): `canPublishSources` is `[2]` (microphone-only) or `canPublish === false` -> false.
- */
 function canPublishMusicToLiveKit(lkRoom) {
   const lp = lkRoom?.localParticipant;
   if (!lp || typeof lp.publishTrack !== 'function') return false;
@@ -658,7 +930,7 @@ export class RoomMusicPlayer {
   }
 
   getBuiltInTracks() {
-    return BUILTIN_LICENSED_TRACKS.map(normalizeTrackRecord).filter(Boolean);
+    return BUILTIN_LICENSED_TRACKS.map(normalizeAudioTrackRecord).filter(Boolean);
   }
 
   isUrlLicensed(url) {
@@ -742,7 +1014,6 @@ export class RoomMusicPlayer {
 
     const stepSec = preset.stepMs / 1000;
 
-    // Trigger warm chord pad every 8 steps
     if (stepIdx % 8 === 0) {
       const chord = preset.chords[Math.floor(stepIdx / 8) % preset.chords.length];
       const padFilter = ctx.createBiquadFilter();
@@ -767,7 +1038,6 @@ export class RoomMusicPlayer {
       });
     }
 
-    // Trigger plucked melodic note
     const noteMidi = preset.melody[stepIdx % preset.melody.length];
     if (noteMidi !== null && noteMidi !== undefined) {
       const leadFilter = ctx.createBiquadFilter();
@@ -847,7 +1117,7 @@ export class RoomMusicPlayer {
     return true;
   }
 
-  async _startHtmlAudioTrack(trackMeta, epoch) {
+  async _startHtmlAudioTrack(trackMeta, epoch, requireWebAudioGraph = false) {
     if (typeof window === 'undefined' || typeof Audio === 'undefined') return false;
 
     const ctx = this.getContext();
@@ -860,13 +1130,26 @@ export class RoomMusicPlayer {
     }
     if (epoch !== this.epoch) return false;
 
+    const bindEnded = (audio) => {
+      audio.onended = () => {
+        if (epoch !== this.epoch) return;
+        const cb = this.onEnded;
+        void this.stop();
+        if (typeof cb === 'function') {
+          try {
+            cb();
+          } catch (err) {
+            console.error('[ROOM_MUSIC] onEnded callback error:', err);
+          }
+        }
+      };
+    };
+
     const audio = new Audio();
     audio.preload = 'auto';
     audio.crossOrigin = 'anonymous';
     audio.src = trackMeta.audio_url;
 
-    // Route HTMLAudio into WebAudio masterGain so both local speakers AND LiveKit
-    // MediaStreamDestination receive identical volume-controlled PCM frames.
     let routedThroughWebAudio = false;
     if (ctx && this.synthMasterGain) {
       try {
@@ -883,19 +1166,7 @@ export class RoomMusicPlayer {
       audio.volume = this.volume;
     }
 
-    audio.onended = () => {
-      if (epoch !== this.epoch) return;
-      const cb = this.onEnded;
-      void this.stop();
-      if (typeof cb === 'function') {
-        try {
-          cb();
-        } catch (err) {
-          console.error('[ROOM_MUSIC] onEnded callback error:', err);
-        }
-      }
-    };
-
+    bindEnded(audio);
     this.audioEl = audio;
     this.mode = 'audio';
 
@@ -910,21 +1181,44 @@ export class RoomMusicPlayer {
       return true;
     } catch (err) {
       if (epoch !== this.epoch) return false;
-      // Fallback to procedural synthesizer on the SAME WebAudio graph (including LiveKit stream!)
+      this._stopHtmlAudioOnly();
+
+      // If WebAudio CORS mode failed when LiveKit capture is not required, retry direct HTMLAudio
+      if (!requireWebAudioGraph && /^https?:\/\//i.test(trackMeta.audio_url)) {
+        try {
+          const fallbackAudio = new Audio(trackMeta.audio_url);
+          fallbackAudio.preload = 'auto';
+          fallbackAudio.volume = this.volume;
+          bindEnded(fallbackAudio);
+          this.audioEl = fallbackAudio;
+          this.mode = 'audio';
+          await fallbackAudio.play();
+          if (epoch !== this.epoch) {
+            this._stopHtmlAudioOnly();
+            return false;
+          }
+          this.isPlaying = true;
+          this.isPaused = false;
+          return true;
+        } catch {
+          this._stopHtmlAudioOnly();
+        }
+      }
+
+      // Fallback to procedural synthesizer on the SAME WebAudio graph
       const isSfx = trackMeta.track_kind === 'sfx' || trackMeta.category === 'sfx';
       const fallbackSlug = isSfx
         ? trackMeta.audio_url.includes('0403')
           ? 'sfx-chime'
           : trackMeta.audio_url.includes('0404')
-          ? 'sfx-fanfare'
-          : 'sfx-applause'
+            ? 'sfx-fanfare'
+            : 'sfx-applause'
         : trackMeta.category || 'chill-oasis';
 
       console.warn(
         `[ROOM_MUSIC] Audio URL (${routedThroughWebAudio ? 'WebAudio' : 'HTMLAudio'}) unavailable; using procedural synth (${fallbackSlug}):`,
         err?.message || err
       );
-      this._stopHtmlAudioOnly();
       return this._startSynthTrack(
         {
           ...trackMeta,
@@ -935,16 +1229,6 @@ export class RoomMusicPlayer {
     }
   }
 
-  /**
-   * Plays a licensed platform audio track or sound effect, and publishes a
-   * `{ name: 'music', source: 'unknown' }` LiveKit track whenever `lkRoom`
-   * permits `source: 0` (Video Broadcast), while cleanly falling back to local
-   * playback when `lkRoom` is null or `voice-context-v1` mic-only (`[2]`).
-   *
-   * @param {string | object} trackOrUrl
-   * @param {object} [lkRoomOrOpts] - LiveKit Room instance or `{ volume, lkRoom }` options
-   * @returns {Promise<boolean>}
-   */
   async playSong(trackOrUrl, lkRoomOrOpts = null) {
     let lkRoom = null;
     if (lkRoomOrOpts && typeof lkRoomOrOpts === 'object') {
@@ -965,6 +1249,10 @@ export class RoomMusicPlayer {
     this.lastError = null;
 
     const passedObject = trackOrUrl && typeof trackOrUrl === 'object' ? trackOrUrl : null;
+    if (passedObject && isLicensedAudioUrl(passedObject.audio_url || passedObject.file_url || passedObject.url)) {
+      registerLicensedTrack(passedObject);
+    }
+
     const targetUrl = String(
       passedObject
         ? passedObject.audio_url || passedObject.file_url || passedObject.url || ''
@@ -976,7 +1264,6 @@ export class RoomMusicPlayer {
       return false;
     }
 
-    // Hydrate DB whitelist once if an http(s) URL is requested before library fetch
     if (!isLicensedAudioUrl(targetUrl) && /^https?:\/\//i.test(targetUrl) && !licensedLibraryHydrated) {
       await fetchLicensedAudioLibrary({ scope: 'rooms' });
       if (epoch !== this.epoch) return false;
@@ -997,17 +1284,25 @@ export class RoomMusicPlayer {
 
     const registeredMeta =
       licensedUrlMap.get(targetUrl) ||
-      normalizeTrackRecord(
+      registerLicensedTrack(
         passedObject || {
           title: targetUrl.startsWith('synth://')
             ? targetUrl.replace('synth://', '')
-            : 'Licensed Audio',
+            : tr('music_lib.common.licensed_track', 'Licensed Track'),
           audio_url: targetUrl,
           track_kind: /^\/sounds\//i.test(targetUrl) ? 'sfx' : 'music',
-          category: /^\/sounds\//i.test(targetUrl) ? 'sfx' : 'chill',
+          category: /^\/sounds\//i.test(targetUrl)
+            ? 'sfx'
+            : isFamoRoomSongsStorageUrl(targetUrl)
+              ? 'community'
+              : 'chill',
           duration_sec: /^\/sounds\//i.test(targetUrl) ? 4 : 60,
-          license_type: targetUrl.startsWith('synth://') ? 'platform_original' : 'royalty_free',
-          copyright_holder: 'Famo Media',
+          license_type: targetUrl.startsWith('synth://')
+            ? 'platform_original'
+            : isFamoRoomSongsStorageUrl(targetUrl)
+              ? 'user_uploaded'
+              : 'royalty_free',
+          copyright_holder: tr('music_lib.common.famo_media', 'Famo Media'),
         }
       );
 
@@ -1022,7 +1317,7 @@ export class RoomMusicPlayer {
 
     const started = targetUrl.startsWith('synth://')
       ? await this._startSynthTrack(registeredMeta, epoch)
-      : await this._startHtmlAudioTrack(registeredMeta, epoch);
+      : await this._startHtmlAudioTrack(registeredMeta, epoch, wantLiveKitPublish);
 
     if (!started || epoch !== this.epoch) {
       if (epoch === this.epoch) await this.stop();
@@ -1077,7 +1372,6 @@ export class RoomMusicPlayer {
 
     if (!isLicensedAudioUrl(url)) return false;
 
-    // If a LiveKit broadcast room is provided and idle, route through playSong so viewers hear SFX too
     if (lkRoom && !this.isPlaying && canPublishMusicToLiveKit(lkRoom)) {
       return this.playSong(sfxOrUrl, lkRoom);
     }
@@ -1095,7 +1389,6 @@ export class RoomMusicPlayer {
       }
     }
 
-    // One-shot procedural SFX chime fallback
     const ctx = this.getContext();
     if (!ctx || !this.synthMasterGain) return false;
     try {
@@ -1103,8 +1396,8 @@ export class RoomMusicPlayer {
       const notes = url.includes('0404')
         ? [67, 72, 76, 79]
         : url.includes('0405')
-        ? [60, 64, 67, 72, 76]
-        : [72, 76, 79, 84];
+          ? [60, 64, 67, 72, 76]
+          : [72, 76, 79, 84];
       const base = ctx.currentTime;
       notes.forEach((midi, idx) => {
         const osc = ctx.createOscillator();

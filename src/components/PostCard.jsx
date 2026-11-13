@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import FamoEmptyState from '@/components/FamoEmptyState';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import PostGiftPanel from '@/components/PostGiftPanel';
 import { useToast } from '@/components/ui/use-toast';
@@ -31,7 +32,6 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { loadPostEngagement } from '@/lib/postEngagement';
 import { nextViewCount } from '@/lib/postMedia';
@@ -45,6 +45,7 @@ import PostPrivacySettings from '@/components/profile/PostPrivacySettings';
 import { getFilterCss, overlayFontPx } from '@/lib/postFilters';
 import {
   deleteMyPost,
+  formatTimeAgo,
   normalizeAudio,
   normalizeTextOverlays,
   recordShare,
@@ -75,6 +76,11 @@ export default function PostCard({
   silentPreview = false,
   previewBlocked = false,
 }) {
+  const { t, i18n } = useTranslation();
+  const activeLocale = i18n.resolvedLanguage || i18n.language || 'en';
+  const isArabic = activeLocale.startsWith('ar');
+  const isRtl = i18n.dir() === 'rtl';
+
   const { requireQuality } = useQualityGate();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -428,7 +434,7 @@ export default function PostCard({
           `
           id, gems_awarded, coins_spent, created_at,
           sender:sender_id (name, avatar_url, profile_id),
-          gift:gift_id (name_en, icon_url)
+          gift:gift_id (name_en, name_ar, icon_url)
         `
         )
         .eq('post_id', post.id)
@@ -557,15 +563,17 @@ export default function PostCard({
         input?.setSelectionRange(next.cursor, next.cursor);
       });
     } catch {
-      setCommentError('This friend is unavailable. Choose another friend.');
+      setCommentError(t('feed_moments.post_card.friend_unavailable'));
     }
   };
 
   const overlayBoxWidth = mediaSize.width || 360;
+  const giftCountNum = Number(post.gift_count || post.giftsCount || 0);
 
   return (
     <div
       ref={setCardElementRefs}
+      dir={isRtl ? 'rtl' : 'ltr'}
       style={commentViewport.mediaStyle}
       className={cn(
         'famo-post overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm',
@@ -581,45 +589,52 @@ export default function PostCard({
 
       {actionHost?.node &&
         createPortal(
-          <div role="toolbar" aria-label="Post actions" className="famo-media-action-buttons">
+          <div
+            role="toolbar"
+            aria-label={t('feed_moments.post_card.actions_toolbar_aria')}
+            className="famo-media-action-buttons"
+          >
             <button
-              aria-label={liked ? 'Unlike' : 'Like'}
+              aria-label={liked ? t('feed_moments.post_card.unlike') : t('feed_moments.post_card.like')}
               aria-pressed={liked}
               onClick={handleLike}
             >
               <Heart className={liked ? 'fill-rose-500 text-rose-500' : ''} />
-              <span>Like</span>
-            </button>
-            <button aria-label="Comment" onClick={() => openFromMedia(handleToggleComments)}>
-              <MessageCircle />
-              <span>Comment</span>
-            </button>
-            <button aria-label="Share" onClick={handleShare}>
-              <Share2 />
-              <span>Share</span>
+              <span>{t('feed_moments.post_card.like')}</span>
             </button>
             <button
-              aria-label="Repost"
+              aria-label={t('feed_moments.post_card.comment')}
+              onClick={() => openFromMedia(handleToggleComments)}
+            >
+              <MessageCircle />
+              <span>{t('feed_moments.post_card.comment')}</span>
+            </button>
+            <button aria-label={t('feed_moments.post_card.share')} onClick={handleShare}>
+              <Share2 />
+              <span>{t('feed_moments.post_card.share')}</span>
+            </button>
+            <button
+              aria-label={t('feed_moments.post_card.repost')}
               onClick={() => openFromMedia(() => setShowRepostConfirm(true))}
             >
               <Repeat2 />
-              <span>Repost</span>
+              <span>{t('feed_moments.post_card.repost')}</span>
             </button>
             <button
-              aria-label="Gift"
+              aria-label={t('feed_moments.post_card.gift')}
               disabled={postType !== 'video' || !currentUserId || currentUserId === post.user_id}
               onClick={() => openFromMedia(() => setShowGiftPanel(true))}
             >
               <Gift />
-              <span>Gift</span>
+              <span>{t('feed_moments.post_card.gift')}</span>
             </button>
             <button
-              aria-label={saved ? 'Unsave' : 'Save'}
+              aria-label={saved ? t('feed_moments.post_card.unsave') : t('feed_moments.post_card.save')}
               aria-pressed={saved}
               onClick={handleSave}
             >
               <Bookmark className={saved ? 'fill-indigo-400 text-indigo-400' : ''} />
-              <span>Save</span>
+              <span>{t('feed_moments.post_card.save')}</span>
             </button>
           </div>,
           actionHost.node
@@ -631,17 +646,13 @@ export default function PostCard({
           <ProfileIdentity
             compact
             profile={identityFor(author)}
-            subtitle={
-              post.created_at
-                ? formatDistanceToNow(new Date(post.created_at), { addSuffix: true })
-                : ''
-            }
+            subtitle={post.created_at ? formatTimeAgo(post.created_at, activeLocale) : ''}
           />
         </div>
 
         {post.is_pinned && (
           <span className="flex items-center gap-1 text-xs font-medium text-amber-500">
-            📌 Pinned
+            📌 {t('feed_moments.post_card.pinned')}
           </span>
         )}
 
@@ -662,12 +673,12 @@ export default function PostCard({
             <button
               onClick={() => setShowOwnerMenu(!showOwnerMenu)}
               className="p-1 text-gray-400 transition hover:text-gray-600"
-              aria-label="Open owner post menu"
+              aria-label={t('feed_moments.post_card.owner_menu_aria')}
             >
               <MoreVertical className="h-4 w-4" />
             </button>
             {showOwnerMenu && (
-              <div className="absolute right-0 top-8 z-20 w-44 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl">
+              <div className="absolute end-0 top-8 z-20 w-48 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl">
                 <button
                   onClick={async () => {
                     setShowOwnerMenu(false);
@@ -677,9 +688,9 @@ export default function PostCard({
                       .eq('id', post.id);
                     if (onUpdate) onUpdate();
                   }}
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50"
+                  className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-gray-700 hover:bg-gray-50"
                 >
-                  📌 {post.is_pinned ? 'Unpin' : 'Pin Post'}
+                  📌 {post.is_pinned ? t('feed_moments.post_card.unpin') : t('feed_moments.post_card.pin_post')}
                 </button>
 
                 <button
@@ -687,38 +698,38 @@ export default function PostCard({
                     setShowOwnerMenu(false);
                     setShowPrivacyModal(true);
                   }}
-                  className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50"
+                  className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm text-gray-700 hover:bg-gray-50"
                 >
-                  🔒 Privacy
+                  🔒 {t('feed_moments.post_card.privacy')}
                 </button>
                 <button
                   onClick={() => {
                     setShowOwnerMenu(false);
                     setShowPostPermissions(true);
                   }}
-                  className="w-full px-4 py-3 text-left text-sm text-gray-700 hover:bg-gray-50"
+                  className="w-full px-4 py-3 text-start text-sm text-gray-700 hover:bg-gray-50"
                 >
-                  Interaction privacy
+                  {t('feed_moments.post_card.interaction_privacy')}
                 </button>
 
                 <button
                   onClick={async () => {
                     setShowOwnerMenu(false);
-                    if (!window.confirm('Delete this post?')) return;
+                    if (!window.confirm(t('feed_moments.post_card.delete_confirm'))) return;
                     const res = await deleteMyPost(post.id);
                     if (!res.success) {
                       toast({
                         variant: 'destructive',
-                        title: 'Failed to delete post',
-                        description: res.message || 'Please try again.',
+                        title: t('feed_moments.post_card.delete_failed_title'),
+                        description: res.message || t('feed_moments.post_card.try_again'),
                       });
                       return;
                     }
                     if (onUpdate) onUpdate();
                   }}
-                  className="flex w-full items-center gap-2 border-t border-gray-100 px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"
+                  className="flex w-full items-center gap-2 border-t border-gray-100 px-4 py-2.5 text-start text-sm text-red-600 hover:bg-red-50"
                 >
-                  🗑️ Delete
+                  🗑️ {t('feed_moments.post_card.delete')}
                 </button>
               </div>
             )}
@@ -726,25 +737,25 @@ export default function PostCard({
         )}
 
         {currentUserId && currentUserId !== post.user_id && (
-          <div className="relative ml-auto" ref={reportMenuRef}>
+          <div className="relative ms-auto" ref={reportMenuRef}>
             <button
               onClick={() => setShowPostReport(!showPostReport)}
               className="p-1 text-gray-300 transition hover:text-gray-500"
-              aria-label="Report post"
+              aria-label={t('feed_moments.post_card.report_post_aria')}
             >
               <MoreVertical className="h-4 w-4" />
             </button>
             {showPostReport && (
-              <div className="absolute right-0 top-8 z-10 w-48 overflow-hidden rounded-xl border bg-white shadow-lg">
+              <div className="absolute end-0 top-8 z-10 w-52 overflow-hidden rounded-xl border bg-white shadow-lg">
                 <button
                   onClick={() => {
                     setShowPostReport(false);
                     setReportAudioMode(false);
                     setShowReportModal(true);
                   }}
-                  className="w-full px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50"
+                  className="w-full px-4 py-2.5 text-start text-sm text-red-600 hover:bg-red-50"
                 >
-                  🚩 Report Post
+                  🚩 {t('feed_moments.post_card.report_post')}
                 </button>
                 {postAudio && (
                   <button
@@ -753,9 +764,9 @@ export default function PostCard({
                       setReportAudioMode(true);
                       setShowReportModal(true);
                     }}
-                    className="w-full border-t border-gray-100 px-4 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50"
+                    className="w-full border-t border-gray-100 px-4 py-2.5 text-start text-sm text-gray-700 hover:bg-gray-50"
                   >
-                    🎵 Report Audio Copyright
+                    🎵 {t('feed_moments.post_card.report_audio_copyright')}
                   </button>
                 )}
               </div>
@@ -778,10 +789,19 @@ export default function PostCard({
       <Dialog.Root open={showPostPermissions} onOpenChange={setShowPostPermissions}>
         <Dialog.Portal>
           <Dialog.Overlay className="famo-comments-overlay" />
-          <Dialog.Content className="famo-post-permissions" aria-describedby={undefined}>
+          <Dialog.Content
+            dir={isRtl ? 'rtl' : 'ltr'}
+            className="famo-post-permissions"
+            aria-describedby={undefined}
+          >
             <header className="mb-4 flex items-center justify-between">
-              <Dialog.Title className="text-lg font-bold">Post privacy</Dialog.Title>
-              <Dialog.Close aria-label="Close post privacy" className="social-action">
+              <Dialog.Title className="text-lg font-bold">
+                {t('feed_moments.post_card.post_privacy_title')}
+              </Dialog.Title>
+              <Dialog.Close
+                aria-label={t('feed_moments.post_card.close_post_privacy')}
+                className="social-action"
+              >
                 <X size={20} />
               </Dialog.Close>
             </header>
@@ -800,16 +820,35 @@ export default function PostCard({
           onClick={() => setShowPrivacyModal(false)}
         >
           <div
+            dir={isRtl ? 'rtl' : 'ltr'}
             className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="mb-3 font-bold text-gray-900">🔒 Post Privacy</h3>
+            <h3 className="mb-3 font-bold text-gray-900">
+              🔒 {t('feed_moments.post_card.post_privacy_title')}
+            </h3>
             <div className="space-y-2">
               {[
-                { key: 'public', label: '🌍 Public', desc: 'Everyone can see this' },
-                { key: 'followers', label: '👥 Followers', desc: 'Only your followers' },
-                { key: 'friends', label: '👫 Friends', desc: 'Only your friends' },
-                { key: 'private', label: '🔒 Private', desc: 'Only you' },
+                {
+                  key: 'public',
+                  label: t('feed_moments.post_card.vis_public_label'),
+                  desc: t('feed_moments.post_card.vis_public_desc'),
+                },
+                {
+                  key: 'followers',
+                  label: t('feed_moments.post_card.vis_followers_label'),
+                  desc: t('feed_moments.post_card.vis_followers_desc'),
+                },
+                {
+                  key: 'friends',
+                  label: t('feed_moments.post_card.vis_friends_label'),
+                  desc: t('feed_moments.post_card.vis_friends_desc'),
+                },
+                {
+                  key: 'private',
+                  label: t('feed_moments.post_card.vis_private_label'),
+                  desc: t('feed_moments.post_card.vis_private_desc'),
+                },
               ].map((v) => (
                 <button
                   key={v.key}
@@ -821,20 +860,20 @@ export default function PostCard({
                     if (!updated.success) {
                       toast({
                         variant: 'destructive',
-                        title: 'Failed to update post privacy',
-                        description: updated.message || 'Please try again.',
+                        title: t('feed_moments.post_card.privacy_failed_title'),
+                        description: updated.message || t('feed_moments.post_card.try_again'),
                       });
                       return;
                     }
                     setShowPrivacyModal(false);
                     if (onUpdate) onUpdate();
                     toast({
-                      title: `✅ Privacy set to ${v.label}`,
+                      title: t('feed_moments.post_card.privacy_updated_toast', { label: v.label }),
                       className: 'bg-green-50 border-green-200 text-green-800',
                     });
                   }}
                   className={cn(
-                    'flex w-full items-start gap-3 rounded-xl px-4 py-3 text-left transition',
+                    'flex w-full items-start gap-3 rounded-xl px-4 py-3 text-start transition',
                     post.visibility === v.key
                       ? 'border border-indigo-200 bg-indigo-50'
                       : 'bg-gray-50 hover:bg-gray-100'
@@ -845,7 +884,7 @@ export default function PostCard({
                     <p className="text-xs text-gray-400">{v.desc}</p>
                   </div>
                   {post.visibility === v.key && (
-                    <span className="ml-auto font-bold text-indigo-600">✓</span>
+                    <span className="ms-auto font-bold text-indigo-600">✓</span>
                   )}
                 </button>
               ))}
@@ -854,7 +893,7 @@ export default function PostCard({
               onClick={() => setShowPrivacyModal(false)}
               className="mt-3 w-full rounded-xl bg-gray-100 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-200"
             >
-              Cancel
+              {t('feed_moments.post_card.cancel')}
             </button>
           </div>
         </div>
@@ -952,7 +991,10 @@ export default function PostCard({
               />
 
               {overlays.length > 0 && (
-                <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">
+                <div
+                  className="pointer-events-none absolute inset-0 z-[5] overflow-hidden"
+                  aria-hidden="true"
+                >
                   {overlays.map((overlay) => (
                     <span
                       key={overlay.id}
@@ -995,33 +1037,33 @@ export default function PostCard({
               {!playing && (
                 <button
                   onClick={openMedia}
-                  aria-label="Open video"
+                  aria-label={t('feed_moments.post_card.open_video')}
                   className="absolute inset-0 flex items-center justify-center bg-black/20"
                 >
                   <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white/90 shadow-lg">
-                    <Play className="ml-1 h-7 w-7 text-gray-900" />
+                    <Play className="ms-1 h-7 w-7 text-gray-900" />
                   </div>
                 </button>
               )}
               {playing && (
                 <button
                   onClick={openMedia}
-                  aria-label="Open video"
+                  aria-label={t('feed_moments.post_card.open_video')}
                   className="absolute inset-0 cursor-pointer"
                 />
               )}
 
               {/* View count */}
-              <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-1 rounded-full bg-black/50 px-2 py-1 text-xs text-white">
+              <div className="pointer-events-none absolute start-3 top-3 flex items-center gap-1 rounded-full bg-black/50 px-2 py-1 text-xs text-white">
                 <Eye className="h-3 w-3" />
-                <span>{viewCount.toLocaleString()}</span>
+                <span>{viewCount.toLocaleString(activeLocale)}</span>
               </div>
             </div>
           ) : (
             <div className="relative">
               <img
                 src={mediaUrl}
-                alt={post.caption || 'post'}
+                alt={post.caption || t('feed_moments.post_card.post_image_alt')}
                 className="h-auto w-full cursor-pointer transition-opacity hover:opacity-90"
                 onClick={openMedia}
                 style={{
@@ -1031,7 +1073,10 @@ export default function PostCard({
               />
 
               {overlays.length > 0 && (
-                <div className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" aria-hidden="true">
+                <div
+                  className="pointer-events-none absolute inset-0 z-[5] overflow-hidden"
+                  aria-hidden="true"
+                >
                   {overlays.map((overlay) => (
                     <span
                       key={overlay.id}
@@ -1061,7 +1106,7 @@ export default function PostCard({
                 </div>
               )}
 
-              {/* Sound toggle for photo moments with licensed music */}
+              {/* Sound toggle for photo posts with licensed music */}
               {musicUrl && (
                 <button
                   type="button"
@@ -1070,9 +1115,13 @@ export default function PostCard({
                     if (voiceActive) return;
                     setCardMuted((m) => !m);
                   }}
-                  aria-label={cardMuted ? 'Unmute post music' : 'Mute post music'}
+                  aria-label={
+                    cardMuted
+                      ? t('feed_moments.post_card.unmute_music')
+                      : t('feed_moments.post_card.mute_music')
+                  }
                   aria-pressed={!cardMuted}
-                  className="absolute bottom-3 right-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition hover:bg-black/75"
+                  className="absolute bottom-3 end-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-sm transition hover:bg-black/75"
                 >
                   {cardMuted || voiceActive ? (
                     <VolumeX className="h-4 w-4" aria-hidden="true" />
@@ -1107,7 +1156,7 @@ export default function PostCard({
       {/* Caption */}
       {post.caption && (
         <div className="px-4 py-3">
-          <p className="text-sm leading-relaxed text-gray-800">
+          <p className="text-sm leading-relaxed text-gray-800" dir="auto">
             <PostCaption text={post.caption} />
           </p>
         </div>
@@ -1119,7 +1168,7 @@ export default function PostCard({
           <div className="flex items-center gap-4">
             {/* Like */}
             <button
-              aria-label={liked ? 'Unlike' : 'Like'}
+              aria-label={liked ? t('feed_moments.post_card.unlike') : t('feed_moments.post_card.like')}
               onClick={handleLike}
               className="group flex items-center gap-1.5"
             >
@@ -1130,14 +1179,14 @@ export default function PostCard({
                 )}
               />
               <span className={cn('text-sm font-medium', liked ? 'text-rose-500' : 'text-gray-500')}>
-                {likeCount > 0 ? likeCount.toLocaleString() : ''}
+                {likeCount > 0 ? likeCount.toLocaleString(activeLocale) : ''}
               </span>
             </button>
 
             {/* Comment */}
             <button
               ref={commentsButton}
-              aria-label="Open comments"
+              aria-label={t('feed_moments.post_card.open_comments')}
               aria-haspopup="dialog"
               aria-expanded={showComments}
               onClick={handleToggleComments}
@@ -1145,27 +1194,39 @@ export default function PostCard({
             >
               <MessageCircle className="h-6 w-6 text-gray-400 transition group-hover:text-blue-400" />
               <span className="text-sm font-medium text-gray-500">
-                {commentCount > 0 ? commentCount.toLocaleString() : ''}
+                {commentCount > 0 ? commentCount.toLocaleString(activeLocale) : ''}
               </span>
             </button>
 
-            <button onClick={handleShare} aria-label="Share" className="group">
+            <button
+              onClick={handleShare}
+              aria-label={t('feed_moments.post_card.share')}
+              className="group"
+            >
               <Share2 className="h-6 w-6 text-gray-400" />
             </button>
 
             {/* Repost */}
-            <button onClick={() => setShowRepostConfirm(true)} aria-label="Repost" className="group">
+            <button
+              onClick={() => setShowRepostConfirm(true)}
+              aria-label={t('feed_moments.post_card.repost')}
+              className="group"
+            >
               <Repeat2 className="h-6 w-6 text-gray-400 transition group-hover:text-green-400" />
             </button>
 
             {/* Gift (video posts) */}
             {postType === 'video' && currentUserId && currentUserId !== post.user_id && (
-              <button aria-label="Gift" onClick={() => setShowGiftPanel(true)} className="group">
+              <button
+                aria-label={t('feed_moments.post_card.gift')}
+                onClick={() => setShowGiftPanel(true)}
+                className="group"
+              >
                 <Gift className="h-6 w-6 text-gray-400 transition group-hover:text-purple-400" />
               </button>
             )}
 
-            {postType === 'video' && Number(post.gift_count || post.giftsCount || 0) > 0 && (
+            {postType === 'video' && giftCountNum > 0 && (
               <button
                 onClick={() => {
                   setShowGifts(!showGifts);
@@ -1174,13 +1235,19 @@ export default function PostCard({
                 className="flex items-center gap-1 text-xs font-medium text-purple-500"
               >
                 <Gift className="h-4 w-4" />
-                {Number(post.gift_count || post.giftsCount).toLocaleString()} gifts
+                {t('feed_moments.post_card.gifts_count', {
+                  count: giftCountNum.toLocaleString(activeLocale),
+                })}
               </button>
             )}
           </div>
 
           {/* Save */}
-          <button aria-label={saved ? 'Unsave' : 'Save'} onClick={handleSave} className="group">
+          <button
+            aria-label={saved ? t('feed_moments.post_card.unsave') : t('feed_moments.post_card.save')}
+            onClick={handleSave}
+            className="group"
+          >
             <Bookmark
               className={cn(
                 'h-6 w-6 transition-all',
@@ -1195,6 +1262,7 @@ export default function PostCard({
           <Dialog.Portal>
             <Dialog.Overlay className="famo-comments-overlay" />
             <Dialog.Content
+              dir={isRtl ? 'rtl' : 'ltr'}
               className="famo-comments-sheet"
               style={commentViewport.sheetStyle}
               aria-describedby={undefined}
@@ -1209,8 +1277,11 @@ export default function PostCard({
             >
               <header className="famo-comments-heading">
                 <span className="famo-comments-handle" />
-                <Dialog.Title>Conversation</Dialog.Title>
-                <Dialog.Close ref={commentsClose} aria-label="Close comments">
+                <Dialog.Title>{t('feed_moments.post_card.conversation_title')}</Dialog.Title>
+                <Dialog.Close
+                  ref={commentsClose}
+                  aria-label={t('feed_moments.post_card.close_comments')}
+                >
                   <X size={20} />
                 </Dialog.Close>
               </header>
@@ -1225,10 +1296,15 @@ export default function PostCard({
               >
                 <div className="h-px bg-gray-100" />
                 {loadingComments && comments.length === 0 ? (
-                  <p className="py-2 text-center text-xs text-gray-400">Loading...</p>
+                  <p className="py-2 text-center text-xs text-gray-400">
+                    {t('feed_moments.post_card.loading')}
+                  </p>
                 ) : comments.length === 0 ? (
-                  <FamoEmptyState compact title="Start a little conversation">
-                    A kind word can be the beginning of a Famo friendship.
+                  <FamoEmptyState
+                    compact
+                    title={t('feed_moments.post_card.empty_comments_title')}
+                  >
+                    {t('feed_moments.post_card.empty_comments_desc')}
                   </FamoEmptyState>
                 ) : (
                   comments.map((c) => (
@@ -1236,7 +1312,7 @@ export default function PostCard({
                       <div className="flex-1">
                         <div className="rounded-2xl bg-gray-50 px-3 py-2">
                           <ProfileIdentity compact profile={identityFor({ ...c.profiles, id: c.user_id })} />
-                          <p className="text-sm text-gray-700">
+                          <p className="text-sm text-gray-700" dir="auto">
                             <PostCaption text={c.content || ''} />
                           </p>
                         </div>
@@ -1249,18 +1325,18 @@ export default function PostCard({
                             commentInput.current?.focus({ preventScroll: true });
                           }}
                           disabled={submittingComment}
-                          className="ml-2 mt-1 text-xs text-gray-400 transition hover:text-indigo-500"
+                          className="ms-2 mt-1 text-xs text-gray-400 transition hover:text-indigo-500"
                         >
-                          Reply
+                          {t('feed_moments.post_card.reply')}
                         </button>
 
                         {c.replies && c.replies.length > 0 && (
-                          <div className="ml-2 mt-2 space-y-2">
+                          <div className="ms-2 mt-2 space-y-2">
                             {c.replies.map((r) => (
                               <div key={r.id} className="flex gap-2">
                                 <div className="flex-1 rounded-2xl bg-indigo-50 px-3 py-1.5">
                                   <ProfileIdentity compact profile={identityFor(r.profiles)} />
-                                  <p className="text-xs text-gray-700">
+                                  <p className="text-xs text-gray-700" dir="auto">
                                     <PostCaption text={r.content || ''} />
                                   </p>
                                 </div>
@@ -1279,7 +1355,11 @@ export default function PostCard({
                   {replyTo && (
                     <div className="flex items-center justify-between text-xs text-indigo-600">
                       <span>
-                        Replying to {comments.find((c) => c.id === replyTo)?.profiles?.name || 'a Famo member'}
+                        {t('feed_moments.post_card.replying_to', {
+                          name:
+                            comments.find((c) => c.id === replyTo)?.profiles?.name ||
+                            t('feed_moments.common.famo_member'),
+                        })}
                       </span>
                       <button
                         disabled={submittingComment}
@@ -1288,7 +1368,7 @@ export default function PostCard({
                           setMentionOpen(false);
                           setCommentError('');
                         }}
-                        aria-label="Cancel reply"
+                        aria-label={t('feed_moments.post_card.cancel_reply')}
                       >
                         <X size={16} />
                       </button>
@@ -1298,9 +1378,9 @@ export default function PostCard({
                     <div className="famo-comment-mentions">
                       <FriendsPicker
                         variant="share"
-                        actionLabel="Mention"
+                        actionLabel={t('feed_moments.post_card.mention_action')}
                         disabled={submittingComment}
-                        hint="Choose a friend to link in your comment. No new mention notification is sent."
+                        hint={t('feed_moments.post_card.mention_hint')}
                         onSelect={selectCommentFriend}
                       />
                     </div>
@@ -1314,7 +1394,7 @@ export default function PostCard({
                     <button
                       type="button"
                       className="famo-comment-mention-toggle"
-                      aria-label="Mention a friend"
+                      aria-label={t('feed_moments.post_card.mention_friend_aria')}
                       aria-expanded={mentionOpen}
                       disabled={submittingComment}
                       onClick={() => setMentionOpen((v) => !v)}
@@ -1335,8 +1415,9 @@ export default function PostCard({
                       }
                       disabled={submittingComment}
                       ref={commentInput}
-                      aria-label="Add a comment"
-                      placeholder="Add a comment..."
+                      dir="auto"
+                      aria-label={t('feed_moments.post_card.add_comment_aria')}
+                      placeholder={t('feed_moments.post_card.add_comment_placeholder')}
                       className="flex-1 rounded-full bg-gray-100 px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-300"
                     />
                     <button
@@ -1344,7 +1425,9 @@ export default function PostCard({
                       disabled={!(replyTo ? replyContent : newComment).trim() || submittingComment}
                       className="rounded-full bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-600 disabled:opacity-50"
                     >
-                      {replyTo ? 'Reply' : 'Post'}
+                      {replyTo
+                        ? t('feed_moments.post_card.reply')
+                        : t('feed_moments.post_card.post_comment')}
                     </button>
                   </div>
                 </div>
@@ -1357,49 +1440,70 @@ export default function PostCard({
         {showGifts && postType === 'video' && (
           <div className="mt-3 space-y-2">
             <div className="h-px bg-gray-100" />
-            <p className="text-xs font-semibold text-gray-500">🎁 Gifts Received</p>
+            <p className="text-xs font-semibold text-gray-500">
+              🎁 {t('feed_moments.post_card.gifts_received')}
+            </p>
             {loadingGifts ? (
               <Loader2 className="mx-auto h-4 w-4 animate-spin text-purple-400" />
             ) : postGifts.length === 0 ? (
-              <p className="py-2 text-center text-xs text-gray-400">No gifts yet</p>
+              <p className="py-2 text-center text-xs text-gray-400">
+                {t('feed_moments.post_card.no_gifts_yet')}
+              </p>
             ) : (
               <div className="space-y-2">
                 {currentUserId === post.user_id ? (
-                  postGifts.map((g) => (
-                    <div key={g.id} className="flex items-center gap-2">
-                      <img
-                        src={g.sender?.avatar_url || '/default-avatar.svg'}
-                        alt=""
-                        className="h-7 w-7 cursor-pointer rounded-full object-cover"
-                        onClick={() => navigate(`/user/${g.sender?.profile_id}`)}
-                      />
-                      <div className="flex-1">
-                        <p
-                          className="cursor-pointer text-xs font-semibold text-gray-900 hover:underline"
+                  postGifts.map((g) => {
+                    const giftDisplayName =
+                      (isArabic ? g.gift?.name_ar : g.gift?.name_en) ||
+                      g.gift?.name_en ||
+                      g.gift?.name_ar ||
+                      t('feed_moments.post_card.gift_fallback');
+                    return (
+                      <div key={g.id} className="flex items-center gap-2">
+                        <img
+                          src={g.sender?.avatar_url || '/default-avatar.svg'}
+                          alt=""
+                          className="h-7 w-7 cursor-pointer rounded-full object-cover"
                           onClick={() => navigate(`/user/${g.sender?.profile_id}`)}
-                        >
-                          {g.sender?.name}
-                        </p>
-                        <p className="text-xs text-gray-400">sent {g.gift?.name_en}</p>
+                        />
+                        <div className="flex-1">
+                          <p
+                            className="cursor-pointer text-xs font-semibold text-gray-900 hover:underline"
+                            onClick={() => navigate(`/user/${g.sender?.profile_id}`)}
+                          >
+                            {g.sender?.name || t('feed_moments.common.famo_member')}
+                          </p>
+                          <p className="text-xs text-gray-400">
+                            {t('feed_moments.post_card.sent_gift', { gift: giftDisplayName })}
+                          </p>
+                        </div>
+                        <div className="text-end">
+                          {g.gift?.icon_url && (
+                            <img src={g.gift.icon_url} alt="" className="h-8 w-8 object-contain" />
+                          )}
+                          <p className="text-xs font-semibold text-green-600">
+                            +{Number(g.gems_awarded || 0).toLocaleString(activeLocale)} 💎
+                          </p>
+                        </div>
                       </div>
-                      <div className="text-right">
-                        {g.gift?.icon_url && (
-                          <img src={g.gift.icon_url} alt="" className="h-8 w-8 object-contain" />
-                        )}
-                        <p className="text-xs font-semibold text-green-600">+{g.gems_awarded} 💎</p>
-                      </div>
-                    </div>
-                  ))
+                    );
+                  })
                 ) : (
                   <div className="flex items-center justify-between rounded-xl bg-purple-50 p-3">
                     <div className="flex items-center gap-2">
                       <Gift className="h-5 w-5 text-purple-500" />
                       <p className="text-sm font-semibold text-purple-700">
-                        {postGifts.length} gift{postGifts.length !== 1 ? 's' : ''} sent
+                        {t('feed_moments.post_card.gifts_sent_summary', {
+                          count: postGifts.length.toLocaleString(activeLocale),
+                        })}
                       </p>
                     </div>
                     <p className="text-sm font-bold text-green-600">
-                      +{postGifts.reduce((sum, g) => sum + (g.gems_awarded || 0), 0).toLocaleString()} 💎
+                      +
+                      {postGifts
+                        .reduce((sum, g) => sum + (g.gems_awarded || 0), 0)
+                        .toLocaleString(activeLocale)}{' '}
+                      💎
                     </p>
                   </div>
                 )}
@@ -1425,7 +1529,9 @@ export default function PostCard({
       {post.repost_of && (
         <div className="flex items-center gap-1.5 border-b border-gray-50 px-4 pb-1 pt-3 text-xs text-gray-400">
           <span>🔄</span>
-          <span className="font-medium text-gray-500">Reposted from</span>
+          <span className="font-medium text-gray-500">
+            {t('feed_moments.post_card.reposted_from')}
+          </span>
           {post.original_user_name && (
             <span
               className="cursor-pointer font-bold text-indigo-500 hover:underline"
@@ -1464,7 +1570,7 @@ export default function PostCard({
           onClose={() => setShowRepostConfirm(false)}
           onSuccess={() =>
             toast({
-              title: '✅ Reposted!',
+              title: t('feed_moments.post_card.reposted_toast'),
               className: 'bg-green-50 border-green-200 text-green-800',
             })
           }

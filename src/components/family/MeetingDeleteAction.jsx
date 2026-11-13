@@ -1,14 +1,56 @@
-import React,{useRef,useState} from 'react';
-import {Trash2} from 'lucide-react';
-import {supabase} from '@/lib/supabaseClient';
-import {callMeetingAssets,meetingAssetMessage} from '@/lib/familyMeetingAssets';
-import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription,DialogFooter} from '@/components/ui/dialog';
-export default function MeetingDeleteAction({familyId,meetingId,kind,itemId,label,ar=false,onDeleted,operationId}){
- const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(null),[typed,setTyped]=useState('');
- const operation=useRef(operationId||null),t=(en,arabic)=>ar?arabic:en;
- const remove=async()=>{if(busy)return;setBusy(true);setError(null);try{await callMeetingAssets(supabase,{familyId,meetingId,kind,itemId,action:'archive_delete',operationId:operation.current,confirmed:true});setOpen(false);operation.current=null;setTyped('');window.dispatchEvent(new Event('family-activity-changed'));onDeleted?.();}catch(e){setError(e.message);}finally{setBusy(false);}};
- return <><button className="meeting-button meeting-button--delete" onClick={()=>{operation.current ||= crypto.randomUUID();setOpen(true);}}><Trash2 size={15}/>{label}</button>
- <Dialog open={open} onOpenChange={value=>{if(!busy)setOpen(value);}}><DialogContent dir={ar?'rtl':'ltr'}><DialogHeader><DialogTitle>{label}?</DialogTitle><DialogDescription>{kind==='history'?t('Permanently delete all finished meetings, their files, notes and recording entries. Active meetings and upcoming invitations are kept. This cannot be undone.','حذف دائم لكل اللقاءات المنتهية وملفاتها وملاحظاتها وإدخالات تسجيلاتها. اللقاء الجاري والمواعيد القادمة مستمرة. لا يمكن التراجع.'):kind==='meeting'?t('Permanently delete this finished meeting and its files, notes and recording entries. This cannot be undone.','حذف دائم للقاء المنتهي وملفاته وملاحظاته وإدخالات تسجيلاته. لا يمكن التراجع.'):kind==='notes'?t('Permanently clear the saved notes and all saved revisions. Other open drafts may still exist. This cannot be undone.','حذف الملاحظات المحفوظة وكل نسخها السابقة نهائيًا. قد تبقى مسودات في تبويبات أخرى. لا يمكن التراجع.'):t('Permanently delete this archive item. This cannot be undone.','حذف العنصر من الأرشيف نهائيًا. لا يمكن التراجع.')}</DialogDescription></DialogHeader>
- {kind==='history'&&<label>{t('Type DELETE to confirm','اكتب DELETE للتأكيد')}<input className="meeting-delete-confirm" value={typed} onChange={e=>setTyped(e.target.value)} autoComplete="off" dir="ltr"/></label>}
- {error&&<p role="alert">{meetingAssetMessage(error,ar)}</p>}<DialogFooter><button className="meeting-button" disabled={busy} onClick={()=>setOpen(false)}>{t('Cancel','إلغاء')}</button><button className="meeting-button meeting-button--end" disabled={busy||(kind==='history'&&typed!=='DELETE')} onClick={remove}>{busy?t('Deleting…','جاري الحذف…'):error?t('Retry deletion','أكمل الحذف'):t('Delete permanently','حذف نهائي')}</button></DialogFooter></DialogContent></Dialog></>;
+import React, { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Trash2 } from 'lucide-react';
+import { supabase } from '@/lib/supabaseClient';
+import { callMeetingAssets, meetingAssetMessage } from '@/lib/familyMeetingAssets';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+
+export default function MeetingDeleteAction({ familyId, meetingId, kind, itemId, label, onDeleted, operationId }) {
+  const { t, i18n } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [typed, setTyped] = useState('');
+  const operation = useRef(operationId || null);
+  const remove = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await callMeetingAssets(supabase, { familyId, meetingId, kind, itemId, action: 'archive_delete', operationId: operation.current, confirmed: true });
+      setOpen(false);
+      operation.current = null;
+      setTyped('');
+      window.dispatchEvent(new Event('family-activity-changed'));
+      onDeleted?.();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const descriptionKey = kind === 'history'
+    ? 's4.familyMeet.delete.historyDesc'
+    : kind === 'meeting'
+      ? 's4.familyMeet.delete.meetingDesc'
+      : kind === 'notes'
+        ? 's4.familyMeet.delete.notesDesc'
+        : 's4.familyMeet.delete.itemDesc';
+  return <>
+    <button className="meeting-button meeting-button--delete" onClick={() => { operation.current ||= crypto.randomUUID(); setOpen(true); }}><Trash2 size={15}/>{label}</button>
+    <Dialog open={open} onOpenChange={value => { if (!busy) setOpen(value); }}>
+      <DialogContent dir={i18n.dir()}>
+        <DialogHeader>
+          <DialogTitle>{t('s4.familyMeet.delete.confirmTitle', { label })}</DialogTitle>
+          <DialogDescription>{t(descriptionKey)}</DialogDescription>
+        </DialogHeader>
+        {kind === 'history' && <label>{t('s4.familyMeet.delete.typeDeleteConfirm')}<input className="meeting-delete-confirm" value={typed} onChange={e => setTyped(e.target.value)} autoComplete="off" dir="ltr"/></label>}
+        {error && <p role="alert">{meetingAssetMessage(error)}</p>}
+        <DialogFooter>
+          <button className="meeting-button" disabled={busy} onClick={() => setOpen(false)}>{t('s4.familyMeet.delete.cancel')}</button>
+          <button className="meeting-button meeting-button--end" disabled={busy || (kind === 'history' && typed !== 'DELETE')} onClick={remove}>{busy ? t('s4.familyMeet.delete.deleting') : error ? t('s4.familyMeet.delete.retryDeletion') : t('s4.familyMeet.delete.deletePermanently')}</button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  </>;
 }

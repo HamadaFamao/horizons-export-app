@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,17 +11,17 @@ import { getPostById, hydrateMissingPostAudio, normalizePost } from '@/lib/posts
 import PostCard from '@/components/PostCard';
 
 export default function PostPage() {
+  const { t } = useTranslation();
   const { postId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [errorCode, setErrorCode] = useState(null);
 
   const loadSinglePost = useCallback(async () => {
     if (!postId) return null;
 
-    // 1. Authenticated Phase 4 RPC (`get_post_by_id`)
     if (user?.id) {
       const rpcRes = await getPostById(postId);
       if (rpcRes.success && rpcRes.post) {
@@ -29,10 +30,14 @@ export default function PostPage() {
           const byId = await loadPublicIdentity(supabase, [enriched.user_id].filter(Boolean));
           const pub = byId.get(enriched.user_id);
           if (pub) {
-            const mergedProfile = { ...(enriched.profiles || {}), ...(enriched.identity || {}), ...pub };
+            const mergedProfile = {
+              ...(enriched.profiles || {}),
+              ...(enriched.identity || {}),
+              ...pub,
+            };
             enriched = {
               ...enriched,
-              user_name: pub.name || enriched.user_name || 'Famo member',
+              user_name: pub.name || enriched.user_name || t('s1.common.famo_member'),
               user_avatar: pub.avatar_url ?? enriched.user_avatar ?? null,
               user_profile_id: pub.profile_id ?? enriched.user_profile_id ?? null,
               profiles: mergedProfile,
@@ -44,12 +49,15 @@ export default function PostPage() {
         }
         return enriched;
       }
-      if (rpcRes.error === 'not_found' || rpcRes.error === 'blocked' || rpcRes.error === 'forbidden') {
+      if (
+        rpcRes.error === 'not_found' ||
+        rpcRes.error === 'blocked' ||
+        rpcRes.error === 'forbidden'
+      ) {
         throw Object.assign(new Error('unavailable'), { code: 'unavailable' });
       }
     }
 
-    // 2. Shared-content + public Phase 4 metadata path (guests or fallback)
     const { data, error: fetchError } = await supabase.rpc('get_shared_content', {
       p_kind: 'post',
       p_id: postId,
@@ -78,15 +86,16 @@ export default function PostPage() {
 
     const extra = extraRowRes?.data || {};
     const pub = identityMap.get(data.user_id) || null;
+    const memberFallback = t('s1.common.famo_member');
     const rawCombined = {
       id: data.id,
       user_id: data.user_id,
-      user_name: pub?.name || data.user_name || 'Famo member',
+      user_name: pub?.name || data.user_name || memberFallback,
       user_avatar: pub?.avatar_url ?? data.user_avatar,
       user_profile_id: pub?.profile_id ?? data.user_profile_id,
       profiles: pub || {
         id: data.user_id,
-        name: data.user_name || 'Famo member',
+        name: data.user_name || memberFallback,
         avatar_url: data.user_avatar,
         profile_id: data.user_profile_id,
       },
@@ -124,19 +133,19 @@ export default function PostPage() {
       profiles: rawCombined.profiles,
       identity: rawCombined.identity || rawCombined.profiles,
     };
-  }, [postId, user?.id]);
+  }, [postId, user?.id, t]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    setError(null);
+    setErrorCode(null);
     setPost(null);
 
     loadSinglePost()
       .then((loaded) => {
         if (!active) return;
         if (!loaded) {
-          setError('This post is unavailable or you do not have access.');
+          setErrorCode('unavailable');
         } else {
           setPost(loaded);
         }
@@ -144,11 +153,7 @@ export default function PostPage() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(
-          err?.code === 'unavailable'
-            ? 'This post is unavailable or you do not have access.'
-            : 'This post could not be loaded. Please try again.'
-        );
+        setErrorCode(err?.code === 'unavailable' ? 'unavailable' : 'load_failed');
         setLoading(false);
       });
 
@@ -176,15 +181,19 @@ export default function PostPage() {
             className="mb-4 inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back
+            {t('s1.post_page.back')}
           </button>
 
           {loading ? (
             <div className="py-16 text-center">
               <Loader2 className="mx-auto h-8 w-8 animate-spin text-indigo-400" />
             </div>
-          ) : error ? (
-            <div className="rounded-xl border bg-white p-8 text-center text-gray-500">{error}</div>
+          ) : errorCode ? (
+            <div className="rounded-xl border bg-white p-8 text-center text-gray-500">
+              {errorCode === 'unavailable'
+                ? t('s1.post_page.unavailable')
+                : t('s1.post_page.load_failed')}
+            </div>
           ) : (
             <PostCard
               post={post}

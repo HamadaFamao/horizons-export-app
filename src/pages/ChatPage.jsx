@@ -1,13 +1,19 @@
 import useCosmeticAppearance from '@/features/inventory/useCosmeticAppearance';
-import {CosmeticAvatar,CosmeticBadge,bubbleStyle} from '@/features/inventory/CosmeticAppearance';
+import { CosmeticAvatar, CosmeticBadge, bubbleStyle } from '@/features/inventory/CosmeticAppearance';
 import { readInteractionStatus, startInteractionRefresh } from '@/lib/interactionRefresh';
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import SharedMessageText from '@/components/SharedMessageText';
 import CompactGiftIcon from '@/components/CompactGiftIcon';
 import { messagePreview, giftMessageIcon } from '@/lib/messagePreview';
 import SharedContentCard from '@/components/SharedContentCard';
-import { sharedContent, messageAttachment, mergeMessage, sharedLabel } from '@/lib/sharedContent';
-import { readShareAttempt, createShareAttempt, clearShareAttempt, deliverSharedMessage } from '@/lib/sharedMessageDelivery';
+import { sharedContent, messageAttachment, mergeMessage } from '@/lib/sharedContent';
+import {
+  readShareAttempt,
+  createShareAttempt,
+  clearShareAttempt,
+  deliverSharedMessage,
+} from '@/lib/sharedMessageDelivery';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
@@ -44,7 +50,7 @@ import { getStaffPresentation } from '@/lib/staffPresentation';
 import StaffIdentityBadge from '@/components/StaffIdentityBadge';
 
 // ─── Timestamp formatter ───────────────────────────────────────────────────
-const formatMessageTimestamp = (dateString) => {
+const formatMessageTimestamp = (dateString, t, locale) => {
   if (!dateString) return '';
   const date = new Date(dateString);
   const now = new Date();
@@ -52,23 +58,42 @@ const formatMessageTimestamp = (dateString) => {
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
   const msgDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const timeStr = date.toLocaleTimeString(locale || [], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
   if (msgDate.getTime() === today.getTime()) return timeStr;
-  if (msgDate.getTime() === yesterday.getTime()) return `Yesterday ${timeStr}`;
-  return date.toLocaleDateString([], {
-    day: 'numeric',
-    month: 'short',
-    year: msgDate.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,
-  }) + ` ${timeStr}`;
+  if (msgDate.getTime() === yesterday.getTime()) {
+    return t('s2.chatPage.yesterdayAt', { time: timeStr });
+  }
+  return (
+    date.toLocaleDateString(locale || [], {
+      day: 'numeric',
+      month: 'short',
+      year: msgDate.getFullYear() !== now.getFullYear() ? 'numeric' : undefined,
+    }) + ` ${timeStr}`
+  );
 };
 
 // ─── MessageItem ───────────────────────────────────────────────────────────
-const MessageItem = ({ message, currentUser, senderName, userRole, onDelete, setContextMenu, contextMenu, setEmojiBurst, cosmeticAppearance }) => {
+const MessageItem = ({
+  message,
+  currentUser,
+  senderName,
+  userRole,
+  onDelete,
+  setContextMenu,
+  contextMenu,
+  setEmojiBurst,
+  cosmeticAppearance,
+}) => {
+  const { t, i18n } = useTranslation();
   const attachment = messageAttachment(message);
   const isOwn = message.sender_id === currentUser?.id;
   const isVoiceMessage = message.body?.startsWith('VOICE_MESSAGE:');
   const voiceUrl = isVoiceMessage ? message.body.replace('VOICE_MESSAGE:', '') : null;
-  const isGiftMessage = typeof message.body === 'string' && message.body.startsWith('SENT_GIFT_JSON:');
+  const isGiftMessage =
+    typeof message.body === 'string' && message.body.startsWith('SENT_GIFT_JSON:');
   const giftLabel = isGiftMessage ? messagePreview(message.body) : null;
   const giftIcon = isGiftMessage ? giftMessageIcon(message.body) : null;
   const emoji = isGiftMessage ? null : getEmojiFromMessage(message.body);
@@ -87,46 +112,90 @@ const MessageItem = ({ message, currentUser, senderName, userRole, onDelete, set
     }
   }, [isEmojiMessage, emoji, message.id, setEmojiBurst]);
 
-  const deleteFlag = userRole === 'user_a' ? 'deleted_for_user_a' : 'deleted_for_user_b';
+  const deleteFlag =
+    userRole === 'user_a' ? 'deleted_for_user_a' : 'deleted_for_user_b';
   if (message[deleteFlag]) return null;
 
   // Voice message
   if (isVoiceMessage) {
     return (
       <div className={`flex ${isOwn ? 'justify-end' : 'justify-start'} mb-3`}>
-        <div className={`max-w-[75%] px-3 py-2 rounded-2xl ${isOwn ? 'bg-blue-500 rounded-br-none' : 'bg-white border rounded-bl-none shadow-sm'}`}>
+        <div
+          className={`max-w-[75%] px-3 py-2 rounded-2xl ${
+            isOwn
+              ? 'bg-blue-500 rounded-br-none'
+              : 'bg-white border rounded-bl-none shadow-sm'
+          }`}
+        >
           <div className="flex items-center gap-2 mb-1">
             <span className="text-lg">🎙️</span>
-            <span className={`text-xs font-medium ${isOwn ? 'text-blue-100' : 'text-gray-500'}`}>Voice Message</span>
+            <span
+              className={`text-xs font-medium ${
+                isOwn ? 'text-blue-100' : 'text-gray-500'
+              }`}
+            >
+              {t('s2.chatPage.voiceMessage')}
+            </span>
           </div>
           <audio src={voiceUrl} controls className="max-w-[200px] h-8" />
-          <div className={`text-[10px] mt-1 ${isOwn ? 'text-blue-100' : 'text-gray-400'}`}>
-            {formatMessageTimestamp(message.created_at)}
+          <div
+            className={`text-[10px] mt-1 ${
+              isOwn ? 'text-blue-100' : 'text-gray-400'
+            }`}
+          >
+            {formatMessageTimestamp(message.created_at, t, i18n.language)}
           </div>
         </div>
       </div>
     );
   }
 
-  // Legacy Gift bodies are display-only summaries, not evidence of settlement.
   // Big emoji message
   if (isEmojiMessage) {
     return (
-      <div ref={messageRef} className={`flex ${isOwn ? 'justify-end' : 'justify-start'} mb-6 group`}>
+      <div
+        ref={messageRef}
+        className={`flex ${isOwn ? 'justify-end' : 'justify-start'} mb-6 group`}
+      >
         <div className="flex flex-col items-center gap-1 relative">
-          <div className={`w-24 h-24 flex items-center justify-center rounded-2xl shadow-md ${isOwn ? 'bg-blue-100 border-2 border-blue-300' : 'bg-white border-2 border-gray-100'}`}
-            style={{ animation: 'emoji-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards' }}>
+          <div
+            className={`w-24 h-24 flex items-center justify-center rounded-2xl shadow-md ${
+              isOwn
+                ? 'bg-blue-100 border-2 border-blue-300'
+                : 'bg-white border-2 border-gray-100'
+            }`}
+            style={{
+              animation: 'emoji-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
+            }}
+          >
             <span className="text-6xl select-none">{emoji}</span>
           </div>
-          <p className="text-xs text-gray-400">{formatMessageTimestamp(message.created_at)}</p>
-          <button onClick={(e) => { e.stopPropagation(); setContextMenu(contextMenu?.messageId === message.id ? null : { messageId: message.id }); }}
-            className="absolute top-0 -right-6 opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-gray-100 rounded text-gray-500">
+          <p className="text-xs text-gray-400">
+            {formatMessageTimestamp(message.created_at, t, i18n.language)}
+          </p>
+          <button
+            type="button"
+            aria-label={t('s2.chatPage.messageOptionsAria')}
+            onClick={(e) => {
+              e.stopPropagation();
+              setContextMenu(
+                contextMenu?.messageId === message.id
+                  ? null
+                  : { messageId: message.id }
+              );
+            }}
+            className="absolute top-0 -end-6 opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-gray-100 rounded text-gray-500"
+          >
             <MoreVertical className="w-4 h-4" />
           </button>
           {contextMenu?.messageId === message.id && (
-            <div className="absolute top-6 -right-32 bg-white border border-gray-200 rounded-lg shadow-xl z-20 min-w-[140px] overflow-hidden">
-              <button onClick={() => onDelete(message.id)} className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2">
-                <Trash2 className="w-3 h-3" /> Delete for me
+            <div className="absolute top-6 -end-32 bg-white border border-gray-200 rounded-lg shadow-xl z-20 min-w-[140px] overflow-hidden">
+              <button
+                type="button"
+                onClick={() => onDelete(message.id)}
+                className="w-full text-start px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+              >
+                <Trash2 className="w-3 h-3" /> {t('s2.chatPage.deleteForMe')}
               </button>
             </div>
           )}
@@ -138,23 +207,83 @@ const MessageItem = ({ message, currentUser, senderName, userRole, onDelete, set
   // Normal text message
   return (
     <div className={`flex ${isOwn ? 'justify-end' : 'justify-start'} mb-3 group`}>
-      <div {...bubbleStyle(cosmeticAppearance)} className={`max-w-[80%] px-4 py-2 rounded-2xl relative shadow-sm ${isOwn ? 'bg-blue-500 text-white rounded-br-none' : 'bg-white text-gray-900 border border-gray-100 rounded-bl-none'}`}>
-        <CosmeticBadge appearance={cosmeticAppearance}/>{attachment ? <><SharedContentCard content={attachment.content} senderId={message.sender_id} senderName={senderName} />{attachment.text && <p className="mt-2 text-sm break-words whitespace-pre-wrap"><SharedMessageText text={attachment.text} /></p>}</>
-          : isGiftMessage ? <p className="text-sm leading-relaxed flex items-center gap-2 min-w-0" title={giftLabel}><CompactGiftIcon key={giftIcon || 'fallback'} src={giftIcon} /><span className="truncate">{giftLabel.slice(3)}</span></p>
-          : <p className="text-sm break-words whitespace-pre-wrap leading-relaxed"><SharedMessageText text={message.body}/></p>}
-        <div className={`cosmetic-message-meta flex items-center justify-between mt-1 gap-2 ${isOwn ? 'text-blue-100' : 'text-gray-400'}`}>
-          <p className="text-[10px]">{formatMessageTimestamp(message.created_at)}</p>
-          {isOwn && message.seen_at && <span className="text-[10px]">✓ Seen</span>}
+      <div
+        {...bubbleStyle(cosmeticAppearance)}
+        className={`max-w-[80%] px-4 py-2 rounded-2xl relative shadow-sm ${
+          isOwn
+            ? 'bg-blue-500 text-white rounded-br-none'
+            : 'bg-white text-gray-900 border border-gray-100 rounded-bl-none'
+        }`}
+      >
+        <CosmeticBadge appearance={cosmeticAppearance} />
+        {attachment ? (
+          <>
+            <SharedContentCard
+              content={attachment.content}
+              senderId={message.sender_id}
+              senderName={senderName}
+            />
+            {attachment.text && (
+              <p className="mt-2 text-sm break-words whitespace-pre-wrap">
+                <SharedMessageText text={attachment.text} />
+              </p>
+            )}
+          </>
+        ) : isGiftMessage ? (
+          <p
+            className="text-sm leading-relaxed flex items-center gap-2 min-w-0"
+            title={giftLabel}
+          >
+            <CompactGiftIcon key={giftIcon || 'fallback'} src={giftIcon} />
+            <span className="truncate">{giftLabel.slice(3)}</span>
+          </p>
+        ) : (
+          <p className="text-sm break-words whitespace-pre-wrap leading-relaxed">
+            <SharedMessageText text={message.body} />
+          </p>
+        )}
+        <div
+          className={`cosmetic-message-meta flex items-center justify-between mt-1 gap-2 ${
+            isOwn ? 'text-blue-100' : 'text-gray-400'
+          }`}
+        >
+          <p className="text-[10px]">
+            {formatMessageTimestamp(message.created_at, t, i18n.language)}
+          </p>
+          {isOwn && message.seen_at && (
+            <span className="text-[10px]">{t('s2.chatPage.seenStatus')}</span>
+          )}
           {isOwn && !message.seen_at && <span className="text-[10px]">✓</span>}
         </div>
-        <button onClick={(e) => { e.stopPropagation(); setContextMenu(contextMenu?.messageId === message.id ? null : { messageId: message.id }); }}
-          className={`absolute top-1 ${isOwn ? 'left-1' : 'right-1'} opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-black/10 rounded-full`}>
+        <button
+          type="button"
+          aria-label={t('s2.chatPage.messageOptionsAria')}
+          onClick={(e) => {
+            e.stopPropagation();
+            setContextMenu(
+              contextMenu?.messageId === message.id
+                ? null
+                : { messageId: message.id }
+            );
+          }}
+          className={`absolute top-1 ${
+            isOwn ? 'left-1' : 'right-1'
+          } opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-black/10 rounded-full`}
+        >
           <MoreVertical className="w-3 h-3" />
         </button>
         {contextMenu?.messageId === message.id && (
-          <div className={`absolute top-6 ${isOwn ? 'left-0' : 'right-0'} bg-white border border-gray-200 rounded-lg shadow-xl z-20 min-w-[140px] overflow-hidden`}>
-            <button onClick={() => onDelete(message.id)} className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2">
-              <Trash2 className="w-3 h-3" /> Delete for me
+          <div
+            className={`absolute top-6 ${
+              isOwn ? 'left-0' : 'right-0'
+            } bg-white border border-gray-200 rounded-lg shadow-xl z-20 min-w-[140px] overflow-hidden`}
+          >
+            <button
+              type="button"
+              onClick={() => onDelete(message.id)}
+              className="w-full text-start px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+            >
+              <Trash2 className="w-3 h-3" /> {t('s2.chatPage.deleteForMe')}
             </button>
           </div>
         )}
@@ -169,7 +298,18 @@ export default function ChatPage() {
   const navigate = useNavigate();
   const { user: currentUser } = useAuth();
   const { toast } = useToast();
-  const [language] = useState('en');
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.dir() === 'rtl';
+  const language = i18n.resolvedLanguage || i18n.language || 'en';
+
+  const getSharedKindLabel = (kind) => {
+    if (kind === 'post') return t('s2.chatPage.sharedKindPost');
+    if (kind === 'room') return t('s2.chatPage.sharedKindRoom');
+    if (kind === 'studio') return t('s2.chatPage.sharedKindPodcast');
+    if (kind === 'profile') return t('s2.chatPage.sharedKindProfile');
+    if (kind === 'live') return t('s2.chatPage.sharedKindLive');
+    return t('s2.chatPage.sharedKindContent');
+  };
 
   useLastSeenUpdate(currentUser?.id);
 
@@ -186,21 +326,50 @@ export default function ChatPage() {
   const currentRoute = useRef(routeParamId);
   currentRoute.current = routeParamId;
   const [inputValue, setInputValue] = useState('');
-  useEffect(() => { setPendingContentShare(null); setInputValue(''); setDeliveryUncertain(false); }, [routeParamId]);
-  useEffect(()=>{
-    const share=sharedLocation.state?.contentShare;
-    if(!share||share.recipient!==routeParamId||appliedShare.current===sharedLocation.key)return;
-    const content=sharedContent(share);if(!content)return;
-    appliedShare.current=sharedLocation.key;setPendingContentShare(content);
-    const {contentShare,...rest}=sharedLocation.state;
-    navigate(sharedLocation.pathname,{replace:true,state:rest});
-  },[sharedLocation.key,sharedLocation.state,sharedLocation.pathname,routeParamId,navigate]);
+
+  useEffect(() => {
+    setPendingContentShare(null);
+    setInputValue('');
+    setDeliveryUncertain(false);
+  }, [routeParamId]);
+
+  useEffect(() => {
+    const share = sharedLocation.state?.contentShare;
+    if (
+      !share ||
+      share.recipient !== routeParamId ||
+      appliedShare.current === sharedLocation.key
+    ) {
+      return;
+    }
+    const content = sharedContent(share);
+    if (!content) return;
+    appliedShare.current = sharedLocation.key;
+    setPendingContentShare(content);
+    const rest = { ...sharedLocation.state };
+    delete rest.contentShare;
+    navigate(sharedLocation.pathname, { replace: true, state: rest });
+  }, [
+    sharedLocation.key,
+    sharedLocation.state,
+    sharedLocation.pathname,
+    routeParamId,
+    navigate,
+  ]);
+
   useEffect(() => {
     const share = sharedLocation.state?.studioShare;
-    if (!share || !/^[0-9a-f-]{36}$/i.test(share.id) || appliedShare.current === sharedLocation.key) return;
+    if (
+      !share ||
+      !/^[0-9a-f-]{36}$/i.test(share.id) ||
+      appliedShare.current === sharedLocation.key
+    ) {
+      return;
+    }
     appliedShare.current = sharedLocation.key;
-    setPendingContentShare(sharedContent({kind:'studio',id:share.id}));
+    setPendingContentShare(sharedContent({ kind: 'studio', id: share.id }));
   }, [sharedLocation.key, sharedLocation.state]);
+
   useEffect(() => {
     if (!thread?.id || !currentUser?.id) return;
     const attempt = readShareAttempt(currentUser.id, thread.id);
@@ -210,11 +379,12 @@ export default function ChatPage() {
       setDeliveryUncertain(true);
     }
   }, [thread?.id, currentUser?.id]);
+
   const [isSending, setIsSending] = useState(false);
   const [isSendingGift, setIsSendingGift] = useState(false);
   const [showGiftModal, setShowGiftModal] = useState(false);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  const [wallet, setWallet] = useState(null);
+  const [, setWallet] = useState(null);
   const [userRole, setUserRole] = useState(null);
   const [contextMenu, setContextMenu] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -279,10 +449,13 @@ export default function ChatPage() {
       oscillator.frequency.value = 800;
       oscillator.type = 'sine';
       gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
-      gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+      gainNode.gain.exponentialRampToValueAtTime(
+        0.01,
+        audioContext.currentTime + 0.1
+      );
       oscillator.start(audioContext.currentTime);
       oscillator.stop(audioContext.currentTime + 0.1);
-    } catch (err) {
+    } catch {
       console.debug('Audio notification not available');
     }
   };
@@ -313,7 +486,9 @@ export default function ChatPage() {
       if (window.navigator?.virtualKeyboard) {
         window.navigator.virtualKeyboard.overlaysContent = true;
       }
-    } catch {}
+    } catch {
+      /* ignore virtualKeyboard unsupported */
+    }
 
     const footerEl = footerRef.current;
     if (!footerEl || typeof window === 'undefined') return;
@@ -347,8 +522,15 @@ export default function ChatPage() {
 
   // Countdown timer
   useEffect(() => {
-    if (!openUntil) { setTimeRemaining(null); setOpenUntilLabel(null); return; }
-    const update = () => { setTimeRemaining(formatTimeRemaining(openUntil)); setOpenUntilLabel(formatOpenUntilTime(openUntil)); };
+    if (!openUntil) {
+      setTimeRemaining(null);
+      setOpenUntilLabel(null);
+      return;
+    }
+    const update = () => {
+      setTimeRemaining(formatTimeRemaining(openUntil));
+      setOpenUntilLabel(formatOpenUntilTime(openUntil));
+    };
     update();
     countdownIntervalRef.current = setInterval(update, 30000);
     return () => clearInterval(countdownIntervalRef.current);
@@ -379,11 +561,18 @@ export default function ChatPage() {
     if (!threadId || !userId) return;
     try {
       const { data: threadData, error } = await supabase
-        .from('threads').select('open_until, user_a, user_b').eq('id', threadId).single();
+        .from('threads')
+        .select('open_until, user_a, user_b')
+        .eq('id', threadId)
+        .single();
       if (error) return;
       setThread((prev) => ({ ...prev, ...threadData }));
       setOpenUntil(threadData.open_until ? new Date(threadData.open_until) : null);
-      const { data: profile } = await supabase.from('v_user_profile_with_wallet').select('vip_until').eq('id', userId).single();
+      const { data: profile } = await supabase
+        .from('v_user_profile_with_wallet')
+        .select('vip_until')
+        .eq('id', userId)
+        .single();
       const vipUntil = profile?.vip_until;
       setIsChatUnlocked(shouldChatBeUnlocked(threadData.open_until, vipUntil));
       setTimeUntilLock(getTimeUntilLock(threadData.open_until));
@@ -401,16 +590,35 @@ export default function ChatPage() {
         let threadData = null;
         let targetUserId = null;
 
-        const { data: existingThread } = await supabase.from('threads').select('*').eq('id', routeParamId).single();
+        const { data: existingThread } = await supabase
+          .from('threads')
+          .select('*')
+          .eq('id', routeParamId)
+          .single();
         if (existingThread) {
           threadData = existingThread;
-          targetUserId = existingThread.user_a === currentUser.id ? existingThread.user_b : existingThread.user_a;
+          targetUserId =
+            existingThread.user_a === currentUser.id
+              ? existingThread.user_b
+              : existingThread.user_a;
         } else {
           targetUserId = routeParamId;
           const threadResult = await getOrCreateThread(currentUser.id, targetUserId);
           if (threadResult.status === 'error') {
-            const { data: userCheck } = await supabase.from('v_user_profile_public').select('id').eq('id', targetUserId).single();
-            if (!userCheck) { toast({ title: 'Error', description: 'Chat not found', variant: 'destructive' }); navigate('/messages'); return; }
+            const { data: userCheck } = await supabase
+              .from('v_user_profile_public')
+              .select('id')
+              .eq('id', targetUserId)
+              .single();
+            if (!userCheck) {
+              toast({
+                title: t('s2.chatPage.errorTitle'),
+                description: t('s2.chatPage.chatNotFound'),
+                variant: 'destructive',
+              });
+              navigate('/messages');
+              return;
+            }
           } else {
             threadData = threadResult.thread;
           }
@@ -421,7 +629,11 @@ export default function ChatPage() {
         setOpenUntil(threadData?.open_until ? new Date(threadData.open_until) : null);
 
         // VIP
-        const { data: userProfile } = await supabase.from('v_user_profile_with_wallet').select('vip_until').eq('id', currentUser.id).single();
+        const { data: userProfile } = await supabase
+          .from('v_user_profile_with_wallet')
+          .select('vip_until')
+          .eq('id', currentUser.id)
+          .single();
         const vipUntil = userProfile?.vip_until;
         if (vipUntil && new Date(vipUntil) > new Date()) setUserIsVIP(true);
 
@@ -431,15 +643,21 @@ export default function ChatPage() {
           setIsChatUnlocked(shouldChatBeUnlocked(threadData.open_until, vipUntil));
           setTimeUntilLock(getTimeUntilLock(threadData.open_until));
 
-          const messagesResult = await loadThreadMessages(threadData.id, currentUser.id);
+          const messagesResult = await loadThreadMessages(
+            threadData.id,
+            currentUser.id
+          );
           if (messagesResult.status === 'ok') {
-            setMessages(Array.isArray(messagesResult.messages) ? messagesResult.messages : []);
+            setMessages(
+              Array.isArray(messagesResult.messages) ? messagesResult.messages : []
+            );
           }
 
           await markMessagesAsSeen(threadData.id, currentUser.id);
 
           // Clear unread badge
-          await supabase.from('unread_messages')
+          await supabase
+            .from('unread_messages')
             .update({ unread_count: 0 })
             .eq('user_id', currentUser.id)
             .eq('thread_id', threadData.id);
@@ -447,41 +665,64 @@ export default function ChatPage() {
 
         // Other user profile
         const { data: userData } = await supabase
-          .from('v_user_profile_public').select('id, name, avatar_url, age, last_seen, is_vip, vip_number, vip_until, public_badge')
-          .eq('id', targetUserId).single();
+          .from('v_user_profile_public')
+          .select(
+            'id, name, avatar_url, age, last_seen, is_vip, vip_number, vip_until, public_badge'
+          )
+          .eq('id', targetUserId)
+          .single();
         if (userData) {
           setOtherUser(userData);
           setOtherUserLastSeen(userData.last_seen);
         }
 
         // Wallet
-        const { data: walletData } = await supabase.from('wallets').select('coins, gems, level, xp').eq('user_id', currentUser.id).single();
+        const { data: walletData } = await supabase
+          .from('wallets')
+          .select('coins, gems, level, xp')
+          .eq('user_id', currentUser.id)
+          .single();
         if (walletData) setWallet(walletData);
 
         // Block status
-        const { data: iBlockedThem } = await supabase.from('blocks').select('id')
-          .eq('blocker', currentUser.id).eq('blocked', targetUserId).maybeSingle();
+        const { data: iBlockedThem } = await supabase
+          .from('blocks')
+          .select('id')
+          .eq('blocker', currentUser.id)
+          .eq('blocked', targetUserId)
+          .maybeSingle();
         setIsBlocked(!!iBlockedThem);
 
-        const { data: theyBlockedMe } = await supabase.from('blocks').select('id')
-          .eq('blocker', targetUserId).eq('blocked', currentUser.id).maybeSingle();
+        const { data: theyBlockedMe } = await supabase
+          .from('blocks')
+          .select('id')
+          .eq('blocker', targetUserId)
+          .eq('blocked', currentUser.id)
+          .maybeSingle();
         setBlockedByOther(!!theyBlockedMe);
-
       } catch (err) {
         console.error('Error initializing chat:', err);
-        toast({ title: 'Error', description: 'Failed to load chat', variant: 'destructive' });
+        toast({
+          title: t('s2.chatPage.errorTitle'),
+          description: t('s2.chatPage.failedLoadChat'),
+          variant: 'destructive',
+        });
       } finally {
         setLoading(false);
       }
     };
 
     initializeChat();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.id, routeParamId, navigate, toast]);
 
   // Thread refresh interval
   useEffect(() => {
     if (!thread?.id || !currentUser?.id) return;
-    threadRefreshIntervalRef.current = setInterval(() => fetchThreadData(thread.id, currentUser.id), 30000);
+    threadRefreshIntervalRef.current = setInterval(
+      () => fetchThreadData(thread.id, currentUser.id),
+      30000
+    );
     return () => clearInterval(threadRefreshIntervalRef.current);
   }, [thread?.id, currentUser?.id]);
 
@@ -489,7 +730,11 @@ export default function ChatPage() {
   useEffect(() => {
     if (!recipientId) return;
     const refreshLastSeen = async () => {
-      const { data } = await supabase.from('v_user_profile_public').select('last_seen').eq('id', recipientId).single();
+      const { data } = await supabase
+        .from('v_user_profile_public')
+        .select('last_seen')
+        .eq('id', recipientId)
+        .single();
       if (data) setOtherUserLastSeen(data.last_seen);
     };
     refreshLastSeen();
@@ -500,72 +745,113 @@ export default function ChatPage() {
   // Real-time: Messages
   useEffect(() => {
     if (!thread?.id || !currentUser?.id || !userRole) return;
-    if (realtimeChannelRef.current) supabase.removeChannel(realtimeChannelRef.current);
+    if (realtimeChannelRef.current) {
+      supabase.removeChannel(realtimeChannelRef.current);
+    }
 
-    const channel = supabase.channel(`messages:${thread.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `thread_id=eq.${thread.id}` },
+    const channel = supabase
+      .channel(`messages:${thread.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'messages',
+          filter: `thread_id=eq.${thread.id}`,
+        },
         (payload) => {
           const newMessage = payload.new;
-          const deleteFlag = userRole === 'user_a' ? 'deleted_for_user_a' : 'deleted_for_user_b';
+          const deleteFlag =
+            userRole === 'user_a' ? 'deleted_for_user_a' : 'deleted_for_user_b';
           if (newMessage[deleteFlag]) return;
           setMessages((prev) => {
             if (!Array.isArray(prev)) return [newMessage];
-            if (prev.some((msg) => String(msg.id) === String(newMessage.id))) return prev;
+            if (prev.some((msg) => String(msg.id) === String(newMessage.id))) {
+              return prev;
+            }
             if (newMessage.sender_id !== currentUser.id) playNotificationSound();
             setOtherUserTyping(false);
-            return [...prev, newMessage].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+            return [...prev, newMessage].sort(
+              (a, b) => new Date(a.created_at) - new Date(b.created_at)
+            );
           });
           markMessagesAsSeen(thread.id, currentUser.id);
-        })
+        }
+      )
       .subscribe();
 
     realtimeChannelRef.current = channel;
-    return () => { if (realtimeChannelRef.current) { supabase.removeChannel(realtimeChannelRef.current); realtimeChannelRef.current = null; } };
+    return () => {
+      if (realtimeChannelRef.current) {
+        supabase.removeChannel(realtimeChannelRef.current);
+        realtimeChannelRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [thread?.id, currentUser?.id, userRole, isMuted]);
 
   // Real-time: Typing
   useEffect(() => {
     if (!thread?.id || !currentUser?.id) return;
-    const channel = supabase.channel(`typing:${thread.id}`)
+    const channel = supabase
+      .channel(`typing:${thread.id}`)
       .on('broadcast', { event: 'typing' }, (payload) => {
-        if (payload.payload.userId !== currentUser.id) setOtherUserTyping(payload.payload.isTyping);
-      }).subscribe();
+        if (payload.payload.userId !== currentUser.id) {
+          setOtherUserTyping(payload.payload.isTyping);
+        }
+      })
+      .subscribe();
     typingChannelRef.current = channel;
-    return () => { supabase.removeChannel(channel); typingChannelRef.current = null; };
+    return () => {
+      supabase.removeChannel(channel);
+      typingChannelRef.current = null;
+    };
   }, [thread?.id, currentUser?.id]);
 
   // Real-time: Block changes
   useEffect(() => {
     if (!currentUser?.id || !recipientId) return;
-    const channel = supabase.channel(`blocks_rt_${currentUser.id}_${recipientId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'blocks' }, (payload) => {
-        // For DELETE, payload.new is empty — use payload.old
-        const row = payload.eventType === 'DELETE' ? payload.old : payload.new;
-        if (!row) return;
-        const isMyBlock = String(row.blocker) === String(currentUser.id) && String(row.blocked) === String(recipientId);
-        const isTheirBlock = String(row.blocker) === String(recipientId) && String(row.blocked) === String(currentUser.id);
-        if (isMyBlock) setIsBlocked(payload.eventType === 'INSERT');
-        if (isTheirBlock) setBlockedByOther(payload.eventType === 'INSERT');
-      }).subscribe();
+    const channel = supabase
+      .channel(`blocks_rt_${currentUser.id}_${recipientId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'blocks' },
+        (payload) => {
+          const row = payload.eventType === 'DELETE' ? payload.old : payload.new;
+          if (!row) return;
+          const isMyBlock =
+            String(row.blocker) === String(currentUser.id) &&
+            String(row.blocked) === String(recipientId);
+          const isTheirBlock =
+            String(row.blocker) === String(recipientId) &&
+            String(row.blocked) === String(currentUser.id);
+          if (isMyBlock) setIsBlocked(payload.eventType === 'INSERT');
+          if (isTheirBlock) setBlockedByOther(payload.eventType === 'INSERT');
+        }
+      )
+      .subscribe();
     return () => supabase.removeChannel(channel);
   }, [currentUser?.id, recipientId]);
 
-  // Canonical interaction freshness only; no raw Profile events or authority.
+  // Canonical interaction freshness only
   useEffect(() => {
     setOtherUserDND(true);
     if (!currentUser?.id || !recipientId || !thread?.id) return;
-    // A route transition may render before its new thread/recipient has loaded.
     if (routeParamId !== thread.id && routeParamId !== recipientId) return;
     return startInteractionRefresh({
-      read: signal => readInteractionStatus(supabase, recipientId, signal),
-      onValue: available => setOtherUserDND(!available),
+      read: (signal) => readInteractionStatus(supabase, recipientId, signal),
+      onValue: (available) => setOtherUserDND(!available),
     });
   }, [currentUser?.id, recipientId, thread?.id, routeParamId]);
 
   // ── Handlers ───────────────────────────────────────────────────────────
   const broadcastTypingStatus = (isTyping) => {
     if (!typingChannelRef.current || !thread?.id || !currentUser?.id) return;
-    typingChannelRef.current.send({ type: 'broadcast', event: 'typing', payload: { userId: currentUser.id, isTyping } });
+    typingChannelRef.current.send({
+      type: 'broadcast',
+      event: 'typing',
+      payload: { userId: currentUser.id, isTyping },
+    });
   };
 
   const handleInputChange = (e) => {
@@ -577,7 +863,10 @@ export default function ChatPage() {
       lastTypingEventRef.current = now;
     }
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-    typingTimeoutRef.current = setTimeout(() => broadcastTypingStatus(false), 1000);
+    typingTimeoutRef.current = setTimeout(
+      () => broadcastTypingStatus(false),
+      1000
+    );
   };
 
   const handleInputClear = () => {
@@ -586,25 +875,59 @@ export default function ChatPage() {
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
   };
 
-  const appearanceMap=useCosmeticAppearance({surface:'thread',contextId:thread?.id,targets:[currentUser?.id,recipientId],enabled:!isBlocked&&!blockedByOther&&(routeParamId===thread?.id||routeParamId===recipientId)});
+  const appearanceMap = useCosmeticAppearance({
+    surface: 'thread',
+    contextId: thread?.id,
+    targets: [currentUser?.id, recipientId],
+    enabled:
+      !isBlocked &&
+      !blockedByOther &&
+      (routeParamId === thread?.id || routeParamId === recipientId),
+  });
+
   const handleSendMessage = async () => {
     const trimmedInput = inputValue.trim();
-    if (sendInFlight.current || (!trimmedInput && !pendingContentShare) || !thread?.id || !currentUser?.id) return;
+    if (
+      sendInFlight.current ||
+      (!trimmedInput && !pendingContentShare) ||
+      !thread?.id ||
+      !currentUser?.id
+    ) {
+      return;
+    }
 
     if (isBlocked) {
-      toast({ title: 'Cannot send', description: 'You have blocked this user.', variant: 'destructive' });
+      toast({
+        title: t('s2.chatPage.cannotSendTitle'),
+        description: t('s2.chatPage.youBlockedUserDesc'),
+        variant: 'destructive',
+      });
       return;
     }
     if (blockedByOther) {
-      toast({ title: 'Cannot send', description: 'You cannot message this person right now.', variant: 'destructive' });
+      toast({
+        title: t('s2.chatPage.cannotSendTitle'),
+        description: t('s2.chatPage.cannotMessagePersonDesc'),
+        variant: 'destructive',
+      });
       return;
     }
     if (otherUserDND) {
-      toast({ title: 'Cannot send', description: `${otherUser?.name} is not accepting messages right now.`, variant: 'destructive' });
+      toast({
+        title: t('s2.chatPage.cannotSendTitle'),
+        description: t('s2.chatPage.userNotAcceptingMessages', {
+          name: otherUser?.name,
+        }),
+        variant: 'destructive',
+      });
       return;
     }
     if (!isChatUnlocked) {
-      toast({ title: 'Chat locked', description: 'Chat is locked. Send a gift to unlock.', variant: 'destructive' });
+      toast({
+        title: t('s2.chatPage.chatLockedTitle'),
+        description: t('s2.chatPage.chatLockedSendGiftDesc'),
+        variant: 'destructive',
+      });
       return;
     }
 
@@ -614,65 +937,133 @@ export default function ChatPage() {
     let savedMessage;
     try {
       if (pendingContentShare) {
-        const attempt = createShareAttempt(currentUser.id, thread.id, pendingContentShare, trimmedInput);
-        savedMessage = await deliverSharedMessage(supabase, currentUser.id, thread.id, attempt);
+        const attempt = createShareAttempt(
+          currentUser.id,
+          thread.id,
+          pendingContentShare,
+          trimmedInput
+        );
+        savedMessage = await deliverSharedMessage(
+          supabase,
+          currentUser.id,
+          thread.id,
+          attempt
+        );
         clearShareAttempt(currentUser.id, thread.id);
       } else {
-        const { data, error } = await supabase.from('messages')
-          .insert({ thread_id: thread.id, sender_id: currentUser.id, body: trimmedInput, created_at: new Date().toISOString() })
-          .select().single();
+        const { data, error } = await supabase
+          .from('messages')
+          .insert({
+            thread_id: thread.id,
+            sender_id: currentUser.id,
+            body: trimmedInput,
+            created_at: new Date().toISOString(),
+          })
+          .select()
+          .single();
         if (error) throw error;
         savedMessage = data;
       }
     } catch (err) {
-      if (pendingContentShare && !err.deliveryUncertain) clearShareAttempt(currentUser.id, thread.id);
+      if (pendingContentShare && !err.deliveryUncertain) {
+        clearShareAttempt(currentUser.id, thread.id);
+      }
       setDeliveryUncertain(Boolean(pendingContentShare && err.deliveryUncertain));
-      toast({ title: pendingContentShare ? 'Share status' : 'Message status', description: pendingContentShare ? err.message : 'Delivery could not be confirmed. Check this chat before trying again.', variant: 'destructive' });
+      toast({
+        title: pendingContentShare
+          ? t('s2.chatPage.shareStatusTitle')
+          : t('s2.chatPage.messageStatusTitle'),
+        description: pendingContentShare
+          ? err.message || t('s2.chatPage.deliveryUnconfirmedDesc')
+          : t('s2.chatPage.deliveryUnconfirmedDesc'),
+        variant: 'destructive',
+      });
     } finally {
       sendInFlight.current = false;
       setIsSending(false);
     }
-    // Persistence has succeeded. UI/typing feedback must never report a send failure.
+
     if (savedMessage && currentRoute.current === route) {
-      setMessages(prev => mergeMessage(prev, savedMessage));
+      setMessages((prev) => mergeMessage(prev, savedMessage));
       setPendingContentShare(null);
       setDeliveryUncertain(false);
       setInputValue('');
       setShowEmojiPicker(false);
-      try { handleInputClear(); inputRef.current?.blur?.(); forceScrollToBottom('smooth'); }
-      catch (error) { console.debug('Message saved; optional UI feedback unavailable', error); }
+      try {
+        handleInputClear();
+        inputRef.current?.blur?.();
+        forceScrollToBottom('smooth');
+      } catch (error) {
+        console.debug('Message saved; optional UI feedback unavailable', error);
+      }
     }
   };
 
   const handleSendGift = async (giftData) => {
-    // Modal has already settled: refresh only; never purchase again or synthesize a row.
     if (giftData?.sent) {
       const route = currentRoute.current;
       try {
         const fresh = await loadThreadMessages(thread.id, currentUser.id);
-        if (currentRoute.current === route && fresh.status === 'ok') setMessages(fresh.messages);
-        if (currentRoute.current === route) await fetchThreadData(thread.id, currentUser.id);
-      } catch { /* Realtime/re-entry can deliver the server row later. */ }
+        if (currentRoute.current === route && fresh.status === 'ok') {
+          setMessages(fresh.messages);
+        }
+        if (currentRoute.current === route) {
+          await fetchThreadData(thread.id, currentUser.id);
+        }
+      } catch {
+        /* Realtime/re-entry can deliver the server row later. */
+      }
       return;
     }
-    if (isSendingGift || !giftData?.gift_id || !currentUser?.id || !recipientId) return;
+    if (isSendingGift || !giftData?.gift_id || !currentUser?.id || !recipientId) {
+      return;
+    }
     try {
       setIsSendingGift(true);
-      const result = await sendGiftSecure({ senderId: currentUser.id, recipientId, giftId: giftData.gift_id, message: giftData.message || '' });
-      if (result.status === 'error') { handleGiftSendError({ result, showToast: toast, navigate, language }); return; }
-      giftData.giftName = giftData?.giftName || giftData?.gift?.name_en || giftData?.name_en || 'Gift';
-      giftData.iconUrl = giftData?.iconUrl || giftData?.gift?.icon_url || giftData?.icon_url || '';
+      const result = await sendGiftSecure({
+        senderId: currentUser.id,
+        recipientId,
+        giftId: giftData.gift_id,
+        message: giftData.message || '',
+      });
+      if (result.status === 'error') {
+        handleGiftSendError({ result, showToast: toast, navigate, language });
+        return;
+      }
+      giftData.giftName =
+        giftData?.giftName ||
+        (isRtl && giftData?.gift?.name_ar
+          ? giftData.gift.name_ar
+          : giftData?.gift?.name_en || giftData?.name_en) ||
+        t('s2.chatPage.giftFallback');
+      giftData.iconUrl =
+        giftData?.iconUrl ||
+        giftData?.gift?.icon_url ||
+        giftData?.icon_url ||
+        '';
       await handleGiftSendSuccess({
-        result, setWallet, showToast: toast, setShowGiftModal, language,
+        result,
+        setWallet,
+        showToast: toast,
+        setShowGiftModal,
+        language,
       });
       try {
-      const freshMessages = await loadThreadMessages(thread.id, currentUser.id);
-      if (freshMessages.status === 'ok' && Array.isArray(freshMessages.messages)) setMessages(freshMessages.messages);
-      await fetchThreadData(thread.id, currentUser.id);
-      } catch { /* Settlement succeeded; delayed presentation is not a payment failure. */ }
+        const freshMessages = await loadThreadMessages(thread.id, currentUser.id);
+        if (freshMessages.status === 'ok' && Array.isArray(freshMessages.messages)) {
+          setMessages(freshMessages.messages);
+        }
+        await fetchThreadData(thread.id, currentUser.id);
+      } catch {
+        /* Settlement succeeded; delayed presentation is not a payment failure. */
+      }
       setShowGiftModal(false);
-    } catch (error) {
-      toast({ title: 'Error', description: 'An error occurred', variant: 'destructive' });
+    } catch {
+      toast({
+        title: t('s2.chatPage.errorTitle'),
+        description: t('s2.chatPage.anErrorOccurred'),
+        variant: 'destructive',
+      });
     } finally {
       setIsSendingGift(false);
     }
@@ -683,14 +1074,27 @@ export default function ChatPage() {
     try {
       const result = await deleteMessageForUser(messageId, userRole);
       if (result.status === 'ok') {
-        setMessages((prev) => Array.isArray(prev) ? prev.filter((msg) => msg.id !== messageId) : []);
+        setMessages((prev) =>
+          Array.isArray(prev) ? prev.filter((msg) => msg.id !== messageId) : []
+        );
         setContextMenu(null);
-        toast({ title: 'Deleted', description: 'Message deleted' });
+        toast({
+          title: t('s2.chatPage.deletedTitle'),
+          description: t('s2.chatPage.messageDeletedDesc'),
+        });
       } else {
-        toast({ title: 'Error', description: 'Failed to delete message', variant: 'destructive' });
+        toast({
+          title: t('s2.chatPage.errorTitle'),
+          description: t('s2.chatPage.failedDeleteMessage'),
+          variant: 'destructive',
+        });
       }
-    } catch (err) {
-      toast({ title: 'Error', description: 'Failed to delete message', variant: 'destructive' });
+    } catch {
+      toast({
+        title: t('s2.chatPage.errorTitle'),
+        description: t('s2.chatPage.failedDeleteMessage'),
+        variant: 'destructive',
+      });
     }
   };
 
@@ -700,14 +1104,25 @@ export default function ChatPage() {
     if (!thread?.id || !userRole || clearingChat) return;
     setClearingChat(true);
     try {
-      const deleteFlag = userRole === 'user_a' ? 'deleted_for_user_a' : 'deleted_for_user_b';
-      const { error } = await supabase.from('messages').update({ [deleteFlag]: true }).eq('thread_id', thread.id);
+      const deleteFlag =
+        userRole === 'user_a' ? 'deleted_for_user_a' : 'deleted_for_user_b';
+      const { error } = await supabase
+        .from('messages')
+        .update({ [deleteFlag]: true })
+        .eq('thread_id', thread.id);
       if (error) throw error;
       setMessages([]);
       setShowClearConfirm(false);
-      toast({ title: 'Chat cleared', description: 'Your chat history has been cleared.' });
-    } catch (err) {
-      toast({ title: 'Error', description: 'Failed to clear chat', variant: 'destructive' });
+      toast({
+        title: t('s2.chatPage.chatClearedTitle'),
+        description: t('s2.chatPage.chatClearedDesc'),
+      });
+    } catch {
+      toast({
+        title: t('s2.chatPage.errorTitle'),
+        description: t('s2.chatPage.failedClearChat'),
+        variant: 'destructive',
+      });
     } finally {
       setClearingChat(false);
     }
@@ -718,23 +1133,43 @@ export default function ChatPage() {
     const newMuted = !isMuted;
     setIsMuted(newMuted);
     localStorage.setItem(`muted_thread_${thread.id}`, String(newMuted));
-    toast({ title: newMuted ? '🔕 Chat Muted' : '🔔 Chat Unmuted', description: newMuted ? 'Notification sound muted for this chat' : 'Notifications enabled' });
+    toast({
+      title: newMuted
+        ? t('s2.chatPage.chatMutedToastTitle')
+        : t('s2.chatPage.chatUnmutedToastTitle'),
+      description: newMuted
+        ? t('s2.chatPage.chatMutedToastDesc')
+        : t('s2.chatPage.chatUnmutedToastDesc'),
+    });
   };
 
   const handleBlock = async () => {
     if (!currentUser?.id || !recipientId || blocking) return;
     setBlocking(true);
     try {
-      let { data: blockData, error } = await supabase.rpc('toggle_user_block', { p_target_user_id: recipientId });
+      let { data: blockData, error } = await supabase.rpc('toggle_user_block', {
+        p_target_user_id: recipientId,
+      });
       if (!error && blockData?.blocked === false) {
-        ({ error } = await supabase.rpc('toggle_user_block', { p_target_user_id: recipientId }));
+        ({ error } = await supabase.rpc('toggle_user_block', {
+          p_target_user_id: recipientId,
+        }));
       }
       if (error) throw error;
       setIsBlocked(true);
       setShowBlockConfirm(false);
-      toast({ title: '🚫 User Blocked', description: `${otherUser?.name} has been blocked.` });
+      toast({
+        title: t('s2.chatPage.userBlockedToastTitle'),
+        description: t('s2.chatPage.userBlockedToastDesc', {
+          name: otherUser?.name,
+        }),
+      });
     } catch (err) {
-      toast({ title: 'Error', description: err.message, variant: 'destructive' });
+      toast({
+        title: t('s2.chatPage.errorTitle'),
+        description: err.message || t('s2.chatPage.anErrorOccurred'),
+        variant: 'destructive',
+      });
     } finally {
       setBlocking(false);
     }
@@ -744,15 +1179,29 @@ export default function ChatPage() {
     if (!currentUser?.id || !recipientId || blocking) return;
     setBlocking(true);
     try {
-      let { data: unblockData, error } = await supabase.rpc('toggle_user_block', { p_target_user_id: recipientId });
+      let { data: unblockData, error } = await supabase.rpc(
+        'toggle_user_block',
+        { p_target_user_id: recipientId }
+      );
       if (!error && unblockData?.blocked === true) {
-        ({ error } = await supabase.rpc('toggle_user_block', { p_target_user_id: recipientId }));
+        ({ error } = await supabase.rpc('toggle_user_block', {
+          p_target_user_id: recipientId,
+        }));
       }
       if (error) throw error;
       setIsBlocked(false);
-      toast({ title: '✅ Unblocked', description: `${otherUser?.name} has been unblocked.` });
+      toast({
+        title: t('s2.chatPage.userUnblockedToastTitle'),
+        description: t('s2.chatPage.userUnblockedToastDesc', {
+          name: otherUser?.name,
+        }),
+      });
     } catch (err) {
-      toast({ title: 'Error', description: err.message, variant: 'destructive' });
+      toast({
+        title: t('s2.chatPage.errorTitle'),
+        description: err.message || t('s2.chatPage.anErrorOccurred'),
+        variant: 'destructive',
+      });
     } finally {
       setBlocking(false);
     }
@@ -778,24 +1227,41 @@ export default function ChatPage() {
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
-      mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunksRef.current.push(e.data); };
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
       mediaRecorder.onstop = () => {
-        if (audioChunksRef.current.length > 0) setVoiceBlob(new Blob(audioChunksRef.current, { type: 'audio/webm' }));
-        stream.getTracks().forEach((t) => t.stop());
+        if (audioChunksRef.current.length > 0) {
+          setVoiceBlob(new Blob(audioChunksRef.current, { type: 'audio/webm' }));
+        }
+        stream.getTracks().forEach((track) => track.stop());
       };
       mediaRecorder.start();
       setIsRecording(true);
       setRecordingSeconds(0);
       recordingTimerRef.current = setInterval(() => {
-        setRecordingSeconds((prev) => { if (prev >= 120) { stopRecording(); return prev; } return prev + 1; });
+        setRecordingSeconds((prev) => {
+          if (prev >= 120) {
+            stopRecording();
+            return prev;
+          }
+          return prev + 1;
+        });
       }, 1000);
-    } catch (err) {
-      toast({ title: 'Microphone Error', description: 'Could not access microphone', variant: 'destructive' });
+    } catch {
+      toast({
+        title: t('s2.chatPage.micErrorTitle'),
+        description: t('s2.chatPage.micErrorDesc'),
+        variant: 'destructive',
+      });
     }
   };
 
   const cancelRecording = () => {
-    if (mediaRecorderRef.current && isRecording) { audioChunksRef.current = []; mediaRecorderRef.current.stop(); }
+    if (mediaRecorderRef.current && isRecording) {
+      audioChunksRef.current = [];
+      mediaRecorderRef.current.stop();
+    }
     setIsRecording(false);
     setVoiceBlob(null);
     setRecordingSeconds(0);
@@ -808,24 +1274,40 @@ export default function ChatPage() {
     try {
       const fileName = `voice_${currentUser.id}_${Date.now()}.webm`;
       const filePath = `voice-messages/${thread.id}/${fileName}`;
-      const { error: uploadError } = await supabase.storage.from('profile-photos').upload(filePath, voiceBlob, { contentType: 'audio/webm', upsert: false });
+      const { error: uploadError } = await supabase.storage
+        .from('profile-photos')
+        .upload(filePath, voiceBlob, { contentType: 'audio/webm', upsert: false });
       if (uploadError) throw uploadError;
-      const { data: urlData } = supabase.storage.from('profile-photos').getPublicUrl(filePath);
-      const { data, error } = await supabase.from('messages')
-        .insert({ thread_id: thread.id, sender_id: currentUser.id, body: `VOICE_MESSAGE:${urlData.publicUrl}`, created_at: new Date().toISOString() })
-        .select().single();
+      const { data: urlData } = supabase.storage
+        .from('profile-photos')
+        .getPublicUrl(filePath);
+      const { data, error } = await supabase
+        .from('messages')
+        .insert({
+          thread_id: thread.id,
+          sender_id: currentUser.id,
+          body: `VOICE_MESSAGE:${urlData.publicUrl}`,
+          created_at: new Date().toISOString(),
+        })
+        .select()
+        .single();
       if (error) throw error;
-      setMessages((prev) => Array.isArray(prev) ? [...prev, data] : [data]);
+      setMessages((prev) => (Array.isArray(prev) ? [...prev, data] : [data]));
       setVoiceBlob(null);
       setRecordingSeconds(0);
-    } catch (err) {
-      toast({ title: 'Error', description: 'Failed to send voice message', variant: 'destructive' });
+    } catch {
+      toast({
+        title: t('s2.chatPage.errorTitle'),
+        description: t('s2.chatPage.failedSendVoice'),
+        variant: 'destructive',
+      });
     } finally {
       setSendingVoice(false);
     }
   };
 
-  const isInputDisabled = !isChatUnlocked || isBlocked || blockedByOther || otherUserDND;
+  const isInputDisabled =
+    !isChatUnlocked || isBlocked || blockedByOther || otherUserDND;
 
   // ── Render ─────────────────────────────────────────────────────────────
   if (loading) {
@@ -838,9 +1320,18 @@ export default function ChatPage() {
 
   if (!thread || !otherUser) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen bg-gray-50">
-        <p className="text-gray-500 mb-4">Chat not found</p>
-        <button onClick={() => navigate('/messages')} className="text-blue-500 hover:underline">Go back to messages</button>
+      <div
+        dir={i18n.dir()}
+        className="flex flex-col items-center justify-center h-screen bg-gray-50"
+      >
+        <p className="text-gray-500 mb-4">{t('s2.chatPage.chatNotFound')}</p>
+        <button
+          type="button"
+          onClick={() => navigate('/messages')}
+          className="text-blue-500 hover:underline"
+        >
+          {t('s2.chatPage.goBackToMessages')}
+        </button>
       </div>
     );
   }
@@ -850,32 +1341,59 @@ export default function ChatPage() {
   const isVip = !staffIdentity && vipInfo.isVip;
 
   const inputPlaceholder = blockedByOther
-    ? 'You cannot message this person...'
+    ? t('s2.chatPage.placeholderBlockedByOther')
     : otherUserDND
-    ? `${otherUser?.name} is not accepting messages...`
+    ? t('s2.chatPage.placeholderOtherDnd', { name: otherUser?.name })
     : isBlocked
-    ? 'You blocked this user...'
+    ? t('s2.chatPage.placeholderYouBlocked')
     : isChatUnlocked
-    ? 'Type a message...'
-    : 'Chat is locked...';
+    ? t('s2.chatPage.placeholderTypeMessage')
+    : t('s2.chatPage.placeholderChatLocked');
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-gray-50 overflow-hidden">
+    <div
+      dir={i18n.dir()}
+      className="fixed inset-0 z-50 flex flex-col bg-gray-50 overflow-hidden"
+    >
       {/* Header */}
       <header className="shrink-0 flex items-center justify-between px-4 py-3 bg-white border-b border-gray-100 shadow-sm z-30">
         <div className="flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 hover:bg-gray-100 rounded-full transition-colors">
-            <ArrowLeft className="w-5 h-5 text-gray-600" />
+          <button
+            type="button"
+            aria-label={t('s2.chatPage.backAria')}
+            onClick={() => navigate(-1)}
+            className="p-2 -ms-2 hover:bg-gray-100 rounded-full transition-colors"
+          >
+            <ArrowLeft
+              className={`w-5 h-5 text-gray-600 ${isRtl ? 'rotate-180' : ''}`}
+            />
           </button>
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate(`/user/${otherUser.id}`)}>
+          <div
+            className="flex items-center gap-3 cursor-pointer"
+            onClick={() => navigate(`/user/${otherUser.id}`)}
+          >
             <div className="relative">
-              <CosmeticAvatar compact appearance={appearanceMap[recipientId]}><UserAvatar user={otherUser} size="md" className={isVip ? 'ring-2 ring-yellow-400' : ''} /></CosmeticAvatar>
+              <CosmeticAvatar compact appearance={appearanceMap[recipientId]}>
+                <UserAvatar
+                  user={otherUser}
+                  size="md"
+                  className={isVip ? 'ring-2 ring-yellow-400' : ''}
+                />
+              </CosmeticAvatar>
             </div>
             <div>
               <div className="flex items-center gap-1.5">
                 <p className="font-bold text-gray-900 leading-tight">
-                  {otherUser.name}<CosmeticBadge appearance={appearanceMap[recipientId]}/>
-                  {isMuted && <span className="ml-1 text-xs" title="Chat muted">🔕</span>}
+                  {otherUser.name}
+                  <CosmeticBadge appearance={appearanceMap[recipientId]} />
+                  {isMuted && (
+                    <span
+                      className="ms-1 text-xs"
+                      title={t('s2.chatPage.chatMutedAttr')}
+                    >
+                      🔕
+                    </span>
+                  )}
                 </p>
                 {staffIdentity && <StaffIdentityBadge profile={otherUser} />}
                 {isVip && (
@@ -885,7 +1403,9 @@ export default function ChatPage() {
                 )}
               </div>
               {otherUserTyping ? (
-                <p className="text-xs text-blue-500 font-medium animate-pulse">typing...</p>
+                <p className="text-xs text-blue-500 font-medium animate-pulse">
+                  {t('s2.chatPage.typingLower')}
+                </p>
               ) : (
                 <OnlineStatus lastSeen={otherUserLastSeen} />
               )}
@@ -895,27 +1415,71 @@ export default function ChatPage() {
 
         {/* Menu */}
         <div className="relative">
-          <button onClick={(e) => { e.stopPropagation(); setShowMenu((prev) => !prev); }}
-            className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+          <button
+            type="button"
+            aria-label={t('s2.chatPage.chatMenuAria')}
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowMenu((prev) => !prev);
+            }}
+            className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+          >
             <MoreVertical className="w-5 h-5 text-gray-600" />
           </button>
           {showMenu && (
-            <div className="absolute right-0 top-10 bg-white border border-gray-200 rounded-xl shadow-xl z-30 min-w-[180px] overflow-hidden">
-              <button onClick={(e) => { e.stopPropagation(); setShowMenu(false); handleClearChat(); }}
-                className="w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2">
-                <Trash2 className="w-4 h-4" /> Clear Chat
+            <div
+              className={`absolute ${
+                isRtl ? 'left-0' : 'right-0'
+              } top-10 bg-white border border-gray-200 rounded-xl shadow-xl z-30 min-w-[180px] overflow-hidden`}
+            >
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowMenu(false);
+                  handleClearChat();
+                }}
+                className="w-full text-start px-4 py-3 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+              >
+                <Trash2 className="w-4 h-4" /> {t('s2.chatPage.clearChatMenu')}
               </button>
-              <button onClick={(e) => { e.stopPropagation(); setShowMenu(false); toggleMute(); }}
-                className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50">
-                {isMuted ? '🔔 Unmute Chat' : '🔕 Mute Chat'}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowMenu(false);
+                  toggleMute();
+                }}
+                className="w-full text-start px-4 py-3 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                {isMuted
+                  ? t('s2.chatPage.unmuteChatMenu')
+                  : t('s2.chatPage.muteChatMenu')}
               </button>
-              <button onClick={(e) => { e.stopPropagation(); setShowMenu(false); if (isBlocked) handleUnblock(); else setShowBlockConfirm(true); }}
-                className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50">
-                {isBlocked ? '✅ Unblock User' : '🚫 Block User'}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowMenu(false);
+                  if (isBlocked) handleUnblock();
+                  else setShowBlockConfirm(true);
+                }}
+                className="w-full text-start px-4 py-3 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                {isBlocked
+                  ? t('s2.chatPage.unblockUserMenu')
+                  : t('s2.chatPage.blockUserMenu')}
               </button>
-              <button onClick={(e) => { e.stopPropagation(); setShowMenu(false); setShowReport(true); }}
-                className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-gray-50">
-                🚩 Report User
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowMenu(false);
+                  setShowReport(true);
+                }}
+                className="w-full text-start px-4 py-3 text-sm text-gray-700 hover:bg-gray-50"
+              >
+                {t('s2.chatPage.reportUserMenu')}
               </button>
             </div>
           )}
@@ -925,16 +1489,38 @@ export default function ChatPage() {
       {/* Clear Chat Modal */}
       {showClearConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowClearConfirm(false)} />
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowClearConfirm(false)}
+          />
           <div className="relative bg-white rounded-2xl shadow-2xl p-6 mx-4 max-w-sm w-full">
             <div className="text-center">
               <div className="text-4xl mb-3">🗑️</div>
-              <h3 className="text-lg font-bold text-gray-900 mb-2">Clear Chat?</h3>
-              <p className="text-sm text-gray-500 mb-6">This will clear the chat for you only. The other person will still see all messages.</p>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">
+                {t('s2.chatPage.clearChatConfirmTitle')}
+              </h3>
+              <p className="text-sm text-gray-500 mb-6">
+                {t('s2.chatPage.clearChatConfirmBody')}
+              </p>
               <div className="flex gap-3">
-                <button onClick={() => setShowClearConfirm(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-700 font-semibold hover:bg-gray-50 transition">Cancel</button>
-                <button onClick={confirmClearChat} disabled={clearingChat} className="flex-1 py-2.5 rounded-xl bg-red-500 text-white font-semibold hover:bg-red-600 transition disabled:opacity-50 flex items-center justify-center">
-                  {clearingChat ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Clear'}
+                <button
+                  type="button"
+                  onClick={() => setShowClearConfirm(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-700 font-semibold hover:bg-gray-50 transition"
+                >
+                  {t('s2.chatPage.cancelBtn')}
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmClearChat}
+                  disabled={clearingChat}
+                  className="flex-1 py-2.5 rounded-xl bg-red-500 text-white font-semibold hover:bg-red-600 transition disabled:opacity-50 flex items-center justify-center"
+                >
+                  {clearingChat ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    t('s2.chatPage.clearBtn')
+                  )}
                 </button>
               </div>
             </div>
@@ -945,16 +1531,38 @@ export default function ChatPage() {
       {/* Block Confirm Modal */}
       {showBlockConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowBlockConfirm(false)} />
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowBlockConfirm(false)}
+          />
           <div className="relative bg-white rounded-2xl shadow-2xl p-6 mx-4 max-w-sm w-full">
             <div className="text-center">
               <div className="text-4xl mb-3">🚫</div>
-              <h3 className="text-lg font-bold text-gray-900 mb-2">Block {otherUser?.name}?</h3>
-              <p className="text-sm text-gray-500 mb-6">They won't be able to send you messages anymore.</p>
+              <h3 className="text-lg font-bold text-gray-900 mb-2">
+                {t('s2.chatPage.blockConfirmTitle', { name: otherUser?.name })}
+              </h3>
+              <p className="text-sm text-gray-500 mb-6">
+                {t('s2.chatPage.blockConfirmBody')}
+              </p>
               <div className="flex gap-3">
-                <button onClick={() => setShowBlockConfirm(false)} className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-700 font-semibold hover:bg-gray-50 transition">Cancel</button>
-                <button onClick={handleBlock} disabled={blocking} className="flex-1 py-2.5 rounded-xl bg-red-500 text-white font-semibold hover:bg-red-600 transition disabled:opacity-50 flex items-center justify-center">
-                  {blocking ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Block'}
+                <button
+                  type="button"
+                  onClick={() => setShowBlockConfirm(false)}
+                  className="flex-1 py-2.5 rounded-xl border border-gray-200 text-gray-700 font-semibold hover:bg-gray-50 transition"
+                >
+                  {t('s2.chatPage.cancelBtn')}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBlock}
+                  disabled={blocking}
+                  className="flex-1 py-2.5 rounded-xl bg-red-500 text-white font-semibold hover:bg-red-600 transition disabled:opacity-50 flex items-center justify-center"
+                >
+                  {blocking ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    t('s2.chatPage.blockBtn')
+                  )}
                 </button>
               </div>
             </div>
@@ -973,14 +1581,24 @@ export default function ChatPage() {
       >
         {Array.isArray(messages) && messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center mt-[-40px]">
-            <div className="bg-white p-4 rounded-full shadow-sm mb-3"><span className="text-4xl">👋</span></div>
-            <p className="text-gray-900 font-medium">No messages yet</p>
-            <p className="text-sm text-gray-500 mt-1">Start the conversation with {otherUser.name}!</p>
+            <div className="bg-white p-4 rounded-full shadow-sm mb-3">
+              <span className="text-4xl">👋</span>
+            </div>
+            <p className="text-gray-900 font-medium">
+              {t('s2.chatPage.noMessagesYet')}
+            </p>
+            <p className="text-sm text-gray-500 mt-1">
+              {t('s2.chatPage.startConversationWith', { name: otherUser.name })}
+            </p>
           </div>
         ) : (
-          Array.isArray(messages) && messages.map((message, index) => {
+          Array.isArray(messages) &&
+          messages.map((message, index) => {
             const msgDate = new Date(message.created_at).toLocaleDateString();
-            const prevMsgDate = index > 0 ? new Date(messages[index - 1].created_at).toLocaleDateString() : null;
+            const prevMsgDate =
+              index > 0
+                ? new Date(messages[index - 1].created_at).toLocaleDateString()
+                : null;
             const showDateSeparator = msgDate !== prevMsgDate;
             return (
               <React.Fragment key={message.id}>
@@ -988,18 +1606,37 @@ export default function ChatPage() {
                   <div className="flex items-center gap-3 my-4">
                     <div className="flex-1 h-px bg-gray-200" />
                     <span className="text-xs text-gray-400 font-medium px-2">
-                      {new Date(message.created_at).toLocaleDateString([], {
-                        weekday: 'short', day: 'numeric', month: 'short',
-                        year: new Date(message.created_at).getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
-                      })}
+                      {new Date(message.created_at).toLocaleDateString(
+                        i18n.language || [],
+                        {
+                          weekday: 'short',
+                          day: 'numeric',
+                          month: 'short',
+                          year:
+                            new Date(message.created_at).getFullYear() !==
+                            new Date().getFullYear()
+                              ? 'numeric'
+                              : undefined,
+                        }
+                      )}
                     </span>
                     <div className="flex-1 h-px bg-gray-200" />
                   </div>
                 )}
                 <MessageItem
-                  cosmeticAppearance={appearanceMap[message.sender_id]} message={message} currentUser={currentUser} userRole={userRole} senderName={message.sender_id===currentUser.id?currentUser.name:otherUser.name}
-                  onDelete={handleDeleteMessage} setContextMenu={setContextMenu}
-                  contextMenu={contextMenu} setEmojiBurst={setEmojiBurst}
+                  cosmeticAppearance={appearanceMap[message.sender_id]}
+                  message={message}
+                  currentUser={currentUser}
+                  userRole={userRole}
+                  senderName={
+                    message.sender_id === currentUser.id
+                      ? currentUser.name
+                      : otherUser.name
+                  }
+                  onDelete={handleDeleteMessage}
+                  setContextMenu={setContextMenu}
+                  contextMenu={contextMenu}
+                  setEmojiBurst={setEmojiBurst}
                 />
               </React.Fragment>
             );
@@ -1013,7 +1650,9 @@ export default function ChatPage() {
             flexShrink: 0,
           }}
         />
-        {emojiBurst && <EmojiBurst x={emojiBurst.x} y={emojiBurst.y} key={emojiBurst.key} />}
+        {emojiBurst && (
+          <EmojiBurst x={emojiBurst.x} y={emojiBurst.y} key={emojiBurst.key} />
+        )}
       </main>
 
       {/* Input area */}
@@ -1026,26 +1665,62 @@ export default function ChatPage() {
         }}
       >
         {/* Status banners */}
-        {pendingContentShare && <div className="mb-2 flex items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50 p-2">
-          <div className="min-w-0 flex-1 text-sm text-indigo-900"><span className="font-semibold">{sharedLabel(pendingContentShare.kind)} attached</span>
-            {deliveryUncertain && <p role="status" className="mt-1 text-xs">Delivery not confirmed. Tap Send to retry safely.</p>}</div>
-          {!deliveryUncertain && <button type="button" disabled={isSending} onClick={() => setPendingContentShare(null)} className="rounded-lg p-2 text-sm text-indigo-700" aria-label="Remove shared content">Remove</button>}
-        </div>}
+        {pendingContentShare && (
+          <div className="mb-2 flex items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50 p-2">
+            <div className="min-w-0 flex-1 text-sm text-indigo-900">
+              <span className="font-semibold">
+                {t('s2.chatPage.sharedAttached', {
+                  kind: getSharedKindLabel(pendingContentShare.kind),
+                })}
+              </span>
+              {deliveryUncertain && (
+                <p role="status" className="mt-1 text-xs">
+                  {t('s2.chatPage.deliveryNotConfirmedRetry')}
+                </p>
+              )}
+            </div>
+            {!deliveryUncertain && (
+              <button
+                type="button"
+                disabled={isSending}
+                onClick={() => setPendingContentShare(null)}
+                className="rounded-lg p-2 text-sm text-indigo-700"
+                aria-label={t('s2.chatPage.removeSharedContentAria')}
+              >
+                {t('s2.chatPage.removeBtn')}
+              </button>
+            )}
+          </div>
+        )}
         {isBlocked && (
           <div className="px-4 py-2 bg-red-50 border border-red-100 rounded-xl mb-2 flex items-center justify-between">
-            <span className="text-sm text-red-600 font-medium">🚫 You blocked {otherUser?.name}</span>
-            <button onClick={handleUnblock} className="text-xs text-red-500 underline hover:text-red-700">Unblock</button>
+            <span className="text-sm text-red-600 font-medium">
+              {t('s2.chatPage.youBlockedBanner', { name: otherUser?.name })}
+            </span>
+            <button
+              type="button"
+              onClick={handleUnblock}
+              className="text-xs text-red-500 underline hover:text-red-700"
+            >
+              {t('s2.chatPage.unblockBtn')}
+            </button>
           </div>
         )}
         {blockedByOther && (
           <div className="px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl mb-2 flex items-center gap-2">
-            <span className="text-sm text-slate-500 font-medium">💬 You cannot send messages to this person right now.</span>
+            <span className="text-sm text-slate-500 font-medium">
+              {t('s2.chatPage.blockedByOtherBanner')}
+            </span>
           </div>
         )}
         {otherUserDND && (
           <div className="px-4 py-2 bg-amber-50 border border-amber-100 rounded-xl mb-2 flex items-center gap-2">
             <span className="text-lg">🔕</span>
-            <span className="text-sm text-amber-700 font-medium">{otherUser?.name} is not accepting messages right now.</span>
+            <span className="text-sm text-amber-700 font-medium">
+              {t('s2.chatPage.userNotAcceptingMessages', {
+                name: otherUser?.name,
+              })}
+            </span>
           </div>
         )}
 
@@ -1054,83 +1729,192 @@ export default function ChatPage() {
           <div className="flex items-center gap-3 px-4 py-3 bg-red-50 border border-red-200 rounded-2xl mb-2">
             <div className="w-3 h-3 rounded-full bg-red-500 animate-pulse" />
             <span className="text-sm font-medium text-red-600 flex-1">
-              Recording... {Math.floor(recordingSeconds / 60)}:{String(recordingSeconds % 60).padStart(2, '0')}
+              {t('s2.chatPage.recordingTimer', {
+                time: `${Math.floor(recordingSeconds / 60)}:${String(
+                  recordingSeconds % 60
+                ).padStart(2, '0')}`,
+              })}
             </span>
-            <button onClick={cancelRecording} className="text-gray-500 hover:text-gray-700 text-sm">Cancel</button>
-            <button onClick={stopRecording} className="bg-red-500 text-white px-3 py-1.5 rounded-full text-sm font-semibold hover:bg-red-600">Stop</button>
+            <button
+              type="button"
+              onClick={cancelRecording}
+              className="text-gray-500 hover:text-gray-700 text-sm"
+            >
+              {t('s2.chatPage.cancelBtn')}
+            </button>
+            <button
+              type="button"
+              onClick={stopRecording}
+              className="bg-red-500 text-white px-3 py-1.5 rounded-full text-sm font-semibold hover:bg-red-600"
+            >
+              {t('s2.chatPage.stopBtn')}
+            </button>
           </div>
         )}
 
         {/* Voice preview state */}
         {voiceBlob && !isRecording && (
           <div className="flex items-center gap-3 px-4 py-3 bg-blue-50 border border-blue-200 rounded-2xl mb-2">
-            <audio src={URL.createObjectURL(voiceBlob)} controls className="flex-1 h-8" />
-            <button onClick={() => setVoiceBlob(null)} className="text-gray-500 hover:text-gray-700 text-sm">✕</button>
-            <button onClick={sendVoiceMessage} disabled={sendingVoice}
-              className="bg-blue-500 text-white px-3 py-1.5 rounded-full text-sm font-semibold hover:bg-blue-600 disabled:opacity-50">
-              {sendingVoice ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send'}
+            <audio
+              src={URL.createObjectURL(voiceBlob)}
+              controls
+              className="flex-1 h-8"
+            />
+            <button
+              type="button"
+              aria-label={t('s2.chatPage.discardVoiceAria')}
+              onClick={() => setVoiceBlob(null)}
+              className="text-gray-500 hover:text-gray-700 text-sm"
+            >
+              ✕
+            </button>
+            <button
+              type="button"
+              onClick={sendVoiceMessage}
+              disabled={sendingVoice}
+              className="bg-blue-500 text-white px-3 py-1.5 rounded-full text-sm font-semibold hover:bg-blue-600 disabled:opacity-50"
+            >
+              {sendingVoice ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                t('s2.chatPage.sendBtn')
+              )}
             </button>
           </div>
         )}
 
         {isChatUnlocked && !userIsVIP && openUntil && timeRemaining && (
-          <ChatUnlockCountdownBanner timeRemaining={timeRemaining} openUntilLabel={openUntilLabel} />
+          <ChatUnlockCountdownBanner
+            timeRemaining={timeRemaining}
+            openUntilLabel={openUntilLabel}
+          />
         )}
-        {!isChatUnlocked && <ChatLockedBanner timeRemaining={timeUntilLock} userIsVIP={userIsVIP} />}
+        {!isChatUnlocked && (
+          <ChatLockedBanner
+            timeRemaining={timeUntilLock}
+            userIsVIP={userIsVIP}
+          />
+        )}
 
-        <ImprovedEmojiPicker isOpen={showEmojiPicker} onClose={() => setShowEmojiPicker(false)} onEmojiSelect={handleEmojiSelect} />
+        <ImprovedEmojiPicker
+          isOpen={showEmojiPicker}
+          onClose={() => setShowEmojiPicker(false)}
+          onEmojiSelect={handleEmojiSelect}
+        />
 
         <div className="flex gap-2 items-end max-w-4xl mx-auto">
           {/* Emoji button */}
-          <button onClick={() => setShowEmojiPicker(!showEmojiPicker)} disabled={isInputDisabled}
-            className={`flex-shrink-0 p-2.5 rounded-xl transition-colors ${showEmojiPicker ? 'bg-gray-100 text-gray-800' : 'text-gray-500'} ${isInputDisabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-50'}`}
-            title="Add emoji">
+          <button
+            type="button"
+            onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+            disabled={isInputDisabled}
+            className={`flex-shrink-0 p-2.5 rounded-xl transition-colors ${
+              showEmojiPicker ? 'bg-gray-100 text-gray-800' : 'text-gray-500'
+            } ${
+              isInputDisabled
+                ? 'opacity-50 cursor-not-allowed'
+                : 'hover:bg-gray-50'
+            }`}
+            title={t('s2.chatPage.addEmojiTitle')}
+          >
             <span className="text-xl leading-none">😀</span>
           </button>
 
           {/* Voice button */}
           {!isRecording && !voiceBlob && (
-            <button onClick={startRecording} disabled={isInputDisabled}
+            <button
+              type="button"
+              onClick={startRecording}
+              disabled={isInputDisabled}
               className="flex-shrink-0 p-2.5 hover:bg-gray-100 text-gray-500 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              title="Record voice message">
+              title={t('s2.chatPage.recordVoiceTitle')}
+            >
               <span className="text-xl">🎙️</span>
             </button>
           )}
           {isRecording && (
-            <button onClick={stopRecording} className="flex-shrink-0 p-2.5 bg-red-100 text-red-500 rounded-xl animate-pulse">
+            <button
+              type="button"
+              title={t('s2.chatPage.stopBtn')}
+              onClick={stopRecording}
+              className="flex-shrink-0 p-2.5 bg-red-100 text-red-500 rounded-xl animate-pulse"
+            >
               <span className="text-xl">⏹️</span>
             </button>
           )}
 
           {/* Text input */}
           <textarea
-            ref={inputRef} value={inputValue} onChange={handleInputChange}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendMessage(); } }}
+            ref={inputRef}
+            value={inputValue}
+            onChange={handleInputChange}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSendMessage();
+              }
+            }}
             onFocus={() => {
               forceScrollToBottom('smooth');
               setTimeout(() => forceScrollToBottom('smooth'), 100);
               setTimeout(() => forceScrollToBottom('smooth'), 300);
               setTimeout(() => forceScrollToBottom('smooth'), 700);
             }}
-            disabled={isInputDisabled || isSending || deliveryUncertain} placeholder={inputPlaceholder}
-            className={`flex-1 px-4 py-3 border rounded-2xl resize-none focus:outline-none focus:ring-2 transition-all text-sm md:text-base min-h-[48px] max-h-[120px] ${!isInputDisabled ? 'bg-gray-50 border-gray-200 focus:ring-blue-100 focus:border-blue-300 focus:bg-white' : 'bg-gray-100 border-gray-200 text-gray-500 cursor-not-allowed placeholder:text-gray-400'}`}
+            disabled={isInputDisabled || isSending || deliveryUncertain}
+            placeholder={inputPlaceholder}
+            className={`flex-1 px-4 py-3 border rounded-2xl resize-none focus:outline-none focus:ring-2 transition-all text-sm md:text-base min-h-[48px] max-h-[120px] ${
+              !isInputDisabled
+                ? 'bg-gray-50 border-gray-200 focus:ring-blue-100 focus:border-blue-300 focus:bg-white'
+                : 'bg-gray-100 border-gray-200 text-gray-500 cursor-not-allowed placeholder:text-gray-400'
+            }`}
             rows={1}
           />
 
           {/* Gift button */}
-          <button onClick={() => setShowGiftModal(true)} className="flex-shrink-0 p-2.5 hover:bg-pink-50 text-pink-500 rounded-xl transition-colors" title="Send a gift">
+          <button
+            type="button"
+            onClick={() => setShowGiftModal(true)}
+            className="flex-shrink-0 p-2.5 hover:bg-pink-50 text-pink-500 rounded-xl transition-colors"
+            title={t('s2.chatPage.sendAGiftTitle')}
+          >
             <span className="text-xl leading-none">🎁</span>
           </button>
 
           {/* Send button */}
-          <button onClick={handleSendMessage} disabled={(!inputValue.trim() && !pendingContentShare) || isSending || isInputDisabled}
-            className={`flex-shrink-0 w-12 h-12 flex items-center justify-center text-white rounded-xl font-bold transition-all shadow-sm ${isInputDisabled ? 'bg-gray-300 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400'}`}>
-            {isSending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5 ml-0.5" />}
+          <button
+            type="button"
+            aria-label={t('s2.chatPage.sendBtn')}
+            onClick={handleSendMessage}
+            disabled={
+              (!inputValue.trim() && !pendingContentShare) ||
+              isSending ||
+              isInputDisabled
+            }
+            className={`flex-shrink-0 w-12 h-12 flex items-center justify-center text-white rounded-xl font-bold transition-all shadow-sm ${
+              isInputDisabled
+                ? 'bg-gray-300 cursor-not-allowed'
+                : 'bg-blue-600 hover:bg-blue-700 disabled:bg-gray-200 disabled:text-gray-400'
+            }`}
+          >
+            {isSending ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              <Send
+                className={`w-5 h-5 ${isRtl ? '-scale-x-100' : 'ml-0.5'}`}
+              />
+            )}
           </button>
         </div>
       </footer>
 
-      <ChatGiftModal isOpen={showGiftModal} onClose={() => setShowGiftModal(false)} recipientId={recipientId} recipientName={otherUser.name} onGiftSelected={handleSendGift} isLoading={isSendingGift} />
+      <ChatGiftModal
+        isOpen={showGiftModal}
+        onClose={() => setShowGiftModal(false)}
+        recipientId={recipientId}
+        recipientName={otherUser.name}
+        onGiftSelected={handleSendGift}
+        isLoading={isSendingGift}
+      />
 
       <ReportModal
         isOpen={showReport}

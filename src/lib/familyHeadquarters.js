@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import { FAMILY_EVENTS_PATH } from './familyActivity.js';
 import { FAMILY_STUDIO_PATH } from './familyStudio.js';
 
@@ -13,12 +14,69 @@ export function headquartersFamily(profile) {
 }
 
 export const headquartersSpaces = [
-  { id: 'chat', icon: 'MessageCircle', name: 'Family Chat', ar: 'دردشة العيلة', description: 'Everyday hellos. Conversations that bring you closer.', arDescription: 'سلام كل يوم، وكلام يقرّبكم من بعض.', tone: 'sage', featured: true, href: '/profile?space=family-chat', live: true },
-  { id: 'studio', icon: 'Palette', name: 'Family Studio', ar: 'استوديو العيلة', description: 'Our creative home. A place to build something together.', arDescription: 'بيتنا الإبداعي. مكان نعمل فيه حاجة حلوة سوا.', tone: 'clay', featured: true, href: FAMILY_STUDIO_PATH },
-  { id: 'files', icon: 'FolderOpen', name: 'Shared Files', ar: 'ملفاتنا المشتركة', description: 'The things you make. All in one place.', arDescription: 'كل اللي بتعملوه، في مكان واحد.', tone: 'sand' },
-  { id: 'announcements', icon: 'Pin', name: 'Announcements', ar: 'إعلانات العيلة', description: 'What matters, where everyone can find it.', arDescription: 'كل جديد يهمكم، في مكان واضح للكل.', tone: 'rose' },
-  { id: 'events', href: FAMILY_EVENTS_PATH, live: true, icon: 'CalendarDays', name: 'Events', ar: 'مناسباتنا', description: 'Something to look forward to, together.', arDescription: 'حاجات حلوة تستنوها وتعيشوها سوا.', tone: 'sage' },
-  { id: 'notes', icon: 'FileText', name: 'Shared Notes', ar: 'ملاحظاتنا', description: 'Little thoughts. The start of something bigger.', arDescription: 'أفكار صغيرة ممكن تكون بداية لحاجة كبيرة.', tone: 'clay' },
-  { id: 'members', icon: 'Users', name: 'Members', ar: 'أفراد العيلة', description: 'The people who make this place yours.', arDescription: 'الناس اللي بيخلّوا المكان ده بيتكم.', tone: 'lavender', href: `${FAMILY_HQ_PATH}#family-section-members`, live: true },
-  { id: 'activity', icon: 'Trophy', name: 'Family Activity', ar: 'نشاط العيلة', description: 'Your shared journey, worth celebrating.', arDescription: 'رحلتكم سوا، ولحظات تستاهل تحتفلوا بيها.', tone: 'sand' },
+  {
+    id: 'chat',
+    icon: 'MessageCircle',
+    get name() { return i18n.t('s4.familyCore.hqSpaces.chat.name'); },
+    get description() { return i18n.t('s4.familyCore.hqSpaces.chat.description'); },
+    tone: 'sage',
+    featured: true,
+    href: '/profile?space=family-chat',
+    live: true,
+  },
+  {
+    id: 'studio',
+    icon: 'Palette',
+    get name() { return i18n.t('s4.familyCore.hqSpaces.studio.name'); },
+    get description() { return i18n.t('s4.familyCore.hqSpaces.studio.description'); },
+    tone: 'clay',
+    featured: true,
+    href: FAMILY_STUDIO_PATH,
+  },
+  {
+    id: 'files',
+    icon: 'FolderOpen',
+    get name() { return i18n.t('s4.familyCore.hqSpaces.files.name'); },
+    get description() { return i18n.t('s4.familyCore.hqSpaces.files.description'); },
+    tone: 'sand',
+  },
+  {
+    id: 'announcements',
+    icon: 'Pin',
+    get name() { return i18n.t('s4.familyCore.hqSpaces.announcements.name'); },
+    get description() { return i18n.t('s4.familyCore.hqSpaces.announcements.description'); },
+    tone: 'rose',
+  },
+  {
+    id: 'events',
+    href: FAMILY_EVENTS_PATH,
+    live: true,
+    icon: 'CalendarDays',
+    get name() { return i18n.t('s4.familyCore.hqSpaces.events.name'); },
+    get description() { return i18n.t('s4.familyCore.hqSpaces.events.description'); },
+    tone: 'sage',
+  },
+  {
+    id: 'notes',
+    icon: 'FileText',
+    get name() { return i18n.t('s4.familyCore.hqSpaces.notes.name'); },
+    get description() { return i18n.t('s4.familyCore.hqSpaces.notes.description'); },
+    tone: 'clay',
+  },
+  {
+    id: 'members',
+    icon: 'Users',
+    get name() { return i18n.t('s4.familyCore.hqSpaces.members.name'); },
+    get description() { return i18n.t('s4.familyCore.hqSpaces.members.description'); },
+    tone: 'lavender',
+    href: `${FAMILY_HQ_PATH}#family-section-members`,
+    live: true,
+  },
+  {
+    id: 'activity',
+    icon: 'Trophy',
+    get name() { return i18n.t('s4.familyCore.hqSpaces.activity.name'); },
+    get description() { return i18n.t('s4.familyCore.hqSpaces.activity.description'); },
+    tone: 'sand',
+  },
 ];

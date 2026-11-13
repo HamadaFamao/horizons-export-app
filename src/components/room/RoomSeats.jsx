@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { RoomEmojiAsset } from "./RoomChat.jsx";
 import { XCircle, MicOff } from "lucide-react";
 import { ROOM_EMOJIS } from "@/lib/roomEmojis";
@@ -36,6 +37,9 @@ export default function RoomSeats({
   micGiftTotalsReady,
   seatEmojiEffects,
 }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage || i18n.language || undefined;
+
   return (
     <div className="shrink-0 bg-transparent border-b lg:border-b-0 lg:border-r border-white/20 flex flex-col lg:w-[312px] xl:w-[336px]">
       <style>{`
@@ -51,7 +55,7 @@ export default function RoomSeats({
             ? null
             : (effectiveSeats || []).map((s) => {
               const person = s.occupant || null;
-              let name = "Empty";
+              let name = t("s2.roomCore.emptySeat");
               let avatar = FALLBACK_AVATAR;
 
               if (person) {
@@ -59,10 +63,10 @@ export default function RoomSeats({
                   person.display_name ||
                   person.full_name ||
                   person.raw_profile?.name ||
-                  "User";
+                  t("s2.roomCore.defaultUser");
                 avatar = person.avatar_url || FALLBACK_AVATAR;
               } else {
-                name = "Empty";
+                name = t("s2.roomCore.emptySeat");
                 avatar = FALLBACK_AVATAR;
               }
 
@@ -135,7 +139,7 @@ export default function RoomSeats({
                           type="button"
                           onClick={() => removeFromMic(s.user_id)}
                           className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition"
-                          title="Remove from mic"
+                          title={t("s2.roomCore.removeFromMic")}
                         >
                           <XCircle className="w-3.5 h-3.5" />
                         </button>
@@ -148,7 +152,7 @@ export default function RoomSeats({
                           disabled={leaveSeatPending}
                           aria-busy={leaveSeatPending}
                           className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition"
-                          title={leaveSeatPending ? "Leaving seat…" : "Leave seat"}
+                          title={leaveSeatPending ? t("s2.roomCore.leavingSeat") : t("s2.roomCore.leaveSeat")}
                         >
                           <XCircle className="w-3.5 h-3.5" />
                         </button>
@@ -176,7 +180,7 @@ export default function RoomSeats({
 
                       if (!s.user_id && !canModerate) {
                         if (isLocked) {
-                          toast("Seat is locked", 1200);
+                          toast(t("s2.roomCore.seatIsLocked"), 1200);
                           return;
                         }
 
@@ -185,11 +189,11 @@ export default function RoomSeats({
                           return;
                         }
 
-                        toast("Request Mic first", 1200);
+                        toast(t("s2.roomCore.requestMicFirst"), 1200);
                       }
                     }}
                     disabled={false}
-                    title={isMySeat ? "Open seat menu" : s.user_id ? "Open user card" : ""}
+                    title={isMySeat ? t("s2.roomCore.openSeatMenu") : s.user_id ? t("s2.roomCore.openUserCard") : ""}
                   >
                     <div className="flex flex-col items-center text-center">
                       <div className="relative flex items-center justify-center shrink-0">
@@ -200,7 +204,7 @@ export default function RoomSeats({
                           >
                             <RoomEmojiAsset
                               src={activeEffect.src}
-                              alt={activeEmojiMeta?.label || "reaction"}
+                              alt={activeEmojiMeta?.label || t("s2.roomCore.reaction")}
                               className="w-16 h-16 object-contain drop-shadow-lg"
                               style={{
                                 animation: `seatEmojiPop 0.3s ease-out forwards, ${activeEffect.animation || "emojiBounce 0.8s ease-in-out infinite"}`,
@@ -239,8 +243,8 @@ export default function RoomSeats({
                         <img
                           src={avatar}
                           alt={name}
-                          onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
-                          className={`object-cover bg-white/30 relative z-10 rounded-full transition-all duration-150 backdrop-blur-sm rounded-full object-cover ring-2 ring-white/60 shadow-lg ${s.user_id ? "w-12 h-12 sm:w-14 sm:h-14 cursor-pointer" : "w-7 h-7 sm:w-8 sm:h-8"
+                          onError={(e) => { e.currentTarget.src = FALLBACK_AVATAR; }}
+                          className={`object-cover bg-white/30 relative z-10 rounded-full transition-all duration-150 backdrop-blur-sm ring-2 ring-white/60 shadow-lg ${s.user_id ? "w-12 h-12 sm:w-14 sm:h-14 cursor-pointer" : "w-7 h-7 sm:w-8 sm:h-8"
                             } ${isSpeakingNow
                               ? "ring-2 ring-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
                               : isSeatMuted
@@ -312,14 +316,14 @@ export default function RoomSeats({
                                   : "text-white font-semibold"
                           }`}
                         >
-                          {s.user_id ? name : "Empty"}
+                          {s.user_id ? name : t("s2.roomCore.emptySeat")}
                         </span>
                       </div>
 
                       {s.user_id && micGiftTotalsReady ? (
                         <div className="mt-0.5 text-[10px] font-bold text-amber-300 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] flex items-center justify-center gap-1">
                           <span>💰</span>
-                          <span>{(micGiftTotals[s.user_id] || 0).toLocaleString()}</span>
+                          <span>{(micGiftTotals[s.user_id] || 0).toLocaleString(locale)}</span>
                         </div>
                       ) : (
                         <div className="mt-1 h-[16px]" />

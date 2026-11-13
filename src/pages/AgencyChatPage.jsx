@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "@/lib/supabaseClient";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import AgencyChatSection from "@/components/AgencyChatSection";
 
 export default function AgencyChatPage() {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
@@ -22,7 +24,6 @@ export default function AgencyChatPage() {
         setError("");
         setProfile(null);
 
-        // ✅ safest auth check (no context)
         const { data: authRes, error: authErr } = await supabase.auth.getUser();
         if (authErr) throw authErr;
 
@@ -36,7 +37,6 @@ export default function AgencyChatPage() {
         if (!mounted) return;
         setAuthed(true);
 
-        // ✅ load minimal profile for chat section
         const { data, error } = await supabase
           .from("v_user_profile_with_wallet")
           .select("id, profile_id, name, avatar_url, is_agent, referred_by, referral_code")
@@ -49,7 +49,7 @@ export default function AgencyChatPage() {
         setProfile(data);
       } catch (e) {
         console.error("[AgencyChatPage] error:", e);
-        if (mounted) setError(e?.message || "Failed to load family chat");
+        if (mounted) setError(e?.message || t('s4.agency.chatPage.loadError'));
       } finally {
         if (mounted) setLoading(false);
       }
@@ -59,24 +59,34 @@ export default function AgencyChatPage() {
     return () => {
       mounted = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div dir={i18n.dir()} className="min-h-screen bg-gray-50">
       <div className="max-w-4xl mx-auto px-4 pt-6 pb-24">
         <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/profile?space=family-hq")} aria-label="Back to Family Headquarters">
-              <ArrowLeft className="w-5 h-5" />
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => navigate("/profile?space=family-hq")}
+              aria-label={t('s4.agency.chatPage.backToHqAria')}
+            >
+              <ArrowLeft className="w-5 h-5 rtl:rotate-180" />
             </Button>
             <div>
-              <h1 className="font-semibold text-lg text-gray-900">Family Chat</h1>
-              <p className="text-xs text-gray-500">Inside your Family Headquarters</p>
+              <h1 className="font-semibold text-lg text-gray-900">
+                {t('s4.agency.chatPage.title')}
+              </h1>
+              <p className="text-xs text-gray-500">
+                {t('s4.agency.chatPage.subtitle')}
+              </p>
             </div>
           </div>
 
           <Button variant="outline" onClick={() => navigate("/profile?space=family-hq")}>
-            Family Headquarters
+            {t('s4.agency.chatPage.hqButton')}
           </Button>
         </div>
 
@@ -84,7 +94,7 @@ export default function AgencyChatPage() {
           <div className="bg-white rounded-2xl shadow-lg p-6">
             <div className="flex items-center gap-2 text-gray-600">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Loading...
+              {t('s4.agency.chatPage.loading')}
             </div>
           </div>
         ) : error ? (
@@ -93,11 +103,14 @@ export default function AgencyChatPage() {
           </div>
         ) : !authed ? (
           <div className="bg-white rounded-2xl shadow-lg p-6">
-            <div className="text-sm text-gray-700 mb-3">You must be logged in to open the chat.</div>
-            <Button onClick={() => navigate("/auth")}>Go to Login</Button>
+            <div className="text-sm text-gray-700 mb-3">
+              {t('s4.agency.chatPage.loginRequired')}
+            </div>
+            <Button onClick={() => navigate("/auth")}>
+              {t('s4.agency.chatPage.goToLogin')}
+            </Button>
           </div>
         ) : (
-          // ✅ لو الـ AgencyChatSection فيه مشكلة، مش هنسيب الصفحة توقع:
           <SafeRender>
             <AgencyChatSection embedded={false} profile={profile} />
           </SafeRender>
@@ -107,10 +120,8 @@ export default function AgencyChatPage() {
   );
 }
 
-/**
- * ✅ Prevent full app crash if child component throws
- */
 function SafeRender({ children }) {
+  const { t } = useTranslation();
   try {
     return children;
   } catch (e) {
@@ -118,9 +129,9 @@ function SafeRender({ children }) {
     return (
       <div className="bg-white rounded-2xl shadow-lg p-6">
         <div className="text-sm text-red-600">
-          A UI error happened while rendering the chat section.
+          {t('s4.agency.chatPage.uiErrorLine1')}
           <br />
-          Check console for details.
+          {t('s4.agency.chatPage.uiErrorLine2')}
         </div>
       </div>
     );

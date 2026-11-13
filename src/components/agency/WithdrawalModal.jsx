@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import {
   Dialog,
@@ -35,11 +36,11 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const FILE_VERSION = '2025-12-31-C';
 
-const PAYOUT_METHODS = [
-  { value: 'recharge_agent', label: 'Recharge Agent' },
-  { value: 'bank_transfer', label: 'Bank Transfer' },
-  { value: 'paypal', label: 'PayPal' },
-  { value: 'crypto', label: 'Crypto Wallet' }
+const PAYOUT_METHOD_VALUES = [
+  'recharge_agent',
+  'bank_transfer',
+  'paypal',
+  'crypto'
 ];
 
 const DEFAULT_SPLIT_STRUCTURE = {
@@ -53,8 +54,6 @@ const DEFAULT_SPLIT_STRUCTURE = {
   manual: { details: '' }
 };
 
-
-
 const getInitials = (name) => {
   if (!name) return '';
   const parts = name.trim().split(/\s+/);
@@ -63,14 +62,12 @@ const getInitials = (name) => {
   return '';
 };
 
-// ✅ Helper: first day of current month (UTC) => "YYYY-MM-01"
 const getCurrentCycleMonth = () => {
   const d = new Date();
   const utc = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
   return utc.toISOString().slice(0, 10);
 };
 
-// SplitRow component
 const SplitRow = ({
   split,
   onUpdate,
@@ -82,6 +79,8 @@ const SplitRow = ({
   canRemove,
   usdCents
 }) => {
+  const { t } = useTranslation();
+
   const handleMethodChange = (val) => onUpdate(split.id, 'method', val);
 
   const handleGemsChange = (e) => {
@@ -91,12 +90,7 @@ const SplitRow = ({
   };
 
   const handleAgentChange = (val) => onUpdate(split.id, 'agentId', val);
-
   const handleNoteChange = (e) => onUpdate(split.id, 'note', e.target.value);
-  const handleBankChange = (field, val) => onUpdate(split.id, 'bank', val, field);
-  const handlePaypalChange = (field, val) => onUpdate(split.id, 'paypal', val, field);
-  const handleCryptoChange = (field, val) => onUpdate(split.id, 'crypto', val, field);
-  const handleManualChange = (field, val) => onUpdate(split.id, 'manual', val, field);
 
   const selectedAgent = useMemo(
     () => rechargeAgents.find(ag => String(ag.id) === String(split.agentId)),
@@ -109,9 +103,10 @@ const SplitRow = ({
         <Button
           variant="ghost"
           size="icon"
-          className="absolute top-2 right-2 h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50 z-10"
+          className="absolute top-2 end-2 h-8 w-8 text-slate-400 hover:text-red-500 hover:bg-red-50 z-10"
           onClick={() => onRemove(split.id)}
-          title="Remove split"
+          title={t('s4.agency.withdrawalModal.removeSplit')}
+          aria-label={t('s4.agency.withdrawalModal.removeSplit')}
           type="button"
         >
           <Trash2 className="w-4 h-4" />
@@ -120,23 +115,29 @@ const SplitRow = ({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-1.5 relative z-0">
-          <Label className="text-xs font-medium text-slate-500">Payout Method</Label>
+          <Label className="text-xs font-medium text-slate-500">
+            {t('s4.agency.withdrawalModal.payoutMethod')}
+          </Label>
           <div className="relative">
             <select
               className="flex h-10 w-full appearance-none items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 cursor-pointer relative z-10 pointer-events-auto"
               value={split.method}
               onChange={(e) => handleMethodChange(e.target.value)}
             >
-              {PAYOUT_METHODS.map(m => (
-                <option key={m.value} value={m.value}>{m.label}</option>
+              {PAYOUT_METHOD_VALUES.map(methodValue => (
+                <option key={methodValue} value={methodValue}>
+                  {t(`s4.agency.withdrawalModal.methods.${methodValue}`)}
+                </option>
               ))}
             </select>
-            <ChevronDown className="absolute right-3 top-3 h-4 w-4 opacity-50 pointer-events-none z-0" />
+            <ChevronDown className="absolute end-3 top-3 h-4 w-4 opacity-50 pointer-events-none z-0" />
           </div>
         </div>
 
         <div className="space-y-1.5 relative z-0">
-          <Label className="text-xs font-medium text-slate-500">Amount (Gems)</Label>
+          <Label className="text-xs font-medium text-slate-500">
+            {t('s4.agency.withdrawalModal.amountGems')}
+          </Label>
           <div className="relative">
             <Diamond className="absolute left-3 top-2.5 h-4 w-4 text-slate-400 z-10 pointer-events-none" />
             <Input
@@ -159,7 +160,9 @@ const SplitRow = ({
         {split.method === 'recharge_agent' && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-medium text-slate-500">Select Recharge Agent</Label>
+              <Label className="text-xs font-medium text-slate-500">
+                {t('s4.agency.withdrawalModal.selectAgent')}
+              </Label>
 
               <button
                 type="button"
@@ -171,7 +174,9 @@ const SplitRow = ({
                 disabled={loadingAgents}
               >
                 <RefreshCw className={cn("w-3 h-3", loadingAgents && "animate-spin")} />
-                {loadingAgents ? 'Loading...' : 'Refresh List'}
+                {loadingAgents
+                  ? t('s4.agency.withdrawalModal.loading')
+                  : t('s4.agency.withdrawalModal.refreshList')}
               </button>
             </div>
 
@@ -187,27 +192,32 @@ const SplitRow = ({
               >
                 <option value="">
                   {loadingAgents
-                    ? "Loading agents..."
+                    ? t('s4.agency.withdrawalModal.loadingAgents')
                     : agentsError
-                      ? "Failed to load agents"
-                      : (rechargeAgents.length === 0 ? "No active agents found" : "Choose an agent...")}
+                      ? t('s4.agency.withdrawalModal.failedLoadAgents')
+                      : (rechargeAgents.length === 0
+                        ? t('s4.agency.withdrawalModal.noActiveAgents')
+                        : t('s4.agency.withdrawalModal.chooseAgent'))}
                 </option>
 
                 {!loadingAgents && !agentsError && rechargeAgents.map(agent => (
                   <option key={agent.id} value={agent.id}>
-                    {agent.name} {agent.country_code ? `(${agent.country_code})` : ''} — ID:{agent.profile_id ?? 'N/A'}
+                    {t('s4.agency.withdrawalModal.agentOption', {
+                      name: agent.name,
+                      country: agent.country_code ? ` (${agent.country_code})` : '',
+                      id: agent.profile_id ?? t('s4.agency.withdrawalModal.na'),
+                    })}
                   </option>
                 ))}
               </select>
 
               {loadingAgents ? (
-                <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin opacity-50 pointer-events-none z-20" />
+                <Loader2 className="absolute end-3 top-3 h-4 w-4 animate-spin opacity-50 pointer-events-none z-20" />
               ) : (
-                <ChevronDown className="absolute right-3 top-3 h-4 w-4 opacity-50 pointer-events-none z-0" />
+                <ChevronDown className="absolute end-3 top-3 h-4 w-4 opacity-50 pointer-events-none z-0" />
               )}
             </div>
 
-            {/* ✅ Avatar + name confirmation block */}
             {selectedAgent && !agentsError && (
               <div className="mt-3 p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex items-start gap-3">
                 <Avatar className="h-12 w-12 border-2 border-white shadow-sm shrink-0">
@@ -231,7 +241,7 @@ const SplitRow = ({
                         rel="noopener noreferrer"
                         className="text-[10px] font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded-full flex items-center gap-1 transition-colors border border-blue-100 pointer-events-auto"
                       >
-                        View Profile <ExternalLink className="h-3 w-3" />
+                        {t('s4.agency.withdrawalModal.viewProfile')} <ExternalLink className="h-3 w-3" />
                       </Link>
                     )}
                   </div>
@@ -239,7 +249,9 @@ const SplitRow = ({
                   <div className="text-xs text-slate-500 flex flex-col gap-0.5">
                     {selectedAgent.profile_id && (
                       <div className="flex items-center gap-1.5">
-                        <span className="font-medium text-slate-600 min-w-[50px]">ID:</span>
+                        <span className="font-medium text-slate-600 min-w-[50px]">
+                          {t('s4.agency.withdrawalModal.idLabel')}
+                        </span>
                         <span className="font-mono text-slate-700">{selectedAgent.profile_id}</span>
                       </div>
                     )}
@@ -253,7 +265,7 @@ const SplitRow = ({
         <div className="mt-3 pt-2">
           <Input
             className="text-xs bg-slate-50 border-slate-200 pointer-events-auto"
-            placeholder="Split Note (Optional)"
+            placeholder={t('s4.agency.withdrawalModal.splitNotePlaceholder')}
             value={split.note}
             onChange={handleNoteChange}
           />
@@ -269,12 +281,13 @@ export default function WithdrawalRequestModalNew(props) {
 }
 
 function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const submitWithdrawal = useWithdrawalSubmission();
   const pricing = useWithdrawalPricing(isOpen);
   const availableGems = Number(pricing.quote?.available_gems || 0);
   const { toast } = useToast();
 
-  // ✅ FILE HIT TEST
   useEffect(() => {
     if (isOpen) console.log(`🔥 WithdrawalRequestModalNew RUNNING | v=${FILE_VERSION} 🔥`);
   }, [isOpen]);
@@ -283,15 +296,13 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
   const [overallNote, setOverallNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Agents
   const [rechargeAgents, setRechargeAgents] = useState([]);
   const [loadingAgents, setLoadingAgents] = useState(false);
   const [agentsError, setAgentsError] = useState(false);
 
-  // ✅ Duplicate guard for same cycle_month
   const [checkingExisting, setCheckingExisting] = useState(false);
   const [existingRequest, setExistingRequest] = useState(null);
-  const [cycleMonth, setCycleMonth] = useState(getCurrentCycleMonth());
+  const [cycleMonth] = useState(getCurrentCycleMonth());
 
   const fetchAgents = useCallback(async () => {
     setLoadingAgents(true);
@@ -308,16 +319,15 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
       setRechargeAgents([]);
 
       toast({
-        title: "Connection Issue",
-        description: "Could not load recharge agents. Please try refreshing the list.",
-        variant: "destructive",
+        title: t('s4.agency.withdrawalModal.toasts.connectionIssueTitle'),
+        description: t('s4.agency.withdrawalModal.toasts.connectionIssueDesc'),
+        variant: 'destructive',
       });
     } finally {
       setLoadingAgents(false);
     }
-  }, [toast]);
+  }, [toast, t]);
 
-  // ✅ Check if user already has a request in current month cycle
   const checkExistingRequestThisCycle = useCallback(async () => {
     setCheckingExisting(true);
     try {
@@ -326,7 +336,6 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
       const userId = userData?.user?.id;
       if (!userId) { setExistingRequest(null); return; }
 
-      // ✅ نجيب الـ cycle المفتوح الفعلي (مش بشرط الشهر الحالي)
       const { data: cycleData } = await supabase
         .from('agency_withdrawal_cycles')
         .select('id, cycle_month')
@@ -341,7 +350,6 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
         return;
       }
 
-      // نتحقق من طلبات مرتبطة بالـ cycle ده
       const { data, error } = await supabase
         .from('gem_withdrawal_requests')
         .select('id, status, cycle_month, created_at')
@@ -362,7 +370,6 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
     }
   }, []);
 
-  // On open
   useEffect(() => {
     if (isOpen) {
       fetchAgents();
@@ -370,8 +377,6 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
     }
   }, [isOpen, fetchAgents, checkExistingRequestThisCycle]);
 
-  // Initialize once per opening, using the tier threshold rather than total Gems.
-  // Token refresh invalidates pricing but must not erase the user's split draft.
   const initialized = useRef(false);
   useEffect(() => {
     if (!isOpen) { initialized.current = false; return; }
@@ -416,28 +421,39 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
   const handleSubmit = async () => {
     if (checkingExisting || !quoteReady) return;
 
-    // ✅ HARD BLOCK: stop duplicate submissions
     if (hasActiveRequestForThisCycle) {
       toast({
-        title: "Already Submitted",
-        description: `You already have a request for this month (ID #${existingRequest.id}).`,
-        variant: "destructive"
+        title: t('s4.agency.withdrawalModal.toasts.alreadySubmittedTitle'),
+        description: t('s4.agency.withdrawalModal.toasts.alreadySubmittedWithId', { id: existingRequest.id }),
+        variant: 'destructive',
       });
       return;
     }
 
     if (totalRequested <= 0) {
-      toast({ title: "Validation Error", description: "Total gems must be greater than 0.", variant: "destructive" });
+      toast({
+        title: t('s4.agency.withdrawalModal.toasts.validationErrorTitle'),
+        description: t('s4.agency.withdrawalModal.toasts.totalMustBePositive'),
+        variant: 'destructive',
+      });
       return;
     }
     if (isOverLimit) {
-      toast({ title: "Validation Error", description: "Requested amount exceeds available balance.", variant: "destructive" });
+      toast({
+        title: t('s4.agency.withdrawalModal.toasts.validationErrorTitle'),
+        description: t('s4.agency.withdrawalModal.toasts.exceedsAvailable'),
+        variant: 'destructive',
+      });
       return;
     }
 
     for (const split of splits) {
       if (split.method === 'recharge_agent' && !split.agentId) {
-        toast({ title: "Validation Error", description: "Please select a recharge agent for all agent splits.", variant: "destructive" });
+        toast({
+          title: t('s4.agency.withdrawalModal.toasts.validationErrorTitle'),
+          description: t('s4.agency.withdrawalModal.toasts.selectAgentForSplits'),
+          variant: 'destructive',
+        });
         return;
       }
     }
@@ -468,12 +484,11 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
       if (data && data.success === false) throw new Error(data.error);
 
       toast({
-        title: "Request Submitted",
-        description: `Withdrawal #${data.request_id} created successfully.`,
-        className: "bg-green-50 border-green-200 text-green-800"
+        title: t('s4.agency.withdrawalModal.toasts.requestSubmittedTitle'),
+        description: t('s4.agency.withdrawalModal.toasts.requestSubmittedDesc', { id: data.request_id }),
+        className: 'bg-green-50 border-green-200 text-green-800',
       });
 
-      // ✅ refresh guard after submit
       await checkExistingRequestThisCycle();
 
       if (!result.isCurrent()) return;
@@ -481,14 +496,18 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
       onClose(false);
 
     } catch (err) {
-      console.error("[WithdrawalModal] Withdrawal error:", err);
-      let msg = err.message || 'Request failed';
+      console.error('[WithdrawalModal] Withdrawal error:', err);
+      const rawMsg = err.message || '';
+      let msg = rawMsg || t('s4.agency.withdrawalModal.errors.requestFailed');
 
-      const lower = String(msg).toLowerCase();
-      if (msg === 'insufficient_cycle_balance') msg = "Requested amount exceeds your unlocked cycle balance.";
-      if (msg === 'insufficient_gems') msg = "Insufficient gems in wallet.";
+      const lower = String(rawMsg).toLowerCase();
+      if (rawMsg === 'insufficient_cycle_balance') {
+        msg = t('s4.agency.withdrawalModal.errors.insufficientCycleBalance');
+      }
+      if (rawMsg === 'insufficient_gems') {
+        msg = t('s4.agency.withdrawalModal.errors.insufficientGems');
+      }
 
-      // ✅ if backend says duplicate => lock UI immediately
       if (
         lower.includes('duplicate') ||
         lower.includes('already exists') ||
@@ -496,15 +515,19 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
         lower.includes('active request')
       ) {
         toast({
-          title: "Already Submitted",
-          description: "A withdrawal request already exists for this month.",
-          variant: "destructive"
+          title: t('s4.agency.withdrawalModal.toasts.alreadySubmittedTitle'),
+          description: t('s4.agency.withdrawalModal.toasts.alreadySubmittedMonth'),
+          variant: 'destructive',
         });
         await checkExistingRequestThisCycle();
         return;
       }
 
-      toast({ title: "Request Failed", description: msg, variant: "destructive" });
+      toast({
+        title: t('s4.agency.withdrawalModal.toasts.requestFailedTitle'),
+        description: msg,
+        variant: 'destructive',
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -512,78 +535,111 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !isSubmitting && onClose(open)}>
-      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col p-0 bg-white z-50 pointer-events-auto">
+      <DialogContent
+        dir={i18n.dir()}
+        className="max-w-3xl max-h-[90vh] flex flex-col p-0 bg-white z-50 pointer-events-auto"
+      >
         <DialogHeader className="px-6 py-4 border-b shrink-0">
-          <DialogTitle>Request Withdrawal</DialogTitle>
+          <DialogTitle>{t('s4.agency.withdrawalModal.title')}</DialogTitle>
           <DialogDescription>
-            {isCycleWithdrawal ? "Withdraw funds from your currently active cycle." : "Optimize your payout by splitting across methods."}
-            <span className="ml-2 text-xs text-slate-400">Cycle: {cycleMonth}</span>
+            {isCycleWithdrawal
+              ? t('s4.agency.withdrawalModal.subtitleCycle')
+              : t('s4.agency.withdrawalModal.subtitleSplit')}
+            <span className="ms-2 text-xs text-slate-400">
+              {t('s4.agency.withdrawalModal.cycleLabel', { month: cycleMonth })}
+            </span>
           </DialogDescription>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6 pointer-events-auto">
-          {/* ✅ Duplicate guard banner */}
           {checkingExisting ? (
             <Alert className="bg-slate-50 border-slate-200">
               <Loader2 className="h-4 w-4 animate-spin" />
-              <AlertTitle className="mr-2">Checking...</AlertTitle>
-              <AlertDescription className="mr-2">
-                Checking if you already submitted a request for this month.
+              <AlertTitle className="me-2">{t('s4.agency.withdrawalModal.checkingTitle')}</AlertTitle>
+              <AlertDescription className="me-2">
+                {t('s4.agency.withdrawalModal.checkingDesc')}
               </AlertDescription>
             </Alert>
           ) : hasActiveRequestForThisCycle ? (
             <Alert className="bg-amber-50 border-amber-200 text-amber-800">
               <AlertTriangle className="h-4 w-4" />
-              <AlertTitle className="mr-2">Request Already Exists</AlertTitle>
-              <AlertDescription className="mr-2">
-                You already have a withdrawal request for this month (ID #{existingRequest.id}). You can’t submit another one.
+              <AlertTitle className="me-2">{t('s4.agency.withdrawalModal.existsAlertTitle')}</AlertTitle>
+              <AlertDescription className="me-2">
+                {t('s4.agency.withdrawalModal.existsAlertDesc', { id: existingRequest.id })}
               </AlertDescription>
             </Alert>
           ) : null}
 
-          <p role="status" className="text-sm">{pricing.status === 'review_required' ? 'This balance needs review before withdrawal.' : pricing.status === 'ready' ? `Approved tier: ${pricing.quote.withdrawable_gems} gems · $${quoteUsd(pricing.quote.usd_cents)}. Carryover: ${pricing.quote.carried_gems} gems.` : 'Withdrawal pricing unavailable or loading. Please retry.'}</p>
-          <Button variant="outline" onClick={pricing.refresh} disabled={pricing.status === 'loading'}>Refresh price</Button>
-          {/* Summary Stats */}
+          <p role="status" className="text-sm">
+            {pricing.status === 'review_required'
+              ? t('s4.agency.withdrawalModal.pricingReviewRequired')
+              : pricing.status === 'ready'
+                ? t('s4.agency.withdrawalModal.pricingApprovedTier', {
+                    gems: Number(pricing.quote.withdrawable_gems || 0).toLocaleString(locale),
+                    usd: quoteUsd(pricing.quote.usd_cents),
+                    carryover: Number(pricing.quote.carried_gems || 0).toLocaleString(locale),
+                  })
+                : t('s4.agency.withdrawalModal.pricingUnavailable')}
+          </p>
+          <Button variant="outline" onClick={pricing.refresh} disabled={pricing.status === 'loading'}>
+            {t('s4.agency.withdrawalModal.refreshPrice')}
+          </Button>
+
           <div className="grid grid-cols-3 gap-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
             <div>
-              <Label className="text-xs text-slate-500 uppercase">{isCycleWithdrawal ? "Cycle Limit" : "Available"}</Label>
+              <Label className="text-xs text-slate-500 uppercase">
+                {isCycleWithdrawal
+                  ? t('s4.agency.withdrawalModal.cycleLimit')
+                  : t('s4.agency.withdrawalModal.available')}
+              </Label>
               <div className="text-xl font-bold text-slate-900 flex items-center gap-1">
-                {(availableGems || 0).toLocaleString()}
+                {(availableGems || 0).toLocaleString(locale)}
                 <Diamond className="w-4 h-4 text-blue-500 fill-blue-500" />
               </div>
               <div className="text-xs text-slate-500 font-medium">${quoteUsd(pricing.quote?.usd_cents)}</div>
             </div>
             <div>
-              <Label className="text-xs text-slate-500 uppercase">Requested</Label>
+              <Label className="text-xs text-slate-500 uppercase">
+                {t('s4.agency.withdrawalModal.requested')}
+              </Label>
               <div className={cn("text-xl font-bold flex items-center gap-1", isOverLimit ? "text-red-600" : "text-slate-900")}>
-                {totalRequested.toLocaleString()}
+                {totalRequested.toLocaleString(locale)}
                 <Diamond className="w-4 h-4 text-blue-500 fill-blue-500" />
               </div>
-              <div className="text-xs text-slate-500 font-medium">{quoteReady ? `$${quoteUsd(pricing.quote.usd_cents)}` : 'Select the full tier amount'}</div>
+              <div className="text-xs text-slate-500 font-medium">
+                {quoteReady
+                  ? `$${quoteUsd(pricing.quote.usd_cents)}`
+                  : t('s4.agency.withdrawalModal.selectFullTier')}
+              </div>
             </div>
             <div>
-              <Label className="text-xs text-slate-500 uppercase">Remaining</Label>
+              <Label className="text-xs text-slate-500 uppercase">
+                {t('s4.agency.withdrawalModal.remaining')}
+              </Label>
               <div className={cn("text-xl font-bold flex items-center gap-1", isOverLimit ? "text-red-600" : "text-green-600")}>
-                {remaining.toLocaleString()}
+                {remaining.toLocaleString(locale)}
                 <Diamond className="w-4 h-4 text-blue-500 fill-blue-500" />
               </div>
-              <div className="text-xs text-slate-500 font-medium">Gems carried forward; not priced separately</div>
+              <div className="text-xs text-slate-500 font-medium">
+                {t('s4.agency.withdrawalModal.carryoverHint')}
+              </div>
             </div>
           </div>
 
           {isOverLimit && (
             <div className="bg-red-50 text-red-700 p-3 rounded-lg flex items-start gap-2 text-sm border border-red-100">
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
-              Over limit by {Math.abs(remaining).toLocaleString()} gems.
+              {t('s4.agency.withdrawalModal.overLimitBy', { gems: Math.abs(remaining).toLocaleString(locale) })}
             </div>
           )}
 
-          {/* Splits */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">Payment Splits</h3>
+              <h3 className="text-sm font-semibold text-slate-900">
+                {t('s4.agency.withdrawalModal.paymentSplits')}
+              </h3>
               <Button onClick={addSplit} variant="outline" size="sm" className="h-8 gap-1 pointer-events-auto">
-                <Plus className="w-3.5 h-3.5" /> Add Split
+                <Plus className="w-3.5 h-3.5" /> {t('s4.agency.withdrawalModal.addSplit')}
               </Button>
             </div>
 
@@ -605,11 +661,10 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
             </div>
           </div>
 
-          {/* Overall Note */}
           <div className="space-y-2 pt-4 border-t">
-            <Label>Request Note</Label>
+            <Label>{t('s4.agency.withdrawalModal.requestNote')}</Label>
             <Textarea
-              placeholder="Optional instructions for the admin..."
+              placeholder={t('s4.agency.withdrawalModal.requestNotePlaceholder')}
               value={overallNote}
               onChange={(e) => setOverallNote(e.target.value)}
               className="min-h-[60px] pointer-events-auto"
@@ -625,7 +680,7 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
             type="button"
             className="pointer-events-auto"
           >
-            Cancel
+            {t('s4.agency.withdrawalModal.cancel')}
           </Button>
 
           <Button
@@ -641,7 +696,9 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
             className="bg-purple-600 hover:bg-purple-700 min-w-[120px] pointer-events-auto"
             type="submit"
           >
-            {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Submit Request'}
+            {isSubmitting
+              ? <Loader2 className="me-2 h-4 w-4 animate-spin" />
+              : t('s4.agency.withdrawalModal.submitRequest')}
           </Button>
         </DialogFooter>
       </DialogContent>

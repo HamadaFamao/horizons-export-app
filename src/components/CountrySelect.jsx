@@ -1,32 +1,44 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { getAllCountries } from '@/lib/countries';
 import { Loader2 } from 'lucide-react';
 
 export default function CountrySelect({
   value,
   onChange,
-  placeholder = 'Select country…',
+  placeholder,
   disabled = false,
 }) {
+  const { t, i18n } = useTranslation();
   const [countries, setCountries] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [errorCode, setErrorCode] = useState(null);
 
-  // Load countries on mount
+  const lang = i18n.resolvedLanguage || i18n.language || 'en';
+  const regionDisplay = useMemo(() => {
+    try {
+      return typeof Intl !== 'undefined' && Intl.DisplayNames
+        ? new Intl.DisplayNames([lang], { type: 'region' })
+        : null;
+    } catch {
+      return null;
+    }
+  }, [lang]);
+
   useEffect(() => {
     const loadCountries = async () => {
       try {
         setLoading(true);
-        setError(null);
+        setErrorCode(null);
         const data = await getAllCountries();
         if (data && data.length > 0) {
           setCountries(data);
         } else {
-          setError('No countries available');
+          setErrorCode('none');
         }
       } catch (err) {
         console.error('Error loading countries:', err);
-        setError('Failed to load countries');
+        setErrorCode('failed');
       } finally {
         setLoading(false);
       }
@@ -40,6 +52,27 @@ export default function CountrySelect({
     onChange(selectedCode || null);
   };
 
+  const getCountryLabel = (country) => {
+    const code = country?.code?.toUpperCase?.() || '';
+    if (/^[A-Z]{2}$/.test(code) && regionDisplay) {
+      try {
+        const translated = regionDisplay.of(code);
+        if (translated) return translated;
+      } catch {
+        // Fallback to country.name
+      }
+    }
+    return country.name;
+  };
+
+  const effectivePlaceholder = placeholder || t('s1.country.select_placeholder');
+  const errorMessage =
+    errorCode === 'none'
+      ? t('s1.country.none_available')
+      : errorCode === 'failed'
+        ? t('s1.country.load_failed')
+        : '';
+
   return (
     <div className="w-full">
       <div className="relative">
@@ -47,25 +80,24 @@ export default function CountrySelect({
           value={value || ''}
           onChange={handleChange}
           disabled={disabled || loading}
-          className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition appearance-none bg-white pr-10 text-gray-900"
+          className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition appearance-none bg-white pe-10 text-gray-900"
         >
           <option value="">
-            {loading ? 'Loading countries...' : placeholder}
+            {loading ? t('s1.country.loading') : effectivePlaceholder}
           </option>
 
           {countries.length > 0 ? (
             countries.map((country) => (
               <option key={country.code} value={country.code}>
-                {country.name}
+                {getCountryLabel(country)}
               </option>
             ))
           ) : (
-            !loading && <option disabled>No countries available</option>
+            !loading && <option disabled>{t('s1.country.none_available')}</option>
           )}
         </select>
 
-        {/* Dropdown arrow */}
-        <div className="absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none text-gray-400">
+        <div className="absolute end-4 top-1/2 transform -translate-y-1/2 pointer-events-none text-gray-400">
           {loading ? (
             <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
@@ -86,10 +118,9 @@ export default function CountrySelect({
         </div>
       </div>
 
-      {/* Error message */}
-      {error && !loading && (
+      {errorMessage && !loading && (
         <p className="mt-2 text-xs text-amber-600">
-          ⚠️ {error}. You can still save other fields.
+          ⚠️ {errorMessage}. {t('s1.country.can_save_other_fields')}
         </p>
       )}
     </div>

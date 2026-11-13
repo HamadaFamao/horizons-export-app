@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
-// Curated emoji list grouped by category
 const EMOJI_GROUPS = {
   smileys: [
     '😀', '😁', '😂', '🤣', '😊', '😍', '😘', '😎',
@@ -18,19 +18,28 @@ const EMOJI_GROUPS = {
 
 export default function ImprovedEmojiPicker({ isOpen, onClose, onEmojiSelect }) {
   const [activeTab, setActiveTab] = useState('smileys');
+  const { t, i18n } = useTranslation();
 
   if (!isOpen) return null;
 
   const currentEmojis = EMOJI_GROUPS[activeTab] || [];
 
+  const getTabLabel = (tab) => {
+    if (tab === 'smileys') return t('s2.chatPage.emojiTabSmileys');
+    if (tab === 'hearts') return t('s2.chatPage.emojiTabHearts');
+    return t('s2.chatPage.emojiTabReactions');
+  };
+
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-30 z-40 flex items-end">
+    <div dir={i18n.dir()} className="fixed inset-0 bg-black bg-opacity-30 z-40 flex items-end">
       <div className="w-full bg-white rounded-t-3xl shadow-2xl max-h-[60vh] overflow-hidden flex flex-col animate-in slide-in-from-bottom duration-300">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
-          <h3 className="text-lg font-semibold">Pick an emoji</h3>
+          <h3 className="text-lg font-semibold">{t('s2.chatPage.pickAnEmoji')}</h3>
           <button
+            type="button"
             onClick={onClose}
+            aria-label={t('s2.chatPage.closeEmojiPickerAria')}
             className="text-2xl hover:opacity-70 transition-opacity p-2"
           >
             ✕
@@ -42,6 +51,7 @@ export default function ImprovedEmojiPicker({ isOpen, onClose, onEmojiSelect }) 
           {Object.keys(EMOJI_GROUPS).map((tab) => (
             <button
               key={tab}
+              type="button"
               onClick={() => setActiveTab(tab)}
               className={`px-4 py-2 rounded-lg font-semibold transition-all ${
                 activeTab === tab
@@ -49,7 +59,7 @@ export default function ImprovedEmojiPicker({ isOpen, onClose, onEmojiSelect }) 
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
               }`}
             >
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
+              {getTabLabel(tab)}
             </button>
           ))}
         </div>
@@ -60,6 +70,7 @@ export default function ImprovedEmojiPicker({ isOpen, onClose, onEmojiSelect }) 
             {currentEmojis.map((emoji, index) => (
               <button
                 key={index}
+                type="button"
                 onClick={() => {
                   onEmojiSelect(emoji);
                   onClose();

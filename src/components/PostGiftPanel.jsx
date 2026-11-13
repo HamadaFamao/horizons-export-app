@@ -1,43 +1,58 @@
 import { giftRequest } from '@/lib/giftRequest';
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 import { X, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export default function PostGiftPanel({ postId, postRecipientId, postType, onClose, onGiftSent }) {
+export default function PostGiftPanel({
+  postId,
+  postRecipientId,
+  onClose,
+  onGiftSent,
+}) {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.dir() === 'rtl';
   const [gifts, setGifts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(null);
   const [activeTab, setActiveTab] = useState('general');
 
+  const getGiftDisplayName = (gift) =>
+    (isRtl && gift?.name_ar ? gift.name_ar : gift?.name_en) ||
+    gift?.name_en ||
+    t('s2.chatGifts.giftFallback');
+
   const TABS = [
-    { key: 'general', label: '🎁 Gifts' },
-    { key: 'vip', label: '👑 VIP' },
-    { key: 'lucky', label: '🍀 Lucky' },
+    { key: 'general', label: t('s2.chatGifts.tabGeneralGifts') },
+    { key: 'vip', label: t('s2.chatGifts.tabVipGifts') },
+    { key: 'lucky', label: t('s2.chatGifts.tabLuckyGifts') },
   ];
 
   useEffect(() => {
+    const fetchGifts = async () => {
+      setLoading(true);
+      try {
+        const { data } = await supabase
+          .from('gift_catalog')
+          .select(
+            'id, name_en, name_ar, icon_url, cost, gems_awarded, is_vip_only, is_lucky, category'
+          )
+          .eq('is_active', true)
+          .eq('is_profile_gift_enabled', true)
+          .order('cost', { ascending: true });
+        setGifts(data || []);
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchGifts();
   }, []);
-
-  const fetchGifts = async () => {
-    setLoading(true);
-    try {
-      const { data } = await supabase
-        .from('gift_catalog')
-        .select('id, name_en, name_ar, icon_url, cost, gems_awarded, is_vip_only, is_lucky, category')
-        .eq('is_active', true)
-        .eq('is_profile_gift_enabled', true)
-        .order('cost', { ascending: true });
-      setGifts(data || []);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const filteredGifts = gifts.filter((g) => {
     if (activeTab === 'vip') return g.is_vip_only;
@@ -56,18 +71,20 @@ export default function PostGiftPanel({ postId, postRecipientId, postType, onClo
       if (error) throw error;
       if (data?.success === false) throw new Error(data.error);
 
-      // Create notification for post owner
+      const giftDisplayName = getGiftDisplayName(gift);
+
       if (postRecipientId && postRecipientId !== user.id) {
         try {
           await supabase.from('notifications').insert({
             user_id: postRecipientId,
             type: 'post_gift',
-            
-            message: `Someone sent you a ${gift.name_en} on your ${postType || 'post'}`,
+            message: t('s2.chatGifts.postGiftNotificationMsg', {
+              gift: giftDisplayName,
+            }),
             entity_id: postId,
             entity_type: 'post',
             actor_id: user.id,
-            is_read: false
+            is_read: false,
           });
         } catch (notifErr) {
           console.error('⚠️ Error creating notification:', notifErr);
@@ -75,8 +92,11 @@ export default function PostGiftPanel({ postId, postRecipientId, postType, onClo
       }
 
       toast({
-        title: `🎁 ${gift.name_en} sent!`,
-        description: `${gift.cost} coins spent • ${gift.gems_awarded} gems awarded`,
+        title: t('s2.chatGifts.postGiftSentTitle', { gift: giftDisplayName }),
+        description: t('s2.chatGifts.postGiftSentDesc', {
+          coins: gift.cost,
+          gems: gift.gems_awarded,
+        }),
         className: 'bg-green-50 border-green-200 text-green-800',
       });
 
@@ -84,8 +104,11 @@ export default function PostGiftPanel({ postId, postRecipientId, postType, onClo
       onClose();
     } catch (err) {
       toast({
-        title: 'Error',
-        description: err.message === 'insufficient_coins' ? 'Not enough coins!' : err.message,
+        title: t('s2.chatGifts.errorTitle'),
+        description:
+          err.message === 'insufficient_coins'
+            ? t('s2.chatGifts.notEnoughCoins')
+            : err.message || t('s2.chatGifts.unexpectedError'),
         variant: 'destructive',
       });
     } finally {
@@ -94,14 +117,25 @@ export default function PostGiftPanel({ postId, postRecipientId, postType, onClo
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={onClose}>
+    <div
+      dir={i18n.dir()}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40"
+      onClick={onClose}
+    >
       <div
         className="bg-white w-full max-w-lg rounded-t-3xl p-4 pb-8"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-bold text-gray-900">Send a Gift 🎁</h3>
-          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full" aria-label="Close gift panel">
+          <h3 className="font-bold text-gray-900">
+            {t('s2.chatGifts.sendAGiftWithIcon')}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 hover:bg-gray-100 rounded-full"
+            aria-label={t('s2.chatGifts.closeGiftPanelAria')}
+          >
             <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
@@ -110,6 +144,7 @@ export default function PostGiftPanel({ postId, postRecipientId, postType, onClo
           {TABS.map((tab) => (
             <button
               key={tab.key}
+              type="button"
               onClick={() => setActiveTab(tab.key)}
               className={cn(
                 'px-3 py-1.5 rounded-full text-xs font-medium transition',
@@ -128,39 +163,49 @@ export default function PostGiftPanel({ postId, postRecipientId, postType, onClo
             <Loader2 className="w-6 h-6 animate-spin mx-auto text-rose-400" />
           </div>
         ) : filteredGifts.length === 0 ? (
-          <p className="text-center text-gray-400 py-8 text-sm">No gifts available</p>
+          <p className="text-center text-gray-400 py-8 text-sm">
+            {t('s2.chatGifts.noGiftsAvailable')}
+          </p>
         ) : (
           <div className="grid grid-cols-4 gap-3 max-h-60 overflow-y-auto">
-            {filteredGifts.map((gift) => (
-              <button
-                key={gift.id}
-                onClick={() => handleSendGift(gift)}
-                disabled={!!sending}
-                className={cn(
-                  'flex flex-col items-center gap-1 p-2 rounded-xl border-2 transition',
-                  sending === gift.id
-                    ? 'border-rose-300 bg-rose-50'
-                    : 'border-gray-100 hover:border-rose-300 hover:bg-rose-50'
-                )}
-              >
-                {sending === gift.id ? (
-                  <Loader2 className="w-8 h-8 animate-spin text-rose-400" />
-                ) : gift.icon_url ? (
-                  <img src={gift.icon_url} alt={gift.name_en} className="w-10 h-10 object-contain" />
-                ) : (
-                  <span className="text-3xl">🎁</span>
-                )}
-                <span className="text-xs text-gray-600 truncate w-full text-center">
-                  {gift.name_en}
-                </span>
-                <div className="flex items-center gap-0.5">
-                  <span className="text-xs font-bold text-amber-600">
-                    {gift.cost.toLocaleString()}
+            {filteredGifts.map((gift) => {
+              const giftName = getGiftDisplayName(gift);
+              return (
+                <button
+                  key={gift.id}
+                  type="button"
+                  onClick={() => handleSendGift(gift)}
+                  disabled={!!sending}
+                  className={cn(
+                    'flex flex-col items-center gap-1 p-2 rounded-xl border-2 transition',
+                    sending === gift.id
+                      ? 'border-rose-300 bg-rose-50'
+                      : 'border-gray-100 hover:border-rose-300 hover:bg-rose-50'
+                  )}
+                >
+                  {sending === gift.id ? (
+                    <Loader2 className="w-8 h-8 animate-spin text-rose-400" />
+                  ) : gift.icon_url ? (
+                    <img
+                      src={gift.icon_url}
+                      alt={giftName}
+                      className="w-10 h-10 object-contain"
+                    />
+                  ) : (
+                    <span className="text-3xl">🎁</span>
+                  )}
+                  <span className="text-xs text-gray-600 truncate w-full text-center">
+                    {giftName}
                   </span>
-                  <span className="text-xs">🪙</span>
-                </div>
-              </button>
-            ))}
+                  <div className="flex items-center gap-0.5">
+                    <span className="text-xs font-bold text-amber-600">
+                      {gift.cost.toLocaleString(i18n.language)}
+                    </span>
+                    <span className="text-xs">🪙</span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
       </div>

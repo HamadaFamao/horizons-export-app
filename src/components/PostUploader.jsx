@@ -1,5 +1,5 @@
 import { receiptAttempt, recoverableAttempt } from '@/lib/audioStudio/publicationReceipt.mjs';
-import { VIDEO_MAX_BYTES, VIDEO_SIZE_MESSAGE, videoSizeAllowed } from '@/lib/audioStudio/videoLimits.mjs';
+import { RECORDING_STOP_BYTES, VIDEO_MAX_BYTES, videoSizeAllowed } from '@/lib/audioStudio/videoLimits.mjs';
 import { addHashtags } from '@/lib/postText';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,29 +10,45 @@ import { qualityError } from '@/lib/qualityGate';
 import { generateVideoPoster } from '@/lib/videoPoster';
 import {
   MAX_CAPTION_LENGTH,
+  MAX_STANDARD_VIDEO_BYTES,
   createPost,
   extractHashtags,
+  getMaxVideoDurationSeconds,
   getMyPostCapabilities,
   licenseLabel,
   newRequestId,
   resolveLanguageCode,
+  updateMomentCreativeMeta,
+  uploadToPostBucket,
 } from '@/lib/studioService';
-import { formatDuration, probeVideo } from '@/lib/mediaProcessing';
+import {
+  extensionForMime,
+  formatDuration,
+  probeVideo,
+  resolveMimeType,
+} from '@/lib/mediaProcessing';
 import AudioPickerSheet from '@/components/studio/AudioPickerSheet';
 import FilterPicker from '@/components/studio/FilterPicker';
 import TextOverlayEditor from '@/components/studio/TextOverlayEditor';
 import StudioTimeline from '@/components/studio/StudioTimeline';
 import CoverFramePicker from '@/components/studio/CoverFramePicker';
 import StudioPreview from '@/components/studio/StudioPreview';
+import VirtualBackgroundPicker, { getBackgroundCssStyle } from '@/components/studio/VirtualBackgroundPicker';
+import AiVideoGeneratorModal from '@/components/studio/AiVideoGeneratorModal';
+import MusicRecorder from '@/components/studio/MusicRecorder';
+import { bakeMediaWithStudioBackground } from '@/lib/aiVideoRenderer';
 import {
+  Camera,
   ChevronDown,
   Film,
   Image,
+  Layers,
   Loader2,
   Music,
   Palette,
   Scissors,
   Sparkles,
+  Sticker,
   Type,
   Upload,
   Video,
@@ -40,6 +56,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/components/ui/use-toast';
+
+const QUICK_EMOJI_STICKERS = ['🔥', '✨', '💬', '📍', '❤️', '🎬'];
 
 export default function PostUploader({
   onPostCreated,
@@ -54,14 +72,32 @@ export default function PostUploader({
   localDraftSaved = true,
   publicationAdapter = null,
   momentLayout = false,
+  contentKind = null,
+  initialFile = null,
+  initialCaption = '',
+  defaultOpenCamera = false,
+  defaultOpenAiModal = false,
+  initialAiPrompt = '',
+  externalTriggerUploadRef = null,
 }) {
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
   const isRtl = typeof i18n.dir === 'function' ? i18n.dir() === 'rtl' : /^(ar|ur|fa)\b/i.test(i18n.language || '');
-  const isAr = String(i18n.language || '').startsWith('ar');
+  const preferArMeta = String(i18n.language || '').startsWith('ar');
   const draftMode = localReview || Boolean(onLocalDraftChange);
   const { requireQuality, status: qualityStatus } = useQualityGate();
   const { toast } = useToast();
+
+  const effectiveContentKind = contentKind || (momentLayout ? 'moment' : null);
+  const isShortMode = effectiveContentKind === 'moment' || effectiveContentKind === 'story';
+  const maxDurationSec = getMaxVideoDurationSeconds(effectiveContentKind);
+  const maxDurationMin = Math.max(1, Math.round(maxDurationSec / 60));
+
+  const receiptMode = Boolean(
+    publicationAdapter && draftMode && !adminManagement && (!userId || userId === user?.id)
+  );
+  const maxVideoBytes = draftMode || receiptMode ? VIDEO_MAX_BYTES : MAX_STANDARD_VIDEO_BYTES;
+  const maxVideoMb = Math.round(maxVideoBytes / (1024 * 1024));
 
   const [type, setType] = useState(draftMode ? localDraft?.type || initialType : initialType); // 'photo' | 'video' | 'text'
   const [file, setFile] = useState(draftMode ? localDraft?.file || null : null);
@@ -69,21 +105,29 @@ export default function PostUploader({
   const [preview, setPreview] = useState(() =>
     draftMode && localDraft?.file ? URL.createObjectURL(localDraft.file) : null
   );
-  const [caption, setCaption] = useState(draftMode ? localDraft?.caption || '' : '');
+  const [caption, setCaption] = useState(draftMode ? localDraft?.caption || initialCaption || '' : initialCaption || '');
   const [tagDraft, setTagDraft] = useState(draftMode ? localDraft?.tagDraft || '' : '');
   const [tagError, setTagError] = useState('');
   const [visibility, setVisibility] = useState(draftMode ? localDraft?.visibility || 'public' : 'public');
   const [editorState, setEditorState] = useState(draftMode ? localDraft?.editorState || null : null);
   const [draftTransition, setDraftTransition] = useState(false);
 
-  // Phase 4 Studio enhancement state (used when `!momentLayout`)
-  const [enhanceOpen, setEnhanceOpen] = useState(false);
-  const [enhanceTab, setEnhanceTab] = useState('filters'); // 'filters' | 'text' | 'trim' | 'cover'
+  // Live Camera Studio & AI Video Generator state
+  const [cameraStudioOpen, setCameraStudioOpen] = useState(Boolean(defaultOpenCamera));
+  const [aiModalOpen, setAiModalOpen] = useState(Boolean(defaultOpenAiModal));
+
+  // Pro Visual Editor Toolbar state (unlocked across ALL modes: Post, Moment, Story)
+  const [enhanceOpen, setEnhanceOpen] = useState(Boolean(momentLayout || isShortMode));
+  const [enhanceTab, setEnhanceTab] = useState('filters'); // 'filters' | 'bg' | 'text' | 'trim' | 'cover'
   const [audioSheetOpen, setAudioSheetOpen] = useState(false);
   const [selectedTrack, setSelectedTrack] = useState(null);
   const [audioVolume, setAudioVolume] = useState(0.85);
   const [mixOriginal, setMixOriginal] = useState(true);
   const [filterPreset, setFilterPreset] = useState('none');
+  const [bgPreset, setBgPreset] = useState('none');
+  const [customBgUrl, setCustomBgUrl] = useState('');
+  const [bakingBg, setBakingBg] = useState(false);
+  const [bakingProgress, setBakingProgress] = useState(0);
   const [textOverlays, setTextOverlays] = useState([]);
   const [selectedOverlayId, setSelectedOverlayId] = useState(null);
   const [videoDuration, setVideoDuration] = useState(0);
@@ -95,6 +139,7 @@ export default function PostUploader({
   const [countryCode, setCountryCode] = useState(null);
   const studioVideoRef = useRef(null);
   const requestIdRef = useRef(null);
+  const loadedInitialFileRef = useRef(null);
 
   const draftActive = useRef(true);
   useEffect(() => {
@@ -103,6 +148,20 @@ export default function PostUploader({
       draftActive.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (defaultOpenCamera) {
+      setType('video');
+      setCameraStudioOpen(true);
+    }
+  }, [defaultOpenCamera]);
+
+  useEffect(() => {
+    if (defaultOpenAiModal) {
+      setType('video');
+      setAiModalOpen(true);
+    }
+  }, [defaultOpenAiModal]);
 
   const attempt = useRef(localDraft?.publishAttempt || null);
   const [attemptBlocked, setAttemptBlocked] = useState(Boolean(localDraft?.publishAttempt));
@@ -119,9 +178,6 @@ export default function PostUploader({
     }
   }, [momentLayout, preview]);
 
-  const receiptMode = Boolean(
-    publicationAdapter && draftMode && !adminManagement && (!userId || userId === user?.id)
-  );
   const changeEditorState = useCallback((value) => setEditorState(value), []);
 
   useEffect(() => {
@@ -151,16 +207,27 @@ export default function PostUploader({
   const published = useRef(false);
   const [submitError, setSubmitError] = useState('');
 
-  useEffect(() => () => {
-    if (preview) URL.revokeObjectURL(preview);
-  }, [preview]);
+  useEffect(() => {
+    if (externalTriggerUploadRef) {
+      externalTriggerUploadRef.current = () => {
+        fileInputRef.current?.click();
+      };
+    }
+  }, [externalTriggerUploadRef]);
+
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview]
+  );
 
   const targetUserId = userId || user?.id;
   const isAdminOperation = adminManagement;
 
-  // Fetch business/country post capabilities for standard Studio audio licensing
+  // Fetch business/country post capabilities for licensed music across all studio modes
   useEffect(() => {
-    if (momentLayout || !user?.id) return undefined;
+    if (!user?.id) return undefined;
     let alive = true;
     getMyPostCapabilities(user.id).then((caps) => {
       if (!alive) return;
@@ -170,11 +237,11 @@ export default function PostUploader({
     return () => {
       alive = false;
     };
-  }, [momentLayout, user?.id]);
+  }, [user?.id]);
 
-  // Probe video duration when standard uploader selects a video
+  // Probe video duration across ALL modes (Long Post, Moment, Story)
   useEffect(() => {
-    if (momentLayout || type !== 'video' || !preview) {
+    if (type !== 'video' || !preview) {
       setVideoDuration(0);
       setTrimStart(0);
       setTrimEnd(null);
@@ -187,7 +254,7 @@ export default function PostUploader({
         const dur = Math.max(0, Number(info.duration) || 0);
         setVideoDuration(dur);
         setTrimStart(0);
-        setTrimEnd(dur || null);
+        setTrimEnd(dur > maxDurationSec ? maxDurationSec : dur || null);
         setCoverTime(0);
       })
       .catch(() => {
@@ -200,16 +267,20 @@ export default function PostUploader({
     return () => {
       alive = false;
     };
-  }, [momentLayout, type, preview]);
+  }, [type, preview, maxDurationSec]);
 
   const resetEnhancements = useCallback(() => {
-    setEnhanceOpen(false);
+    setEnhanceOpen(Boolean(momentLayout || isShortMode));
     setEnhanceTab('filters');
     setAudioSheetOpen(false);
     setSelectedTrack(null);
     setAudioVolume(0.85);
     setMixOriginal(true);
     setFilterPreset('none');
+    setBgPreset('none');
+    setCustomBgUrl('');
+    setBakingBg(false);
+    setBakingProgress(0);
     setTextOverlays([]);
     setSelectedOverlayId(null);
     setVideoDuration(0);
@@ -218,7 +289,36 @@ export default function PostUploader({
     setCoverTime(0);
     setCoverBlob(null);
     requestIdRef.current = null;
-  }, []);
+  }, [momentLayout, isShortMode]);
+
+  // Accept externally injected File (e.g. from AI Video Studio on StoryWorld / CreatorStudio)
+  useEffect(() => {
+    if (!initialFile || loadedInitialFileRef.current === initialFile) return;
+    loadedInitialFileRef.current = initialFile;
+    const isImg = initialFile.type?.startsWith('image/');
+    const nextType = isImg ? 'photo' : 'video';
+    setSubmitError('');
+    resetEnhancements();
+    setEnhanceOpen(true);
+    requestIdRef.current = newRequestId();
+    setType(nextType);
+    setFile(initialFile);
+    setSourceFile(initialFile);
+    setEditorState({ embeddedAudio: true });
+    setPreview(URL.createObjectURL(initialFile));
+    if (initialCaption) {
+      setCaption((prev) => prev || initialCaption);
+    }
+  }, [initialFile, initialCaption, resetEnhancements]);
+
+  const validateVideoFileSize = useCallback(
+    (candidate) => {
+      if (!candidate) return false;
+      if (draftMode || receiptMode) return videoSizeAllowed(candidate);
+      return candidate.size > 0 && candidate.size <= maxVideoBytes;
+    },
+    [draftMode, receiptMode, maxVideoBytes]
+  );
 
   const handleFileSelect = (e) => {
     const selected = e.target.files?.[0];
@@ -227,33 +327,177 @@ export default function PostUploader({
     const isVideo = selected.type.startsWith('video/');
     const isImage = selected.type.startsWith('image/');
 
-    if (type === 'photo' && !isImage) {
-      toast({ title: 'Please select an image file', variant: 'destructive' });
+    // Allow seamless image/video switch when uploading in Story mode
+    let targetType = type;
+    if (effectiveContentKind === 'story' && !receiptMode) {
+      if (isImage && type !== 'photo') {
+        targetType = 'photo';
+        setType('photo');
+      } else if (isVideo && type !== 'video') {
+        targetType = 'video';
+        setType('video');
+      }
+    }
+
+    if (targetType === 'photo' && !isImage) {
+      toast({ title: t('studio_ai.uploader.err_select_image'), variant: 'destructive' });
       return;
     }
-    if (type === 'video' && !isVideo) {
-      toast({ title: 'Please select a video file', variant: 'destructive' });
+    if (targetType === 'video' && !isVideo) {
+      toast({ title: t('studio_ai.uploader.err_select_video'), variant: 'destructive' });
       return;
     }
 
-    const maxSize = type === 'video' ? VIDEO_MAX_BYTES : 10 * 1024 * 1024;
-    if (selected.size > maxSize || (type === 'video' && !videoSizeAllowed(selected))) {
-      if (type === 'video') setSubmitError(VIDEO_SIZE_MESSAGE);
-      toast({
-        title: type === 'video' ? VIDEO_SIZE_MESSAGE : 'Image max size is 10MB',
-        variant: 'destructive',
-      });
+    if (targetType === 'photo' && selected.size > 15 * 1024 * 1024) {
+      toast({ title: t('studio_ai.uploader.err_image_size'), variant: 'destructive' });
+      return;
+    }
+
+    if (targetType === 'video' && !validateVideoFileSize(selected)) {
+      const msg = t('studio_ai.uploader.err_video_size', { maxMb: maxVideoMb });
+      setSubmitError(msg);
+      toast({ title: msg, variant: 'destructive' });
       return;
     }
 
     setSubmitError('');
     resetEnhancements();
+    setEnhanceOpen(true);
+    setCameraStudioOpen(false);
     requestIdRef.current = newRequestId();
     setFile(selected);
     setSourceFile(selected);
     setEditorState(momentLayout && editorState?.sound ? { sound: editorState.sound } : null);
     setPreview(URL.createObjectURL(selected));
   };
+
+  const handleCameraRecorded = useCallback(
+    async (recordedFile, nextEditorState) => {
+      if (!validateVideoFileSize(recordedFile)) {
+        const msg = t('studio_ai.uploader.err_video_size', { maxMb: maxVideoMb });
+        setSubmitError(msg);
+        throw new Error(msg);
+      }
+      setSubmitError('');
+      resetEnhancements();
+      setEnhanceOpen(true);
+      setCameraStudioOpen(false);
+      requestIdRef.current = newRequestId();
+      const mergedState = { ...(nextEditorState || {}), embeddedAudio: true };
+      if (draftMode) {
+        await onLocalDraftChange?.({
+          type: 'video',
+          file: recordedFile,
+          sourceFile: recordedFile,
+          caption,
+          tagDraft,
+          visibility,
+          editorState: mergedState,
+          publishAttempt: attempt.current,
+        });
+      }
+      focusSavedPreview.current = true;
+      setType('video');
+      setEditorState(mergedState);
+      setFile(recordedFile);
+      setSourceFile(recordedFile);
+      setPreview(URL.createObjectURL(recordedFile));
+    },
+    [validateVideoFileSize, maxVideoMb, t, resetEnhancements, draftMode, onLocalDraftChange, caption, tagDraft, visibility]
+  );
+
+  const handleAiVideoGenerated = useCallback(
+    async (gen) => {
+      if (!gen?.file) return;
+      if (!validateVideoFileSize(gen.file)) {
+        const msg = t('studio_ai.uploader.err_video_size', { maxMb: maxVideoMb });
+        setSubmitError(msg);
+        toast({ title: msg, variant: 'destructive' });
+        return;
+      }
+      setSubmitError('');
+      resetEnhancements();
+      setEnhanceOpen(true);
+      setCameraStudioOpen(false);
+      requestIdRef.current = newRequestId();
+      const nextCaption = caption.trim() ? caption : gen.suggestedCaption || '';
+      const mergedState = { embeddedAudio: true, aiGenerated: true };
+      if (draftMode) {
+        await onLocalDraftChange?.({
+          type: 'video',
+          file: gen.file,
+          sourceFile: gen.file,
+          caption: nextCaption,
+          tagDraft,
+          visibility,
+          editorState: mergedState,
+          publishAttempt: attempt.current,
+        });
+      }
+      focusSavedPreview.current = true;
+      setType('video');
+      setCaption(nextCaption);
+      setEditorState(mergedState);
+      setFile(gen.file);
+      setSourceFile(gen.file);
+      setPreview(URL.createObjectURL(gen.file));
+    },
+    [validateVideoFileSize, maxVideoMb, t, toast, resetEnhancements, caption, draftMode, onLocalDraftChange, tagDraft, visibility]
+  );
+
+  const handleBakeBackground = useCallback(async () => {
+    if (!file || !bgPreset || bgPreset === 'none' || bakingBg) return;
+    setBakingBg(true);
+    setBakingProgress(0.05);
+    setSubmitError('');
+    try {
+      const bakedFile = await bakeMediaWithStudioBackground({
+        file: sourceFile || file,
+        kind: type === 'photo' ? 'photo' : 'video',
+        bgPreset,
+        customBgUrl,
+        filterPreset,
+        aspectRatio: isShortMode ? '9:16' : '16:9',
+        onProgress: (p) => setBakingProgress(p),
+      });
+      if (!validateVideoFileSize(bakedFile) && type === 'video') {
+        throw new Error(t('studio_ai.uploader.err_video_size', { maxMb: maxVideoMb }));
+      }
+      setFile(bakedFile);
+      setPreview(URL.createObjectURL(bakedFile));
+      setBgPreset('none');
+      setFilterPreset('none');
+      toast({ title: t('studio_ai.uploader.bg_baked_toast') });
+    } catch (err) {
+      setSubmitError(err?.message || t('studio_ai.uploader.err_bg_bake_failed'));
+    } finally {
+      setBakingBg(false);
+      setBakingProgress(0);
+    }
+  }, [file, sourceFile, type, bgPreset, customBgUrl, filterPreset, isShortMode, bakingBg, validateVideoFileSize, maxVideoMb, t, toast]);
+
+  const handleAddQuickOverlay = useCallback(
+    (itemText, opts = {}) => {
+      setTextOverlays((prev) => {
+        if (prev.length >= 10) return prev;
+        const id = newRequestId();
+        const offsetStep = (prev.length % 4) * 0.08;
+        const nextItem = {
+          id,
+          text: itemText,
+          x: opts.x ?? 0.5,
+          y: Math.min(0.86, (opts.y ?? 0.25) + offsetStep),
+          size: opts.size ?? 0.06,
+          color: opts.color || '#ffffff',
+          bold: opts.bold !== false,
+          bg: Boolean(opts.bg),
+        };
+        setSelectedOverlayId(id);
+        return [...prev, nextItem];
+      });
+    },
+    []
+  );
 
   const handleRemoveFile = () => {
     setFile(null);
@@ -284,8 +528,46 @@ export default function PostUploader({
     publishAttempt: marker,
   });
 
+  const computeEffectiveTrim = () => {
+    const isTrimStartSet = type === 'video' && trimStart > 0.05;
+    const isTrimEndSet =
+      type === 'video' &&
+      trimEnd != null &&
+      videoDuration > 0 &&
+      trimEnd < videoDuration - 0.05;
+    const effectiveDuration =
+      type === 'video' && videoDuration > 0
+        ? Math.max(0.1, (isTrimEndSet ? trimEnd : videoDuration) - (isTrimStartSet ? trimStart : 0))
+        : null;
+    return { isTrimStartSet, isTrimEndSet, effectiveDuration };
+  };
+
   async function acceptReceipt(result) {
-    if (result.state !== 'committed') throw Error('Publication not confirmed');
+    if (result.state !== 'committed') throw Error(t('studio_ai.uploader.err_pub_not_confirmed'));
+    if (!draftActive.current) return;
+
+    if (result.post_id && !publicationAdapter?.simulation) {
+      const { isTrimStartSet, isTrimEndSet, effectiveDuration } = computeEffectiveTrim();
+      const hasCreativeMeta =
+        selectedTrack?.id ||
+        (filterPreset && filterPreset !== 'none') ||
+        textOverlays.length > 0 ||
+        effectiveDuration != null ||
+        isTrimStartSet ||
+        isTrimEndSet;
+      if (hasCreativeMeta) {
+        await updateMomentCreativeMeta({
+          postId: result.post_id,
+          audioTrackId: selectedTrack?.id || null,
+          filterPreset,
+          textOverlays,
+          durationSeconds: effectiveDuration,
+          trimStartSec: isTrimStartSet ? trimStart : null,
+          trimEndSec: isTrimEndSet ? trimEnd : null,
+        }).catch(() => {});
+      }
+    }
+
     if (!draftActive.current) return;
     attempt.current = { ...attempt.current, status: 'committed', postId: result.post_id };
     await onLocalDraftChange(snapshot(attempt.current));
@@ -311,11 +593,11 @@ export default function PostUploader({
     resetEnhancements();
     setReceiptStatus(
       publicationAdapter?.simulation
-        ? 'Test publication confirmed. Nothing was published to FAMO.'
-        : 'Publication confirmed.'
+        ? t('studio_ai.uploader.receipt_simulated')
+        : t('studio_ai.uploader.receipt_confirmed')
     );
     setSubmitError('');
-    onPostCreated?.();
+    onPostCreated?.({ postId: result.post_id, contentKind: effectiveContentKind, type });
   }
 
   async function recoverPublication(retry = false) {
@@ -334,12 +616,12 @@ export default function PostUploader({
         if (!draftActive.current) return;
         await acceptReceipt(await publicationAdapter.publish(attempt.current));
       } else {
-        setReceiptStatus('Not confirmed. You can retry this same request safely.');
+        setReceiptStatus(t('studio_ai.uploader.receipt_not_confirmed'));
       }
     } catch {
       if (draftActive.current) {
         setReceiptStatus('');
-        setSubmitError('Could not confirm publication. Your draft is saved. Check again when connected.');
+        setSubmitError(t('studio_ai.uploader.err_confirm_failed'));
       }
     } finally {
       submitting.current = false;
@@ -349,37 +631,42 @@ export default function PostUploader({
 
   const handleSubmit = async () => {
     if (momentLayout && editorState?.composition?.sound) {
-      setSubmitError('Prepare and save your music video before publishing.');
+      setSubmitError(t('studio_ai.uploader.err_prepare_music_video'));
       return;
     }
     if (draftMode && attempt.current) {
-      setSubmitError('Publication confirmation pending. Your draft is kept. Do not resend this post.');
+      setSubmitError(t('studio_ai.uploader.err_confirmation_pending'));
       return;
     }
     if (published.current) {
-      setSubmitError('This post was already sent. Reload before creating another post.');
+      setSubmitError(t('studio_ai.uploader.err_already_sent'));
       return;
     }
     if (localReview) {
-      setSubmitError('Publishing is disabled in this local review.');
+      setSubmitError(t('studio_ai.uploader.err_local_review_disabled'));
       return;
     }
     if (draftMode && (!localDraftSaved || draftTransition)) return;
     if (receiptMode && type !== 'video') {
-      setSubmitError('This studio publishes videos. Your draft is kept. Use the existing post tools for photos or text.');
+      setSubmitError(t('studio_ai.uploader.err_video_only_studio'));
       return;
     }
-    if (type === 'video' && !videoSizeAllowed(file)) {
-      setSubmitError(VIDEO_SIZE_MESSAGE);
+    if (type === 'video' && !validateVideoFileSize(file)) {
+      setSubmitError(t('studio_ai.uploader.err_video_size', { maxMb: maxVideoMb }));
+      return;
+    }
+    const { isTrimStartSet, isTrimEndSet, effectiveDuration } = computeEffectiveTrim();
+    if (type === 'video' && effectiveDuration != null && effectiveDuration > maxDurationSec + 2) {
+      setSubmitError(t('studio_ai.uploader.err_video_too_long', { minutes: maxDurationMin }));
       return;
     }
     if (tagDraft.trim()) {
-      setTagError('Tap Add hashtags or clear this field before sharing.');
+      setTagError(t('studio_ai.uploader.err_add_or_clear_hashtags'));
       return;
     }
     if (!requireQuality()) return;
     if (!targetUserId) {
-      setSubmitError('Your session is still loading. Please try again.');
+      setSubmitError(t('studio_ai.uploader.err_session_loading'));
       return;
     }
     if ((type !== 'text' && !file) || (type === 'text' && !caption.trim()) || submitting.current) return;
@@ -387,13 +674,28 @@ export default function PostUploader({
     submitting.current = true;
     setSubmitError('');
     setUploading(true);
-    setUploadProgress(15);
+    setUploadProgress(10);
 
     try {
+      // Automatically bake Virtual Background for photos if user picked one
+      let uploadFile = file;
+      let activeFilterForRpc = filterPreset;
+      if (type === 'photo' && uploadFile && bgPreset && bgPreset !== 'none') {
+        uploadFile = await bakeMediaWithStudioBackground({
+          file: uploadFile,
+          kind: 'photo',
+          bgPreset,
+          customBgUrl,
+          filterPreset,
+          aspectRatio: isShortMode ? '9:16' : '16:9',
+        });
+        activeFilterForRpc = 'none';
+      }
+
       if (draftMode) {
         await onLocalDraftChange({
           type,
-          file,
+          file: uploadFile,
           sourceFile,
           caption,
           tagDraft,
@@ -402,36 +704,60 @@ export default function PostUploader({
           publishAttempt: attempt.current,
         });
       }
-      if (!draftActive.current) throw Error('Draft closed. Saved video retained.');
+      if (!draftActive.current) throw Error(t('studio_ai.uploader.err_draft_closed'));
 
       let mediaUrl = null;
       let thumbnailUrl = null;
-      let poster = !momentLayout && type === 'video' && coverBlob ? coverBlob : null;
+      let poster = type === 'video' && coverBlob ? coverBlob : null;
       if (!poster && type === 'video' && visibility === 'public') {
         try {
-          poster = await generateVideoPoster(file);
+          poster = await generateVideoPoster(uploadFile);
         } catch {
           throw Object.assign(
-            new Error('Could not prepare the video thumbnail. Your video and draft are saved. Please try again.'),
+            new Error(t('studio_ai.uploader.err_poster_prepare')),
             { studioPosterError: true }
           );
         }
       }
 
       if (type !== 'text') {
-        const ext = (file.name || 'upload.bin').split('.').pop();
+        const resolvedMime =
+          resolveMimeType(uploadFile) ||
+          String(uploadFile.type || '').split(';')[0].trim().toLowerCase();
+        const mappedExt = extensionForMime(resolvedMime);
+        const safeExt =
+          mappedExt !== 'bin'
+            ? mappedExt
+            : /\.([a-z0-9]{1,8})$/i.exec(uploadFile.name || '')?.[1]?.toLowerCase() ||
+              (type === 'video' ? 'webm' : 'jpg');
         const uploadOwnerId = user?.id;
-        const fileName = `${uploadOwnerId}/${Date.now()}.${ext}`;
+        const fileName = `${uploadOwnerId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
 
-        const { error: uploadError } = await supabase.storage
-          .from('posts')
-          .upload(fileName, file, { upsert: false });
-
-        if (uploadError) throw uploadError;
-        setUploadProgress(65);
-
-        const { data: urlData } = supabase.storage.from('posts').getPublicUrl(fileName);
-        mediaUrl = urlData.publicUrl;
+        if (uploadFile.size > 5 * 1024 * 1024 && import.meta.env.VITE_SUPABASE_URL) {
+          try {
+            const uploaded = await uploadToPostBucket({
+              blob: uploadFile,
+              path: fileName,
+              contentType: resolvedMime || uploadFile.type || 'application/octet-stream',
+              onProgress: (ratio) => setUploadProgress(Math.round(10 + ratio * 65)),
+            });
+            mediaUrl = uploaded.publicUrl;
+          } catch {
+            const { error: fallbackErr } = await supabase.storage
+              .from('posts')
+              .upload(fileName, uploadFile, { upsert: false });
+            if (fallbackErr) throw fallbackErr;
+            mediaUrl = supabase.storage.from('posts').getPublicUrl(fileName).data.publicUrl;
+          }
+        } else {
+          const { error: uploadError } = await supabase.storage
+            .from('posts')
+            .upload(fileName, uploadFile, { upsert: false });
+          if (uploadError) throw uploadError;
+          setUploadProgress(65);
+          const { data: urlData } = supabase.storage.from('posts').getPublicUrl(fileName);
+          mediaUrl = urlData.publicUrl;
+        }
 
         if (poster) {
           const posterName = `${uploadOwnerId}/posters/${crypto.randomUUID()}.jpg`;
@@ -439,9 +765,7 @@ export default function PostUploader({
             .from('posts')
             .upload(posterName, poster, { contentType: 'image/jpeg', upsert: false });
           if (posterError) {
-            throw new Error(
-              'Your video preview could not be uploaded. Your post has not been published. Please try again.'
-            );
+            throw new Error(t('studio_ai.uploader.err_poster_upload'));
           }
           thumbnailUrl = supabase.storage.from('posts').getPublicUrl(posterName).data.publicUrl;
         }
@@ -459,7 +783,7 @@ export default function PostUploader({
         is_public: visibility === 'public',
       };
 
-      if (draftMode && !draftActive.current) throw Error('Draft closed before publishing.');
+      if (draftMode && !draftActive.current) throw Error(t('studio_ai.uploader.err_draft_closed'));
       if (draftMode) {
         attempt.current = receiptMode
           ? (publicationAdapter.createAttempt || receiptAttempt)(targetUserId, postData)
@@ -472,7 +796,7 @@ export default function PostUploader({
         setAttemptBlocked(true);
         await onLocalDraftChange({
           type,
-          file,
+          file: uploadFile,
           sourceFile,
           caption,
           tagDraft,
@@ -480,13 +804,15 @@ export default function PostUploader({
           editorState,
           publishAttempt: attempt.current,
         });
-        if (!draftActive.current) throw Error('Draft closed before publication.');
+        if (!draftActive.current) throw Error(t('studio_ai.uploader.err_draft_closed'));
       }
 
       if (receiptMode) {
         await acceptReceipt(await publicationAdapter.publish(attempt.current));
         return;
       }
+
+      let createdPostId = null;
 
       if (isAdminOperation) {
         const { data: result, error } = await supabase.rpc('admin_create_user_post', {
@@ -499,52 +825,50 @@ export default function PostUploader({
           p_is_public: postData.is_public,
         });
         if (error) throw error;
-        if (!result?.success) throw new Error('Admin post creation failed');
+        if (!result?.success) throw new Error(t('studio_ai.uploader.err_admin_create_failed'));
+        createdPostId = result?.post_id ?? null;
 
         toast({
-          title: '✅ Post created for user!',
+          title: t('studio_ai.uploader.toast_admin_created'),
           className: 'bg-green-50 border-green-200 text-green-800',
         });
       } else {
-        const isTrimStartSet = !momentLayout && type === 'video' && trimStart > 0.05;
-        const isTrimEndSet =
-          !momentLayout &&
-          type === 'video' &&
-          trimEnd != null &&
-          videoDuration > 0 &&
-          trimEnd < videoDuration - 0.05;
-        const effectiveDuration =
-          type === 'video' && videoDuration > 0
-            ? Math.max(0.1, (isTrimEndSet ? trimEnd : videoDuration) - (isTrimStartSet ? trimStart : 0))
-            : null;
-
         if (!requestIdRef.current) requestIdRef.current = newRequestId();
         const createRes = await createPost({
           type,
+          contentKind: effectiveContentKind,
           caption: caption.trim(),
           mediaUrl,
           thumbnailUrl,
           visibility,
           durationSeconds: effectiveDuration,
-          audioTrackId: !momentLayout ? selectedTrack?.id || null : null,
+          audioTrackId: selectedTrack?.id || null,
           audioVolume,
           originalAudio: mixOriginal,
           hashtags: extractHashtags(caption),
           language: resolveLanguageCode(i18n.language),
           countryCode,
-          filterPreset: !momentLayout ? filterPreset : 'none',
-          textOverlays: !momentLayout ? textOverlays : [],
+          filterPreset: activeFilterForRpc,
+          textOverlays,
           trimStartSec: isTrimStartSet ? trimStart : null,
           trimEndSec: isTrimEndSet ? trimEnd : null,
           requestId: requestIdRef.current,
         });
 
         if (!createRes.success) {
-          throw new Error(createRes.error || 'Could not publish post.');
+          throw new Error(createRes.error || t('studio_ai.uploader.err_publish_failed'));
         }
+        createdPostId = createRes.postId;
+
+        const toastKey =
+          effectiveContentKind === 'story'
+            ? 'studio_ai.uploader.toast_story_shared'
+            : effectiveContentKind === 'moment'
+              ? 'studio_ai.uploader.toast_moment_shared'
+              : 'studio_ai.uploader.toast_post_shared';
 
         toast({
-          title: '✅ Post shared!',
+          title: t(toastKey),
           className: 'bg-green-50 border-green-200 text-green-800',
         });
       }
@@ -576,18 +900,20 @@ export default function PostUploader({
       published.current = false;
       if (fileInputRef.current) fileInputRef.current.value = '';
 
-      if (onPostCreated) onPostCreated();
+      if (onPostCreated) {
+        onPostCreated({ postId: createdPostId, contentKind: effectiveContentKind, type });
+      }
     } catch (err) {
       console.error('[POST_ERROR]', err);
       const message = attempt.current
-        ? 'Publication confirmation pending. Your draft is kept. Do not resend this post.'
+        ? t('studio_ai.uploader.err_confirmation_pending')
         : published.current
-          ? 'Post sent, but the local draft could not be cleared. Do not send it again.'
+          ? t('studio_ai.uploader.err_draft_clear_failed')
           : err.studioPosterError
             ? err.message
-            : qualityError(err, 'Your post could not be shared yet. Please try again.');
+            : qualityError(err, t('studio_ai.uploader.err_share_generic'));
       setSubmitError(message);
-      toast({ title: 'Before you share', description: message, variant: 'destructive' });
+      toast({ title: t('studio_ai.uploader.before_share_title'), description: message, variant: 'destructive' });
     } finally {
       submitting.current = false;
       setUploading(false);
@@ -597,15 +923,15 @@ export default function PostUploader({
 
   if (qualityStatus?.enabled && !qualityStatus.complete) {
     return (
-      <section className="space-y-3 rounded-2xl border border-rose-100 bg-rose-50 p-5">
-        <h2 className="font-semibold text-slate-900">Before you share</h2>
-        <p className="text-sm text-slate-600">Add your photo and display name so people can recognize you.</p>
+      <section className="space-y-3 rounded-2xl border border-rose-100 bg-rose-50 p-5" dir={isRtl ? 'rtl' : 'ltr'}>
+        <h2 className="font-semibold text-slate-900">{t('studio_ai.uploader.before_share_title')}</h2>
+        <p className="text-sm text-slate-600">{t('studio_ai.uploader.before_share_desc')}</p>
         <button
           type="button"
           onClick={requireQuality}
           className="min-h-12 rounded-xl bg-rose-600 px-5 text-white"
         >
-          Complete profile
+          {t('studio_ai.uploader.complete_profile_btn')}
         </button>
       </section>
     );
@@ -614,46 +940,51 @@ export default function PostUploader({
   const hasActiveEnhancements = Boolean(
     selectedTrack ||
       (filterPreset && filterPreset !== 'none') ||
+      (bgPreset && bgPreset !== 'none') ||
       textOverlays.some((o) => o.text.trim()) ||
       trimStart > 0.05 ||
       (trimEnd != null && videoDuration > 0 && trimEnd < videoDuration - 0.05) ||
       coverBlob
   );
-  const showInteractiveStudioPreview =
-    !momentLayout && (enhanceOpen || hasActiveEnhancements);
+  const showInteractiveStudioPreview = enhanceOpen || hasActiveEnhancements;
   const captionLimit = draftMode ? 500 : MAX_CAPTION_LENGTH;
+  const liveBgCss = getBackgroundCssStyle(bgPreset, customBgUrl);
 
-  const MediaPicker = draftMode ? 'div' : 'label';
+  const showTypeToggle =
+    !momentLayout || effectiveContentKind === 'story' || type !== 'video';
+
   return (
     <form
-      aria-label="Create a post"
+      aria-label={t('studio_ai.uploader.form_aria')}
+      dir={isRtl ? 'rtl' : 'ltr'}
       onSubmit={(event) => {
         event.preventDefault();
         return handleSubmit();
       }}
       className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
     >
-      <fieldset disabled={uploading || draftTransition || attemptBlocked} className="min-w-0">
+      <fieldset disabled={uploading || draftTransition || attemptBlocked || bakingBg} className="min-w-0">
         {/* Type Toggle */}
-        {(!momentLayout || type !== 'video') && (
-          <div className="mb-4 flex gap-2">
+        {showTypeToggle && (
+          <div className="mb-4 flex flex-wrap gap-2">
             <button
               type="button"
               disabled={receiptMode}
               aria-pressed={type === 'photo'}
               onClick={() => {
                 setType('photo');
+                setCameraStudioOpen(false);
                 handleRemoveFile();
               }}
               className={cn(
-                'flex flex-1 items-center justify-center gap-2 rounded-xl py-2 text-sm font-medium transition',
+                'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
                 type === 'photo'
                   ? 'bg-rose-500 text-white shadow-sm'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               )}
             >
               <Image className="h-4 w-4" />
-              Photo
+              {t('studio_ai.uploader.type_photo')}
             </button>
             <button
               type="button"
@@ -663,36 +994,51 @@ export default function PostUploader({
                 handleRemoveFile();
               }}
               className={cn(
-                'flex flex-1 items-center justify-center gap-2 rounded-xl py-2 text-sm font-medium transition',
+                'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
                 type === 'video'
-                  ? 'bg-purple-500 text-white shadow-sm'
+                  ? 'bg-purple-600 text-white shadow-sm'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               )}
             >
               <Video className="h-4 w-4" />
-              Video
+              {t('studio_ai.uploader.type_video')}
             </button>
+            {effectiveContentKind !== 'story' && (
+              <button
+                type="button"
+                disabled={receiptMode}
+                aria-pressed={type === 'text'}
+                onClick={() => {
+                  setType('text');
+                  setCameraStudioOpen(false);
+                  handleRemoveFile();
+                }}
+                className={cn(
+                  'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                  type === 'text'
+                    ? 'bg-amber-500 text-white shadow-sm'
+                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                )}
+              >
+                <span className="text-base" aria-hidden="true">✍️</span>
+                {t('studio_ai.uploader.type_text')}
+              </button>
+            )}
             <button
               type="button"
-              disabled={receiptMode}
-              aria-pressed={type === 'text'}
               onClick={() => {
-                setType('text');
-                handleRemoveFile();
+                if (type !== 'video') setType('video');
+                setAiModalOpen(true);
               }}
-              className={cn(
-                'flex flex-1 items-center justify-center gap-2 rounded-xl py-2 text-sm font-medium transition',
-                type === 'text'
-                  ? 'bg-amber-500 text-white shadow-sm'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              )}
+              className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:opacity-95"
             >
-              <span className="text-base">✍️</span>
-              Text
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('studio_ai.uploader.ai_video_pill')}
             </button>
           </div>
         )}
 
+        {/* Custom Recorder Slot (used by AccountStudioDraft / MomentCaptureEntry) */}
         {draftMode &&
           type === 'video' &&
           !preview &&
@@ -713,7 +1059,9 @@ export default function PostUploader({
               setEditorState(value);
             },
             onRecorded: async (next, value) => {
-              if (!videoSizeAllowed(next)) throw Error(VIDEO_SIZE_MESSAGE);
+              if (!validateVideoFileSize(next)) {
+                throw Error(t('studio_ai.uploader.err_video_size', { maxMb: maxVideoMb }));
+              }
               await onLocalDraftChange({
                 type,
                 file: next,
@@ -725,6 +1073,7 @@ export default function PostUploader({
                 publishAttempt: attempt.current,
               });
               focusSavedPreview.current = true;
+              setEnhanceOpen(true);
               setEditorState(value);
               setFile(next);
               setSourceFile(next);
@@ -733,142 +1082,190 @@ export default function PostUploader({
           })}
 
         {type === 'video' && (
-          <p className="mb-2 text-xs text-gray-500">
-            Video limit: 50 MB. Larger files will not replace your saved draft.
+          <p className="mb-2.5 text-xs text-gray-500">
+            {isShortMode
+              ? t('studio_ai.uploader.video_limit_short', { maxMb: maxVideoMb, minutes: maxDurationMin })
+              : t('studio_ai.uploader.video_limit_long', { maxMb: maxVideoMb, minutes: maxDurationMin })}
           </p>
         )}
 
-        {/* File Upload Area */}
-        {type !== 'text' && !preview && (
+        {/* Hidden file input always mounted when renderRecorder owns UI so externalTriggerUploadRef works */}
+        {type === 'video' && !preview && Boolean(draftMode && renderRecorder) && (
+          <input
+            ref={fileInputRef}
+            aria-label={t('studio_ai.uploader.upload_video_aria')}
+            type="file"
+            disabled={draftMode && !localDraftSaved}
+            accept={effectiveContentKind === 'story' ? 'video/*,image/*' : 'video/*'}
+            onChange={handleFileSelect}
+            className="hidden"
+          />
+        )}
+
+        {/* Standard Video Source Area: Live Camera Studio + Device Upload + AI Video Studio */}
+        {type !== 'text' && !preview && !(draftMode && renderRecorder && type === 'video') && (
           type === 'video' ? (
             <div className="space-y-3">
-              <div className="flex gap-2">
-                <MediaPicker className="flex-1 cursor-pointer">
-                  <input
-                    type="file"
-                    disabled={draftMode && !localDraftSaved}
-                    accept="video/*"
-                    ref={recordInputRef}
-                    aria-label="Record video with camera"
-                    hidden={draftMode}
-                    capture="environment"
-                    onChange={handleFileSelect}
-                    className="hidden"
-                  />
-                  <div className="flex items-center justify-center gap-2 rounded-xl bg-purple-100 py-2.5 text-sm font-medium text-purple-700 transition hover:bg-purple-200">
-                    {draftMode ? (
-                      <button
-                        type="button"
-                        disabled={!localDraftSaved}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          recordInputRef.current?.click();
-                        }}
-                      >
-                        <span aria-hidden="true">📹</span> Record Video
-                      </button>
-                    ) : (
-                      '📹 Record Video'
-                    )}
-                  </div>
-                </MediaPicker>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <button
+                  type="button"
+                  disabled={draftMode && !localDraftSaved}
+                  aria-pressed={cameraStudioOpen}
+                  onClick={() => setCameraStudioOpen((v) => !v)}
+                  className={cn(
+                    'flex items-center justify-center gap-2 rounded-xl py-3 px-3 text-sm font-semibold transition',
+                    cameraStudioOpen
+                      ? 'bg-purple-600 text-white shadow-md'
+                      : 'bg-purple-100 text-purple-800 hover:bg-purple-200'
+                  )}
+                >
+                  <Camera className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('studio_ai.uploader.record_video_btn')}</span>
+                </button>
 
-                <MediaPicker className="flex-1 cursor-pointer">
+                <label className="cursor-pointer">
                   <input
                     ref={fileInputRef}
-                    hidden={draftMode}
-                    aria-label="Upload video from device"
+                    aria-label={t('studio_ai.uploader.upload_video_aria')}
                     type="file"
                     disabled={draftMode && !localDraftSaved}
                     accept="video/*"
                     onChange={handleFileSelect}
                     className="hidden"
                   />
-                  <div className="flex items-center justify-center gap-2 rounded-xl bg-gray-100 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-200">
-                    {draftMode ? (
-                      <button
-                        type="button"
-                        disabled={!localDraftSaved}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          fileInputRef.current?.click();
-                        }}
-                      >
-                        <span aria-hidden="true">📤</span> Upload Video
-                      </button>
-                    ) : (
-                      '📂 Upload Video'
-                    )}
-                  </div>
-                </MediaPicker>
+                  <span className="flex h-full items-center justify-center gap-2 rounded-xl bg-gray-100 py-3 px-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-200">
+                    <Upload className="h-4 w-4" aria-hidden="true" />
+                    <span>{t('studio_ai.uploader.upload_video_btn')}</span>
+                  </span>
+                </label>
+
+                <button
+                  type="button"
+                  disabled={draftMode && !localDraftSaved}
+                  onClick={() => setAiModalOpen(true)}
+                  className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 py-3 px-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-95"
+                >
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  <span>{t('studio_ai.uploader.generate_ai_video_btn')}</span>
+                </button>
               </div>
-            </div>
-          ) : (
-            <label className="block cursor-pointer">
+
+              {/* Native fallback capture input if browser lacks getUserMedia */}
               <input
-                ref={fileInputRef}
                 type="file"
-                disabled={draftMode && !localDraftSaved}
-                accept="image/*"
+                accept="video/*"
+                capture="environment"
+                ref={recordInputRef}
+                aria-label={t('studio_ai.uploader.record_video_aria')}
                 onChange={handleFileSelect}
                 className="hidden"
               />
-              <div className="rounded-xl border-2 border-dashed border-gray-200 p-8 text-center transition hover:border-indigo-300 hover:bg-indigo-50/30">
-                <Upload className="mx-auto mb-2 h-8 w-8 text-gray-300" />
-                <p className="text-sm font-medium text-gray-500">Upload Photo</p>
-                <p className="mt-1 text-xs text-gray-400">JPG, PNG, WEBP (max 10MB)</p>
-              </div>
-            </label>
+
+              {cameraStudioOpen && (
+                <div className="pt-1">
+                  <MusicRecorder
+                    editorState={editorState}
+                    draftSaved={localDraftSaved}
+                    onRecorded={handleCameraRecorded}
+                    onCancel={() => setCameraStudioOpen(false)}
+                    reviewTools={false}
+                    mixOnDevice
+                    autoOpenCamera
+                    maxDurationSec={maxDurationSec}
+                    maxSizeBytes={draftMode ? RECORDING_STOP_BYTES : MAX_STANDARD_VIDEO_BYTES - 4 * 1024 * 1024}
+                    defaultAspectRatio={isShortMode ? '9:16' : '16:9'}
+                  />
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <label className="block cursor-pointer">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  disabled={draftMode && !localDraftSaved}
+                  accept="image/*"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                />
+                <div className="rounded-xl border-2 border-dashed border-gray-200 p-8 text-center transition hover:border-indigo-300 hover:bg-indigo-50/30">
+                  <Upload className="mx-auto mb-2 h-8 w-8 text-gray-300" />
+                  <p className="text-sm font-medium text-gray-600">{t('studio_ai.uploader.upload_photo_btn')}</p>
+                  <p className="mt-1 text-xs text-gray-400">{t('studio_ai.uploader.upload_photo_hint')}</p>
+                </div>
+              </label>
+            </div>
           )
         )}
 
-        {/* Media Preview */}
+        {/* Media Preview + Live Virtual Background Wrapper */}
         {type !== 'text' && preview && (
           <div
             ref={momentPreviewRef}
             tabIndex={momentLayout ? -1 : undefined}
-            aria-label={momentLayout ? 'Saved video preview' : undefined}
-            className={cn('relative mb-3 overflow-hidden rounded-xl', momentLayout && 'moment-preview')}
+            aria-label={momentLayout ? t('studio_ai.uploader.saved_preview_aria') : undefined}
+            style={liveBgCss}
+            className={cn(
+              'relative mb-3 overflow-hidden rounded-2xl transition-all',
+              liveBgCss && 'p-3 sm:p-4 shadow-inner',
+              momentLayout && 'moment-preview'
+            )}
           >
-            {showInteractiveStudioPreview ? (
-              <StudioPreview
-                kind={type === 'video' ? 'video' : 'image'}
-                mediaUrl={preview}
-                videoRef={studioVideoRef}
-                filterPreset={filterPreset}
-                overlays={textOverlays}
-                selectedOverlayId={selectedOverlayId}
-                onSelectOverlay={setSelectedOverlayId}
-                onMoveOverlay={handleMoveOverlay}
-                trimStart={trimStart}
-                trimEnd={trimEnd ?? (videoDuration || undefined)}
-                audioTrack={selectedTrack}
-                audioVolume={audioVolume}
-                mixOriginal={mixOriginal}
-              />
-            ) : type === 'photo' ? (
-              <img src={preview} alt="preview" className="max-h-64 w-full object-cover" />
-            ) : (
-              <video
-                src={preview}
-                className={momentLayout ? 'w-full object-contain' : 'max-h-64 w-full object-cover'}
-                controls
-                playsInline
+            {bgPreset === 'blur' && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 scale-110 opacity-65 blur-xl"
+                style={{
+                  backgroundImage: type === 'photo' ? `url(${preview})` : undefined,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
+                }}
               />
             )}
+
+            <div className={cn('relative z-[1]', liveBgCss && 'overflow-hidden rounded-xl shadow-2xl')}>
+              {showInteractiveStudioPreview ? (
+                <StudioPreview
+                  kind={type === 'video' ? 'video' : 'image'}
+                  mediaUrl={preview}
+                  videoRef={studioVideoRef}
+                  filterPreset={filterPreset}
+                  overlays={textOverlays}
+                  selectedOverlayId={selectedOverlayId}
+                  onSelectOverlay={setSelectedOverlayId}
+                  onMoveOverlay={handleMoveOverlay}
+                  trimStart={trimStart}
+                  trimEnd={trimEnd ?? (videoDuration || undefined)}
+                  audioTrack={selectedTrack}
+                  audioVolume={audioVolume}
+                  mixOriginal={mixOriginal}
+                />
+              ) : type === 'photo' ? (
+                <img src={preview} alt={t('studio_ai.uploader.media_preview_alt')} className="max-h-72 w-full object-cover" />
+              ) : (
+                <video
+                  src={preview}
+                  className={momentLayout ? 'w-full object-contain' : 'max-h-72 w-full object-cover'}
+                  controls
+                  playsInline
+                />
+              )}
+            </div>
+
             <button
               type="button"
-              aria-label="Remove selected media"
+              aria-label={t('studio_ai.uploader.remove_media_aria')}
               onClick={handleRemoveFile}
-              className="absolute right-2 top-2 z-10 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80"
+              className="absolute end-2.5 top-2.5 z-10 rounded-full bg-black/65 p-1.5 text-white hover:bg-black/85"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         )}
 
-        {/* Collapsible Phase 4 Studio Enhancement Toolbar (non-moment standard PostUploader) */}
-        {!momentLayout && (type === 'photo' || type === 'video') && preview && (
+        {/* Pro Visual Editor Toolbar — Unlocked for ALL modes (New Post, Moment, Story) */}
+        {(type === 'photo' || type === 'video') && preview && (
           <div className="mb-3 rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50/60 via-white to-indigo-50/40 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
@@ -878,9 +1275,7 @@ export default function PostUploader({
                 className="inline-flex items-center gap-2 text-start text-xs font-bold text-gray-800 hover:text-rose-600 focus-visible:outline-none"
               >
                 <Sparkles className="h-4 w-4 text-rose-500" aria-hidden="true" />
-                <span>
-                  {t('studio.enhance.title', 'Enhance: Licensed Music, Filters & Text ✨')}
-                </span>
+                <span>{t('studio_ai.uploader.pro_editor_title')}</span>
                 <ChevronDown
                   className={cn('h-4 w-4 text-gray-500 transition-transform', enhanceOpen && 'rotate-180')}
                   aria-hidden="true"
@@ -900,25 +1295,25 @@ export default function PostUploader({
                 <Music className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="max-w-[10rem] truncate">
                   {selectedTrack
-                    ? isAr && selectedTrack.title_ar
+                    ? preferArMeta && selectedTrack.title_ar
                       ? selectedTrack.title_ar
                       : selectedTrack.title
-                    : t('studio.audio.choose_btn', 'Add Licensed Music')}
+                    : t('studio_ai.uploader.choose_music_btn')}
                 </span>
               </button>
             </div>
 
             {selectedTrack && !enhanceOpen && (
-              <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-white/80 px-2.5 py-1.5 text-xs text-gray-700 border border-rose-100">
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-rose-100 bg-white/80 px-2.5 py-1.5 text-xs text-gray-700">
                 <span className="truncate font-medium">
-                  🎵 {isAr && selectedTrack.title_ar ? selectedTrack.title_ar : selectedTrack.title} ·{' '}
-                  {licenseLabel(selectedTrack.license_type, isAr)}
+                  🎵 {preferArMeta && selectedTrack.title_ar ? selectedTrack.title_ar : selectedTrack.title} ·{' '}
+                  {licenseLabel(selectedTrack.license_type)}
                 </span>
                 <button
                   type="button"
                   onClick={() => setSelectedTrack(null)}
                   className="text-gray-400 hover:text-rose-600"
-                  aria-label={t('studio.audio.remove', 'Remove music')}
+                  aria-label={t('studio_ai.uploader.remove_music_aria')}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -935,12 +1330,27 @@ export default function PostUploader({
                       'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                       enhanceTab === 'filters'
                         ? 'bg-gray-900 text-white'
-                        : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                        : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
                     )}
                   >
                     <Palette className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t('studio.tabs.filters', 'Filters')}
+                    {t('studio_ai.uploader.tab_filters')}
                     {filterPreset !== 'none' ? ' •' : ''}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setEnhanceTab('bg')}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                      enhanceTab === 'bg'
+                        ? 'bg-gray-900 text-white'
+                        : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                    )}
+                  >
+                    <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t('studio_ai.uploader.tab_backgrounds')}
+                    {bgPreset !== 'none' ? ' •' : ''}
                   </button>
 
                   <button
@@ -950,12 +1360,27 @@ export default function PostUploader({
                       'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                       enhanceTab === 'text'
                         ? 'bg-gray-900 text-white'
-                        : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                        : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
                     )}
                   >
                     <Type className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t('studio.tabs.text', 'Text')}
+                    {t('studio_ai.uploader.tab_overlays')}
                     {textOverlays.length > 0 ? ` (${textOverlays.length})` : ''}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setAudioSheetOpen(true)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                      selectedTrack
+                        ? 'bg-rose-600 text-white'
+                        : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                    )}
+                  >
+                    <Music className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t('studio_ai.uploader.tab_music')}
+                    {selectedTrack ? ' •' : ''}
                   </button>
 
                   {type === 'video' && videoDuration > 0 && (
@@ -967,11 +1392,11 @@ export default function PostUploader({
                           'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                           enhanceTab === 'trim'
                             ? 'bg-gray-900 text-white'
-                            : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
                         )}
                       >
                         <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t('studio.tabs.trim', 'Trim')}
+                        {t('studio_ai.uploader.tab_trim')}
                         {trimStart > 0.05 || (trimEnd != null && trimEnd < videoDuration - 0.05)
                           ? ` (${formatDuration(Math.max(0, (trimEnd ?? videoDuration) - trimStart))})`
                           : ''}
@@ -984,11 +1409,11 @@ export default function PostUploader({
                           'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
                           enhanceTab === 'cover'
                             ? 'bg-gray-900 text-white'
-                            : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-50'
+                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
                         )}
                       >
                         <Film className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t('studio.tabs.cover', 'Cover')}
+                        {t('studio_ai.uploader.tab_cover')}
                       </button>
                     </>
                   )}
@@ -998,29 +1423,142 @@ export default function PostUploader({
                   <FilterPicker value={filterPreset} onChange={setFilterPreset} />
                 )}
 
+                {enhanceTab === 'bg' && (
+                  <div className="space-y-2">
+                    <VirtualBackgroundPicker
+                      value={bgPreset}
+                      onChange={setBgPreset}
+                      customBgUrl={customBgUrl}
+                      onCustomBgChange={setCustomBgUrl}
+                      canBake={type === 'video'}
+                      onBakeToVideo={handleBakeBackground}
+                      baking={bakingBg}
+                    />
+                    {bakingBg && (
+                      <div className="space-y-1">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-indigo-100">
+                          <div
+                            className="h-full bg-indigo-600 transition-all"
+                            style={{ width: `${Math.round(bakingProgress * 100)}%` }}
+                          />
+                        </div>
+                        <p className="text-[11px] text-indigo-700">
+                          {t('studio_ai.uploader.baking_progress', { percent: Math.round(bakingProgress * 100) })}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {enhanceTab === 'text' && (
-                  <TextOverlayEditor
-                    overlays={textOverlays}
-                    selectedId={selectedOverlayId}
-                    onSelect={setSelectedOverlayId}
-                    onChange={setTextOverlays}
-                  />
+                  <div className="space-y-3">
+                    {/* Quick Sticker & Smart Badge Bar */}
+                    <div className="rounded-xl border border-indigo-100 bg-white/90 p-2.5">
+                      <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-gray-600">
+                        <Sticker className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
+                        <span>{t('studio_ai.uploader.quick_stickers_label')}</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {QUICK_EMOJI_STICKERS.map((emoji) => (
+                          <button
+                            key={emoji}
+                            type="button"
+                            onClick={() => handleAddQuickOverlay(emoji, { size: 0.11, bg: false })}
+                            className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-base transition hover:scale-105 hover:bg-indigo-50"
+                            aria-label={`${t('studio_ai.uploader.add_sticker_aria')} ${emoji}`}
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleAddQuickOverlay(t('studio_ai.uploader.badge_mood_default'), {
+                              size: 0.055,
+                              color: '#fbbf24',
+                              bg: true,
+                              y: 0.18,
+                            })
+                          }
+                          className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+                        >
+                          {t('studio_ai.uploader.badge_mood_btn')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleAddQuickOverlay(t('studio_ai.uploader.badge_poll_default'), {
+                              size: 0.05,
+                              color: '#38bdf8',
+                              bg: true,
+                              y: 0.28,
+                            })
+                          }
+                          className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800 transition hover:bg-sky-100"
+                        >
+                          {t('studio_ai.uploader.badge_poll_btn')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleAddQuickOverlay(t('studio_ai.uploader.badge_location_default'), {
+                              size: 0.05,
+                              color: '#34d399',
+                              bg: true,
+                              y: 0.78,
+                            })
+                          }
+                          className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                        >
+                          {t('studio_ai.uploader.badge_location_btn')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleAddQuickOverlay(t('studio_ai.uploader.badge_banner_default'), {
+                              size: 0.058,
+                              color: '#ffffff',
+                              bg: true,
+                              y: 0.84,
+                            })
+                          }
+                          className="rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-800 transition hover:bg-purple-100"
+                        >
+                          {t('studio_ai.uploader.badge_banner_btn')}
+                        </button>
+                      </div>
+                    </div>
+
+                    <TextOverlayEditor
+                      overlays={textOverlays}
+                      selectedId={selectedOverlayId}
+                      onSelect={setSelectedOverlayId}
+                      onChange={setTextOverlays}
+                    />
+                  </div>
                 )}
 
                 {enhanceTab === 'trim' && type === 'video' && videoDuration > 0 && (
-                  <StudioTimeline
-                    duration={videoDuration}
-                    start={trimStart}
-                    end={trimEnd ?? videoDuration}
-                    onChange={(s, e) => {
-                      setTrimStart(s);
-                      setTrimEnd(e);
-                    }}
-                    onScrub={(sec) => {
-                      if (studioVideoRef.current) studioVideoRef.current.currentTime = sec;
-                    }}
-                    isRtl={isRtl}
-                  />
+                  <div className="space-y-2">
+                    {videoDuration > maxDurationSec && (
+                      <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">
+                        {t('studio_ai.uploader.auto_trimmed_notice', { minutes: maxDurationMin })}
+                      </p>
+                    )}
+                    <StudioTimeline
+                      duration={videoDuration}
+                      start={trimStart}
+                      end={trimEnd ?? videoDuration}
+                      onChange={(s, e) => {
+                        setTrimStart(s);
+                        setTrimEnd(Math.min(e, s + maxDurationSec));
+                      }}
+                      onScrub={(sec) => {
+                        if (studioVideoRef.current) studioVideoRef.current.currentTime = sec;
+                      }}
+                      isRtl={isRtl}
+                    />
+                  </div>
                 )}
 
                 {enhanceTab === 'cover' && type === 'video' && videoDuration > 0 && (
@@ -1040,6 +1578,7 @@ export default function PostUploader({
               onOpenChange={setAudioSheetOpen}
               selectedTrack={selectedTrack}
               onSelect={setSelectedTrack}
+              onSelectTrack={setSelectedTrack}
               volume={audioVolume}
               onVolume={setAudioVolume}
               mixOriginal={mixOriginal}
@@ -1050,13 +1589,18 @@ export default function PostUploader({
           </div>
         )}
 
+        {/* Custom Media Editor Slot (e.g. RecordedVideoResult or optional DeviceCompositionEditor) */}
         {type === 'video' &&
           sourceFile &&
           renderMediaEditor?.({
             sourceFile,
             onCommit: async (next, value) => {
-              if (!draftMode || !draftActive.current || attempt.current) throw Error('Draft is not editable');
-              if (!videoSizeAllowed(next)) throw Error(VIDEO_SIZE_MESSAGE);
+              if (!draftMode || !draftActive.current || attempt.current) {
+                throw Error(t('studio_ai.uploader.err_draft_not_editable'));
+              }
+              if (!validateVideoFileSize(next)) {
+                throw Error(t('studio_ai.uploader.err_video_size', { maxMb: maxVideoMb }));
+              }
               await onLocalDraftChange({
                 type,
                 file: next,
@@ -1078,7 +1622,9 @@ export default function PostUploader({
             onEditorStateChange: changeEditorState,
             commitEditorState: draftMode
               ? async (value) => {
-                  if (!onLocalDraftChange || !draftActive.current) throw Error('Durable draft save unavailable');
+                  if (!onLocalDraftChange || !draftActive.current) {
+                    throw Error(t('studio_ai.uploader.err_draft_save_unavailable'));
+                  }
                   setDraftTransition(true);
                   try {
                     await onLocalDraftChange({
@@ -1099,8 +1645,8 @@ export default function PostUploader({
               : undefined,
             draftSaved: localDraftSaved,
             onUseFile: (nextFile) => {
-              if (!videoSizeAllowed(nextFile)) {
-                setSubmitError(VIDEO_SIZE_MESSAGE);
+              if (!validateVideoFileSize(nextFile)) {
+                setSubmitError(t('studio_ai.uploader.err_video_size', { maxMb: maxVideoMb }));
                 return;
               }
               setFile(nextFile);
@@ -1109,18 +1655,18 @@ export default function PostUploader({
           })}
 
         {draftMode && type === 'video' && file && file !== sourceFile && preview && (
-          <a href={preview} download="famo-local-mixed.mp4">
-            Download saved exported video
+          <a href={preview} download="famo-local-mixed.mp4" className="inline-block text-xs font-medium text-indigo-600 underline">
+            {t('studio_ai.uploader.download_exported_link')}
           </a>
         )}
 
         {/* Caption */}
         {draftMode && (
-          <label htmlFor="local-post-caption">
-            Post caption{' '}
+          <label htmlFor="local-post-caption" className="mt-2 block text-sm font-medium text-gray-700">
+            {t('studio_ai.uploader.caption_label')}{' '}
             {!momentLayout && (
-              <small id="local-caption-help">
-                Write the text viewers will see with your video or post. This is not the file name.
+              <small id="local-caption-help" className="block text-xs font-normal text-gray-500">
+                {t('studio_ai.uploader.caption_help')}
               </small>
             )}
           </label>
@@ -1128,23 +1674,27 @@ export default function PostUploader({
         <textarea
           id={draftMode ? 'local-post-caption' : undefined}
           aria-describedby={draftMode && !momentLayout ? 'local-caption-help' : undefined}
-          aria-label="Post caption"
+          aria-label={t('studio_ai.uploader.caption_aria')}
           value={caption}
           onChange={(e) => setCaption(e.target.value)}
-          placeholder={draftMode ? 'Describe your video for viewers…' : 'Write a caption...'}
+          placeholder={
+            draftMode
+              ? t('studio_ai.uploader.caption_placeholder_draft')
+              : t('studio_ai.uploader.caption_placeholder')
+          }
           maxLength={captionLimit}
           rows={2}
           dir="auto"
           className="mt-3 w-full resize-none rounded-xl bg-gray-50 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-indigo-300"
         />
-        <p className="text-right text-xs text-gray-400">
+        <p className="text-end text-xs text-gray-400">
           {caption.length}/{captionLimit}
         </p>
 
         <TagsContainer className="mb-3 mt-3">
-          {momentLayout && <summary># Hashtags (optional)</summary>}
+          {momentLayout && <summary className="cursor-pointer text-xs font-semibold text-gray-600">{t('studio_ai.uploader.hashtags_optional_summary')}</summary>}
           <label className="text-sm font-medium" htmlFor="post-hashtags">
-            Hashtags
+            {t('studio_ai.uploader.hashtags_label')}
           </label>
           <div className="mt-1 flex gap-2">
             <input
@@ -1154,14 +1704,14 @@ export default function PostUploader({
                 setTagDraft(e.target.value);
                 setTagError('');
               }}
-              placeholder="#Travel #Music"
+              placeholder={t('studio_ai.uploader.hashtags_placeholder')}
               maxLength={500}
-              className="min-w-0 flex-1 rounded-xl border bg-transparent p-2"
+              className="min-w-0 flex-1 rounded-xl border bg-transparent p-2 text-sm"
             />
             <button
               type="button"
               disabled={!tagDraft.trim()}
-              className="rounded-xl border px-3"
+              className="rounded-xl border px-3 text-xs font-semibold disabled:opacity-50"
               onClick={() => {
                 try {
                   setCaption(addHashtags(caption, tagDraft));
@@ -1172,20 +1722,20 @@ export default function PostUploader({
                 }
               }}
             >
-              Add hashtags
+              {t('studio_ai.uploader.add_hashtags_btn')}
             </button>
           </div>
-          <p className="mt-1 text-xs">Add tags to your caption before sharing.</p>
-          {tagError && <p role="alert">{tagError}</p>}
+          <p className="mt-1 text-xs text-gray-500">{t('studio_ai.uploader.hashtags_hint')}</p>
+          {tagError && <p role="alert" className="mt-1 text-xs text-red-600">{tagError}</p>}
         </TagsContainer>
 
         {/* Visibility */}
-        <div className={momentLayout ? 'moment-privacy' : 'mt-3 flex gap-2'} aria-label="Post audience">
+        <div className={momentLayout ? 'moment-privacy' : 'mt-3 flex flex-wrap gap-2'} aria-label={t('studio_ai.uploader.audience_aria')}>
           {[
-            { key: 'public', label: '🌍 Public' },
-            { key: 'followers', label: '👥 Followers' },
-            { key: 'friends', label: '👫 Friends' },
-            { key: 'private', label: '🔒 Private' },
+            { key: 'public', label: t('studio_ai.uploader.vis_public') },
+            { key: 'followers', label: t('studio_ai.uploader.vis_followers') },
+            { key: 'friends', label: t('studio_ai.uploader.vis_friends') },
+            { key: 'private', label: t('studio_ai.uploader.vis_private') },
           ].map((v) => (
             <button
               key={v.key}
@@ -1193,7 +1743,7 @@ export default function PostUploader({
               aria-pressed={visibility === v.key}
               onClick={() => setVisibility(v.key)}
               className={cn(
-                'flex-1 rounded-xl py-2 text-xs font-medium transition',
+                'flex-1 rounded-xl py-2 px-2 text-xs font-medium transition',
                 visibility === v.key
                   ? 'bg-indigo-600 text-white'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
@@ -1206,9 +1756,8 @@ export default function PostUploader({
       </fieldset>
 
       {attemptBlocked && (
-        <p role="status">
-          Publication confirmation pending. Your video, caption and privacy are saved. Sending again is blocked until
-          this attempt is checked.
+        <p role="status" className="mt-3 text-xs text-amber-800">
+          {t('studio_ai.uploader.attempt_blocked_status')}
         </p>
       )}
       {submitError && (
@@ -1217,23 +1766,33 @@ export default function PostUploader({
         </p>
       )}
       {receiptStatus && (
-        <p role="status" className="studio-publication-result">
+        <p role="status" className="studio-publication-result mt-2 text-sm font-medium text-emerald-700">
           {receiptStatus}
         </p>
       )}
       {receiptMode && recoverableAttempt(attempt.current, targetUserId) && (
-        <div>
-          <button type="button" disabled={localReview || uploading} onClick={() => recoverPublication(false)}>
-            Check publication result
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={localReview || uploading}
+            onClick={() => recoverPublication(false)}
+            className="rounded-xl border px-3 py-1.5 text-xs font-semibold"
+          >
+            {t('studio_ai.uploader.check_pub_btn')}
           </button>
-          {receiptStatus.startsWith('Not confirmed.') && (
-            <button type="button" disabled={localReview || uploading} onClick={() => recoverPublication(true)}>
-              Retry same publication
+          {receiptStatus === t('studio_ai.uploader.receipt_not_confirmed') && (
+            <button
+              type="button"
+              disabled={localReview || uploading}
+              onClick={() => recoverPublication(true)}
+              className="rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white"
+            >
+              {t('studio_ai.uploader.retry_pub_btn')}
             </button>
           )}
         </div>
       )}
-      {localReview && <p>Preview only — publishing is disabled. Your draft stays saved.</p>}
+      {localReview && <p className="mt-2 text-xs text-gray-500">{t('studio_ai.uploader.local_review_notice')}</p>}
 
       {uploading && uploadProgress > 0 && (
         <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
@@ -1251,6 +1810,7 @@ export default function PostUploader({
           Boolean(momentLayout && editorState?.composition?.sound) ||
           attemptBlocked ||
           localReview ||
+          bakingBg ||
           (draftMode && (!localDraftSaved || draftTransition)) ||
           (type !== 'text' && !file) ||
           uploading ||
@@ -1263,16 +1823,33 @@ export default function PostUploader({
       >
         {uploading ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" /> Uploading...
+            <Loader2 className="h-4 w-4 animate-spin" /> {t('studio_ai.uploader.uploading_btn')}
+          </>
+        ) : effectiveContentKind === 'story' ? (
+          <>
+            <span aria-hidden="true">✨</span> {t('studio_ai.uploader.publish_story_btn')}
+          </>
+        ) : effectiveContentKind === 'moment' ? (
+          <>
+            <span aria-hidden="true">🎬</span> {t('studio_ai.uploader.publish_moment_btn')}
           </>
         ) : draftMode ? (
           <>
-            <span aria-hidden="true">🚀</span> Publish Post
+            <span aria-hidden="true">🚀</span> {t('studio_ai.uploader.publish_post_btn')}
           </>
         ) : (
-          'Share Post'
+          t('studio_ai.uploader.share_post_btn')
         )}
       </button>
+
+      {/* AI Video Studio Modal */}
+      <AiVideoGeneratorModal
+        open={aiModalOpen}
+        onOpenChange={setAiModalOpen}
+        defaultAspectRatio={isShortMode ? '9:16' : '16:9'}
+        initialPrompt={initialAiPrompt}
+        onGenerated={handleAiVideoGenerated}
+      />
     </form>
   );
 }

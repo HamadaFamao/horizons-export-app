@@ -1,14 +1,47 @@
-// Entry identities only. Publishing stays in the existing PostUploader engine.
-export const creatorStudios = [
-  {id:'podcast',en:'Podcast Studio',ar:'استوديو البودكاست',headline:'Conversations worth keeping.',arabicHeadline:'كلام يستاهل يتسمع.',hint:'Share your video conversation.',arabicHint:'شارك حوارك في فيديو.',type:'video',color:'#a36543',photo:'1668605335608-0b74662e45e2',alt:'Microphone and headphones in a recording studio'},
-  {id:'story',en:'Story Studio',ar:'استوديو الحكايات',headline:'A little moment. Your story.',arabicHeadline:'لحظة صغيرة. حكايتك إنت.',hint:'Start with a thought, a photo or a video.',arabicHint:'ابدأ بكلمة أو صورة أو فيديو.',type:'text',color:'#815ba0',photo:'1455390582262-044cdead277a',alt:'A fountain pen on handwritten paper'},
-  {id:'gaming',en:'Gaming Studio',ar:'استوديو الألعاب',headline:'Keep your best play.',arabicHeadline:'شارك أحلى لقطة في لعبك.',hint:'Share a clip from your game.',arabicHint:'شارك لقطة من لعبتك.',type:'video',color:'#4d66ac',photo:'1542751371-adc38448a05e',alt:'Players at a gaming event'},
-  {id:'music',en:'Music Studio',ar:'استوديو الموسيقى',headline:'Let your sound find its people.',arabicHeadline:'خلّي إحساسك يوصل.',hint:'Share a performance on video.',arabicHint:'شارك أداءك في فيديو.',type:'video',color:'#487c73',photo:'1511379938547-c1f69419868d',alt:'Instruments in a music studio'},
-  {id:'live',en:'Live Studio',ar:'استوديو اللايف',headline:'Some moments bring us together.',arabicHeadline:'فيه لحظات بتجمعنا.',hint:'Share a recorded highlight. Live broadcasting is not available here yet.',arabicHint:'شارك لقطة مسجّلة. البث المباشر مش متاح هنا لسه.',type:'video',color:'#9c496e',photo:'1493225457124-a3eb161ffa5f',alt:'A live music performance on stage'},
-  {id:'cooking',en:'Cooking Studio',ar:'استوديو الطبخ',headline:'Made with a little heart.',arabicHeadline:'حاجة حلوة من إيدك.',hint:'Share a recipe, a photo or a cooking video.',arabicHint:'شارك وصفة أو صورة أو فيديو من مطبخك.',type:'photo',color:'#a56535',photo:'1556911220-bff31c812dba',alt:'Preparing food in a kitchen'},
-  {id:'travel',en:'Travel Studio',ar:'استوديو السفر',headline:'Take us somewhere new.',arabicHeadline:'خدنا معاك مكان جديد.',hint:'Share a place through your eyes.',arabicHint:'ورّينا المكان بعينيك.',type:'photo',color:'#477e92',photo:'1488646953014-85cb44e25828',alt:'Maps and travel essentials'},
-  {id:'daily',en:'Daily Life',ar:'حياتنا كل يوم',headline:'Ordinary days. Your kind of beautiful.',arabicHeadline:'تفاصيل يومك ليها حكاية.',hint:'Share something from your day.',arabicHint:'شارك حاجة من يومك.',type:'photo',color:'#88724e',photo:'1511988617509-a57c8a288659',alt:'A quiet moment at home'},
-  {id:'funny',en:'Funny Moments',ar:'لحظات ضحك',headline:'A smile worth passing on.',arabicHeadline:'ضحكة تستاهل تتشارك.',hint:'Share the moment that made you laugh.',arabicHint:'شارك اللحظة اللي ضحّكتك.',type:'video',color:'#ae7638',photo:'1529156069898-49953e39b3ac',alt:'Friends enjoying time together'},
-  {id:'competitions',en:'Competitions',ar:'المنافسات',headline:'Every effort has a story.',arabicHeadline:'ورا كل إنجاز حكاية.',hint:'Share your challenge or achievement.',arabicHint:'شارك تحديك أو إنجازك.',type:'video',color:'#80704b',photo:'1461896836934-ffe607ba8211',alt:'Athletes taking part in a race'},
+import i18n from '@/i18n';
+
+const STUDIO_DEFS = [
+  { id: 'podcast', type: 'video', color: '#a36543', photo: '1668605335608-0b74662e45e2' },
+  { id: 'story', type: 'text', color: '#815ba0', photo: '1455390582262-044cdead277a' },
+  { id: 'gaming', type: 'video', color: '#4d66ac', photo: '1542751371-adc38448a05e' },
+  { id: 'music', type: 'video', color: '#487c73', photo: '1511379938547-c1f69419868d' },
+  { id: 'live', type: 'video', color: '#9c496e', photo: '1493225457124-a3eb161ffa5f' },
+  { id: 'cooking', type: 'photo', color: '#a56535', photo: '1556911220-bff31c812dba' },
+  { id: 'travel', type: 'photo', color: '#477e92', photo: '1488646953014-85cb44e25828' },
+  { id: 'daily', type: 'photo', color: '#88724e', photo: '1511988617509-a57c8a288659' },
+  { id: 'funny', type: 'video', color: '#ae7638', photo: '1529156069898-49953e39b3ac' },
+  { id: 'competitions', type: 'video', color: '#80704b', photo: '1461896836934-ffe607ba8211' },
 ];
-export const studioById = id => creatorStudios.find(studio=>studio.id===id) || creatorStudios[1];
+
+export const creatorStudios = STUDIO_DEFS.map(({ id, type, color, photo }) => ({
+  id,
+  type,
+  color,
+  photo,
+  get label() {
+    return i18n.t(`studio_ai.creator_studios.studio_${id}_name`);
+  },
+  get en() {
+    return i18n.t(`studio_ai.creator_studios.studio_${id}_name`);
+  },
+  get ar() {
+    return i18n.t(`studio_ai.creator_studios.studio_${id}_name`);
+  },
+  get headline() {
+    return i18n.t(`studio_ai.creator_studios.studio_${id}_headline`);
+  },
+  get arabicHeadline() {
+    return i18n.t(`studio_ai.creator_studios.studio_${id}_headline`);
+  },
+  get hint() {
+    return i18n.t(`studio_ai.creator_studios.studio_${id}_hint`);
+  },
+  get arabicHint() {
+    return i18n.t(`studio_ai.creator_studios.studio_${id}_hint`);
+  },
+  get alt() {
+    return i18n.t(`studio_ai.creator_studios.studio_${id}_alt`);
+  },
+}));
+
+export const studioById = (id) => creatorStudios.find((studio) => studio.id === id) || creatorStudios[1];

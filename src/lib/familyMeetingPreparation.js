@@ -1,4 +1,5 @@
 import { Temporal } from '@js-temporal/polyfill';
+import i18n from '@/i18n';
 import { meetingError } from './familyMeeting.js';
 
 export const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -18,34 +19,88 @@ export function scheduleFields(instant, timeZone = localTimeZone()) {
   const wall = Temporal.Instant.from(instant).toZonedDateTimeISO(timeZone);
   return { date: wall.toPlainDate().toString(), time: `${String(wall.hour).padStart(2,'0')}:${String(wall.minute).padStart(2,'0')}` };
 }
-export function preparationError(error, ar = false) {
-  const messages = {
-    meeting_audience_invalid: ['Select at least one current Family member. Refresh if membership changed.','اختار عضو واحد على الأقل من العيلة. حدّث الصفحة لو العضوية اتغيّرت.'],
-    meeting_plan_invalid: ['Add a title (up to 120 characters) and a valid date, time and timezone.', 'اكتب عنوان (لحد ١٢٠ حرف) وموعد ومنطقة زمنية صحيحين.'],
-    meeting_schedule_invalid: ['Choose a valid time. This time may be skipped or repeated when clocks change; choose another time.', 'اختار وقت صحيح. الوقت ده ممكن يتكرر أو يتخطّى وقت تغيير الساعة؛ اختار وقت تاني.'],
-    meeting_schedule_past: ['Choose a future date and time, or use Start Now.', 'اختار موعد جاي، أو اختار ابدأ دلوقتي.'],
-    meeting_plan_changed: ['This invitation has changed. Refresh and try again.', 'الدعوة اتغيّرت. حدّث الصفحة وحاول تاني.'],
-    meeting_already_active: ['A meeting is already live. Open it, or finish it before starting another.', 'فيه لقاء شغّال. ادخله، أو انهيه قبل ما تبدأ لقاء تاني.'],
-    meeting_plan_limit: ['Your Family has 20 upcoming meetings. Finish or cancel one before adding another.', 'عيلتكم عندها ٢٠ لقاء جاي. انهي أو الغي واحد قبل ما تضيف لقاء تاني.'],
-  };
-  return messages[error?.message]?.[ar ? 1 : 0] || meetingError(error, ar);
+
+const PREP_ERROR_KEYS = new Set([
+  'meeting_audience_invalid',
+  'meeting_plan_invalid',
+  'meeting_schedule_invalid',
+  'meeting_schedule_past',
+  'meeting_plan_changed',
+  'meeting_already_active',
+  'meeting_plan_limit',
+]);
+
+export function preparationError(error) {
+  const code = error?.message;
+  if (code && PREP_ERROR_KEYS.has(code)) {
+    return i18n.t(`s4.familyMeet.prepErrors.${code}`);
+  }
+  return meetingError(error);
 }
-export function invitationStatus(plan, now = Date.now(), ar = false, zone = localTimeZone()) {
-  const t = (en, arabic) => ar ? arabic : en;
-  if (plan.status === 'live') return { label: t('Live Now','شغّال دلوقتي'), detail: t('Meeting is now live. Your Family can join.','اللقاء بدأ. عيلتكم تقدر تنضم دلوقتي.'), kind: 'live' };
-  if (plan.status === 'finished') return { label: t('Meeting Finished','اللقاء انتهى'), detail: t('Thank you for building together.','شكرًا على الوقت اللي جمّعكم.'), kind: 'finished' };
+
+export function invitationStatus(plan, now = Date.now(), _ar = false, zone = localTimeZone()) {
+  if (plan.status === 'live') {
+    return {
+      label: i18n.t('s4.familyMeet.status.liveLabel'),
+      detail: i18n.t('s4.familyMeet.status.liveDetail'),
+      kind: 'live',
+    };
+  }
+  if (plan.status === 'finished') {
+    return {
+      label: i18n.t('s4.familyMeet.status.finishedLabel'),
+      detail: i18n.t('s4.familyMeet.status.finishedDetail'),
+      kind: 'finished',
+    };
+  }
   const minutes = Math.ceil((Date.parse(plan.starts_at) - now) / 60000);
-  if (minutes <= 0) return { label: t('Ready to begin','جاهز يبدأ'), detail: t('Waiting for the Family Leader to start.','في انتظار قائد العيلة يبدأ اللقاء.'), kind: 'upcoming' };
+  if (minutes <= 0) {
+    return {
+      label: i18n.t('s4.familyMeet.status.readyLabel'),
+      detail: i18n.t('s4.familyMeet.status.readyDetail'),
+      kind: 'upcoming',
+    };
+  }
   const today = Temporal.Instant.fromEpochMilliseconds(Math.trunc(now)).toZonedDateTimeISO(zone).toPlainDate();
   const day = Temporal.Instant.from(plan.starts_at).toZonedDateTimeISO(zone).toPlainDate();
-  const label = day.equals(today) ? t('Today','النهارده') : day.equals(today.add({days:1})) ? t('Tomorrow','بكرة') : t('Upcoming Meeting','لقاء قادم');
-  const detail = minutes <= 60 ? t(`Meeting starts in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`, `اللقاء هيبدأ خلال ${minutes} دقيقة.`)
-    : minutes < 1440 ? t(`Starts in ${Math.floor(minutes/60)}h ${minutes%60}m`, `يبدأ خلال ${Math.floor(minutes/60)} ساعة و${minutes%60} دقيقة`)
-    : t(`Starts in ${Math.floor(minutes/1440)} ${Math.floor(minutes/1440)===1?'day':'days'}${Math.floor(minutes%1440/60)?` ${Math.floor(minutes%1440/60)}h`:''}`, `يبدأ خلال ${Math.floor(minutes/1440)} يوم و${Math.floor(minutes%1440/60)} ساعة`);
+  const label = day.equals(today)
+    ? i18n.t('s4.familyMeet.status.today')
+    : day.equals(today.add({ days: 1 }))
+      ? i18n.t('s4.familyMeet.status.tomorrow')
+      : i18n.t('s4.familyMeet.status.upcoming');
+
+  let detail;
+  if (minutes <= 60) {
+    detail = i18n.t(
+      minutes === 1 ? 's4.familyMeet.status.startsInOneMinute' : 's4.familyMeet.status.startsInMinutes',
+      { minutes }
+    );
+  } else if (minutes < 1440) {
+    detail = i18n.t('s4.familyMeet.status.startsInHoursMinutes', {
+      hours: Math.floor(minutes / 60),
+      minutes: minutes % 60,
+    });
+  } else {
+    const days = Math.floor(minutes / 1440);
+    const hours = Math.floor((minutes % 1440) / 60);
+    if (hours) {
+      detail = i18n.t(
+        days === 1 ? 's4.familyMeet.status.startsInOneDayHours' : 's4.familyMeet.status.startsInDaysHours',
+        { days, hours }
+      );
+    } else {
+      detail = i18n.t(
+        days === 1 ? 's4.familyMeet.status.startsInOneDay' : 's4.familyMeet.status.startsInDays',
+        { days }
+      );
+    }
+  }
   return { label, detail, kind: 'upcoming' };
 }
-export function invitationDate(plan, ar = false, zone = plan.time_zone || 'UTC') {
-  return new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-GB', { dateStyle:'medium', timeStyle:'short', timeZone:zone }).format(new Date(plan.starts_at));
+
+export function invitationDate(plan, _ar = false, zone = plan.time_zone || 'UTC') {
+  const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: zone }).format(new Date(plan.starts_at));
 }
 
 // One in-flight request per feed prevents old polls overwriting a saved plan.

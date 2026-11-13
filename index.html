@@ -3,6 +3,36 @@
 <head>
   <meta charset="UTF-8" />
 
+  <script>
+    (function () {
+      try {
+        var host = window.location && window.location.hostname;
+        var isLoopback = host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host === '::1';
+        if (!isLoopback || !('serviceWorker' in navigator)) return;
+        var hadController = Boolean(navigator.serviceWorker.controller);
+        Promise.all([
+          navigator.serviceWorker.getRegistrations().then(function (regs) {
+            return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+          }),
+          'caches' in window
+            ? caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (key) { return caches.delete(key); }));
+              })
+            : Promise.resolve(),
+        ])
+          .then(function () {
+            try {
+              if (hadController && !sessionStorage.getItem('famo_sw_purged_v2')) {
+                sessionStorage.setItem('famo_sw_purged_v2', '1');
+                window.location.reload();
+              }
+            } catch (_) {}
+          })
+          .catch(function () {});
+      } catch (_) {}
+    })();
+  </script>
+
   <script src="/pwa-install-capture.js"></script>
 
   <!-- Favicon -->

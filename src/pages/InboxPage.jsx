@@ -39,14 +39,11 @@ const threadIdentity = (thread) => ({
 
 const InboxPage = () => {
   const { user, loading: authLoading } = useAuth();
-  const { t, i18n } = useTranslation('common');
+  const { t, i18n } = useTranslation();
   const [threads, setThreads] = useState([]);
   const identityFor = useSharedIdentities(threads.map(threadIdentity));
   const [loading, setLoading] = useState(true);
-
-  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en')
-    .toLowerCase()
-    .startsWith('ar');
+  const isRtl = i18n.dir() === 'rtl';
 
   useEffect(() => {
     let cancelled = false;
@@ -85,7 +82,7 @@ const InboxPage = () => {
     return (
       <>
         <Helmet>
-          <title>{t('inbox', { defaultValue: 'Inbox' })} - Famo</title>
+          <title>{t('s2.inbox.pageTitle')}</title>
         </Helmet>
         <AppHeader />
         <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50">
@@ -99,18 +96,18 @@ const InboxPage = () => {
     return (
       <>
         <Helmet>
-          <title>{t('inbox', { defaultValue: 'Inbox' })} - Famo</title>
+          <title>{t('s2.inbox.pageTitle')}</title>
         </Helmet>
         <AppHeader />
-        <main className="container mx-auto px-4 py-8 text-center">
+        <main dir={i18n.dir()} className="container mx-auto px-4 py-8 text-center">
           <h1 className="text-3xl font-bold gradient-text mb-4">
-            {t('inbox', { defaultValue: 'Inbox' })}
+            {t('s2.inbox.heading')}
           </h1>
           <p className="text-gray-600 mb-6">
-            {t('login_to_view_inbox', { defaultValue: 'Please log in to view your inbox.' })}
+            {t('s2.inbox.loginPrompt')}
           </p>
           <Button asChild className="btn-gradient text-white">
-            <Link to="/auth">{t('login', { defaultValue: 'Log In' })}</Link>
+            <Link to="/auth">{t('s2.inbox.loginBtn')}</Link>
           </Button>
         </main>
       </>
@@ -120,19 +117,17 @@ const InboxPage = () => {
   return (
     <>
       <Helmet>
-        <title>{t('inbox', { defaultValue: 'Inbox' })} - Famo</title>
+        <title>{t('s2.inbox.pageTitle')}</title>
         <meta
           name="description"
-          content={t('inbox_description', {
-            defaultValue: 'View your conversations and messages on Famo.',
-          })}
+          content={t('s2.inbox.metaDescription')}
         />
       </Helmet>
-      <div className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50">
+      <div dir={i18n.dir()} className="min-h-screen bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50">
         <AppHeader />
         <main className="container mx-auto px-4 py-8 max-w-3xl">
           <h1 className="text-3xl font-bold gradient-text mb-6">
-            {t('inbox', { defaultValue: 'Inbox' })}
+            {t('s2.inbox.heading')}
           </h1>
           <FamoInboxEntry />
           <FamilyChatEntry />
@@ -146,7 +141,7 @@ const InboxPage = () => {
                 const id = thread.thread_id || thread.id;
                 const subtitle =
                   messagePreview(thread.last_message_body || thread.lastMessage || '') ||
-                  t('no_messages_yet', { defaultValue: 'No messages yet' });
+                  t('s2.inbox.noMessagesYet');
                 const timestamp = thread.last_message_created_at || thread.lastMessageTime;
 
                 return (
@@ -159,7 +154,7 @@ const InboxPage = () => {
                         subtitle={subtitle}
                       />
                       <div className="text-xs text-gray-400 whitespace-nowrap">
-                        {formatMessageTime(timestamp, isAr)}
+                        {formatMessageTime(timestamp, isRtl)}
                       </div>
                     </div>
                   </Link>
@@ -170,10 +165,10 @@ const InboxPage = () => {
             <div className="text-center py-20 bg-white/50 rounded-lg shadow-sm">
               <InboxIcon className="mx-auto h-16 w-16 text-gray-400" />
               <p className="mt-4 text-xl font-semibold text-gray-700">
-                {t('no_messages_yet', { defaultValue: 'No messages yet' })}
+                {t('s2.inbox.noMessagesYet')}
               </p>
               <p className="mt-2 text-gray-500">
-                Start a conversation to see your messages here.
+                {t('s2.inbox.emptySubtitle')}
               </p>
             </div>
           )}

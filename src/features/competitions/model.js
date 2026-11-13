@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import { nextWeeklyDate, weeklyWindow } from './weekly-calendar.js';
 export const MODES = ['sender', 'receiver'];
 export const REWARD_KINDS = ['coins', 'vip', 'vehicle', 'accessory', 'profile_frame', 'title_badge'];
@@ -29,7 +30,8 @@ export function validateLeaderboardResponse(cycle, result, mode) {
 export function quantityText(value, ar = false) {
   if (typeof value === 'number' && !Number.isSafeInteger(value)) throw Error('Unsafe Gift quantity.');
   if (!/^(0|[1-9][0-9]*)$/.test(String(value))) throw Error('Invalid Gift quantity.');
-  return BigInt(value).toLocaleString(ar ? 'ar' : 'en');
+  const locale = ar === true ? 'ar' : (i18n.resolvedLanguage || i18n.language || 'en');
+  return BigInt(value).toLocaleString(locale);
 }
 export function leaderboardCycle(cycle, result) {
   if (!result?.competition) return cycle; // Existing closed/unavailable adapters.
@@ -80,32 +82,57 @@ export function countdown(cycle, serverNow) {
   if (serverNow < start) return { kind: 'starts', seconds: Math.ceil((start - serverNow) / 1000) };
   return { kind: cycle.state === 'active' ? 'ends' : 'refresh', seconds: cycle.state === 'active' ? Math.ceil((end - serverNow) / 1000) : 0 };
 }
+const STATUS_KEYS = {
+  draft: 's3.competitions.status.draft',
+  scheduled: 's3.competitions.status.scheduled',
+  active: 's3.competitions.status.active',
+  settlement_pending: 's3.competitions.status.settlementPending',
+  settled: 's3.competitions.status.settled',
+  archived: 's3.competitions.status.archived',
+  cancelled: 's3.competitions.status.cancelled',
+};
+const REWARD_KIND_KEYS = {
+  coins: 's3.competitions.rewardKinds.coins',
+  vip: 's3.competitions.rewardKinds.vip',
+  vehicle: 's3.competitions.rewardKinds.vehicle',
+  accessory: 's3.competitions.rewardKinds.accessory',
+  profile_frame: 's3.competitions.rewardKinds.profileFrame',
+  title_badge: 's3.competitions.rewardKinds.titleBadge',
+};
 export function durationText(seconds, arabic = false) {
   const d = Math.floor(seconds / 86400), h = Math.floor(seconds % 86400 / 3600), m = Math.floor(seconds % 3600 / 60), s = seconds % 60;
-  return d + (arabic ? ' ي ' : 'd ') + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  const time = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  return i18n.t('s3.competitions.time.duration', { days: d, time, ...(arabic === true ? { lng: 'ar' } : {}) });
 }
 export function periodText(cycle, arabic = false) {
+  const opts = arabic === true ? { lng: 'ar' } : undefined;
   try {
-    const format = new Intl.DateTimeFormat(arabic ? 'ar' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: cycle.timezone });
-    return format.format(new Date(cycle.starts_at)) + ' — ' + format.format(new Date(cycle.ends_at)) + ' · ' + cycle.timezone;
-  } catch { return arabic ? 'الموعد غير محدد' : 'Schedule not set'; }
+    const locale = arabic === true ? 'ar' : (i18n.resolvedLanguage || i18n.language || 'en');
+    const format = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: cycle.timezone });
+    return i18n.t('s3.competitions.time.periodRange', {
+      start: format.format(new Date(cycle.starts_at)),
+      end: format.format(new Date(cycle.ends_at)),
+      timezone: cycle.timezone,
+      ...opts,
+    });
+  } catch {
+    return i18n.t('s3.competitions.time.scheduleNotSet', opts);
+  }
 }
 export function statusText(state, ar = false) {
-  const labels = {
-    draft: ['Draft', 'مسودة'], scheduled: ['Upcoming', 'قريبًا'], active: ['Live now', 'جارية الآن'],
-    settlement_pending: ['Ended · results pending', 'انتهت · النتائج قيد المراجعة'],
-    settled: ['Final results', 'النتائج النهائية'], archived: ['Archived results', 'أرشيف النتائج'], cancelled: ['Cancelled', 'ملغاة'],
-  };
-  return (labels[state] || ['Unavailable', 'غير متاحة'])[ar ? 1 : 0];
+  const key = STATUS_KEYS[state] || 's3.competitions.status.unavailable';
+  return i18n.t(key, ar === true ? { lng: 'ar' } : undefined);
 }
 export function visibleLeaderboard(result, cycle) {
   const limit = Math.min(200, Math.max(50, cycle.leaderboard_display_limit));
   return { ...result, rows: (result?.rows || []).filter(r => r.rank > 0 && r.rank <= limit).sort((a, b) => a.rank - b.rank) };
 }
-export function newDraft(serverTime, catalog = []) {
+export function newDraft(serverTime, catalog = [], ar = false) {
   const calendar = weeklyWindow(nextWeeklyDate(serverTime));
   return {
-    id: null, revision: 0, state: 'draft', title: 'Weekly Gift Championship', competition_type: 'weekly_gift',
+    id: null, revision: 0, state: 'draft',
+    title: i18n.t('s3.competitions.common.weeklyGiftChampionship', ar === true ? { lng: 'ar' } : undefined),
+    competition_type: 'weekly_gift',
     ...calendar,
     featured_gift_id: catalog.find(g => g.is_active)?.id ?? null, gift_override_id: null,
     gift_pool: catalog.filter(g => g.is_active).map((g, i) => ({ gift_id: g.id, enabled: true, rotation_order: i })),
@@ -114,45 +141,56 @@ export function newDraft(serverTime, catalog = []) {
   };
 }
 // UI validation only. A future trusted server adapter must independently validate every command.
-export function validateDraft(draft, catalog) {
+export function validateDraft(draft, catalog, ar = false) {
+  const opts = ar === true ? { lng: 'ar' } : undefined;
+  const tr = key => i18n.t(key, opts);
   const errors = [];
-  if (!draft.title?.trim() || draft.title.trim().length > 160) errors.push('Add a title of 1–160 characters.');
-  if (draft.state !== 'draft') errors.push('Only drafts can be edited.');
-  if (draft.competition_type !== 'weekly_gift') errors.push('Only Weekly Gift is available in this version.');
-  if (!Number.isFinite(Date.parse(draft.starts_at)) || !Number.isFinite(Date.parse(draft.ends_at)) || Date.parse(draft.ends_at) <= Date.parse(draft.starts_at)) errors.push('End must be after start.');
-  try { new Intl.DateTimeFormat('en', { timeZone: draft.timezone }).format(); } catch { errors.push('Use a valid timezone.'); }
-  if (!Number.isInteger(draft.leaderboard_display_limit) || draft.leaderboard_display_limit < 50 || draft.leaderboard_display_limit > 200) errors.push('Leaderboard display must be between 50 and 200.');
+  if (!draft.title?.trim() || draft.title.trim().length > 160) errors.push(tr('s3.competitions.validation.titleLength'));
+  if (draft.state !== 'draft') errors.push(tr('s3.competitions.validation.draftOnly'));
+  if (draft.competition_type !== 'weekly_gift') errors.push(tr('s3.competitions.validation.weeklyGiftOnly'));
+  if (!Number.isFinite(Date.parse(draft.starts_at)) || !Number.isFinite(Date.parse(draft.ends_at)) || Date.parse(draft.ends_at) <= Date.parse(draft.starts_at)) errors.push(tr('s3.competitions.validation.endAfterStart'));
+  try { new Intl.DateTimeFormat('en', { timeZone: draft.timezone }).format(); } catch { errors.push(tr('s3.competitions.validation.validTimezone')); }
+  if (!Number.isInteger(draft.leaderboard_display_limit) || draft.leaderboard_display_limit < 50 || draft.leaderboard_display_limit > 200) errors.push(tr('s3.competitions.validation.displayLimitRange'));
   const eligible = (draft.gift_pool || []).filter(p => p.enabled && catalog.some(g => g.id === p.gift_id && g.is_active)).map(p => p.gift_id);
-  if (!eligible.length) errors.push('Select at least one active Gift for the weekly pool.');
-  if (!eligible.includes(draft.featured_gift_id)) errors.push('The featured Gift must be active and in the approved pool.');
-  if (draft.gift_override_id != null && !eligible.includes(draft.gift_override_id)) errors.push('The weekly override must be in the active pool.');
-  if (draft.banner?.image_url && !safeArtwork(draft.banner.image_url)) errors.push('Use a local image path or an HTTPS artwork URL.');
+  if (!eligible.length) errors.push(tr('s3.competitions.validation.selectActiveGift'));
+  if (!eligible.includes(draft.featured_gift_id)) errors.push(tr('s3.competitions.validation.featuredGiftInPool'));
+  if (draft.gift_override_id != null && !eligible.includes(draft.gift_override_id)) errors.push(tr('s3.competitions.validation.overrideInPool'));
+  if (draft.banner?.image_url && !safeArtwork(draft.banner.image_url)) errors.push(tr('s3.competitions.validation.validBannerUrl'));
   for (const mode of MODES) {
     const tiers = (draft.reward_tiers || []).filter(t => t.mode === mode).sort((a, b) => a.rank_from - b.rank_from);
     tiers.forEach((tier, i) => {
-      if (!Number.isInteger(tier.rank_from) || !Number.isInteger(tier.rank_to) || tier.rank_from < 1 || tier.rank_to < tier.rank_from || tier.rank_to > 10000) errors.push('Use valid winner positions from 1 to 10000.');
-      if (i && tier.rank_from <= tiers[i - 1].rank_to) errors.push('Winner tiers cannot overlap within the same leaderboard.');
-      if (tier.rewards.length > 32) errors.push('Use at most 32 rewards per tier.');
+      if (!Number.isInteger(tier.rank_from) || !Number.isInteger(tier.rank_to) || tier.rank_from < 1 || tier.rank_to < tier.rank_from || tier.rank_to > 10000) errors.push(tr('s3.competitions.validation.validWinnerPositions'));
+      if (i && tier.rank_from <= tiers[i - 1].rank_to) errors.push(tr('s3.competitions.validation.tiersOverlap'));
+      if (tier.rewards.length > 32) errors.push(tr('s3.competitions.validation.maxRewardsPerTier'));
       for (const reward of tier.rewards) {
-        if (!REWARD_KINDS.includes(reward.kind)) errors.push('Unknown reward type.');
-        if (reward.kind === 'coins' && (!Number.isInteger(reward.amount) || reward.amount < 1 || reward.amount > 999999999)) errors.push('Set a positive integer Coin amount.');
-        if (reward.kind === 'vip' && (!Number.isInteger(reward.tier) || reward.tier < 1 || reward.tier > 4 || !Number.isInteger(reward.days) || reward.days < 1 || reward.days > 999)) errors.push('VIP needs a level from 1–4 and a duration from 1–999 days.');
+        if (!REWARD_KINDS.includes(reward.kind)) errors.push(tr('s3.competitions.validation.unknownRewardType'));
+        if (reward.kind === 'coins' && (!Number.isInteger(reward.amount) || reward.amount < 1 || reward.amount > 999999999)) errors.push(tr('s3.competitions.validation.positiveCoinAmount'));
+        if (reward.kind === 'vip' && (!Number.isInteger(reward.tier) || reward.tier < 1 || reward.tier > 4 || !Number.isInteger(reward.days) || reward.days < 1 || reward.days > 999)) errors.push(tr('s3.competitions.validation.validVip'));
         if (!['coins', 'vip'].includes(reward.kind)) {
-          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reward.item_id || '') || !Number.isInteger(reward.revision) || reward.revision < 1 || reward.revision > 999999999) errors.push('Select a catalog item and a valid pinned revision for each cosmetic reward.');
-          if (reward.duration_days != null && (!Number.isInteger(reward.duration_days) || reward.duration_days < 1 || reward.duration_days > 9999)) errors.push('Set a valid cosmetic duration or leave it permanent.');
+          if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reward.item_id || '') || !Number.isInteger(reward.revision) || reward.revision < 1 || reward.revision > 999999999) errors.push(tr('s3.competitions.validation.validCatalogItem'));
+          if (reward.duration_days != null && (!Number.isInteger(reward.duration_days) || reward.duration_days < 1 || reward.duration_days > 9999)) errors.push(tr('s3.competitions.validation.validCosmeticDuration'));
         }
       }
     });
   }
-  if ((draft.reward_tiers || []).some(t => !MODES.includes(t.mode))) errors.push('Unknown leaderboard mode.');
+  if ((draft.reward_tiers || []).some(t => !MODES.includes(t.mode))) errors.push(tr('s3.competitions.validation.unknownMode'));
   return [...new Set(errors)];
 }
 export function rewardName(reward, ar = false) {
-  const names = { coins: ['Coins', 'Coins'], vip: ['VIP', 'VIP'], vehicle: ['Vehicle', 'مركبة'], accessory: ['Accessory', 'إكسسوار'], profile_frame: ['Profile frame', 'إطار الملف'], title_badge: ['Title / badge', 'لقب / شارة'] };
-  return (names[reward.kind] || ['Reward', 'جائزة'])[ar ? 1 : 0];
+  const key = REWARD_KIND_KEYS[reward?.kind] || 's3.competitions.rewardKinds.default';
+  return i18n.t(key, ar === true ? { lng: 'ar' } : undefined);
 }
 export function rewardDetail(reward, ar = false) {
-  if (reward.kind === 'coins') return reward.amount ? Number(reward.amount).toLocaleString(ar ? 'ar' : 'en') + ' Coins' : (ar ? 'القيمة لم تُحدد' : 'Amount not set');
-  if (reward.kind === 'vip') return (ar ? 'المستوى ' : 'Level ') + (reward.tier || '—') + ' · ' + (reward.days || '—') + (ar ? ' أيام' : ' days');
-  return reward.duration_days ? reward.duration_days + (ar ? ' أيام' : ' days') : (ar ? 'حسب العنصر المحدد' : 'Configured catalog item');
+  const opts = ar === true ? { lng: 'ar' } : undefined;
+  if (reward.kind === 'coins') {
+    if (!reward.amount) return i18n.t('s3.competitions.rewards.amountNotSet', opts);
+    const locale = ar === true ? 'ar' : (i18n.resolvedLanguage || i18n.language || 'en');
+    return i18n.t('s3.competitions.rewards.coinsAmount', { amount: Number(reward.amount).toLocaleString(locale), ...opts });
+  }
+  if (reward.kind === 'vip') {
+    return i18n.t('s3.competitions.rewards.vipDetail', { tier: reward.tier || '—', days: reward.days || '—', ...opts });
+  }
+  return reward.duration_days
+    ? i18n.t('s3.competitions.rewards.durationDays', { days: reward.duration_days, ...opts })
+    : i18n.t('s3.competitions.rewards.configuredItem', opts);
 }

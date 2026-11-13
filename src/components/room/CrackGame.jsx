@@ -2,10 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Loader2, X } from 'lucide-react';
-
-const FALLBACK_AVATAR =
-  "data:image/svg+xml;utf8," +
-  encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" rx="64" fill="#1e293b"/><circle cx="64" cy="52" r="22" fill="#334155"/><path d="M24 112c8-22 28-34 40-34s32 12 40 34" fill="#334155"/></svg>`);
+import { useTranslation } from 'react-i18next';
 
 const EGGS = [
   { id: 1,  order: 1,  group: 'normal', emoji: '🥚', color: '#e2e8f0', glow: 'rgba(226,232,240,0.6)', base_cost: 100,  base_win: 200,   attempts: 1 },
@@ -23,16 +20,16 @@ const EGGS = [
 ];
 
 const GROUP_CONFIG = {
-  normal: { label: 'Normal',  bg: 'from-slate-800 to-slate-900',   border: 'border-slate-600/30' },
-  bronze: { label: 'Bronze',  bg: 'from-amber-950 to-stone-900',   border: 'border-amber-700/40' },
-  silver: { label: 'Silver',  bg: 'from-slate-700 to-slate-800',   border: 'border-slate-400/40' },
-  gold:   { label: '🏆 Gold', bg: 'from-yellow-900 to-amber-950',  border: 'border-yellow-500/60' },
+  normal: { labelKey: 's2.crackGame.groupNormal', bg: 'from-slate-800 to-slate-900',  border: 'border-slate-600/30' },
+  bronze: { labelKey: 's2.crackGame.groupBronze', bg: 'from-amber-950 to-stone-900',  border: 'border-amber-700/40' },
+  silver: { labelKey: 's2.crackGame.groupSilver', bg: 'from-slate-700 to-slate-800',  border: 'border-slate-400/40' },
+  gold:   { labelKey: 's2.crackGame.groupGold',   bg: 'from-yellow-900 to-amber-950', border: 'border-yellow-500/60' },
 };
 
 const MULTIPLIERS = [
-  { value: 1,  label: 'Basic',  color: '#94a3b8', desc: '×1' },
-  { value: 3,  label: 'Pro',    color: '#818cf8', desc: '×3' },
-  { value: 10, label: 'Elite',  color: '#f59e0b', desc: '×10' },
+  { value: 1,  labelKey: 's2.crackGame.tierBasic', color: '#94a3b8', desc: '×1' },
+  { value: 3,  labelKey: 's2.crackGame.tierPro',   color: '#818cf8', desc: '×3' },
+  { value: 10, labelKey: 's2.crackGame.tierElite', color: '#f59e0b', desc: '×10' },
 ];
 
 export default function CrackGame({
@@ -43,6 +40,8 @@ export default function CrackGame({
   onCoinsUpdated,
   onCrackResult,
 }) {
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.dir() === 'rtl';
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(false);
   const [cracking, setCracking] = useState(false);
@@ -159,7 +158,7 @@ export default function CrackGame({
         p_multiplier: selectedMultiplier,
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error);
+      if (!data?.success) throw new Error(data?.error || t('s2.crackGame.errorStartFailed'));
 
       const s = typeof data.session === 'string'
         ? JSON.parse(data.session)
@@ -169,7 +168,7 @@ export default function CrackGame({
       setCrackedEggs(new Set());
       setLastResult(null);
     } catch (err) {
-      alert(err.message);
+      alert(err?.message || t('s2.crackGame.errorStartFailed'));
     } finally {
       setLoading(false);
     }
@@ -193,7 +192,7 @@ export default function CrackGame({
       });
 
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error);
+      if (!data?.success) throw new Error(data?.error || t('s2.crackGame.errorCrackFailed'));
 
       setLastResult(data);
 
@@ -265,7 +264,7 @@ export default function CrackGame({
       }, 800);
 
     } catch (err) {
-      alert(err.message);
+      alert(err?.message || t('s2.crackGame.errorCrackFailed'));
       setAnimating(false);
       setCracking(false);
     }
@@ -276,8 +275,11 @@ export default function CrackGame({
 
   if (!open) return null;
 
+  const activeTier = session ? MULTIPLIERS.find(m => m.value === session.multiplier) : null;
+
   return (
     <div className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center sm:p-4"
+      dir={isRtl ? 'rtl' : 'ltr'}
       onClick={onClose}>
       <div className="absolute inset-0 bg-black/70 backdrop-blur-md" />
       <div
@@ -294,8 +296,8 @@ export default function CrackGame({
           <div className="flex items-center gap-3">
             <span className="text-3xl drop-shadow-lg">🥚</span>
             <div>
-              <div className="font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-500 text-xl tracking-tight">Crack!</div>
-              <div className="text-white/50 text-xs font-bold">Break eggs, win coins</div>
+              <div className="font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-500 text-xl tracking-tight">{t('s2.crackGame.title')}</div>
+              <div className="text-white/50 text-xs font-bold">{t('s2.crackGame.subtitle')}</div>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -303,7 +305,7 @@ export default function CrackGame({
               <span className="text-sm">🪙</span>
               <span className="text-amber-400 font-black text-sm">{(userCoins || 0).toLocaleString()}</span>
             </div>
-            <button onClick={onClose} className="text-white/50 hover:text-rose-400 transition-colors bg-white/5 w-8 h-8 rounded-full flex items-center justify-center">
+            <button onClick={onClose} aria-label={t('s2.crackGame.close')} className="text-white/50 hover:text-rose-400 transition-colors bg-white/5 w-8 h-8 rounded-full flex items-center justify-center">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -320,8 +322,8 @@ export default function CrackGame({
             <div className="p-5 flex flex-col gap-5">
               <div className="text-center">
                 <div className="text-5xl mb-3 animate-bounce">🥚</div>
-                <div className="text-white font-black text-xl mb-1">Choose Your Tier</div>
-                <div className="text-white/50 text-sm">Higher tier = bigger rewards!</div>
+                <div className="text-white font-black text-xl mb-1">{t('s2.crackGame.chooseTier')}</div>
+                <div className="text-white/50 text-sm">{t('s2.crackGame.higherTierDesc')}</div>
               </div>
 
               <div className="space-y-3">
@@ -332,7 +334,7 @@ export default function CrackGame({
                     <button
                       key={m.value}
                       onClick={() => setSelectedMultiplier(m.value)}
-                      className={`w-full p-4 rounded-2xl border-2 transition-all active:scale-95 text-left ${
+                      className={`w-full p-4 rounded-2xl border-2 transition-all active:scale-95 ${isRtl ? 'text-right' : 'text-left'} ${
                         selectedMultiplier === m.value
                           ? 'border-opacity-100 bg-white/10 scale-[1.02]'
                           : 'border-white/10 bg-white/5 hover:bg-white/8'
@@ -346,12 +348,12 @@ export default function CrackGame({
                         <div className="flex items-center gap-3">
                           <div className="text-2xl font-black" style={{ color: m.color }}>{m.desc}</div>
                           <div>
-                            <div className="text-white font-black text-base">{m.label}</div>
-                            <div className="text-white/50 text-xs">Start: 🪙{egg1Cost.toLocaleString()}</div>
+                            <div className="text-white font-black text-base">{t(m.labelKey)}</div>
+                            <div className="text-white/50 text-xs">{t('s2.crackGame.startCost', { amount: egg1Cost.toLocaleString() })}</div>
                           </div>
                         </div>
-                        <div className="text-right">
-                          <div className="text-xs text-white/40">Max win</div>
+                        <div className={isRtl ? 'text-left' : 'text-right'}>
+                          <div className="text-xs text-white/40">{t('s2.crackGame.maxWin')}</div>
                           <div className="font-black text-sm" style={{ color: m.color }}>
                             🪙{egg12Win.toLocaleString()}
                           </div>
@@ -364,7 +366,7 @@ export default function CrackGame({
 
               {/* Egg preview */}
               <div className="bg-white/5 border border-white/10 rounded-2xl p-4">
-                <div className="text-white/50 text-xs font-bold uppercase tracking-wider mb-3">Egg Journey</div>
+                <div className="text-white/50 text-xs font-bold uppercase tracking-wider mb-3">{t('s2.crackGame.eggJourney')}</div>
                 <div className="grid grid-cols-6 gap-1.5">
                   {EGGS.map(egg => (
                     <div key={egg.id} className="flex flex-col items-center gap-1">
@@ -378,7 +380,7 @@ export default function CrackGame({
                       />
                       <span className="text-white/30 text-[8px] font-bold">
                         {(egg.base_cost * selectedMultiplier / 1000 >= 1)
-                          ? `${egg.base_cost * selectedMultiplier / 1000}k`
+                          ? t('s2.crackGame.compactK', { value: egg.base_cost * selectedMultiplier / 1000 })
                           : egg.base_cost * selectedMultiplier}
                       </span>
                     </div>
@@ -391,7 +393,7 @@ export default function CrackGame({
                 disabled={loading}
                 className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-900 font-black text-lg active:scale-95 transition-all shadow-[0_0_25px_rgba(245,158,11,0.5)] hover:brightness-110"
               >
-                🥚 Start Cracking!
+                {t('s2.crackGame.startCracking')}
               </button>
             </div>
 
@@ -404,17 +406,17 @@ export default function CrackGame({
                   <div className="flex items-center justify-between mb-4">
                     <div>
                       <div className="text-white font-black text-base">
-                        Egg #{currentEgg.order}
-                        <span className="ml-2 text-sm font-bold opacity-60">
-                          {GROUP_CONFIG[currentEgg.group].label}
+                        {t('s2.crackGame.eggNumber', { order: currentEgg.order })}
+                        <span className={`${isRtl ? 'mr-2' : 'ml-2'} text-sm font-bold opacity-60`}>
+                          {t(GROUP_CONFIG[currentEgg.group].labelKey)}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 mt-1">
-                        <span className="text-white/50 text-xs">Cost:</span>
+                        <span className="text-white/50 text-xs">{t('s2.crackGame.costLabel')}</span>
                         <span className="text-amber-400 font-black text-xs">
                           🪙{(currentEgg.base_cost * session.multiplier).toLocaleString()}
                         </span>
-                        <span className="text-white/30 text-xs">→</span>
+                        <span className="text-white/30 text-xs">{isRtl ? '←' : '→'}</span>
                         <span className="text-emerald-400 font-black text-xs">
                           🪙{(currentEgg.base_win * session.multiplier).toLocaleString()}
                         </span>
@@ -498,7 +500,7 @@ export default function CrackGame({
                         </div>
                         {!cracking && !animating && userCoins >= currentEgg.base_cost * session.multiplier && (
                           <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 text-white/40 text-xs font-bold whitespace-nowrap animate-pulse">
-                            Tap to crack!
+                            {t('s2.crackGame.tapToCrack')}
                           </div>
                         )}
 
@@ -530,8 +532,8 @@ export default function CrackGame({
                     <div className="mt-8 text-center">
                       <div className={`text-sm font-bold ${userCoins < currentEgg.base_cost * session.multiplier ? 'text-rose-400' : 'text-white/50'}`}>
                         {userCoins < currentEgg.base_cost * session.multiplier
-                          ? '❌ Not enough coins'
-                          : `🪙 ${(currentEgg.base_cost * session.multiplier).toLocaleString()} per attempt`
+                          ? t('s2.crackGame.notEnoughCoins')
+                          : t('s2.crackGame.perAttempt', { amount: (currentEgg.base_cost * session.multiplier).toLocaleString() })
                         }
                       </div>
                     </div>
@@ -542,17 +544,17 @@ export default function CrackGame({
               {/* Stats bar */}
               <div className="grid grid-cols-3 gap-2">
                 <div className="bg-white/5 border border-white/10 rounded-xl p-2.5 text-center">
-                  <div className="text-white/40 text-[9px] uppercase font-bold">Tier</div>
-                  <div className="font-black text-sm" style={{ color: MULTIPLIERS.find(m => m.value === session.multiplier)?.color }}>
-                    {MULTIPLIERS.find(m => m.value === session.multiplier)?.label}
+                  <div className="text-white/40 text-[9px] uppercase font-bold">{t('s2.crackGame.statTier')}</div>
+                  <div className="font-black text-sm" style={{ color: activeTier?.color }}>
+                    {activeTier ? t(activeTier.labelKey) : ''}
                   </div>
                 </div>
                 <div className="bg-white/5 border border-white/10 rounded-xl p-2.5 text-center">
-                  <div className="text-white/40 text-[9px] uppercase font-bold">Won</div>
+                  <div className="text-white/40 text-[9px] uppercase font-bold">{t('s2.crackGame.statWon')}</div>
                   <div className="text-emerald-400 font-black text-sm">🪙{(session.total_won || 0).toLocaleString()}</div>
                 </div>
                 <div className="bg-white/5 border border-white/10 rounded-xl p-2.5 text-center">
-                  <div className="text-white/40 text-[9px] uppercase font-bold">Attempts</div>
+                  <div className="text-white/40 text-[9px] uppercase font-bold">{t('s2.crackGame.statAttempts')}</div>
                   <div className="text-white font-black text-sm">
                     {Array.from({ length: currentEgg?.attempts || 1 }, (_, i) => (
                       <span key={i}>{i < session.attempts_left ? '❤️' : '🖤'}</span>
@@ -568,7 +570,7 @@ export default function CrackGame({
                 return (
                   <div key={group} className={`rounded-2xl border ${cfg.border} bg-gradient-to-br ${cfg.bg} p-3`}>
                     <div className="text-white/40 text-[10px] uppercase font-bold tracking-wider mb-2.5 px-1">
-                      {cfg.label}
+                      {t(cfg.labelKey)}
                     </div>
                     <div className="grid grid-cols-5 gap-2">
                       {groupEggs.map(egg => {
@@ -626,11 +628,11 @@ export default function CrackGame({
                             {/* Cost */}
                             <div className="text-center">
                               <div className={`text-[9px] font-black ${isCurrent ? 'text-amber-400' : 'text-white/30'}`}>
-                                🪙{actualCost >= 1000 ? `${actualCost/1000}k` : actualCost}
+                                🪙{actualCost >= 1000 ? t('s2.crackGame.compactK', { value: actualCost / 1000 }) : actualCost}
                               </div>
                               {isCurrent && (
                                 <div className="text-[9px] text-emerald-400 font-black">
-                                  +{actualWin >= 1000 ? `${actualWin/1000}k` : actualWin}
+                                  +{actualWin >= 1000 ? t('s2.crackGame.compactK', { value: actualWin / 1000 }) : actualWin}
                                 </div>
                               )}
                             </div>
@@ -651,7 +653,7 @@ export default function CrackGame({
                   </div>
                   {showComplete && (
                     <div className="text-amber-400 font-black text-sm mt-1">
-                      🏆 All eggs cracked! Starting over...
+                      {t('s2.crackGame.allCrackedRestarting')}
                     </div>
                   )}
                 </div>
@@ -662,10 +664,12 @@ export default function CrackGame({
                   <div className="text-4xl mb-1">💥</div>
                   <div className="text-rose-400 font-black text-lg">
                     {lastResult.go_back
-                      ? '😬 Went back one step!'
+                      ? t('s2.crackGame.wentBackOneStep')
                       : lastResult.attempts_left > 0
-                      ? `${lastResult.attempts_left} attempt${lastResult.attempts_left > 1 ? 's' : ''} left!`
-                      : 'No luck this time!'
+                      ? (lastResult.attempts_left === 1
+                          ? t('s2.crackGame.oneAttemptLeft', { count: lastResult.attempts_left })
+                          : t('s2.crackGame.attemptsLeft', { count: lastResult.attempts_left }))
+                      : t('s2.crackGame.noLuckThisTime')
                     }
                   </div>
                 </div>

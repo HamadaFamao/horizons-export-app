@@ -1,49 +1,214 @@
-import React,{useEffect,useRef,useState} from 'react';
-import {Link} from 'react-router-dom';
-import {Backpack,Check,Lock,RefreshCw} from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { Backpack, Check, Lock, RefreshCw } from 'lucide-react';
 import AvatarFrame from '@/features/accessories/AvatarFrame';
-import {STORE_COLLECTION} from '@/features/accessories/catalog';
-import {createInventoryController} from './adapter';
+import { STORE_COLLECTION, getCatalogItemName } from '@/features/accessories/catalog';
+import { createInventoryController } from './adapter';
 import './inventory.css';
-const labels={frame:['Frames','الإطارات'],badge:['Badges','الشارات'],chat_bubble:['Chat bubbles','فقاعات الدردشة']};
-export function EquippedPreview({items=[],arabic=false}){
- const equipped=slot=>items.find(x=>x.slot===slot&&x.equipped&&x.available);
- const frame=equipped('frame'),badge=equipped('badge'),bubble=equipped('chat_bubble');
- const design=frame&&STORE_COLLECTION.find(x=>x.catalog_id===frame.item_id&&x.revision===frame.revision);
- return <section className="bag-preview" aria-label={arabic?'معاينة المظهر المفعّل':'Equipped appearance preview'}>
- <div className="bag-portrait"><AvatarFrame item={design||null}><span className="bag-monogram">f</span></AvatarFrame></div>
- <div><strong>{arabic?'مظهرك':'Your look'}</strong>{badge&&<img className="bag-badge" src={badge.image_url} alt={badge.name}/>}<p>{arabic?'معاينة خاصة — العناصر المفعّلة':'Private preview · Equipped items'}</p>
- <div className={'bag-message'+(bubble?' bag-message--art':'')}>{bubble&&<img src={bubble.image_url} alt=""/>}<span>{arabic?'أهلًا بعالم فامو ✨':'Hello, Famo ✨'}</span></div></div></section>;
+
+const SLOT_KEYS = ['frame', 'badge', 'chat_bubble'];
+
+function resolveInventoryItemName(item) {
+  const matched = STORE_COLLECTION.find(
+    (design) => design.catalog_id === item.item_id && design.revision === item.revision
+  );
+  return matched ? getCatalogItemName(matched) : item.name;
 }
-export function InventoryView({state,onRefresh,onEquip,arabic=false,local=false}){
- const [tab,setTab]=useState('frame'),[now,setNow]=useState(Date.now());
- useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(id);},[]);
- // Client clock can only hide a stale appearance; server remains the equip authority.
- const items=(state.data?.items||[]).map(x=>({...x,available:x.available&&(!x.expires_at||Date.parse(x.expires_at)>now)}));
- return <main className="famo-bag" dir={arabic?'rtl':'ltr'}>
- <header><div><span className="bag-eyebrow">FAMO COLLECTION</span><h1><Backpack aria-hidden="true"/>{arabic?'حقيبتي':'My Bag'}</h1><p>{arabic?'جوائزك، ولمستك الخاصة.':'Your rewards. Your signature.'}</p></div><button type="button" className="bag-refresh" disabled={state.busy} onClick={onRefresh} aria-label={arabic?'تحديث الحقيبة':'Refresh Bag'}><RefreshCw size={19}/></button></header>
- {local&&<p className="bag-local">LOCAL · {arabic?'عناصر وحسابات تجريبية فقط':'Synthetic items and accounts only'}</p>}
- <p className="bag-notice"><Lock size={15}/>{arabic?'الشراء مغلق لحين اعتماد الأسعار.':'Purchases stay closed until prices are approved.'}</p>
- {state.error?<div role="alert" className="bag-notice">{arabic?'تعذر تأكيد الحقيبة. أعد المحاولة بجلسة صالحة.':'Could not verify your Bag. Retry with a valid session.'}<button type="button" onClick={onRefresh}>{arabic?'إعادة المحاولة':'Retry'}</button></div>:state.loading?<p role="status">{arabic?'جارٍ تحميل الحقيبة…':'Loading your Bag…'}</p>:<>
- <EquippedPreview items={items} arabic={arabic}/>
- <div role="tablist" aria-label={arabic?'أنواع الإكسسوارات':'Accessory types'}>{Object.entries(labels).map(([key,names])=><button key={key} id={'bag-tab-'+key} role="tab" aria-selected={tab===key} aria-controls="bag-panel" onClick={()=>setTab(key)}>{names[arabic?1:0]}</button>)}</div>
- <section id="bag-panel" role="tabpanel" aria-labelledby={'bag-tab-'+tab} className="bag-grid">
- {!items.some(x=>x.slot===tab)&&<p className="bag-empty">{arabic?'لا توجد جوائز من هذا النوع في حقيبتك بعد.':'No rewards of this type in your Bag yet.'}</p>}
- {items.filter(x=>x.slot===tab).map(x=><article key={x.award_id} className={'bag-item'+(x.equipped&&x.available?' bag-item--equipped':'')}>
- <div className="bag-art"><img src={x.image_url} alt="" loading="lazy"/></div><div className="bag-item-copy"><span className="bag-eyebrow">{arabic?'جائزة بطولة':'CHAMPIONSHIP REWARD'}</span><h2>{x.name}</h2>
- <p>{!x.available?(arabic?'منتهي أو غير متاح':'Expired or unavailable'):x.expires_at?(arabic?'حتى ':'Until ')+new Date(x.expires_at).toLocaleDateString(arabic?'ar':'en'):(arabic?'بدون انتهاء':'No expiry')}</p>
- <button type="button" disabled={state.busy||!x.available} onClick={()=>onEquip(x.slot,x.equipped?null:x.award_id)}>{x.equipped&&x.available?<><Check size={16}/>{arabic?'مفعّل · إزالة':'Equipped · Remove'}</>:arabic?'تفعيل':'Equip'}</button></div></article>)}
- </section></>}
- <footer><p>{arabic?'حقيبة الهدايا القابلة للإرسال موجودة داخل الغرف.':'Your sendable Gift Bag remains inside Rooms.'}</p><Link to="/rooms">{arabic?'فتح الغرف':'Open Rooms'}</Link></footer>
- </main>;
+
+export function EquippedPreview({ items = [] }) {
+  const { t } = useTranslation();
+  const equipped = (slot) => items.find((x) => x.slot === slot && x.equipped && x.available);
+  const frame = equipped('frame');
+  const badge = equipped('badge');
+  const bubble = equipped('chat_bubble');
+  const design =
+    frame &&
+    STORE_COLLECTION.find((x) => x.catalog_id === frame.item_id && x.revision === frame.revision);
+
+  return (
+    <section className="bag-preview" aria-label={t('s4.inventory.equippedPreviewAria')}>
+      <div className="bag-portrait">
+        <AvatarFrame item={design || null}>
+          <span className="bag-monogram">f</span>
+        </AvatarFrame>
+      </div>
+      <div>
+        <strong>{t('s4.inventory.yourLook')}</strong>
+        {badge && (
+          <img
+            className="bag-badge"
+            src={badge.image_url}
+            alt={resolveInventoryItemName(badge)}
+          />
+        )}
+        <p>{t('s4.inventory.privatePreview')}</p>
+        <div className={'bag-message' + (bubble ? ' bag-message--art' : '')}>
+          {bubble && <img src={bubble.image_url} alt="" />}
+          <span>{t('s4.inventory.sampleGreeting')}</span>
+        </div>
+      </div>
+    </section>
+  );
 }
-export default function Inventory({adapter,arabic=false,local=false}){
- const [snapshot,setSnapshot]=useState(null),controller=useRef(null);
- const state=snapshot?.adapter===adapter?snapshot.state:{loading:true,data:null,error:null,busy:false};
- useEffect(()=>{
-  const active=createInventoryController(adapter,state=>setSnapshot({adapter,state}));controller.current=active;
-  active.read();const refresh=()=>active.read();window.addEventListener('focus',refresh);
-  return()=>{window.removeEventListener('focus',refresh);active.dispose();if(controller.current===active)controller.current=null;};
- },[adapter]);
- return <InventoryView state={state} onRefresh={()=>controller.current?.read()} onEquip={(slot,id)=>controller.current?.equip(slot,id)} arabic={arabic} local={local}/>;
+
+export function InventoryView({ state, onRefresh, onEquip, arabic = false, local = false }) {
+  const { t, i18n } = useTranslation();
+  const [tab, setTab] = useState('frame');
+  const [now, setNow] = useState(Date.now());
+  const dir = arabic ? 'rtl' : i18n.dir();
+  const locale = i18n.resolvedLanguage || i18n.language || 'en';
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  // Client clock can only hide a stale appearance; server remains the equip authority.
+  const items = (state.data?.items || []).map((x) => ({
+    ...x,
+    available: x.available && (!x.expires_at || Date.parse(x.expires_at) > now),
+  }));
+
+  return (
+    <main className="famo-bag" dir={dir}>
+      <header>
+        <div>
+          <span className="bag-eyebrow">{t('s4.inventory.eyebrow')}</span>
+          <h1>
+            <Backpack aria-hidden="true" />
+            {t('s4.inventory.title')}
+          </h1>
+          <p>{t('s4.inventory.subtitle')}</p>
+        </div>
+        <button
+          type="button"
+          className="bag-refresh"
+          disabled={state.busy}
+          onClick={onRefresh}
+          aria-label={t('s4.inventory.refreshAria')}
+        >
+          <RefreshCw size={19} />
+        </button>
+      </header>
+
+      {local && <p className="bag-local">{t('s4.inventory.localModeNotice')}</p>}
+      <p className="bag-notice">
+        <Lock size={15} />
+        {t('s4.inventory.purchasesClosedNotice')}
+      </p>
+
+      {state.error ? (
+        <div role="alert" className="bag-notice">
+          {t('s4.inventory.verifyError')}
+          <button type="button" onClick={onRefresh}>
+            {t('s4.inventory.retry')}
+          </button>
+        </div>
+      ) : state.loading ? (
+        <p role="status">{t('s4.inventory.loading')}</p>
+      ) : (
+        <>
+          <EquippedPreview items={items} />
+          <div role="tablist" aria-label={t('s4.inventory.accessoryTypesAria')}>
+            {SLOT_KEYS.map((key) => (
+              <button
+                key={key}
+                id={'bag-tab-' + key}
+                role="tab"
+                aria-selected={tab === key}
+                aria-controls="bag-panel"
+                onClick={() => setTab(key)}
+              >
+                {t(`s4.inventory.slots.${key}`)}
+              </button>
+            ))}
+          </div>
+          <section id="bag-panel" role="tabpanel" aria-labelledby={'bag-tab-' + tab} className="bag-grid">
+            {!items.some((x) => x.slot === tab) && (
+              <p className="bag-empty">{t('s4.inventory.emptySlot')}</p>
+            )}
+            {items
+              .filter((x) => x.slot === tab)
+              .map((x) => (
+                <article
+                  key={x.award_id}
+                  className={'bag-item' + (x.equipped && x.available ? ' bag-item--equipped' : '')}
+                >
+                  <div className="bag-art">
+                    <img src={x.image_url} alt="" loading="lazy" />
+                  </div>
+                  <div className="bag-item-copy">
+                    <span className="bag-eyebrow">{t('s4.inventory.championshipReward')}</span>
+                    <h2>{resolveInventoryItemName(x)}</h2>
+                    <p>
+                      {!x.available
+                        ? t('s4.inventory.expiredOrUnavailable')
+                        : x.expires_at
+                          ? t('s4.inventory.untilDate', {
+                              date: new Date(x.expires_at).toLocaleDateString(locale),
+                            })
+                          : t('s4.inventory.noExpiry')}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={state.busy || !x.available}
+                      onClick={() => onEquip(x.slot, x.equipped ? null : x.award_id)}
+                    >
+                      {x.equipped && x.available ? (
+                        <>
+                          <Check size={16} />
+                          {t('s4.inventory.equippedRemove')}
+                        </>
+                      ) : (
+                        t('s4.inventory.equip')
+                      )}
+                    </button>
+                  </div>
+                </article>
+              ))}
+          </section>
+        </>
+      )}
+
+      <footer>
+        <p>{t('s4.inventory.giftBagFooter')}</p>
+        <Link to="/rooms">{t('s4.inventory.openRooms')}</Link>
+      </footer>
+    </main>
+  );
+}
+
+export default function Inventory({ adapter, arabic = false, local = false }) {
+  const [snapshot, setSnapshot] = useState(null);
+  const controller = useRef(null);
+  const state =
+    snapshot?.adapter === adapter
+      ? snapshot.state
+      : { loading: true, data: null, error: null, busy: false };
+
+  useEffect(() => {
+    const active = createInventoryController(adapter, (nextState) =>
+      setSnapshot({ adapter, state: nextState })
+    );
+    controller.current = active;
+    active.read();
+    const refresh = () => active.read();
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      active.dispose();
+      if (controller.current === active) controller.current = null;
+    };
+  }, [adapter]);
+
+  return (
+    <InventoryView
+      state={state}
+      onRefresh={() => controller.current?.read()}
+      onEquip={(slot, id) => controller.current?.equip(slot, id)}
+      arabic={arabic}
+      local={local}
+    />
+  );
 }

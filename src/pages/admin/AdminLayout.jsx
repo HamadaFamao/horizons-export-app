@@ -1,7 +1,11 @@
 import { premiumIdEnabled } from '@/lib/premiumIdFeature';
-import { useCompetitionAdminAccess, canShowCompetitionAdmin } from '@/features/competitions/CompetitionAdminSession';
+import {
+  useCompetitionAdminAccess,
+  canShowCompetitionAdmin,
+} from '@/features/competitions/CompetitionAdminSession';
 import React, { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   LayoutDashboard,
   Users,
@@ -30,9 +34,10 @@ import { useUnsavedChanges } from '@/contexts/UnsavedChangesContext';
 import ConfirmDialog from '@/components/ConfirmDialog';
 
 const AdminLayout = () => {
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const competitionAccess = useCompetitionAdminAccess();
-  const { can, permissions, staffRole, loading: permLoading } = useAdminPermissions();
+  const { permissions, staffRole } = useAdminPermissions();
   const navigate = useNavigate();
   const { isDirty, setDirty } = useUnsavedChanges();
   const [showConfirm, setShowConfirm] = useState(false);
@@ -40,27 +45,178 @@ const AdminLayout = () => {
   const [pendingReportsCount, setPendingReportsCount] = useState(0);
   const [bannedAgenciesCount, setBannedAgenciesCount] = useState(0);
   const [pendingWithdrawalsCount, setPendingWithdrawalsCount] = useState(0);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const formatStaffRole = (role) => {
+    if (!role) return '';
+    const knownKeys = {
+      manager: 's4.admin.layout.roles.manager',
+      super_admin: 's4.admin.layout.roles.superAdmin',
+      moderator: 's4.admin.layout.roles.moderator',
+      finance: 's4.admin.layout.roles.finance',
+      admin: 's4.admin.layout.roles.admin',
+      support: 's4.admin.layout.roles.support',
+    };
+    return knownKeys[role] ? t(knownKeys[role]) : role.replace('_', ' ').toUpperCase();
+  };
 
   const allNavItems = [
-    ...(premiumIdEnabled ? [{ name: 'Store', href: 'premium-ids', icon: Gem, iconEmoji: '🛍️', permission: null }] : []),
-    { name: 'Overview',          href: 'dashboard',              icon: LayoutDashboard, iconEmoji: '📊', permission: null },
-    { name: 'Users',             href: 'users',                  icon: Users,           iconEmoji: '👥', permission: 'can_manage_users' },
-    { name: 'Account Migration', href: 'users/migration',        icon: ArrowLeftRight,  iconEmoji: '🔄', permission: 'can_manage_tools' },
-    { name: 'Identity Manager',  href: 'users/identity-manager', icon: Shield,          iconEmoji: '🪪', permission: 'can_manage_tools' },
-    { name: 'Migration History', href: 'users/migration-history',icon: History,         iconEmoji: '📜', permission: 'can_manage_tools' },
-    { name: 'Visual Content', href: 'visual-content', icon: Video, iconEmoji: '🖼️', permission: 'can_manage_banners' },
-    { name: 'Rooms',             href: 'rooms',                  icon: Video,           iconEmoji: '🎙️', permission: 'can_manage_rooms' },
-    { name: 'Agencies',          href: '/admin/agencies',        icon: Building,        iconEmoji: '🏢', permission: 'can_manage_agencies' },
-    { name: 'Staff',             href: 'staff',                  icon: Users,           iconEmoji: '👤', permission: 'can_manage_staff' },
-    { name: 'Withdrawals',       href: 'withdrawals',            icon: Wallet,          iconEmoji: '💰', permission: 'can_manage_withdrawals' },
-    { name: 'Plans',             href: 'plans',                  icon: CreditCard,      iconEmoji: '📋', permission: 'can_manage_plans' },
-    { name: 'Coins',             href: 'coins',                  icon: Gem,             iconEmoji: '🪙', permission: 'can_manage_coins' },
-    { name: 'Championships & Rewards', href: 'competitions',                icon: Trophy,          iconEmoji: '🏆', permission: 'can_manage_rewards' },
-    { name: 'Reports',           href: 'reports',                icon: BarChart,        iconEmoji: '📊', permission: 'can_manage_reports' },
-    { name: 'Gifts',             href: 'gifts',                  icon: Gift,            iconEmoji: '🎁', permission: 'can_manage_gifts' },
-    { name: 'Messages & Notifications', href: 'messages',          icon: Bell,            iconEmoji: '🔔', permission: 'can_manage_notifications' },
-    { name: 'Seed Data',         href: 'seed',                   icon: Database,        iconEmoji: '🌱', permission: 'can_manage_seed' },
-    { name: 'Settings',          href: 'settings',               icon: Settings,        iconEmoji: '⚙️', permission: 'can_manage_settings' },
+    ...(premiumIdEnabled
+      ? [
+          {
+            id: 'store',
+            label: t('s4.admin.layout.nav.store'),
+            href: 'premium-ids',
+            icon: Gem,
+            iconEmoji: '🛍️',
+            permission: null,
+          },
+        ]
+      : []),
+    {
+      id: 'overview',
+      label: t('s4.admin.layout.nav.overview'),
+      href: 'dashboard',
+      icon: LayoutDashboard,
+      iconEmoji: '📊',
+      permission: null,
+    },
+    {
+      id: 'users',
+      label: t('s4.admin.layout.nav.users'),
+      href: 'users',
+      icon: Users,
+      iconEmoji: '👥',
+      permission: 'can_manage_users',
+    },
+    {
+      id: 'accountMigration',
+      label: t('s4.admin.layout.nav.accountMigration'),
+      href: 'users/migration',
+      icon: ArrowLeftRight,
+      iconEmoji: '🔄',
+      permission: 'can_manage_tools',
+    },
+    {
+      id: 'identityManager',
+      label: t('s4.admin.layout.nav.identityManager'),
+      href: 'users/identity-manager',
+      icon: Shield,
+      iconEmoji: '🪪',
+      permission: 'can_manage_tools',
+    },
+    {
+      id: 'migrationHistory',
+      label: t('s4.admin.layout.nav.migrationHistory'),
+      href: 'users/migration-history',
+      icon: History,
+      iconEmoji: '📜',
+      permission: 'can_manage_tools',
+    },
+    {
+      id: 'visualContent',
+      label: t('s4.admin.layout.nav.visualContent'),
+      href: 'visual-content',
+      icon: Video,
+      iconEmoji: '🖼️',
+      permission: 'can_manage_banners',
+    },
+    {
+      id: 'rooms',
+      label: t('s4.admin.layout.nav.rooms'),
+      href: 'rooms',
+      icon: Video,
+      iconEmoji: '🎙️',
+      permission: 'can_manage_rooms',
+    },
+    {
+      id: 'agencies',
+      label: t('s4.admin.layout.nav.agencies'),
+      href: '/admin/agencies',
+      icon: Building,
+      iconEmoji: '🏢',
+      permission: 'can_manage_agencies',
+    },
+    {
+      id: 'staff',
+      label: t('s4.admin.layout.nav.staff'),
+      href: 'staff',
+      icon: Users,
+      iconEmoji: '👤',
+      permission: 'can_manage_staff',
+    },
+    {
+      id: 'withdrawals',
+      label: t('s4.admin.layout.nav.withdrawals'),
+      href: 'withdrawals',
+      icon: Wallet,
+      iconEmoji: '💰',
+      permission: 'can_manage_withdrawals',
+    },
+    {
+      id: 'plans',
+      label: t('s4.admin.layout.nav.plans'),
+      href: 'plans',
+      icon: CreditCard,
+      iconEmoji: '📋',
+      permission: 'can_manage_plans',
+    },
+    {
+      id: 'coins',
+      label: t('s4.admin.layout.nav.coins'),
+      href: 'coins',
+      icon: Gem,
+      iconEmoji: '🪙',
+      permission: 'can_manage_coins',
+    },
+    {
+      id: 'competitions',
+      label: t('s4.admin.layout.nav.championshipsRewards'),
+      href: 'competitions',
+      icon: Trophy,
+      iconEmoji: '🏆',
+      permission: 'can_manage_rewards',
+    },
+    {
+      id: 'reports',
+      label: t('s4.admin.layout.nav.reports'),
+      href: 'reports',
+      icon: BarChart,
+      iconEmoji: '📊',
+      permission: 'can_manage_reports',
+    },
+    {
+      id: 'gifts',
+      label: t('s4.admin.layout.nav.gifts'),
+      href: 'gifts',
+      icon: Gift,
+      iconEmoji: '🎁',
+      permission: 'can_manage_gifts',
+    },
+    {
+      id: 'messages',
+      label: t('s4.admin.layout.nav.messagesNotifications'),
+      href: 'messages',
+      icon: Bell,
+      iconEmoji: '🔔',
+      permission: 'can_manage_notifications',
+    },
+    {
+      id: 'seed',
+      label: t('s4.admin.layout.nav.seedData'),
+      href: 'seed',
+      icon: Database,
+      iconEmoji: '🌱',
+      permission: 'can_manage_seed',
+    },
+    {
+      id: 'settings',
+      label: t('s4.admin.layout.nav.settings'),
+      href: 'settings',
+      icon: Settings,
+      iconEmoji: '⚙️',
+      permission: 'can_manage_settings',
+    },
   ];
 
   const hasManageUsersAccess =
@@ -68,14 +224,11 @@ const AdminLayout = () => {
     staffRole === 'manager' ||
     user?.isadmin === true;
 
-  console.log('USER', user);
-  console.log('STAFF ROLE', staffRole);
-  console.log('PERMISSIONS', permissions);
-  console.log('HAS MANAGE USERS', hasManageUsersAccess);
-
   const navItems = allNavItems.filter((item) => {
     if (!item.permission) return true;
-    if (item.permission === 'can_manage_rewards') return canShowCompetitionAdmin(competitionAccess);
+    if (item.permission === 'can_manage_rewards') {
+      return canShowCompetitionAdmin(competitionAccess);
+    }
     if (item.permission === 'can_manage_users') {
       return hasManageUsersAccess;
     }
@@ -95,10 +248,8 @@ const AdminLayout = () => {
 
     const channel = supabase
       .channel('reports-count')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'reports' },
-        () => fetchPendingCount()
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reports' }, () =>
+        fetchPendingCount()
       )
       .subscribe();
 
@@ -120,10 +271,8 @@ const AdminLayout = () => {
 
     const channel = supabase
       .channel('agencies-banned-count')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'agencies' },
-        () => fetchBannedAgenciesCount()
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'agencies' }, () =>
+        fetchBannedAgenciesCount()
       )
       .subscribe();
 
@@ -145,20 +294,21 @@ const AdminLayout = () => {
 
     const channel = supabase
       .channel('withdrawals-pending-count')
-      .on('postgres_changes',
+      .on(
+        'postgres_changes',
         { event: '*', schema: 'public', table: 'gem_withdrawal_requests' },
         () => fetchPendingWithdrawals()
       )
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, []);
 
-  // Intercept navigation
   const handleNavClick = (e, path) => {
     if (isDirty) {
       e.preventDefault();
-      console.log(`[AdminLayout] Navigation prevented to ${path} due to unsaved changes.`);
       setPendingPath(path);
       setShowConfirm(true);
     }
@@ -167,114 +317,133 @@ const AdminLayout = () => {
   const handleBackToSite = () => {
     const path = '/';
     if (isDirty) {
-        console.log(`[AdminLayout] Back to site prevented due to unsaved changes.`);
-        setPendingPath(path);
-        setShowConfirm(true);
+      setPendingPath(path);
+      setShowConfirm(true);
     } else {
-        navigate(path);
+      navigate(path);
     }
   };
 
   const handleConfirmLeave = () => {
-    console.log('[AdminLayout] User chose to leave. Discarding changes.');
-    setDirty(false); // Reset dirty state
+    setDirty(false);
     setShowConfirm(false);
     if (pendingPath) {
       if (pendingPath.startsWith('/')) {
-         navigate(pendingPath);
+        navigate(pendingPath);
       } else {
-         navigate(`/admin/${pendingPath}`);
+        navigate(`/admin/${pendingPath}`);
       }
     }
   };
 
   const handleStay = () => {
-    console.log('[AdminLayout] User chose to stay.');
     setShowConfirm(false);
     setPendingPath(null);
   };
 
-  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
-
   return (
-    <div className="min-h-screen flex bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50">
-      <ConfirmDialog 
+    <div
+      dir={i18n.dir()}
+      className="min-h-screen flex bg-gradient-to-br from-rose-50 via-pink-50 to-orange-50"
+    >
+      <ConfirmDialog
         open={showConfirm}
         onStay={handleStay}
         onLeave={handleConfirmLeave}
-        title="Unsaved Changes"
-        description="You have unsaved changes in the form. Are you sure you want to leave? Your changes will be lost."
+        title={t('s4.admin.layout.unsavedTitle')}
+        description={t('s4.admin.layout.unsavedDesc')}
       />
 
-      {/* Mobile top bar */}
       <div className="md:hidden fixed top-0 left-0 right-0 z-50 bg-white border-b border-pink-100 px-4 py-3 flex items-center justify-between">
         <div>
-          <h2 className="text-lg font-bold text-rose-500">Admin Panel</h2>
+          <h2 className="text-lg font-bold text-rose-500">{t('s4.admin.layout.title')}</h2>
           {staffRole && (
-            <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-              staffRole === 'manager' ? 'bg-purple-100 text-purple-700' :
-              staffRole === 'super_admin' ? 'bg-blue-100 text-blue-700' :
-              staffRole === 'moderator' ? 'bg-green-100 text-green-700' :
-              'bg-amber-100 text-amber-700'
-            }`}>{staffRole.replace('_', ' ').toUpperCase()}</span>
+            <span
+              className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                staffRole === 'manager'
+                  ? 'bg-purple-100 text-purple-700'
+                  : staffRole === 'super_admin'
+                    ? 'bg-blue-100 text-blue-700'
+                    : staffRole === 'moderator'
+                      ? 'bg-green-100 text-green-700'
+                      : 'bg-amber-100 text-amber-700'
+              }`}
+            >
+              {formatStaffRole(staffRole)}
+            </span>
           )}
         </div>
         <button
           onClick={() => setMobileMenuOpen(true)}
+          aria-label={t('s4.admin.layout.openMenuAria')}
           className="p-2 rounded-lg bg-rose-50 text-rose-600"
         >
           ☰
         </button>
       </div>
 
-      {/* Mobile overlay */}
       {mobileMenuOpen && (
         <div className="md:hidden fixed inset-0 z-50 flex">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileMenuOpen(false)} />
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setMobileMenuOpen(false)}
+          />
           <div className="relative w-64 bg-white h-full flex flex-col p-4 shadow-xl">
             <div className="text-center mb-6">
-              <h2 className="text-xl font-bold text-rose-500">Admin Panel</h2>
-              <p className="text-sm text-gray-600">Welcome, {user?.name}</p>
+              <h2 className="text-xl font-bold text-rose-500">{t('s4.admin.layout.title')}</h2>
+              <p className="text-sm text-gray-600">
+                {t('s4.admin.layout.welcomeUser', { name: user?.name || '' })}
+              </p>
               {staffRole && (
-                <span className={`mt-1 inline-block text-xs font-bold px-2 py-0.5 rounded-full ${
-                  staffRole === 'manager' ? 'bg-purple-100 text-purple-700' :
-                  staffRole === 'super_admin' ? 'bg-blue-100 text-blue-700' :
-                  staffRole === 'moderator' ? 'bg-green-100 text-green-700' :
-                  'bg-amber-100 text-amber-700'
-                }`}>{staffRole.replace('_', ' ').toUpperCase()}</span>
+                <span
+                  className={`mt-1 inline-block text-xs font-bold px-2 py-0.5 rounded-full ${
+                    staffRole === 'manager'
+                      ? 'bg-purple-100 text-purple-700'
+                      : staffRole === 'super_admin'
+                        ? 'bg-blue-100 text-blue-700'
+                        : staffRole === 'moderator'
+                          ? 'bg-green-100 text-green-700'
+                          : 'bg-amber-100 text-amber-700'
+                  }`}
+                >
+                  {formatStaffRole(staffRole)}
+                </span>
               )}
             </div>
             <nav className="flex-1 overflow-y-auto">
               <ul>
-                {navItems.map(item => (
-                  <li key={item.name}>
+                {navItems.map((item) => (
+                  <li key={item.id}>
                     <NavLink
                       to={item.href}
                       end={item.href === 'dashboard'}
                       onClick={() => setMobileMenuOpen(false)}
-                      className={({ isActive }) => cn(
-                        "flex items-center gap-3 px-4 py-3 my-1 rounded-lg text-gray-700 transition-colors hover:bg-rose-100 hover:text-rose-600",
-                        { "bg-rose-200 text-rose-700 font-semibold": isActive }
-                      )}
+                      className={({ isActive }) =>
+                        cn(
+                          'flex items-center gap-3 px-4 py-3 my-1 rounded-lg text-gray-700 transition-colors hover:bg-rose-100 hover:text-rose-600',
+                          { 'bg-rose-200 text-rose-700 font-semibold': isActive }
+                        )
+                      }
                     >
                       {item.iconEmoji ? (
                         <span className="text-base leading-none">{item.iconEmoji}</span>
                       ) : (
                         <item.icon className="w-5 h-5" />
                       )}
-                      <span>{item.name}</span>
+                      <span>{item.label}</span>
                       {item.href === 'reports' && pendingReportsCount > 0 && (
-                        <span className="ml-auto bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                        <span className="ms-auto bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
                           {pendingReportsCount}
                         </span>
                       )}
-                      {(item.href === '/admin/agencies' || item.href === 'agencies') && bannedAgenciesCount > 0 && (
-                        <span className="ml-auto bg-rose-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">
-                          {bannedAgenciesCount}
-                        </span>
-                      )}
+                      {(item.href === '/admin/agencies' || item.href === 'agencies') &&
+                        bannedAgenciesCount > 0 && (
+                          <span className="ms-auto bg-rose-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                            {bannedAgenciesCount}
+                          </span>
+                        )}
                       {item.href === 'withdrawals' && pendingWithdrawalsCount > 0 && (
-                        <span className="ml-auto bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                        <span className="ms-auto bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
                           {pendingWithdrawalsCount}
                         </span>
                       )}
@@ -285,61 +454,72 @@ const AdminLayout = () => {
             </nav>
             <div className="mt-auto pt-4 border-t border-pink-100">
               <Button variant="ghost" className="w-full justify-start" onClick={handleBackToSite}>
-                <Home className="w-5 h-5 mr-3" />
-                Back to Site
+                <Home className="w-5 h-5 me-3" />
+                {t('s4.admin.layout.backToSite')}
               </Button>
             </div>
           </div>
         </div>
       )}
 
-      <aside className="hidden md:flex w-64 bg-white/80 backdrop-blur-md border-r border-pink-100 p-4 flex-col h-screen sticky top-0">
+      <aside className="hidden md:flex w-64 bg-white/80 backdrop-blur-md border-e border-pink-100 p-4 flex-col h-screen sticky top-0">
         <div className="text-center mb-8">
-          <h2 className="text-2xl font-bold gradient-text">Admin Panel</h2>
-          <p className="text-sm text-gray-600">Welcome, {user?.name}</p>
+          <h2 className="text-2xl font-bold gradient-text">{t('s4.admin.layout.title')}</h2>
+          <p className="text-sm text-gray-600">
+            {t('s4.admin.layout.welcomeUser', { name: user?.name || '' })}
+          </p>
           {staffRole && (
-            <span className={`mt-1 inline-block text-xs font-bold px-2 py-0.5 rounded-full ${
-              staffRole === 'manager'     ? 'bg-purple-100 text-purple-700' :
-              staffRole === 'super_admin' ? 'bg-blue-100 text-blue-700' :
-              staffRole === 'moderator'   ? 'bg-green-100 text-green-700' :
-              staffRole === 'finance'     ? 'bg-amber-100 text-amber-700' :
-              'bg-gray-100 text-gray-700'
-            }`}>
-              {staffRole.replace('_', ' ').toUpperCase()}
+            <span
+              className={`mt-1 inline-block text-xs font-bold px-2 py-0.5 rounded-full ${
+                staffRole === 'manager'
+                  ? 'bg-purple-100 text-purple-700'
+                  : staffRole === 'super_admin'
+                    ? 'bg-blue-100 text-blue-700'
+                    : staffRole === 'moderator'
+                      ? 'bg-green-100 text-green-700'
+                      : staffRole === 'finance'
+                        ? 'bg-amber-100 text-amber-700'
+                        : 'bg-gray-100 text-gray-700'
+              }`}
+            >
+              {formatStaffRole(staffRole)}
             </span>
           )}
         </div>
-        <nav className="flex-grow overflow-y-auto pr-2 custom-scrollbar">
+        <nav className="flex-grow overflow-y-auto pe-2 custom-scrollbar">
           <ul>
-            {navItems.map(item => (
-              <li key={item.name}>
+            {navItems.map((item) => (
+              <li key={item.id}>
                 <NavLink
                   to={item.href}
                   end={item.href === 'dashboard'}
                   onClick={(e) => handleNavClick(e, item.href)}
-                  className={({ isActive }) => cn(
-                    "flex items-center gap-3 px-4 py-3 my-1 rounded-lg text-gray-700 transition-colors hover:bg-rose-100 hover:text-rose-600",
-                    { "bg-rose-200 text-rose-700 font-semibold": isActive }
-                  )}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center gap-3 px-4 py-3 my-1 rounded-lg text-gray-700 transition-colors hover:bg-rose-100 hover:text-rose-600',
+                      { 'bg-rose-200 text-rose-700 font-semibold': isActive }
+                    )
+                  }
                 >
                   {item.iconEmoji ? (
                     <span className="text-base leading-none">{item.iconEmoji}</span>
                   ) : (
                     <item.icon className="w-5 h-5" />
                   )}
-                  <span>{item.name}</span>
+                  <span>{item.label}</span>
                   {item.href === 'reports' && pendingReportsCount > 0 && (
-                    <span className="ml-auto bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                    <span className="ms-auto bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
                       {pendingReportsCount}
                     </span>
                   )}
-                  {(item.href === '/admin/agencies' || item.href === 'agencies') && bannedAgenciesCount > 0 && (
-                    <span className="ml-auto bg-rose-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">
-                      {bannedAgenciesCount}
-                    </span>
-                  )}
+                  {(item.href === '/admin/agencies' || item.href === 'agencies') &&
+                    bannedAgenciesCount > 0 && (
+                      <span className="ms-auto bg-rose-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                        {bannedAgenciesCount}
+                      </span>
+                    )}
                   {item.href === 'withdrawals' && pendingWithdrawalsCount > 0 && (
-                    <span className="ml-auto bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                    <span className="ms-auto bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
                       {pendingWithdrawalsCount}
                     </span>
                   )}
@@ -349,13 +529,13 @@ const AdminLayout = () => {
           </ul>
         </nav>
         <div className="mt-auto pt-4 border-t border-pink-100">
-          <Button 
-            variant="ghost" 
-            className="w-full justify-start text-gray-600 hover:text-rose-600 hover:bg-rose-50" 
+          <Button
+            variant="ghost"
+            className="w-full justify-start text-gray-600 hover:text-rose-600 hover:bg-rose-50"
             onClick={handleBackToSite}
           >
-            <Home className="w-5 h-5 mr-3" />
-            Back to Site
+            <Home className="w-5 h-5 me-3" />
+            {t('s4.admin.layout.backToSite')}
           </Button>
         </div>
       </aside>

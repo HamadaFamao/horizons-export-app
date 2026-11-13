@@ -2,22 +2,23 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Loader2, X, Package } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 const BET_OPTIONS = [
-  { amount: 100,  label: '100', color: 'from-slate-500 to-slate-600',    glow: 'shadow-slate-500/40'   },
-  { amount: 500,  label: '500', color: 'from-emerald-500 to-emerald-700', glow: 'shadow-emerald-500/40' },
-  { amount: 1000, label: '1K',  color: 'from-blue-500 to-blue-700',      glow: 'shadow-blue-500/40'    },
-  { amount: 5000, label: '5K',  color: 'from-amber-500 to-orange-600',   glow: 'shadow-amber-500/40'   },
+  { amount: 100,  labelKey: 's2.slotGame.bet100', color: 'from-slate-500 to-slate-600',    glow: 'shadow-slate-500/40'   },
+  { amount: 500,  labelKey: 's2.slotGame.bet500', color: 'from-emerald-500 to-emerald-700', glow: 'shadow-emerald-500/40' },
+  { amount: 1000, labelKey: 's2.slotGame.bet1k',  color: 'from-blue-500 to-blue-700',      glow: 'shadow-blue-500/40'    },
+  { amount: 5000, labelKey: 's2.slotGame.bet5k',  color: 'from-amber-500 to-orange-600',   glow: 'shadow-amber-500/40'   },
 ];
 
 const ALL_SYMBOLS = ['🍒','🍋','🍇','⭐','🔔','💎','🏆'];
 
 const RESULT_CONFIG = {
-  jackpot:   { label:'JACKPOT!',  color:'text-yellow-300', bg:'from-yellow-500/30 to-orange-500/30', border:'border-yellow-400'  },
-  gift_win:  { label:'GIFT WIN!', color:'text-pink-300',   bg:'from-pink-500/30 to-purple-500/30',   border:'border-pink-400'    },
-  big_win:   { label:'BIG WIN!',  color:'text-emerald-300',bg:'from-emerald-500/30 to-cyan-500/30',  border:'border-emerald-400' },
-  small_win: { label:'WIN!',      color:'text-blue-300',   bg:'from-blue-500/20 to-indigo-500/20',   border:'border-blue-400'    },
-  no_win:    { label:'Try Again', color:'text-white/40',   bg:'from-white/5 to-white/5',             border:'border-white/10'    },
+  jackpot:   { labelKey:'s2.slotGame.resultJackpot',  color:'text-yellow-300', bg:'from-yellow-500/30 to-orange-500/30', border:'border-yellow-400'  },
+  gift_win:  { labelKey:'s2.slotGame.resultGiftWin',  color:'text-pink-300',   bg:'from-pink-500/30 to-purple-500/30',   border:'border-pink-400'    },
+  big_win:   { labelKey:'s2.slotGame.resultBigWin',   color:'text-emerald-300',bg:'from-emerald-500/30 to-cyan-500/30',  border:'border-emerald-400' },
+  small_win: { labelKey:'s2.slotGame.resultSmallWin', color:'text-blue-300',   bg:'from-blue-500/20 to-indigo-500/20',   border:'border-blue-400'    },
+  no_win:    { labelKey:'s2.slotGame.resultNoWin',    color:'text-white/40',   bg:'from-white/5 to-white/5',             border:'border-white/10'    },
 };
 
 function Reel({ spinning, finalSymbol, delay = 0 }) {
@@ -28,7 +29,7 @@ function Reel({ spinning, finalSymbol, delay = 0 }) {
 
   useEffect(() => {
     if (!spinning) {
-      // لما الـ spinning يوقف، اعرض الرمز الصح مباشرة
+      // When spinning stops, display the final symbol immediately
       if (finalSymbol && finalSymbol !== '🎰') {
         setDisplay(finalSymbol);
         setSettled(true);
@@ -66,6 +67,8 @@ function Reel({ spinning, finalSymbol, delay = 0 }) {
 }
 
 export default function SlotGame({ open, onClose, roomId, user, userCoins, onCoinsUpdated, onSlotResult }) {
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.dir() === 'rtl';
   const [bet, setBet]               = useState(100);
   const [spinning, setSpinning]     = useState(false);
   const [reels, setReels]           = useState(['🎰','🎰','🎰']);
@@ -138,7 +141,7 @@ export default function SlotGame({ open, onClose, roomId, user, userCoins, onCoi
         p_user_id: user.id, p_room_id: roomId, p_bet_amount: bet,
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || 'Failed');
+      if (!data?.success) throw new Error(data?.error || t('s2.slotGame.errorSpinFailed'));
       setReels([data.reel1, data.reel2, data.reel3]);
       setResult(data);
       setTotalSpent(p => p + bet);
@@ -153,7 +156,7 @@ export default function SlotGame({ open, onClose, roomId, user, userCoins, onCoi
           onSlotResult?.({ resultType: data.result_type, coinsWon: data.coins_won, giftName: data.gift_name, giftIcon: data.gift_icon, betAmount: bet });
         }
       }, 3200);
-    } catch (err) { setSpinning(false); alert(err.message || 'Failed to spin'); }
+    } catch (err) { setSpinning(false); alert(err?.message || t('s2.slotGame.errorSpinFailed')); }
   };
 
   if (!open) return null;
@@ -162,7 +165,7 @@ export default function SlotGame({ open, onClose, roomId, user, userCoins, onCoi
   const totalBagItems = bagItems.reduce((s, i) => s + i.quantity, 0);
 
   return (
-    <div className="fixed inset-0 z-[85]" onClick={onClose}>
+    <div className="fixed inset-0 z-[85]" dir={isRtl ? 'rtl' : 'ltr'} onClick={onClose}>
       <style>{`
         @keyframes reelPop { 0%{transform:scale(1.3)} 60%{transform:scale(0.95)} 100%{transform:scale(1)} }
         @keyframes jackpotPulse { 0%,100%{text-shadow:0 0 20px #fbbf24,0 0 40px #f59e0b;transform:scale(1)} 50%{text-shadow:0 0 40px #fbbf24,0 0 80px #f59e0b;transform:scale(1.06)} }
@@ -185,18 +188,18 @@ export default function SlotGame({ open, onClose, roomId, user, userCoins, onCoi
             <div>
               <div className="font-black text-xl text-transparent bg-clip-text"
                 style={{ backgroundImage:'linear-gradient(90deg,#fbbf24,#f59e0b,#fcd34d)', backgroundSize:'200% auto', animation:'shimmerSlot 3s linear infinite' }}>
-                SLOT MACHINE
+                {t('s2.slotGame.title')}
               </div>
-              <div className="text-white/40 text-xs">Win coins & exclusive gifts</div>
+              <div className="text-white/40 text-xs">{t('s2.slotGame.subtitle')}</div>
             </div>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={() => setShowBag(v => !v)}
               className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-full border transition ${showBag ? 'bg-purple-500/30 border-purple-400/60 text-purple-200' : 'bg-white/5 border-white/20 text-white/70 hover:bg-white/10'}`}>
               <Package className="w-4 h-4" />
-              <span className="text-xs font-bold">Bag</span>
+              <span className="text-xs font-bold">{t('s2.slotGame.bagButton')}</span>
               {totalBagItems > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-pink-500 text-white text-[9px] font-black flex items-center justify-center">
+                <span className={`absolute -top-1 ${isRtl ? '-left-1' : '-right-1'} w-4 h-4 rounded-full bg-pink-500 text-white text-[9px] font-black flex items-center justify-center`}>
                   {totalBagItems}
                 </span>
               )}
@@ -205,7 +208,7 @@ export default function SlotGame({ open, onClose, roomId, user, userCoins, onCoi
               <span className="text-sm">🪙</span>
               <span className="text-amber-300 font-black text-sm">{(userCoins||0).toLocaleString()}</span>
             </div>
-            <button onClick={onClose} className="text-white/40 hover:text-white transition">
+            <button onClick={onClose} aria-label={t('s2.slotGame.close')} className="text-white/40 hover:text-white transition">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -217,8 +220,8 @@ export default function SlotGame({ open, onClose, roomId, user, userCoins, onCoi
             <div className="p-4">
               <div className="text-white font-black text-base mb-4 flex items-center gap-2">
                 <Package className="w-5 h-5 text-purple-400" />
-                My Gift Bag
-                <span className="text-white/40 text-sm font-normal ml-1">{totalBagItems} items</span>
+                {t('s2.slotGame.myGiftBag')}
+                <span className={`text-white/40 text-sm font-normal ${isRtl ? 'mr-1' : 'ml-1'}`}>{t('s2.slotGame.bagItemsCount', { count: totalBagItems })}</span>
               </div>
               {loadingBag ? (
                 <div className="flex items-center justify-center py-12">
@@ -227,15 +230,15 @@ export default function SlotGame({ open, onClose, roomId, user, userCoins, onCoi
               ) : bagItems.length === 0 ? (
                 <div className="text-center py-12">
                   <div className="text-5xl mb-3">🎁</div>
-                  <div className="text-white/40 text-sm">No gifts yet</div>
-                  <div className="text-white/25 text-xs mt-1">Win gifts from the slot machine!</div>
+                  <div className="text-white/40 text-sm">{t('s2.slotGame.noGiftsYet')}</div>
+                  <div className="text-white/25 text-xs mt-1">{t('s2.slotGame.winGiftsHint')}</div>
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
                   {bagItems.map(item => (
                     <div key={item.id} className="bg-white/5 border border-white/10 rounded-2xl p-4 flex flex-col items-center gap-2 relative">
                       {item.quantity > 1 && (
-                        <div className="absolute top-2 right-2 bg-pink-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">
+                        <div className={`absolute top-2 ${isRtl ? 'left-2' : 'right-2'} bg-pink-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full`}>
                           ×{item.quantity}
                         </div>
                       )}
@@ -245,7 +248,7 @@ export default function SlotGame({ open, onClose, roomId, user, userCoins, onCoi
                       }
                       <div className="text-white text-xs font-bold text-center">{item.gift_name}</div>
                       <div className="flex items-center gap-1 text-purple-300 text-[11px] font-bold">
-                        <span>💎</span><span>{item.gems_awarded} gems</span>
+                        <span>💎</span><span>{t('s2.slotGame.gemsCount', { count: item.gems_awarded })}</span>
                       </div>
                     </div>
                   ))}
@@ -259,10 +262,10 @@ export default function SlotGame({ open, onClose, roomId, user, userCoins, onCoi
               {spinsCount > 0 && (
                 <div className="flex items-center justify-between bg-white/5 rounded-2xl px-4 py-2.5 text-xs">
                   {[
-                    ['Spins',  spinsCount,                          'text-white'],
-                    ['Spent',  `🪙 ${totalSpent.toLocaleString()}`, 'text-rose-400'],
-                    ['Won',    `🪙 ${totalWon.toLocaleString()}`,   'text-emerald-400'],
-                    ['Net',    `${totalWon-totalSpent>=0?'+':''}${(totalWon-totalSpent).toLocaleString()}`, totalWon-totalSpent>=0?'text-emerald-300':'text-rose-300'],
+                    [t('s2.slotGame.statSpins'), spinsCount,                          'text-white'],
+                    [t('s2.slotGame.statSpent'), `🪙 ${totalSpent.toLocaleString()}`, 'text-rose-400'],
+                    [t('s2.slotGame.statWon'),   `🪙 ${totalWon.toLocaleString()}`,   'text-emerald-400'],
+                    [t('s2.slotGame.statNet'),   `${totalWon-totalSpent>=0?'+':''}${(totalWon-totalSpent).toLocaleString()}`, totalWon-totalSpent>=0?'text-emerald-300':'text-rose-300'],
                   ].map(([label, val, cls]) => (
                     <div key={label} className="text-center">
                       <div className="text-white/40">{label}</div>
@@ -284,18 +287,18 @@ export default function SlotGame({ open, onClose, roomId, user, userCoins, onCoi
                   {showResult && result && cfg && (
                     <div className={`mb-5 rounded-2xl border p-4 text-center bg-gradient-to-r ${cfg.bg} ${cfg.border}`}>
                       <div className={`text-2xl font-black mb-1 ${cfg.color} ${result.result_type==='jackpot'?'animate-[jackpotPulse_1s_ease-in-out_infinite]':''}`}>
-                        {cfg.label}
+                        {t(cfg.labelKey)}
                       </div>
                       {(result.result_type==='jackpot'||result.result_type==='gift_win') ? (
                         <div className="flex flex-col items-center gap-2">
                           {result.gift_icon && <img src={result.gift_icon} alt={result.gift_name} className="w-16 h-16 object-contain drop-shadow-lg" />}
-                          <div className="text-white font-bold text-sm">{result.gift_name} added to your Bag! 🎁</div>
-                          {result.coins_won>0 && <div className="text-amber-300 font-black">+ 🪙 {result.coins_won.toLocaleString()} bonus</div>}
+                          <div className="text-white font-bold text-sm">{t('s2.slotGame.giftAddedToBag', { giftName: result.gift_name })}</div>
+                          {result.coins_won>0 && <div className="text-amber-300 font-black">{t('s2.slotGame.bonusCoins', { amount: result.coins_won.toLocaleString() })}</div>}
                         </div>
                       ) : result.coins_won>0 ? (
                         <div className="text-amber-300 font-black text-xl">+ 🪙 {result.coins_won.toLocaleString()}</div>
                       ) : (
-                        <div className="text-white/30 text-sm">Better luck next time!</div>
+                        <div className="text-white/30 text-sm">{t('s2.slotGame.betterLuckNextTime')}</div>
                       )}
                     </div>
                   )}
@@ -304,8 +307,8 @@ export default function SlotGame({ open, onClose, roomId, user, userCoins, onCoi
                     className={`w-full py-4 rounded-2xl font-black text-xl transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed ${canSpin?'shadow-[0_0_30px_rgba(251,191,36,0.5)] hover:shadow-[0_0_40px_rgba(251,191,36,0.7)]':''}`}
                     style={{ background:canSpin?'linear-gradient(135deg,#fbbf24,#f59e0b,#d97706)':'rgba(255,255,255,0.1)', color:canSpin?'#000':'rgba(255,255,255,0.3)' }}>
                     {spinning
-                      ? <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin"/>Spinning...</span>
-                      : `🎰 SPIN — 🪙 ${bet.toLocaleString()}`
+                      ? <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin"/>{t('s2.slotGame.spinning')}</span>
+                      : t('s2.slotGame.spinButton', { amount: bet.toLocaleString() })
                     }
                   </button>
                 </div>
@@ -314,12 +317,12 @@ export default function SlotGame({ open, onClose, roomId, user, userCoins, onCoi
 
               {/* Bet selector */}
               <div>
-                <div className="text-white/50 text-xs font-bold uppercase tracking-wider mb-2">🪙 Bet per Spin</div>
+                <div className="text-white/50 text-xs font-bold uppercase tracking-wider mb-2">{t('s2.slotGame.betPerSpin')}</div>
                 <div className="grid grid-cols-4 gap-2">
                   {BET_OPTIONS.map(opt => (
                     <button key={opt.amount} onClick={() => setBet(opt.amount)} disabled={spinning}
                       className={`py-3 rounded-xl font-black text-sm transition-all active:scale-95 disabled:opacity-60 border ${bet===opt.amount ? `bg-gradient-to-b ${opt.color} text-white border-white/30 shadow-lg ${opt.glow}` : 'bg-white/5 text-white/60 border-white/10 hover:bg-white/10'}`}>
-                      {opt.label}
+                      {t(opt.labelKey)}
                     </button>
                   ))}
                 </div>
@@ -327,17 +330,17 @@ export default function SlotGame({ open, onClose, roomId, user, userCoins, onCoi
 
               {/* Pay table */}
               <div className="bg-white/5 rounded-2xl p-4 border border-white/10">
-                <div className="text-white/50 text-xs font-bold uppercase tracking-wider mb-3">📊 Pay Table</div>
+                <div className="text-white/50 text-xs font-bold uppercase tracking-wider mb-3">{t('s2.slotGame.payTable')}</div>
                 <div className="space-y-2.5">
                   {[
-                    { combo:'🏆🏆🏆', label:'JACKPOT',  reward:'Gift + ×10 coins', color:'text-yellow-300' },
-                    { combo:'💎💎💎', label:'GIFT WIN', reward:'Exclusive Gift',     color:'text-pink-300'   },
-                    { combo:'3 Same', label:'BIG WIN',  reward:'×5 coins',          color:'text-emerald-300'},
-                    { combo:'2 Same', label:'WIN',      reward:'×2 coins',          color:'text-blue-300'   },
+                    { combo:'🏆🏆🏆', label:t('s2.slotGame.payJackpotLabel'), reward:t('s2.slotGame.payJackpotReward'), color:'text-yellow-300' },
+                    { combo:'💎💎💎', label:t('s2.slotGame.payGiftWinLabel'), reward:t('s2.slotGame.payGiftWinReward'), color:'text-pink-300'   },
+                    { combo:t('s2.slotGame.payThreeSameCombo'), label:t('s2.slotGame.payBigWinLabel'), reward:t('s2.slotGame.payBigWinReward'), color:'text-emerald-300'},
+                    { combo:t('s2.slotGame.payTwoSameCombo'),   label:t('s2.slotGame.payWinLabel'),    reward:t('s2.slotGame.payWinReward'),    color:'text-blue-300'   },
                   ].map((row,i) => (
                     <div key={i} className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="text-base w-20 font-bold">{row.combo}</span>
+                        <span className="text-base w-24 font-bold">{row.combo}</span>
                         <span className={`text-xs font-black ${row.color}`}>{row.label}</span>
                       </div>
                       <span className="text-white/50 text-xs">{row.reward}</span>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Bookmark, Heart, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
@@ -11,14 +12,15 @@ import { loadPostEngagement, mergePostEngagement } from '@/lib/postEngagement';
 import { hydrateMissingPostAudio, normalizePost } from '@/lib/postsService';
 import { cn } from '@/lib/utils';
 
-const TABS = [
-  { key: 'saved', label: 'Saved', icon: Bookmark },
-  { key: 'liked', label: 'Liked', icon: Heart },
+const TAB_DEFS = [
+  { key: 'saved', labelKey: 's1.collection.tab_saved', icon: Bookmark },
+  { key: 'liked', labelKey: 's1.collection.tab_liked', icon: Heart },
 ];
 
 const LIMIT = 12;
 
 export default function SavedPostsPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
@@ -98,7 +100,6 @@ export default function SavedPostsPage() {
 
         if (error) throw error;
 
-        // Preserve saved/liked chronological order
         const orderIndex = new Map(postIds.map((id, idx) => [String(id), idx]));
         const orderedRaw = [...(rawPosts || [])].sort(
           (a, b) => (orderIndex.get(String(a.id)) ?? 0) - (orderIndex.get(String(b.id)) ?? 0)
@@ -111,7 +112,6 @@ export default function SavedPostsPage() {
           authUserId
         );
 
-        // Also check saved state when viewing Liked tab (and liked state is already in loadPostEngagement)
         let savedIds = new Set();
         if (activeTab === 'liked' && postsData.length > 0) {
           const { data: savesData } = await supabase
@@ -128,7 +128,7 @@ export default function SavedPostsPage() {
         const merged = mergePostEngagement(
           (postsData || []).map((p) => ({
             ...p,
-            user_name: p.profiles?.name || 'Famo member',
+            user_name: p.profiles?.name || t('s1.common.famo_member'),
             user_avatar: p.profiles?.avatar_url || null,
             user_profile_id: p.profiles?.profile_id ?? null,
             identity: p.profiles || null,
@@ -168,7 +168,7 @@ export default function SavedPostsPage() {
         setLoadingMore(false);
       }
     },
-    [authUserId, activeTab]
+    [authUserId, activeTab, t]
   );
 
   useEffect(() => {
@@ -191,16 +191,16 @@ export default function SavedPostsPage() {
           <button
             onClick={() => navigate(-1)}
             className="rounded-full p-2 transition hover:bg-gray-100"
-            aria-label="Go back"
+            aria-label={t('s1.collection.back_aria')}
           >
             <ArrowLeft className="h-5 w-5 text-gray-700" />
           </button>
-          <h1 className="text-lg font-bold text-gray-900">My Collection</h1>
+          <h1 className="text-lg font-bold text-gray-900">{t('s1.collection.title')}</h1>
         </div>
 
         <div className="mx-auto max-w-lg space-y-4 px-4 pt-4">
           <div className="flex gap-2 rounded-2xl border bg-white p-1.5 shadow-sm">
-            {TABS.map((tab) => {
+            {TAB_DEFS.map((tab) => {
               const Icon = tab.icon;
               return (
                 <button
@@ -216,7 +216,7 @@ export default function SavedPostsPage() {
                   )}
                 >
                   <Icon className="h-4 w-4" />
-                  {tab.label}
+                  {t(tab.labelKey)}
                 </button>
               );
             })}
@@ -230,13 +230,13 @@ export default function SavedPostsPage() {
             <FamoEmptyState
               title={
                 activeTab === 'saved'
-                  ? 'Keep your favorite Famo moments'
-                  : 'A place for moments you love'
+                  ? t('s1.collection.empty_saved_title')
+                  : t('s1.collection.empty_liked_title')
               }
             >
               {activeTab === 'saved'
-                ? 'Tap Save on a post to come back to it here.'
-                : 'Posts you like will find a home here.'}
+                ? t('s1.collection.empty_saved_desc')
+                : t('s1.collection.empty_liked_desc')}
             </FamoEmptyState>
           ) : (
             <div className="space-y-4">
@@ -255,7 +255,11 @@ export default function SavedPostsPage() {
                   disabled={loadingMore}
                   className="w-full rounded-xl py-3 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50 disabled:opacity-50"
                 >
-                  {loadingMore ? <Loader2 className="mx-auto h-5 w-5 animate-spin" /> : 'Load more'}
+                  {loadingMore ? (
+                    <Loader2 className="mx-auto h-5 w-5 animate-spin" />
+                  ) : (
+                    t('s1.collection.load_more')
+                  )}
                 </button>
               )}
             </div>

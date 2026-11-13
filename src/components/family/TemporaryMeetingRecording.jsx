@@ -1,17 +1,38 @@
-import React,{useState} from 'react';
-import {Disc,Square} from 'lucide-react';
-import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription,DialogFooter} from '@/components/ui/dialog';
-export function TemporaryRecordingNotice({recording,ar=false}){
- const t=(en,arabic)=>ar?arabic:en;
- const messages={recording_unsupported:t('Temporary recording is not supported by this browser. Try a current desktop browser.','المتصفح لا يدعم التسجيل المؤقت. جرّب متصفح كمبيوتر حديث.'),recording_background_paused:t('Recording stopped because this tab went into the background. Your meeting continues.','التسجيل توقف لأن التبويب انتقل للخلفية. اللقاء مستمر.'),recording_premium_required:t('An active Premium membership is required.','التسجيل محتاج عضوية Premium سارية.')};
- return <>{recording?.server?.active&&<p className="family-meeting__notice meeting-recording-notice--active" role="status"><Disc size={16}/>{t('Temporary recording is active · Voice, video and shared screen. Nothing is saved to the archive.','التسجيل المؤقت شغّال · الصوت والفيديو والشاشة المشتركة. لا يتم الحفظ في الأرشيف.')}</p>}{recording?.error&&<p className="family-meeting__notice" role="alert">{messages[recording.error]||t('Recording was interrupted or access changed. Your meeting continues; retry when connected.','التسجيل اتقطع أو الصلاحية اتغيّرت. اللقاء مستمر؛ حاول تاني بعد الاتصال.')}</p>}{recording?.local?.reason==='limit'&&<p role="status">{t('Recording reached the temporary limit (20 minutes or 120 MB). Preview it before leaving.','التسجيل وصل للحد المؤقت (٢٠ دقيقة أو ١٢٠ ميجابايت). شاهده قبل المغادرة.')}</p>}</>;
+import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Disc, Square } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+
+const TEMP_RECORDING_ERROR_KEYS = new Set([
+  'recording_unsupported',
+  'recording_background_paused',
+  'recording_premium_required',
+]);
+
+export function TemporaryRecordingNotice({ recording }) {
+  const { t } = useTranslation();
+  const errorKey = recording?.error && TEMP_RECORDING_ERROR_KEYS.has(recording.error)
+    ? `s4.familyMeet.tempRecording.err_${recording.error}`
+    : 's4.familyMeet.tempRecording.err_default';
+  return <>
+    {recording?.server?.active && <p className="family-meeting__notice meeting-recording-notice--active" role="status"><Disc size={16}/>{t('s4.familyMeet.tempRecording.activeNotice')}</p>}
+    {recording?.error && <p className="family-meeting__notice" role="alert">{t(errorKey)}</p>}
+    {recording?.local?.reason === 'limit' && <p role="status">{t('s4.familyMeet.tempRecording.limitReached')}</p>}
+  </>;
 }
-export function TemporaryRecordingControl({recording,host,ar=false}){
- const [confirm,setConfirm]=useState(false),[preview,setPreview]=useState(false),t=(en,arabic)=>ar?arabic:en;
- if(!recording)return null;
- const active=recording.local.status==='recording',busy=recording.pending||recording.local.status==='stopping';
- return <>{host&&<button className="meeting-button" disabled={!recording.connected||busy||!recording.server?.can_record||!recording.supported} title={!recording.supported?t('Use a supported desktop browser.','استخدم متصفح كمبيوتر مدعوم.'):t('Premium · temporary, in this tab only','Premium · مؤقت داخل التبويب فقط')} onClick={()=>active?recording.stop():setConfirm(true)}>{active?<Square size={16}/>:<Disc size={16}/>}<span>{active?t('Stop recording','إيقاف التسجيل'):t('Record · Premium','تسجيل · Premium')}</span></button>}
- {recording.local.url&&recording.connected&&<button className="meeting-button" onClick={()=>setPreview(true)}>{t('Preview recording','معاينة التسجيل')}</button>}
- <Dialog open={confirm&&recording.connected} onOpenChange={setConfirm}><DialogContent dir={ar?'rtl':'ltr'}><DialogHeader><DialogTitle>{t('Start temporary recording?','ابدأ التسجيل المؤقت؟')}</DialogTitle><DialogDescription>{t('Records the voice, cameras and shared screen received in this tab. Participants see an indicator. Preview only during this session; leaving, refreshing or closing the tab discards it. No upload, download or archive storage. Keep this tab visible. Limit: 20 minutes or 120 MB. Starting again replaces the previous preview.','يسجل الصوت والكاميرات والشاشة الواصلة لهذا التبويب. المشاركون يشوفوا علامة التسجيل. المعاينة أثناء الجلسة فقط؛ المغادرة أو التحديث أو إغلاق التبويب يحذف التسجيل. بدون رفع أو تنزيل أو حفظ بالأرشيف. خلّي التبويب ظاهر. الحد: ٢٠ دقيقة أو ١٢٠ ميجابايت. بدء تسجيل جديد يستبدل المعاينة السابقة.')}</DialogDescription></DialogHeader><DialogFooter><button className="meeting-button" onClick={()=>setConfirm(false)}>{t('Cancel','إلغاء')}</button><button className="meeting-button meeting-button--primary" disabled={busy} onClick={()=>{setConfirm(false);void recording.start();}}>{t('Start recording','ابدأ التسجيل')}</button></DialogFooter></DialogContent></Dialog>
- <Dialog open={preview&&!!recording.local.url&&recording.connected} onOpenChange={setPreview}><DialogContent className="meeting-content-dialog" dir={ar?'rtl':'ltr'}><DialogHeader><DialogTitle>{t('Temporary preview','معاينة مؤقتة')}</DialogTitle><DialogDescription>{t('This preview disappears when you leave or refresh. It is not in the archive.','المعاينة تختفي عند المغادرة أو التحديث. غير محفوظة في الأرشيف.')}</DialogDescription></DialogHeader><video className="temporary-recording-preview" src={recording.local.url||undefined} controls controlsList="nodownload" playsInline/><button className="meeting-button" onClick={()=>{recording.discard();setPreview(false);}}>{t('Discard preview','حذف المعاينة')}</button></DialogContent></Dialog></>;
+
+export function TemporaryRecordingControl({ recording, host }) {
+  const { t, i18n } = useTranslation();
+  const dir = i18n.dir();
+  const [confirm, setConfirm] = useState(false);
+  const [preview, setPreview] = useState(false);
+  if (!recording) return null;
+  const active = recording.local.status === 'recording';
+  const busy = recording.pending || recording.local.status === 'stopping';
+  return <>
+    {host && <button className="meeting-button" disabled={!recording.connected || busy || !recording.server?.can_record || !recording.supported} title={!recording.supported ? t('s4.familyMeet.tempRecording.unsupportedTitle') : t('s4.familyMeet.tempRecording.premiumTitle')} onClick={() => active ? recording.stop() : setConfirm(true)}>{active ? <Square size={16}/> : <Disc size={16}/>}<span>{active ? t('s4.familyMeet.tempRecording.stopRecording') : t('s4.familyMeet.tempRecording.recordPremium')}</span></button>}
+    {recording.local.url && recording.connected && <button className="meeting-button" onClick={() => setPreview(true)}>{t('s4.familyMeet.tempRecording.previewRecording')}</button>}
+    <Dialog open={confirm && recording.connected} onOpenChange={setConfirm}><DialogContent dir={dir}><DialogHeader><DialogTitle>{t('s4.familyMeet.tempRecording.confirmTitle')}</DialogTitle><DialogDescription>{t('s4.familyMeet.tempRecording.confirmDesc')}</DialogDescription></DialogHeader><DialogFooter><button className="meeting-button" onClick={() => setConfirm(false)}>{t('s4.familyMeet.tempRecording.cancel')}</button><button className="meeting-button meeting-button--primary" disabled={busy} onClick={() => { setConfirm(false); void recording.start(); }}>{t('s4.familyMeet.tempRecording.startRecording')}</button></DialogFooter></DialogContent></Dialog>
+    <Dialog open={preview && !!recording.local.url && recording.connected} onOpenChange={setPreview}><DialogContent className="meeting-content-dialog" dir={dir}><DialogHeader><DialogTitle>{t('s4.familyMeet.tempRecording.previewTitle')}</DialogTitle><DialogDescription>{t('s4.familyMeet.tempRecording.previewDesc')}</DialogDescription></DialogHeader><video className="temporary-recording-preview" src={recording.local.url || undefined} controls controlsList="nodownload" playsInline/><button className="meeting-button" onClick={() => { recording.discard(); setPreview(false); }}>{t('s4.familyMeet.tempRecording.discardPreview')}</button></DialogContent></Dialog>
+  </>;
 }

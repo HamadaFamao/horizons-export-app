@@ -1,5 +1,6 @@
 import ContentShareDialog from '@/components/ContentShareDialog';
 import React from "react";
+import { useTranslation } from "react-i18next";
 import PeopleInRoomModal from "@/components/room/PeopleInRoomModal";
 import MicRequestsModal from "@/components/room/MicRequestsModal";
 import PkModal from "@/components/room/PkModal";
@@ -8,6 +9,7 @@ import LeaderboardModal from "@/components/LeaderboardModal";
 import { Button } from "@/components/ui/button";
 import { Loader2, MicOff, CheckCircle2, RefreshCw, Settings, ImageIcon, X, Minimize2, Power, Share2 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
+
 const FALLBACK_AVATAR =
   "data:image/svg+xml;utf8," +
   encodeURIComponent(`
@@ -19,30 +21,18 @@ const FALLBACK_AVATAR =
 
 const ROOM_BACKGROUND_PRESETS = [
   // Free - static images (WebP)
-  { id: "stars", type: "image", url: "/room-backgrounds/stars.webp", label: "Stars", vip: false },
-  { id: "soft", type: "image", url: "/room-backgrounds/soft.webp", label: "Soft", vip: false },
-  { id: "nature", type: "image", url: "/room-backgrounds/nature.webp", label: "Nature", vip: false },
-  { id: "abstract", type: "image", url: "/room-backgrounds/abstract.webp", label: "Abstract", vip: false },
-  {
-  id: "softpink",
-  type: "image",
-  url: "/room-backgrounds/softpink.webp",
-  label: "Soft Pink",
-  vip: false
-},
-{
-  id: "dark",
-  type: "image",
-  url: "/room-backgrounds/dark.webp",
-  label: "Dark",
-  vip: false
-},
+  { id: "stars", type: "image", url: "/room-backgrounds/stars.webp", vip: false },
+  { id: "soft", type: "image", url: "/room-backgrounds/soft.webp", vip: false },
+  { id: "nature", type: "image", url: "/room-backgrounds/nature.webp", vip: false },
+  { id: "abstract", type: "image", url: "/room-backgrounds/abstract.webp", vip: false },
+  { id: "softpink", type: "image", url: "/room-backgrounds/softpink.webp", vip: false },
+  { id: "dark", type: "image", url: "/room-backgrounds/dark.webp", vip: false },
 
   // VIP - animated videos (MP4)
-  { id: "romantic", type: "video", url: "/room-backgrounds/romantic.mp4", label: "Romantic", vip: true },
-  { id: "vip", type: "video", url: "/room-backgrounds/vip.mp4", label: "VIP", vip: true },
-  { id: "neon", type: "video", url: "/room-backgrounds/neon.mp4", label: "Neon", vip: true },
-  { id: "luxury", type: "video", url: "/room-backgrounds/luxury.mp4", label: "Luxury", vip: true },
+  { id: "romantic", type: "video", url: "/room-backgrounds/romantic.mp4", vip: true },
+  { id: "vip", type: "video", url: "/room-backgrounds/vip.mp4", vip: true },
+  { id: "neon", type: "video", url: "/room-backgrounds/neon.mp4", vip: true },
+  { id: "luxury", type: "video", url: "/room-backgrounds/luxury.mp4", vip: true },
 ];
 
 export default function RoomModals({
@@ -65,7 +55,6 @@ export default function RoomModals({
   canModerate,
   inviteOnlyMode,
   setInviteOnlyMode,
-  inviteTargetUserId,
   setInviteTargetUserId,
   inviteOpen,
   setInviteOpen,
@@ -187,7 +176,9 @@ export default function RoomModals({
   removeModerator,
   setSeatMenuOpen,
 }) {
-  const [shareOpen,setShareOpen]=React.useState(false);
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage || i18n.language || undefined;
+  const [shareOpen, setShareOpen] = React.useState(false);
   const showSuccessToast = toastSuccess || toast;
   const [lockPin, setLockPin] = React.useState("");
   const [moderatorsList, setModeratorsList] = React.useState([]);
@@ -223,7 +214,7 @@ export default function RoomModals({
       clearInterval(randomIntervalRef.current);
       setRandomAutoPlay(false);
     }
-  }, [showBackgroundGallery]);
+  }, [showBackgroundGallery, randomAutoPlay]);
 
   React.useEffect(() => {
     return () => {
@@ -234,7 +225,7 @@ export default function RoomModals({
   const applyBackgroundPreset = async () => {
     if (!isOwner || !room?.id || !selectedBackgroundPreset?.url) return;
     if (!isVIP) {
-      toast("Upgrade to VIP or use coins to unlock this feature", 1400);
+      toast(t("s2.roomModals.upgradeVipOrCoins"), 1400);
       return;
     }
 
@@ -252,9 +243,9 @@ export default function RoomModals({
       await onBackgroundChanged?.(newUrl);
       setSelectedBackgroundPreset(null);
       setShowBackgroundGallery(false);
-      showSuccessToast("Room background updated successfully!");
+      showSuccessToast(t("s2.roomModals.bgUpdatedSuccess"));
     } catch (e) {
-      toast(e?.message || "Failed to update room background", 1400);
+      toast(e?.message || t("s2.roomModals.bgUpdateFailed"), 1400);
     } finally {
       setApplyingBackgroundPreset(false);
     }
@@ -278,7 +269,7 @@ export default function RoomModals({
       setRoom((prev) => (prev ? { ...prev, background_url: random.url } : prev));
       setSelectedBackgroundPreset(random);
       await onBackgroundChanged?.(random.url);
-      toast("🎲 Background changed!", 1000);
+      toast(t("s2.roomModals.bgChangedRandom"), 1000);
     }
   };
 
@@ -286,12 +277,12 @@ export default function RoomModals({
     if (randomAutoPlay) {
       clearInterval(randomIntervalRef.current);
       setRandomAutoPlay(false);
-      toast("🎲 Random stopped", 1000);
+      toast(t("s2.roomModals.randomStopped"), 1000);
     } else {
       setRandomAutoPlay(true);
       applyRandomBackground();
       randomIntervalRef.current = setInterval(applyRandomBackground, 8000);
-      toast("🎲 Random started!", 1000);
+      toast(t("s2.roomModals.randomStarted"), 1000);
     }
   };
 
@@ -306,13 +297,13 @@ export default function RoomModals({
       .eq("id", room.id);
 
     if (error) {
-      toast(error?.message || "Failed to apply background", 1400);
+      toast(error?.message || t("s2.roomModals.bgApplyFailed"), 1400);
       return;
     }
 
     setRoom((prev) => (prev ? { ...prev, background_url: preset.url } : prev));
     await onBackgroundChanged?.(preset.url);
-    toast("✅ Background applied!", 1200);
+    toast(t("s2.roomModals.bgAppliedSuccess"), 1200);
   };
 
   const fetchModerators = async () => {
@@ -351,13 +342,13 @@ export default function RoomModals({
           const profile = (profilesData || []).find((p) => String(p.id) === String(userId));
           return {
             user_id: userId,
-            display_name: profile?.name || "User",
+            display_name: profile?.name || t("s2.roomModals.defaultUser"),
             avatar_url: profile?.avatar_url || null,
           };
         })
       );
     } catch (e) {
-      toast(e?.message || "Failed to load moderators", 1400);
+      toast(e?.message || t("s2.roomModals.loadModeratorsFailed"), 1400);
       setModeratorsList([]);
     } finally {
       setModeratorsLoading(false);
@@ -367,11 +358,12 @@ export default function RoomModals({
   React.useEffect(() => {
     if (!showSettings || settingsTab !== "general" || !room?.id || !isOwner) return;
     fetchModerators();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showSettings, settingsTab, room?.id, isOwner]);
 
   return (
     <>
-      <ContentShareDialog open={shareOpen} onOpenChange={setShareOpen} content={{kind:"room",id:roomId}}/>
+      <ContentShareDialog open={shareOpen} onOpenChange={setShareOpen} content={{ kind: "room", id: roomId }} />
       <PeopleInRoomModal
         isOpen={showPeople}
         onClose={() => setShowPeople(false)}
@@ -386,16 +378,16 @@ export default function RoomModals({
             <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border overflow-hidden">
               <div className="px-4 py-3 border-b flex items-center justify-between">
                 <div className="font-semibold flex items-center gap-2">
-                  Options
+                  {t("s2.roomModals.seatOptions")}
                   {(() => {
                     const mySeat = (effectiveSeats || []).find(s => user?.id && String(s.user_id) === String(user.id));
                     const isMyCurrentSeat = !!mySeat && Number(mySeat.seat_no) === Number(seatMenuSeatNo);
                     if (isMyCurrentSeat) {
                       return (
                         <button
-                          onClick={() => { toast("Mute Mic (soon)", 1200); closeSeatMenu(); }}
+                          onClick={() => { toast(t("s2.roomModals.muteMicSoon"), 1200); closeSeatMenu(); }}
                           className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-full text-slate-700 transition"
-                          title="Mute Mic"
+                          title={t("s2.roomModals.muteMicTitle")}
                         >
                           <MicOff className="w-4 h-4" />
                         </button>
@@ -404,7 +396,9 @@ export default function RoomModals({
                     return null;
                   })()}
                 </div>
-                <button className="text-sm text-slate-600 hover:text-slate-900" onClick={closeSeatMenu}>Close</button>
+                <button className="text-sm text-slate-600 hover:text-slate-900" onClick={closeSeatMenu}>
+                  {t("s2.roomModals.close")}
+                </button>
               </div>
 
               <div className="p-4 space-y-2">
@@ -427,7 +421,7 @@ export default function RoomModals({
                             setInviteOpen(true);
                           }}
                         >
-                          Invite to Mic
+                          {t("s2.roomModals.inviteToMic")}
                         </Button>
                       )}
 
@@ -435,11 +429,13 @@ export default function RoomModals({
                         <Button className="w-full" onClick={async () => {
                           try {
                             await takeMicSeat(seatMenuSeatNo);
-                            showSuccessToast("Mic taken", 1200);
+                            showSuccessToast(t("s2.roomModals.micTaken"), 1200);
                             closeSeatMenu();
-                          } catch (e) { toast(e?.message || "Failed", 1400); }
+                          } catch (e) {
+                            toast(e?.message || t("s2.roomModals.actionFailed"), 1400);
+                          }
                         }}>
-                          Take Mic
+                          {t("s2.roomModals.takeMic")}
                         </Button>
                       )}
 
@@ -447,11 +443,13 @@ export default function RoomModals({
                         <Button className="w-full" onClick={async () => {
                           try {
                             await moveMicSeat(seatMenuSeatNo);
-                            showSuccessToast("Mic moved", 1200);
+                            showSuccessToast(t("s2.roomModals.micMoved"), 1200);
                             closeSeatMenu();
-                          } catch (e) { toast(e?.message || "Failed", 1400); }
+                          } catch (e) {
+                            toast(e?.message || t("s2.roomModals.actionFailed"), 1400);
+                          }
                         }}>
-                          Move here
+                          {t("s2.roomModals.moveHere")}
                         </Button>
                       )}
 
@@ -459,11 +457,13 @@ export default function RoomModals({
                         <Button className="w-full" variant="outline" onClick={async () => {
                           try {
                             await setSeatLocked(seatMenuSeatNo, !seatMenuSeatLocked);
-                            toast("Seat updated", 1200);
+                            toast(t("s2.roomModals.seatUpdated"), 1200);
                             closeSeatMenu();
-                          } catch (e) { toast(e?.message || "Failed", 1400); }
+                          } catch (e) {
+                            toast(e?.message || t("s2.roomModals.actionFailed"), 1400);
+                          }
                         }}>
-                          {seatMenuSeatLocked ? "Unlock Seat" : "Lock Seat"}
+                          {seatMenuSeatLocked ? t("s2.roomModals.unlockSeat") : t("s2.roomModals.lockSeat")}
                         </Button>
                       )}
                     </>
@@ -472,21 +472,30 @@ export default function RoomModals({
 
                 {inviteOpen ? (
                   <div className="mt-3 border-t pt-3">
-                    <div className="text-sm font-semibold text-slate-900">Select user</div>
+                    <div className="text-sm font-semibold text-slate-900">{t("s2.roomModals.selectUser")}</div>
                     <div className="mt-2 max-h-[45vh] overflow-auto space-y-2">
                       {activeParticipants.filter(p => p.user_id !== user?.id).map((p) => (
                         <button
                           key={p.user_id}
                           onClick={async () => {
-                            try { await inviteUserToMic(p.user_id); }
-                            catch (e) { toast(e?.message || "Failed to invite", 1400); }
+                            try {
+                              await inviteUserToMic(p.user_id);
+                            } catch (e) {
+                              toast(e?.message || t("s2.roomModals.inviteFailed"), 1400);
+                            }
                           }}
                           className="w-full text-left border rounded-xl p-2 hover:bg-slate-50 transition flex items-center gap-3"
                         >
-                          <img src={p.avatar_url || FALLBACK_AVATAR} onError={(e) => e.currentTarget.src = FALLBACK_AVATAR}
-                            className="w-10 h-10 rounded-full object-cover border bg-white" alt={p.display_name || "User"} />
+                          <img
+                            src={p.avatar_url || FALLBACK_AVATAR}
+                            onError={(e) => { e.currentTarget.src = FALLBACK_AVATAR; }}
+                            className="w-10 h-10 rounded-full object-cover border bg-white"
+                            alt={p.display_name || t("s2.roomModals.defaultUser")}
+                          />
                           <div className="min-w-0 flex-1">
-                            <div className="font-semibold text-slate-900 truncate">{p.display_name || "User"}</div>
+                            <div className="font-semibold text-slate-900 truncate">
+                              {p.display_name || t("s2.roomModals.defaultUser")}
+                            </div>
                           </div>
                         </button>
                       ))}
@@ -501,10 +510,10 @@ export default function RoomModals({
       ) : null}
 
       {showSettings ? (
-  <div className="fixed inset-0 z-[75]">
-    <div className="absolute inset-0 bg-black/50" onClick={closeSettings} aria-hidden="true" />
-    <div className="absolute inset-0 flex items-end justify-center" onClick={closeSettings}>
-      <div className="mb-0 w-full max-w-md max-h-[80vh] bg-white border shadow-2xl rounded-t-3xl md:rounded-3xl overflow-hidden flex flex-col animate-in slide-in-from-bottom duration-300" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[75]">
+          <div className="absolute inset-0 bg-black/50" onClick={closeSettings} aria-hidden="true" />
+          <div className="absolute inset-0 flex items-end justify-center" onClick={closeSettings}>
+            <div className="mb-0 w-full max-w-md max-h-[80vh] bg-white border shadow-2xl rounded-t-3xl md:rounded-3xl overflow-hidden flex flex-col animate-in slide-in-from-bottom duration-300" onClick={(e) => e.stopPropagation()}>
               <div className="pt-2 pb-1 flex justify-center" aria-hidden="true">
                 <div className="h-1.5 w-12 rounded-full bg-slate-300" />
               </div>
@@ -512,10 +521,10 @@ export default function RoomModals({
               <div className="px-3 py-2 border-b flex items-center justify-between">
                 <div className="font-semibold text-sm flex items-center gap-2">
                   <Settings className="w-4 h-4 text-slate-600" />
-                  Room Settings
+                  {t("s2.roomModals.roomSettings")}
                 </div>
                 <button className="text-xs text-slate-600 hover:text-slate-900" onClick={closeSettings}>
-                  Close
+                  {t("s2.roomModals.close")}
                 </button>
               </div>
 
@@ -526,7 +535,7 @@ export default function RoomModals({
                       }`}
                     onClick={() => setSettingsTab("general")}
                   >
-                    General
+                    {t("s2.roomModals.tabGeneral")}
                   </button>
 
                   <button
@@ -534,7 +543,7 @@ export default function RoomModals({
                       }`}
                     onClick={openBansTab}
                   >
-                    Bans
+                    {t("s2.roomModals.tabBans")}
                   </button>
                 </div>
               </div>
@@ -544,31 +553,31 @@ export default function RoomModals({
                   <>
                     {isOwner ? (
                       <div className="mb-6">
-                        <div className="text-sm font-semibold text-slate-900">Room Name</div>
+                        <div className="text-sm font-semibold text-slate-900">{t("s2.roomModals.roomName")}</div>
                         <div className="text-xs text-slate-500 mt-1">
-                          Change your room's display name.
+                          {t("s2.roomModals.roomNameDesc")}
                         </div>
                         <input
                           id="room-name-input"
                           type="text"
                           maxLength={50}
                           defaultValue={room?.title || room?.name || ""}
-                          placeholder="Enter room name..."
+                          placeholder={t("s2.roomModals.roomNamePlaceholder")}
                           className="mt-2 w-full border rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300"
                         />
                         <div className="flex items-center justify-between mt-1">
-                          <span className="text-xs text-slate-400">Max 50 characters</span>
+                          <span className="text-xs text-slate-400">{t("s2.roomModals.max50Chars")}</span>
                         </div>
                         <button
                           onClick={async () => {
                             const el = document.getElementById("room-name-input");
                             const newName = el?.value?.trim();
                             if (!newName) {
-                              toast("Room name cannot be empty", 1400);
+                              toast(t("s2.roomModals.roomNameEmpty"), 1400);
                               return;
                             }
                             if (newName.length > 50) {
-                              toast("Room name too long", 1400);
+                              toast(t("s2.roomModals.roomNameTooLong"), 1400);
                               return;
                             }
                             const { error } = await supabase
@@ -576,22 +585,22 @@ export default function RoomModals({
                               .update({ title: newName })
                               .eq("id", room?.id);
                             if (error) {
-                              toast(error.message || "Failed to update room name", 1400);
+                              toast(error.message || t("s2.roomModals.roomNameUpdateFailed"), 1400);
                               return;
                             }
                             setRoom(prev => ({ ...prev, title: newName }));
-                            toastSuccess("✅ Room name updated!", 1400);
+                            toastSuccess(t("s2.roomModals.roomNameUpdated"), 1400);
                           }}
                           className="mt-2 w-full py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-700 transition"
                         >
-                          Save
+                          {t("s2.roomModals.save")}
                         </button>
                       </div>
                     ) : null}
 
                     <div className="mt-6 border-t pt-4">
-                      <div className="text-sm font-semibold text-slate-900">Room Avatar</div>
-                      <div className="text-xs text-slate-500 mt-1">Upload a PNG or GIF image for your room's main picture.</div>
+                      <div className="text-sm font-semibold text-slate-900">{t("s2.roomModals.roomAvatar")}</div>
+                      <div className="text-xs text-slate-500 mt-1">{t("s2.roomModals.roomAvatarDesc")}</div>
 
                       {/* Current Avatar Display */}
                       <div className="mt-3 flex items-center gap-3">
@@ -599,9 +608,9 @@ export default function RoomModals({
                           {room?.avatar_url ? (
                             <img
                               src={room.avatar_url}
-                              alt="Room avatar"
+                              alt={t("s2.roomModals.roomAvatarAlt")}
                               className="w-full h-full object-cover"
-                              onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
+                              onError={(e) => { e.currentTarget.src = FALLBACK_AVATAR; }}
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-slate-400">
@@ -610,9 +619,9 @@ export default function RoomModals({
                           )}
                         </div>
                         <div className="flex-1">
-                          <div className="text-sm text-slate-700">Current room avatar</div>
+                          <div className="text-sm text-slate-700">{t("s2.roomModals.currentRoomAvatar")}</div>
                           <div className="text-xs text-slate-500 mt-1">
-                            {room?.avatar_url ? "Click upload to change" : "No avatar set"}
+                            {room?.avatar_url ? t("s2.roomModals.clickUploadToChange") : t("s2.roomModals.noAvatarSet")}
                           </div>
                         </div>
                       </div>
@@ -635,7 +644,11 @@ export default function RoomModals({
                             <ImageIcon className={`w-5 h-5 mr-2 ${!isOwner ? 'text-slate-300' : 'text-slate-400 group-hover:text-blue-500'}`} />
                           )}
                           <span className={`text-sm font-medium ${!isOwner ? 'text-slate-400' : 'text-slate-600 group-hover:text-blue-600'}`}>
-                            {roomAvatarUploading ? 'Uploading...' : !isOwner ? 'Only owners can upload' : 'Upload image'}
+                            {roomAvatarUploading
+                              ? t("s2.roomModals.uploading")
+                              : !isOwner
+                                ? t("s2.roomModals.onlyOwnersCanUpload")
+                                : t("s2.roomModals.uploadImage")}
                           </span>
                         </label>
 
@@ -661,7 +674,7 @@ export default function RoomModals({
                             <Loader2 className="w-5 h-5 text-white animate-spin mr-2" />
                           ) : (
                             <span className="text-sm font-bold text-white relative z-10">
-                              {!isVIP ? '🔒 VIP Upload' : !isOwner ? '🔒 VIP Upload' : '👑 VIP Upload'}
+                              {!isVIP || !isOwner ? t("s2.roomModals.vipUploadLocked") : t("s2.roomModals.vipUploadUnlocked")}
                             </span>
                           )}
                         </label>
@@ -669,10 +682,10 @@ export default function RoomModals({
 
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                          Free (PNG/JPG/WEBP/GIF)
+                          {t("s2.roomModals.freeAvatarFormats")}
                         </span>
                         <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-                          VIP: All formats including video 👑
+                          {t("s2.roomModals.vipAvatarFormats")}
                           {!isVIP ? <span className="ml-1">🔒</span> : null}
                         </span>
                       </div>
@@ -680,14 +693,14 @@ export default function RoomModals({
 
                     {/* Topic */}
                     <div className="mt-6 border-t pt-4">
-                      <div className="text-sm font-semibold text-slate-900">Room Topic</div>
-                      <div className="text-xs text-slate-500 mt-1">Show a topic or event title on your room card.</div>
+                      <div className="text-sm font-semibold text-slate-900">{t("s2.roomModals.roomTopic")}</div>
+                      <div className="text-xs text-slate-500 mt-1">{t("s2.roomModals.roomTopicDesc")}</div>
                       <input
                         id="room-topic-input"
                         type="text"
                         maxLength={60}
                         defaultValue={room?.topic || ""}
-                        placeholder="e.g. Friday Night Chat 🎉"
+                        placeholder={t("s2.roomModals.roomTopicPlaceholder")}
                         className="mt-2 w-full border rounded-xl px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300"
                       />
                       <button
@@ -695,7 +708,7 @@ export default function RoomModals({
                           const el = document.getElementById("room-topic-input");
                           const newTopic = el?.value?.trim() || null;
                           console.log('[TOPIC_SAVE]', { roomId: room?.id, newTopic });
-                          if (!room?.id) { toast("Room ID missing", 1400); return; }
+                          if (!room?.id) { toast(t("s2.roomModals.roomIdMissing"), 1400); return; }
                           const { error } = await supabase
                             .from("live_rooms")
                             .update({ topic: newTopic })
@@ -703,89 +716,90 @@ export default function RoomModals({
                             .eq("owner_user_id", room.owner_user_id);
                           if (error) { toast(error.message, 1400); return; }
                           setRoom(prev => ({ ...prev, topic: newTopic }));
-                          showSuccessToast("✅ Topic updated", 1400);
+                          showSuccessToast(t("s2.roomModals.topicUpdated"), 1400);
                         }}
                         className="mt-2 w-full py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-700 transition"
                       >
-                        Save
+                        {t("s2.roomModals.save")}
                       </button>
                     </div>
 
                     {/* Welcome Message */}
-<div className="mt-6 border-t pt-4">
-
-  <div className="text-sm font-semibold text-slate-900">Welcome Message</div>
-  <div className="text-xs text-slate-500 mt-1">
-    Shown to everyone when they join the room.
-  </div>
-  <textarea
-    id="welcome-msg-input"
-    className="mt-2 w-full border rounded-xl p-3 text-sm text-slate-800 resize-none focus:outline-none focus:ring-2 focus:ring-slate-300"
-    rows={3}
-    maxLength={200}
-    defaultValue={room?.welcome_message || "Respect everyone and enjoy the conversation."}
-    placeholder="Enter welcome message..."
-  />
-  <button
-    onClick={async () => {
-  const el = document.getElementById("welcome-msg-input");
-  const newMsg = el?.value?.trim();
-  if (!newMsg) return;
-  await supabase
-    .from("live_rooms")
-    .update({ welcome_message: newMsg })
-    .eq("id", room?.id);
-  setRoom(prev => ({ ...prev, welcome_message: newMsg }));
-  showSuccessToast("✅ Welcome message updated", 1400);
-}}
-    className="mt-2 w-full py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-700 transition"
-  >
-    Save
-  </button>
-</div>
+                    <div className="mt-6 border-t pt-4">
+                      <div className="text-sm font-semibold text-slate-900">{t("s2.roomModals.welcomeMessage")}</div>
+                      <div className="text-xs text-slate-500 mt-1">
+                        {t("s2.roomModals.welcomeMessageDesc")}
+                      </div>
+                      <textarea
+                        id="welcome-msg-input"
+                        className="mt-2 w-full border rounded-xl p-3 text-sm text-slate-800 resize-none focus:outline-none focus:ring-2 focus:ring-slate-300"
+                        rows={3}
+                        maxLength={200}
+                        defaultValue={room?.welcome_message || t("s2.roomModals.defaultWelcomeMessage")}
+                        placeholder={t("s2.roomModals.welcomeMessagePlaceholder")}
+                      />
+                      <button
+                        onClick={async () => {
+                          const el = document.getElementById("welcome-msg-input");
+                          const newMsg = el?.value?.trim();
+                          if (!newMsg) return;
+                          await supabase
+                            .from("live_rooms")
+                            .update({ welcome_message: newMsg })
+                            .eq("id", room?.id);
+                          setRoom(prev => ({ ...prev, welcome_message: newMsg }));
+                          showSuccessToast(t("s2.roomModals.welcomeMessageUpdated"), 1400);
+                        }}
+                        className="mt-2 w-full py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-700 transition"
+                      >
+                        {t("s2.roomModals.save")}
+                      </button>
+                    </div>
 
                     <div className="mt-6 border-t pt-4">
-                      <div className="text-sm font-semibold text-slate-900">Room Background</div>
-                      <div className="text-xs text-slate-500 mt-1">Upload a background image to display behind your room UI.</div>
+                      <div className="text-sm font-semibold text-slate-900">{t("s2.roomModals.roomBackground")}</div>
+                      <div className="text-xs text-slate-500 mt-1">{t("s2.roomModals.roomBackgroundDesc")}</div>
 
                       <div className="mt-3 flex items-center gap-3">
                         <div className="w-20 h-20 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-                            {previewBackgroundUrl && !roomBackgroundPreviewFailed ? (
-                              isVideoBackground(previewBackgroundUrl) ? (
-                                <video
+                          {previewBackgroundUrl && !roomBackgroundPreviewFailed ? (
+                            isVideoBackground(previewBackgroundUrl) ? (
+                              <video
+                                src={previewBackgroundUrl}
+                                className="w-full h-full object-cover"
+                                autoPlay
+                                loop
+                                muted
+                                playsInline
+                                preload="metadata"
+                                onError={() => setRoomBackgroundPreviewFailed(true)}
+                              />
+                            ) : (
+                              <>
+                                <div
+                                  className="w-full h-full bg-cover bg-center"
+                                  style={{ backgroundImage: `url(${previewBackgroundUrl})` }}
+                                />
+                                <img
                                   src={previewBackgroundUrl}
-                                  className="w-full h-full object-cover"
-                                  autoPlay
-                                  loop
-                                  muted
-                                  playsInline
-                                  preload="metadata"
+                                  alt=""
+                                  className="hidden"
                                   onError={() => setRoomBackgroundPreviewFailed(true)}
                                 />
-                              ) : (
-                                <>
-                                  <div
-                                    className="w-full h-full bg-cover bg-center"
-                                    style={{ backgroundImage: `url(${previewBackgroundUrl})` }}
-                                  />
-                                  <img
-                                    src={previewBackgroundUrl}
-                                    alt=""
-                                    className="hidden"
-                                    onError={() => setRoomBackgroundPreviewFailed(true)}
-                                  />
-                                </>
-                              )
-                            ) : (
+                              </>
+                            )
+                          ) : (
                             <div className="w-full h-full flex items-center justify-center text-slate-400">
                               <ImageIcon className="w-6 h-6" />
                             </div>
                           )}
                         </div>
                         <div className="flex-1">
-                          <div className="text-sm text-slate-700">Current room background</div>
+                          <div className="text-sm text-slate-700">{t("s2.roomModals.currentRoomBackground")}</div>
                           <div className="text-xs text-slate-500 mt-1">
-                            {previewBackgroundUrl && !roomBackgroundPreviewFailed ? 'Click upload to replace' : 'No background set'}
+                            {previewBackgroundUrl && !roomBackgroundPreviewFailed
+                              ? t("s2.roomModals.clickUploadToReplace")
+                              : t("s2.roomModals.noBackgroundSet")}
                           </div>
                         </div>
                       </div>
@@ -813,7 +827,11 @@ export default function RoomModals({
                             <span className={`text-sm font-medium transition ${
                               !isOwner ? 'text-slate-400' : 'text-slate-600 group-hover:text-blue-600'
                             }`}>
-                              {roomBackgroundUploading ? 'Uploading...' : !isOwner ? 'Only owners can upload' : 'Upload background'}
+                              {roomBackgroundUploading
+                                ? t("s2.roomModals.uploading")
+                                : !isOwner
+                                  ? t("s2.roomModals.onlyOwnersCanUpload")
+                                  : t("s2.roomModals.uploadBackground")}
                             </span>
                           </label>
 
@@ -826,7 +844,7 @@ export default function RoomModals({
                             }`}
                             onClick={() => {
                               if (!isVIP) {
-                                toast("Upgrade to VIP to unlock this feature", 1400);
+                                toast(t("s2.roomModals.upgradeVipUnlock"), 1400);
                                 return;
                               }
                               setShowBackgroundGallery((v) => !v);
@@ -834,12 +852,12 @@ export default function RoomModals({
                             disabled={!isOwner || roomBackgroundUploading || applyingBackgroundPreset}
                           >
                             <span className="inline-flex items-center gap-1.5">
-                              Choose from gallery
+                              {t("s2.roomModals.chooseFromGallery")}
                               <span
                                 className="relative inline-flex items-center overflow-hidden rounded-full border border-amber-300 bg-gradient-to-r from-amber-400 to-yellow-300 px-2 py-0.5 text-[10px] font-black text-amber-900"
                                 style={{ animation: 'vipBadgePulse 2s ease-in-out infinite' }}
                               >
-                                VIP 👑
+                                {t("s2.roomModals.vipCrown")}
                                 <span className="pointer-events-none absolute inset-0 overflow-hidden">
                                   <span
                                     className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/40 to-transparent"
@@ -853,17 +871,19 @@ export default function RoomModals({
                         </div>
 
                         <div className="mt-2">
-                          <label className={`relative overflow-hidden flex items-center justify-center w-full p-3 border-2 rounded-xl transition cursor-pointer group ${
-                            !isOwner || !isVIP
-                              ? 'border-slate-300 bg-slate-200 text-slate-500 cursor-not-allowed opacity-50'
-                              : 'border-amber-300 bg-gradient-to-r from-amber-500 to-yellow-400 text-white font-bold hover:brightness-110 hover:shadow-[0_0_14px_rgba(251,191,36,0.5)]'
-                          }`}
-                          onClick={(e) => {
-                            if (!isVIP) {
-                              e.preventDefault();
-                              toast("Upgrade to VIP to unlock this feature", 1400);
-                            }
-                          }}>
+                          <label
+                            className={`relative overflow-hidden flex items-center justify-center w-full p-3 border-2 rounded-xl transition cursor-pointer group ${
+                              !isOwner || !isVIP
+                                ? 'border-slate-300 bg-slate-200 text-slate-500 cursor-not-allowed opacity-50'
+                                : 'border-amber-300 bg-gradient-to-r from-amber-500 to-yellow-400 text-white font-bold hover:brightness-110 hover:shadow-[0_0_14px_rgba(251,191,36,0.5)]'
+                            }`}
+                            onClick={(e) => {
+                              if (!isVIP) {
+                                e.preventDefault();
+                                toast(t("s2.roomModals.upgradeVipUnlock"), 1400);
+                              }
+                            }}
+                          >
                             <input
                               ref={roomBackgroundVipInputRef}
                               type="file"
@@ -882,8 +902,7 @@ export default function RoomModals({
                             <span className={`text-sm transition ${
                               !isOwner || !isVIP ? 'text-slate-600 font-medium' : 'text-white font-bold'
                             }`}>
-                              {!isOwner || !isVIP ? '🔒 ' : '👑 '}
-                              VIP Upload
+                              {!isOwner || !isVIP ? t("s2.roomModals.vipUploadLocked") : t("s2.roomModals.vipUploadUnlocked")}
                             </span>
                             {!isOwner || !isVIP ? null : (
                               <span className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -898,17 +917,17 @@ export default function RoomModals({
 
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                            Free (PNG/JPG/WEBP/AVIF)
+                            {t("s2.roomModals.freeBgFormats")}
                           </span>
                           <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-                            Coins feature 💰
+                            {t("s2.roomModals.coinsFeature")}
                             {!hasCoinsFeature && !isVIP ? <span className="ml-1">🔒</span> : null}
                           </span>
                         </div>
 
                         <div className="mt-3 p-3 border rounded-xl bg-slate-50/70">
                           <div className="flex items-center justify-between mb-2">
-                            <div className="text-xs font-bold text-slate-700">🖼️ Free Backgrounds</div>
+                            <div className="text-xs font-bold text-slate-700">{t("s2.roomModals.freeBackgroundsHeading")}</div>
                             <button
                               type="button"
                               onClick={toggleRandomMode}
@@ -918,10 +937,10 @@ export default function RoomModals({
                                   : 'border border-slate-300 text-slate-600 hover:bg-slate-50'
                               }`}
                             >
-                              {randomAutoPlay ? '⏹ Stop' : '🎲 Random'}
+                              {randomAutoPlay ? t("s2.roomModals.stopRandomShort") : t("s2.roomModals.randomBtn")}
                             </button>
                           </div>
-                        <div className="grid grid-cols-2 gap-2">
+                          <div className="grid grid-cols-2 gap-2">
                             {freeBackgroundPresets.map((preset) => {
                               const selected = selectedBackgroundPreset?.id === preset.id;
                               return (
@@ -939,7 +958,9 @@ export default function RoomModals({
                                       style={{ backgroundImage: `url(${preset.url})` }}
                                     />
                                   </div>
-                                  <div className="px-2 py-1.5 text-xs font-medium text-slate-700 truncate">{preset.label}</div>
+                                  <div className="px-2 py-1.5 text-xs font-medium text-slate-700 truncate">
+                                    {t(`s2.roomModals.bgPreset_${preset.id}`)}
+                                  </div>
                                 </button>
                               );
                             })}
@@ -968,8 +989,10 @@ export default function RoomModals({
                             `}</style>
                             <div className="mb-2 flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
-                                <div className="text-xs font-semibold text-amber-800">👑 VIP Backgrounds</div>
-                                <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Gold</span>
+                                <div className="text-xs font-semibold text-amber-800">{t("s2.roomModals.vipBackgroundsHeading")}</div>
+                                <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                                  {t("s2.roomModals.goldBadge")}
+                                </span>
                               </div>
                               <button
                                 type="button"
@@ -997,7 +1020,7 @@ export default function RoomModals({
                                     : 'border border-slate-300 text-slate-700 hover:bg-slate-100'
                                 }`}
                               >
-                                {randomAutoPlay ? '⏹ Stop Random' : '🎲 Random'}
+                                {randomAutoPlay ? t("s2.roomModals.stopRandomLong") : t("s2.roomModals.randomBtn")}
                               </button>
                             </div>
                             <div className="grid grid-cols-2 gap-2">
@@ -1010,7 +1033,7 @@ export default function RoomModals({
                                     type="button"
                                     onClick={() => {
                                       if (locked) {
-                                        toast("Upgrade to VIP to unlock animated backgrounds", 1400);
+                                        toast(t("s2.roomModals.upgradeVipAnimatedBg"), 1400);
                                         return;
                                       }
                                       setSelectedBackgroundPreset(preset);
@@ -1043,7 +1066,9 @@ export default function RoomModals({
                                         <div className="absolute inset-0 backdrop-blur-sm bg-black/40 flex items-center justify-center text-white text-xl">🔒</div>
                                       ) : null}
                                     </div>
-                                    <div className="px-2 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 truncate">👑 {preset.label}</div>
+                                    <div className="px-2 py-1.5 text-xs font-medium text-amber-700 bg-amber-50 truncate">
+                                      👑 {t(`s2.roomModals.bgPreset_${preset.id}`)}
+                                    </div>
                                   </button>
                                 );
                               })}
@@ -1053,7 +1078,7 @@ export default function RoomModals({
                               type="button"
                               onClick={() => {
                                 if (selectedBackgroundPreset?.vip && !isVIP) {
-                                  toast("Upgrade to VIP to unlock animated backgrounds", 1400);
+                                  toast(t("s2.roomModals.upgradeVipAnimatedBg"), 1400);
                                   return;
                                 }
                                 applyBackgroundPreset();
@@ -1061,161 +1086,219 @@ export default function RoomModals({
                               disabled={!selectedBackgroundPreset || applyingBackgroundPreset || !isOwner || (selectedBackgroundPreset?.vip && !isVIP)}
                               className="mt-3 w-full py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                              {applyingBackgroundPreset ? "Saving..." : "Use this background"}
+                              {applyingBackgroundPreset ? t("s2.roomModals.saving") : t("s2.roomModals.useThisBackground")}
                             </button>
                           </div>
                         ) : null}
 
                         <div className="text-xs text-slate-500 mt-2">
-                          Supported: all image formats including GIF
+                          {t("s2.roomModals.supportedFormatsHint")}
                         </div>
                         <div className="text-xs text-slate-500 mt-1">
-                          Recommended: MP4/WebM under 10MB for best performance
+                          {t("s2.roomModals.recommendedVideoHint")}
                         </div>
                       </div>
                     </div>
 
-{/* Reset Counters */}
-<div className="mt-6 border-t pt-4">
-  <div className="text-sm font-semibold text-slate-900">Gift Counters</div>
-  <div className="text-xs text-slate-500 mt-1">Reset all mic gift support counters.</div>
-  <button
-    onClick={async () => {
-  closeSettings();
-  await handleResetMicGiftCounters();
-}}
-    className="mt-3 w-full py-2 rounded-xl border border-rose-200 text-rose-600 text-sm font-semibold hover:bg-rose-50 transition flex items-center justify-center gap-2"
-  >
-    <RefreshCw className="w-4 h-4" />
-    Reset Counters
-  </button>
-</div>
+                    {/* Reset Counters */}
+                    <div className="mt-6 border-t pt-4">
+                      <div className="text-sm font-semibold text-slate-900">{t("s2.roomModals.giftCounters")}</div>
+                      <div className="text-xs text-slate-500 mt-1">{t("s2.roomModals.giftCountersDesc")}</div>
+                      <button
+                        onClick={async () => {
+                          closeSettings();
+                          await handleResetMicGiftCounters();
+                        }}
+                        className="mt-3 w-full py-2 rounded-xl border border-rose-200 text-rose-600 text-sm font-semibold hover:bg-rose-50 transition flex items-center justify-center gap-2"
+                      >
+                        <RefreshCw className="w-4 h-4" />
+                        {t("s2.roomModals.resetCounters")}
+                      </button>
+                    </div>
 
-{/* Clear Chat */}
-<div className="mt-6 border-t pt-4">
-  <div className="text-sm font-semibold text-slate-900">Clear Chat</div>
-  <div className="text-xs text-slate-500 mt-1">Delete all messages in the room chat.</div>
-  <button
-    onClick={async () => {
-  const confirmed = window.confirm("Are you sure you want to clear all chat messages?");
-  if (!confirmed) return;
-  closeSettings();
-  setTimeout(() => handleClearChat(), 300);
-}}
-    className="mt-3 w-full py-2 rounded-xl border border-rose-200 text-rose-600 text-sm font-semibold hover:bg-rose-50 transition flex items-center justify-center gap-2"
-  >
-    <span>🗑️</span>
-    Clear Chat
-  </button>
-</div>
+                    {/* Clear Chat */}
+                    <div className="mt-6 border-t pt-4">
+                      <div className="text-sm font-semibold text-slate-900">{t("s2.roomModals.clearChat")}</div>
+                      <div className="text-xs text-slate-500 mt-1">{t("s2.roomModals.clearChatDesc")}</div>
+                      <button
+                        onClick={async () => {
+                          const confirmed = window.confirm(t("s2.roomModals.confirmClearChat"));
+                          if (!confirmed) return;
+                          closeSettings();
+                          setTimeout(() => handleClearChat(), 300);
+                        }}
+                        className="mt-3 w-full py-2 rounded-xl border border-rose-200 text-rose-600 text-sm font-semibold hover:bg-rose-50 transition flex items-center justify-center gap-2"
+                      >
+                        <span>🗑️</span>
+                        {t("s2.roomModals.clearChat")}
+                      </button>
+                    </div>
 
-{/* Lock Room */}
-<div className="mt-6 border-t pt-4">
-  <div className="text-sm font-semibold text-slate-900">Lock Room</div>
+                    {/* Lock Room */}
+                    <div className="mt-6 border-t pt-4">
+                      <div className="text-sm font-semibold text-slate-900">{t("s2.roomModals.lockRoom")}</div>
 
-  {/* لو عنده اشتراك نشط */}
-  {room?.lock_expires_at && new Date(room.lock_expires_at) > new Date() ? (
-    <>
-      <div className="mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
-        <div className="text-xs text-slate-500">
-          Plan expires: {new Date(room.lock_expires_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-        </div>
-      </div>
+                      {room?.lock_expires_at && new Date(room.lock_expires_at) > new Date() ? (
+                        <>
+                          <div className="mt-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div className="text-xs text-slate-500">
+                              {t("s2.roomModals.planExpires", {
+                                date: new Date(room.lock_expires_at).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" }),
+                              })}
+                            </div>
+                          </div>
 
-      <div className="mt-2 text-xs text-slate-500">{room?.is_locked ? 'PIN enabled' : 'PIN disabled'}</div>
-      {room?.is_locked && (
-        <button onClick={async () => { await onUnlockRoom?.(); }}
-          className="mt-3 w-full py-2 rounded-xl border border-emerald-200 text-emerald-700 text-sm">
-          🔓 Unlock Room
-        </button>
-      )}
-      <div className="mt-3">
-        <div className="text-xs text-slate-500 mb-1">{room?.is_locked ? 'New PIN' : 'PIN to lock with'}</div>
-        <input type="password" inputMode="numeric" maxLength={4}
-          value={lockPin || ""}
-          onChange={(e) => setLockPin(String(e.target.value || "").replace(/\D/g, "").slice(0, 4))}
-          placeholder="Enter new 4-digit PIN" autoComplete="new-password"
-          className="w-full border rounded-xl px-3 py-2 text-sm" />
-      </div>
-      <button onClick={async () => {
-        if (!/^\d{4}$/.test(lockPin || "")) { toast("Enter a valid 4-digit PIN", 1400); return; }
-        await onLockRoom?.(0, 0, lockPin);
-      }} className="mt-3 w-full py-2 rounded-xl border border-amber-200 text-amber-700 text-sm">
-        {room?.is_locked ? 'Change PIN (free)' : 'Lock Room (free)'}
-      </button>
+                          <div className="mt-2 text-xs text-slate-500">
+                            {room?.is_locked ? t("s2.roomModals.pinEnabled") : t("s2.roomModals.pinDisabled")}
+                          </div>
+                          {room?.is_locked && (
+                            <button
+                              onClick={async () => { await onUnlockRoom?.(); }}
+                              className="mt-3 w-full py-2 rounded-xl border border-emerald-200 text-emerald-700 text-sm"
+                            >
+                              {t("s2.roomModals.unlockRoomBtn")}
+                            </button>
+                          )}
+                          <div className="mt-3">
+                            <div className="text-xs text-slate-500 mb-1">
+                              {room?.is_locked ? t("s2.roomModals.newPinLabel") : t("s2.roomModals.pinToLockWith")}
+                            </div>
+                            <input
+                              type="password"
+                              inputMode="numeric"
+                              maxLength={4}
+                              value={lockPin || ""}
+                              onChange={(e) => setLockPin(String(e.target.value || "").replace(/\D/g, "").slice(0, 4))}
+                              placeholder={t("s2.roomModals.enterNew4DigitPin")}
+                              autoComplete="new-password"
+                              className="w-full border rounded-xl px-3 py-2 text-sm"
+                            />
+                          </div>
+                          <button
+                            onClick={async () => {
+                              if (!/^\d{4}$/.test(lockPin || "")) {
+                                toast(t("s2.roomModals.enterValid4DigitPin"), 1400);
+                                return;
+                              }
+                              await onLockRoom?.(0, 0, lockPin);
+                            }}
+                            className="mt-3 w-full py-2 rounded-xl border border-amber-200 text-amber-700 text-sm"
+                          >
+                            {room?.is_locked ? t("s2.roomModals.changePinFree") : t("s2.roomModals.lockRoomFree")}
+                          </button>
 
-      {/* زر تجديد الاشتراك */}
-      <div className="mt-4 border-t pt-3">
-        <div className="text-xs text-slate-500 mb-2">Renew or extend plan:</div>
-        <div className="space-y-2">
-          <button onClick={async () => { if (!/^\d{4}$/.test(lockPin)) { toast("Enter PIN first", 1400); return; } const confirmed = window.confirm("Renew for 24h for 500 coins?"); if (!confirmed) return; await onLockRoom?.(24, 500, lockPin); }}
-            className="w-full py-2 rounded-xl border border-slate-200 text-slate-600 text-sm hover:bg-slate-50 transition">
-            🔒 24 hours — 500 coins
-          </button>
-          <button onClick={async () => { if (!/^\d{4}$/.test(lockPin)) { toast("Enter PIN first", 1400); return; } const confirmed = window.confirm("Renew for 7 days for 3000 coins?"); if (!confirmed) return; await onLockRoom?.(24 * 7, 3000, lockPin); }}
-            className="w-full py-2 rounded-xl border border-slate-200 text-slate-600 text-sm hover:bg-slate-50 transition">
-            🔒 7 days — 3,000 coins
-          </button>
-          <button onClick={async () => { if (!/^\d{4}$/.test(lockPin)) { toast("Enter PIN first", 1400); return; } const confirmed = window.confirm("Renew for 30 days for 10000 coins?"); if (!confirmed) return; await onLockRoom?.(24 * 30, 10000, lockPin); }}
-            className="w-full py-2 rounded-xl border border-slate-200 text-slate-600 text-sm hover:bg-slate-50 transition">
-            🔒 30 days — 10,000 coins
-          </button>
-        </div>
-      </div>
-    </>
-  ) : (
-    /* مفيش اشتراك — أزرار الشراء الأصلية */
-    <div className="mt-3 space-y-2">
-      <div>
-        <div className="text-xs text-slate-500 mb-1">Set 4-digit PIN</div>
-        <input
-          type="text"
-          inputMode="numeric"
-          maxLength={4}
-          value={lockPin}
-          onChange={(e) => setLockPin(String(e.target.value || "").replace(/\D/g, "").slice(0, 4))}
-          placeholder="Enter 4-digit PIN"
-          className="w-full border rounded-xl px-3 py-2 text-sm"
-        />
-      </div>
-      <button onClick={async () => { if (!/^\d{4}$/.test(lockPin)) { toast("Enter a valid 4-digit PIN", 1400); return; } const confirmed = window.confirm("Lock room for 24 hours for 500 coins?"); if (!confirmed) return; await onLockRoom?.(24, 500, lockPin); }}
-        className="w-full py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition">
-        🔒 24 hours — 500 coins
-      </button>
-      <button onClick={async () => { if (!/^\d{4}$/.test(lockPin)) { toast("Enter a valid 4-digit PIN", 1400); return; } const confirmed = window.confirm("Lock room for 7 days for 3000 coins?"); if (!confirmed) return; await onLockRoom?.(24 * 7, 3000, lockPin); }}
-        className="w-full py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition">
-        🔒 7 days — 3,000 coins
-      </button>
-      <button onClick={async () => { if (!/^\d{4}$/.test(lockPin)) { toast("Enter a valid 4-digit PIN", 1400); return; } const confirmed = window.confirm("Lock room for 30 days for 10000 coins?"); if (!confirmed) return; await onLockRoom?.(24 * 30, 10000, lockPin); }}
-        className="w-full py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition">
-        🔒 30 days — 10,000 coins
-      </button>
-    </div>
-  )}
-</div>
+                          <div className="mt-4 border-t pt-3">
+                            <div className="text-xs text-slate-500 mb-2">{t("s2.roomModals.renewOrExtendPlan")}</div>
+                            <div className="space-y-2">
+                              <button
+                                onClick={async () => {
+                                  if (!/^\d{4}$/.test(lockPin)) { toast(t("s2.roomModals.enterPinFirst"), 1400); return; }
+                                  const confirmed = window.confirm(t("s2.roomModals.confirmRenew24h"));
+                                  if (!confirmed) return;
+                                  await onLockRoom?.(24, 500, lockPin);
+                                }}
+                                className="w-full py-2 rounded-xl border border-slate-200 text-slate-600 text-sm hover:bg-slate-50 transition"
+                              >
+                                {t("s2.roomModals.lockOption24h")}
+                              </button>
+                              <button
+                                onClick={async () => {
+                                  if (!/^\d{4}$/.test(lockPin)) { toast(t("s2.roomModals.enterPinFirst"), 1400); return; }
+                                  const confirmed = window.confirm(t("s2.roomModals.confirmRenew7d"));
+                                  if (!confirmed) return;
+                                  await onLockRoom?.(24 * 7, 3000, lockPin);
+                                }}
+                                className="w-full py-2 rounded-xl border border-slate-200 text-slate-600 text-sm hover:bg-slate-50 transition"
+                              >
+                                {t("s2.roomModals.lockOption7d")}
+                              </button>
+                              <button
+                                onClick={async () => {
+                                  if (!/^\d{4}$/.test(lockPin)) { toast(t("s2.roomModals.enterPinFirst"), 1400); return; }
+                                  const confirmed = window.confirm(t("s2.roomModals.confirmRenew30d"));
+                                  if (!confirmed) return;
+                                  await onLockRoom?.(24 * 30, 10000, lockPin);
+                                }}
+                                className="w-full py-2 rounded-xl border border-slate-200 text-slate-600 text-sm hover:bg-slate-50 transition"
+                              >
+                                {t("s2.roomModals.lockOption30d")}
+                              </button>
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="mt-3 space-y-2">
+                          <div>
+                            <div className="text-xs text-slate-500 mb-1">{t("s2.roomModals.set4DigitPin")}</div>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={4}
+                              value={lockPin}
+                              onChange={(e) => setLockPin(String(e.target.value || "").replace(/\D/g, "").slice(0, 4))}
+                              placeholder={t("s2.roomModals.enter4DigitPin")}
+                              className="w-full border rounded-xl px-3 py-2 text-sm"
+                            />
+                          </div>
+                          <button
+                            onClick={async () => {
+                              if (!/^\d{4}$/.test(lockPin)) { toast(t("s2.roomModals.enterValid4DigitPin"), 1400); return; }
+                              const confirmed = window.confirm(t("s2.roomModals.confirmLock24h"));
+                              if (!confirmed) return;
+                              await onLockRoom?.(24, 500, lockPin);
+                            }}
+                            className="w-full py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition"
+                          >
+                            {t("s2.roomModals.lockOption24h")}
+                          </button>
+                          <button
+                            onClick={async () => {
+                              if (!/^\d{4}$/.test(lockPin)) { toast(t("s2.roomModals.enterValid4DigitPin"), 1400); return; }
+                              const confirmed = window.confirm(t("s2.roomModals.confirmLock7d"));
+                              if (!confirmed) return;
+                              await onLockRoom?.(24 * 7, 3000, lockPin);
+                            }}
+                            className="w-full py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition"
+                          >
+                            {t("s2.roomModals.lockOption7d")}
+                          </button>
+                          <button
+                            onClick={async () => {
+                              if (!/^\d{4}$/.test(lockPin)) { toast(t("s2.roomModals.enterValid4DigitPin"), 1400); return; }
+                              const confirmed = window.confirm(t("s2.roomModals.confirmLock30d"));
+                              if (!confirmed) return;
+                              await onLockRoom?.(24 * 30, 10000, lockPin);
+                            }}
+                            className="w-full py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition"
+                          >
+                            {t("s2.roomModals.lockOption30d")}
+                          </button>
+                        </div>
+                      )}
+                    </div>
 
-{/* Chat Toggle */}
-<div className="mt-6 border-t pt-4">
-  <div className="text-sm font-semibold text-slate-900">Chat Status</div>
-  <div className="text-xs text-slate-500 mt-1">
-    Chat is currently {room?.chat_disabled ? "disabled" : "enabled"}.
-  </div>
-  <button
-    onClick={async () => {
-      await onToggleChat?.();
-    }}
-    className="mt-3 w-full py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition flex items-center justify-center gap-2"
-  >
-    {room?.chat_disabled ? "Enable Chat" : "Disable Chat"}
-  </button>
-</div>
+                    {/* Chat Toggle */}
+                    <div className="mt-6 border-t pt-4">
+                      <div className="text-sm font-semibold text-slate-900">{t("s2.roomModals.chatStatus")}</div>
+                      <div className="text-xs text-slate-500 mt-1">
+                        {room?.chat_disabled ? t("s2.roomModals.chatCurrentlyDisabled") : t("s2.roomModals.chatCurrentlyEnabled")}
+                      </div>
+                      <button
+                        onClick={async () => {
+                          await onToggleChat?.();
+                        }}
+                        className="mt-3 w-full py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition flex items-center justify-center gap-2"
+                      >
+                        {room?.chat_disabled ? t("s2.roomModals.enableChat") : t("s2.roomModals.disableChat")}
+                      </button>
+                    </div>
 
                     {isOwner ? (
                       <div className="mt-6 border-t pt-4">
                         <div className="flex items-center justify-between">
                           <div>
-                            <div className="text-sm font-semibold text-slate-900">Moderators</div>
-                            <div className="text-xs text-slate-500 mt-1">Manage room moderators.</div>
+                            <div className="text-sm font-semibold text-slate-900">{t("s2.roomModals.moderators")}</div>
+                            <div className="text-xs text-slate-500 mt-1">{t("s2.roomModals.moderatorsDesc")}</div>
                           </div>
                           <Button
                             variant="outline"
@@ -1225,28 +1308,30 @@ export default function RoomModals({
                             disabled={moderatorsLoading}
                           >
                             {moderatorsLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                            Refresh
+                            {t("s2.roomModals.refresh")}
                           </Button>
                         </div>
 
                         {moderatorsLoading ? (
                           <div className="mt-3 flex items-center gap-2 text-slate-600">
-                            <Loader2 className="w-4 h-4 animate-spin" /> Loading…
+                            <Loader2 className="w-4 h-4 animate-spin" /> {t("s2.roomModals.loading")}
                           </div>
                         ) : moderatorsList.length === 0 ? (
-                          <div className="mt-3 text-sm text-slate-500">No moderators</div>
+                          <div className="mt-3 text-sm text-slate-500">{t("s2.roomModals.noModerators")}</div>
                         ) : (
                           <div className="mt-3 space-y-2 max-h-[40vh] overflow-auto">
                             {moderatorsList.map((m) => (
                               <div key={m.user_id} className="border rounded-xl p-2 flex items-center gap-3">
                                 <img
                                   src={m.avatar_url || FALLBACK_AVATAR}
-                                  onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
-                                  alt={m.display_name || "User"}
+                                  onError={(e) => { e.currentTarget.src = FALLBACK_AVATAR; }}
+                                  alt={m.display_name || t("s2.roomModals.defaultUser")}
                                   className="w-10 h-10 rounded-full object-cover border bg-white"
                                 />
                                 <div className="min-w-0 flex-1">
-                                  <div className="font-semibold text-slate-900 truncate">{m.display_name || "User"}</div>
+                                  <div className="font-semibold text-slate-900 truncate">
+                                    {m.display_name || t("s2.roomModals.defaultUser")}
+                                  </div>
                                 </div>
                                 <Button
                                   variant="outline"
@@ -1257,7 +1342,7 @@ export default function RoomModals({
                                   }}
                                   disabled={moderatorsLoading || settingsBusy}
                                 >
-                                  Remove
+                                  {t("s2.roomModals.remove")}
                                 </Button>
                               </div>
                             ))}
@@ -1271,8 +1356,8 @@ export default function RoomModals({
                   <>
                     <div className="flex items-center justify-between">
                       <div>
-                        <div className="text-sm font-semibold text-slate-900">Banned users</div>
-                        <div className="text-xs text-slate-500 mt-1">Ban = منع نهائي حتى Unban.</div>
+                        <div className="text-sm font-semibold text-slate-900">{t("s2.roomModals.bannedUsers")}</div>
+                        <div className="text-xs text-slate-500 mt-1">{t("s2.roomModals.bannedUsersDesc")}</div>
                       </div>
 
                       <Button
@@ -1286,24 +1371,24 @@ export default function RoomModals({
                         disabled={settingsBusy || loadingBans}
                       >
                         {loadingBans ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                        Refresh
+                        {t("s2.roomModals.refresh")}
                       </Button>
                     </div>
 
                     {loadingBans ? (
                       <div className="mt-3 flex items-center gap-2 text-slate-600">
-                        <Loader2 className="w-4 h-4 animate-spin" /> Loading…
+                        <Loader2 className="w-4 h-4 animate-spin" /> {t("s2.roomModals.loading")}
                       </div>
                     ) : bannedList.length === 0 ? (
-                      <div className="mt-3 text-sm text-slate-500">No banned users.</div>
+                      <div className="mt-3 text-sm text-slate-500">{t("s2.roomModals.noBannedUsers")}</div>
                     ) : (
                       <div className="mt-3 space-y-2 max-h-[50vh] overflow-auto">
                         {bannedList.map((b) => (
                           <div key={b.user_id} className="border rounded-xl p-2 flex items-center gap-3">
                             <img
                               src={b.avatar_url || FALLBACK_AVATAR}
-                              onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
-                              alt={b.display_name || "User"}
+                              onError={(e) => { e.currentTarget.src = FALLBACK_AVATAR; }}
+                              alt={b.display_name || t("s2.roomModals.defaultUser")}
                               className="w-10 h-10 rounded-full object-cover border bg-white cursor-pointer"
                               onClick={() => openUserCard(b.user_id)}
                             />
@@ -1312,12 +1397,18 @@ export default function RoomModals({
                                 className="font-semibold text-slate-900 truncate cursor-pointer"
                                 onClick={() => openUserCard(b.user_id)}
                               >
-                                {b.display_name || "User"}
+                                {b.display_name || t("s2.roomModals.defaultUser")}
                               </div>
                               <div className="text-[11px] text-slate-500 mt-0.5">
-                                {b.banned_until ? `Until: ${new Date(b.banned_until).toLocaleString()}` : "Permanent"}
+                                {b.banned_until
+                                  ? t("s2.roomModals.bannedUntil", { date: new Date(b.banned_until).toLocaleString(locale) })
+                                  : t("s2.roomModals.permanentBan")}
                               </div>
-                              {b.reason ? <div className="text-[11px] text-slate-500 mt-0.5">Reason: {b.reason}</div> : null}
+                              {b.reason ? (
+                                <div className="text-[11px] text-slate-500 mt-0.5">
+                                  {t("s2.roomModals.banReason", { reason: b.reason })}
+                                </div>
+                              ) : null}
                             </div>
                             <Button
                               variant="outline"
@@ -1327,7 +1418,7 @@ export default function RoomModals({
                               disabled={!canModerate || settingsBusy}
                             >
                               <CheckCircle2 className="w-4 h-4" />
-                              Unban
+                              {t("s2.roomModals.unban")}
                             </Button>
                           </div>
                         ))}
@@ -1371,16 +1462,16 @@ export default function RoomModals({
                   type="button"
                   onClick={() => setLeaveRoomOpen(false)}
                   className="absolute right-0 top-0 inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
-                  title="Close"
+                  title={t("s2.roomModals.close")}
                 >
                   <X className="h-4 w-4" />
                 </button>
 
                 <div className="text-lg font-bold text-slate-900">
-                  Leave room?
+                  {t("s2.roomModals.leaveRoomTitle")}
                 </div>
                 <div className="mt-1 text-sm text-slate-500">
-                  Keep it running or exit completely
+                  {t("s2.roomModals.leaveRoomSubtitle")}
                 </div>
               </div>
 
@@ -1390,12 +1481,12 @@ export default function RoomModals({
                 <button
                   type="button"
                   className="flex flex-1 flex-col items-center gap-1"
-                  onClick={() => {setLeaveRoomOpen(false);setShareOpen(true);}}
+                  onClick={() => { setLeaveRoomOpen(false); setShareOpen(true); }}
                 >
                   <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gray-100">
                     <Share2 className="h-6 w-6 text-slate-700" />
                   </div>
-                  <span className="text-xs text-slate-600">Share</span>
+                  <span className="text-xs text-slate-600">{t("s2.roomModals.share")}</span>
                 </button>
 
                 {/* Keep */}
@@ -1407,7 +1498,7 @@ export default function RoomModals({
 
                     setRoomData({
                       roomId: roomId,
-                      name: room?.title || room?.name || "Live Room",
+                      name: room?.title || room?.name || t("s2.roomModals.liveRoomFallback"),
                     });
 
                     miniRoomActiveRef.current = true;
@@ -1418,7 +1509,7 @@ export default function RoomModals({
                   <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gray-100">
                     <Minimize2 className="h-6 w-6 text-slate-700" />
                   </div>
-                  <span className="text-xs text-slate-600">Keep</span>
+                  <span className="text-xs text-slate-600">{t("s2.roomModals.keepRunning")}</span>
                 </button>
 
                 {/* Exit */}
@@ -1430,7 +1521,7 @@ export default function RoomModals({
                   <div className="flex h-14 w-14 items-center justify-center rounded-full bg-red-100">
                     <Power className="h-6 w-6 text-red-600" />
                   </div>
-                  <span className="text-xs font-semibold text-red-600">Exit</span>
+                  <span className="text-xs font-semibold text-red-600">{t("s2.roomModals.exitRoom")}</span>
                 </button>
               </div>
             </div>
@@ -1445,10 +1536,10 @@ export default function RoomModals({
         setLeaderboardTab={setLeaderboardTab}
         leaderboardData={leaderboardData}
         fallbackAvatar={FALLBACK_AVATAR}
-        onOpenUserCard={(userId, user) => {
+        onOpenUserCard={(userId, targetUser) => {
           if (!userId) return;
           setShowLeaderboard(false);
-          openUserCard(userId, user);
+          openUserCard(userId, targetUser);
         }}
       />
 
@@ -1491,7 +1582,7 @@ export default function RoomModals({
             >
               <div className="relative px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-fuchsia-50 via-white to-cyan-50 text-center overflow-hidden">
                 <h2 className="relative text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-fuchsia-600 to-cyan-600 drop-shadow-sm">
-                  PK Result
+                  {t("s2.roomModals.pkResultTitle")}
                 </h2>
               </div>
 
@@ -1502,12 +1593,14 @@ export default function RoomModals({
                       isDraw
                         ? "bg-gradient-to-r from-slate-400 to-slate-500 border-slate-300"
                         : isSideAWinner
-                        ? "bg-gradient-to-r from-fuchsia-500 to-purple-500 border-fuchsia-300/50"
-                        : "bg-gradient-to-r from-cyan-400 to-blue-500 border-cyan-300/50"
+                          ? "bg-gradient-to-r from-fuchsia-500 to-purple-500 border-fuchsia-300/50"
+                          : "bg-gradient-to-r from-cyan-400 to-blue-500 border-cyan-300/50"
                     }`}
                   >
                     <span className="drop-shadow-md">
-                      {isDraw ? "🤝 Draw" : `🏆 Winner: Side ${winnerSide}`}
+                      {isDraw
+                        ? t("s2.roomModals.pkDrawBanner")
+                        : t("s2.roomModals.pkWinnerSideBanner", { side: winnerSide })}
                     </span>
                   </div>
                 </div>
@@ -1518,8 +1611,8 @@ export default function RoomModals({
                       isDraw
                         ? "border border-slate-200 bg-gradient-to-b from-white to-slate-50/80"
                         : isSideAWinner
-                        ? "border border-fuchsia-300 bg-gradient-to-b from-white to-fuchsia-100/70 shadow-[0_0_25px_rgba(217,70,239,0.18)]"
-                        : "border border-fuchsia-200 bg-gradient-to-b from-white to-fuchsia-50/80"
+                          ? "border border-fuchsia-300 bg-gradient-to-b from-white to-fuchsia-100/70 shadow-[0_0_25px_rgba(217,70,239,0.18)]"
+                          : "border border-fuchsia-200 bg-gradient-to-b from-white to-fuchsia-50/80"
                     }`}
                   >
                     <div className="absolute -right-4 -top-4 w-16 h-16 bg-fuchsia-400/10 rounded-full blur-xl group-hover:bg-fuchsia-400/20 transition-all"></div>
@@ -1529,11 +1622,15 @@ export default function RoomModals({
                         isDraw
                           ? "border border-slate-200 bg-slate-50 text-slate-500"
                           : isSideAWinner
-                          ? "border border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700"
-                          : "border border-fuchsia-100 bg-fuchsia-50/80 text-fuchsia-600"
+                            ? "border border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700"
+                            : "border border-fuchsia-100 bg-fuchsia-50/80 text-fuchsia-600"
                       }`}
                     >
-                      {isDraw ? "🤝 DRAW" : isSideAWinner ? "🏆 WINNER" : "🥈 RUNNER-UP"}
+                      {isDraw
+                        ? t("s2.roomModals.pkBadgeDraw")
+                        : isSideAWinner
+                          ? t("s2.roomModals.pkBadgeWinner")
+                          : t("s2.roomModals.pkBadgeRunnerUp")}
                     </div>
 
                     <div
@@ -1541,19 +1638,17 @@ export default function RoomModals({
                         isDraw
                           ? "text-slate-700"
                           : isSideAWinner
-                          ? "text-fuchsia-900"
-                          : "text-fuchsia-800"
+                            ? "text-fuchsia-900"
+                            : "text-fuchsia-800"
                       }`}
                     >
-                      SIDE A
+                      {t("s2.roomModals.sideAUpper")}
                     </div>
 
                     <div
                       className={`text-4xl sm:text-5xl leading-none font-black text-transparent bg-clip-text drop-shadow-sm ${
                         isDraw
                           ? "bg-gradient-to-b from-slate-500 to-slate-700"
-                          : isSideAWinner
-                          ? "bg-gradient-to-b from-fuchsia-500 to-fuchsia-700"
                           : "bg-gradient-to-b from-fuchsia-500 to-fuchsia-700"
                       }`}
                     >
@@ -1566,8 +1661,8 @@ export default function RoomModals({
                       isDraw
                         ? "border border-slate-200 bg-gradient-to-b from-white to-slate-50/80"
                         : isSideBWinner
-                        ? "border border-cyan-300 bg-gradient-to-b from-white to-cyan-100/60 shadow-[0_0_25px_rgba(34,211,238,0.2)]"
-                        : "border border-cyan-200 bg-gradient-to-b from-white to-cyan-50/70"
+                          ? "border border-cyan-300 bg-gradient-to-b from-white to-cyan-100/60 shadow-[0_0_25px_rgba(34,211,238,0.2)]"
+                          : "border border-cyan-200 bg-gradient-to-b from-white to-cyan-50/70"
                     }`}
                   >
                     <div className="absolute -left-4 -top-4 w-20 h-20 bg-cyan-400/20 rounded-full blur-xl group-hover:bg-cyan-400/30 transition-all"></div>
@@ -1577,11 +1672,15 @@ export default function RoomModals({
                         isDraw
                           ? "border border-slate-200 bg-slate-50 text-slate-500"
                           : isSideBWinner
-                          ? "border border-cyan-200 bg-cyan-50 text-cyan-700"
-                          : "border border-cyan-100 bg-cyan-50/80 text-cyan-600"
+                            ? "border border-cyan-200 bg-cyan-50 text-cyan-700"
+                            : "border border-cyan-100 bg-cyan-50/80 text-cyan-600"
                       }`}
                     >
-                      {isDraw ? "🤝 DRAW" : isSideBWinner ? "🏆 WINNER" : "🥈 RUNNER-UP"}
+                      {isDraw
+                        ? t("s2.roomModals.pkBadgeDraw")
+                        : isSideBWinner
+                          ? t("s2.roomModals.pkBadgeWinner")
+                          : t("s2.roomModals.pkBadgeRunnerUp")}
                     </div>
 
                     <div
@@ -1589,11 +1688,11 @@ export default function RoomModals({
                         isDraw
                           ? "text-slate-700"
                           : isSideBWinner
-                          ? "text-cyan-900"
-                          : "text-cyan-800"
+                            ? "text-cyan-900"
+                            : "text-cyan-800"
                       }`}
                     >
-                      SIDE B
+                      {t("s2.roomModals.sideBUpper")}
                     </div>
 
                     <div
@@ -1601,8 +1700,8 @@ export default function RoomModals({
                         isDraw
                           ? "bg-gradient-to-b from-slate-500 to-slate-700"
                           : isSideBWinner
-                          ? "bg-gradient-to-b from-cyan-400 to-cyan-600 drop-shadow-[0_2px_10px_rgba(34,211,238,0.4)]"
-                          : "bg-gradient-to-b from-cyan-400 to-cyan-600"
+                            ? "bg-gradient-to-b from-cyan-400 to-cyan-600 drop-shadow-[0_2px_10px_rgba(34,211,238,0.4)]"
+                            : "bg-gradient-to-b from-cyan-400 to-cyan-600"
                       }`}
                     >
                       {Number(pkResultData.scoreB || 0)}
@@ -1613,7 +1712,7 @@ export default function RoomModals({
                 <div className="grid grid-cols-2 gap-3 mb-6">
                   <div className="rounded-[24px] border border-fuchsia-100 bg-white/80 p-3 shadow-sm backdrop-blur-sm">
                     <div className="text-fuchsia-800 text-xs sm:text-sm font-black mb-2 text-center">
-                      Side A Players
+                      {t("s2.roomModals.sideAPlayers")}
                     </div>
                     <div className="h-[2px] w-12 mx-auto bg-gradient-to-r from-transparent via-fuchsia-300 to-transparent mb-3" />
 
@@ -1626,7 +1725,7 @@ export default function RoomModals({
                           <div className="relative shrink-0">
                             <img
                               src={player.avatar_url || FALLBACK_AVATAR}
-                              alt={player.display_name || "User"}
+                              alt={player.display_name || t("s2.roomModals.defaultUser")}
                               className="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm"
                               onError={(e) => {
                                 e.currentTarget.src = FALLBACK_AVATAR;
@@ -1639,10 +1738,10 @@ export default function RoomModals({
 
                           <div className="min-w-0 flex-1">
                             <div className="text-slate-800 font-bold text-[11px] sm:text-xs truncate">
-                              {player.display_name || player.name || "User"}
+                              {player.display_name || player.name || t("s2.roomModals.defaultUser")}
                             </div>
                             <div className="text-slate-400 text-[9px] sm:text-[10px] font-medium">
-                              Seat #{player.seat_no}
+                              {t("s2.roomModals.seatHash", { seatNo: player.seat_no })}
                             </div>
                           </div>
                         </div>
@@ -1652,7 +1751,7 @@ export default function RoomModals({
 
                   <div className="rounded-[24px] border border-cyan-100 bg-white/80 p-3 shadow-sm backdrop-blur-sm">
                     <div className="text-cyan-900 text-xs sm:text-sm font-black mb-2 text-center">
-                      Side B Players
+                      {t("s2.roomModals.sideBPlayers")}
                     </div>
                     <div className="h-[2px] w-12 mx-auto bg-gradient-to-r from-transparent via-cyan-300 to-transparent mb-3" />
 
@@ -1665,7 +1764,7 @@ export default function RoomModals({
                           <div className="relative shrink-0">
                             <img
                               src={player.avatar_url || FALLBACK_AVATAR}
-                              alt={player.display_name || "User"}
+                              alt={player.display_name || t("s2.roomModals.defaultUser")}
                               className="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm"
                               onError={(e) => {
                                 e.currentTarget.src = FALLBACK_AVATAR;
@@ -1678,10 +1777,10 @@ export default function RoomModals({
 
                           <div className="min-w-0 flex-1">
                             <div className="text-slate-800 font-bold text-[11px] sm:text-xs truncate">
-                              {player.display_name || player.name || "User"}
+                              {player.display_name || player.name || t("s2.roomModals.defaultUser")}
                             </div>
                             <div className="text-slate-400 text-[9px] sm:text-[10px] font-medium">
-                              Seat #{player.seat_no}
+                              {t("s2.roomModals.seatHash", { seatNo: player.seat_no })}
                             </div>
                           </div>
                         </div>
@@ -1698,7 +1797,7 @@ export default function RoomModals({
                     }}
                     className="h-12 sm:h-14 rounded-[20px] border-2 border-slate-200 bg-white text-slate-700 text-sm font-bold hover:bg-slate-50 hover:border-slate-300 transition-all active:scale-95"
                   >
-                    Close
+                    {t("s2.roomModals.close")}
                   </button>
 
                   <button
@@ -1710,7 +1809,7 @@ export default function RoomModals({
                     }}
                     className="h-12 sm:h-14 rounded-[20px] bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white text-[13px] sm:text-sm font-bold shadow-[0_4px_15px_rgba(168,85,247,0.4)] hover:shadow-[0_6px_20px_rgba(168,85,247,0.6)] hover:-translate-y-0.5 transition-all active:scale-95 leading-tight px-2"
                   >
-                    Start New Round
+                    {t("s2.roomModals.startNewRound")}
                   </button>
                 </div>
               </div>
@@ -1718,7 +1817,6 @@ export default function RoomModals({
           </div>
         );
       })()}
-
 
       <UserCardModal
         open={isUserCardOpen}

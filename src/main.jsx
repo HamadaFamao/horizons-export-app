@@ -9,13 +9,61 @@ import { ThemeProvider } from '@/contexts/ThemeContext';
 import { AuthProvider } from '@/contexts/AuthContext';
 import AppErrorBoundary from '@/components/AppErrorBoundary';
 import { LanguageProvider } from '@/contexts/LanguageContext';
-import { MiniRoomProvider } from "@/contexts/MiniRoomContext";
+import { MiniRoomProvider } from '@/contexts/MiniRoomContext';
 import ServiceRecovery from '@/components/ServiceRecovery';
 
 import { setupGlobalErrorHandlers } from '@/lib/globalErrorLogger';
 
+const LOOPBACK_HOSTNAMES = ['localhost', '127.0.0.1', '[::1]'];
 
-// Initialize global error handlers immediately
+function setupServiceWorkerLifecycle() {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
+    return;
+  }
+
+  const hostname = window.location?.hostname || '';
+  const isLoopback = LOOPBACK_HOSTNAMES.includes(hostname) || hostname === '::1';
+
+  if (import.meta.env.DEV || isLoopback) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    void Promise.all([
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => Promise.all(regs.map((reg) => reg.unregister())))
+        .catch(() => {}),
+      'caches' in window
+        ? caches
+            .keys()
+            .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+            .catch(() => {})
+        : Promise.resolve(),
+    ]).then(() => {
+      try {
+        if (hadController && !sessionStorage.getItem('famo_sw_purged_v2')) {
+          sessionStorage.setItem('famo_sw_purged_v2', '1');
+          window.location.reload();
+        }
+      } catch {
+        // Ignore sessionStorage restrictions
+      }
+    });
+    return;
+  }
+
+  if (import.meta.env.PROD && !LOOPBACK_HOSTNAMES.includes(hostname)) {
+    const registerProdSw = () => {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+    };
+    if (document.readyState === 'complete') {
+      registerProdSw();
+    } else {
+      window.addEventListener('load', registerProdSw, { once: true });
+    }
+  }
+}
+
+// Initialize Service Worker purge/registration & global error handlers immediately
+setupServiceWorkerLifecycle();
 setupGlobalErrorHandlers();
 
 // Rendering must never depend on backend availability.

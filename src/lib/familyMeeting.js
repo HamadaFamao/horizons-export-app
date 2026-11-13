@@ -1,20 +1,28 @@
+import i18n from '@/i18n';
+
 export const FAMILY_MEETING_PATH = '/profile?space=family-meeting';
 export const canManageMeeting = state => state?.role === 'leader' || (state?.role === 'moderator' && state?.can_manage === true);
-export function meetingError(error, ar = false) {
-  const messages = {
-    meeting_audience_denied: ['This meeting is for a different audience. Return to Studio for your invitations.','اللقاء مخصص لأعضاء آخرين. ارجع للاستوديو لدعواتك.'],
-    family_membership_required: ['Your Family access has changed. Return to Headquarters.', 'عضويتك في العيلة اتغيّرت. ارجع لمقر العيلة.'],
-    authentication_required: ['Please sign in again.', 'سجّل الدخول من جديد.'],
-    family_leader_required: ['Meeting controls belong to the Leader, or a Moderator while the Leader is away.', 'إدارة اللقاء للقائد، أو للمشرف أثناء غياب القائد.'],
-    meeting_changed: ['The meeting has changed. Refresh to continue.', 'اللقاء اتغيّر. حدّث الصفحة علشان تكمّل.'],
-    meeting_removed: ['The Family Leader removed you from this meeting.', 'قائد العيلة أخرجك من اللقاء ده.'],
-    meeting_target_invalid: ['This participant is no longer available.', 'المشارك ده مش موجود في اللقاء دلوقتي.'],
-    meeting_client_refresh_required: ['Reload Famo to use the updated meeting room.', 'حدّث Famo علشان تستخدم غرفة اللقاء الجديدة.'],
-    meeting_media_unavailable: ['The meeting connection is temporarily unavailable. Please retry.', 'اتصال اللقاء مش متاح مؤقتًا. حاول تاني.'],
-    meeting_plan_changed: ['This invitation has changed. Return to Studio and refresh.', 'الدعوة اتغيّرت. ارجع للاستوديو وحدّث الصفحة.'],
-    meeting_already_active: ['Another meeting is already live. Return to Studio to open it.', 'فيه لقاء تاني شغّال. ارجع للاستوديو علشان تدخله.'],
-  };
-  return (messages[error?.message] || ['Could not update the meeting. Please retry.', 'تعذّر تحديث اللقاء. حاول تاني.'])[ar ? 1 : 0];
+
+const MEETING_ERROR_KEYS = new Set([
+  'meeting_audience_denied',
+  'family_membership_required',
+  'authentication_required',
+  'family_leader_required',
+  'meeting_changed',
+  'meeting_removed',
+  'meeting_target_invalid',
+  'meeting_client_refresh_required',
+  'meeting_media_unavailable',
+  'meeting_plan_changed',
+  'meeting_already_active',
+]);
+
+export function meetingError(error) {
+  const code = error?.message;
+  if (code && MEETING_ERROR_KEYS.has(code)) {
+    return i18n.t(`s4.familyMeet.errors.${code}`);
+  }
+  return i18n.t('s4.familyMeet.errors.default');
 }
 
 // A small coordination adapter, deliberately independent of any media transport.

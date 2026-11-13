@@ -2,6 +2,7 @@ import CatalogGiftPresentation from '@/components/gifts/CatalogGiftPresentation'
 import ProfileIdentityBadges from '@/components/ProfileIdentityBadges';
 import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
+import {useTranslation} from 'react-i18next';
 import {GiftAsset} from '@/components/room/GiftPanel';
 import {RoomEmojiAsset} from '@/components/room/RoomChat';
 import useCommunityAnnouncement from '@/hooks/useCommunityAnnouncement';
@@ -12,7 +13,9 @@ import useParticipantIdentities from '@/hooks/useParticipantIdentities';
 import {useAuth} from '@/contexts/AuthContext';
 import useRoomGiftActivity from '@/hooks/useRoomGiftActivity';
 import {collectLiveActivities,globalGiftPayload} from '@/lib/liveActivityEvents';
+
 export default function LiveActivityBar({state,following,pkActive=false}){
+ const {t}=useTranslation();
  const {user}=useAuth(),ended=state.broadcast.state==='ended';
  const announcement=useCommunityAnnouncement(state.broadcast.state!=='ended');
  const previous=useRef(null),seen=useRef(new Set()),[activity,setActivity]=useState(null);
@@ -21,7 +24,7 @@ export default function LiveActivityBar({state,following,pkActive=false}){
  const [queue,setQueue]=useState([]);
  const publishGlobal=useRoomGiftActivity(!ended,p=>{if(p.broadcast_id===state.broadcast.id)return;setQueue(v=>[...v,{key:p.event_id||'global:'+p.ts,global:p}].slice(-20));});
  useEffect(()=>{
-  if(previousFollowing.current===false&&following===true)setActivity({key:'follow:'+Date.now(),text:'You are following this Channel'});
+  if(previousFollowing.current===false&&following===true)setActivity({key:'follow:'+Date.now(),kind:'follow'});
   previousFollowing.current=following;
  },[following]);
  useEffect(()=>{
@@ -40,7 +43,15 @@ export default function LiveActivityBar({state,following,pkActive=false}){
  const joinedTarget=document.querySelector('.classic-chat-activity');
  const joined=activity?.joined;
  const joinedProfile=joined&&identityFor({id:joined.user_id});
- return <>{!ended&&!announcement&&joined&&joinedTarget&&createPortal(<div key={activity.key} className="live-joined-activity live-chat-joined"><img src={joinedProfile?.avatar_url||joined.avatar_url||'/default-avatar.svg'} alt=""/><strong>{joinedProfile?.name||joined.name}</strong><ProfileIdentityBadges profile={{...joined,...joinedProfile}}/><span>joined</span></div>,joinedTarget,activity.key)}{!ended&&((activity&&!joined)||announcement)&&<div className="live-parity-activity" role="status">{announcement?<GlobalMessageBanner activeGlobalMsg={{...announcement,senderName:identityFor({id:announcement.user_id})?.name||'User',senderAvatar:identityFor({id:announcement.user_id})?.avatar_url}}/>:banner?pkActive?<div className="pk-gift-activity"><span className="pk-gift-person"><img src={banner.senderAvatar||'/default-avatar.svg'} alt=""/><strong>{banner.senderName}</strong></span><span aria-hidden="true">→</span><span className="pk-gift-item">{/\.(json|lottie)(\?|$)/i.test(bannerAsset||'')?<RoomEmojiAsset src={bannerAsset} loop={false}/>:<GiftAsset url={bannerAsset} alt={banner.giftName}/>}<span>{banner.giftName}</span></span><span aria-hidden="true">→</span><span className="pk-gift-person"><img src={banner.receiverAvatar||'/default-avatar.svg'} alt=""/><strong>{banner.receiverName}</strong></span></div>:<GiftActivityBanner largeGiftBanner={banner}/>:<div className="live-joined-activity">{activity.avatar&&<img src={activity.avatar} alt=""/>}{activity.text}</div>}</div>}{!ended&&!announcement&&presentationGift&&<CatalogGiftPresentation key={activity.key}
+ const activityText=act=>{
+  if(!act)return '';
+  if(act.kind==='follow')return t('s3.activityBar.following_channel');
+  if(act.joined)return t('s3.activityBar.user_joined',{name:joinedProfile?.name||act.joined.name});
+  if(typeof act.text==='string'&&act.text.endsWith(' joined the Stage'))return t('s3.activityBar.joined_stage',{name:act.text.slice(0,-17)});
+  if(typeof act.text==='string'&&act.text.endsWith(' left the Stage'))return t('s3.activityBar.left_stage',{name:act.text.slice(0,-15)});
+  return act.text||'';
+ };
+ return <>{!ended&&!announcement&&joined&&joinedTarget&&createPortal(<div key={activity.key} className="live-joined-activity live-chat-joined"><img src={joinedProfile?.avatar_url||joined.avatar_url||'/default-avatar.svg'} alt=""/><strong>{joinedProfile?.name||joined.name}</strong><ProfileIdentityBadges profile={{...joined,...joinedProfile}}/><span>{t('s3.activityBar.joined')}</span></div>,joinedTarget,activity.key)}{!ended&&((activity&&!joined)||announcement)&&<div className="live-parity-activity" role="status">{announcement?<GlobalMessageBanner activeGlobalMsg={{...announcement,senderName:identityFor({id:announcement.user_id})?.name||t('s3.activityBar.user_fallback'),senderAvatar:identityFor({id:announcement.user_id})?.avatar_url}}/>:banner?pkActive?<div className="pk-gift-activity"><span className="pk-gift-person"><img src={banner.senderAvatar||'/default-avatar.svg'} alt=""/><strong>{banner.senderName}</strong></span><span aria-hidden="true">→</span><span className="pk-gift-item">{/\.(json|lottie)(\?|$)/i.test(bannerAsset||'')?<RoomEmojiAsset src={bannerAsset} loop={false}/>:<GiftAsset url={bannerAsset} alt={banner.giftName}/>}<span>{banner.giftName}</span></span><span aria-hidden="true">→</span><span className="pk-gift-person"><img src={banner.receiverAvatar||'/default-avatar.svg'} alt=""/><strong>{banner.receiverName}</strong></span></div>:<GiftActivityBanner largeGiftBanner={banner}/>:<div className="live-joined-activity">{activity.avatar&&<img src={activity.avatar} alt=""/>}{activityText(activity)}</div>}</div>}{!ended&&!announcement&&presentationGift&&<CatalogGiftPresentation key={activity.key}
    gift={presentationGift} surface="broadcast" container={document.querySelector('.broadcast-stage')}
    onComplete={()=>setActivity(current=>current?.key===activity.key?null:current)}/> }</>;
 }

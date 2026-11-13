@@ -2,6 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Room,RoomEvent,Track} from 'livekit-client';
 import {Volume2,VolumeX} from 'lucide-react';
+import {useTranslation} from 'react-i18next';
 import {broadcast} from '@/lib/broadcast';
 import {useAuth} from '@/contexts/AuthContext';
 import {broadcastMediaSessions as sessions} from '@/lib/broadcastMediaSessions';
@@ -20,6 +21,7 @@ function choose(){
  void livePreviewLease.select(key?{key,epoch}:null,next?.[1].start).catch(()=>{});
 }
 export default function LivePreviewCard({item,allowRetained=false}){
+ const {t}=useTranslation();
  const {user}=useAuth();
  const element=useRef(null),room=useRef(null),audio=useRef(new Map()),mutedRef=useRef(true),[track,setTrack]=useState(null),[muted,setMuted]=useState(true),[silent,setSilent]=useState(false);
  useEffect(()=>{
@@ -29,7 +31,7 @@ export default function LivePreviewCard({item,allowRetained=false}){
   const epoch=()=>{const e=retained();return e?`${e.key}:${e.identity}:${e.users}:${e.state.status}:${e.state.suspendReason||''}`:'idle';};
   const start=async()=>{
    let identity=null,previewGeneration=null,r=null,timer=null,stopped=false;
-   const stop=async()=>{if(stopped)return;stopped=true;clearTimeout(timer);if(alive){setTrack(null);setMuted(true);setSilent(false);mutedRef.current=true;}for(const [t,el] of audio.current){t.detach(el);el.remove();}audio.current.clear();r?.removeAllListeners();await r?.disconnect();if(room.current===r)room.current=null;if(identity)try{await broadcast('preview_leave',{broadcastId:item.id,identity,previewGeneration});}catch{/* Exact server retirement ACK is still required before replacement/admission. */}};
+   const stop=async()=>{if(stopped)return;stopped=true;clearTimeout(timer);if(alive){setTrack(null);setMuted(true);setSilent(false);mutedRef.current=true;}for(const [trk,el] of audio.current){trk.detach(el);el.remove();}audio.current.clear();r?.removeAllListeners();await r?.disconnect();if(room.current===r)room.current=null;if(identity)try{await broadcast('preview_leave',{broadcastId:item.id,identity,previewGeneration});}catch{/* Exact server retirement ACK is still required before replacement/admission. */}};
    try{
     if(!eligible()||document.hidden)return stop;
     const e=retained(),source=e?{surface:'home',sourceBroadcastId:e.credential.broadcast.id,sourceIdentity:e.identity}:{};
@@ -46,8 +48,8 @@ export default function LivePreviewCard({item,allowRetained=false}){
      }
      setTrack(!pub?.isMuted&&pub?.track?.mediaStreamTrack?.readyState!=='ended'?pub?.track||null:null);
     };
-    r.on(RoomEvent.TrackSubscribed,t=>{if(t.kind===Track.Kind.Audio&&!videoOnly){const el=t.attach();el.muted=mutedRef.current;el.autoplay=true;document.body.appendChild(el);audio.current.set(t,el);}update();});
-    r.on(RoomEvent.TrackUnsubscribed,t=>{const el=audio.current.get(t);if(el){t.detach(el);el.remove();audio.current.delete(t);}update();});
+    r.on(RoomEvent.TrackSubscribed,trk=>{if(trk.kind===Track.Kind.Audio&&!videoOnly){const el=trk.attach();el.muted=mutedRef.current;el.autoplay=true;document.body.appendChild(el);audio.current.set(trk,el);}update();});
+    r.on(RoomEvent.TrackUnsubscribed,trk=>{const el=audio.current.get(trk);if(el){trk.detach(el);el.remove();audio.current.delete(trk);}update();});
     for(const event of [RoomEvent.TrackPublished,RoomEvent.TrackMuted,RoomEvent.TrackUnmuted,RoomEvent.ParticipantConnected,RoomEvent.ParticipantDisconnected])r.on(event,update);
     r.on(RoomEvent.Disconnected,()=>{void stop();});
     await r.connect(c.url,c.token,{autoSubscribe:!videoOnly});update();
@@ -63,8 +65,8 @@ export default function LivePreviewCard({item,allowRetained=false}){
   return()=>{alive=false;unsubscribe();observer.disconnect();visibleCards.delete(key);document.removeEventListener('visibilitychange',choose);choose();};
  },[item.id,allowRetained,user?.id]);
  const toggle=async()=>{if(silent)return;const next=!muted;try{if(!next)await room.current?.startAudio();mutedRef.current=next;for(const el of audio.current.values())el.muted=next;setMuted(next);}catch{mutedRef.current=true;for(const el of audio.current.values())el.muted=true;setMuted(true);}};
- return <article ref={element} className="live-discovery-card live-preview-card" data-preview-silent={silent||undefined}><Link to={item.channel_id?'/live/channel/'+item.channel_id:'/live/'+item.id} onClick={()=>void livePreviewLease.stop()} aria-label={'Join '+item.title}>
- <div className="live-discovery-art">{track?<BroadcastVideo track={track}/>:<img src={liveArtwork(item)} alt="" loading="lazy"/>}<span className="live-discovery-badge">LIVE</span></div>
+ return <article ref={element} className="live-discovery-card live-preview-card" data-preview-silent={silent||undefined}><Link to={item.channel_id?'/live/channel/'+item.channel_id:'/live/'+item.id} onClick={()=>void livePreviewLease.stop()} aria-label={t('s3.previewCard.join_title',{title:item.title})}>
+ <div className="live-discovery-art">{track?<BroadcastVideo track={track}/>:<img src={liveArtwork(item)} alt="" loading="lazy"/>}<span className="live-discovery-badge">{t('s3.previewCard.live_badge')}</span></div>
  <div className="live-discovery-copy"><img src={item.avatar_url||'/default-avatar.svg'} alt="" className="broadcast-avatar"/><div><strong>{item.title}</strong><span>{item.name}</span></div></div></Link>
- {track&&!silent&&<button className="live-preview-sound" aria-label={muted?'Unmute preview':'Mute preview'} onClick={toggle}>{muted?<VolumeX size={18}/>:<Volume2 size={18}/>}</button>}</article>;
+ {track&&!silent&&<button className="live-preview-sound" aria-label={muted?t('s3.previewCard.unmute_preview'):t('s3.previewCard.mute_preview')} onClick={toggle}>{muted?<VolumeX size={18}/>:<Volume2 size={18}/>}</button>}</article>;
 }

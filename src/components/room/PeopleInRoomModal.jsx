@@ -1,6 +1,7 @@
 import ParticipantRosterRow from './ParticipantRosterRow';
 import useSharedIdentities from '@/hooks/useParticipantIdentities';
 import React from "react";
+import { useTranslation } from "react-i18next";
 
 export default function PeopleInRoomModal({
   isOpen,
@@ -8,7 +9,10 @@ export default function PeopleInRoomModal({
   people = [],
   openUserCard,
 }) {
-  const identityFor = useSharedIdentities(isOpen ? people.map(person => person.identity || {id:person.user_id}) : []);
+  const { t } = useTranslation();
+  const identityFor = useSharedIdentities(
+    isOpen ? people.map(person => person.identity || { id: person.user_id }) : []
+  );
   if (!isOpen) return null;
 
   return (
@@ -66,22 +70,22 @@ export default function PeopleInRoomModal({
       `}</style>
 
       <div
-  className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300"
-  onClick={onClose}
-  aria-hidden="true"
-/>
+        className="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300"
+        onClick={onClose}
+        aria-hidden="true"
+      />
 
       <div
-  className="absolute inset-0 flex items-end sm:items-center justify-center p-3 sm:p-4"
-  onClick={onClose}
->
-  <div
-    className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-violet-100 overflow-hidden animate-modal-enter flex flex-col"
-    onClick={(e) => e.stopPropagation()}
-  >
+        className="absolute inset-0 flex items-end sm:items-center justify-center p-3 sm:p-4"
+        onClick={onClose}
+      >
+        <div
+          className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-violet-100 overflow-hidden animate-modal-enter flex flex-col"
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className="px-5 py-4 border-b border-violet-100 flex items-center justify-between bg-gradient-to-r from-violet-50 to-rose-50">
             <div className="font-bold text-slate-900 flex items-center gap-2">
-              People in room
+              {t("s2.roomModals.peopleInRoom")}
               <span className="bg-slate-200 text-slate-700 text-xs px-2 py-0.5 rounded-full font-semibold">
                 {people.length}
               </span>
@@ -91,7 +95,7 @@ export default function PeopleInRoomModal({
               className="min-h-[44px] min-w-[44px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 text-sm text-slate-500 hover:text-slate-900 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-all active:scale-95 font-medium"
               onClick={onClose}
             >
-              Close
+              {t("s2.roomModals.close")}
             </button>
           </div>
 
@@ -99,16 +103,18 @@ export default function PeopleInRoomModal({
             {people.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-12 text-slate-500">
                 <div className="text-4xl mb-3 opacity-50 animate-float">👻</div>
-                <div className="text-sm font-medium">No one is currently in the room.</div>
+                <div className="text-sm font-medium">{t("s2.roomModals.noOneInRoom")}</div>
               </div>
             ) : (
-              people.map((p, index) => {
-
-
-                return (
-                  <ParticipantRosterRow key={p.user_id || index} person={p} index={index} openUserCard={openUserCard} identityFor={identityFor}/>
-                );
-              })
+              people.map((p, index) => (
+                <ParticipantRosterRow
+                  key={p.user_id || index}
+                  person={p}
+                  index={index}
+                  openUserCard={openUserCard}
+                  identityFor={identityFor}
+                />
+              ))
             )}
           </div>
         </div>

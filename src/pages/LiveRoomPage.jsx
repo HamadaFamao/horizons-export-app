@@ -1,7 +1,7 @@
 import useStaffPractice from '@/hooks/useStaffPractice';
 import {createVoiceReconnect} from '@/lib/voiceReconnect.mjs';
 import VoiceConnectionStatus from '@/components/room/VoiceConnectionStatus';
-import {changeVoiceMicrophone, voiceFailureMessage} from '@/lib/voiceMicrophone.mjs';
+import {changeVoiceMicrophone} from '@/lib/voiceMicrophone.mjs';
 import { withCanonicalPkScores, createPkReadFence } from '@/lib/staffPkScores';
 import GiftPresentation from '@/components/gifts/GiftPresentation';
 import { createChatInvalidator, readCanonicalChat, roomBroadcastFields } from '@/lib/messageAuthority';
@@ -12,11 +12,13 @@ import { admitVoiceRoom, publicVoiceRoomFields } from '@/lib/voiceRoomAdmission'
 import {getGiftTier} from '@/lib/roomGiftTier';
 import RoomMusicPanel from '@/components/room/RoomMusicPanel';
 import { giftRequest } from '@/lib/giftRequest';
-import { communityMessageRequest, communityMessageError } from '@/lib/communityGlobalMessage';
-import { roomLockRequest, roomLockError } from '@/lib/roomLockRequest';
+import { communityMessageRequest } from '@/lib/communityGlobalMessage';
+import { roomLockRequest } from '@/lib/roomLockRequest';
 import VipBadge from '@/components/VipBadge';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import { supabase } from "@/lib/supabaseClient";
 import { ROOM_EMOJIS } from "@/lib/roomEmojis";
 import { useAuth } from "@/contexts/AuthContext";
@@ -25,7 +27,7 @@ import { useMiniRoom } from "@/contexts/MiniRoomContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import GiftPanel from "@/components/room/GiftPanel";
-import { roomGiftErrorMessage } from '@/lib/roomGiftErrors';
+import { isGiftRecipientUnavailable } from '@/lib/roomGiftErrors';
 import { getLevelFromXp } from "@/lib/xpLevelUtils";
 import PeopleInRoomButton from "@/components/room/PeopleInRoomButton";
 import PeopleInRoomModal from "@/components/room/PeopleInRoomModal";
@@ -74,6 +76,7 @@ import LudoGame from "@/components/room/LudoGame";
 import CrackGame from "@/components/room/CrackGame";
 import SlotGame from "@/components/room/SlotGame";
 import TriviaGame from "@/components/room/TriviaGame";
+import RoomCoverReminder from '@/components/RoomCoverReminder';
 
 import { FALLBACK_AVATAR } from "@/components/room/ludoUtils";
 
@@ -201,12 +204,12 @@ const getMicGiftTotalsStorageKey = (roomId) => `live_room_mic_gift_totals:${room
 
 
 const KICK_OPTIONS = [
-  { label: "5 minutes", minutes: 5 },
-  { label: "10 minutes", minutes: 10 },
-  { label: "15 minutes", minutes: 15 },
-  { label: "30 minutes", minutes: 30 },
-  { label: "60 minutes", minutes: 60 },
-  { label: "24 hours", minutes: 24 * 60 },
+  { key: "kick5m", minutes: 5 },
+  { key: "kick10m", minutes: 10 },
+  { key: "kick15m", minutes: 15 },
+  { key: "kick30m", minutes: 30 },
+  { key: "kick60m", minutes: 60 },
+  { key: "kick24h", minutes: 24 * 60 },
 ];
 
 const SPARKLE_CSS = `
@@ -277,7 +280,7 @@ const buildPkDisplaySidesFromSeats = (seatA, seatB, seats) => {
       occ?.name ||
       seat.display_name ||
       seat.name ||
-      "User";
+      i18n.t("s2.liveRoom.defaultUser");
 
     const avatarUrl =
       occ?.avatar_url ||
@@ -313,6 +316,7 @@ export default function LiveRoomPage() {
   // ==========================================
   // 1. Contexts & Router
   // ==========================================
+  const { t } = useTranslation();
   const { roomId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -321,6 +325,104 @@ export default function LiveRoomPage() {
   staffPracticeRef.current = staffPractice;
   const staffBenefits = useStaffBenefits(user?.id);
   const { setMiniRoomActive, setRoomData, miniRoomActive } = useMiniRoom();
+
+  const getGiftDisplayName = useCallback(
+    (gift) =>
+      (i18n.language?.startsWith("ar")
+        ? gift?.name_ar || gift?.name_en
+        : gift?.name_en || gift?.name_ar) || t("s2.liveRoom.defaultGift"),
+    [t]
+  );
+
+  const getLocalizedVoiceFailure = useCallback(
+    (error) => {
+      const name = error?.name || "";
+      const code = typeof error === "string" ? error : error?.message || "";
+      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+        return t("s2.liveRoom.voiceErrMicBlocked");
+      }
+      if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        return t("s2.liveRoom.voiceErrNoMic");
+      }
+      if (name === "NotReadableError" || name === "TrackStartError") {
+        return t("s2.liveRoom.voiceErrMicStart");
+      }
+      if (name === "SecurityError" || code === "voice_secure_context_required") {
+        return t("s2.liveRoom.voiceErrSecureContext");
+      }
+      if (name === "OverconstrainedError" || name === "ConstraintNotSatisfiedError") {
+        return t("s2.liveRoom.voiceErrMicUnavailable");
+      }
+      if (name === "DeviceUnsupportedError" || name === "NotSupportedError" || code === "voice_media_unsupported") {
+        return t("s2.liveRoom.voiceErrUnsupported");
+      }
+      if (code === "voice_publish_pending") return t("s2.liveRoom.voiceErrPublishPending");
+      if (code === "voice_seat_required" || code === "voice_publish_not_authorized") {
+        return t("s2.liveRoom.voiceErrSeatRequired");
+      }
+      if (code === "voice_microphone_cancelled") return t("s2.liveRoom.voiceErrCancelled");
+      if (code === "voice_context_retired") return t("s2.liveRoom.voiceErrContextRetired");
+      if (code === "voice_not_connected") return t("s2.liveRoom.voiceErrNotConnected");
+      if (code === "room_admission_required" || (name === "ConnectionError" && error?.reasonName === "NotAllowed")) {
+        return t("s2.liveRoom.voiceErrAdmissionRequired");
+      }
+      if (code === "voice_authority_unavailable" || code === "voice_authority_stale") {
+        return t("s2.liveRoom.voiceErrAuthorityUnavailable");
+      }
+      if (
+        name === "NetworkError" ||
+        name === "TimeoutError" ||
+        name === "FunctionsFetchError" ||
+        name === "SignalReconnectError" ||
+        name === "ConnectionError"
+      ) {
+        return t("s2.liveRoom.voiceErrNetwork");
+      }
+      return t("s2.liveRoom.voiceErrGenericMic");
+    },
+    [t]
+  );
+
+  const getLocalizedGlobalMsgError = useCallback(
+    (error) => {
+      const key = error?.error || error?.message || "";
+      if (key === "insufficient_coins") return t("s2.liveRoom.globalMsgErrInsufficientCoins");
+      if (key === "invalid_message") return t("s2.liveRoom.globalMsgErrInvalid");
+      if (key === "not_authenticated") return t("s2.liveRoom.globalMsgErrNotAuth");
+      if (key === "room_access_denied") return t("s2.liveRoom.globalMsgErrAccessDenied");
+      if (key === "request_conflict") return t("s2.liveRoom.globalMsgErrConflict");
+      if (key === "cooldown") return t("s2.liveRoom.globalMsgErrCooldown");
+      return t("s2.liveRoom.globalMsgErrUnconfirmed");
+    },
+    [t]
+  );
+
+  const getLocalizedRoomLockError = useCallback(
+    (error) => {
+      const message = String(error?.message || "");
+      if (message.includes("insufficient_coins")) return t("s2.liveRoom.lockErrInsufficientCoins");
+      if (message.includes("room_management_required")) return t("s2.liveRoom.lockErrManagementRequired");
+      if (message.includes("active_lock_plan_required")) return t("s2.liveRoom.lockErrPlanRequired");
+      if (message.includes("invalid_lock_pin")) return t("s2.liveRoom.lockErrInvalidPin");
+      return t("s2.liveRoom.lockErrUnconfirmed");
+    },
+    [t]
+  );
+
+  const getLocalizedGiftError = useCallback(
+    (error) => {
+      if (isGiftRecipientUnavailable(error)) return t("s2.liveRoom.giftErrHostUnavailable");
+      const code = error?.error_code || error?.error || error?.message || error;
+      if (code === "not_authenticated") return t("s2.liveRoom.giftErrNotAuth");
+      if (code === "cannot_gift_yourself") return t("s2.liveRoom.giftErrSelf");
+      if (code === "insufficient_coins") return t("s2.liveRoom.giftErrInsufficientCoins");
+      if (code === "gift_not_found") return t("s2.liveRoom.giftErrNotFound");
+      if (code === "gift_not_available_in_room") return t("s2.liveRoom.giftErrNotAvailableInRoom");
+      if (String(code || "").startsWith("Gift not in bag")) return t("s2.liveRoom.giftErrOutOfStock");
+      return t("s2.liveRoom.giftErrDeliveryFailed");
+    },
+    [t]
+  );
 
   // ==========================================
   // 2. Refs
@@ -561,7 +663,7 @@ export default function LiveRoomPage() {
       message: data.message,
       user_id: data.user_id,
       room_id: data.room_id,
-      senderName: profile?.name || 'User',
+      senderName: profile?.name || i18n.t('s2.liveRoom.defaultUser'),
       senderAvatar: profile?.avatar_url || null,
       created_at: data.created_at,
     };
@@ -593,7 +695,7 @@ export default function LiveRoomPage() {
             message: msg.message,
             user_id: msg.user_id,
             room_id: msg.room_id,
-            senderName: profile?.name || 'User',
+            senderName: profile?.name || i18n.t('s2.liveRoom.defaultUser'),
             senderAvatar: profile?.avatar_url || null,
             created_at: msg.created_at,
           };
@@ -698,7 +800,7 @@ export default function LiveRoomPage() {
         const profile = profilesMap.get(f.user_id) || {};
         return {
           user_id: f.user_id,
-          name: profile.name || 'User',
+          name: profile.name || t('s2.liveRoom.defaultUser'),
           avatar_url: profile.avatar_url || null,
           is_vip: !!profile.is_vip,
           vip_number: profile.vip_number || null,
@@ -756,7 +858,7 @@ export default function LiveRoomPage() {
           });
         }
 
-        toastSuccess('Removed from favorites', 1200);
+        toastSuccess(t('s2.liveRoom.removedFromFavorites'), 1200);
       } else {
         const { error } = await supabase
           .from('live_room_follows')
@@ -783,14 +885,14 @@ export default function LiveRoomPage() {
           });
         }
 
-        toastSuccess('❤️ Added to favorites', 1200);
+        toastSuccess(t('s2.liveRoom.addedToFavorites'), 1200);
       }
     } catch (err) {
       // Revert optimistic update on error
       console.warn('[LiveRoomPage] toggle follow failed, rolling back', err);
       setIsFollowingRoom(wasFollowing);
       setFollowsCount((prev) => Math.max(0, prev + (wasFollowing ? 1 : -1)));
-      toast('Failed to update follow', 1400);
+      toast(t('s2.liveRoom.failedUpdateFollow'), 1400);
     }
   };
 
@@ -913,7 +1015,7 @@ return {
 
   const merged = onlineUsers.map((p) => ({
     user_id: p.user_id,
-    name: p.display_name || "User",
+    name: p.display_name || t("s2.liveRoom.defaultUser"),
     avatar: p.avatar_url || "",
     is_host: p.user_id === room?.owner_user_id,
     support_coins: sendersMap.get(p.user_id) || 0,
@@ -1061,7 +1163,7 @@ const scheduleLeaderboardRefresh = useCallback((delay = 500) => {
     return {
       rank: index + 1,
       user_id: uid,
-      name: profile?.name || "User",
+      name: profile?.name || t("s2.liveRoom.defaultUser"),
       avatar: profile?.avatar_url || "",
       coins: Number(row[coinsColumn] || 0),
       is_vip: !!profile?.is_vip,
@@ -1177,7 +1279,7 @@ useEffect(() => {
           return prev.filter((s) => s !== seatNoStr);
         }
         if (prev.length >= requiredCount) {
-          toast(`Max ${requiredCount} seats for Side A`, 1200);
+          toast(t("s2.liveRoom.maxSeatsSideA", { count: requiredCount }), 1200);
           return prev;
         }
         return [...prev, seatNoStr];
@@ -1190,7 +1292,7 @@ useEffect(() => {
         return prev.filter((s) => s !== seatNoStr);
       }
       if (prev.length >= requiredCount) {
-        toast(`Max ${requiredCount} seats for Side B`, 1200);
+        toast(t("s2.liveRoom.maxSeatsSideB", { count: requiredCount }), 1200);
         return prev;
       }
       return [...prev, seatNoStr];
@@ -1206,13 +1308,13 @@ useEffect(() => {
     if (p) {
       return {
         id: p.user_id,
-        name: p.name || p.username || p.display_name || p.full_name || "Host",
+        name: p.name || p.username || p.display_name || p.full_name || t("s2.liveRoom.host"),
         isHost: true,
         avatar_url: p.avatar_url || p.photo_url || p.profile_image || p.image || p.avatar || null
       };
     }
-    return { id: room.owner_user_id, name: "Host", isHost: true, avatar_url: null };
-  }, [room?.owner_user_id, activeParticipants]);
+    return { id: room.owner_user_id, name: t("s2.liveRoom.host"), isHost: true, avatar_url: null };
+  }, [room?.owner_user_id, activeParticipants, t]);
 
   const isOwner = useMemo(() => {
     return !!(room?.owner_user_id && user?.id && String(room.owner_user_id) === String(user.id));
@@ -1231,7 +1333,7 @@ useEffect(() => {
           activeParticipants.find(p => String(p.id) === String(seat.user_id)) ||
           // Canonical seats have already been checked against active participants.
           // A delayed public-profile read must not turn an occupied seat into Empty.
-          { user_id: seat.user_id, display_name: "User", avatar_url: null };
+          { user_id: seat.user_id, display_name: t("s2.liveRoom.defaultUser"), avatar_url: null };
       }
 
       const renderedSeat = {
@@ -1243,7 +1345,7 @@ useEffect(() => {
 
       return renderedSeat;
     });
-  }, [micSeats, activeParticipants]);
+  }, [micSeats, activeParticipants, t]);
 
   const occupiedPkEligibleSeats = useMemo(() => {
     return (effectiveSeats || []).filter((s) => !!s.user_id && !!s.occupant);
@@ -1256,11 +1358,11 @@ useEffect(() => {
         const participant = participantsMap?.[s.user_id];
         return {
           user_id: s.user_id,
-          name: participant?.name || participant?.display_name || 'User',
+          name: participant?.name || participant?.display_name || t("s2.liveRoom.defaultUser"),
           avatar_url: participant?.avatar_url || null,
         };
       });
-  }, [effectiveSeats, participantsMap]);
+  }, [effectiveSeats, participantsMap, t]);
 
   const micUsersForGift = useMemo(() => {
     const users = [];
@@ -1268,11 +1370,11 @@ useEffect(() => {
     (effectiveSeats || []).forEach(seat => {
       if (seat.user_id && seat.user_id !== user?.id && !seen.has(seat.user_id)) {
         seen.add(seat.user_id);
-        users.push(seat.occupant || { id: seat.user_id, user_id: seat.user_id, name: "User" });
+        users.push(seat.occupant || { id: seat.user_id, user_id: seat.user_id, name: t("s2.liveRoom.defaultUser") });
       }
     });
     return users;
-  }, [effectiveSeats, user?.id]);
+  }, [effectiveSeats, user?.id, t]);
 
   const roomUsersForGift = useMemo(() => {
     const users = [];
@@ -1288,26 +1390,28 @@ useEffect(() => {
   }, [activeParticipants, user?.id]);
 
   const giftPanelUsers = useMemo(() => {
+    const allLabel = t("s2.liveRoom.everyoneInRoom");
+    const micLabel = t("s2.liveRoom.everyoneOnMic");
     const allOption = {
       id: 'all_users_virtual',
       user_id: 'all_users_virtual',
-      name: `Everyone in the room`,
-      display_name: `Everyone in the room`,
-      username: `Everyone in the room`,
-      full_name: `Everyone in the room`,
+      name: allLabel,
+      display_name: allLabel,
+      username: allLabel,
+      full_name: allLabel,
       avatar_url: null,
     };
     const micOption = {
       id: 'mic_users_virtual',
       user_id: 'mic_users_virtual',
-      name: `Everyone on mic`,
-      display_name: `Everyone on mic`,
-      username: `Everyone on mic`,
-      full_name: `Everyone on mic`,
+      name: micLabel,
+      display_name: micLabel,
+      username: micLabel,
+      full_name: micLabel,
       avatar_url: null,
     };
     return [allOption, micOption, ...activeParticipants];
-  }, [activeParticipants]);
+  }, [activeParticipants, t]);
 
   const pkSideA = useMemo(() => {
     const fromParticipants = (pkParticipants || []).filter((p) => p.side === "A");
@@ -1317,7 +1421,7 @@ useEffect(() => {
       fromParticipants.length > 0 &&
       fromParticipants.some(
         (p) =>
-          (p?.display_name && p.display_name !== "User") ||
+          (p?.display_name && p.display_name !== t("s2.liveRoom.defaultUser")) ||
           (p?.avatar_url && p.avatar_url !== FALLBACK_AVATAR)
       );
 
@@ -1327,7 +1431,7 @@ useEffect(() => {
     }
 
     return hasRealParticipantData ? fromParticipants : fromDisplaySides;
-  }, [pkParticipants, pkDisplaySides]);
+  }, [pkParticipants, pkDisplaySides, t]);
 
   const pkSideB = useMemo(() => {
     const fromParticipants = (pkParticipants || []).filter((p) => p.side === "B");
@@ -1337,7 +1441,7 @@ useEffect(() => {
       fromParticipants.length > 0 &&
       fromParticipants.some(
         (p) =>
-          (p?.display_name && p.display_name !== "User") ||
+          (p?.display_name && p.display_name !== t("s2.liveRoom.defaultUser")) ||
           (p?.avatar_url && p.avatar_url !== FALLBACK_AVATAR)
       );
 
@@ -1346,7 +1450,7 @@ useEffect(() => {
     }
 
     return hasRealParticipantData ? fromParticipants : fromDisplaySides;
-  }, [pkParticipants, pkDisplaySides]);
+  }, [pkParticipants, pkDisplaySides, t]);
 
   const pkRemainingLabel = useMemo(() => {
   const totalSec = Math.floor(pkRemainingMs / 1000);
@@ -1369,7 +1473,7 @@ useEffect(() => {
       if (user?.id && String(p.user_id) === String(user.id)) return;
 
       const id = `${p.user_id}_${Date.now()}`;
-      const name = p?.display_name || "User";
+      const name = p?.display_name || t("s2.liveRoom.defaultUser");
       const avatar = p?.avatar_url || FALLBACK_AVATAR;
 
       setJoinNotifs((prev) => {
@@ -1382,7 +1486,7 @@ useEffect(() => {
         setJoinNotifs((prev) => prev.filter((x) => x.id !== id));
       }, 3500);
     },
-    [user?.id]
+    [user?.id, t]
   );
 
   const micChangePendingRef = useRef(false);
@@ -1400,9 +1504,11 @@ useEffect(() => {
       setIsMicMuted(nextMuted);
       setFilterMuted(nextMuted);
     } catch (error) {
-      if (livekitRoomRef.current === lkRoom && error?.message !== "voice_microphone_cancelled") toast(voiceFailureMessage(error), 4000);
+      if (livekitRoomRef.current === lkRoom && error?.message !== "voice_microphone_cancelled") {
+        toast(getLocalizedVoiceFailure(error), 4000);
+      }
     } finally { micChangePendingRef.current = false; setMicChangePending(false); }
-  }, [isMicMuted, micSeats, user?.id]);
+  }, [isMicMuted, micSeats, user?.id, getLocalizedVoiceFailure]);
 
   // ==========================================
   // 5. Derived Variables
@@ -1473,7 +1579,7 @@ useEffect(() => {
   const sendGlobalMessage = async () => {
     const text = globalMsgText.trim();
     if (!text || !user?.id || !roomId || globalSendingRef.current) return;
-    if ([...text].length > 100) { toast('Message too long. Max 100 characters', 1400); return; }
+    if ([...text].length > 100) { toast(t('s2.liveRoom.globalMsgTooLong'), 1400); return; }
     globalSendingRef.current = true;
     setSendingGlobalMsg(true);
     try {
@@ -1499,9 +1605,9 @@ useEffect(() => {
       setGlobalMsgText('');
       setIsGlobalMsgMode(false);
       setShowTemplates(false);
-      toastSuccess('🌍 Global message sent!', 1400);
+      toastSuccess(t('s2.liveRoom.globalMsgSent'), 1400);
     } catch (error) {
-      toast(communityMessageError(error), 2500);
+      toast(getLocalizedGlobalMsgError(error), 2500);
     } finally {
       globalSendingRef.current = false;
       setSendingGlobalMsg(false);
@@ -1536,7 +1642,7 @@ useEffect(() => {
 
   const changeVoiceFilter = async (filterId) => {
     if (!livekitRoomRef.current) {
-      toast('You must be on a seat to use voice filters', 1400);
+      toast(t('s2.liveRoom.voiceFilterNeedSeat'), 1400);
       return;
     }
 
@@ -1570,14 +1676,20 @@ useEffect(() => {
       }
 
       if (filterId === 'none') {
-        toastSuccess('🎤 Filter removed', 1200);
+        toastSuccess(t('s2.liveRoom.voiceFilterRemoved'), 1200);
       } else {
         const filter = VOICE_FILTERS.find(f => f.id === filterId);
-        toastSuccess(`${filter?.emoji} ${filter?.label} filter applied`, 1200);
+        toastSuccess(
+          t('s2.liveRoom.voiceFilterApplied', {
+            emoji: filter?.emoji || '🎤',
+            label: t(`s2.liveRoom.voiceFilter_${filterId}`),
+          }),
+          1200
+        );
       }
     } catch (err) {
       console.error('[VOICE_FILTER_APPLY_ERROR]', err);
-      toast('Failed to apply voice filter', 1400);
+      toast(t('s2.liveRoom.voiceFilterFailed'), 1400);
       setActiveFilter('none');
     }
   };
@@ -1596,19 +1708,19 @@ useEffect(() => {
     if (!canModerate || !roomId || !user?.id) return;
     const trackUrl = String(track?.audio_url || track?.file_url || '').trim();
     if (!trackUrl || !isLicensedAudioUrl(trackUrl)) {
-      toast('Only Famo licensed audio tracks are allowed', 1500);
+      toast(t('s2.liveRoom.onlyFamoLicensedAudio'), 1500);
       return;
     }
 
     if (playlist.some((s) => (s.file_url || s.audio_url) === trackUrl)) {
-      toast('Track is already in room playlist', 1300);
+      toast(t('s2.liveRoom.trackAlreadyInPlaylist'), 1300);
       return;
     }
 
     setAddingTrackUrl(trackUrl);
     setUploadingSong(true);
     try {
-      const title = track.title || 'Licensed Track';
+      const title = track.title || t('s2.liveRoom.licensedTrack');
       const { error: dbError } = await supabase
         .from('room_songs')
         .insert({
@@ -1633,14 +1745,14 @@ useEffect(() => {
             isSessionOnly: true,
           },
         ]);
-        toastSuccess('🎵 Added to session playlist!', 1400);
+        toastSuccess(t('s2.liveRoom.addedToSessionPlaylist'), 1400);
         return;
       }
 
       await fetchPlaylist();
-      toastSuccess('🎵 Licensed track added!', 1400);
+      toastSuccess(t('s2.liveRoom.licensedTrackAdded'), 1400);
     } catch (err) {
-      toast(err?.message || 'Failed to add track', 1400);
+      toast(err?.message || t('s2.liveRoom.failedAddTrack'), 1400);
     } finally {
       setAddingTrackUrl(null);
       setUploadingSong(false);
@@ -1728,7 +1840,7 @@ useEffect(() => {
     );
 
     if (!success) {
-      toast('Failed to play licensed track', 1400);
+      toast(t('s2.liveRoom.failedPlayLicensedTrack'), 1400);
       setMusicPlaying(false);
       setCurrentSongIndex(null);
       setActiveLicensedTrack(null);
@@ -1792,7 +1904,7 @@ useEffect(() => {
         payload: {
           room_id: roomId,
           action: 'play',
-          song_title: meta.title || 'Licensed Track',
+          song_title: meta.title || t('s2.liveRoom.licensedTrack'),
           file_url: trackUrl,
           artist_name: meta.artist_name || 'Famo Studio',
           license_type: meta.license_type || 'royalty_free',
@@ -1819,7 +1931,7 @@ useEffect(() => {
 
     const success = await roomMusicPlayer.playSong(meta, livekitRoomRef.current);
     if (!success) {
-      toast('Failed to play licensed track', 1400);
+      toast(t('s2.liveRoom.failedPlayLicensedTrack'), 1400);
       setMusicPlaying(false);
       setActiveLicensedTrack(null);
       setMusicStartedBy(null);
@@ -1903,7 +2015,7 @@ useEffect(() => {
       if (currentSongIndex !== null && deletingIndex >= 0 && deletingIndex < currentSongIndex) {
         setCurrentSongIndex((prev) => prev - 1);
       }
-      toastSuccess('🗑 Song removed', 1200);
+      toastSuccess(t('s2.liveRoom.songRemoved'), 1200);
       return;
     }
 
@@ -1913,7 +2025,7 @@ useEffect(() => {
       .eq('id', songId);
 
     if (error) {
-      toast('Failed to delete song', 1400);
+      toast(t('s2.liveRoom.failedDeleteSong'), 1400);
       return;
     }
 
@@ -1925,7 +2037,7 @@ useEffect(() => {
     }
 
     await fetchPlaylist();
-    toastSuccess('🗑 Song removed', 1200);
+    toastSuccess(t('s2.liveRoom.songRemoved'), 1200);
   };
 
   const moveSong = async (index, direction) => {
@@ -2012,7 +2124,7 @@ useEffect(() => {
     setGiftPanelTarget(targetUser.id);
     setGiftSelectedRecipient({
       id: targetUser.id,
-      name: targetUser.name || targetUser.username || targetUser.display_name || targetUser.full_name || "User",
+      name: targetUser.name || targetUser.username || targetUser.display_name || targetUser.full_name || t("s2.liveRoom.defaultUser"),
       isHost: String(targetUser.id) === String(room?.owner_user_id),
       avatar_url: targetUser.avatar_url || targetUser.photo_url || targetUser.profile_image || targetUser.image || targetUser.avatar || null
     });
@@ -2021,15 +2133,16 @@ useEffect(() => {
   };
 
   const openGiftPanelForAll = () => {
+    const allLabel = t('s2.liveRoom.everyoneInRoom');
     setGiftTarget(null);
     setGiftPanelTarget(room?.owner_user_id || null);
     setGiftSelectedRecipient({
       id: 'all_users_virtual',
       user_id: 'all_users_virtual',
-      name: 'Everyone in the room',
-      display_name: 'Everyone in the room',
-      username: 'Everyone in the room',
-      full_name: 'Everyone in the room',
+      name: allLabel,
+      display_name: allLabel,
+      username: allLabel,
+      full_name: allLabel,
       avatar_url: null,
     });
     setGiftTargetMode("all");
@@ -2066,7 +2179,7 @@ useEffect(() => {
         return;
       }
 
-      const effect = buildLiveRoomGiftEffect(fullEvent, "en");
+      const effect = buildLiveRoomGiftEffect(fullEvent, i18n.language?.startsWith("ar") ? "ar" : "en");
       const finalQty = overrideQuantity || fullEvent?.quantity || 1;
 
       console.log("[ROOM_GIFT_EVENT_FULL]", fullEvent);
@@ -2236,17 +2349,18 @@ useEffect(() => {
         content_type: "gift",
         created_at: fullEvent.created_at || new Date().toISOString(),
         sender_id: fullEvent.sender_id,
-        sender_name: fullEvent.sender_name || "User",
+        sender_name: fullEvent.sender_name || t("s2.liveRoom.defaultUser"),
         sender_avatar: fullEvent.sender_avatar,
         receiver_id: fullEvent.receiver_id,
-        receiver_name: fullEvent.receiver_name || "User",
+        receiver_name: fullEvent.receiver_name || t("s2.liveRoom.defaultUser"),
         receiver_avatar: fullEvent.receiver_avatar,
         gift_id: fullEvent.gift_id,
         gift_name:
           effect?.gift_name ||
-          fullEvent.gift_name_en ||
-          fullEvent.gift_name_ar ||
-          "Gift",
+          (i18n.language?.startsWith("ar")
+            ? fullEvent.gift_name_ar || fullEvent.gift_name_en
+            : fullEvent.gift_name_en || fullEvent.gift_name_ar) ||
+          t("s2.liveRoom.defaultGift"),
         gift_icon:
           effect?.icon_url ||
           fullEvent.icon_url ||
@@ -2292,19 +2406,11 @@ useEffect(() => {
       ''
     ).toLowerCase();
 
-    const selectedName = String(
-      selectedUser?.name ||
-      selectedUser?.display_name ||
-      selectedUser?.username ||
-      selectedUser?.full_name ||
-      ''
-    ).toLowerCase();
-
-    if (explicitMode === 'all' || selectedId === 'all_users_virtual' || selectedName.includes('everyone in the room')) {
+    if (explicitMode === 'all' || selectedId === 'all_users_virtual') {
       return 'all';
     }
 
-    if (explicitMode === 'mic' || selectedId === 'mic_users_virtual' || selectedName.includes('everyone on mic')) {
+    if (explicitMode === 'mic' || selectedId === 'mic_users_virtual') {
       return 'mic';
     }
 
@@ -2352,7 +2458,7 @@ useEffect(() => {
       });
 
       if (!resolvedGiftId) {
-        toast('Gift id is missing', 1400);
+        toast(t('s2.liveRoom.giftIdMissing'), 1400);
         return;
       }
 
@@ -2360,7 +2466,7 @@ useEffect(() => {
         const targets = (roomUsersForGift || []).filter(Boolean);
 
         if (!targets.length) {
-          toast('No users in room', 1400);
+          toast(t('s2.liveRoom.noUsersInRoom'), 1400);
           return;
         }
 
@@ -2407,8 +2513,8 @@ useEffect(() => {
           message: resolvedMessage || '',
           quantity: giftQuantity || 1,
           targetMode: 'all',
-          receiverName: giftSelectedRecipient?.name || giftTarget?.name || 'Everyone in the room',
-          giftName: payload?.gift?.name_en || payload?.gift?.name_ar || payload?.gift?.code || payload?.giftName || 'Gift',
+          receiverName: giftSelectedRecipient?.name || giftTarget?.name || t('s2.liveRoom.everyoneInRoom'),
+          giftName: getGiftDisplayName(payload?.gift) !== t('s2.liveRoom.defaultGift') ? getGiftDisplayName(payload?.gift) : (payload?.gift?.code || payload?.giftName || t('s2.liveRoom.defaultGift')),
           giftIconUrl: selectedGift?.icon_url || selectedGift?.iconUrl || selectedGift?.image || payload?.giftIconUrl || '',
           giftEmoji: selectedGift?.emoji || ''
         });
@@ -2429,7 +2535,7 @@ useEffect(() => {
         const targets = (micUsersForGift || []).filter(Boolean);
 
         if (!targets.length) {
-          toast('No users on mic', 1400);
+          toast(t('s2.liveRoom.noUsersOnMic'), 1400);
           return;
         }
 
@@ -2473,8 +2579,8 @@ useEffect(() => {
           message: resolvedMessage || '',
           quantity: giftQuantity || 1,
           targetMode: 'mic',
-          receiverName: giftSelectedRecipient?.name || giftTarget?.name || 'Everyone on mic',
-          giftName: payload?.gift?.name_en || payload?.gift?.name_ar || payload?.gift?.code || payload?.giftName || 'Gift',
+          receiverName: giftSelectedRecipient?.name || giftTarget?.name || t('s2.liveRoom.everyoneOnMic'),
+          giftName: getGiftDisplayName(payload?.gift) !== t('s2.liveRoom.defaultGift') ? getGiftDisplayName(payload?.gift) : (payload?.gift?.code || payload?.giftName || t('s2.liveRoom.defaultGift')),
           giftIconUrl: selectedGift?.icon_url || selectedGift?.iconUrl || selectedGift?.image || payload?.giftIconUrl || '',
           giftEmoji: selectedGift?.emoji || ''
         });
@@ -2492,7 +2598,7 @@ useEffect(() => {
       }
 
       if (!resolvedReceiverId) {
-        toast('Receiver user id is missing', 1400);
+        toast(t('s2.liveRoom.receiverIdMissing'), 1400);
         return;
       }
 
@@ -2530,7 +2636,7 @@ useEffect(() => {
           quantity: giftQuantity || 1,
           targetMode: 'single',
           receiverName: giftSelectedRecipient?.name || giftTarget?.name || null,
-          giftName: payload?.gift?.name_en || payload?.gift?.name_ar || payload?.gift?.code || payload?.giftName || 'Gift',
+          giftName: getGiftDisplayName(payload?.gift) !== t('s2.liveRoom.defaultGift') ? getGiftDisplayName(payload?.gift) : (payload?.gift?.code || payload?.giftName || t('s2.liveRoom.defaultGift')),
           giftIconUrl: selectedGift?.icon_url || selectedGift?.iconUrl || selectedGift?.image || payload?.giftIconUrl || '',
           giftEmoji: selectedGift?.emoji || ''
         });
@@ -2548,7 +2654,7 @@ useEffect(() => {
 
     } catch (err) {
       console.error("ROOM_GIFT_EXCEPTION", err);
-      toast(roomGiftErrorMessage(err), 3500);
+      toast(getLocalizedGiftError(err), 3500);
     }
   };
 
@@ -2575,7 +2681,8 @@ useEffect(() => {
         const targets = (roomUsersForGift || []).filter(Boolean);
 
         if (!targets.length) {
-          throw new Error('No users in room');
+          toast(t('s2.liveRoom.noUsersInRoom'), 1400);
+          return;
         }
 
         for (const roomUser of targets) {
@@ -2623,7 +2730,8 @@ useEffect(() => {
         const targets = (micUsersForGift || []).filter(Boolean);
 
         if (!targets.length) {
-          throw new Error('No users on mic');
+          toast(t('s2.liveRoom.noUsersOnMic'), 1400);
+          return;
         }
 
         for (const micUser of targets) {
@@ -2668,7 +2776,8 @@ useEffect(() => {
       }
 
       if (!lastSentGift.receiverId) {
-        throw new Error('Receiver user id is missing');
+        toast(t('s2.liveRoom.receiverIdMissing'), 1400);
+        return;
       }
 
       const result = await sendLiveRoomGift({
@@ -2705,7 +2814,7 @@ useEffect(() => {
       }
     } catch (err) {
       console.error("ROOM_GIFT_REPEAT_EXCEPTION", err);
-      toast(roomGiftErrorMessage(err), 3500);
+      toast(getLocalizedGiftError(err), 3500);
     } finally {
       setRepeatSending(false);
     }
@@ -2749,7 +2858,7 @@ useEffect(() => {
           if (attempt !== voiceAttemptRef.current) return;
           setIsMicMuted(true);
           setVoiceError(error);
-          toast(voiceFailureMessage(error), 4000);
+          toast(getLocalizedVoiceFailure(error), 4000);
         },
         onRetire: (error) => {
           if (attempt !== voiceAttemptRef.current) return;
@@ -2796,7 +2905,7 @@ useEffect(() => {
     } catch (e) {
       console.error("Voice stop error:", e);
       setVoiceStatus("error");
-      setVoiceError(e?.message || "stop voice failed");
+      setVoiceError(e || new Error("voice_stop_failed"));
     }
   };
 
@@ -2814,9 +2923,9 @@ useEffect(() => {
     try {
       const copyText = room?.public_room_id ? `#${room.public_room_id}` : `#${String(roomId).slice(0, 8)}`;
       await navigator.clipboard.writeText(copyText);
-      toast("✅ Room ID copied", 1200);
+      toast(t("s2.liveRoom.roomIdCopied"), 1200);
     } catch {
-      toast("❌ Failed to copy", 1200);
+      toast(t("s2.liveRoom.failedCopy"), 1200);
     }
   };
 
@@ -2835,7 +2944,7 @@ useEffect(() => {
     (data || []).forEach((p) => {
       const normalized = {
         ...p,
-        name: p?.name || "User",
+        name: p?.name || t("s2.liveRoom.defaultUser"),
         avatar_url: p?.avatar_url || null,
       };
       m.set(p.id, normalized);
@@ -2861,7 +2970,7 @@ useEffect(() => {
     const normalized = data
       ? {
         ...data,
-        name: data?.name || "User",
+        name: data?.name || t("s2.liveRoom.defaultUser"),
         avatar_url: data?.avatar_url || null,
       }
       : null;
@@ -2963,7 +3072,7 @@ useEffect(() => {
 };
 
   const mentionUser = (profile) => {
-    const name = profile?.name || profile?.display_name || profile?.full_name || "User";
+    const name = profile?.name || profile?.display_name || profile?.full_name || t("s2.liveRoom.defaultUser");
     setText((prev) => {
       const prefix = prev?.trim().length ? prev + " " : "";
       return `${prefix}@${name} `;
@@ -3040,10 +3149,10 @@ useEffect(() => {
       await broadcastKick({ targetUserId: kickTargetId, untilIso: bannedUntilIso, isBan: false });
 
       closeKickConfirm();
-      toast(`👢 Kicked for ${kickMinutes} minutes`, 1400);
+      toast(t("s2.liveRoom.kickedForMinutes", { minutes: kickMinutes }), 1400);
     } catch (e) {
       console.error(e);
-      setErr(e?.message || "Failed to kick user");
+      setErr(e?.message || t("s2.liveRoom.failedKickUser"));
       setKickBusy(false);
     }
   };
@@ -3066,7 +3175,7 @@ useEffect(() => {
     if (!banTargetId || !user?.id || !roomId) return;
 
     if (!isOwner && room?.owner_user_id && String(banTargetId) === String(room?.owner_user_id)) {
-      toast("Not allowed", 1400);
+      toast(t("s2.liveRoom.notAllowed"), 1400);
       return;
     }
 
@@ -3103,7 +3212,7 @@ useEffect(() => {
       await broadcastKick({ targetUserId: banTargetId, untilIso: null, isBan: true });
 
       closeBanConfirm();
-      toast("⛔ User banned", 1400);
+      toast(t("s2.liveRoom.userBanned"), 1400);
 
       if (showSettings && settingsTab === "bans") {
         const list = await fetchBans();
@@ -3111,7 +3220,7 @@ useEffect(() => {
       }
     } catch (e) {
       console.error(e);
-      setErr(e?.message || "Failed to ban user");
+      setErr(e?.message || t("s2.liveRoom.failedBanUser"));
       setBanBusy(false);
     }
   };
@@ -3146,13 +3255,13 @@ useEffect(() => {
         const p = map.get(r.user_id);
         return {
           ...r,
-          display_name: p?.name || "User",
+          display_name: p?.name || t("s2.liveRoom.defaultUser"),
           avatar_url: p?.avatar_url || null,
         };
       });
     } catch (e) {
       console.error(e);
-      setErr(e?.message || "Failed to load bans");
+      setErr(e?.message || t("s2.liveRoom.failedLoadBans"));
       return [];
     } finally {
       setLoadingBans(false);
@@ -3175,10 +3284,10 @@ useEffect(() => {
       const list = await fetchBans();
       if (mountedRef.current) setBannedList(list);
 
-      toastSuccess("✅ Unbanned", 1200);
+      toastSuccess(t("s2.liveRoom.unbanned"), 1200);
     } catch (e) {
       console.error(e);
-      setErr(e?.message || "Failed to unban user");
+      setErr(e?.message || t("s2.liveRoom.failedUnbanUser"));
     } finally {
       setSettingsBusy(false);
     }
@@ -3193,7 +3302,7 @@ useEffect(() => {
         .single();
 
       if (error) throw error;
-      if (!data) throw new Error("Room not found");
+      if (!data) throw new Error(t("s2.liveRoom.roomNotFound"));
 
       if (data?.is_locked && data?.lock_expires_at) {
         const lockExpiresAtMs = new Date(data.lock_expires_at).getTime();
@@ -3218,7 +3327,7 @@ useEffect(() => {
       return data;
     } catch (e) {
       if (mountedRef.current) {
-        setErr("Room not found");
+        setErr(t("s2.liveRoom.roomNotFound"));
         setRoom(null);
       }
       return null;
@@ -3451,10 +3560,10 @@ console.log("MODERATORS MAP:", nextMap);
         const participantObj = {
           id: p.id || r.user_id,
           user_id: r.user_id,
-          name: p.name || p.username || p.display_name || p.full_name || 'User',
-          full_name: p.full_name || p.display_name || p.username || p.name || 'User',
+          name: p.name || p.username || p.display_name || p.full_name || t('s2.liveRoom.defaultUser'),
+          full_name: p.full_name || p.display_name || p.username || p.name || t('s2.liveRoom.defaultUser'),
           username: p.username || null,
-          display_name: p.display_name || p.full_name || p.username || p.name || 'User',
+          display_name: p.display_name || p.full_name || p.username || p.name || t('s2.liveRoom.defaultUser'),
           avatar_url: p.avatar_url || p.photo_url || p.profile_image || p.image || p.avatar || null,
           joined_at: r.joined_at || null,
           raw_profile: p,
@@ -3659,13 +3768,13 @@ console.log("MODERATORS MAP:", nextMap);
       console.log('[MIC_INVITE_ACCEPT_RESULT]', { data, error });
       if (error) throw error;
 
-      toastSuccess("Invite accepted", 1200);
+      toastSuccess(t("s2.liveRoom.inviteAccepted"), 1200);
       await loadMyMicInvites();
       await loadMicSeats();
       await loadMicRequests();
       await loadActiveParticipants();
     } catch (err) {
-      toast(err?.message || "Failed to accept invite", 1400);
+      toast(err?.message || t("s2.liveRoom.failedAcceptInvite"), 1400);
     }
   };
 
@@ -3680,13 +3789,13 @@ console.log("MODERATORS MAP:", nextMap);
       console.log('[MIC_INVITE_REJECT_RESULT]', { data, error });
       if (error) throw error;
 
-      toast("Invite rejected", 1200);
+      toast(t("s2.liveRoom.inviteRejected"), 1200);
       await loadMyMicInvites();
       await loadMicSeats();
       await loadMicRequests();
       await loadActiveParticipants();
     } catch (err) {
-      toast(err?.message || "Failed to reject invite", 1400);
+      toast(err?.message || t("s2.liveRoom.failedRejectInvite"), 1400);
     }
   };
 
@@ -3813,7 +3922,7 @@ console.log("MODERATORS MAP:", nextMap);
             seatOccupant?.name ||
             matchingSeat?.display_name ||
             matchingSeat?.name ||
-            "User",
+            t("s2.liveRoom.defaultUser"),
           avatar_url:
             p?.avatar_url ||
             seatOccupant?.avatar_url ||
@@ -3827,7 +3936,7 @@ console.log("MODERATORS MAP:", nextMap);
 
         const hasRealMergedData = merged.some(
           (p) =>
-            (p?.display_name && p.display_name !== "User") ||
+            (p?.display_name && p.display_name !== t("s2.liveRoom.defaultUser")) ||
             (p?.avatar_url && p.avatar_url !== FALLBACK_AVATAR)
         );
 
@@ -4222,12 +4331,12 @@ console.log("MODERATORS MAP:", nextMap);
 
       if (error) throw error;
       if (data?.success === false) {
-        throw new Error(data?.error || 'Failed to send message');
+        throw new Error(data?.error || t('s2.liveRoom.failedSendMessage'));
       }
 
       setText('');
     } catch (e) {
-      setErr(e?.message || 'Failed to send message');
+      setErr(e?.message || t('s2.liveRoom.failedSendMessage'));
     } finally {
       setSending(false);
     }
@@ -4238,14 +4347,14 @@ console.log("MODERATORS MAP:", nextMap);
 
     const myParticipant = participantsMap[user.id] || activeParticipants.find(p => String(p.user_id) === String(user.id));
     if (!myParticipant) {
-      setErr("You are not active in the room");
+      setErr(t("s2.liveRoom.notActiveInRoom"));
       return;
     }
 
     if (seatNo && !canModerate) {
       const seat = micSeats.find((s) => s.seat_no === seatNo);
       if (seat?.locked) {
-        toast("Seat is locked", 1200);
+        toast(t("s2.liveRoom.seatLocked"), 1200);
         return;
       }
     }
@@ -4261,11 +4370,11 @@ console.log("MODERATORS MAP:", nextMap);
       if (error) throw error;
 
       const ok = data?.success ?? data?.success === true;
-      if (data && ok === false) throw new Error(data?.error || "Failed to take seat");
+      if (data && ok === false) throw new Error(data?.error || t("s2.liveRoom.failedTakeSeat"));
 
       await loadMicSeats();
     } catch (e) {
-      setErr(e?.message || "Failed to take seat");
+      setErr(e?.message || t("s2.liveRoom.failedTakeSeat"));
     }
   };
 
@@ -4274,12 +4383,12 @@ console.log("MODERATORS MAP:", nextMap);
 
     const myParticipant = participantsMap[user.id] || activeParticipants.find(p => String(p.user_id) === String(user.id));
     if (!myParticipant) {
-      throw new Error("You are not active in the room");
+      throw new Error(t("s2.liveRoom.notActiveInRoom"));
     }
 
     if (!canModerate) {
       const seat = micSeats.find(s => s.seat_no === seatNo);
-      if (seat?.locked) throw new Error("Seat is locked");
+      if (seat?.locked) throw new Error(t("s2.liveRoom.seatLocked"));
     }
 
     try {
@@ -4292,7 +4401,7 @@ console.log("MODERATORS MAP:", nextMap);
 
       if (error) throw error;
       const ok = data?.success ?? data?.success === true;
-      if (data && ok === false) throw new Error(data?.error || "Failed to take seat");
+      if (data && ok === false) throw new Error(data?.error || t("s2.liveRoom.failedTakeSeat"));
 
       await loadMicSeats();
     } catch (err) {
@@ -4307,7 +4416,7 @@ console.log("MODERATORS MAP:", nextMap);
       p_mode: mode,
     });
     if (error) throw error;
-    if (!data?.success) throw new Error(data?.error || "Failed to update mic mode");
+    if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedUpdateMicMode"));
     setMicMode(mode);
   };
 
@@ -4321,7 +4430,7 @@ console.log("MODERATORS MAP:", nextMap);
     });
 
     if (error) throw error;
-    if (!data?.success) throw new Error(data?.error || "Failed to update seat lock");
+    if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedUpdateSeatLock"));
   };
 
   const moveMicSeat = async (toSeatNo) => {
@@ -4329,11 +4438,11 @@ console.log("MODERATORS MAP:", nextMap);
 
     const myParticipant = participantsMap[user.id] || activeParticipants.find(p => String(p.user_id) === String(user.id));
     if (!myParticipant) {
-      throw new Error("You are not active in the room");
+      throw new Error(t("s2.liveRoom.notActiveInRoom"));
     }
 
     const mySeat = (micSeats || []).find(s => String(s.user_id) === String(user.id));
-    if (!mySeat) throw new Error("You are not on mic");
+    if (!mySeat) throw new Error(t("s2.liveRoom.notOnMic"));
 
     const { data, error } = await supabase.rpc("move_mic_seat", {
       p_room_id: roomId,
@@ -4341,7 +4450,7 @@ console.log("MODERATORS MAP:", nextMap);
     });
 
     if (error) throw error;
-    if (!data?.success) throw new Error(data?.error || "Failed to move seat");
+    if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedMoveSeat"));
 
     await loadMicSeats();
   };
@@ -4351,7 +4460,7 @@ console.log("MODERATORS MAP:", nextMap);
 
     const myParticipant = participantsMap[user.id] || activeParticipants.find(p => String(p.user_id) === String(user.id));
     if (!myParticipant) {
-      setErr("You are not active in the room");
+      setErr(t("s2.liveRoom.notActiveInRoom"));
       return;
     }
 
@@ -4369,12 +4478,12 @@ console.log("MODERATORS MAP:", nextMap);
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
       if (data?.error === 'already_on_mic' || data?.already_on_mic) {
         void Promise.all([loadMicSeats(), loadActiveParticipants(), refreshMicRequestsState()]);
-        toast("You are already on mic", 1600);
+        toast(t("s2.liveRoom.alreadyOnMic"), 1600);
         return;
       }
       if (error) {
         if (error.message?.toLowerCase().includes('duplicate') || error.message?.toLowerCase().includes('already exists') || error.code === '23505') {
-          throw new Error("You already have a pending mic request");
+          throw new Error(t("s2.liveRoom.pendingMicRequestExists"));
         }
         throw error;
       }
@@ -4382,16 +4491,16 @@ console.log("MODERATORS MAP:", nextMap);
       const ok = data?.success ?? data?.success === true;
       if (data && ok === false) {
         if (data?.error?.toLowerCase().includes('duplicate') || data?.error?.toLowerCase().includes('already exists')) {
-          throw new Error("You already have a pending mic request");
+          throw new Error(t("s2.liveRoom.pendingMicRequestExists"));
         }
-        throw new Error(data?.error || "Failed to request mic");
+        throw new Error(data?.error || t("s2.liveRoom.failedRequestMic"));
       }
 
       void refreshMicRequestsState();
-      toastSuccess("Mic request sent successfully", 1400);
+      toastSuccess(t("s2.liveRoom.micRequestSent"), 1400);
     } catch (e) {
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
-      setErr(e?.message || "Failed to request mic");
+      setErr(e?.message || t("s2.liveRoom.failedRequestMic"));
     }
   };
 
@@ -4399,7 +4508,7 @@ console.log("MODERATORS MAP:", nextMap);
     if (!targetUserId) return;
 
     if (!isOwner && String(targetUserId) === String(room?.owner_user_id)) {
-      toast("Not allowed", 1200);
+      toast(t("s2.liveRoom.notAllowed"), 1200);
       return;
     }
 
@@ -4409,11 +4518,11 @@ console.log("MODERATORS MAP:", nextMap);
         p_user_id: targetUserId,
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Failed");
+      if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedGeneric"));
 
       await loadMicSeats();
     } catch (e) {
-      setErr(e?.message || "Failed to remove user from mic");
+      setErr(e?.message || t("s2.liveRoom.failedRemoveFromMic"));
     }
   };
 
@@ -4434,7 +4543,7 @@ console.log("MODERATORS MAP:", nextMap);
     try {
       const { data, error } = await supabase.rpc("leave_mic_seat", { p_room_id: leavingRoom });
       if (error) throw error;
-      if (data?.success !== true) throw new Error(data?.error || "Failed to leave seat");
+      if (data?.success !== true) throw new Error(data?.error || t("s2.liveRoom.failedLeaveSeat"));
       if (!mountedRef.current || micSeatRoomRef.current !== leavingRoom || admissionAttemptRef.current.scope !== `${leavingRoom}:${leavingUser}`) return;
       // The server has committed. Invalidate reads begun before that commit so
       // an older response cannot put the departed user back onto their seat.
@@ -4454,7 +4563,7 @@ console.log("MODERATORS MAP:", nextMap);
       void loadMicSeats();
     } catch (e) {
       if (!mountedRef.current || roomReadScopeRef.current !== operation.scope || leaveSeatPendingRef.current !== operation) return;
-      setErr(e?.message || "Failed to leave seat");
+      setErr(e?.message || t("s2.liveRoom.failedLeaveSeat"));
     } finally {
       if (leaveSeatPendingRef.current === operation) {
         leaveSeatPendingRef.current = null;
@@ -4480,7 +4589,7 @@ console.log("MODERATORS MAP:", nextMap);
       );
       if (error) throw error;
     } catch (e) {
-      setErr(e?.message || "Failed to mute user");
+      setErr(e?.message || t("s2.liveRoom.failedMuteUser"));
     }
   };
 
@@ -4496,7 +4605,7 @@ console.log("MODERATORS MAP:", nextMap);
 
       if (error) throw error;
     } catch (e) {
-      setErr(e?.message || "Failed to unmute user");
+      setErr(e?.message || t("s2.liveRoom.failedUnmuteUser"));
     }
   };
 
@@ -4521,9 +4630,9 @@ console.log("MODERATORS MAP:", nextMap);
 
       const mods = await fetchModerators();
       if (mountedRef.current) setModeratorsMap(mods);
-      toastSuccess("✅ Moderator assigned", 1200);
+      toastSuccess(t("s2.liveRoom.moderatorAssigned"), 1200);
     } catch (e) {
-      setErr(e?.message || "Failed to assign moderator");
+      setErr(e?.message || t("s2.liveRoom.failedAssignModerator"));
     }
   };
 
@@ -4538,9 +4647,9 @@ console.log("MODERATORS MAP:", nextMap);
       if (error) throw error;
       const mods = await fetchModerators();
       if (mountedRef.current) setModeratorsMap(mods);
-      toastSuccess("✅ Moderator removed", 1200);
+      toastSuccess(t("s2.liveRoom.moderatorRemoved"), 1200);
     } catch (e) {
-      setErr(e?.message || "Failed to remove moderator");
+      setErr(e?.message || t("s2.liveRoom.failedRemoveModerator"));
     }
   };
 
@@ -4549,12 +4658,12 @@ console.log("MODERATORS MAP:", nextMap);
 
     const initialTargetUserId = inviteTargetUserId || selectedInviteUserId;
 
-    if (!initialTargetUserId) { toast("Select user first", 1200); return; }
-    if (!seatMenuSeatNo) { toast("Select seat first", 1200); return; }
+    if (!initialTargetUserId) { toast(t("s2.liveRoom.selectUserFirst"), 1200); return; }
+    if (!seatMenuSeatNo) { toast(t("s2.liveRoom.selectSeatFirst"), 1200); return; }
 
     const targetUser = participantsMap[initialTargetUserId] || activeParticipants.find(p => String(p.user_id) === String(initialTargetUserId));
     if (!targetUser) {
-      toast("User is no longer active in the room", 1200);
+      toast(t("s2.liveRoom.userNoLongerActive"), 1200);
       setInviteOpen(false);
       setInviteTargetUserId(null);
       closeSeatMenu();
@@ -4568,7 +4677,7 @@ console.log("MODERATORS MAP:", nextMap);
       (s) => s.user_id && String(s.user_id) === String(finalTargetUserId)
     );
     if (targetAlreadyOnMic) {
-      toast("User is already on mic", 1200);
+      toast(t("s2.liveRoom.userAlreadyOnMic"), 1200);
       setInviteOpen(false);
       setInviteTargetUserId(null);
       closeSeatMenu();
@@ -4587,7 +4696,7 @@ console.log("MODERATORS MAP:", nextMap);
 
         await loadMicSeats();
 
-        toast("🎤 Invited user to mic", 1200);
+        toast(t("s2.liveRoom.invitedUserToMic"), 1200);
         setInviteOpen(false);
         setInviteTargetUserId(null);
         closeSeatMenu();
@@ -4601,7 +4710,7 @@ console.log("MODERATORS MAP:", nextMap);
       String(r.note || "").startsWith("invite|")
     );
 
-    if (existing) { toast("Invite already sent", 1200); return; }
+    if (existing) { toast(t("s2.liveRoom.inviteAlreadySent"), 1200); return; }
 
     try {
       console.log('[MIC_INVITE_RPC_START]', {
@@ -4628,12 +4737,12 @@ console.log("MODERATORS MAP:", nextMap);
 
       const req = await loadMicRequests();
 
-      toast("✅ Mic invite sent", 1200);
+      toast(t("s2.liveRoom.micInviteSent"), 1200);
       setInviteOpen(false);
       setInviteTargetUserId(null);
       closeSeatMenu();
     } catch (err) {
-      toast(err?.message || "Failed to send invite", 1400);
+      toast(err?.message || t("s2.liveRoom.failedSendInvite"), 1400);
     }
   };
 
@@ -4645,7 +4754,7 @@ console.log("MODERATORS MAP:", nextMap);
         (s) => s.user_id && String(s.user_id) === String(user.id)
       );
       if (alreadyOnMic) {
-        toast("❌ You are already on mic", 1400);
+        toast(t("s2.liveRoom.alreadyOnMicError"), 1400);
         await supabase.rpc("frontend_reject_mic_invite", { p_room_id: roomId, p_request_id: inviteReq.id });
         return;
       }
@@ -4655,13 +4764,13 @@ console.log("MODERATORS MAP:", nextMap);
         p_request_id: inviteReq.id,
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Failed to accept invite");
+      if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedAcceptInvite"));
 
-      toastSuccess("Invite accepted", 1200);
+      toastSuccess(t("s2.liveRoom.inviteAccepted"), 1200);
       await loadMyMicInvites();
       await loadMicSeats();
     } catch (e) {
-      toast(e?.message || "Failed", 1400);
+      toast(e?.message || t("s2.liveRoom.failedGeneric"), 1400);
     }
   };
 
@@ -4672,10 +4781,10 @@ console.log("MODERATORS MAP:", nextMap);
       const { error } = await supabase.rpc("frontend_reject_mic_invite", { p_room_id: roomId, p_request_id: inviteReq.id });
       if (error) throw error;
 
-      toast("Invite rejected", 1200);
+      toast(t("s2.liveRoom.inviteRejected"), 1200);
       await loadMyMicInvites();
     } catch (e) {
-      toast(e?.message || "Failed", 1400);
+      toast(e?.message || t("s2.liveRoom.failedGeneric"), 1400);
     }
   };
 
@@ -4689,14 +4798,14 @@ console.log("MODERATORS MAP:", nextMap);
         p_seat_no: null,
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Failed to approve");
+      if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedApprove"));
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
       completeMicRequest(requestId);
       void Promise.all([loadMicSeats(), loadActiveParticipants(), refreshMicRequestsState()]);
-      toastSuccess(data.already_on_mic ? "User is already on mic. Request cleared." : "Mic request approved", 1600);
+      toastSuccess(data.already_on_mic ? t("s2.liveRoom.alreadyOnMicCleared") : t("s2.liveRoom.micRequestApproved"), 1600);
     } catch (e) {
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
-      setErr(e?.message || "Failed to approve mic request");
+      setErr(e?.message || t("s2.liveRoom.failedApproveMicRequest"));
     }
   };
 
@@ -4724,10 +4833,10 @@ console.log("MODERATORS MAP:", nextMap);
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
       completeMicRequest(requestId);
       void Promise.all([loadMicSeats(), loadActiveParticipants(), refreshMicRequestsState()]);
-      toast("Mic request rejected", 1400);
+      toast(t("s2.liveRoom.micRequestRejected"), 1400);
     } catch (e) {
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
-      setErr(e?.message || "Failed to reject mic request");
+      setErr(e?.message || t("s2.liveRoom.failedRejectMicRequest"));
     }
   };
 
@@ -4746,7 +4855,7 @@ console.log("MODERATORS MAP:", nextMap);
 
   const handleRoomAvatarUpload = async (e) => {
     if (!isOwner) {
-      toast("Only room owners can change the room avatar.");
+      toast(t("s2.liveRoom.onlyOwnersAvatar"));
       return;
     }
 
@@ -4771,7 +4880,7 @@ console.log("MODERATORS MAP:", nextMap);
     // Validate file size (e.g., max 5MB)
     const maxSize = 5 * 1024 * 1024; // 5MB
     if (file.size > maxSize) {
-      toast("File size must be less than 5MB.");
+      toast(t("s2.liveRoom.fileTooLarge5MB"));
       return;
     }
 
@@ -4869,10 +4978,10 @@ console.log("MODERATORS MAP:", nextMap);
       // Update local room state
       setRoom(prev => prev ? { ...prev, avatar_url: avatarUrl } : prev);
 
-      toastSuccess("Room avatar updated successfully!");
+      toastSuccess(t("s2.liveRoom.roomAvatarUpdated"));
     } catch (error) {
       console.error('[ROOM_AVATAR_UPLOAD] Error:', error);
-      toast(`Failed to upload room avatar: ${error.message}`);
+      toast(t("s2.liveRoom.failedUploadAvatar", { error: error.message }));
     } finally {
       setRoomAvatarUploading(false);
       // Reset input
@@ -4884,12 +4993,12 @@ console.log("MODERATORS MAP:", nextMap);
 
   const handleRoomAvatarVipUpload = async (e) => {
     if (!isOwner) {
-      toast("Only room owners can change the room avatar.");
+      toast(t("s2.liveRoom.onlyOwnersAvatar"));
       return;
     }
 
     if (!isVipActive(currentUserProfile)) {
-      toast("VIP only feature", 1400);
+      toast(t("s2.liveRoom.vipOnlyFeature"), 1400);
       if (roomAvatarVipInputRef.current) {
         roomAvatarVipInputRef.current.value = '';
       }
@@ -4901,7 +5010,7 @@ console.log("MODERATORS MAP:", nextMap);
 
     const hardMaxSize = 50 * 1024 * 1024;
     if (file.size > hardMaxSize) {
-      toast("File too large. Max allowed size is 50MB");
+      toast(t("s2.liveRoom.fileTooLarge50MB"));
       if (roomAvatarVipInputRef.current) {
         roomAvatarVipInputRef.current.value = '';
       }
@@ -4950,9 +5059,9 @@ console.log("MODERATORS MAP:", nextMap);
       if (updateError) throw updateError;
 
       setRoom((prev) => (prev ? { ...prev, avatar_url: avatarUrl } : prev));
-      toastSuccess("Room avatar updated successfully!");
+      toastSuccess(t("s2.liveRoom.roomAvatarUpdated"));
     } catch (error) {
-      toast(`Failed to upload room avatar: ${error.message}`);
+      toast(t("s2.liveRoom.failedUploadAvatar", { error: error.message }));
     } finally {
       setRoomAvatarVipUploading(false);
       if (roomAvatarVipInputRef.current) {
@@ -4963,7 +5072,7 @@ console.log("MODERATORS MAP:", nextMap);
 
   const handleRoomBackgroundUpload = async (e) => {
     if (!isOwner) {
-      toast("Only room owners can change the room background.");
+      toast(t("s2.liveRoom.onlyOwnersBackground"));
       return;
     }
 
@@ -4974,7 +5083,7 @@ console.log("MODERATORS MAP:", nextMap);
     const isStaticImage = ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/avif", "image/gif"].includes(fileType);
 
     if (!isStaticImage) {
-      toast("Upload supports PNG, JPG, WEBP, AVIF, or GIF only");
+      toast(t("s2.liveRoom.unsupportedBackgroundFormat"));
       if (roomBackgroundInputRef.current) {
         roomBackgroundInputRef.current.value = '';
       }
@@ -4985,7 +5094,7 @@ console.log("MODERATORS MAP:", nextMap);
     const hardMaxSize = 50 * 1024 * 1024; // 50MB hard limit
 
     if (file.size > hardMaxSize) {
-      toast("File too large. Max allowed size is 50MB");
+      toast(t("s2.liveRoom.fileTooLarge50MB"));
       if (roomBackgroundInputRef.current) {
         roomBackgroundInputRef.current.value = '';
       }
@@ -4993,7 +5102,7 @@ console.log("MODERATORS MAP:", nextMap);
     }
 
     if (file.size > recommendedMaxSize) {
-      toast("Recommended max size: 10MB");
+      toast(t("s2.liveRoom.recommendedMax10MB"));
     }
 
     setRoomBackgroundUploading(true);
@@ -5058,10 +5167,10 @@ console.log("MODERATORS MAP:", nextMap);
 
       setRoom(prev => prev ? { ...prev, background_url: newUrl } : prev);
       await handleBackgroundChanged(newUrl);
-      toastSuccess("Room background updated successfully!");
+      toastSuccess(t("s2.liveRoom.roomBackgroundUpdated"));
     } catch (error) {
       console.error('[ROOM_BACKGROUND_UPLOAD] Error:', error);
-      toast(`Failed to upload room background: ${error.message}`);
+      toast(t("s2.liveRoom.failedUploadBackground", { error: error.message }));
     } finally {
       setRoomBackgroundUploading(false);
       if (roomBackgroundInputRef.current) {
@@ -5085,12 +5194,12 @@ console.log("MODERATORS MAP:", nextMap);
 
   const handleRoomBackgroundVipUpload = async (e) => {
     if (!isOwner) {
-      toast("Only room owners can change the room background.");
+      toast(t("s2.liveRoom.onlyOwnersBackground"));
       return;
     }
 
     if (!isVipActive(currentUserProfile)) {
-      toast("VIP only feature", 1400);
+      toast(t("s2.liveRoom.vipOnlyFeature"), 1400);
       if (roomBackgroundVipInputRef.current) {
         roomBackgroundVipInputRef.current.value = '';
       }
@@ -5104,7 +5213,7 @@ console.log("MODERATORS MAP:", nextMap);
     const hardMaxSize = 50 * 1024 * 1024; // 50MB hard limit
 
     if (file.size > hardMaxSize) {
-      toast("File too large. Max allowed size is 50MB");
+      toast(t("s2.liveRoom.fileTooLarge50MB"));
       if (roomBackgroundVipInputRef.current) {
         roomBackgroundVipInputRef.current.value = '';
       }
@@ -5112,7 +5221,7 @@ console.log("MODERATORS MAP:", nextMap);
     }
 
     if (file.size > recommendedMaxSize) {
-      toast("Recommended max size: 10MB");
+      toast(t("s2.liveRoom.recommendedMax10MB"));
     }
 
     setRoomBackgroundUploading(true);
@@ -5175,10 +5284,10 @@ console.log("MODERATORS MAP:", nextMap);
       }
 
       setRoom(prev => prev ? { ...prev, background_url: newUrl } : prev);
-      toastSuccess("Room background updated successfully!");
+      toastSuccess(t("s2.liveRoom.roomBackgroundUpdated"));
     } catch (error) {
       console.error('[ROOM_BACKGROUND_VIP_UPLOAD] Error:', error);
-      toast(`Failed to upload room background: ${error.message}`);
+      toast(t("s2.liveRoom.failedUploadBackground", { error: error.message }));
     } finally {
       setRoomBackgroundUploading(false);
       if (roomBackgroundVipInputRef.current) {
@@ -5218,7 +5327,7 @@ console.log("MODERATORS MAP:", nextMap);
   const handleResetMicGiftCounters = async () => {
     if (!roomId || !canModerate) return;
 
-    const confirmed = window.confirm("Reset gift counters?");
+    const confirmed = window.confirm(t("s2.liveRoom.confirmResetGiftCounters"));
 if (!confirmed) return;
 
     console.log('[ROOM_GIFT_RESET_CONFIRMED]', { roomId });
@@ -5229,7 +5338,7 @@ if (!confirmed) return;
       });
 
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Failed to reset counters");
+      if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedResetCounters"));
 
       const resetAt = data?.reset_at || new Date().toISOString();
 
@@ -5257,7 +5366,7 @@ if (!confirmed) return;
         });
       }
 
-      toast("Support counters reset", 1400);
+      toast(t("s2.liveRoom.supportCountersReset"), 1400);
 
       console.log("[ROOM_GIFT_COUNTERS_RESET]", {
         roomId,
@@ -5267,7 +5376,7 @@ if (!confirmed) return;
       await fetchAll();
     } catch (err) {
       console.error("[RESET_GIFT_COUNTERS_ERROR]", err);
-      toast(err?.message || "Failed to reset counters", 1400);
+      toast(err?.message || t("s2.liveRoom.failedResetCounters"), 1400);
     }
   };
 
@@ -5290,9 +5399,9 @@ if (!confirmed) return;
         });
       }
 
-      toastSuccess("✅ Chat cleared", 1400);
+      toastSuccess(t("s2.liveRoom.chatCleared"), 1400);
     } catch (err) {
-      toast(err?.message || "❌ Failed to clear chat", 1400);
+      toast(err?.message || t("s2.liveRoom.failedClearChat"), 1400);
     }
   };
 
@@ -5317,9 +5426,9 @@ if (!confirmed) return;
         });
       }
 
-      toast(`✅ Chat ${newChatDisabled ? "disabled" : "enabled"}`, 1400);
+      toast(newChatDisabled ? t("s2.liveRoom.chatDisabledToast") : t("s2.liveRoom.chatEnabledToast"), 1400);
     } catch (err) {
-      toast(err?.message || "❌ Failed to update chat status", 1400);
+      toast(err?.message || t("s2.liveRoom.failedUpdateChatStatus"), 1400);
     }
   };
 
@@ -5328,7 +5437,7 @@ if (!confirmed) return;
       if (!user?.id || !roomId) return;
 
       if (!/^\d{4}$/.test(String(lockPin || ""))) {
-        toast("Enter a valid 4-digit PIN", 1400);
+        toast(t("s2.liveRoom.enterValid4DigitPin"), 1400);
         return;
       }
 
@@ -5369,9 +5478,9 @@ supabase.removeChannel(globalChannel).catch(() => { });
       if (cost > 0) {
         fetchUserWallet(user.id).catch(() => { });
       }
-      toastSuccess(result.is_locked ? "🔒 Room locked successfully" : "Room lock request confirmed", 1400);
+      toastSuccess(result.is_locked ? t("s2.liveRoom.roomLockedSuccess") : t("s2.liveRoom.roomLockConfirmed"), 1400);
     } catch (err) {
-      toast(roomLockError(err), 2500);
+      toast(getLocalizedRoomLockError(err), 2500);
     }
   };
 
@@ -5414,22 +5523,20 @@ await globalChannel.send({
 });
 supabase.removeChannel(globalChannel);
 
-toastSuccess("✅ Room unlocked", 1400);
-
-      toastSuccess("✅ Room unlocked", 1400);
+toastSuccess(t("s2.liveRoom.roomUnlocked"), 1400);
     } catch (err) {
-      toast(err?.message || "❌ Failed to unlock room", 1400);
+      toast(err?.message || t("s2.liveRoom.failedUnlockRoom"), 1400);
     }
   };
 
   const handleStartPkSession = async () => {
     if (!pkSession?.id || !canModerate) return;
 
-    const input = window.prompt("Enter PK duration in minutes", "5");
+    const input = window.prompt(t("s2.liveRoom.promptPkDuration"), "5");
     const minutes = Number(input || 0);
 
     if (!minutes || minutes < 1) {
-      toast("Invalid PK duration", 1400);
+      toast(t("s2.liveRoom.invalidPkDuration"), 1400);
       return;
     }
 
@@ -5441,9 +5548,9 @@ toastSuccess("✅ Room unlocked", 1400);
       });
 
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Failed to start PK");
+      if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedStartPk"));
 
-      toast("PK started", 1400);
+      toast(t("s2.liveRoom.pkStarted"), 1400);
       await loadPkState();
 
       if (channelRef.current) {
@@ -5459,7 +5566,7 @@ toastSuccess("✅ Room unlocked", 1400);
       }
     } catch (err) {
       console.error("[PK_START_ERROR]", err);
-      toast(err?.message || "Failed to start PK", 1400);
+      toast(err?.message || t("s2.liveRoom.failedStartPk"), 1400);
     } finally {
       setPkBusy(false);
     }
@@ -5468,7 +5575,7 @@ toastSuccess("✅ Room unlocked", 1400);
   const handleCancelPkSession = async () => {
     if (!pkSession?.id || !canModerate) return;
 
-    const confirmed = window.confirm("Are you sure you want to cancel this PK?");
+    const confirmed = window.confirm(t("s2.liveRoom.confirmCancelPk"));
     if (!confirmed) return;
 
     setPkBusy(true);
@@ -5479,9 +5586,9 @@ toastSuccess("✅ Room unlocked", 1400);
       });
 
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Failed to cancel PK");
+      if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedCancelPk"));
 
-      toast("PK cancelled", 1400);
+      toast(t("s2.liveRoom.pkCancelled"), 1400);
       await loadPkState();
 
       if (channelRef.current) {
@@ -5497,7 +5604,7 @@ toastSuccess("✅ Room unlocked", 1400);
       }
     } catch (err) {
       console.error("[PK_CANCEL_ERROR]", err);
-      toast(err?.message || "Failed to cancel PK", 1400);
+      toast(err?.message || t("s2.liveRoom.failedCancelPk"), 1400);
     } finally {
       setPkBusy(false);
     }
@@ -5522,13 +5629,13 @@ toastSuccess("✅ Room unlocked", 1400);
           : [];
 
     if (selectedSeatsA.length !== requiredCount || selectedSeatsB.length !== requiredCount) {
-      toast(`Select exactly ${requiredCount} seat(s) for each side`, 1400);
+      toast(t("s2.liveRoom.selectExactSeatsEachSide", { count: requiredCount }), 1400);
       return;
     }
 
     const overlap = selectedSeatsA.some((seat) => selectedSeatsB.includes(seat));
     if (overlap) {
-      toast("Same seat cannot be on both sides", 1400);
+      toast(t("s2.liveRoom.sameSeatBothSides"), 1400);
       return;
     }
 
@@ -5540,7 +5647,7 @@ toastSuccess("✅ Room unlocked", 1400);
     );
 
     if (selectedA.length !== requiredCount || selectedB.length !== requiredCount) {
-      toast("Selected seats must have users", 1400);
+      toast(t("s2.liveRoom.selectedSeatsNeedUsers"), 1400);
       return;
     }
 
@@ -5557,20 +5664,20 @@ toastSuccess("✅ Room unlocked", 1400);
         ],
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || 'Failed to start PK');
+      if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedStartPk"));
       const session = { id: data.pk_session_id };
 
       const nextDisplaySides = {
         A: selectedA.map((s) => ({
           user_id: s.occupant?.user_id || s.user_id,
-          display_name: s.occupant?.display_name || s.occupant?.name || "User",
+          display_name: s.occupant?.display_name || s.occupant?.name || t("s2.liveRoom.defaultUser"),
           avatar_url: s.occupant?.avatar_url || FALLBACK_AVATAR,
           seat_no: s.seat_no,
           side: "A",
         })),
         B: selectedB.map((s) => ({
           user_id: s.occupant?.user_id || s.user_id,
-          display_name: s.occupant?.display_name || s.occupant?.name || "User",
+          display_name: s.occupant?.display_name || s.occupant?.name || t("s2.liveRoom.defaultUser"),
           avatar_url: s.occupant?.avatar_url || FALLBACK_AVATAR,
           seat_no: s.seat_no,
           side: "B",
@@ -5586,7 +5693,7 @@ toastSuccess("✅ Room unlocked", 1400);
       setPkMode("1v1");
       setPkScores({ A: 0, B: 0 });
 
-      toastSuccess("PK Started!", 1400);
+      toastSuccess(t("s2.liveRoom.pkStartedExclaim"), 1400);
 
       await loadPkState();
 
@@ -5604,7 +5711,7 @@ toastSuccess("✅ Room unlocked", 1400);
       }
     } catch (err) {
       console.error("[PK_CREATE_ERROR]", err);
-      toast(err?.message || "Failed to start PK", 1400);
+      toast(err?.message || t("s2.liveRoom.failedStartPk"), 1400);
     } finally {
       setPkBusy(false);
     }
@@ -5613,10 +5720,10 @@ toastSuccess("✅ Room unlocked", 1400);
   const renderRoleBadge = (uid) => {
     if (!uid) return null;
     if (String(uid) === String(room?.owner_user_id)) {
-      return <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-white shadow-sm">HOST</span>;
+      return <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-white shadow-sm">{t("s2.liveRoom.roleHost")}</span>;
     }
     if (moderatorsMap.has(uid)) {
-      return <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-500 text-white shadow-sm">MOD</span>;
+      return <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-500 text-white shadow-sm">{t("s2.liveRoom.roleMod")}</span>;
     }
     return null;
   };
@@ -5916,9 +6023,9 @@ useEffect(() => {
       return {
         ...p,
         display_name:
-          p?.display_name && p.display_name !== "User"
+          p?.display_name && p.display_name !== t("s2.liveRoom.defaultUser")
             ? p.display_name
-            : occ?.display_name || occ?.name || matchingSeat?.display_name || matchingSeat?.name || "User",
+            : occ?.display_name || occ?.name || matchingSeat?.display_name || matchingSeat?.name || t("s2.liveRoom.defaultUser"),
         avatar_url:
           p?.avatar_url && p.avatar_url !== FALLBACK_AVATAR
             ? p.avatar_url
@@ -5928,7 +6035,7 @@ useEffect(() => {
 
     const hasBetterData = rebuiltParticipants.some(
       (p) =>
-        (p?.display_name && p.display_name !== "User") ||
+        (p?.display_name && p.display_name !== t("s2.liveRoom.defaultUser")) ||
         (p?.avatar_url && p.avatar_url !== FALLBACK_AVATAR)
     );
 
@@ -6521,9 +6628,9 @@ useEffect(() => {
 
           await leaveRoomPresence();
 
-          if (payload?.isBan) setErr("⛔ You have been banned from this room.");
-          else if (payload?.until) setErr(`👢 You were kicked until ${new Date(payload.until).toLocaleString()}`);
-          else setErr("👢 You were kicked.");
+          if (payload?.isBan) setErr(t("s2.liveRoom.bannedFromRoom"));
+          else if (payload?.until) setErr(t("s2.liveRoom.kickedUntil", { time: new Date(payload.until).toLocaleString(i18n.resolvedLanguage || i18n.language || undefined) }));
+          else setErr(t("s2.liveRoom.kickedFromRoom"));
 
           setTimeout(() => navigate("/rooms", { replace: true }), 600);
         } catch { }
@@ -6581,7 +6688,7 @@ useEffect(() => {
           setGiftOverlay({
             senderName: payload.sender_name,
             senderAvatar: payload.sender_avatar,
-            receiverName: payload.receiver_name || 'Everyone',
+            receiverName: payload.receiver_name || t('s2.liveRoom.everyone'),
             receiverAvatar: payload.receiver_avatar || null,
             isToAll: !!payload.is_to_all,
             giftName: payload.gift_name,
@@ -6600,7 +6707,7 @@ useEffect(() => {
             sender_name: payload.sender_name,
             sender_avatar: payload.sender_avatar,
             receiver_id: payload.receiver_id,
-            receiver_name: payload.receiver_name || 'User',
+            receiver_name: payload.receiver_name || t('s2.liveRoom.defaultUser'),
             is_to_all: payload.is_to_all || false,
             gift_name: payload.gift_name,
             gift_icon: payload.gift_icon,
@@ -6856,7 +6963,7 @@ useEffect(() => {
   setRoom(prev => prev ? { ...prev, ...roomBroadcastFields(payload) } : prev);
   void chatInvalidatorRef.current?.hint(payload);
   if (payload.action === 'ban' || payload.is_active === false) {
-    toast('⛔ This room has been closed by admin');
+    toast(t('s2.liveRoom.roomClosedByAdmin'));
     setTimeout(() => navigate('/rooms', { replace: true }), 2000);
   }
   if (payload.action === 'clear_background') {
@@ -6899,7 +7006,7 @@ useEffect(() => {
               if (exists) return prev;
               return [{
                 user_id: payload.user_id,
-                name: payload.profile.name || 'User',
+                name: payload.profile.name || t('s2.liveRoom.defaultUser'),
                 avatar_url: payload.profile.avatar_url || null,
                 is_vip: !!payload.profile.is_vip,
                 vip_number: payload.profile.vip_number || null,
@@ -6940,7 +7047,7 @@ useEffect(() => {
           setActiveLicensedTrack(null);
           setMusicProgress(0);
           clearInterval(musicProgressIntervalRef.current);
-          toast('🎵 Music stopped', 1200);
+          toast(t('s2.liveRoom.musicStopped'), 1200);
           return;
         }
 
@@ -6973,7 +7080,7 @@ useEffect(() => {
                 file_url: payload.file_url,
                 title: payload.song_title,
               }) || {
-                title: payload.song_title || 'Licensed Audio',
+                title: payload.song_title || t('s2.liveRoom.licensedAudio'),
                 file_url: payload.file_url,
                 audio_url: payload.file_url,
                 artist_name: payload.artist_name || 'Famo Studio',
@@ -6985,7 +7092,7 @@ useEffect(() => {
             }
           }
           if (fromOtherUser) {
-            toast(`🎵 Now playing: ${payload?.song_title}`, 2000);
+            toast(t('s2.liveRoom.nowPlaying', { title: payload?.song_title || '' }), 2000);
           }
         }
       });
@@ -7040,7 +7147,7 @@ useEffect(() => {
             await loadActiveParticipants();
             if (!isCurrent()) return;
 
-            let displayName = "User";
+            let displayName = t("s2.liveRoom.defaultUser");
             let avatarUrl = null;
 
             if (userId) {
@@ -7065,7 +7172,7 @@ useEffect(() => {
                 joinedUser?.full_name ||
                 joinedUser?.raw_profile?.name ||
                 profileRow?.name ||
-                'User';
+                t('s2.liveRoom.defaultUser');
 
               avatarUrl =
                 joinedUser?.avatar_url ||
@@ -7104,7 +7211,7 @@ useEffect(() => {
               await loadActiveParticipants();
               if (!isCurrent()) return;
 
-              let displayName = "User";
+              let displayName = t("s2.liveRoom.defaultUser");
               let avatarUrl = null;
 
               if (userId) {
@@ -7129,7 +7236,7 @@ useEffect(() => {
                   joinedUser?.full_name ||
                   joinedUser?.raw_profile?.name ||
                   profileRow?.name ||
-                  'User';
+                  t('s2.liveRoom.defaultUser');
 
                 avatarUrl =
                   joinedUser?.avatar_url ||
@@ -7279,7 +7386,7 @@ useEffect(() => {
 
           const notif = {
             senderId,
-            senderName: profile?.name || 'User',
+            senderName: profile?.name || t('s2.liveRoom.defaultUser'),
             senderAvatar: profile?.avatar_url || null,
             threadId,
             preview: String(lastMsg?.body || '').slice(0, 50),
@@ -7430,7 +7537,7 @@ useEffect(() => {
 
     } catch (err) {
       console.error('[MINI_CHAT_SEND_ERROR]', err);
-      toast(err?.message || 'Failed to send', 1400);
+      toast(err?.message || t('s2.liveRoom.failedSend'), 1400);
       setInRoomChatText(savedText);
     } finally {
       setInRoomChatSending(false);
@@ -7493,7 +7600,7 @@ useEffect(() => {
       <div className="fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col items-center justify-center p-6">
         <div className="bg-white border rounded-xl p-10 flex items-center justify-center gap-3">
           <Loader2 className="w-5 h-5 animate-spin" />
-          <span className="text-slate-600">Loading room…</span>
+          <span className="text-slate-600">{t("s2.liveRoom.loadingRoom")}</span>
         </div>
       </div>
     );
@@ -7502,7 +7609,7 @@ useEffect(() => {
   if (!room) {
     return (
       <div className="fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col p-6">
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-4 shrink-0">Room not found</div>
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-4 shrink-0">{t("s2.liveRoom.roomNotFound")}</div>
       </div>
     );
   }
@@ -7514,7 +7621,7 @@ useEffect(() => {
   const isTargetOwner = !!(selectedUserId && room?.owner_user_id && String(selectedUserId) === String(room.owner_user_id));
   const canShowOwnerTools = canModerate && !isSelfCard && (isOwner || !isTargetOwner);
 
-  const cardName = selectedUserProfile?.name || selectedUserProfile?.display_name || selectedUserProfile?.full_name || "User";
+  const cardName = selectedUserProfile?.name || selectedUserProfile?.display_name || selectedUserProfile?.full_name || t("s2.liveRoom.defaultUser");
   const cardAvatar = selectedUserProfile?.avatar_url || FALLBACK_AVATAR;
   const cardVip = isVipActive(selectedUserProfile);
   const cardVerified = !!selectedUserProfile?.verified;
@@ -7553,7 +7660,7 @@ useEffect(() => {
             </div>
             <div className="min-w-0">
               <div className="flex items-center justify-between">
-                <div className="font-semibold text-slate-900">Leave room?</div>
+                <div className="font-semibold text-slate-900">{t("s2.liveRoom.leaveRoomQuestion")}</div>
 
                 <button
                   onClick={() => setLeaveRoomOpen(false)}
@@ -7562,15 +7669,15 @@ useEffect(() => {
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="text-xs text-slate-500 truncate">Live room is running</div>
+              <div className="text-xs text-slate-500 truncate">{t("s2.liveRoom.liveRoomRunning")}</div>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Button variant="outline" size="sm" onClick={() => setMiniRoomMode(false)}>
-              Return to room
+              {t("s2.liveRoom.returnToRoom")}
             </Button>
             <Button className="bg-rose-600 hover:bg-rose-700 text-white" size="sm" onClick={handleExitRoom}>
-              Exit
+              {t("s2.liveRoom.exit")}
             </Button>
           </div>
         </div>
@@ -7589,7 +7696,7 @@ useEffect(() => {
         <div className="fixed inset-0 bg-black/65" />
         <div className="relative w-full max-w-sm bg-white rounded-2xl shadow-xl border p-5">
           <div className="text-4xl text-center">🔒</div>
-          <div className="text-lg font-semibold text-slate-900 text-center mt-2">This room is locked</div>
+          <div className="text-lg font-semibold text-slate-900 text-center mt-2">{t("s2.liveRoom.roomLockedTitle")}</div>
 
           <input
             type="text"
@@ -7600,7 +7707,7 @@ useEffect(() => {
               setJoinPinInput(String(e.target.value || "").replace(/\D/g, "").slice(0, 4));
               setJoinPinError("");
             }}
-            placeholder="Enter 4-digit PIN"
+            placeholder={t("s2.liveRoom.enter4DigitPin")}
             className="mt-4 w-full border rounded-xl px-3 py-2 text-sm"
           />
 
@@ -7612,7 +7719,7 @@ useEffect(() => {
             className="mt-4 w-full"
             onClick={async () => {
               if (!/^\d{4}$/.test(joinPinInput)) {
-                setJoinPinError("Incorrect PIN ❌");
+                setJoinPinError(t("s2.liveRoom.incorrectPin"));
                 return;
               }
 
@@ -7620,7 +7727,7 @@ useEffect(() => {
               await ensureJoinedToRoom(joinPinInput, room);
             }}
           >
-            Enter
+            {t("s2.liveRoom.enter")}
           </Button>
         </div>
       </div>
@@ -7659,11 +7766,11 @@ useEffect(() => {
                   {inRoomMsgNotif.senderName}
                 </span>
                 <span className="text-[10px] text-slate-400 shrink-0">
-                  • Private Message
+                  • {t("s2.liveRoom.privateMessage")}
                 </span>
               </div>
               <div className="text-xs text-slate-600 truncate mt-0.5">
-                {inRoomMsgNotif.preview || "Sent you a message"}
+                {inRoomMsgNotif.preview || t("s2.liveRoom.sentYouMessage")}
               </div>
             </div>
 
@@ -7691,7 +7798,7 @@ useEffect(() => {
                 }}
                 className="px-2 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold"
               >
-                Reply
+                {t("s2.liveRoom.reply")}
               </button>
               <button
                 onClick={() => setInRoomMsgNotif(null)}
@@ -7733,7 +7840,7 @@ useEffect(() => {
                     {inRoomChatUser?.name}
                   </div>
                   <div className="text-[10px] text-emerald-500 font-medium">
-                    🔒 Private Message
+                    🔒 {t("s2.liveRoom.privateMessage")}
                   </div>
                 </div>
               </div>
@@ -7757,7 +7864,7 @@ useEffect(() => {
                 </div>
               ) : inRoomChatMessages.length === 0 ? (
                 <div className="text-center text-slate-400 text-sm py-8">
-                  No messages yet. Say hi! 👋
+                  {t("s2.liveRoom.noMessagesYetSayHi")}
                 </div>
               ) : (
                 inRoomChatMessages.map((msg) => {
@@ -7776,7 +7883,7 @@ useEffect(() => {
                         <div className={`text-[10px] mt-1 ${
                           isMe ? 'text-white/50' : 'text-slate-400'
                         }`}>
-                          {new Date(msg.created_at).toLocaleTimeString([], {
+                          {new Date(msg.created_at).toLocaleTimeString(i18n.resolvedLanguage || i18n.language || undefined, {
                             hour: '2-digit',
                             minute: '2-digit'
                           })}
@@ -7800,7 +7907,7 @@ useEffect(() => {
                     sendInRoomChatMessage();
                   }
                 }}
-                placeholder="Type a message..."
+                placeholder={t("s2.liveRoom.typeMessagePlaceholder")}
                 className="flex-1 bg-slate-100 rounded-full px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-slate-300"
               />
               <button
@@ -7858,12 +7965,12 @@ useEffect(() => {
                   >
                     {n.name}
                   </div>
-                  <div className="text-xs text-slate-500">joined the room</div>
+                  <div className="text-xs text-slate-500">{t("s2.liveRoom.joinedTheRoom")}</div>
                 </div>
                 <button
                   onClick={() => setJoinNotifs((prev) => prev.filter((x) => x.id !== n.id))}
                   className="p-1 rounded-lg hover:bg-slate-100"
-                  aria-label="Close"
+                  aria-label={t("s2.liveRoom.close")}
                 >
                   <X className="w-4 h-4 text-slate-500" />
                 </button>
@@ -7907,7 +8014,7 @@ useEffect(() => {
           setActiveGlobalMsg({
             senderName: banner.senderName,
             senderAvatar: banner.senderAvatar,
-            message: `sent ${banner.giftName} 🎁`,
+            message: t("s2.liveRoom.sentGiftBanner", { giftName: banner.giftName }),
             room_id: banner.roomId,
           });
         }}
@@ -7919,7 +8026,7 @@ useEffect(() => {
         const currentRoom = livekitRoomRef.current;
         if (!currentRoom) return;
         try { await currentRoom.startAudio(); }
-        catch { toast('Audio could not start. Tap Enable audio to try again.', 3000); }
+        catch { toast(t('s2.liveRoom.audioCouldNotStart'), 3000); }
         finally { if (livekitRoomRef.current === currentRoom) setVoiceAudioBlocked(!currentRoom.canPlaybackAudio); }
       }} />
 
@@ -7993,7 +8100,7 @@ useEffect(() => {
 
               <div className="relative z-10 min-w-0 flex flex-col items-start text-left">
                 <div className="inline-flex items-center rounded-full bg-fuchsia-100/80 border border-fuchsia-200/50 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-fuchsia-600 shadow-sm">
-                  Side A
+                  {t("s2.liveRoom.sideA")}
                 </div>
 
                 <div
@@ -8006,7 +8113,7 @@ useEffect(() => {
                 {pkSideA.length === 0 ? (
                   <div className="mt-3 flex items-center justify-center h-9 sm:h-10 rounded-xl border border-dashed border-fuchsia-200 bg-fuchsia-50/50 px-3 w-full max-w-[120px]">
                     <span className="text-[10px] sm:text-[11px] font-semibold text-fuchsia-400">
-                      No player
+                      {t("s2.liveRoom.noPlayer")}
                     </span>
                   </div>
                 ) : (
@@ -8015,18 +8122,18 @@ useEffect(() => {
                       <div
                         key={p.id}
                         onClick={() => openUserCard(p.user_id)}
-                        title="Open user card"
+                        title={t("s2.liveRoom.openUserCard")}
                         className="group relative flex items-center gap-2 sm:gap-2.5 rounded-xl sm:rounded-2xl border border-fuchsia-100/80 bg-gradient-to-r from-fuchsia-50/60 to-white/90 p-1.5 sm:p-2 shadow-sm hover:shadow-md hover:-translate-y-[1px] transition cursor-pointer w-full text-left"
                       >
                         <img
                           src={p.avatar_url || FALLBACK_AVATAR}
-                          alt={p.display_name || "User"}
+                          alt={p.display_name || t("s2.liveRoom.defaultUser")}
                           className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover shrink-0 ring-2 ring-fuchsia-100 shadow-sm"
                         />
 
                         <div className="flex-1 min-w-0 flex flex-col justify-center">
                           <div className="truncate text-[11px] sm:text-[13px] font-extrabold text-slate-800">
-                            {p.display_name || "User"}
+                            {p.display_name || t("s2.liveRoom.defaultUser")}
                           </div>
                           <div className="text-[9px] sm:text-[10px] font-bold text-fuchsia-600/70">
                             #{p.seat_no}
@@ -8039,12 +8146,12 @@ useEffect(() => {
                             e.stopPropagation();
                             openGiftPanelForUser({
                               id: p.user_id,
-                              name: p.display_name || "User",
-                              username: p.display_name || "User",
+                              name: p.display_name || t("s2.liveRoom.defaultUser"),
+                              username: p.display_name || t("s2.liveRoom.defaultUser"),
                               avatar_url: p.avatar_url || FALLBACK_AVATAR,
                             });
                           }}
-                          title="Send gift"
+                          title={t("s2.liveRoom.sendGift")}
                           className={`shrink-0 relative overflow-hidden inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-pink-400 to-rose-600 text-white border border-pink-300/60 hover:scale-110 active:scale-95 transition-all duration-300 ${pkSession.status === "live"
                             ? "shadow-[0_4px_10px_rgba(225,29,72,0.4),inset_0_2px_4px_rgba(255,255,255,0.5),inset_0_-2px_4px_rgba(0,0,0,0.2)] hover:shadow-[0_6px_14px_rgba(225,29,72,0.5),inset_0_2px_4px_rgba(255,255,255,0.7),inset_0_-2px_4px_rgba(0,0,0,0.2)]"
                             : "shadow-sm opacity-80 hover:opacity-100 saturate-[0.85]"
@@ -8091,7 +8198,7 @@ useEffect(() => {
 
               <div className="relative z-10 flex flex-col items-center justify-start pt-1 sm:pt-2 px-1">
                 <div className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5 sm:mb-2">
-                  {pkSession.status}
+                  {t(`s2.liveRoom.pkStatus_${pkSession.status}`)}
                 </div>
 
                 <div className="relative flex items-center justify-center w-full">
@@ -8100,14 +8207,14 @@ useEffect(() => {
 
                   <div className={`relative flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-slate-900 via-black to-slate-800 shadow-[0_0_25px_rgba(245,158,11,0.4),inset_0_2px_10px_rgba(255,255,255,0.1)] border-[2px] sm:border-[3px] border-amber-500/80 z-10 ${pkSession.status === "live" ? "animate-pulse" : ""}`}>
                     <span className="text-xl sm:text-2xl font-black italic text-transparent bg-clip-text bg-gradient-to-br from-yellow-200 via-amber-400 to-orange-600 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-                      VS
+                      {t("s2.liveRoom.vs")}
                     </span>
                   </div>
                 </div>
 
                 <div className="mt-2 sm:mt-3 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-white/90 shadow-sm border border-slate-200/60 backdrop-blur-md">
                   <span className="text-[11px] sm:text-sm font-black text-slate-700 tabular-nums tracking-tight">
-                    {pkSession.status === "live" ? pkRemainingLabel : "PK"}
+                    {pkSession.status === "live" ? pkRemainingLabel : t("s2.liveRoom.pkLabel")}
                   </span>
                 </div>
 
@@ -8120,7 +8227,7 @@ useEffect(() => {
 
               <div className="relative z-10 min-w-0 flex flex-col items-end text-right">
                 <div className="inline-flex items-center rounded-full bg-cyan-100/80 border border-cyan-200/50 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-cyan-600 shadow-sm">
-                  Side B
+                  {t("s2.liveRoom.sideB")}
                 </div>
 
                 <div
@@ -8133,7 +8240,7 @@ useEffect(() => {
                 {pkSideB.length === 0 ? (
                   <div className="mt-3 flex items-center justify-center h-9 sm:h-10 rounded-xl border border-dashed border-cyan-200 bg-cyan-50/50 px-3 w-full max-w-[120px]">
                     <span className="text-[10px] sm:text-[11px] font-semibold text-cyan-400">
-                      No player
+                      {t("s2.liveRoom.noPlayer")}
                     </span>
                   </div>
                 ) : (
@@ -8142,18 +8249,18 @@ useEffect(() => {
                       <div
                         key={p.id}
                         onClick={() => openUserCard(p.user_id)}
-                        title="Open user card"
+                        title={t("s2.liveRoom.openUserCard")}
                         className="group relative flex items-center gap-2 sm:gap-2.5 rounded-xl sm:rounded-2xl border border-cyan-100/80 bg-gradient-to-l from-cyan-50/60 to-white/90 p-1.5 sm:p-2 shadow-sm hover:shadow-md hover:-translate-y-[1px] transition cursor-pointer w-full flex-row-reverse text-right"
                       >
                         <img
                           src={p.avatar_url || FALLBACK_AVATAR}
-                          alt={p.display_name || "User"}
+                          alt={p.display_name || t("s2.liveRoom.defaultUser")}
                           className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover shrink-0 ring-2 ring-cyan-100 shadow-sm"
                         />
 
                         <div className="flex-1 min-w-0 flex flex-col justify-center">
                           <div className="truncate text-[11px] sm:text-[13px] font-extrabold text-slate-800">
-                            {p.display_name || "User"}
+                            {p.display_name || t("s2.liveRoom.defaultUser")}
                           </div>
                           <div className="text-[9px] sm:text-[10px] font-bold text-cyan-600/70">
                             #{p.seat_no}
@@ -8166,12 +8273,12 @@ useEffect(() => {
                             e.stopPropagation();
                             openGiftPanelForUser({
                               id: p.user_id,
-                              name: p.display_name || "User",
-                              username: p.display_name || "User",
+                              name: p.display_name || t("s2.liveRoom.defaultUser"),
+                              username: p.display_name || t("s2.liveRoom.defaultUser"),
                               avatar_url: p.avatar_url || FALLBACK_AVATAR,
                             });
                           }}
-                          title="Send gift"
+                          title={t("s2.liveRoom.sendGift")}
                           className={`shrink-0 relative overflow-hidden inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-pink-400 to-rose-600 text-white border border-pink-300/60 hover:scale-110 active:scale-95 transition-all duration-300 ${pkSession.status === "live"
                             ? "shadow-[0_4px_10px_rgba(225,29,72,0.4),inset_0_2px_4px_rgba(255,255,255,0.5),inset_0_-2px_4px_rgba(0,0,0,0.2)] hover:shadow-[0_6px_14px_rgba(225,29,72,0.5),inset_0_2px_4px_rgba(255,255,255,0.7),inset_0_-2px_4px_rgba(0,0,0,0.2)]"
                             : "shadow-sm opacity-80 hover:opacity-100 saturate-[0.85]"
@@ -8226,7 +8333,7 @@ useEffect(() => {
                     disabled={pkBusy}
                     className="rounded-full px-5 sm:px-6 font-bold bg-gradient-to-r from-slate-800 to-slate-900 text-white shadow-md hover:shadow-lg transition-all"
                   >
-                    Start PK
+                    {t("s2.liveRoom.startPk")}
                   </Button>
                 ) : null}
 
@@ -8238,7 +8345,7 @@ useEffect(() => {
                     disabled={pkBusy}
                     className="rounded-full px-5 sm:px-6 font-bold border-slate-200 bg-white/80 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all shadow-sm"
                   >
-                    Cancel PK
+                    {t("s2.liveRoom.cancelPk")}
                   </Button>
                 ) : null}
               </div>
@@ -8278,7 +8385,7 @@ useEffect(() => {
             <button
               onClick={toggleFollowRoom}
               className="flex flex-col items-center gap-0.5 group"
-              title={isFollowingRoom ? 'Unfollow room' : 'Follow room'}
+              title={isFollowingRoom ? t('s2.liveRoom.unfollowRoom') : t('s2.liveRoom.followRoom')}
             >
               <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition active:scale-90 shadow-lg ${
                 isFollowingRoom
@@ -8300,7 +8407,7 @@ useEffect(() => {
                   ? 'bg-emerald-500 text-white shadow-emerald-500/40 animate-pulse'
                   : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
               }`}
-              title="Licensed Music & SFX"
+              title={t('s2.liveRoom.licensedMusicSfx')}
             >
               🎵
             </button>
@@ -8313,7 +8420,7 @@ useEffect(() => {
                   ? 'bg-amber-500 text-white shadow-amber-500/40 animate-pulse'
                   : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
               }`}
-              title="Games"
+              title={t('s2.liveRoom.games')}
             >
               🎮
             </button>
@@ -8511,21 +8618,21 @@ useEffect(() => {
                 <div className="flex items-center gap-2">
                   <Heart className="w-4 h-4 text-rose-500" fill="currentColor" />
                   <span className="font-bold text-slate-900">
-                    Followers ({followsCount})
+                    {t("s2.liveRoom.followersTitle", { count: followsCount })}
                   </span>
                 </div>
                 <button
                   onClick={() => setShowFollowersModal(false)}
                   className="text-sm text-slate-500 hover:text-slate-900"
                 >
-                  Close
+                  {t("s2.liveRoom.close")}
                 </button>
               </div>
 
               <div className="overflow-y-auto flex-1 p-3 space-y-2">
                 {followersList.length === 0 ? (
                   <div className="text-center py-8 text-slate-500 text-sm">
-                    No followers yet
+                    {t("s2.liveRoom.noFollowersYet")}
                   </div>
                 ) : (
                   followersList.map((follower) => (
@@ -8564,7 +8671,7 @@ useEffect(() => {
                           {follower.name}
                         </div>
                         <div className="text-xs text-slate-400 mt-0.5">
-                          {follower.is_vip ? <VipBadge tier={follower.vip_number} compact /> : 'Member'}
+                          {follower.is_vip ? <VipBadge tier={follower.vip_number} compact /> : t('s2.liveRoom.member')}
                         </div>
                       </div>
 
@@ -8666,7 +8773,7 @@ useEffect(() => {
                 </div>
                 <span className="text-white text-[11px] font-bold
                   drop-shadow-lg max-w-[60px] truncate text-center">
-                  {giftOverlay.isToAll ? 'Everyone' : giftOverlay.receiverName}
+                  {giftOverlay.isToAll ? t('s2.liveRoom.everyone') : giftOverlay.receiverName}
                 </span>
               </div>
 
@@ -8679,12 +8786,12 @@ useEffect(() => {
         <div className="fixed bottom-20 right-4 z-[75] flex items-center gap-2 bg-black/80 backdrop-blur-md rounded-full px-3 py-2 shadow-2xl border border-amber-500/40 animate-in slide-in-from-right duration-300">
           <img
             src={floatingRepeat.gift.icon_url}
-            alt={floatingRepeat.gift.name_en}
+            alt={getGiftDisplayName(floatingRepeat.gift)}
             className="w-8 h-8 object-contain"
           />
           <div className="flex flex-col">
             <span className="text-white text-[10px] font-bold">
-              {floatingRepeat.gift.name_en}
+              {getGiftDisplayName(floatingRepeat.gift)}
             </span>
             <span className="text-amber-400 text-[9px]">
               ×{floatingRepeat.quantity}
@@ -8719,7 +8826,7 @@ useEffect(() => {
                 }
 
                 if (!targets.length) {
-                  toast('No recipients found', 1400);
+                  toast(t('s2.liveRoom.noRecipientsFound'), 1400);
                   return;
                 }
 
@@ -8755,14 +8862,14 @@ useEffect(() => {
                         event_id: data?.event_id,
                         room_id: roomId,
                         sender_id: user.id,
-                        sender_name: myParticipant?.name || 'User',
+                        sender_name: myParticipant?.name || t('s2.liveRoom.userFallback'),
                         sender_avatar: myParticipant?.avatar_url || null,
                         receiver_id: targetId,
-                        receiver_name: receiverProfile?.name || 'User',
+                        receiver_name: receiverProfile?.name || t('s2.liveRoom.userFallback'),
                         receiver_avatar: receiverProfile?.avatar_url || null,
                         is_to_all: recipientMode === 'all',
                         gift_id: gift.id,
-                        gift_name: gift.name_en,
+                        gift_name: getGiftDisplayName(gift),
                         gift_icon: gift.icon_url,
                         gift_animation_url: gift.animation_asset_url,
                         animation_duration_ms: gift.animation_duration_ms,
@@ -8794,15 +8901,15 @@ useEffect(() => {
                   setFloatingRepeat(null);
                 }, 8000);
 
-                toastSuccess(`🎁 ${gift.name_en} sent!`, 1400);
+                toastSuccess(t('s2.liveRoom.giftSentToast', { name: getGiftDisplayName(gift) }), 1400);
               } catch (err) {
                 console.error('[REPEAT_GIFT_ERROR]', err);
-                toast('Failed to repeat gift', 1400);
+                toast(t('s2.liveRoom.failedToRepeatGift'), 1400);
               }
             }}
             className="ml-1 bg-amber-500 text-white text-xs font-black px-3 py-1.5 rounded-full hover:bg-amber-400 transition active:scale-95"
           >
-            ↺ Repeat
+            {t('s2.liveRoom.repeatGiftButton')}
           </button>
           <button
             onClick={() => setFloatingRepeat(null)}
@@ -8844,10 +8951,10 @@ useEffect(() => {
                   const isToAll = recipientMode === 'all';
                   const receiverProfile = participantsMap?.[recipientId];
                   const receiverName = isToAll
-                    ? 'Everyone'
+                    ? t('s2.liveRoom.everyone')
                     : receiverProfile?.name ||
                       receiverProfile?.display_name ||
-                      'User';
+                      t('s2.liveRoom.userFallback');
 
                   await channelRef.current.send({
                     type: 'broadcast',
@@ -8856,14 +8963,14 @@ useEffect(() => {
                       event_id: result?.event_id,
                         room_id: roomId,
                       sender_id: user.id,
-                      sender_name: myParticipant?.name || myParticipant?.display_name || 'User',
+                      sender_name: myParticipant?.name || myParticipant?.display_name || t('s2.liveRoom.userFallback'),
                       sender_avatar: myParticipant?.avatar_url || null,
                       receiver_id: recipientId,
                       receiver_name: receiverName,
                       receiver_avatar: receiverProfile?.avatar_url || null,
                       is_to_all: isToAll,
                       gift_id: gift.id,
-                      gift_name: gift.name_en,
+                      gift_name: getGiftDisplayName(gift),
                       gift_icon: gift.icon_url,
                         gift_animation_url: gift.animation_asset_url,
                         animation_duration_ms: gift.animation_duration_ms,
@@ -8889,7 +8996,7 @@ useEffect(() => {
                   }
                 }
 
-                toastSuccess(`🎁 ${gift.name_en} sent!`, 1400);
+                toastSuccess(t('s2.liveRoom.giftSentToast', { name: getGiftDisplayName(gift) }), 1400);
 
                 setFloatingRepeat({ gift, quantity, recipientMode, recipientId });
                 if (floatingRepeatTimerRef.current) {
@@ -8905,7 +9012,7 @@ useEffect(() => {
               allParticipants={
                 Object.values(participantsMap || {}).map(p => ({
                   user_id: p.id || p.user_id,
-                  name: p.name || p.display_name || 'User',
+                  name: p.name || p.display_name || t('s2.liveRoom.userFallback'),
                   avatar_url: p.avatar_url || null,
                 }))
               }
@@ -8937,7 +9044,7 @@ useEffect(() => {
                 "{activeGlobalMsg.message}"
               </p>
               <p className="text-sm text-gray-500 mb-6">
-                Would you like to visit their room?
+                {t('s2.liveRoom.visitTheirRoomPrompt')}
               </p>
               <div className="flex gap-3">
                 <button
@@ -8945,7 +9052,7 @@ useEffect(() => {
                   className="flex-1 py-2.5 rounded-xl border border-gray-200
                     text-gray-700 font-semibold hover:bg-gray-50 transition"
                 >
-                  Stay Here
+                  {t('s2.liveRoom.stayHere')}
                 </button>
                 <button
                   onClick={() => {
@@ -8955,7 +9062,7 @@ useEffect(() => {
                   className="flex-1 py-2.5 rounded-xl bg-amber-500
                     text-white font-semibold hover:bg-amber-600 transition"
                 >
-                  Visit Room 🚀
+                  {t('s2.liveRoom.visitRoom')}
                 </button>
               </div>
             </div>
@@ -9037,9 +9144,9 @@ useEffect(() => {
             setLargeGiftBanner({
               senderName: winnerName,
               senderAvatar: winnerAvatar,
-              receiverName: `${winnerCoins.toLocaleString()} coins`,
+              receiverName: t('s2.liveRoom.coinsAmount', { amount: winnerCoins.toLocaleString() }),
               receiverAvatar: null,
-              giftName: '🎡 Spin Winner',
+              giftName: t('s2.liveRoom.spinWinnerBanner'),
               giftIcon: null,
               isToAll: false,
               roomId: roomId,
@@ -9059,7 +9166,7 @@ useEffect(() => {
                   sender_avatar: winnerAvatar,
                   receiver_name: `🪙 ${winnerCoins.toLocaleString()}`,
                   receiver_avatar: null,
-                  gift_name: '🎡 Spin Winner',
+                  gift_name: t('s2.liveRoom.spinWinnerBanner'),
                   gift_icon: null,
                   animation_url: null,
                   is_to_all: false,
@@ -9143,7 +9250,7 @@ useEffect(() => {
               senderAvatar: winnerAvatar,
               receiverName: `🪙 ${winnerCoins.toLocaleString()}`,
               receiverAvatar: null,
-              giftName: '🎲 Race Winner',
+              giftName: t('s2.liveRoom.raceWinnerBanner'),
               giftIcon: null,
               isToAll: false,
               roomId: roomId,
@@ -9165,7 +9272,7 @@ useEffect(() => {
                   sender_avatar: winnerAvatar,
                   receiver_name: `🪙 ${winnerCoins.toLocaleString()}`,
                   receiver_avatar: null,
-                  gift_name: '🎲 Race Winner',
+                  gift_name: t('s2.liveRoom.raceWinnerBanner'),
                   gift_icon: null,
                   animation_url: null,
                   is_to_all: false,
@@ -9207,15 +9314,22 @@ useEffect(() => {
           const now = Date.now();
           const teamNames = (winningTeamPlayers || []).map(p => p.name).filter(Boolean);
           const teamAvatars = (winningTeamPlayers || []).map(p => p.avatar_url || null);
+          const listFormatter = typeof Intl !== 'undefined' && Intl.ListFormat
+            ? new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' })
+            : null;
           const teamNamesText = teamNames.length > 1
-            ? `${teamNames.slice(0, -1).join(', ')} and ${teamNames.slice(-1)[0]}`
-            : (teamNames[0] || winnerName || 'Team');
+            ? (listFormatter ? listFormatter.format(teamNames) : teamNames.join(', '))
+            : (teamNames[0] || winnerName || t('s2.liveRoom.teamFallback'));
           const effectivePerPlayerPrize = Number(perPlayerPrize || winnerCoins || 0);
           const effectiveTotalTeamPrize = Number(
             totalTeamPrize || (effectivePerPlayerPrize * (winningTeamPlayers?.length || 0)) || 0
           );
           const teamAnnouncementText = teamMode && winnerTeam
-            ? `🎯 Team ${winnerTeam} won the Ludo 2v2 Game! ${teamNamesText} won 🪙${effectivePerPlayerPrize.toLocaleString()} each.`
+            ? t('s2.liveRoom.ludoTeamAnnouncement', {
+                team: winnerTeam,
+                names: teamNamesText,
+                amount: effectivePerPlayerPrize.toLocaleString(),
+              })
             : null;
 
           const resultMsg = {
@@ -9264,13 +9378,16 @@ useEffect(() => {
             }
 
             const bannerSenderName = teamMode && winnerTeam
-              ? `🎯 Team ${winnerTeam} won Ludo 2v2!`
+              ? t('s2.liveRoom.ludoTeamWonBanner', { team: winnerTeam })
               : winnerName;
             const bannerSenderAvatar = teamMode
               ? (winningTeamPlayers?.[0]?.avatar_url || winnerAvatar)
               : winnerAvatar;
             const bannerReceiverName = teamMode
-              ? `${teamNamesText} won 🪙${effectivePerPlayerPrize.toLocaleString()} each.`
+              ? t('s2.liveRoom.ludoTeamEachWon', {
+                  names: teamNamesText,
+                  amount: effectivePerPlayerPrize.toLocaleString(),
+                })
               : `🪙 ${winnerCoins.toLocaleString()}`;
             const isGlobalBanner = teamMode
               ? effectivePerPlayerPrize >= 50000
@@ -9281,7 +9398,7 @@ useEffect(() => {
               senderAvatar: bannerSenderAvatar,
               receiverName: bannerReceiverName,
               receiverAvatar: null,
-              giftName: '🎯 Ludo Winner',
+              giftName: t('s2.liveRoom.ludoWinnerBanner'),
               giftIcon: null,
               teamWinnerNames: teamMode ? teamNames : null,
               teamWinnerAvatars: teamMode ? teamAvatars : null,
@@ -9304,7 +9421,7 @@ useEffect(() => {
                   receiver_name: bannerReceiverName,
                   team_winner_names: teamMode ? teamNames : null,
                   team_winner_avatars: teamMode ? teamAvatars : null,
-                  gift_name: '🎯 Ludo Winner',
+                  gift_name: t('s2.liveRoom.ludoWinnerBanner'),
                   gift_icon: null,
                   animation_url: null,
                   is_to_all: false,
@@ -9335,7 +9452,7 @@ useEffect(() => {
           if (winAmount < 5000) return;
 
           const myProfile = participantsMap?.[user?.id];
-          const myName = myProfile?.name || myProfile?.display_name || 'Player';
+          const myName = myProfile?.name || myProfile?.display_name || t('s2.liveRoom.playerFallback');
           const myAvatar = myProfile?.avatar_url || null;
           const bannerEmoji = eggGroup === 'gold' ? '🥇' : eggGroup === 'silver' ? '⚪' : '🟫';
 
@@ -9344,7 +9461,7 @@ useEffect(() => {
             sender_name: myName,
             sender_avatar: myAvatar,
             receiver_name: `🪙 ${winAmount.toLocaleString()}`,
-            gift_name: `${bannerEmoji} Crack! Egg #${eggOrder}`,
+            gift_name: t('s2.liveRoom.crackEggBanner', { emoji: bannerEmoji, order: eggOrder }),
             gift_icon: null,
             animation_url: null,
             is_to_all: false,
@@ -9368,7 +9485,7 @@ useEffect(() => {
             senderAvatar: myAvatar,
             receiverName: `🪙 ${winAmount.toLocaleString()}`,
             receiverAvatar: null,
-            giftName: `${bannerEmoji} Crack! Egg #${eggOrder}`,
+            giftName: t('s2.liveRoom.crackEggBanner', { emoji: bannerEmoji, order: eggOrder }),
             giftIcon: null,
             isToAll: false,
             roomId: roomId,
@@ -9403,11 +9520,11 @@ useEffect(() => {
             // عرض للاعب نفسه
             if (largeGiftBannerTimerRef.current) clearTimeout(largeGiftBannerTimerRef.current);
             setLargeGiftBanner({
-              senderName: currentUserProfile?.name || 'Player',
+              senderName: currentUserProfile?.name || t('s2.liveRoom.playerFallback'),
               senderAvatar: currentUserProfile?.avatar_url || null,
               receiverName,
               receiverAvatar: null,
-              giftName: '🎰 Slot Machine',
+              giftName: t('s2.liveRoom.slotMachineBanner'),
               giftIcon: giftIcon || null,
               isToAll: false,
               roomId,
@@ -9422,11 +9539,11 @@ useEffect(() => {
                 event: 'large_gift_banner',
                 payload: {
                   room_id: roomId,
-                  sender_name: currentUserProfile?.name || 'Player',
+                  sender_name: currentUserProfile?.name || t('s2.liveRoom.playerFallback'),
                   sender_avatar: currentUserProfile?.avatar_url || null,
                   receiver_name: receiverName,
                   receiver_avatar: null,
-                  gift_name: '🎰 Slot Machine',
+                  gift_name: t('s2.liveRoom.slotMachineBanner'),
                   gift_icon: giftIcon || null,
                   animation_url: null,
                   is_to_all: false,
@@ -9442,8 +9559,8 @@ useEffect(() => {
       {kickOpen && (
   <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
     <div className="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-5" onClick={(e) => e.stopPropagation()}>
-      <div className="text-lg font-bold text-slate-900 mb-1">Kick User</div>
-      <div className="text-sm text-slate-500 mb-4">Select kick duration:</div>
+      <div className="text-lg font-bold text-slate-900 mb-1">{t('s2.liveRoom.kickUserTitle')}</div>
+      <div className="text-sm text-slate-500 mb-4">{t('s2.liveRoom.selectKickDuration')}</div>
       <div className="space-y-2">
         {KICK_OPTIONS.map((opt) => (
           <button
@@ -9455,7 +9572,7 @@ useEffect(() => {
                 : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
             }`}
           >
-            {opt.label}
+            {t(`s2.liveRoom.${opt.key}`)}
           </button>
         ))}
       </div>
@@ -9464,14 +9581,18 @@ useEffect(() => {
           onClick={closeKickConfirm}
           className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 transition"
         >
-          Cancel
+          {t('s2.liveRoom.cancel')}
         </button>
         <button
           onClick={kickUserNow}
           disabled={kickBusy}
           className="flex-1 py-2.5 rounded-xl bg-orange-500 text-white font-semibold hover:bg-orange-600 transition disabled:opacity-50"
         >
-          {kickBusy ? "Kicking..." : `Kick (${KICK_OPTIONS.find(o => o.minutes === kickMinutes)?.label})`}
+          {kickBusy
+            ? t('s2.liveRoom.kicking')
+            : t('s2.liveRoom.kickWithDuration', {
+                duration: t(`s2.liveRoom.${KICK_OPTIONS.find(o => o.minutes === kickMinutes)?.key}`),
+              })}
         </button>
       </div>
     </div>
@@ -9481,12 +9602,12 @@ useEffect(() => {
 {banOpen && (
   <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
     <div className="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-5" onClick={(e) => e.stopPropagation()}>
-      <div className="text-lg font-bold text-slate-900 mb-1">Ban User</div>
-      <div className="text-sm text-slate-500 mb-4">This will permanently ban the user from this room.</div>
+      <div className="text-lg font-bold text-slate-900 mb-1">{t('s2.liveRoom.banUserTitle')}</div>
+      <div className="text-sm text-slate-500 mb-4">{t('s2.liveRoom.banUserConfirmDesc')}</div>
       <textarea
         value={banReason}
         onChange={(e) => setBanReason(e.target.value)}
-        placeholder="Reason (optional)"
+        placeholder={t('s2.liveRoom.banReasonPlaceholder')}
         rows={3}
         className="w-full border rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-slate-300"
       />
@@ -9495,14 +9616,14 @@ useEffect(() => {
           onClick={closeBanConfirm}
           className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 transition"
         >
-          Cancel
+          {t('s2.liveRoom.cancel')}
         </button>
         <button
           onClick={banUserNow}
           disabled={banBusy}
           className="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-semibold hover:bg-rose-700 transition disabled:opacity-50"
         >
-          {banBusy ? "Banning..." : "Ban User"}
+          {banBusy ? t('s2.liveRoom.banning') : t('s2.liveRoom.banUserButton')}
         </button>
       </div>
     </div>
@@ -9563,7 +9684,7 @@ useEffect(() => {
               senderAvatar: winnerAvatar,
               receiverName: `🪙 ${winnerCoins.toLocaleString()}`,
               receiverAvatar: null,
-              giftName: '🧠 Trivia Winner',
+              giftName: t('s2.liveRoom.triviaWinnerBanner'),
               giftIcon: null,
               isToAll: false,
               roomId: roomId,
@@ -9578,4 +9699,4 @@ useEffect(() => {
     </div>
   );
 }
-import RoomCoverReminder from '@/components/RoomCoverReminder';
+

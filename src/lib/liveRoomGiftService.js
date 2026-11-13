@@ -1,41 +1,25 @@
+import i18n from '@/i18n';
 import { giftRequest } from '@/lib/giftRequest';
 import { supabase } from '@/lib/supabaseClient';
 
-// v2: display_size support for gift effects
-
-/**
- * إرسال هدية داخل الروم فقط
- * هذا المسار يجب أن يستخدم RPC الخاص بالروم
- * وليس sendGiftSecure الخاص بالشات الخاص
- */
 export async function sendLiveRoomGift({
   roomId,
   receiverId,
   giftId,
   message = '',
-  quantity = 1
+  quantity = 1,
 }) {
   if (!roomId) throw new Error('missing_room_id');
   if (!receiverId) throw new Error('missing_receiver_id');
   if (!giftId) throw new Error('missing_gift_id');
-
-  console.log('[LIVE_ROOM_GIFT_SERVICE_SEND]', {
-    roomId,
-    receiverId,
-    giftId,
-    message,
-    quantity
-  });
 
   const { data, error } = await giftRequest(supabase, null, 'frontend_send_live_room_gift', {
     p_room_id: roomId,
     p_receiver_id: receiverId,
     p_gift_id: giftId,
     p_message: message || null,
-    p_quantity: quantity || 1
+    p_quantity: quantity || 1,
   });
-
-  console.log('[LIVE_ROOM_GIFT_RPC_RESULT]', { data, error });
 
   if (error) {
     throw error;
@@ -44,13 +28,12 @@ export async function sendLiveRoomGift({
   if (!data || data.success === false || data.status === 'error') {
     throw new Error(
       data?.error ||
-      data?.error_code ||
-      data?.error_message ||
-      'gift_failed'
+        data?.error_code ||
+        data?.error_message ||
+        'gift_failed'
     );
   }
 
-  console.log("[LIVE_ROOM_GIFT_SERVICE_RETURN]", data);
   return data;
 }
 
@@ -65,13 +48,20 @@ export async function fetchLiveRoomGiftEventFull(eventId) {
   return data;
 }
 
-export function buildLiveRoomGiftEffect(eventRow, language = 'en') {
+export function buildLiveRoomGiftEffect(eventRow, language) {
   if (!eventRow) return null;
 
-  const giftName =
-    language === 'ar'
-      ? (eventRow.gift_name_ar || eventRow.gift_name_en || 'هدية')
-      : (eventRow.gift_name_en || eventRow.gift_name_ar || 'Gift');
+  const lng =
+    typeof language === 'string' && language.trim()
+      ? language.trim()
+      : i18n.resolvedLanguage || i18n.language || 'en';
+  const isAr = lng.toLowerCase().startsWith('ar');
+
+  const giftName = isAr
+    ? eventRow.gift_name_ar || eventRow.gift_name_en || i18n.t('s2.libs.defaultGiftName', { lng })
+    : eventRow.gift_name_en || eventRow.gift_name_ar || i18n.t('s2.libs.defaultGiftName', { lng });
+
+  const defaultUser = i18n.t('s2.libs.defaultUserName', { lng });
 
   return {
     id: `room-gift-${eventRow.id}`,
@@ -82,11 +72,11 @@ export function buildLiveRoomGiftEffect(eventRow, language = 'en') {
     gift_name: giftName,
 
     sender_id: eventRow.sender_id,
-    sender_name: eventRow.sender_name || 'User',
+    sender_name: eventRow.sender_name || defaultUser,
     sender_avatar: eventRow.sender_avatar || null,
 
     receiver_id: eventRow.receiver_id,
-    receiver_name: eventRow.receiver_name || 'User',
+    receiver_name: eventRow.receiver_name || defaultUser,
     receiver_avatar: eventRow.receiver_avatar || null,
 
     created_at: eventRow.created_at,
@@ -109,6 +99,6 @@ export function buildLiveRoomGiftEffect(eventRow, language = 'en') {
     sound_key: eventRow.sound_key || null,
 
     coins_spent: Number(eventRow.coins_spent || 0),
-    gems_awarded: Number(eventRow.gems_awarded || 0)
+    gems_awarded: Number(eventRow.gems_awarded || 0),
   };
 }

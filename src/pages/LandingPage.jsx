@@ -1,6 +1,8 @@
 import { createVoiceSeatCleanupGate } from '@/lib/voiceSeatCleanup';
 import { admitVoiceRoom } from '@/lib/voiceRoomAdmission';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/contexts/AuthContext";
@@ -195,12 +197,12 @@ const normalizeGiftHistoryForRoomMessages = (events) => {
 const getMicGiftTotalsStorageKey = (roomId) => `live_room_mic_gift_totals:${roomId}`;
 
 const KICK_OPTIONS = [
-  { label: "5 minutes", minutes: 5 },
-  { label: "10 minutes", minutes: 10 },
-  { label: "15 minutes", minutes: 15 },
-  { label: "30 minutes", minutes: 30 },
-  { label: "60 minutes", minutes: 60 },
-  { label: "24 hours", minutes: 24 * 60 },
+  { labelKey: "s2.landing.kick5m", minutes: 5 },
+  { labelKey: "s2.landing.kick10m", minutes: 10 },
+  { labelKey: "s2.landing.kick15m", minutes: 15 },
+  { labelKey: "s2.landing.kick30m", minutes: 30 },
+  { labelKey: "s2.landing.kick60m", minutes: 60 },
+  { labelKey: "s2.landing.kick24h", minutes: 24 * 60 },
 ];
 
 const SPARKLE_CSS = `
@@ -245,7 +247,7 @@ const buildPkDisplaySidesFromSeats = (seatA, seatB, seats) => {
       occ?.name ||
       seat.display_name ||
       seat.name ||
-      "User";
+      i18n.t("s2.landing.user");
 
     const avatarUrl =
       occ?.avatar_url ||
@@ -275,6 +277,7 @@ export default function LiveRoomPage() {
   // ==========================================
   // 1. Contexts & Router
   // ==========================================
+  const { t } = useTranslation();
   const { roomId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -431,7 +434,7 @@ export default function LiveRoomPage() {
           return prev.filter((s) => s !== seatNoStr);
         }
         if (prev.length >= requiredCount) {
-          toast(`Max ${requiredCount} seats for Side A`, 1200);
+          toast(t("s2.landing.maxSeatsSideA", { count: requiredCount }), 1200);
           return prev;
         }
         return [...prev, seatNoStr];
@@ -444,7 +447,7 @@ export default function LiveRoomPage() {
         return prev.filter((s) => s !== seatNoStr);
       }
       if (prev.length >= requiredCount) {
-        toast(`Max ${requiredCount} seats for Side B`, 1200);
+        toast(t("s2.landing.maxSeatsSideB", { count: requiredCount }), 1200);
         return prev;
       }
       return [...prev, seatNoStr];
@@ -460,13 +463,13 @@ export default function LiveRoomPage() {
     if (p) {
       return {
         id: p.user_id,
-        name: p.name || p.username || p.display_name || p.full_name || "Host",
+        name: p.name || p.username || p.display_name || p.full_name || t("s2.landing.host"),
         isHost: true,
         avatar_url: p.avatar_url || p.photo_url || p.profile_image || p.image || p.avatar || null
       };
     }
-    return { id: room.owner_user_id, name: "Host", isHost: true, avatar_url: null };
-  }, [room?.owner_user_id, activeParticipants]);
+    return { id: room.owner_user_id, name: t("s2.landing.host"), isHost: true, avatar_url: null };
+  }, [room?.owner_user_id, activeParticipants, t]);
 
   const isOwner = useMemo(() => {
     return !!(room?.owner_user_id && user?.id && String(room.owner_user_id) === String(user.id));
@@ -507,11 +510,11 @@ export default function LiveRoomPage() {
     (effectiveSeats || []).forEach(seat => {
       if (seat.user_id && seat.user_id !== user?.id && !seen.has(seat.user_id)) {
         seen.add(seat.user_id);
-        users.push(seat.occupant || { id: seat.user_id, user_id: seat.user_id, name: "User" });
+        users.push(seat.occupant || { id: seat.user_id, user_id: seat.user_id, name: t("s2.landing.user") });
       }
     });
     return users;
-  }, [effectiveSeats, user?.id]);
+  }, [effectiveSeats, user?.id, t]);
 
   const roomUsersForGift = useMemo(() => {
     const users = [];
@@ -527,26 +530,28 @@ export default function LiveRoomPage() {
   }, [activeParticipants, user?.id]);
 
   const giftPanelUsers = useMemo(() => {
+    const everyoneRoomLabel = t("s2.landing.everyoneInRoom");
+    const everyoneMicLabel = t("s2.landing.everyoneOnMic");
     const allOption = {
       id: 'all_users_virtual',
       user_id: 'all_users_virtual',
-      name: `Everyone in the room`,
-      display_name: `Everyone in the room`,
-      username: `Everyone in the room`,
-      full_name: `Everyone in the room`,
+      name: everyoneRoomLabel,
+      display_name: everyoneRoomLabel,
+      username: everyoneRoomLabel,
+      full_name: everyoneRoomLabel,
       avatar_url: null,
     };
     const micOption = {
       id: 'mic_users_virtual',
       user_id: 'mic_users_virtual',
-      name: `Everyone on mic`,
-      display_name: `Everyone on mic`,
-      username: `Everyone on mic`,
-      full_name: `Everyone on mic`,
+      name: everyoneMicLabel,
+      display_name: everyoneMicLabel,
+      username: everyoneMicLabel,
+      full_name: everyoneMicLabel,
       avatar_url: null,
     };
     return [allOption, micOption, ...activeParticipants];
-  }, [activeParticipants]);
+  }, [activeParticipants, t]);
 
   const pkSideA = useMemo(() => {
     const fromParticipants = (pkParticipants || []).filter((p) => p.side === "A");
@@ -632,7 +637,7 @@ export default function LiveRoomPage() {
       if (user?.id && String(p.user_id) === String(user.id)) return;
 
       const id = `${p.user_id}_${Date.now()}`;
-      const name = p?.display_name || "User";
+      const name = p?.display_name || i18n.t("s2.landing.user");
       const avatar = p?.avatar_url || FALLBACK_AVATAR;
 
       setJoinNotifs((prev) => {
@@ -749,7 +754,7 @@ export default function LiveRoomPage() {
     setGiftTarget(targetUser);
     setGiftSelectedRecipient({
       id: targetUser.id,
-      name: targetUser.name || targetUser.username || targetUser.display_name || targetUser.full_name || "User",
+      name: targetUser.name || targetUser.username || targetUser.display_name || targetUser.full_name || t("s2.landing.user"),
       isHost: String(targetUser.id) === String(room?.owner_user_id),
       avatar_url: targetUser.avatar_url || targetUser.photo_url || targetUser.profile_image || targetUser.image || targetUser.avatar || null
     });
@@ -762,10 +767,10 @@ export default function LiveRoomPage() {
     setGiftSelectedRecipient({
       id: 'all_users_virtual',
       user_id: 'all_users_virtual',
-      name: 'Everyone in the room',
-      display_name: 'Everyone in the room',
-      username: 'Everyone in the room',
-      full_name: 'Everyone in the room',
+      name: t("s2.landing.everyoneInRoom"),
+      display_name: t("s2.landing.everyoneInRoom"),
+      username: t("s2.landing.everyoneInRoom"),
+      full_name: t("s2.landing.everyoneInRoom"),
       avatar_url: null,
     });
     setGiftTargetMode("all");
@@ -802,7 +807,7 @@ export default function LiveRoomPage() {
         return;
       }
 
-      const effect = buildLiveRoomGiftEffect(fullEvent, "en");
+      const effect = buildLiveRoomGiftEffect(fullEvent, i18n.resolvedLanguage || i18n.language || "en");
       const finalQty = overrideQuantity || fullEvent?.quantity || 1;
 
       console.log("[ROOM_GIFT_EVENT_FULL]", fullEvent);
@@ -964,17 +969,17 @@ export default function LiveRoomPage() {
         content_type: "gift",
         created_at: fullEvent.created_at || new Date().toISOString(),
         sender_id: fullEvent.sender_id,
-        sender_name: fullEvent.sender_name || "User",
+        sender_name: fullEvent.sender_name || i18n.t("s2.landing.user"),
         sender_avatar: fullEvent.sender_avatar,
         receiver_id: fullEvent.receiver_id,
-        receiver_name: fullEvent.receiver_name || "User",
+        receiver_name: fullEvent.receiver_name || i18n.t("s2.landing.user"),
         receiver_avatar: fullEvent.receiver_avatar,
         gift_id: fullEvent.gift_id,
         gift_name:
           effect?.gift_name ||
           fullEvent.gift_name_en ||
           fullEvent.gift_name_ar ||
-          "Gift",
+          i18n.t("s2.landing.gift"),
         gift_icon:
           effect?.icon_url ||
           fullEvent.icon_url ||
@@ -1077,7 +1082,7 @@ export default function LiveRoomPage() {
       });
 
       if (!resolvedGiftId) {
-        toast('Gift id is missing', 1400);
+        toast(t("s2.landing.giftIdMissing"), 1400);
         return;
       }
 
@@ -1085,7 +1090,7 @@ export default function LiveRoomPage() {
         const targets = (roomUsersForGift || []).filter(Boolean);
 
         if (!targets.length) {
-          toast('No users in room', 1400);
+          toast(t("s2.landing.noUsersInRoom"), 1400);
           return;
         }
 
@@ -1129,8 +1134,8 @@ export default function LiveRoomPage() {
           message: resolvedMessage || '',
           quantity: giftQuantity || 1,
           targetMode: 'all',
-          receiverName: giftSelectedRecipient?.name || giftTarget?.name || 'Everyone in the room',
-          giftName: payload?.gift?.name_en || payload?.gift?.name_ar || payload?.gift?.code || payload?.giftName || 'Gift',
+          receiverName: giftSelectedRecipient?.name || giftTarget?.name || t("s2.landing.everyoneInRoom"),
+          giftName: payload?.gift?.name_en || payload?.gift?.name_ar || payload?.gift?.code || payload?.giftName || t("s2.landing.gift"),
           giftIconUrl: selectedGift?.icon_url || selectedGift?.iconUrl || selectedGift?.image || payload?.giftIconUrl || '',
           giftEmoji: selectedGift?.emoji || ''
         });
@@ -1151,7 +1156,7 @@ export default function LiveRoomPage() {
         const targets = (micUsersForGift || []).filter(Boolean);
 
         if (!targets.length) {
-          toast('No users on mic', 1400);
+          toast(t("s2.landing.noUsersOnMic"), 1400);
           return;
         }
 
@@ -1195,8 +1200,8 @@ export default function LiveRoomPage() {
           message: resolvedMessage || '',
           quantity: giftQuantity || 1,
           targetMode: 'mic',
-          receiverName: giftSelectedRecipient?.name || giftTarget?.name || 'Everyone on mic',
-          giftName: payload?.gift?.name_en || payload?.gift?.name_ar || payload?.gift?.code || payload?.giftName || 'Gift',
+          receiverName: giftSelectedRecipient?.name || giftTarget?.name || t("s2.landing.everyoneOnMic"),
+          giftName: payload?.gift?.name_en || payload?.gift?.name_ar || payload?.gift?.code || payload?.giftName || t("s2.landing.gift"),
           giftIconUrl: selectedGift?.icon_url || selectedGift?.iconUrl || selectedGift?.image || payload?.giftIconUrl || '',
           giftEmoji: selectedGift?.emoji || ''
         });
@@ -1214,7 +1219,7 @@ export default function LiveRoomPage() {
       }
 
       if (!resolvedReceiverId) {
-        toast('Receiver user id is missing', 1400);
+        toast(t("s2.landing.receiverIdMissing"), 1400);
         return;
       }
 
@@ -1253,7 +1258,7 @@ export default function LiveRoomPage() {
           quantity: giftQuantity || 1,
           targetMode: 'single',
           receiverName: giftSelectedRecipient?.name || giftTarget?.name || null,
-          giftName: payload?.gift?.name_en || payload?.gift?.name_ar || payload?.gift?.code || payload?.giftName || 'Gift',
+          giftName: payload?.gift?.name_en || payload?.gift?.name_ar || payload?.gift?.code || payload?.giftName || t("s2.landing.gift"),
           giftIconUrl: selectedGift?.icon_url || selectedGift?.iconUrl || selectedGift?.image || payload?.giftIconUrl || '',
           giftEmoji: selectedGift?.emoji || ''
         });
@@ -1271,7 +1276,7 @@ export default function LiveRoomPage() {
 
     } catch (err) {
       console.error("ROOM_GIFT_EXCEPTION", err);
-      toast(err?.message || "Failed to send gift", 1400);
+      toast(err?.message || t("s2.landing.failedToSendGift"), 1400);
     }
   };
 
@@ -1298,7 +1303,7 @@ export default function LiveRoomPage() {
         const targets = (roomUsersForGift || []).filter(Boolean);
 
         if (!targets.length) {
-          throw new Error('No users in room');
+          throw new Error(t("s2.landing.noUsersInRoom"));
         }
 
         for (const roomUser of targets) {
@@ -1347,7 +1352,7 @@ export default function LiveRoomPage() {
         const targets = (micUsersForGift || []).filter(Boolean);
 
         if (!targets.length) {
-          throw new Error('No users on mic');
+          throw new Error(t("s2.landing.noUsersOnMic"));
         }
 
         for (const micUser of targets) {
@@ -1393,7 +1398,7 @@ export default function LiveRoomPage() {
       }
 
       if (!lastSentGift.receiverId) {
-        throw new Error('Receiver user id is missing');
+        throw new Error(t("s2.landing.receiverIdMissing"));
       }
 
       const result = await sendLiveRoomGift({
@@ -1431,7 +1436,7 @@ export default function LiveRoomPage() {
       }
     } catch (err) {
       console.error("ROOM_GIFT_REPEAT_EXCEPTION", err);
-      toast(err?.message || "Failed to repeat gift", 1400);
+      toast(err?.message || t("s2.landing.failedToRepeatGift"), 1400);
     } finally {
       setRepeatSending(false);
     }
@@ -1500,9 +1505,9 @@ export default function LiveRoomPage() {
   const copyRoomId = async () => {
     try {
       await navigator.clipboard.writeText(String(roomId));
-      toast("✅ Room ID copied", 1200);
+      toast(t("s2.landing.roomIdCopied"), 1200);
     } catch {
-      toast("❌ Failed to copy", 1200);
+      toast(t("s2.landing.failedToCopy"), 1200);
     }
   };
 
@@ -1606,7 +1611,7 @@ export default function LiveRoomPage() {
   };
 
   const mentionUser = (profile) => {
-    const name = profile?.name || profile?.display_name || profile?.full_name || "User";
+    const name = profile?.name || profile?.display_name || profile?.full_name || t("s2.landing.user");
     setText((prev) => {
       const prefix = prev?.trim().length ? prev + " " : "";
       return `${prefix}@${name} `;
@@ -1681,10 +1686,10 @@ export default function LiveRoomPage() {
       await broadcastKick({ targetUserId: kickTargetId, untilIso: bannedUntilIso, isBan: false });
 
       closeKickConfirm();
-      toast(`👢 Kicked for ${kickMinutes} minutes`, 1400);
+      toast(t("s2.landing.kickedForMinutes", { minutes: kickMinutes }), 1400);
     } catch (e) {
       console.error(e);
-      setErr(e?.message || "Failed to kick user");
+      setErr(e?.message || t("s2.landing.failedToKickUser"));
       setKickBusy(false);
     }
   };
@@ -1707,7 +1712,7 @@ export default function LiveRoomPage() {
     if (!banTargetId || !user?.id || !roomId) return;
 
     if (!isOwner && room?.owner_user_id && String(banTargetId) === String(room?.owner_user_id)) {
-      toast("Not allowed", 1400);
+      toast(t("s2.landing.notAllowed"), 1400);
       return;
     }
 
@@ -1739,7 +1744,7 @@ export default function LiveRoomPage() {
       await broadcastKick({ targetUserId: banTargetId, untilIso: null, isBan: true });
 
       closeBanConfirm();
-      toast("⛔ User banned", 1400);
+      toast(t("s2.landing.userBanned"), 1400);
 
       if (showSettings && settingsTab === "bans") {
         const list = await fetchBans();
@@ -1747,7 +1752,7 @@ export default function LiveRoomPage() {
       }
     } catch (e) {
       console.error(e);
-      setErr(e?.message || "Failed to ban user");
+      setErr(e?.message || t("s2.landing.failedToBanUser"));
       setBanBusy(false);
     }
   };
@@ -1775,13 +1780,13 @@ export default function LiveRoomPage() {
         const p = map.get(r.user_id);
         return {
           ...r,
-          display_name: p?.name || "User",
+          display_name: p?.name || i18n.t("s2.landing.user"),
           avatar_url: p?.avatar_url || null,
         };
       });
     } catch (e) {
       console.error(e);
-      setErr(e?.message || "Failed to load bans");
+      setErr(e?.message || t("s2.landing.failedToLoadBans"));
       return [];
     } finally {
       setLoadingBans(false);
@@ -1804,10 +1809,10 @@ export default function LiveRoomPage() {
       const list = await fetchBans();
       if (mountedRef.current) setBannedList(list);
 
-      toast("✅ Unbanned", 1200);
+      toast(t("s2.landing.unbanned"), 1200);
     } catch (e) {
       console.error(e);
-      setErr(e?.message || "Failed to unban user");
+      setErr(e?.message || t("s2.landing.failedToUnbanUser"));
     } finally {
       setSettingsBusy(false);
     }
@@ -1822,7 +1827,7 @@ export default function LiveRoomPage() {
         .single();
 
       if (error) throw error;
-      if (!data) throw new Error("Room not found");
+      if (!data) throw new Error(i18n.t("s2.landing.roomNotFound"));
 
       if (mountedRef.current) {
         setRoom(data);
@@ -1831,7 +1836,7 @@ export default function LiveRoomPage() {
       return data;
     } catch (e) {
       if (mountedRef.current) {
-        setErr("Room not found");
+        setErr(i18n.t("s2.landing.roomNotFound"));
         setRoom(null);
       }
       return null;
@@ -2234,13 +2239,13 @@ export default function LiveRoomPage() {
       console.log('[MIC_INVITE_ACCEPT_RESULT]', { data, error });
       if (error) throw error;
 
-      toast("Invite accepted", 1200);
+      toast(t("s2.landing.inviteAccepted"), 1200);
       await loadMyMicInvites();
       await loadMicSeats();
       await loadMicRequests();
       await loadActiveParticipants();
     } catch (err) {
-      toast(err?.message || "Failed to accept invite", 1400);
+      toast(err?.message || t("s2.landing.failedToAcceptInvite"), 1400);
     }
   };
 
@@ -2255,13 +2260,13 @@ export default function LiveRoomPage() {
       console.log('[MIC_INVITE_REJECT_RESULT]', { data, error });
       if (error) throw error;
 
-      toast("Invite rejected", 1200);
+      toast(t("s2.landing.inviteRejected"), 1200);
       await loadMyMicInvites();
       await loadMicSeats();
       await loadMicRequests();
       await loadActiveParticipants();
     } catch (err) {
-      toast(err?.message || "Failed to reject invite", 1400);
+      toast(err?.message || t("s2.landing.failedToRejectInvite"), 1400);
     }
   };
 
@@ -2599,7 +2604,7 @@ export default function LiveRoomPage() {
     const cleanupTicket = seatCleanupGateRef.current.begin(roomId, user.id);
     try {
       const {data, error} = await admitVoiceRoom(supabase, roomId, candidatePin);
-      if (error || data?.success !== true) throw error || new Error(data?.error || 'Failed to join room');
+      if (error || data?.success !== true) throw error || new Error(data?.error || i18n.t("s2.landing.failedToJoinRoom"));
       setIsJoinedToRoom(true);
       seatCleanupGateRef.current.accept(cleanupTicket);
       setAdmittedContext(`${roomId}:${user.id}`);
@@ -2611,7 +2616,7 @@ export default function LiveRoomPage() {
       seatCleanupGateRef.current.reject(cleanupTicket);
       setIsJoinedToRoom(false);
       setAdmittedContext(null);
-      const message = error?.message || 'Failed to join room';
+      const message = error?.message || i18n.t("s2.landing.failedToJoinRoom");
       setErr(message);
       return false;
     }
@@ -2664,7 +2669,7 @@ export default function LiveRoomPage() {
 
   const sendText = async () => {
     if (!isJoinedToRoom) {
-      setErr('not_in_room');
+      setErr(t("s2.landing.notActiveInRoom"));
       return;
     }
 
@@ -2684,12 +2689,12 @@ export default function LiveRoomPage() {
 
       if (error) throw error;
       if (data?.success === false) {
-        throw new Error(data?.error || 'Failed to send message');
+        throw new Error(data?.error || t("s2.landing.failedToSendMessage"));
       }
 
       setText('');
     } catch (e) {
-      setErr(e?.message || 'Failed to send message');
+      setErr(e?.message || t("s2.landing.failedToSendMessage"));
     } finally {
       setSending(false);
     }
@@ -2700,14 +2705,14 @@ export default function LiveRoomPage() {
 
     const myParticipant = participantsMap[user.id] || activeParticipants.find(p => String(p.user_id) === String(user.id));
     if (!myParticipant) {
-      setErr("You are not active in the room");
+      setErr(t("s2.landing.notActiveInRoom"));
       return;
     }
 
     if (seatNo && !canModerate) {
       const seat = micSeats.find((s) => s.seat_no === seatNo);
       if (seat?.locked) {
-        toast("Seat is locked", 1200);
+        toast(t("s2.landing.seatIsLocked"), 1200);
         return;
       }
     }
@@ -2723,11 +2728,11 @@ export default function LiveRoomPage() {
       if (error) throw error;
 
       const ok = data?.success ?? data?.success === true;
-      if (data && ok === false) throw new Error(data?.error || "Failed to take seat");
+      if (data && ok === false) throw new Error(data?.error || t("s2.landing.failedToTakeSeat"));
 
       await loadMicSeats();
     } catch (e) {
-      setErr(e?.message || "Failed to take seat");
+      setErr(e?.message || t("s2.landing.failedToTakeSeat"));
     }
   };
 
@@ -2736,12 +2741,12 @@ export default function LiveRoomPage() {
 
     const myParticipant = participantsMap[user.id] || activeParticipants.find(p => String(p.user_id) === String(user.id));
     if (!myParticipant) {
-      throw new Error("You are not active in the room");
+      throw new Error(t("s2.landing.notActiveInRoom"));
     }
 
     if (!canModerate) {
       const seat = micSeats.find(s => s.seat_no === seatNo);
-      if (seat?.locked) throw new Error("Seat is locked");
+      if (seat?.locked) throw new Error(t("s2.landing.seatIsLocked"));
     }
 
     try {
@@ -2754,7 +2759,7 @@ export default function LiveRoomPage() {
 
       if (error) throw error;
       const ok = data?.success ?? data?.success === true;
-      if (data && ok === false) throw new Error(data?.error || "Failed to take seat");
+      if (data && ok === false) throw new Error(data?.error || t("s2.landing.failedToTakeSeat"));
 
       await loadMicSeats();
     } catch (err) {
@@ -2769,7 +2774,7 @@ export default function LiveRoomPage() {
       p_mode: mode,
     });
     if (error) throw error;
-    if (!data?.success) throw new Error(data?.error || "Failed to update mic mode");
+    if (!data?.success) throw new Error(data?.error || t("s2.landing.failedToUpdateMicMode"));
     setMicMode(mode);
   };
 
@@ -2783,7 +2788,7 @@ export default function LiveRoomPage() {
     });
 
     if (error) throw error;
-    if (!data?.success) throw new Error(data?.error || "Failed to update seat lock");
+    if (!data?.success) throw new Error(data?.error || t("s2.landing.failedToUpdateSeatLock"));
   };
 
   const moveMicSeat = async (toSeatNo) => {
@@ -2791,11 +2796,11 @@ export default function LiveRoomPage() {
 
     const myParticipant = participantsMap[user.id] || activeParticipants.find(p => String(p.user_id) === String(user.id));
     if (!myParticipant) {
-      throw new Error("You are not active in the room");
+      throw new Error(t("s2.landing.notActiveInRoom"));
     }
 
     const mySeat = (micSeats || []).find(s => String(s.user_id) === String(user.id));
-    if (!mySeat) throw new Error("You are not on mic");
+    if (!mySeat) throw new Error(t("s2.landing.notOnMic"));
 
     const { data, error } = await supabase.rpc("move_mic_seat", {
       p_room_id: roomId,
@@ -2803,7 +2808,7 @@ export default function LiveRoomPage() {
     });
 
     if (error) throw error;
-    if (!data?.success) throw new Error(data?.error || "Failed to move seat");
+    if (!data?.success) throw new Error(data?.error || t("s2.landing.failedToMoveSeat"));
 
     await loadMicSeats();
   };
@@ -2813,7 +2818,7 @@ export default function LiveRoomPage() {
 
     const myParticipant = participantsMap[user.id] || activeParticipants.find(p => String(p.user_id) === String(user.id));
     if (!myParticipant) {
-      setErr("You are not active in the room");
+      setErr(t("s2.landing.notActiveInRoom"));
       return;
     }
 
@@ -2830,7 +2835,7 @@ export default function LiveRoomPage() {
 
       if (error) {
         if (error.message?.toLowerCase().includes('duplicate') || error.message?.toLowerCase().includes('already exists') || error.code === '23505') {
-          throw new Error("You already have a pending mic request");
+          throw new Error(t("s2.landing.pendingMicRequestExists"));
         }
         throw error;
       }
@@ -2838,14 +2843,14 @@ export default function LiveRoomPage() {
       const ok = data?.success ?? data?.success === true;
       if (data && ok === false) {
         if (data?.error?.toLowerCase().includes('duplicate') || data?.error?.toLowerCase().includes('already exists')) {
-          throw new Error("You already have a pending mic request");
+          throw new Error(t("s2.landing.pendingMicRequestExists"));
         }
-        throw new Error(data?.error || "Failed to request mic");
+        throw new Error(data?.error || t("s2.landing.failedToRequestMic"));
       }
 
-      toast("Mic request sent successfully", 1400);
+      toast(t("s2.landing.micRequestSent"), 1400);
     } catch (e) {
-      setErr(e?.message || "Failed to request mic");
+      setErr(e?.message || t("s2.landing.failedToRequestMic"));
     }
   };
 
@@ -2853,7 +2858,7 @@ export default function LiveRoomPage() {
     if (!targetUserId) return;
 
     if (!isOwner && String(targetUserId) === String(room?.owner_user_id)) {
-      toast("Not allowed", 1200);
+      toast(t("s2.landing.notAllowed"), 1200);
       return;
     }
 
@@ -2863,11 +2868,11 @@ export default function LiveRoomPage() {
         p_user_id: targetUserId,
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Failed");
+      if (!data?.success) throw new Error(data?.error || t("s2.landing.failed"));
 
       await loadMicSeats();
     } catch (e) {
-      setErr(e?.message || "Failed to remove user from mic");
+      setErr(e?.message || t("s2.landing.failedToRemoveFromMic"));
     }
   };
 
@@ -2878,11 +2883,11 @@ export default function LiveRoomPage() {
       const { data, error } = await supabase.rpc("leave_mic_seat", { p_room_id: roomId });
       if (error) throw error;
       const ok = data?.success ?? data?.success === true;
-      if (data && ok === false) throw new Error(data?.error || "Failed to leave seat");
+      if (data && ok === false) throw new Error(data?.error || t("s2.landing.failedToLeaveSeat"));
 
       await loadMicSeats();
     } catch (e) {
-      setErr(e?.message || "Failed to leave seat");
+      setErr(e?.message || t("s2.landing.failedToLeaveSeat"));
     }
   };
 
@@ -2903,7 +2908,7 @@ export default function LiveRoomPage() {
       );
       if (error) throw error;
     } catch (e) {
-      setErr(e?.message || "Failed to mute user");
+      setErr(e?.message || t("s2.landing.failedToMuteUser"));
     }
   };
 
@@ -2919,7 +2924,7 @@ export default function LiveRoomPage() {
 
       if (error) throw error;
     } catch (e) {
-      setErr(e?.message || "Failed to unmute user");
+      setErr(e?.message || t("s2.landing.failedToUnmuteUser"));
     }
   };
 
@@ -2944,9 +2949,9 @@ export default function LiveRoomPage() {
 
       const mods = await fetchModerators();
       if (mountedRef.current) setModeratorsMap(mods);
-      toast("✅ Moderator assigned", 1200);
+      toast(t("s2.landing.moderatorAssigned"), 1200);
     } catch (e) {
-      setErr(e?.message || "Failed to assign moderator");
+      setErr(e?.message || t("s2.landing.failedToAssignModerator"));
     }
   };
 
@@ -2961,9 +2966,9 @@ export default function LiveRoomPage() {
       if (error) throw error;
       const mods = await fetchModerators();
       if (mountedRef.current) setModeratorsMap(mods);
-      toast("✅ Moderator removed", 1200);
+      toast(t("s2.landing.moderatorRemoved"), 1200);
     } catch (e) {
-      setErr(e?.message || "Failed to remove moderator");
+      setErr(e?.message || t("s2.landing.failedToRemoveModerator"));
     }
   };
 
@@ -2972,12 +2977,12 @@ export default function LiveRoomPage() {
 
     const initialTargetUserId = inviteTargetUserId || selectedInviteUserId;
 
-    if (!initialTargetUserId) { toast("Select user first", 1200); return; }
-    if (!seatMenuSeatNo) { toast("Select seat first", 1200); return; }
+    if (!initialTargetUserId) { toast(t("s2.landing.selectUserFirst"), 1200); return; }
+    if (!seatMenuSeatNo) { toast(t("s2.landing.selectSeatFirst"), 1200); return; }
 
     const targetUser = participantsMap[initialTargetUserId] || activeParticipants.find(p => String(p.user_id) === String(initialTargetUserId));
     if (!targetUser) {
-      toast("User is no longer active in the room", 1200);
+      toast(t("s2.landing.userNoLongerActive"), 1200);
       setInviteOpen(false);
       setInviteTargetUserId(null);
       closeSeatMenu();
@@ -2991,7 +2996,7 @@ export default function LiveRoomPage() {
       (s) => s.user_id && String(s.user_id) === String(finalTargetUserId)
     );
     if (targetAlreadyOnMic) {
-      toast("User is already on mic", 1200);
+      toast(t("s2.landing.userAlreadyOnMic"), 1200);
       setInviteOpen(false);
       setInviteTargetUserId(null);
       closeSeatMenu();
@@ -3010,7 +3015,7 @@ export default function LiveRoomPage() {
 
         await loadMicSeats();
 
-        toast("🎤 Invited user to mic", 1200);
+        toast(t("s2.landing.invitedUserToMic"), 1200);
         setInviteOpen(false);
         setInviteTargetUserId(null);
         closeSeatMenu();
@@ -3024,7 +3029,7 @@ export default function LiveRoomPage() {
       String(r.note || "").startsWith("invite|")
     );
 
-    if (existing) { toast("Invite already sent", 1200); return; }
+    if (existing) { toast(t("s2.landing.inviteAlreadySent"), 1200); return; }
 
     try {
       console.log('[MIC_INVITE_RPC_START]', {
@@ -3052,12 +3057,12 @@ export default function LiveRoomPage() {
       const req = await loadMicRequests();
       if (mountedRef.current) setMicRequests(req);
 
-      toast("✅ Mic invite sent", 1200);
+      toast(t("s2.landing.micInviteSent"), 1200);
       setInviteOpen(false);
       setInviteTargetUserId(null);
       closeSeatMenu();
     } catch (err) {
-      toast(err?.message || "Failed to send invite", 1400);
+      toast(err?.message || t("s2.landing.failedToSendInvite"), 1400);
     }
   };
 
@@ -3069,7 +3074,7 @@ export default function LiveRoomPage() {
         (s) => s.user_id && String(s.user_id) === String(user.id)
       );
       if (alreadyOnMic) {
-        toast("❌ You are already on mic", 1400);
+        toast(t("s2.landing.alreadyOnMic"), 1400);
         await supabase.rpc("frontend_reject_mic_invite", { p_room_id: roomId, p_request_id: inviteReq.id });
         return;
       }
@@ -3079,13 +3084,13 @@ export default function LiveRoomPage() {
         p_request_id: inviteReq.id,
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Failed to accept invite");
+      if (!data?.success) throw new Error(data?.error || t("s2.landing.failedToAcceptInvite"));
 
-      toast("Invite accepted", 1200);
+      toast(t("s2.landing.inviteAccepted"), 1200);
       await loadMyMicInvites();
       await loadMicSeats();
     } catch (e) {
-      toast(e?.message || "Failed", 1400);
+      toast(e?.message || t("s2.landing.failed"), 1400);
     }
   };
 
@@ -3096,10 +3101,10 @@ export default function LiveRoomPage() {
       const { error } = await supabase.rpc("frontend_reject_mic_invite", { p_room_id: roomId, p_request_id: inviteReq.id });
       if (error) throw error;
 
-      toast("Invite rejected", 1200);
+      toast(t("s2.landing.inviteRejected"), 1200);
       await loadMyMicInvites();
     } catch (e) {
-      toast(e?.message || "Failed", 1400);
+      toast(e?.message || t("s2.landing.failed"), 1400);
     }
   };
 
@@ -3108,7 +3113,7 @@ export default function LiveRoomPage() {
     if (req) {
       const targetParticipant = participantsMap[req.user_id] || activeParticipants.find(p => String(p.user_id) === String(req.user_id));
       if (!targetParticipant) {
-        setErr("User is no longer active in the room");
+        setErr(t("s2.landing.userNoLongerActive"));
         return;
       }
     }
@@ -3120,9 +3125,9 @@ export default function LiveRoomPage() {
         p_seat_no: null,
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Failed to approve");
+      if (!data?.success) throw new Error(data?.error || t("s2.landing.failedToApprove"));
     } catch (e) {
-      setErr(e?.message || "Failed to approve mic request");
+      setErr(e?.message || t("s2.landing.failedToApproveMicRequest"));
     }
   };
 
@@ -3152,9 +3157,9 @@ export default function LiveRoomPage() {
       await loadMyMicInvites();
       await loadMicSeats();
 
-      toast("Mic request rejected", 1400);
+      toast(t("s2.landing.micRequestRejected"), 1400);
     } catch (e) {
-      setErr(e?.message || "Failed to reject mic request");
+      setErr(e?.message || t("s2.landing.failedToRejectMicRequest"));
     }
   };
 
@@ -3200,7 +3205,7 @@ export default function LiveRoomPage() {
   const handleResetMicGiftCounters = async () => {
     if (!roomId || !canModerate) return;
 
-    const confirmed = window.confirm("Are you sure you want to reset the room support counters? This will start a new round for everyone.");
+    const confirmed = window.confirm(t("s2.landing.confirmResetCounters"));
     if (!confirmed) return;
 
     console.log('[ROOM_GIFT_RESET_CONFIRMED]', { roomId });
@@ -3211,7 +3216,7 @@ export default function LiveRoomPage() {
       });
 
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Failed to reset counters");
+      if (!data?.success) throw new Error(data?.error || t("s2.landing.failedToResetCounters"));
 
       const resetAt = data?.reset_at || new Date().toISOString();
 
@@ -3239,7 +3244,7 @@ export default function LiveRoomPage() {
         });
       }
 
-      toast("Support counters reset", 1400);
+      toast(t("s2.landing.countersReset"), 1400);
 
       console.log("[ROOM_GIFT_COUNTERS_RESET]", {
         roomId,
@@ -3249,18 +3254,18 @@ export default function LiveRoomPage() {
       await fetchAll();
     } catch (err) {
       console.error("[RESET_GIFT_COUNTERS_ERROR]", err);
-      toast(err?.message || "Failed to reset counters", 1400);
+      toast(err?.message || t("s2.landing.failedToResetCounters"), 1400);
     }
   };
 
   const handleStartPkSession = async () => {
     if (!pkSession?.id || !canModerate) return;
 
-    const input = window.prompt("Enter PK duration in minutes", "5");
+    const input = window.prompt(t("s2.landing.promptPkDuration"), "5");
     const minutes = Number(input || 0);
 
     if (!minutes || minutes < 1) {
-      toast("Invalid PK duration", 1400);
+      toast(t("s2.landing.invalidPkDuration"), 1400);
       return;
     }
 
@@ -3272,9 +3277,9 @@ export default function LiveRoomPage() {
       });
 
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Failed to start PK");
+      if (!data?.success) throw new Error(data?.error || t("s2.landing.failedToStartPk"));
 
-      toast("PK started", 1400);
+      toast(t("s2.landing.pkStarted"), 1400);
       await loadPkState();
 
       if (channelRef.current) {
@@ -3290,7 +3295,7 @@ export default function LiveRoomPage() {
       }
     } catch (err) {
       console.error("[PK_START_ERROR]", err);
-      toast(err?.message || "Failed to start PK", 1400);
+      toast(err?.message || t("s2.landing.failedToStartPk"), 1400);
     } finally {
       setPkBusy(false);
     }
@@ -3299,7 +3304,7 @@ export default function LiveRoomPage() {
   const handleCancelPkSession = async () => {
     if (!pkSession?.id || !canModerate) return;
 
-    const confirmed = window.confirm("Are you sure you want to cancel this PK?");
+    const confirmed = window.confirm(t("s2.landing.confirmCancelPk"));
     if (!confirmed) return;
 
     setPkBusy(true);
@@ -3310,9 +3315,9 @@ export default function LiveRoomPage() {
       });
 
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Failed to cancel PK");
+      if (!data?.success) throw new Error(data?.error || t("s2.landing.failedToCancelPk"));
 
-      toast("PK cancelled", 1400);
+      toast(t("s2.landing.pkCancelled"), 1400);
       await loadPkState();
 
       if (channelRef.current) {
@@ -3328,7 +3333,7 @@ export default function LiveRoomPage() {
       }
     } catch (err) {
       console.error("[PK_CANCEL_ERROR]", err);
-      toast(err?.message || "Failed to cancel PK", 1400);
+      toast(err?.message || t("s2.landing.failedToCancelPk"), 1400);
     } finally {
       setPkBusy(false);
     }
@@ -3352,13 +3357,13 @@ export default function LiveRoomPage() {
           : [];
 
     if (selectedSeatsA.length !== requiredCount || selectedSeatsB.length !== requiredCount) {
-      toast(`Select exactly ${requiredCount} seat(s) for each side`, 1400);
+      toast(t("s2.landing.selectExactSeatsEachSide", { count: requiredCount }), 1400);
       return;
     }
 
     const overlap = selectedSeatsA.some((seat) => selectedSeatsB.includes(seat));
     if (overlap) {
-      toast("Same seat cannot be on both sides", 1400);
+      toast(t("s2.landing.sameSeatBothSides"), 1400);
       return;
     }
 
@@ -3370,7 +3375,7 @@ export default function LiveRoomPage() {
     );
 
     if (selectedA.length !== requiredCount || selectedB.length !== requiredCount) {
-      toast("Selected seats must have users", 1400);
+      toast(t("s2.landing.selectedSeatsMustHaveUsers"), 1400);
       return;
     }
 
@@ -3387,7 +3392,7 @@ export default function LiveRoomPage() {
           mode: dbMode,
           status: "live",
           created_by: user.id,
-          title: `${pkMode} PK Battle`,
+          title: t("s2.landing.pkBattleTitle", { mode: pkMode }),
           started_at: new Date().toISOString(),
           ends_at: endsAt,
 
@@ -3398,7 +3403,7 @@ export default function LiveRoomPage() {
         .single();
 
       if (sessionError) throw sessionError;
-      if (!session) throw new Error("Failed to create session");
+      if (!session) throw new Error(t("s2.landing.failedToCreateSession"));
       const participantsToInsert = [
         ...selectedA.map((s) => ({
           pk_session_id: session.id,
@@ -3446,7 +3451,7 @@ export default function LiveRoomPage() {
       setPkMode("1v1");
       setPkScores({ A: 0, B: 0 });
 
-      toast("PK Started!", 1400);
+      toast(t("s2.landing.pkStartedBang"), 1400);
 
       await loadPkState();
 
@@ -3464,7 +3469,7 @@ export default function LiveRoomPage() {
       }
     } catch (err) {
       console.error("[PK_CREATE_ERROR]", err);
-      toast(err?.message || "Failed to start PK", 1400);
+      toast(err?.message || t("s2.landing.failedToStartPk"), 1400);
     } finally {
       setPkBusy(false);
     }
@@ -3473,10 +3478,10 @@ export default function LiveRoomPage() {
   const renderRoleBadge = (uid) => {
     if (!uid) return null;
     if (String(uid) === String(room?.owner_user_id)) {
-      return <span className="ml-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">HOST</span>;
+      return <span className="ml-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">{t("s2.landing.roleHost")}</span>;
     }
     if (moderatorsMap.has(uid)) {
-      return <span className="ml-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">MOD</span>;
+      return <span className="ml-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">{t("s2.landing.roleMod")}</span>;
     }
     return null;
   };
@@ -4186,9 +4191,9 @@ export default function LiveRoomPage() {
 
           await leaveRoomPresence();
 
-          if (payload?.isBan) setErr("⛔ You have been banned from this room.");
-          else if (payload?.until) setErr(`👢 You were kicked until ${new Date(payload.until).toLocaleString()}`);
-          else setErr("👢 You were kicked.");
+          if (payload?.isBan) setErr(i18n.t("s2.landing.bannedFromRoom"));
+          else if (payload?.until) setErr(i18n.t("s2.landing.kickedUntil", { time: new Date(payload.until).toLocaleString(i18n.resolvedLanguage || i18n.language || "en") }));
+          else setErr(i18n.t("s2.landing.youWereKicked"));
 
           setTimeout(() => navigate("/rooms"), 600);
         } catch { }
@@ -4471,7 +4476,7 @@ export default function LiveRoomPage() {
             }
 
             if (userId && (!user?.id || String(userId) !== String(user.id))) {
-              toast(`${displayName} joined the room`, 1400);
+              toast(i18n.t("s2.landing.userJoinedRoom", { name: displayName }), 1400);
               pushJoinNotif({ user_id: userId, display_name: displayName, avatar_url: avatarUrl });
             }
           }
@@ -4524,7 +4529,7 @@ export default function LiveRoomPage() {
               }
 
               if (userId && (!user?.id || String(userId) !== String(user.id))) {
-                toast(`${displayName} joined the room`, 1400);
+                toast(i18n.t("s2.landing.userJoinedRoom", { name: displayName }), 1400);
                 pushJoinNotif({ user_id: userId, display_name: displayName, avatar_url: avatarUrl });
               }
             } else if (payload.new?.left_at && !payload.old?.left_at) {
@@ -4636,7 +4641,7 @@ export default function LiveRoomPage() {
       <div className="h-[100svh] max-h-[100svh] overflow-hidden overscroll-none bg-gray-50 flex flex-col items-center justify-center p-6">
         <div className="bg-white border rounded-xl p-10 flex items-center justify-center gap-3">
           <Loader2 className="w-5 h-5 animate-spin" />
-          <span className="text-slate-600">Loading room…</span>
+          <span className="text-slate-600">{t("s2.landing.loadingRoom")}</span>
         </div>
       </div>
     );
@@ -4645,7 +4650,7 @@ export default function LiveRoomPage() {
   if (!room) {
     return (
       <div className="h-[100svh] max-h-[100svh] overflow-hidden overscroll-none bg-gray-50 flex flex-col p-6 max-w-5xl mx-auto w-full">
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-4 shrink-0">Room not found</div>
+        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-4 shrink-0">{t("s2.landing.roomNotFound")}</div>
       </div>
     );
   }
@@ -4657,11 +4662,11 @@ export default function LiveRoomPage() {
   const isTargetOwner = !!(selectedUserId && room?.owner_user_id && String(selectedUserId) === String(room.owner_user_id));
   const canShowOwnerTools = canModerate && !isSelfCard && (isOwner || !isTargetOwner);
 
-  const cardName = selectedUserProfile?.name || selectedUserProfile?.display_name || selectedUserProfile?.full_name || "User";
+  const cardName = selectedUserProfile?.name || selectedUserProfile?.display_name || selectedUserProfile?.full_name || t("s2.landing.user");
   const cardAvatar = selectedUserProfile?.avatar_url || FALLBACK_AVATAR;
   const cardVip = isVipActive(selectedUserProfile);
   const cardVerified = !!selectedUserProfile?.verified;
-  const cardPlan = selectedUserProfile?.plan || "free";
+  const cardPlan = selectedUserProfile?.plan || t("s2.landing.freePlan");
   const cardAge = selectedUserProfile?.age ?? null;
   const cardGender = selectedUserProfile?.gender ?? null;
   const cardCountry = selectedUserProfile?.country ?? null;
@@ -4702,7 +4707,7 @@ export default function LiveRoomPage() {
             </div>
             <div className="min-w-0">
               <div className="flex items-center justify-between">
-                <div className="font-semibold text-slate-900">Leave room?</div>
+                <div className="font-semibold text-slate-900">{t("s2.landing.leaveRoomTitle")}</div>
 
                 <button
                   onClick={() => setLeaveRoomOpen(false)}
@@ -4711,15 +4716,15 @@ export default function LiveRoomPage() {
                   <X className="w-4 h-4" />
                 </button>
               </div>
-              <div className="text-xs text-slate-500 truncate">Live room is running</div>
+              <div className="text-xs text-slate-500 truncate">{t("s2.landing.liveRoomRunning")}</div>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Button variant="outline" size="sm" onClick={() => setMiniRoomMode(false)}>
-              Return to room
+              {t("s2.landing.returnToRoom")}
             </Button>
             <Button className="bg-rose-600 hover:bg-rose-700 text-white" size="sm" onClick={handleExitRoom}>
-              Exit
+              {t("s2.landing.exit")}
             </Button>
           </div>
         </div>
@@ -4784,7 +4789,7 @@ export default function LiveRoomPage() {
                       {hasAsset ? (
                         <img
                           src={assetUrl}
-                          alt={effect?.gift_name || 'gift animation'}
+                          alt={effect?.gift_name || t("s2.landing.giftAnimationAlt")}
                           className="w-16 h-16 object-contain cursor-pointer pointer-events-auto drop-shadow-lg"
                           onClick={() => openUserCard(effect.sender_id)}
                         />
@@ -4805,7 +4810,7 @@ export default function LiveRoomPage() {
                     {hasAsset ? (
                       <img
                         src={assetUrl}
-                        alt={effect?.gift_name || 'gift animation'}
+                        alt={effect?.gift_name || t("s2.landing.giftAnimationAlt")}
                         className="w-20 h-20 object-contain cursor-pointer pointer-events-auto drop-shadow-lg"
                         onClick={() => openUserCard(effect.sender_id)}
                       />
@@ -4829,7 +4834,7 @@ export default function LiveRoomPage() {
                   <div className="absolute inset-0 bg-black/20" />
                   <img
                     src={assetUrl}
-                    alt={effect?.gift_name || 'gift animation'}
+                    alt={effect?.gift_name || t("s2.landing.giftAnimationAlt")}
                     className="relative max-w-[90vw] max-h-[90vh] object-contain"
                   />
                 </div>
@@ -4845,7 +4850,7 @@ export default function LiveRoomPage() {
                         {hasAsset ? (
                           <img
                             src={assetUrl}
-                            alt={effect?.gift_name || 'gift animation'}
+                            alt={effect?.gift_name || t("s2.landing.giftAnimationAlt")}
                             className="w-24 h-24 object-contain drop-shadow-md cursor-pointer pointer-events-auto"
                             onClick={() => openUserCard(effect.sender_id)}
                           />
@@ -4901,12 +4906,12 @@ export default function LiveRoomPage() {
                       >
                         <img
                           src={effect.sender_avatar_url || effect.sender_avatar || FALLBACK_AVATAR}
-                          alt={effect.sender_name || 'sender'}
+                          alt={effect.sender_name || t("s2.landing.sender")}
                           onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
                           className="w-14 h-14 rounded-full object-cover border-2 border-white shadow-md ring-2 ring-amber-300"
                         />
                         <span className="text-xs font-bold text-amber-800 text-center leading-tight max-w-[72px] truncate">
-                          {effect.sender_name || 'Sender'}
+                          {effect.sender_name || t("s2.landing.sender")}
                         </span>
                       </button>
 
@@ -4917,7 +4922,7 @@ export default function LiveRoomPage() {
                           {hasAsset ? (
                             <img
                               src={assetUrl}
-                              alt={effect?.gift_name || 'gift animation'}
+                              alt={effect?.gift_name || t("s2.landing.giftAnimationAlt")}
                               className="w-20 h-20 object-contain drop-shadow-lg pointer-events-auto gift-bounce"
                               onClick={() => openUserCard(effect.sender_id)}
                             />
@@ -4926,7 +4931,7 @@ export default function LiveRoomPage() {
                           )}
 
                           <div className="text-sm font-extrabold text-amber-700 text-center leading-tight mt-1">
-                            {effect.gift_name || 'Gift'}
+                            {effect.gift_name || t("s2.landing.gift")}
                           </div>
 
                           <div className="mt-1 px-2 py-0.5 rounded-full bg-amber-500 text-white text-xs font-black shadow">
@@ -4943,12 +4948,12 @@ export default function LiveRoomPage() {
                       >
                         <img
                           src={effect.receiver_avatar_url || effect.receiver_avatar || FALLBACK_AVATAR}
-                          alt={effect.recipient_name || 'receiver'}
+                          alt={effect.recipient_name || t("s2.landing.receiver")}
                           onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
                           className="w-14 h-14 rounded-full object-cover border-2 border-white shadow-md ring-2 ring-pink-300"
                         />
                         <span className="text-xs font-bold text-amber-800 text-center leading-tight max-w-[72px] truncate">
-                          {effect.receiver_name || effect.recipient_name || 'User'}
+                          {effect.receiver_name || effect.recipient_name || t("s2.landing.user")}
                         </span>
                       </button>
                     </div>
@@ -4978,7 +4983,7 @@ export default function LiveRoomPage() {
                       {hasAsset ? (
                         <img
                           src={assetUrl}
-                          alt={effect?.gift_name || 'gift animation'}
+                          alt={effect?.gift_name || t("s2.landing.giftAnimationAlt")}
                           className="w-16 h-16 object-contain cursor-pointer pointer-events-auto"
                           onClick={() => openUserCard(effect.sender_id)}
                         />
@@ -4994,14 +4999,14 @@ export default function LiveRoomPage() {
                         className="text-sm font-bold text-slate-700 cursor-pointer pointer-events-auto"
                         onClick={() => openUserCard(effect.sender_id)}
                       >
-                        <span className="text-rose-500">{effect.sender_name}</span> sent {effect.gift_name} <span className="text-rose-500 font-black">×{effect.quantity || 1}</span>
+                        <span className="text-rose-500">{effect.sender_name}</span> {t("s2.landing.sentVerb")} {effect.gift_name} <span className="text-rose-500 font-black">×{effect.quantity || 1}</span>
                       </div>
                       {effect.recipient_name && (
                         <div
                           className="text-[10px] text-slate-500 font-medium cursor-pointer pointer-events-auto"
                           onClick={() => openUserCard(effect.receiver_id)}
                         >
-                          to {effect.recipient_name}
+                          {t("s2.landing.toRecipient", { name: effect.recipient_name })}
                         </div>
                       )}
                     </div>
@@ -5017,7 +5022,7 @@ export default function LiveRoomPage() {
                     {hasAsset ? (
                       <img
                         src={assetUrl}
-                        alt={effect?.gift_name || 'gift animation'}
+                        alt={effect?.gift_name || t("s2.landing.giftAnimationAlt")}
                         className="w-20 h-20 object-contain cursor-pointer pointer-events-auto"
                         onClick={() => openUserCard(effect.sender_id)}
                       />
@@ -5033,7 +5038,7 @@ export default function LiveRoomPage() {
                       className="text-sm font-bold text-slate-700 cursor-pointer pointer-events-auto"
                       onClick={() => openUserCard(effect.sender_id)}
                     >
-                      <span className="text-rose-500">{effect.sender_name}</span> sent {effect.gift_name} <span className="text-rose-500 font-black">×{effect.quantity || 1}</span>
+                      <span className="text-rose-500">{effect.sender_name}</span> {t("s2.landing.sentVerb")} {effect.gift_name} <span className="text-rose-500 font-black">×{effect.quantity || 1}</span>
                     </div>
                     {effect.recipient_name && (
                       <div
@@ -5073,12 +5078,12 @@ export default function LiveRoomPage() {
                   >
                     {n.name}
                   </div>
-                  <div className="text-xs text-slate-500">joined the room</div>
+                  <div className="text-xs text-slate-500">{t("s2.landing.joinedTheRoom")}</div>
                 </div>
                 <button
                   onClick={() => setJoinNotifs((prev) => prev.filter((x) => x.id !== n.id))}
                   className="p-1 rounded-lg hover:bg-slate-100"
-                  aria-label="Close"
+                  aria-label={t("s2.landing.close")}
                 >
                   <X className="w-4 h-4 text-slate-500" />
                 </button>
@@ -5092,18 +5097,18 @@ export default function LiveRoomPage() {
         <div className="flex items-center gap-2">
           {room?.is_locked ? (
             <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-              <Lock className="w-3 h-3" /> Locked
+              <Lock className="w-3 h-3" /> {t("s2.landing.locked")}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <Unlock className="w-3 h-3" /> Open
+              <Unlock className="w-3 h-3" /> {t("s2.landing.open")}
             </span>
           )}
 
           <button
             onClick={() => setLeaveRoomOpen(true)}
             className="p-2 rounded-full border bg-white hover:bg-gray-50"
-            title="Leave Room"
+            title={t("s2.landing.leaveRoom")}
           >
             <LogOut className="w-4 h-4" />
           </button>
@@ -5115,7 +5120,7 @@ export default function LiveRoomPage() {
           <button
             onClick={() => openUserCard(room.owner_user_id)}
             className="shrink-0 w-8 h-8 rounded-full overflow-hidden bg-slate-100 flex items-center justify-center cursor-pointer border"
-            title="Open owner card"
+            title={t("s2.landing.openOwnerCard")}
           >
             {room?.avatar_url ? (
               <img src={room.avatar_url} alt={room.title} className="w-full h-full object-cover" />
@@ -5132,7 +5137,7 @@ export default function LiveRoomPage() {
               <button
                 onClick={copyRoomId}
                 className="inline-flex items-center justify-center w-4 h-4 rounded text-slate-600 hover:text-slate-900 hover:bg-slate-100 shrink-0"
-                title="Copy room id"
+                title={t("s2.landing.copyRoomId")}
               >
                 <Copy className="w-3 h-3" />
               </button>
@@ -5152,7 +5157,7 @@ export default function LiveRoomPage() {
             <button
               onClick={() => setRequestsOpen(true)}
               className="relative shrink-0 w-8 h-8 rounded-lg border bg-white hover:bg-slate-50 flex items-center justify-center transition-colors"
-              title="Mic Requests"
+              title={t("s2.landing.micRequests")}
             >
               <Bell className="w-4 h-4 text-slate-700" />
               {pendingRequests.length > 0 && (
@@ -5168,7 +5173,7 @@ export default function LiveRoomPage() {
               className="shrink-0 h-8 px-2.5 rounded-lg bg-purple-500 hover:bg-purple-600 text-white text-xs font-bold"
               onClick={() => setShowPkModal(true)}
             >
-              PK
+              {t("s2.landing.pk")}
             </Button>
           ) : null}
 
@@ -5206,7 +5211,7 @@ export default function LiveRoomPage() {
                 <div key={inv.id} className="flex items-center gap-2 bg-indigo-50 border border-indigo-200 px-3 py-1.5 rounded-lg">
                   <span className="text-xs font-semibold text-indigo-800 flex items-center gap-1 hidden sm:flex">
                     <Mic className="w-3.5 h-3.5" />
-                    Mic Invite
+                    {t("s2.landing.micInvite")}
                   </span>
                   <Button
                     size="sm"
@@ -5214,7 +5219,7 @@ export default function LiveRoomPage() {
                     className="h-7 text-xs gap-1 bg-emerald-600 hover:bg-emerald-700 text-white px-2"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    Accept
+                    {t("s2.landing.accept")}
                   </Button>
                   <Button
                     size="sm"
@@ -5223,7 +5228,7 @@ export default function LiveRoomPage() {
                     className="h-7 text-xs gap-1 text-rose-600 hover:bg-rose-50 px-2"
                   >
                     <XCircle className="w-3.5 h-3.5" />
-                    Reject
+                    {t("s2.landing.reject")}
                   </Button>
                 </div>
               ))}
@@ -5266,7 +5271,7 @@ export default function LiveRoomPage() {
 
               <div className="relative z-10 min-w-0 flex flex-col items-start text-left">
                 <div className="inline-flex items-center rounded-full bg-fuchsia-100/80 border border-fuchsia-200/50 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-fuchsia-600 shadow-sm">
-                  Side A
+                  {t("s2.landing.sideA")}
                 </div>
 
                 <div
@@ -5279,7 +5284,7 @@ export default function LiveRoomPage() {
                 {pkSideA.length === 0 ? (
                   <div className="mt-3 flex items-center justify-center h-9 sm:h-10 rounded-xl border border-dashed border-fuchsia-200 bg-fuchsia-50/50 px-3 w-full max-w-[120px]">
                     <span className="text-[10px] sm:text-[11px] font-semibold text-fuchsia-400">
-                      No player
+                      {t("s2.landing.noPlayer")}
                     </span>
                   </div>
                 ) : (
@@ -5288,18 +5293,18 @@ export default function LiveRoomPage() {
                       <div
                         key={p.id}
                         onClick={() => openUserCard(p.user_id)}
-                        title="Open user card"
+                        title={t("s2.landing.openUserCard")}
                         className="group relative flex items-center gap-2 sm:gap-2.5 rounded-xl sm:rounded-2xl border border-fuchsia-100/80 bg-gradient-to-r from-fuchsia-50/60 to-white/90 p-1.5 sm:p-2 shadow-sm hover:shadow-md hover:-translate-y-[1px] transition cursor-pointer w-full text-left"
                       >
                         <img
                           src={p.avatar_url || FALLBACK_AVATAR}
-                          alt={p.display_name || "User"}
+                          alt={p.display_name || t("s2.landing.user")}
                           className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover shrink-0 ring-2 ring-fuchsia-100 shadow-sm"
                         />
 
                         <div className="flex-1 min-w-0 flex flex-col justify-center">
                           <div className="truncate text-[11px] sm:text-[13px] font-extrabold text-slate-800">
-                            {p.display_name || "User"}
+                            {p.display_name || t("s2.landing.user")}
                           </div>
                           <div className="text-[9px] sm:text-[10px] font-bold text-fuchsia-600/70">
                             #{p.seat_no}
@@ -5312,12 +5317,12 @@ export default function LiveRoomPage() {
                             e.stopPropagation();
                             openGiftPanelForUser({
                               id: p.user_id,
-                              name: p.display_name || "User",
-                              username: p.display_name || "User",
+                              name: p.display_name || t("s2.landing.user"),
+                              username: p.display_name || t("s2.landing.user"),
                               avatar_url: p.avatar_url || FALLBACK_AVATAR,
                             });
                           }}
-                          title="Send gift"
+                          title={t("s2.landing.sendGift")}
                           className={`shrink-0 relative overflow-hidden inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-pink-400 to-rose-600 text-white border border-pink-300/60 hover:scale-110 active:scale-95 transition-all duration-300 ${pkSession.status === "live"
                             ? "shadow-[0_4px_10px_rgba(225,29,72,0.4),inset_0_2px_4px_rgba(255,255,255,0.5),inset_0_-2px_4px_rgba(0,0,0,0.2)] hover:shadow-[0_6px_14px_rgba(225,29,72,0.5),inset_0_2px_4px_rgba(255,255,255,0.7),inset_0_-2px_4px_rgba(0,0,0,0.2)]"
                             : "shadow-sm opacity-80 hover:opacity-100 saturate-[0.85]"
@@ -5373,14 +5378,14 @@ export default function LiveRoomPage() {
 
                   <div className={`relative flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-slate-900 via-black to-slate-800 shadow-[0_0_25px_rgba(245,158,11,0.4),inset_0_2px_10px_rgba(255,255,255,0.1)] border-[2px] sm:border-[3px] border-amber-500/80 z-10 ${pkSession.status === "live" ? "animate-pulse" : ""}`}>
                     <span className="text-xl sm:text-2xl font-black italic text-transparent bg-clip-text bg-gradient-to-br from-yellow-200 via-amber-400 to-orange-600 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-                      VS
+                      {t("s2.landing.vs")}
                     </span>
                   </div>
                 </div>
 
                 <div className="mt-2 sm:mt-3 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-white/90 shadow-sm border border-slate-200/60 backdrop-blur-md">
                   <span className="text-[11px] sm:text-sm font-black text-slate-700 tabular-nums tracking-tight">
-                    {pkSession.status === "live" ? pkRemainingLabel : "PK"}
+                    {pkSession.status === "live" ? pkRemainingLabel : t("s2.landing.pk")}
                   </span>
                 </div>
 
@@ -5393,7 +5398,7 @@ export default function LiveRoomPage() {
 
               <div className="relative z-10 min-w-0 flex flex-col items-end text-right">
                 <div className="inline-flex items-center rounded-full bg-cyan-100/80 border border-cyan-200/50 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-cyan-600 shadow-sm">
-                  Side B
+                  {t("s2.landing.sideB")}
                 </div>
 
                 <div
@@ -5406,7 +5411,7 @@ export default function LiveRoomPage() {
                 {pkSideB.length === 0 ? (
                   <div className="mt-3 flex items-center justify-center h-9 sm:h-10 rounded-xl border border-dashed border-cyan-200 bg-cyan-50/50 px-3 w-full max-w-[120px]">
                     <span className="text-[10px] sm:text-[11px] font-semibold text-cyan-400">
-                      No player
+                      {t("s2.landing.noPlayer")}
                     </span>
                   </div>
                 ) : (
@@ -5415,18 +5420,18 @@ export default function LiveRoomPage() {
                       <div
                         key={p.id}
                         onClick={() => openUserCard(p.user_id)}
-                        title="Open user card"
+                        title={t("s2.landing.openUserCard")}
                         className="group relative flex items-center gap-2 sm:gap-2.5 rounded-xl sm:rounded-2xl border border-cyan-100/80 bg-gradient-to-l from-cyan-50/60 to-white/90 p-1.5 sm:p-2 shadow-sm hover:shadow-md hover:-translate-y-[1px] transition cursor-pointer w-full flex-row-reverse text-right"
                       >
                         <img
                           src={p.avatar_url || FALLBACK_AVATAR}
-                          alt={p.display_name || "User"}
+                          alt={p.display_name || t("s2.landing.user")}
                           className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover shrink-0 ring-2 ring-cyan-100 shadow-sm"
                         />
 
                         <div className="flex-1 min-w-0 flex flex-col justify-center">
                           <div className="truncate text-[11px] sm:text-[13px] font-extrabold text-slate-800">
-                            {p.display_name || "User"}
+                            {p.display_name || t("s2.landing.user")}
                           </div>
                           <div className="text-[9px] sm:text-[10px] font-bold text-cyan-600/70">
                             #{p.seat_no}
@@ -5439,12 +5444,12 @@ export default function LiveRoomPage() {
                             e.stopPropagation();
                             openGiftPanelForUser({
                               id: p.user_id,
-                              name: p.display_name || "User",
-                              username: p.display_name || "User",
+                              name: p.display_name || t("s2.landing.user"),
+                              username: p.display_name || t("s2.landing.user"),
                               avatar_url: p.avatar_url || FALLBACK_AVATAR,
                             });
                           }}
-                          title="Send gift"
+                          title={t("s2.landing.sendGift")}
                           className={`shrink-0 relative overflow-hidden inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-pink-400 to-rose-600 text-white border border-pink-300/60 hover:scale-110 active:scale-95 transition-all duration-300 ${pkSession.status === "live"
                             ? "shadow-[0_4px_10px_rgba(225,29,72,0.4),inset_0_2px_4px_rgba(255,255,255,0.5),inset_0_-2px_4px_rgba(0,0,0,0.2)] hover:shadow-[0_6px_14px_rgba(225,29,72,0.5),inset_0_2px_4px_rgba(255,255,255,0.7),inset_0_-2px_4px_rgba(0,0,0,0.2)]"
                             : "shadow-sm opacity-80 hover:opacity-100 saturate-[0.85]"
@@ -5499,7 +5504,7 @@ export default function LiveRoomPage() {
                     disabled={pkBusy}
                     className="rounded-full px-5 sm:px-6 font-bold bg-gradient-to-r from-slate-800 to-slate-900 text-white shadow-md hover:shadow-lg transition-all"
                   >
-                    Start PK
+                    {t("s2.landing.startPk")}
                   </Button>
                 ) : null}
 
@@ -5511,7 +5516,7 @@ export default function LiveRoomPage() {
                     disabled={pkBusy}
                     className="rounded-full px-5 sm:px-6 font-bold border-slate-200 bg-white/80 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all shadow-sm"
                   >
-                    Cancel PK
+                    {t("s2.landing.cancelPk")}
                   </Button>
                 ) : null}
               </div>
@@ -5528,7 +5533,7 @@ export default function LiveRoomPage() {
                   ? null
                   : (effectiveSeats || []).map((s) => {
                     const person = s.occupant || null;
-                    let name = "Empty";
+                    let name = t("s2.landing.empty");
                     let avatar = FALLBACK_AVATAR;
 
                     if (person) {
@@ -5536,10 +5541,10 @@ export default function LiveRoomPage() {
                         person.display_name ||
                         person.full_name ||
                         person.raw_profile?.name ||
-                        "User";
+                        t("s2.landing.user");
                       avatar = person.avatar_url || FALLBACK_AVATAR;
                     } else {
-                      name = "Empty";
+                      name = t("s2.landing.empty");
                       avatar = FALLBACK_AVATAR;
                     }
 
@@ -5575,7 +5580,7 @@ export default function LiveRoomPage() {
                         }}
                       >
                         <div className="mb-1 flex items-start justify-between gap-1">
-                          <div className="text-[10px] text-slate-500">Seat #{s.seat_no}</div>
+                          <div className="text-[10px] text-slate-500">{t("s2.landing.seatNumber", { number: s.seat_no })}</div>
 
                           <div className="flex items-center gap-1">
                             {pkSide === "A" && (
@@ -5602,7 +5607,7 @@ export default function LiveRoomPage() {
                                 type="button"
                                 onClick={() => removeFromMic(s.user_id)}
                                 className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition"
-                                title="Remove from mic"
+                                title={t("s2.landing.removeFromMic")}
                               >
                                 <XCircle className="w-3.5 h-3.5" />
                               </button>
@@ -5613,7 +5618,7 @@ export default function LiveRoomPage() {
                                 type="button"
                                 onClick={() => leaveMySeat(s.seat_no)}
                                 className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition"
-                                title="Leave seat"
+                                title={t("s2.landing.leaveSeat")}
                               >
                                 <XCircle className="w-3.5 h-3.5" />
                               </button>
@@ -5641,7 +5646,7 @@ export default function LiveRoomPage() {
 
                             if (!s.user_id && !canModerate) {
                               if (isLocked) {
-                                toast("Seat is locked", 1200);
+                                toast(t("s2.landing.seatIsLocked"), 1200);
                                 return;
                               }
 
@@ -5650,11 +5655,11 @@ export default function LiveRoomPage() {
                                 return;
                               }
 
-                              toast("Request Mic first", 1200);
+                              toast(t("s2.landing.requestMicFirst"), 1200);
                             }
                           }}
                           disabled={false}
-                          title={isMySeat ? "Open seat menu" : s.user_id ? "Open user card" : ""}
+                          title={isMySeat ? t("s2.landing.openSeatMenu") : s.user_id ? t("s2.landing.openUserCard") : ""}
                         >
                           <div className="flex flex-col items-center text-center">
                             <div className="relative flex items-center justify-center shrink-0">
@@ -5741,7 +5746,7 @@ export default function LiveRoomPage() {
                                 }
                               }}
                             >
-                              <span className="truncate max-w-full">{s.user_id ? name : "Empty"}</span>
+                              <span className="truncate max-w-full">{s.user_id ? name : t("s2.landing.empty")}</span>
                               {s.user_id ? renderRoleBadge(s.user_id) : null}
                             </div>
 
@@ -5774,14 +5779,14 @@ export default function LiveRoomPage() {
                   className="flex-1 min-h-0 overflow-y-auto overscroll-contain border rounded-xl p-3 bg-slate-50"
                 >
                   <div className="bg-blue-50 border border-blue-100 rounded-xl p-3 mb-3 text-center">
-                    <div className="text-sm font-semibold text-blue-900">Welcome to the room 🎤</div>
+                    <div className="text-sm font-semibold text-blue-900">{t("s2.landing.welcomeToRoom")}</div>
                     <div className="text-xs text-blue-800 mt-1">
-                      Respect everyone and enjoy the conversation.
+                      {t("s2.landing.respectEveryone")}
                     </div>
                   </div>
 
                   {visibleMessages.length === 0 ? (
-                    <div className="text-sm text-slate-500 text-center mt-4">No messages yet…</div>
+                    <div className="text-sm text-slate-500 text-center mt-4">{t("s2.landing.noMessagesYet")}</div>
                   ) : (
                     <div className="space-y-2">
                       {visibleMessages.map((m) => {
@@ -5818,11 +5823,11 @@ export default function LiveRoomPage() {
                                   </div>
 
                                   <div className="text-xs sm:text-sm text-rose-900 mt-0.5 flex items-center flex-wrap gap-1">
-                                    <span>sent</span>
+                                    <span>{t("s2.landing.sentVerb")}</span>
                                     <span className="font-bold">
                                       {m.gift_name} ×{m.quantity || 1}
                                     </span>
-                                    <span>to</span>
+                                    <span>{t("s2.landing.toPrep")}</span>
                                     <button
                                       onClick={() => openUserCard(m.receiver_id)}
                                       className="font-bold hover:underline cursor-pointer"
@@ -5832,7 +5837,7 @@ export default function LiveRoomPage() {
                                     {m.gift_icon && (
                                       <img
                                         src={m.gift_icon}
-                                        alt="gift"
+                                        alt={t("s2.landing.gift")}
                                         className="w-5 h-5 inline-block ml-1 object-contain"
                                       />
                                     )}
@@ -5872,7 +5877,7 @@ export default function LiveRoomPage() {
                               <button
                                 onClick={() => openUserCard(m.sender_user_id)}
                                 className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border bg-slate-50 flex items-center justify-center cursor-pointer"
-                                title="Open user card"
+                                title={t("s2.landing.openUserCard")}
                               >
                                 <img
                                   src={avatar}
@@ -5888,7 +5893,7 @@ export default function LiveRoomPage() {
                                     <button
                                       onClick={() => openUserCard(m.sender_user_id)}
                                       className="text-xs sm:text-sm font-semibold text-slate-900 truncate hover:underline cursor-pointer text-left"
-                                      title="Open user card"
+                                      title={t("s2.landing.openUserCard")}
                                     >
                                       {name}
                                     </button>
@@ -5919,7 +5924,7 @@ export default function LiveRoomPage() {
                       onClick={handleRepeatLastGift}
                       disabled={!isJoinedToRoom || repeatSending}
                       className="relative rounded-full h-12 sm:h-14 px-2 sm:px-3 pr-3 sm:pr-4 flex items-center gap-2 border border-pink-200/80 bg-white/90 backdrop-blur-md shadow-lg text-pink-600 transition-all duration-200 hover:scale-[1.03] active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed animate-[pulse_1.6s_ease-in-out_2]"
-                      title="Repeat Last Gift"
+                      title={t("s2.landing.repeatLastGift")}
                     >
                       {Number(lastSentGift.quantity || 1) > 1 && (
                         <span className="absolute -top-1 -right-1 min-w-[24px] h-6 px-2 rounded-full bg-pink-500 text-white text-xs font-bold flex items-center justify-center shadow-md">
@@ -5930,7 +5935,7 @@ export default function LiveRoomPage() {
                       {lastSentGift.giftIconUrl ? (
                         <img
                           src={lastSentGift.giftIconUrl}
-                          alt="gift"
+                          alt={t("s2.landing.gift")}
                           className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover bg-white shadow-sm shrink-0 border border-pink-100"
                         />
                       ) : (
@@ -5940,7 +5945,7 @@ export default function LiveRoomPage() {
                       )}
 
                       <span className="text-xs sm:text-sm font-bold whitespace-nowrap">
-                        {repeatSending ? "Sending..." : "Repeat"}
+                        {repeatSending ? t("s2.landing.sending") : t("s2.landing.repeat")}
                       </span>
                     </button>
                   </div>
@@ -5949,7 +5954,7 @@ export default function LiveRoomPage() {
 
               {myMutedActive ? (
                 <div className="mt-2 text-sm bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-2 shrink-0">
-                  🔇 You are muted by room moderation.
+                  {t("s2.landing.mutedByModeration")}
                 </div>
               ) : null}
 
@@ -5963,7 +5968,7 @@ export default function LiveRoomPage() {
                         ? "bg-amber-50 border-amber-200 text-amber-600 hover:bg-amber-100"
                         : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
                         }`}
-                      title={isMicMuted ? "Unmute" : "Mute"}
+                      title={isMicMuted ? t("s2.landing.unmute") : t("s2.landing.mute")}
                     >
                       {isMicMuted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
                     </button>
@@ -5976,7 +5981,7 @@ export default function LiveRoomPage() {
                         ? "bg-yellow-100 border-yellow-200 text-yellow-600"
                         : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
                         }`}
-                      title={myPendingRequest ? "Request Sent" : "Request Mic"}
+                      title={myPendingRequest ? t("s2.landing.requestSent") : t("s2.landing.requestMic")}
                     >
                       <Mic className="w-5 h-5" />
                     </button>
@@ -5988,10 +5993,10 @@ export default function LiveRoomPage() {
                     onChange={(e) => setText(e.target.value)}
                     placeholder={
                       !isJoinedToRoom
-                        ? "Joining room..."
+                        ? t("s2.landing.joiningRoom")
                         : myMutedActive
-                          ? "You are muted in this room…"
-                          : "Write a message…"
+                          ? t("s2.landing.mutedInRoomPlaceholder")
+                          : t("s2.landing.writeMessagePlaceholder")
                     }
                     disabled={!isJoinedToRoom || myMutedActive}
                     onKeyDown={(e) => {
@@ -6003,7 +6008,7 @@ export default function LiveRoomPage() {
                     onClick={openGiftPanelForAll}
                     disabled={!isJoinedToRoom}
                     className="shrink-0 h-10 w-10 rounded-xl border bg-white hover:bg-rose-50 flex items-center justify-center text-rose-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Send Gift"
+                    title={t("s2.landing.sendGift")}
                   >
                     <Gift className="w-5 h-5" />
                   </button>
@@ -6018,7 +6023,7 @@ export default function LiveRoomPage() {
                     ) : (
                       <Send className="w-4 h-4" />
                     )}
-                    <span className="hidden sm:inline">Send</span>
+                    <span className="hidden sm:inline">{t("s2.landing.send")}</span>
                   </Button>
                 </div>
               </div>
@@ -6035,30 +6040,30 @@ export default function LiveRoomPage() {
           <div className="absolute inset-0 bg-black/40" onClick={() => setShowPeople(false)} aria-hidden="true" />
           <div
             className="absolute inset-0 flex items-end sm:items-center justify-center p-3"
-            onClick={(e) => e.stopPropagation()} // 👈 يمنع الغلق جوه
+            onClick={(e) => e.stopPropagation()}
           >
             <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border overflow-hidden">
               <div className="px-4 py-3 border-b flex items-center justify-between">
-                <div className="font-semibold">People in room ({activeParticipants.length})</div>
+                <div className="font-semibold">{t("s2.landing.peopleInRoomCount", { count: activeParticipants.length })}</div>
                 <button className="text-sm text-slate-600 hover:text-slate-900" onClick={() => setShowPeople(false)}>
-                  Close
+                  {t("s2.landing.close")}
                 </button>
               </div>
 
               <div className="max-h-[60vh] overflow-auto p-3 space-y-2">
                 {activeParticipants.length === 0 ? (
-                  <div className="text-sm text-slate-500 p-3">No one is currently in the room.</div>
+                  <div className="text-sm text-slate-500 p-3">{t("s2.landing.noOneInRoom")}</div>
                 ) : (
                   activeParticipants.map((p) => (
                     <button
                       key={p.user_id}
                       onClick={() => openUserCard(p.user_id)}
                       className="w-full text-left border rounded-xl p-2 hover:bg-slate-50 transition flex items-center gap-3 cursor-pointer"
-                      title="Open user card"
+                      title={t("s2.landing.openUserCard")}
                     >
                       <img
                         src={p.avatar_url || FALLBACK_AVATAR}
-                        alt={p.display_name || "User"}
+                        alt={p.display_name || t("s2.landing.user")}
                         onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
                         className="w-11 h-11 rounded-full object-cover border bg-white cursor-pointer"
                         onClick={(e) => { e.stopPropagation(); openUserCard(p.user_id); }}
@@ -6068,7 +6073,7 @@ export default function LiveRoomPage() {
                           className="font-semibold text-slate-900 truncate flex items-center cursor-pointer"
                           onClick={(e) => { e.stopPropagation(); openUserCard(p.user_id); }}
                         >
-                          <span className="truncate">{p.display_name || "User"}</span>
+                          <span className="truncate">{p.display_name || t("s2.landing.user")}</span>
                           {renderRoleBadge(p.user_id)}
                         </div>
                         <div className="text-[11px] text-slate-500 font-mono truncate">{shortId(p.user_id)}</div>
@@ -6090,17 +6095,17 @@ export default function LiveRoomPage() {
               <div className="px-4 py-3 border-b flex items-center justify-between">
                 <div className="font-semibold flex items-center gap-2">
                   <UserIcon className="w-4 h-4 text-slate-600" />
-                  User
+                  {t("s2.landing.user")}
                 </div>
                 <button className="text-sm text-slate-600 hover:text-slate-900" onClick={closeUserCard}>
-                  Close
+                  {t("s2.landing.close")}
                 </button>
               </div>
 
               <div className="p-4">
                 {cardLoading ? (
                   <div className="flex items-center gap-2 text-slate-600">
-                    <Loader2 className="w-4 h-4 animate-spin" /> Loading…
+                    <Loader2 className="w-4 h-4 animate-spin" /> {t("s2.landing.loading")}
                   </div>
                 ) : selectedUserProfile ? (
                   <>
@@ -6116,12 +6121,12 @@ export default function LiveRoomPage() {
                           <div className="font-semibold text-slate-900 truncate">{cardName}</div>
                           {cardVerified ? (
                             <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              <BadgeCheck className="w-3.5 h-3.5" /> Verified
+                              <BadgeCheck className="w-3.5 h-3.5" /> {t("s2.landing.verified")}
                             </span>
                           ) : null}
                           {cardVip ? (
                             <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                              <Crown className="w-3.5 h-3.5" /> VIP
+                              <Crown className="w-3.5 h-3.5" /> {t("s2.landing.vip")}
                             </span>
                           ) : null}
                         </div>
@@ -6129,31 +6134,31 @@ export default function LiveRoomPage() {
 
                         <div className="mt-2 flex flex-wrap gap-2 text-[12px] text-slate-600">
                           <span className="px-2 py-0.5 rounded-full bg-slate-100 border">
-                            Plan: <b className="text-slate-800">{cardPlan}</b>
+                            {t("s2.landing.planLabel")}: <b className="text-slate-800">{cardPlan}</b>
                           </span>
                           {cardAge != null ? (
                             <span className="px-2 py-0.5 rounded-full bg-slate-100 border">
-                              Age: <b className="text-slate-800">{cardAge}</b>
+                              {t("s2.landing.ageLabel")}: <b className="text-slate-800">{cardAge}</b>
                             </span>
                           ) : null}
                           {cardGender ? (
                             <span className="px-2 py-0.5 rounded-full bg-slate-100 border">
-                              Gender: <b className="text-slate-800">{cardGender}</b>
+                              {t("s2.landing.genderLabel")}: <b className="text-slate-800">{cardGender}</b>
                             </span>
                           ) : null}
                           {cardCountry ? (
                             <span className="px-2 py-0.5 rounded-full bg-slate-100 border">
-                              Country: <b className="text-slate-800">{cardCountry}</b>
+                              {t("s2.landing.countryLabel")}: <b className="text-slate-800">{cardCountry}</b>
                             </span>
                           ) : null}
                           {cardLiving ? (
                             <span className="px-2 py-0.5 rounded-full bg-slate-100 border">
-                              Living: <b className="text-slate-800">{cardLiving}</b>
+                              {t("s2.landing.livingLabel")}: <b className="text-slate-800">{cardLiving}</b>
                             </span>
                           ) : null}
                           {cardOcc ? (
                             <span className="px-2 py-0.5 rounded-full bg-slate-100 border">
-                              Job: <b className="text-slate-800">{cardOcc}</b>
+                              {t("s2.landing.jobLabel")}: <b className="text-slate-800">{cardOcc}</b>
                             </span>
                           ) : null}
                         </div>
@@ -6163,7 +6168,7 @@ export default function LiveRoomPage() {
                     <div className="mt-4 grid grid-cols-2 gap-2">
                       <Button variant="outline" className="gap-2" disabled={isSelfCard} onClick={() => mentionUser(selectedUserProfile)}>
                         <AtSign className="w-4 h-4" />
-                        Mention
+                        {t("s2.landing.mention")}
                       </Button>
 
                       <Button
@@ -6171,12 +6176,12 @@ export default function LiveRoomPage() {
                         className="gap-2"
                         disabled={isSelfCard}
                         onClick={() => {
-                          toast("❤️ Like (soon)", 1200);
+                          toast(t("s2.landing.likeSoon"), 1200);
                           closeUserCard();
                         }}
                       >
                         <Heart className="w-4 h-4" />
-                        Like
+                        {t("s2.landing.like")}
                       </Button>
 
                       <Button
@@ -6189,7 +6194,7 @@ export default function LiveRoomPage() {
                         }}
                       >
                         <Gift className="w-4 h-4" />
-                        Send Gift
+                        {t("s2.landing.sendGift")}
                       </Button>
 
                       <Button
@@ -6199,13 +6204,13 @@ export default function LiveRoomPage() {
                           openProfile(selectedUserId);
                         }}
                       >
-                        View Profile
+                        {t("s2.landing.viewProfile")}
                       </Button>
                     </div>
 
                     {canShowOwnerTools ? (
                       <div className="mt-4 border-t pt-3">
-                        <div className="text-xs text-slate-500 mb-2">Owner / Moderator tools</div>
+                        <div className="text-xs text-slate-500 mb-2">{t("s2.landing.ownerModeratorTools")}</div>
 
                         <div className="grid grid-cols-2 gap-2">
                           <Button variant="outline" className="gap-2" onClick={() => {
@@ -6216,7 +6221,7 @@ export default function LiveRoomPage() {
                                 .sort((a, b) => (a.seat_no || 0) - (b.seat_no || 0))[0]?.seat_no ?? null;
 
                             if (!firstEmptySeatNo) {
-                              toast("No empty seat", 1200);
+                              toast(t("s2.landing.noEmptySeat"), 1200);
                               return;
                             }
 
@@ -6228,7 +6233,7 @@ export default function LiveRoomPage() {
                             setInviteOpen(true);
                           }}>
                             <Mic className="w-4 h-4" />
-                            Invite Mic
+                            {t("s2.landing.inviteMic")}
                           </Button>
 
                           <Button
@@ -6242,7 +6247,7 @@ export default function LiveRoomPage() {
                             }}
                           >
                             <XCircle className="w-4 h-4" />
-                            {targetMutedActive ? "Unmute Chat" : "Mute Chat"}
+                            {targetMutedActive ? t("s2.landing.unmuteChat") : t("s2.landing.muteChat")}
                           </Button>
 
                           <Button
@@ -6255,7 +6260,7 @@ export default function LiveRoomPage() {
                             }}
                           >
                             <X className="w-4 h-4" />
-                            Kick
+                            {t("s2.landing.kick")}
                           </Button>
 
                           <Button
@@ -6267,7 +6272,7 @@ export default function LiveRoomPage() {
                             }}
                           >
                             <ShieldBan className="w-4 h-4" />
-                            Ban
+                            {t("s2.landing.ban")}
                           </Button>
 
                           {isOwner ? (
@@ -6282,7 +6287,7 @@ export default function LiveRoomPage() {
                               }}
                             >
                               <Shield className="w-4 h-4" />
-                              {moderatorsMap.has(selectedUserId) ? "Remove Mod" : "Make Mod"}
+                              {moderatorsMap.has(selectedUserId) ? t("s2.landing.removeMod") : t("s2.landing.makeMod")}
                             </Button>
                           ) : null}
                         </div>
@@ -6302,20 +6307,20 @@ export default function LiveRoomPage() {
           <div className="absolute inset-0 flex items-end sm:items-center justify-center p-3">
             <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border overflow-hidden">
               <div className="px-4 py-3 border-b flex items-center justify-between">
-                <div className="font-semibold">Confirm Kick</div>
+                <div className="font-semibold">{t("s2.landing.confirmKick")}</div>
                 <button className="text-sm text-slate-600 hover:text-slate-900" onClick={closeKickConfirm}>
-                  Close
+                  {t("s2.landing.close")}
                 </button>
               </div>
 
               <div className="p-4">
-                <div className="text-slate-900 font-semibold">Are you sure?</div>
+                <div className="text-slate-900 font-semibold">{t("s2.landing.areYouSure")}</div>
                 <div className="text-sm text-slate-600 mt-1">
-                  This will remove the user from the room and block re-join temporarily.
+                  {t("s2.landing.kickDescription")}
                 </div>
 
                 <div className="mt-4">
-                  <div className="text-xs text-slate-500 mb-2">Kick duration</div>
+                  <div className="text-xs text-slate-500 mb-2">{t("s2.landing.kickDuration")}</div>
                   <select
                     className="w-full border rounded-lg px-3 py-2 text-sm"
                     value={kickMinutes}
@@ -6324,7 +6329,7 @@ export default function LiveRoomPage() {
                   >
                     {KICK_OPTIONS.map((o) => (
                       <option key={o.minutes} value={o.minutes}>
-                        {o.label}
+                        {t(o.labelKey)}
                       </option>
                     ))}
                   </select>
@@ -6332,12 +6337,12 @@ export default function LiveRoomPage() {
 
                 <div className="mt-4 flex gap-2">
                   <Button variant="outline" className="flex-1" onClick={closeKickConfirm} disabled={kickBusy}>
-                    Cancel
+                    {t("s2.landing.cancel")}
                   </Button>
 
                   <Button className="flex-1 bg-rose-600 hover:bg-rose-700 gap-2" onClick={kickUserNow} disabled={kickBusy}>
                     {kickBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
-                    Kick
+                    {t("s2.landing.kick")}
                   </Button>
                 </div>
               </div>
@@ -6352,35 +6357,35 @@ export default function LiveRoomPage() {
           <div className="absolute inset-0 flex items-end sm:items-center justify-center p-3">
             <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border overflow-hidden">
               <div className="px-4 py-3 border-b flex items-center justify-between">
-                <div className="font-semibold">Confirm Ban</div>
+                <div className="font-semibold">{t("s2.landing.confirmBan")}</div>
                 <button className="text-sm text-slate-600 hover:text-slate-900" onClick={closeBanConfirm}>
-                  Close
+                  {t("s2.landing.close")}
                 </button>
               </div>
 
               <div className="p-4">
-                <div className="text-slate-900 font-semibold">Are you sure?</div>
-                <div className="text-sm text-slate-600 mt-1">This will ban the user permanently until you Unban.</div>
+                <div className="text-slate-900 font-semibold">{t("s2.landing.areYouSure")}</div>
+                <div className="text-sm text-slate-600 mt-1">{t("s2.landing.banDescription")}</div>
 
                 <div className="mt-4">
-                  <div className="text-xs text-slate-500 mb-2">Ban reason (optional)</div>
+                  <div className="text-xs text-slate-500 mb-2">{t("s2.landing.banReasonOptional")}</div>
                   <textarea
                     className="w-full border rounded-lg px-3 py-2 text-sm min-h-[90px]"
                     value={banReason}
                     onChange={(e) => setBanReason(e.target.value)}
-                    placeholder="Write the ban reason…"
+                    placeholder={t("s2.landing.banReasonPlaceholder")}
                     disabled={banBusy}
                   />
                 </div>
 
                 <div className="mt-4 flex gap-2">
                   <Button variant="outline" className="flex-1" onClick={closeBanConfirm} disabled={banBusy}>
-                    Cancel
+                    {t("s2.landing.cancel")}
                   </Button>
 
                   <Button className="flex-1 bg-rose-600 hover:bg-rose-700 gap-2" onClick={banUserNow} disabled={banBusy}>
                     {banBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldBan className="w-4 h-4" />}
-                    Ban
+                    {t("s2.landing.ban")}
                   </Button>
                 </div>
               </div>
@@ -6396,16 +6401,16 @@ export default function LiveRoomPage() {
             <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border overflow-hidden">
               <div className="px-4 py-3 border-b flex items-center justify-between">
                 <div className="font-semibold flex items-center gap-2">
-                  Options
+                  {t("s2.landing.options")}
                   {(() => {
                     const mySeat = (effectiveSeats || []).find(s => user?.id && String(s.user_id) === String(user.id));
                     const isMyCurrentSeat = !!mySeat && Number(mySeat.seat_no) === Number(seatMenuSeatNo);
                     if (isMyCurrentSeat) {
                       return (
                         <button
-                          onClick={() => { toast("Mute Mic (soon)", 1200); closeSeatMenu(); }}
+                          onClick={() => { toast(t("s2.landing.muteMicSoon"), 1200); closeSeatMenu(); }}
                           className="p-1.5 bg-slate-100 hover:bg-slate-200 rounded-full text-slate-700 transition"
-                          title="Mute Mic"
+                          title={t("s2.landing.muteMic")}
                         >
                           <MicOff className="w-4 h-4" />
                         </button>
@@ -6414,7 +6419,7 @@ export default function LiveRoomPage() {
                     return null;
                   })()}
                 </div>
-                <button className="text-sm text-slate-600 hover:text-slate-900" onClick={closeSeatMenu}>Close</button>
+                <button className="text-sm text-slate-600 hover:text-slate-900" onClick={closeSeatMenu}>{t("s2.landing.close")}</button>
               </div>
 
               <div className="p-4 space-y-2">
@@ -6437,7 +6442,7 @@ export default function LiveRoomPage() {
                             setInviteOpen(true);
                           }}
                         >
-                          Invite to Mic
+                          {t("s2.landing.inviteToMic")}
                         </Button>
                       )}
 
@@ -6445,11 +6450,11 @@ export default function LiveRoomPage() {
                         <Button className="w-full" onClick={async () => {
                           try {
                             await takeMicSeat(seatMenuSeatNo);
-                            toast("Mic taken", 1200);
+                            toast(t("s2.landing.micTaken"), 1200);
                             closeSeatMenu();
-                          } catch (e) { toast(e?.message || "Failed", 1400); }
+                          } catch (e) { toast(e?.message || t("s2.landing.failed"), 1400); }
                         }}>
-                          Take Mic
+                          {t("s2.landing.takeMic")}
                         </Button>
                       )}
 
@@ -6457,11 +6462,11 @@ export default function LiveRoomPage() {
                         <Button className="w-full" onClick={async () => {
                           try {
                             await moveMicSeat(seatMenuSeatNo);
-                            toast("Mic moved", 1200);
+                            toast(t("s2.landing.micMoved"), 1200);
                             closeSeatMenu();
-                          } catch (e) { toast(e?.message || "Failed", 1400); }
+                          } catch (e) { toast(e?.message || t("s2.landing.failed"), 1400); }
                         }}>
-                          Move here
+                          {t("s2.landing.moveHere")}
                         </Button>
                       )}
 
@@ -6469,11 +6474,11 @@ export default function LiveRoomPage() {
                         <Button className="w-full" variant="outline" onClick={async () => {
                           try {
                             await setSeatLocked(seatMenuSeatNo, !seatMenuSeatLocked);
-                            toast("Seat updated", 1200);
+                            toast(t("s2.landing.seatUpdated"), 1200);
                             closeSeatMenu();
-                          } catch (e) { toast(e?.message || "Failed", 1400); }
+                          } catch (e) { toast(e?.message || t("s2.landing.failed"), 1400); }
                         }}>
-                          {seatMenuSeatLocked ? "Unlock Seat" : "Lock Seat"}
+                          {seatMenuSeatLocked ? t("s2.landing.unlockSeat") : t("s2.landing.lockSeat")}
                         </Button>
                       )}
                     </>
@@ -6482,21 +6487,21 @@ export default function LiveRoomPage() {
 
                 {inviteOpen ? (
                   <div className="mt-3 border-t pt-3">
-                    <div className="text-sm font-semibold text-slate-900">Select user</div>
+                    <div className="text-sm font-semibold text-slate-900">{t("s2.landing.selectUser")}</div>
                     <div className="mt-2 max-h-[45vh] overflow-auto space-y-2">
                       {activeParticipants.filter(p => p.user_id !== user?.id).map((p) => (
                         <button
                           key={p.user_id}
                           onClick={async () => {
                             try { await inviteUserToMic(p.user_id); }
-                            catch (e) { toast(e?.message || "Failed to invite", 1400); }
+                            catch (e) { toast(e?.message || t("s2.landing.failedToInvite"), 1400); }
                           }}
                           className="w-full text-left border rounded-xl p-2 hover:bg-slate-50 transition flex items-center gap-3"
                         >
                           <img src={p.avatar_url || FALLBACK_AVATAR} onError={(e) => e.currentTarget.src = FALLBACK_AVATAR}
-                            className="w-10 h-10 rounded-full object-cover border bg-white" alt={p.display_name || "User"} />
+                            className="w-10 h-10 rounded-full object-cover border bg-white" alt={p.display_name || t("s2.landing.user")} />
                           <div className="min-w-0 flex-1">
-                            <div className="font-semibold text-slate-900 truncate">{p.display_name || "User"}</div>
+                            <div className="font-semibold text-slate-900 truncate">{p.display_name || t("s2.landing.user")}</div>
                             <div className="text-[11px] text-slate-500 font-mono truncate">{shortId(p.user_id)}</div>
                           </div>
                         </button>
@@ -6519,10 +6524,10 @@ export default function LiveRoomPage() {
               <div className="px-4 py-3 border-b flex items-center justify-between">
                 <div className="font-semibold flex items-center gap-2">
                   <Settings className="w-4 h-4 text-slate-600" />
-                  Room Settings
+                  {t("s2.landing.roomSettings")}
                 </div>
                 <button className="text-sm text-slate-600 hover:text-slate-900" onClick={closeSettings}>
-                  Close
+                  {t("s2.landing.close")}
                 </button>
               </div>
 
@@ -6533,7 +6538,7 @@ export default function LiveRoomPage() {
                       }`}
                     onClick={() => setSettingsTab("general")}
                   >
-                    General
+                    {t("s2.landing.generalTab")}
                   </button>
 
                   <button
@@ -6541,7 +6546,7 @@ export default function LiveRoomPage() {
                       }`}
                     onClick={openBansTab}
                   >
-                    Bans
+                    {t("s2.landing.bansTab")}
                   </button>
                 </div>
               </div>
@@ -6549,26 +6554,26 @@ export default function LiveRoomPage() {
               <div className="p-4">
                 {settingsTab === "general" ? (
                   <>
-                    <div className="text-sm font-semibold text-slate-900">Images upload</div>
-                    <div className="text-xs text-slate-500 mt-1">زي ما طلبت: مفيش URL هنا. هنربطها برفع مباشر قريبًا.</div>
+                    <div className="text-sm font-semibold text-slate-900">{t("s2.landing.imagesUpload")}</div>
+                    <div className="text-xs text-slate-500 mt-1">{t("s2.landing.imagesUploadHint")}</div>
 
                     <div className="mt-4 grid grid-cols-2 gap-2">
                       <Button variant="outline" className="gap-2" disabled>
                         <ImageIcon className="w-4 h-4" />
-                        Upload Avatar (soon)
+                        {t("s2.landing.uploadAvatarSoon")}
                       </Button>
                       <Button variant="outline" className="gap-2" disabled>
                         <ImageIcon className="w-4 h-4" />
-                        Upload Background (soon)
+                        {t("s2.landing.uploadBackgroundSoon")}
                       </Button>
                     </div>
 
                     <div className="mt-4 border-t pt-3">
-                      <div className="text-sm font-semibold text-slate-900">Coming next</div>
+                      <div className="text-sm font-semibold text-slate-900">{t("s2.landing.comingNext")}</div>
                       <ul className="mt-2 text-sm text-slate-600 list-disc pl-5 space-y-1">
-                        <li>رفع مباشر للصور (Storage + policies)</li>
-                        <li>إعدادات إضافية للغرفة</li>
-                        <li>إدارة المشرفين</li>
+                        <li>{t("s2.landing.comingNextUploads")}</li>
+                        <li>{t("s2.landing.comingNextRoomSettings")}</li>
+                        <li>{t("s2.landing.comingNextModerators")}</li>
                       </ul>
                     </div>
                   </>
@@ -6576,8 +6581,8 @@ export default function LiveRoomPage() {
                   <>
                     <div className="flex items-center justify-between">
                       <div>
-                        <div className="text-sm font-semibold text-slate-900">Banned users</div>
-                        <div className="text-xs text-slate-500 mt-1">Ban = منع نهائي حتى Unban.</div>
+                        <div className="text-sm font-semibold text-slate-900">{t("s2.landing.bannedUsers")}</div>
+                        <div className="text-xs text-slate-500 mt-1">{t("s2.landing.bannedUsersHint")}</div>
                       </div>
 
                       <Button
@@ -6591,16 +6596,16 @@ export default function LiveRoomPage() {
                         disabled={settingsBusy || loadingBans}
                       >
                         {loadingBans ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                        Refresh
+                        {t("s2.landing.refresh")}
                       </Button>
                     </div>
 
                     {loadingBans ? (
                       <div className="mt-3 flex items-center gap-2 text-slate-600">
-                        <Loader2 className="w-4 h-4 animate-spin" /> Loading…
+                        <Loader2 className="w-4 h-4 animate-spin" /> {t("s2.landing.loading")}
                       </div>
                     ) : bannedList.length === 0 ? (
-                      <div className="mt-3 text-sm text-slate-500">No banned users.</div>
+                      <div className="mt-3 text-sm text-slate-500">{t("s2.landing.noBannedUsers")}</div>
                     ) : (
                       <div className="mt-3 space-y-2 max-h-[50vh] overflow-auto">
                         {bannedList.map((b) => (
@@ -6608,7 +6613,7 @@ export default function LiveRoomPage() {
                             <img
                               src={b.avatar_url || FALLBACK_AVATAR}
                               onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
-                              alt={b.display_name || "User"}
+                              alt={b.display_name || t("s2.landing.user")}
                               className="w-10 h-10 rounded-full object-cover border bg-white cursor-pointer"
                               onClick={() => openUserCard(b.user_id)}
                             />
@@ -6617,13 +6622,13 @@ export default function LiveRoomPage() {
                                 className="font-semibold text-slate-900 truncate cursor-pointer"
                                 onClick={() => openUserCard(b.user_id)}
                               >
-                                {b.display_name || "User"}
+                                {b.display_name || t("s2.landing.user")}
                               </div>
                               <div className="text-[11px] text-slate-500 font-mono truncate">{shortId(b.user_id)}</div>
                               <div className="text-[11px] text-slate-500 mt-0.5">
-                                {b.banned_until ? `Until: ${new Date(b.banned_until).toLocaleString()}` : "Permanent"}
+                                {b.banned_until ? t("s2.landing.bannedUntil", { time: new Date(b.banned_until).toLocaleString(i18n.resolvedLanguage || i18n.language || "en") }) : t("s2.landing.permanent")}
                               </div>
-                              {b.reason ? <div className="text-[11px] text-slate-500 mt-0.5">Reason: {b.reason}</div> : null}
+                              {b.reason ? <div className="text-[11px] text-slate-500 mt-0.5">{t("s2.landing.banReasonDisplay", { reason: b.reason })}</div> : null}
                             </div>
                             <Button
                               variant="outline"
@@ -6633,7 +6638,7 @@ export default function LiveRoomPage() {
                               disabled={!canModerate || settingsBusy}
                             >
                               <CheckCircle2 className="w-4 h-4" />
-                              Unban
+                              {t("s2.landing.unban")}
                             </Button>
                           </div>
                         ))}
@@ -6655,15 +6660,15 @@ export default function LiveRoomPage() {
               <div className="px-4 py-3 border-b flex items-center justify-between shrink-0">
                 <div className="font-semibold flex items-center gap-2">
                   <Bell className="w-4 h-4 text-slate-600" />
-                  Mic Requests ({pendingRequests.length})
+                  {t("s2.landing.micRequestsCount", { count: pendingRequests.length })}
                 </div>
                 <button className="text-sm text-slate-600 hover:text-slate-900" onClick={() => setRequestsOpen(false)}>
-                  Close
+                  {t("s2.landing.close")}
                 </button>
               </div>
               <div className="p-4 overflow-y-auto overscroll-contain">
                 {pendingRequests.length === 0 ? (
-                  <div className="text-sm text-slate-500 text-center py-4">No pending requests.</div>
+                  <div className="text-sm text-slate-500 text-center py-4">{t("s2.landing.noPendingRequests")}</div>
                 ) : (
                   <div className="space-y-2">
                     {pendingRequests.map((r) => {
@@ -6684,11 +6689,11 @@ export default function LiveRoomPage() {
                                 openUserCard(r.user_id);
                               }}
                               className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border bg-slate-50 flex items-center justify-center cursor-pointer"
-                              title="Open user card"
+                              title={t("s2.landing.openUserCard")}
                             >
                               <img
                                 src={r.requester_avatar || FALLBACK_AVATAR}
-                                alt={r.requester_name || "User"}
+                                alt={r.requester_name || t("s2.landing.user")}
                                 onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
                                 className="w-full h-full object-cover"
                               />
@@ -6702,7 +6707,7 @@ export default function LiveRoomPage() {
                                   openUserCard(r.user_id);
                                 }}
                               >
-                                {r.requester_name || "User"}
+                                {r.requester_name || t("s2.landing.user")}
                               </div>
                               <div className="text-[10px] sm:text-[11px] text-slate-500 font-mono truncate">{shortId(r.user_id)}</div>
                             </div>
@@ -6715,7 +6720,7 @@ export default function LiveRoomPage() {
                               if (isInvite) {
                                 return (
                                   <div className="mt-2 text-[10px] sm:text-[11px] text-slate-500">
-                                    Invite pending (receiver must accept)
+                                    {t("s2.landing.invitePendingReceiver")}
                                   </div>
                                 );
                               }
@@ -6724,17 +6729,17 @@ export default function LiveRoomPage() {
                                 <div className="mt-2 flex gap-2">
                                   <Button size="sm" className="flex-1 gap-2 h-7 sm:h-9 text-xs sm:text-sm" onClick={() => acceptRequest(r.id)}>
                                     <CheckCircle2 className="w-3 h-3 sm:w-4 sm:h-4" />
-                                    Accept (auto seat)
+                                    {t("s2.landing.acceptAutoSeat")}
                                   </Button>
                                   <Button size="sm" variant="outline" className="flex-1 gap-2 h-7 sm:h-9 text-xs sm:text-sm text-rose-600 hover:bg-rose-50 hover:text-rose-700" onClick={() => rejectRequest(r.id)}>
                                     <XCircle className="w-3 h-3 sm:w-4 sm:h-4" />
-                                    Reject
+                                    {t("s2.landing.reject")}
                                   </Button>
                                 </div>
                               );
                             }
 
-                            return <div className="mt-2 text-[10px] sm:text-[11px] text-slate-500"><span className="text-[11px] text-slate-500 font-medium tracking-wide">Waiting for approval</span>…</div>;
+                            return <div className="mt-2 text-[10px] sm:text-[11px] text-slate-500"><span className="text-[11px] text-slate-500 font-medium tracking-wide">{t("s2.landing.waitingForApproval")}</span>…</div>;
                           })()}
                         </div>
                       );
@@ -6767,16 +6772,16 @@ export default function LiveRoomPage() {
                   type="button"
                   onClick={() => setLeaveRoomOpen(false)}
                   className="absolute right-0 top-0 inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
-                  title="Close"
+                  title={t("s2.landing.close")}
                 >
                   <X className="h-4 w-4" />
                 </button>
 
                 <div className="text-lg font-bold text-slate-900">
-                  Leave room?
+                  {t("s2.landing.leaveRoomTitle")}
                 </div>
                 <div className="mt-1 text-sm text-slate-500">
-                  Keep it running or exit completely
+                  {t("s2.landing.leaveRoomSubtitle")}
                 </div>
               </div>
 
@@ -6790,8 +6795,8 @@ export default function LiveRoomPage() {
                     try {
                       if (navigator.share) {
                         await navigator.share({
-                          title: room?.title || room?.name || "Live Room",
-                          text: "Join my live room",
+                          title: room?.title || room?.name || t("s2.landing.liveRoomDefaultTitle"),
+                          text: t("s2.landing.joinMyLiveRoom"),
                           url: window.location.href,
                         });
                       } else {
@@ -6803,7 +6808,7 @@ export default function LiveRoomPage() {
                   <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gray-100">
                     <Share2 className="h-6 w-6 text-slate-700" />
                   </div>
-                  <span className="text-xs text-slate-600">Share</span>
+                  <span className="text-xs text-slate-600">{t("s2.landing.share")}</span>
                 </button>
 
                 {/* Keep */}
@@ -6815,7 +6820,7 @@ export default function LiveRoomPage() {
 
                     setRoomData({
                       roomId: roomId,
-                      name: room?.title || room?.name || "Live Room",
+                      name: room?.title || room?.name || t("s2.landing.liveRoomDefaultTitle"),
                     });
 
                     miniRoomActiveRef.current = true;
@@ -6826,7 +6831,7 @@ export default function LiveRoomPage() {
                   <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gray-100">
                     <Minimize2 className="h-6 w-6 text-slate-700" />
                   </div>
-                  <span className="text-xs text-slate-600">Keep</span>
+                  <span className="text-xs text-slate-600">{t("s2.landing.keep")}</span>
                 </button>
 
                 {/* Exit */}
@@ -6838,7 +6843,7 @@ export default function LiveRoomPage() {
                   <div className="flex h-14 w-14 items-center justify-center rounded-full bg-red-100">
                     <Power className="h-6 w-6 text-red-600" />
                   </div>
-                  <span className="text-xs font-semibold text-red-600">Exit</span>
+                  <span className="text-xs font-semibold text-red-600">{t("s2.landing.exit")}</span>
                 </button>
               </div>
             </div>
@@ -6861,16 +6866,16 @@ export default function LiveRoomPage() {
           <div className="absolute inset-0 flex items-end sm:items-center justify-center p-3">
             <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border overflow-hidden">
               <div className="px-4 py-3 border-b flex items-center justify-between">
-                <div className="font-semibold text-lg">Start PK</div>
+                <div className="font-semibold text-lg">{t("s2.landing.startPk")}</div>
                 <button className="text-sm text-slate-600 hover:text-slate-900" onClick={() => setShowPkModal(false)}>
-                  Close
+                  {t("s2.landing.close")}
                 </button>
               </div>
 
               <div className="p-4 space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">
-                    PK Mode:
+                    {t("s2.landing.pkModeLabel")}
                   </label>
                   <select
                     className="w-full border rounded-lg px-3 py-2 text-sm"
@@ -6883,14 +6888,14 @@ export default function LiveRoomPage() {
                       setPkSeatB("");
                     }}
                   >
-                    <option value="1v1">1 vs 1</option>
-                    <option value="2v2">2 vs 2</option>
-                    <option value="3v3">3 vs 3</option>
+                    <option value="1v1">{t("s2.landing.pkMode1v1")}</option>
+                    <option value="2v2">{t("s2.landing.pkMode2v2")}</option>
+                    <option value="3v3">{t("s2.landing.pkMode3v3")}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Side A Seats:</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">{t("s2.landing.sideASeatsLabel")}</label>
 
                   <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                     {occupiedPkEligibleSeats.map((s) => {
@@ -6913,22 +6918,22 @@ export default function LiveRoomPage() {
                         >
                           <img
                             src={s.occupant?.avatar_url || FALLBACK_AVATAR}
-                            alt={s.occupant?.display_name || s.occupant?.name || "User"}
+                            alt={s.occupant?.display_name || s.occupant?.name || t("s2.landing.user")}
                             className="w-10 h-10 rounded-full object-cover"
                           />
 
                           <div className="min-w-0">
                             <div className="font-medium truncate">
-                              {s.occupant?.display_name || s.occupant?.name || "User"}
+                              {s.occupant?.display_name || s.occupant?.name || t("s2.landing.user")}
                             </div>
                             <div className="text-xs text-slate-500">
-                              Seat {s.seat_no}
+                              {t("s2.landing.seatPlain", { number: s.seat_no })}
                             </div>
                           </div>
 
                           {selected ? (
                             <div className="ml-auto text-[11px] font-bold text-fuchsia-600">
-                              Selected
+                              {t("s2.landing.selected")}
                             </div>
                           ) : null}
                         </button>
@@ -6936,17 +6941,17 @@ export default function LiveRoomPage() {
                     })}
 
                     {occupiedPkEligibleSeats.length === 0 && (
-                      <div className="text-sm text-slate-500 italic">No available seats</div>
+                      <div className="text-sm text-slate-500 italic">{t("s2.landing.noAvailableSeats")}</div>
                     )}
                   </div>
 
                   <div className="mt-2 text-xs text-fuchsia-600">
-                    Selected: {pkSeatsA.length} / {getRequiredPkTeamSize(pkMode)}
+                    {t("s2.landing.selectedCount", { current: pkSeatsA.length, total: getRequiredPkTeamSize(pkMode) })}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Side B Seats:</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">{t("s2.landing.sideBSeatsLabel")}</label>
 
                   <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
                     {occupiedPkEligibleSeats.map((s) => {
@@ -6969,22 +6974,22 @@ export default function LiveRoomPage() {
                         >
                           <img
                             src={s.occupant?.avatar_url || FALLBACK_AVATAR}
-                            alt={s.occupant?.display_name || s.occupant?.name || "User"}
+                            alt={s.occupant?.display_name || s.occupant?.name || t("s2.landing.user")}
                             className="w-10 h-10 rounded-full object-cover"
                           />
 
                           <div className="min-w-0">
                             <div className="font-medium truncate">
-                              {s.occupant?.display_name || s.occupant?.name || "User"}
+                              {s.occupant?.display_name || s.occupant?.name || t("s2.landing.user")}
                             </div>
                             <div className="text-xs text-slate-500">
-                              Seat {s.seat_no}
+                              {t("s2.landing.seatPlain", { number: s.seat_no })}
                             </div>
                           </div>
 
                           {selected && (
                             <div className="ml-auto text-[11px] font-bold text-sky-600">
-                              Selected
+                              {t("s2.landing.selected")}
                             </div>
                           )}
                         </button>
@@ -6992,17 +6997,17 @@ export default function LiveRoomPage() {
                     })}
 
                     {occupiedPkEligibleSeats.length === 0 && (
-                      <div className="text-sm text-slate-500 italic">No available seats</div>
+                      <div className="text-sm text-slate-500 italic">{t("s2.landing.noAvailableSeats")}</div>
                     )}
                   </div>
 
                   <div className="mt-2 text-xs text-sky-600">
-                    Selected: {pkSeatsB.length} / {getRequiredPkTeamSize(pkMode)}
+                    {t("s2.landing.selectedCount", { current: pkSeatsB.length, total: getRequiredPkTeamSize(pkMode) })}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Duration (minutes):</label>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">{t("s2.landing.durationMinutesLabel")}</label>
                   <Input
                     type="number"
                     value={pkDuration}
@@ -7014,11 +7019,11 @@ export default function LiveRoomPage() {
 
                 <div className="flex gap-2 mt-6">
                   <Button variant="outline" className="flex-1" onClick={() => setShowPkModal(false)}>
-                    Cancel
+                    {t("s2.landing.cancel")}
                   </Button>
                   <Button className="flex-1 bg-purple-500 hover:bg-purple-600 text-white" onClick={handleCreatePk} disabled={pkBusy}>
                     {pkBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                    Start
+                    {t("s2.landing.start")}
                   </Button>
                 </div>
               </div>
@@ -7039,7 +7044,7 @@ export default function LiveRoomPage() {
             <div className="w-full max-w-xl overflow-hidden rounded-[30px] border border-white/70 bg-gradient-to-br from-white via-slate-50 to-slate-100 shadow-[0_25px_80px_rgba(15,23,42,0.28)]">
               <div className="border-b border-slate-200/80 bg-white/70 px-4 py-4 sm:px-6 sm:py-5">
                 <div className="text-center text-xl sm:text-2xl font-black tracking-tight text-slate-900">
-                  PK Result
+                  {t("s2.landing.pkResult")}
                 </div>
               </div>
 
@@ -7051,7 +7056,7 @@ export default function LiveRoomPage() {
                         <span className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_30%,rgba(255,255,255,1),rgba(226,232,240,0.9)_60%,rgba(148,163,184,0.6)_100%)]" />
                         <span className="relative h-[2px] w-2 rounded-full bg-slate-500" />
                       </span>
-                      <span>DRAW</span>
+                      <span>{t("s2.landing.drawUpper")}</span>
                     </div>
                   ) : (
                     <div
@@ -7060,7 +7065,7 @@ export default function LiveRoomPage() {
                         : "border-cyan-200 bg-cyan-50 text-cyan-700"
                         }`}
                     >
-                      {`Winner: Side ${pkResultData.winnerSide}`}
+                      {t("s2.landing.winnerSide", { side: pkResultData.winnerSide })}
                     </div>
                   )}
                 </div>
@@ -7089,13 +7094,13 @@ export default function LiveRoomPage() {
                           </span>
 
                           <span className="text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-fuchsia-700">
-                            Winner
+                            {t("s2.landing.winner")}
                           </span>
                         </span>
                       ) : pkResultData.winnerSide === "draw" ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-fuchsia-200 bg-white px-3 py-1 text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-fuchsia-700">
                           <span>🤝</span>
-                          <span>Draw</span>
+                          <span>{t("s2.landing.draw")}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-slate-400 shadow-none">
@@ -7107,13 +7112,13 @@ export default function LiveRoomPage() {
                             <span className="absolute bottom-[6px] left-1/2 h-[1.5px] w-[1.5px] -translate-x-1/2 rounded-full bg-white/90 blur-[0.4px]" />
                           </span>
 
-                          <span>Runner-up</span>
+                          <span>{t("s2.landing.runnerUp")}</span>
                         </span>
                       )}
                     </div>
 
                     <div className="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.22em] text-fuchsia-700">
-                      Side A
+                      {t("s2.landing.sideA")}
                     </div>
 
                     <div className="mt-2 text-3xl sm:text-4xl font-black tracking-tight text-fuchsia-600">
@@ -7144,13 +7149,13 @@ export default function LiveRoomPage() {
                           </span>
 
                           <span className="text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-cyan-700">
-                            Winner
+                            {t("s2.landing.winner")}
                           </span>
                         </span>
                       ) : pkResultData.winnerSide === "draw" ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-200 bg-white px-3 py-1 text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-cyan-700">
                           <span>🤝</span>
-                          <span>Draw</span>
+                          <span>{t("s2.landing.draw")}</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-[10px] sm:text-xs font-black uppercase tracking-[0.18em] text-slate-400 shadow-none">
@@ -7162,13 +7167,13 @@ export default function LiveRoomPage() {
                             <span className="absolute bottom-[6px] left-1/2 h-[1.5px] w-[1.5px] -translate-x-1/2 rounded-full bg-white/90 blur-[0.4px]" />
                           </span>
 
-                          <span>Runner-up</span>
+                          <span>{t("s2.landing.runnerUp")}</span>
                         </span>
                       )}
                     </div>
 
                     <div className="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.22em] text-cyan-700">
-                      Side B
+                      {t("s2.landing.sideB")}
                     </div>
 
                     <div className="mt-2 text-3xl sm:text-4xl font-black tracking-tight text-cyan-600">
@@ -7180,7 +7185,7 @@ export default function LiveRoomPage() {
                 <div className="grid grid-cols-2 gap-3 sm:gap-4 text-left">
                   <div className="rounded-3xl border border-fuchsia-100 bg-white/80 p-3 sm:p-4 shadow-sm">
                     <div className="mb-3 border-b border-fuchsia-100 pb-2 text-sm sm:text-base font-black text-fuchsia-700">
-                      Side A Players
+                      {t("s2.landing.sideAPlayers")}
                     </div>
 
                     <div className="space-y-2.5">
@@ -7193,7 +7198,7 @@ export default function LiveRoomPage() {
                             <div className="relative shrink-0">
                               <img
                                 src={p.avatar_url || FALLBACK_AVATAR}
-                                alt={p.display_name || "User"}
+                                alt={p.display_name || t("s2.landing.user")}
                                 className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm"
                               />
 
@@ -7216,17 +7221,17 @@ export default function LiveRoomPage() {
 
                             <div className="min-w-0">
                               <div className="truncate text-sm sm:text-[15px] font-bold text-slate-800">
-                                {p.display_name || "User"}
+                                {p.display_name || t("s2.landing.user")}
                               </div>
                               <div className="text-xs sm:text-sm text-slate-500 font-medium">
-                                Seat #{p.seat_no}
+                                {t("s2.landing.seatNumber", { number: p.seat_no })}
                               </div>
                             </div>
                           </div>
                         ))
                       ) : (
                         <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-400 italic">
-                          No player
+                          {t("s2.landing.noPlayer")}
                         </div>
                       )}
                     </div>
@@ -7234,7 +7239,7 @@ export default function LiveRoomPage() {
 
                   <div className="rounded-3xl border border-cyan-100 bg-white/80 p-3 sm:p-4 shadow-sm">
                     <div className="mb-3 border-b border-cyan-100 pb-2 text-sm sm:text-base font-black text-cyan-700">
-                      Side B Players
+                      {t("s2.landing.sideBPlayers")}
                     </div>
 
                     <div className="space-y-2.5">
@@ -7247,7 +7252,7 @@ export default function LiveRoomPage() {
                             <div className="relative shrink-0">
                               <img
                                 src={p.avatar_url || FALLBACK_AVATAR}
-                                alt={p.display_name || "User"}
+                                alt={p.display_name || t("s2.landing.user")}
                                 className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm"
                               />
 
@@ -7270,17 +7275,17 @@ export default function LiveRoomPage() {
 
                             <div className="min-w-0">
                               <div className="truncate text-sm sm:text-[15px] font-bold text-slate-800">
-                                {p.display_name || "User"}
+                                {p.display_name || t("s2.landing.user")}
                               </div>
                               <div className="text-xs sm:text-sm text-slate-500 font-medium">
-                                Seat #{p.seat_no}
+                                {t("s2.landing.seatNumber", { number: p.seat_no })}
                               </div>
                             </div>
                           </div>
                         ))
                       ) : (
                         <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-400 italic">
-                          No player
+                          {t("s2.landing.noPlayer")}
                         </div>
                       )}
                     </div>
@@ -7293,7 +7298,7 @@ export default function LiveRoomPage() {
                     className="flex-1 rounded-2xl border-slate-300 bg-white py-2.5 text-slate-800 hover:bg-slate-50"
                     onClick={() => setPkResultOpen(false)}
                   >
-                    Close
+                    {t("s2.landing.close")}
                   </Button>
 
                   {canModerate ? (
@@ -7304,7 +7309,7 @@ export default function LiveRoomPage() {
                         setShowPkModal(true);
                       }}
                     >
-                      Start New Round
+                      {t("s2.landing.startNewRound")}
                     </Button>
                   ) : null}
                 </div>
@@ -7328,7 +7333,7 @@ export default function LiveRoomPage() {
             <div className="h-full flex flex-col overflow-hidden">
               <GiftPanel
                 recipientId={giftTargetMode === "single" ? (giftSelectedRecipient?.id || null) : null}
-                recipientName={giftSelectedRecipient?.name || giftTarget?.name || giftTarget?.username || "User"}
+                recipientName={giftSelectedRecipient?.name || giftTarget?.name || giftTarget?.username || t("s2.landing.user")}
                 onClose={() => setGiftPanelOpen(false)}
                 onGiftSent={handleRoomGiftSend}
                 targetMode={giftTargetMode}

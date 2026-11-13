@@ -265,6 +265,104 @@ const addTransformIndexHtml = {
 	},
 };
 
+const SELF_UNREGISTERING_SW_SCRIPT = `// Famo Dev Service Worker Kill-Switch
+self.addEventListener('install', () => {
+	self.skipWaiting();
+});
+self.addEventListener('activate', (event) => {
+	event.waitUntil((async () => {
+		try {
+			const keys = await caches.keys();
+			await Promise.all(keys.map((key) => caches.delete(key)));
+		} catch (_) {
+			// Ignore CacheStorage cleanup errors
+		}
+		try {
+			await self.registration.unregister();
+		} catch (_) {
+			// Ignore unregister errors
+		}
+		try {
+			const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+			for (const client of clients) {
+				if (client && typeof client.navigate === 'function') {
+					await client.navigate(client.url).catch(() => {});
+				}
+			}
+		} catch (_) {
+			// Ignore client navigation errors
+		}
+	})());
+});
+`;
+
+const DEV_REGISTER_SW_PURGE_SCRIPT = `// Famo Dev /registerSW.js Purge Stub
+(function () {
+	try {
+		if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+		var hadController = Boolean(navigator.serviceWorker.controller);
+		navigator.serviceWorker.getRegistrations()
+			.then(function (regs) {
+				return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
+			})
+			.then(function () {
+				if ('caches' in window) {
+					return caches.keys().then(function (keys) {
+						return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+					});
+				}
+			})
+			.then(function () {
+				try {
+					if (hadController && !sessionStorage.getItem('famo_sw_purged_v2')) {
+						sessionStorage.setItem('famo_sw_purged_v2', '1');
+						window.location.reload();
+					}
+				} catch (_) {}
+			})
+			.catch(function () {});
+	} catch (_) {}
+})();
+`;
+
+function famoDevSwKillSwitch() {
+	return {
+		name: 'famo-dev-sw-kill-switch',
+		apply: 'serve',
+		configureServer(server) {
+			server.middlewares.use((req, res, next) => {
+				if (req.method !== 'GET' && req.method !== 'HEAD') {
+					return next();
+				}
+				const pathname = String(req.url || '').split('?')[0];
+				if (pathname === '/sw.js') {
+					res.statusCode = 200;
+					res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+					res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+					res.setHeader('Service-Worker-Allowed', '/');
+					res.end(req.method === 'HEAD' ? undefined : SELF_UNREGISTERING_SW_SCRIPT);
+					return;
+				}
+				if (pathname === '/registerSW.js') {
+					res.statusCode = 200;
+					res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+					res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+					res.end(req.method === 'HEAD' ? undefined : DEV_REGISTER_SW_PURGE_SCRIPT);
+					return;
+				}
+				if (/^\/workbox-[^/?]+\.js$/i.test(pathname)) {
+					res.statusCode = 200;
+					res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+					res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+					res.end(req.method === 'HEAD' ? undefined : '// Famo dev workbox stub\n');
+					return;
+				}
+				next();
+			});
+		},
+	};
+}
+
 console.warn = () => {};
 
 const logger = createLogger()
@@ -281,12 +379,13 @@ logger.error = (msg, options) => {
 export default defineConfig({
 	customLogger: logger,
 	plugins: [
+		famoDevSwKillSwitch(),
 		...(isDev ? [inlineEditPlugin(), editModeDevPlugin(), iframeRouteRestorationPlugin(), selectionModePlugin()] : []),
 		react(),
 		addTransformIndexHtml,
 		VitePWA({
 			registerType: 'autoUpdate',
-			injectRegister: 'auto',
+			injectRegister: null,
 			// favicon.ico/-96x96.png/famo-launch-v2-any-180.png are already picked up by the
 			// workbox globPatterns below (ico/png extensions); favicon.svg is deliberately
 			// excluded there (see globIgnores) since it is an oversized asset unsuited to

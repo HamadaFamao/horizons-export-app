@@ -1,21 +1,40 @@
 import useCosmeticAppearance from '@/features/inventory/useCosmeticAppearance';
-import {CosmeticAvatar,CosmeticBadge} from '@/features/inventory/CosmeticAppearance';
-import {premiumIdEnabled} from '@/lib/premiumIdFeature';
-import {resolvePremiumNumber} from '@/lib/premiumIdIdentity';
+import { CosmeticAvatar, CosmeticBadge } from '@/features/inventory/CosmeticAppearance';
+import { premiumIdEnabled } from '@/lib/premiumIdFeature';
+import { resolvePremiumNumber } from '@/lib/premiumIdIdentity';
 import usePremiumId from '@/hooks/usePremiumId';
 import ProfileIdBadge from '@/components/ProfileIdBadge';
 import { giftRequest } from '@/lib/giftRequest';
 import PersistentProfileCover from '@/components/profile/PersistentProfileCover';
-import {PublicProfilePhoto} from '@/components/profile/PublicProfilePhoto';
+import { PublicProfilePhoto } from '@/components/profile/PublicProfilePhoto';
+import ProfileStoryVideos from '@/components/profile/ProfileStoryVideos';
 import useConnectionStats from '@/hooks/useConnectionStats';
-import {setConnectionFollow,connectionCommand,connectionError} from '@/lib/connections';
+import {
+  setConnectionFollow,
+  connectionCommand,
+  connectionError,
+} from '@/lib/connections';
 import VipBadge from '@/components/VipBadge';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import Layout from '@/components/Layout';
-import { Loader2, MessageCircle, Gift, ArrowLeft, MoreVertical, Users, UserPlus, UserCheck, UserMinus, Home, Navigation, Shield, ShieldCheck } from 'lucide-react';
+import {
+  Loader2,
+  MessageCircle,
+  Gift,
+  ArrowLeft,
+  MoreVertical,
+  Users,
+  UserCheck,
+  UserMinus,
+  Home,
+  Navigation,
+  Shield,
+  ShieldCheck,
+} from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { getLevelFromXp } from '@/lib/xpLevelUtils';
 import LevelBadge from '@/components/LevelBadge';
@@ -35,11 +54,18 @@ import { getSocialProfile, socialApiEnabled } from '@/lib/socialIdentity';
 import { friendState, sectionDisplay } from '@/lib/socialIdentityModel';
 import ProfileSection from '@/components/profile/ProfileSection';
 import FamilyBadge, { FamilyLeaderBadge } from '@/components/family/FamilyBadge';
-import { loadProfileFamilyIdentity, profileFamilyIdentity } from '@/lib/familyIdentity';
+import {
+  loadProfileFamilyIdentity,
+  profileFamilyIdentity,
+} from '@/lib/familyIdentity';
 
 export default function UserProfilePage() {
   const { profileId } = useParams();
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
+  const activeLocale = i18n.resolvedLanguage || i18n.language || 'en';
+  const isRtl = i18n.dir() === 'rtl';
+
   const { user: currentUser, family: currentFamily } = useAuth();
   const { toast } = useToast();
 
@@ -57,14 +83,21 @@ export default function UserProfilePage() {
   const [sectionAccess, setSectionAccess] = useState(null);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [creatingThread, setCreatingThread] = useState(false);
-  const [walletRefresh, setWalletRefresh] = useState(0);
 
   // Social state
   const [socialStats, setSocialStats] = useState(null);
   const [isFollowing, setIsFollowing] = useState(false);
   const [friendStatus, setFriendStatus] = useState('none');
-  const connection=useConnectionStats(profile?.profile_id);
-  useEffect(()=>{if(connection.stats){setSocialStats(connection.stats);setIsFollowing(connection.stats.is_following);setFriendStatus(connection.stats.friend_status);}},[connection.stats]);
+  const connection = useConnectionStats(profile?.profile_id);
+
+  useEffect(() => {
+    if (connection.stats) {
+      setSocialStats(connection.stats);
+      setIsFollowing(connection.stats.is_following);
+      setFriendStatus(connection.stats.friend_status);
+    }
+  }, [connection.stats]);
+
   const [followLoading, setFollowLoading] = useState(false);
   const [friendLoading, setFriendLoading] = useState(false);
 
@@ -74,9 +107,18 @@ export default function UserProfilePage() {
 
   // Active tab
   const [activeTab, setActiveTab] = useState('posts');
-  const appearanceMap=useCosmeticAppearance({surface:'profile',contextId:profile?.id,targets:[profile?.id],enabled:!loading&&!error&&!!profile&&(String(profile.profile_id)===String(profileId)||profile.id===profileId)});
-  const cosmeticAppearance=appearanceMap[profile?.id];
-
+  const appearanceMap = useCosmeticAppearance({
+    surface: 'profile',
+    contextId: profile?.id,
+    targets: [profile?.id],
+    enabled:
+      !loading &&
+      !error &&
+      !!profile &&
+      (String(profile.profile_id) === String(profileId) ||
+        profile.id === profileId),
+  });
+  const cosmeticAppearance = appearanceMap[profile?.id];
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -85,16 +127,27 @@ export default function UserProfilePage() {
   useEffect(() => {
     let cancelled = false;
     setFamilyIdentity(null);
-    // When the privacy-aware API is enabled, only use the identity it returns.
-    if (socialApiEnabled || !profile?.id || profile.id === currentUser?.id) return;
-    loadProfileFamilyIdentity(supabase, profile.id).then(family => {
-      if (!cancelled) setFamilyIdentity({ userId: profile.id, family });
-    }).catch(() => { /* Omit an unavailable badge rather than showing stale identity. */ });
-    return () => { cancelled = true; };
+    if (socialApiEnabled || !profile?.id || profile.id === currentUser?.id) {
+      return undefined;
+    }
+    loadProfileFamilyIdentity(supabase, profile.id)
+      .then((family) => {
+        if (!cancelled) setFamilyIdentity({ userId: profile.id, family });
+      })
+      .catch(() => {
+        /* Omit an unavailable badge rather than showing stale identity. */
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [profile?.id, currentUser?.id]);
 
   const displayedFamily = profileFamilyIdentity({
-    profile, currentUser, currentFamily, familyIdentity, privacyAware: socialApiEnabled,
+    profile,
+    currentUser,
+    currentFamily,
+    familyIdentity,
+    privacyAware: socialApiEnabled,
   });
 
   // Fetch profile
@@ -104,12 +157,24 @@ export default function UserProfilePage() {
       try {
         setLoading(true);
         setError(null);
-        setActiveTab('posts'); setSectionAccess(null); setSocialStats(null);
-        if (!profileId) { setError('User ID not provided'); return; }
-        if(premiumIdEnabled && currentUser?.id && /^[1-9][0-9]{3,5}$/.test(profileId)){
-          const alias=await resolvePremiumNumber(supabase,profileId);
-          if(cancelled)return;
-          if(alias && String(alias.profile_id)!==String(profileId)){navigate(`/user/${alias.profile_id}`,{replace:true});return;}
+        setActiveTab('posts');
+        setSectionAccess(null);
+        setSocialStats(null);
+        if (!profileId) {
+          setError(t('feed_moments.profile_visitor.err_user_id_missing'));
+          return;
+        }
+        if (
+          premiumIdEnabled &&
+          currentUser?.id &&
+          /^[1-9][0-9]{3,5}$/.test(profileId)
+        ) {
+          const alias = await resolvePremiumNumber(supabase, profileId);
+          if (cancelled) return;
+          if (alias && String(alias.profile_id) !== String(profileId)) {
+            navigate(`/user/${alias.profile_id}`, { replace: true });
+            return;
+          }
         }
 
         if (socialApiEnabled) {
@@ -128,10 +193,13 @@ export default function UserProfilePage() {
         if (isNumeric) query = query.eq('profile_id', Number(profileId));
         else query = query.eq('id', profileId);
 
-        const { data, error } = await query.maybeSingle();
+        const { data, error: queryError } = await query.maybeSingle();
         if (cancelled) return;
-        if (error) throw error;
-        if (!data) { setError('Profile not found'); return; }
+        if (queryError) throw queryError;
+        if (!data) {
+          setError(t('feed_moments.profile_visitor.err_profile_not_found'));
+          return;
+        }
         setProfile(data);
       } catch (err) {
         if (!cancelled) setError(err.message);
@@ -140,18 +208,29 @@ export default function UserProfilePage() {
       }
     };
     fetchProfile();
-    return () => { cancelled = true; };
-  }, [profileId,currentUser?.id,navigate]);
+    return () => {
+      cancelled = true;
+    };
+  }, [profileId, currentUser?.id, navigate, t]);
 
   // Fetch social stats + room
   useEffect(() => {
-    if (!profile?.profile_id) return;
+    if (!profile?.profile_id) return undefined;
     let cancelled = false;
-    setActiveRoom(null); setUserOwnRoomId(null);
+    setActiveRoom(null);
+    setUserOwnRoomId(null);
     const fetchExtra = async () => {
       const [socialRes, roomRes] = await Promise.all([
-        socialApiEnabled ? Promise.resolve({data:null}) : supabase.rpc('get_profile_social_stats', { p_profile_id: profile.profile_id }),
-        socialApiEnabled && sectionDisplay(sectionAccess,'online') !== 'full' ? Promise.resolve({data:null}) : supabase.rpc('get_user_active_room', { p_profile_id: profile.profile_id }),
+        socialApiEnabled
+          ? Promise.resolve({ data: null })
+          : supabase.rpc('get_profile_social_stats', {
+              p_profile_id: profile.profile_id,
+            }),
+        socialApiEnabled && sectionDisplay(sectionAccess, 'online') !== 'full'
+          ? Promise.resolve({ data: null })
+          : supabase.rpc('get_user_active_room', {
+              p_profile_id: profile.profile_id,
+            }),
       ]);
       if (cancelled) return;
       if (socialRes.data?.success) {
@@ -165,7 +244,9 @@ export default function UserProfilePage() {
       }
     };
     fetchExtra();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [profile?.profile_id, sectionAccess]);
 
   const isOwnProfile = currentUser?.id === profile?.id;
@@ -174,31 +255,62 @@ export default function UserProfilePage() {
     let cancelled = false;
     setPhotos([]);
     setPhotosError(null);
-    if (!profile?.id || activeTab !== 'photos' || socialApiEnabled) return;
+    if (!profile?.id || activeTab !== 'photos' || socialApiEnabled) {
+      return undefined;
+    }
     setPhotosLoading(true);
     (async () => {
       try {
-        const { data, error } = await supabase.from('photos').select('id,url').eq('user_id', profile.id).order('created_at', { ascending: false });
-        if (error) throw error;
-        if (!cancelled) setPhotos((data || []).map(photo => photo.url));
-      } catch (error) { if (!cancelled) setPhotosError(error.message); }
-      finally { if (!cancelled) setPhotosLoading(false); }
+        const { data, error: fetchError } = await supabase
+          .from('photos')
+          .select('id,url')
+          .eq('user_id', profile.id)
+          .order('created_at', { ascending: false });
+        if (fetchError) throw fetchError;
+        if (!cancelled) setPhotos((data || []).map((photo) => photo.url));
+      } catch (fetchErr) {
+        if (!cancelled) setPhotosError(fetchErr.message);
+      } finally {
+        if (!cancelled) setPhotosLoading(false);
+      }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [profile?.id, activeTab]);
 
   const staffPresentation = getStaffPresentation(profile);
-  const vipInfo = staffPresentation ? {isVip: false} : getVipInfo(profile);
+  const vipInfo = staffPresentation ? { isVip: false } : getVipInfo(profile);
   const vipStyle = getVipStyle(staffPresentation ? null : profile?.vip_number);
-  const displayLevel = profile?.xp ? getLevelFromXp(profile.xp)?.currentLevel : profile?.level;
+  const displayLevel = profile?.xp
+    ? getLevelFromXp(profile.xp)?.currentLevel
+    : profile?.level;
   const onlineStatus = profile ? getOnlineStatus(profile) : null;
 
   const getAdminBadge = () => {
     if (!profile) return null;
     const role = profile.public_badge;
-    if (role === 'manager') return { label: 'Manager', icon: ShieldCheck, className: 'bg-purple-100 text-purple-800 border-purple-200' };
-    if (role === 'admin') return { label: 'Admin', icon: Shield, className: 'bg-red-100 text-red-800 border-red-200' };
-    if (role === 'moderator') return { label: 'Mod', icon: Shield, className: 'bg-blue-100 text-blue-800 border-blue-200' };
+    if (role === 'manager') {
+      return {
+        label: t('feed_moments.profile_visitor.role_manager'),
+        icon: ShieldCheck,
+        className: 'bg-purple-100 text-purple-800 border-purple-200',
+      };
+    }
+    if (role === 'admin') {
+      return {
+        label: t('feed_moments.profile_visitor.role_admin'),
+        icon: Shield,
+        className: 'bg-red-100 text-red-800 border-red-200',
+      };
+    }
+    if (role === 'moderator') {
+      return {
+        label: t('feed_moments.profile_visitor.role_mod'),
+        icon: Shield,
+        className: 'bg-blue-100 text-blue-800 border-blue-200',
+      };
+    }
     return null;
   };
   const adminBadge = getAdminBadge();
@@ -210,7 +322,11 @@ export default function UserProfilePage() {
       const threadId = await getOrCreateThread(currentUser.id, profile.id);
       navigate(`/messages/${threadId}`);
     } catch (err) {
-      toast({ title: 'Error', description: err.message, variant: 'destructive' });
+      toast({
+        title: t('feed_moments.profile_visitor.error_title'),
+        description: err.message,
+        variant: 'destructive',
+      });
     } finally {
       setCreatingThread(false);
     }
@@ -218,24 +334,33 @@ export default function UserProfilePage() {
 
   const handleGiftSent = async (payload) => {
     try {
-      const { data, error } = await giftRequest(supabase, currentUser.id, 'send_profile_gift', {
-        p_receiver_id: profile.id,
-        p_gift_id: payload.gift_id,
-        p_message: payload.message || null,
-      });
-      if (error) throw error;
+      const { data, error: rpcError } = await giftRequest(
+        supabase,
+        currentUser.id,
+        'send_profile_gift',
+        {
+          p_receiver_id: profile.id,
+          p_gift_id: payload.gift_id,
+          p_message: payload.message || null,
+        }
+      );
+      if (rpcError) throw rpcError;
       if (data?.success === false) throw new Error(data.error);
       toast({
-        title: '🎁 Gift Sent!',
-        description: `Successfully sent gift to ${profile.name}`,
+        title: t('feed_moments.profile_visitor.gift_sent_title'),
+        description: t('feed_moments.profile_visitor.gift_sent_desc', {
+          name: profile.name,
+        }),
         className: 'bg-green-50 border-green-200 text-green-800',
       });
       setShowGiftPanel(false);
-      setWalletRefresh(w => w + 1);
     } catch (err) {
       toast({
-        title: 'Error',
-        description: err.message === 'insufficient_coins' ? 'Not enough coins!' : err.message,
+        title: t('feed_moments.profile_visitor.error_title'),
+        description:
+          err.message === 'insufficient_coins'
+            ? t('feed_moments.profile_visitor.insufficient_coins')
+            : err.message,
         variant: 'destructive',
       });
     }
@@ -245,103 +370,235 @@ export default function UserProfilePage() {
     if (!currentUser?.id || !profile?.id) return;
     setFollowLoading(true);
     try {
-      const data = await setConnectionFollow(profile.id,!isFollowing);
-      if (!data?.success) throw new Error(data?.error || 'Could not update follow status');
-      if (data?.success) {
-        setIsFollowing(data.following);
-        setSocialStats(prev => prev ? { ...prev, followers: data.follower_count } : prev);
+      const data = await setConnectionFollow(profile.id, !isFollowing);
+      if (!data?.success) {
+        throw new Error(
+          data?.error || t('feed_moments.profile_visitor.err_follow_update')
+        );
       }
-    } catch (error) { toast({ title: 'Unable to follow', description: connectionError(error), variant: 'destructive' }); }
-    finally { setFollowLoading(false); }
+      setIsFollowing(data.following);
+      setSocialStats((prev) =>
+        prev ? { ...prev, followers: data.follower_count } : prev
+      );
+    } catch (err) {
+      toast({
+        title: t('feed_moments.profile_visitor.unable_to_follow'),
+        description: connectionError(err),
+        variant: 'destructive',
+      });
+    } finally {
+      setFollowLoading(false);
+    }
   };
 
   const handleFriendAction = async (action) => {
     if (!currentUser?.id || !profile?.id) return;
     setFriendLoading(true);
     try {
-      const data = await connectionCommand('legacy',{target:profile.id,action});
-      if (!data?.success) throw new Error(data?.error || 'Could not update friendship');
+      const data = await connectionCommand('legacy', {
+        target: profile.id,
+        action,
+      });
+      if (!data?.success) {
+        throw new Error(
+          data?.error || t('feed_moments.profile_visitor.err_friendship_update')
+        );
+      }
       setFriendStatus(friendState(data.status));
-      if (socialApiEnabled) { const result = await getSocialProfile(profile.profile_id); setSocialStats(result.social); }
-      else { const { data: stats } = await supabase.rpc('get_profile_social_stats', { p_profile_id: profile.profile_id }); if (stats?.success) setSocialStats(stats); }
-    } catch (error) { toast({ title: 'Unable to update friendship', description: error.message, variant: 'destructive' }); }
-    finally { setFriendLoading(false); }
+      if (socialApiEnabled) {
+        const result = await getSocialProfile(profile.profile_id);
+        setSocialStats(result.social);
+      } else {
+        const { data: stats } = await supabase.rpc('get_profile_social_stats', {
+          p_profile_id: profile.profile_id,
+        });
+        if (stats?.success) setSocialStats(stats);
+      }
+    } catch (err) {
+      toast({
+        title: t('feed_moments.profile_visitor.unable_to_update_friendship'),
+        description: err.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setFriendLoading(false);
+    }
   };
 
   const handleBlock = async () => {
     setShowMoreMenu(false);
-    if (!window.confirm('Block this user?')) return;
-    if (!currentUser?.id || !profile?.id) return;
-    let { data: blockData, error } = await supabase.rpc('toggle_user_block', { p_target_user_id: profile.id });
-    if (!error && blockData?.blocked === false) {
-      ({ error } = await supabase.rpc('toggle_user_block', { p_target_user_id: profile.id }));
+    if (!window.confirm(t('feed_moments.profile_visitor.block_confirm'))) {
+      return;
     }
-    if (error) { toast({ title: 'Unable to block', description: error.message, variant: 'destructive' }); return; }
-    toast({ title: 'User blocked' });
+    if (!currentUser?.id || !profile?.id) return;
+    let { data: blockData, error: blockErr } = await supabase.rpc(
+      'toggle_user_block',
+      {
+        p_target_user_id: profile.id,
+      }
+    );
+    if (!blockErr && blockData?.blocked === false) {
+      ({ error: blockErr } = await supabase.rpc('toggle_user_block', {
+        p_target_user_id: profile.id,
+      }));
+    }
+    if (blockErr) {
+      toast({
+        title: t('feed_moments.profile_visitor.unable_to_block'),
+        description: blockErr.message,
+        variant: 'destructive',
+      });
+      return;
+    }
+    toast({ title: t('feed_moments.profile_visitor.user_blocked_toast') });
     navigate(-1);
   };
 
-  const TABS = [
-    { key: 'posts', label: '📝 Posts' },
-    { key: 'photos', label: '🖼️ Photos' },
-    { key: 'videos', label: 'Videos' },
-    { key: 'saved', label: 'Saved' },
-    { key: 'liked', label: 'Liked' },
-    { key: 'achievements', label: '🏆 Achievements' },
+  const tabs = [
+    { key: 'posts', label: t('feed_moments.profile_visitor.tab_posts') },
+    { key: 'moments', label: t('feed_moments.profile_visitor.tab_moments') },
+    { key: 'stories', label: t('feed_moments.profile_visitor.tab_stories') },
+    { key: 'photos', label: t('feed_moments.profile_visitor.tab_photos') },
+    { key: 'videos', label: t('feed_moments.profile_visitor.tab_videos') },
+    { key: 'saved', label: t('feed_moments.profile_visitor.tab_saved') },
+    { key: 'liked', label: t('feed_moments.profile_visitor.tab_liked') },
+    {
+      key: 'achievements',
+      label: t('feed_moments.profile_visitor.tab_achievements'),
+    },
   ];
 
-  if (loading) return (
-    <Layout><div className="flex items-center justify-center min-h-screen"><Loader2 className="w-10 h-10 animate-spin text-rose-500" /></div></Layout>
-  );
-  if (sectionAccess?.profile?.display === 'hidden') return <Layout><section className="social-state max-w-lg mx-auto my-12"><Shield className="mx-auto mb-3"/><h1 className="text-xl font-bold">This profile is private</h1><p className="my-3">This profile is not shared with you.</p><button className="social-action" onClick={() => navigate(-1)}>Go back</button></section></Layout>;
-  if (error || !profile) return (
-    <Layout><div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-      <p className="text-gray-500 text-lg">{error || 'Profile not found'}</p>
-      <button aria-label="Go back" onClick={() => navigate(-1)} className="text-rose-500 font-semibold hover:text-rose-600 transition">Go Back</button>
-    </div></Layout>
-  );
+  const statLabels = {
+    followers: t('feed_moments.profile_visitor.stat_followers'),
+    following: t('feed_moments.profile_visitor.stat_following'),
+    friends: t('feed_moments.profile_visitor.stat_friends'),
+  };
+
+  if (loading) {
+    return (
+      <Layout>
+        <div className="flex min-h-screen items-center justify-center">
+          <Loader2 className="h-10 w-10 animate-spin text-rose-500" />
+        </div>
+      </Layout>
+    );
+  }
+
+  if (sectionAccess?.profile?.display === 'hidden') {
+    return (
+      <Layout>
+        <section
+          dir={isRtl ? 'rtl' : 'ltr'}
+          className="social-state mx-auto my-12 max-w-lg"
+        >
+          <Shield className="mx-auto mb-3" />
+          <h1 className="text-xl font-bold">
+            {t('feed_moments.profile_visitor.private_profile_title')}
+          </h1>
+          <p className="my-3">
+            {t('feed_moments.profile_visitor.private_profile_desc')}
+          </p>
+          <button
+            type="button"
+            className="social-action"
+            onClick={() => navigate(-1)}
+          >
+            {t('feed_moments.profile_visitor.go_back')}
+          </button>
+        </section>
+      </Layout>
+    );
+  }
+
+  if (error || !profile) {
+    return (
+      <Layout>
+        <div
+          dir={isRtl ? 'rtl' : 'ltr'}
+          className="flex min-h-[60vh] flex-col items-center justify-center gap-4"
+        >
+          <p className="text-lg text-gray-500">
+            {error || t('feed_moments.profile_visitor.err_profile_not_found')}
+          </p>
+          <button
+            type="button"
+            aria-label={t('feed_moments.profile_visitor.go_back')}
+            onClick={() => navigate(-1)}
+            className="font-semibold text-rose-500 transition hover:text-rose-600"
+          >
+            {t('feed_moments.profile_visitor.go_back')}
+          </button>
+        </div>
+      </Layout>
+    );
+  }
+
+  const genderLabel =
+    profile.gender?.toLowerCase() === 'male'
+      ? t('feed_moments.profile_visitor.gender_male')
+      : profile.gender?.toLowerCase() === 'female'
+        ? t('feed_moments.profile_visitor.gender_female')
+        : profile.gender;
 
   return (
     <Layout>
-      <div className="visitor-profile min-h-screen bg-slate-50 pb-20">
-
+      <div
+        dir={isRtl ? 'rtl' : 'ltr'}
+        className="visitor-profile min-h-screen bg-slate-50 pb-20"
+      >
         {/* Cover + Back */}
         <div className="visitor-header relative">
-          <PersistentProfileCover key={`${profile.id}:${currentUser?.id}`} userId={profile.id} actorId={currentUser?.id} fallback={<div className="visitor-cover h-48 shadow-inner relative overflow-hidden">
-            {/* Decorative subtle overlay */}
-            <div className="absolute inset-0 bg-white/10 backdrop-blur-[2px]"></div>
-          </div>}/>
-          
+          <PersistentProfileCover
+            key={`${profile.id}:${currentUser?.id}`}
+            userId={profile.id}
+            actorId={currentUser?.id}
+            fallback={
+              <div className="visitor-cover relative h-48 overflow-hidden shadow-inner">
+                <div className="absolute inset-0 bg-white/10 backdrop-blur-[2px]" />
+              </div>
+            }
+          />
+
           <button
-            aria-label="Go back" onClick={() => navigate(-1)}
-            className="absolute top-4 left-4 bg-white/20 backdrop-blur-md p-2.5 rounded-full text-white hover:bg-white/30 hover:scale-105 transition-all shadow-lg border border-white/20"
+            type="button"
+            aria-label={t('feed_moments.profile_visitor.go_back')}
+            onClick={() => navigate(-1)}
+            className="absolute start-4 top-4 rounded-full border border-white/20 bg-white/20 p-2.5 text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-white/30"
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="h-5 w-5" />
           </button>
 
           {/* More Menu */}
           {!isOwnProfile && (
-            <div className="absolute top-4 right-4">
+            <div className="absolute end-4 top-4">
               <button
-                aria-label="More profile actions" aria-expanded={showMoreMenu} onClick={() => setShowMoreMenu(!showMoreMenu)}
-                className="bg-white/20 backdrop-blur-md p-2.5 rounded-full text-white hover:bg-white/30 hover:scale-105 transition-all shadow-lg border border-white/20"
+                type="button"
+                aria-label={t('feed_moments.profile_visitor.more_actions_aria')}
+                aria-expanded={showMoreMenu}
+                onClick={() => setShowMoreMenu(!showMoreMenu)}
+                className="rounded-full border border-white/20 bg-white/20 p-2.5 text-white shadow-lg backdrop-blur-md transition-all hover:scale-105 hover:bg-white/30"
               >
-                <MoreVertical className="w-5 h-5" />
+                <MoreVertical className="h-5 w-5" />
               </button>
               {showMoreMenu && (
-                <div className="absolute right-0 top-14 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden w-44 z-50 animate-in fade-in slide-in-from-top-2">
+                <div className="absolute end-0 top-14 z-50 w-44 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl animate-in fade-in slide-in-from-top-2">
                   <button
-                    onClick={() => { setShowMoreMenu(false); setShowReport(true); }}
-                    className="w-full text-left px-4 py-3.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-2"
+                    type="button"
+                    onClick={() => {
+                      setShowMoreMenu(false);
+                      setShowReport(true);
+                    }}
+                    className="flex w-full items-center gap-2 px-4 py-3.5 text-start text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
                   >
-                    <span>🚩</span> Report
+                    <span>🚩</span> {t('feed_moments.profile_visitor.report')}
                   </button>
-                  <div className="h-px bg-gray-100 w-full"></div>
+                  <div className="h-px w-full bg-gray-100" />
                   <button
+                    type="button"
                     onClick={handleBlock}
-                    className="w-full text-left px-4 py-3.5 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors flex items-center gap-2"
+                    className="flex w-full items-center gap-2 px-4 py-3.5 text-start text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
                   >
-                    <span>🚫</span> Block
+                    <span>🚫</span> {t('feed_moments.profile_visitor.block')}
                   </button>
                 </div>
               )}
@@ -349,76 +606,160 @@ export default function UserProfilePage() {
           )}
 
           {/* Profile Card */}
-          <div className="visitor-summary mx-auto px-4 -mt-20 relative z-10">
-            <div className="visitor-summary-card bg-white/95 backdrop-blur-xl rounded-[2rem] shadow-xl border border-white p-6">
+          <div className="visitor-summary relative z-10 mx-auto -mt-20 px-4">
+            <div className="visitor-summary-card rounded-[2rem] border border-white bg-white/95 p-6 shadow-xl backdrop-blur-xl">
               {/* Avatar + Info */}
               <div className="visitor-identity flex items-start gap-5">
                 <div className="relative shrink-0">
-                  <CosmeticAvatar appearance={cosmeticAppearance}><PublicProfilePhoto key={`${profile.id}:${currentUser?.id}`} userId={profile.id} actorId={currentUser?.id} name={profile.name}><img
-                    src={profile.avatar_url || '/default-avatar.svg'}
-                    alt={profile.name}
-                    data-vip-tier={vipInfo.isVip ? vipInfo.tier : undefined}
-                    className={cn(
-                      'famo-identity-avatar w-24 h-24 rounded-full object-cover border-4 border-white shadow-lg',
-                      vipStyle.avatarRingClassName
-                    )}
-                    onError={(e) => { e.currentTarget.src = '/default-avatar.svg'; }}
-                  /></PublicProfilePhoto></CosmeticAvatar>
+                  <CosmeticAvatar appearance={cosmeticAppearance}>
+                    <PublicProfilePhoto
+                      key={`${profile.id}:${currentUser?.id}`}
+                      userId={profile.id}
+                      actorId={currentUser?.id}
+                      name={profile.name}
+                    >
+                      <img
+                        src={profile.avatar_url || '/default-avatar.svg'}
+                        alt={profile.name}
+                        data-vip-tier={vipInfo.isVip ? vipInfo.tier : undefined}
+                        className={cn(
+                          'famo-identity-avatar h-24 w-24 rounded-full border-4 border-white object-cover shadow-lg',
+                          vipStyle.avatarRingClassName
+                        )}
+                        onError={(e) => {
+                          e.currentTarget.src = '/default-avatar.svg';
+                        }}
+                      />
+                    </PublicProfilePhoto>
+                  </CosmeticAvatar>
                   {onlineStatus?.isOnline && (
-                    <div className="absolute bottom-1.5 right-1.5 w-4 h-4 bg-green-500 border-2 border-white rounded-full shadow-sm">
-                      <div className="absolute inset-0 rounded-full bg-green-500 animate-ping opacity-75"></div>
+                    <div className="absolute bottom-1.5 end-1.5 h-4 w-4 rounded-full border-2 border-white bg-green-500 shadow-sm">
+                      <div className="absolute inset-0 animate-ping rounded-full bg-green-500 opacity-75" />
                     </div>
                   )}
                 </div>
 
-                <div className="flex-1 min-w-0 pt-1">
-                  <h1 className="text-2xl font-extrabold text-gray-900 truncate tracking-tight">
-                    {profile.name}{profile.age ? <span className="text-gray-500 font-medium text-xl">, {profile.age}</span> : ''}
+                <div className="min-w-0 flex-1 pt-1">
+                  <h1 className="truncate text-2xl font-extrabold tracking-tight text-gray-900">
+                    {profile.name}
+                    {profile.age ? (
+                      <span className="text-xl font-medium text-gray-500">
+                        , {profile.age}
+                      </span>
+                    ) : (
+                      ''
+                    )}
                   </h1>
 
-                  <CosmeticBadge appearance={cosmeticAppearance}/>{/* Badges Row */}
-                  <div className="flex flex-wrap gap-2 mt-2">
+                  <CosmeticBadge appearance={cosmeticAppearance} />
+                  {/* Badges Row */}
+                  <div className="mt-2 flex flex-wrap gap-2">
                     {!staffPresentation && displayLevel > 0 && (
-                      <div className="shadow-sm rounded-full">
-                        <LevelBadge level={displayLevel} size="sm" showName={false} />
+                      <div className="rounded-full shadow-sm">
+                        <LevelBadge
+                          level={displayLevel}
+                          size="sm"
+                          showName={false}
+                        />
                       </div>
                     )}
                     {adminBadge && (
-                      <span className={cn('inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border shadow-sm', adminBadge.className)}>
-                        <adminBadge.icon className="w-3.5 h-3.5" />
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold shadow-sm',
+                          adminBadge.className
+                        )}
+                      >
+                        <adminBadge.icon className="h-3.5 w-3.5" />
                         {adminBadge.label}
                       </span>
                     )}
-                    {vipInfo.isVip && (
-                      <VipBadge tier={vipInfo.tier} />
-                    )}
+                    {vipInfo.isVip && <VipBadge tier={vipInfo.tier} />}
                   </div>
 
                   {/* ID + Country */}
-                  <div className="flex flex-wrap items-center gap-2 mt-2.5">
-                    <ProfileIdBadge originalId={profile.profile_id} identity={premiumIdentity} />
-                <ProfileLocation profile={profile} />
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <ProfileIdBadge
+                      originalId={profile.profile_id}
+                      identity={premiumIdentity}
+                    />
+                    <ProfileLocation profile={profile} />
                   </div>
                 </div>
               </div>
 
               {/* Social Stats */}
-              {displayedFamily && <div className="flex flex-wrap items-center gap-2 mt-4">
-                <FamilyBadge name={displayedFamily.name} headquarters={!!displayedFamily.id && displayedFamily.id === currentFamily?.id} />
-                {displayedFamily.isLeader && <FamilyLeaderBadge />}
-              </div>}
-              {connection.error&&<p role="alert" className="text-sm text-rose-600 mt-3">{connection.error} <button onClick={connection.refresh}>Retry connections</button></p>}
-              {socialStats && <div className="flex items-center gap-2 mt-6 pt-5 border-t border-gray-100">
-                {['followers','following','friends'].filter(kind => sectionDisplay(sectionAccess,kind) !== 'hidden').map(kind => <button key={kind} onClick={() => navigate(`/user/${profile.profile_id}/connections/${kind}`)} className="flex-1 min-h-[44px] text-center">
-                  <strong className="text-xl font-black text-slate-800 block">{socialStats[kind] == null ? 'Private' : Number(socialStats[kind]).toLocaleString()}</strong>
-                  <span className="text-[11px] font-semibold text-slate-500 capitalize">{kind}</span>
-                </button>)}
-              </div>}
+              {displayedFamily && (
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <FamilyBadge
+                    name={displayedFamily.name}
+                    headquarters={
+                      !!displayedFamily.id &&
+                      displayedFamily.id === currentFamily?.id
+                    }
+                  />
+                  {displayedFamily.isLeader && <FamilyLeaderBadge />}
+                </div>
+              )}
+
+              {connection.error && (
+                <p role="alert" className="mt-3 text-sm text-rose-600">
+                  {connection.error}{' '}
+                  <button type="button" onClick={connection.refresh}>
+                    {t('feed_moments.profile_visitor.retry_connections')}
+                  </button>
+                </p>
+              )}
+
+              {socialStats && (
+                <div className="mt-6 flex items-center gap-2 border-t border-gray-100 pt-5">
+                  {['followers', 'following', 'friends']
+                    .filter(
+                      (kind) => sectionDisplay(sectionAccess, kind) !== 'hidden'
+                    )
+                    .map((kind) => (
+                      <button
+                        key={kind}
+                        type="button"
+                        onClick={() =>
+                          navigate(`/user/${profile.profile_id}/connections/${kind}`)
+                        }
+                        className="min-h-[44px] flex-1 text-center"
+                      >
+                        <strong className="block text-xl font-black text-slate-800">
+                          {socialStats[kind] == null
+                            ? t('feed_moments.profile_visitor.stat_private')
+                            : Number(socialStats[kind]).toLocaleString(
+                                activeLocale
+                              )}
+                        </strong>
+                        <span className="text-[11px] font-semibold text-slate-500">
+                          {statLabels[kind]}
+                        </span>
+                      </button>
+                    ))}
+                </div>
+              )}
+
               {/* About Me */}
-              {!isOwnProfile && <button className="social-action w-full mt-3" onClick={() => navigate(`/user/${profile.profile_id}/connections/mutual`)}>View mutual friends</button>}
+              {!isOwnProfile && (
+                <button
+                  type="button"
+                  className="social-action mt-3 w-full"
+                  onClick={() =>
+                    navigate(`/user/${profile.profile_id}/connections/mutual`)
+                  }
+                >
+                  {t('feed_moments.profile_visitor.view_mutual_friends')}
+                </button>
+              )}
+
               {profile.bio && (
-                <div className="mt-5 pt-5 border-t border-gray-100/80">
-                  <p className="text-sm text-gray-600 leading-relaxed font-medium bg-gray-50/50 p-3 rounded-xl border border-gray-100">
+                <div className="mt-5 border-t border-gray-100/80 pt-5">
+                  <p
+                    dir="auto"
+                    className="rounded-xl border border-gray-100 bg-gray-50/50 p-3 text-sm font-medium leading-relaxed text-gray-600"
+                  >
                     {profile.bio}
                   </p>
                 </div>
@@ -426,91 +767,188 @@ export default function UserProfilePage() {
 
               {/* Action Buttons - Icon Style */}
               {!isOwnProfile && currentUser && (
-                <div className="visitor-actions mt-6 pt-5 border-t border-gray-100/80">
-                  <div className="flex items-center justify-center gap-5 flex-wrap">
-                    <button onClick={() => setShowRoomInvite(true)} className="flex flex-col items-center gap-1.5 group"><span className="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center"><Home size={24}/></span><span className="text-[11px] font-bold text-gray-500">Invite</span></button>
+                <div className="visitor-actions mt-6 border-t border-gray-100/80 pt-5">
+                  <div className="flex flex-wrap items-center justify-center gap-5">
+                    <button
+                      type="button"
+                      onClick={() => setShowRoomInvite(true)}
+                      className="group flex flex-col items-center gap-1.5"
+                    >
+                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
+                        <Home size={24} />
+                      </span>
+                      <span className="text-[11px] font-bold text-gray-500">
+                        {t('feed_moments.profile_visitor.action_invite')}
+                      </span>
+                    </button>
+
                     {/* Message */}
                     <button
+                      type="button"
                       onClick={handleMessage}
                       disabled={creatingThread}
-                      className="visitor-action-primary visitor-action-message flex flex-col items-center gap-1.5 group"
+                      className="visitor-action-primary visitor-action-message group flex flex-col items-center gap-1.5"
                     >
-                      <div className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center shadow-lg shadow-indigo-200 group-hover:shadow-indigo-300 group-hover:scale-110 transition-all duration-300">
-                        {creatingThread ? <Loader2 className="w-6 h-6 text-white animate-spin" /> : <MessageCircle className="w-6 h-6 text-white" />}
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 shadow-lg shadow-indigo-200 transition-all duration-300 group-hover:scale-110 group-hover:shadow-indigo-300">
+                        {creatingThread ? (
+                          <Loader2 className="h-6 w-6 animate-spin text-white" />
+                        ) : (
+                          <MessageCircle className="h-6 w-6 text-white" />
+                        )}
                       </div>
-                      <span className="text-[11px] font-bold text-gray-500 group-hover:text-indigo-600 transition-colors">Message</span>
+                      <span className="text-[11px] font-bold text-gray-500 transition-colors group-hover:text-indigo-600">
+                        {t('feed_moments.profile_visitor.action_message')}
+                      </span>
                     </button>
 
                     {/* Gift */}
                     <button
+                      type="button"
                       onClick={() => setShowGiftPanel(true)}
-                      className="flex flex-col items-center gap-1.5 group"
+                      className="group flex flex-col items-center gap-1.5"
                     >
-                      <div className="w-12 h-12 bg-gradient-to-br from-rose-400 to-pink-600 rounded-full flex items-center justify-center shadow-lg shadow-rose-200 group-hover:shadow-rose-300 group-hover:scale-110 transition-all duration-300">
-                        <Gift className="w-6 h-6 text-white" />
+                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-pink-600 shadow-lg shadow-rose-200 transition-all duration-300 group-hover:scale-110 group-hover:shadow-rose-300">
+                        <Gift className="h-6 w-6 text-white" />
                       </div>
-                      <span className="text-[11px] font-bold text-gray-500 group-hover:text-rose-500 transition-colors">Gift</span>
+                      <span className="text-[11px] font-bold text-gray-500 transition-colors group-hover:text-rose-500">
+                        {t('feed_moments.profile_visitor.action_gift')}
+                      </span>
                     </button>
 
                     {/* Follow */}
                     <button
+                      type="button"
                       onClick={handleFollow}
-                      disabled={followLoading||!connection.stats}
-                      className="visitor-action-primary flex flex-col items-center gap-1.5 group"
+                      disabled={followLoading || !connection.stats}
+                      className="visitor-action-primary group flex flex-col items-center gap-1.5"
                     >
-                      <div className={cn(
-                        'w-12 h-12 rounded-full flex items-center justify-center shadow-lg transition-all duration-300',
-                        isFollowing
-                          ? 'bg-gray-100 shadow-inner group-hover:bg-gray-200'
-                          : 'bg-gradient-to-br from-violet-500 to-fuchsia-600 shadow-violet-200 group-hover:shadow-violet-300 group-hover:scale-110'
-                      )}>
-                        {followLoading ? <Loader2 className={cn("w-6 h-6 animate-spin", isFollowing ? "text-gray-500" : "text-white")} /> :
-                          isFollowing ? <UserMinus className="w-6 h-6 text-gray-500" /> : <Users className="w-6 h-6 text-white" />}
+                      <div
+                        className={cn(
+                          'flex h-12 w-12 items-center justify-center rounded-full shadow-lg transition-all duration-300',
+                          isFollowing
+                            ? 'bg-gray-100 shadow-inner group-hover:bg-gray-200'
+                            : 'bg-gradient-to-br from-violet-500 to-fuchsia-600 shadow-violet-200 group-hover:scale-110 group-hover:shadow-violet-300'
+                        )}
+                      >
+                        {followLoading ? (
+                          <Loader2
+                            className={cn(
+                              'h-6 w-6 animate-spin',
+                              isFollowing ? 'text-gray-500' : 'text-white'
+                            )}
+                          />
+                        ) : isFollowing ? (
+                          <UserMinus className="h-6 w-6 text-gray-500" />
+                        ) : (
+                          <Users className="h-6 w-6 text-white" />
+                        )}
                       </div>
-                      <span className={cn("text-[11px] font-bold transition-colors", isFollowing ? "text-gray-500" : "text-gray-500 group-hover:text-violet-600")}>
-                        {isFollowing ? 'Unfollow' : 'Follow'}
+                      <span
+                        className={cn(
+                          'text-[11px] font-bold transition-colors',
+                          isFollowing
+                            ? 'text-gray-500'
+                            : 'text-gray-500 group-hover:text-violet-600'
+                        )}
+                      >
+                        {isFollowing
+                          ? t('feed_moments.profile_visitor.action_unfollow')
+                          : t('feed_moments.profile_visitor.action_follow')}
                       </span>
                     </button>
 
-                    {friendStatus==='friends'&&<div className="flex flex-col items-center gap-1.5"><div className="w-12 h-12 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center"><UserCheck/></div><span className="text-[11px] font-bold">Friends</span></div>}
-                    {friendStatus==='pending_received'&&<><button className="social-action" disabled={friendLoading} onClick={()=>handleFriendAction('accept')}>Accept existing request</button><button className="social-action" disabled={friendLoading} onClick={()=>handleFriendAction('reject')}>Decline</button></>}
-                    {friendStatus==='pending_sent'&&<button className="social-action" disabled={friendLoading} onClick={()=>handleFriendAction('cancel')}>Cancel existing request</button>}
-                    {/* Room - ثابت دايماً، ينقل لروم المستخدم الخاص به */}
-                    {userOwnRoomId && (
-                      <button
-                        onClick={() => navigate(`/rooms/${userOwnRoomId}`)}
-                        className="flex flex-col items-center gap-1 group"
-                      >
-                        <div className="w-11 h-11 bg-amber-500 rounded-full flex items-center justify-center shadow-sm group-hover:bg-amber-600 transition">
-                          <Home className="w-5 h-5 text-white" />
+                    {friendStatus === 'friends' && (
+                      <div className="flex flex-col items-center gap-1.5">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
+                          <UserCheck />
                         </div>
-                        <span className="text-[10px] text-gray-500">Room</span>
+                        <span className="text-[11px] font-bold">
+                          {t('feed_moments.profile_visitor.status_friends')}
+                        </span>
+                      </div>
+                    )}
+
+                    {friendStatus === 'pending_received' && (
+                      <>
+                        <button
+                          type="button"
+                          className="social-action"
+                          disabled={friendLoading}
+                          onClick={() => handleFriendAction('accept')}
+                        >
+                          {t('feed_moments.profile_visitor.accept_request')}
+                        </button>
+                        <button
+                          type="button"
+                          className="social-action"
+                          disabled={friendLoading}
+                          onClick={() => handleFriendAction('reject')}
+                        >
+                          {t('feed_moments.profile_visitor.decline_request')}
+                        </button>
+                      </>
+                    )}
+
+                    {friendStatus === 'pending_sent' && (
+                      <button
+                        type="button"
+                        className="social-action"
+                        disabled={friendLoading}
+                        onClick={() => handleFriendAction('cancel')}
+                      >
+                        {t('feed_moments.profile_visitor.cancel_request')}
                       </button>
                     )}
 
-                    {/* Track - ثابت دايماً للأصدقاء، يتفعّل ويضيء بس لو متواجد فعلياً */}
+                    {userOwnRoomId && (
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/rooms/${userOwnRoomId}`)}
+                        className="group flex flex-col items-center gap-1"
+                      >
+                        <div className="flex h-11 w-11 items-center justify-center rounded-full bg-amber-500 shadow-sm transition group-hover:bg-amber-600">
+                          <Home className="h-5 w-5 text-white" />
+                        </div>
+                        <span className="text-[10px] text-gray-500">
+                          {t('feed_moments.profile_visitor.action_room')}
+                        </span>
+                      </button>
+                    )}
+
                     {friendStatus === 'friends' && (
                       <button
+                        type="button"
                         onClick={() => {
                           if (!activeRoom?.success) return;
-                          if (window.confirm(
-                            `${profile.name} is in "${activeRoom.room_title || 'a room'}"\nWould you like to join?`
-                          )) {
+                          if (
+                            window.confirm(
+                              t('feed_moments.profile_visitor.track_join_confirm', {
+                                name: profile.name,
+                                room:
+                                  activeRoom.room_title ||
+                                  t('feed_moments.profile_visitor.room_fallback'),
+                              })
+                            )
+                          ) {
                             navigate(`/rooms/${activeRoom.room_id}`);
                           }
                         }}
                         disabled={!activeRoom?.success}
-                        className="flex flex-col items-center gap-1 group disabled:cursor-not-allowed"
+                        className="group flex flex-col items-center gap-1 disabled:cursor-not-allowed"
                       >
-                        <div className={cn(
-                          'w-11 h-11 rounded-full flex items-center justify-center shadow-sm transition',
-                          activeRoom?.success
-                            ? 'bg-cyan-600 group-hover:bg-cyan-700 animate-pulse'
-                            : 'bg-gray-300'
-                        )}>
-                          <Navigation className="w-5 h-5 text-white" />
+                        <div
+                          className={cn(
+                            'flex h-11 w-11 items-center justify-center rounded-full shadow-sm transition',
+                            activeRoom?.success
+                              ? 'animate-pulse bg-cyan-600 group-hover:bg-cyan-700'
+                              : 'bg-gray-300'
+                          )}
+                        >
+                          <Navigation className="h-5 w-5 text-white" />
                         </div>
-                        <span className="text-[10px] text-gray-500">Track</span>
+                        <span className="text-[10px] text-gray-500">
+                          {t('feed_moments.profile_visitor.action_track')}
+                        </span>
                       </button>
                     )}
                   </div>
@@ -521,30 +959,43 @@ export default function UserProfilePage() {
         </div>
 
         {/* Details */}
-        <div className="visitor-content mx-auto px-4 mt-6">
+        <div className="visitor-content mx-auto mt-6 px-4">
           {(profile.occupation || profile.gender) && (
-            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-5 mb-5 hover:shadow-md transition-shadow">
+            <div className="mb-5 rounded-3xl border border-gray-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
               <div className="grid grid-cols-2 gap-4">
                 {profile.occupation && (
-                  <div className="bg-gray-50/50 p-3 rounded-2xl border border-gray-100">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Occupation</p>
-                    <p className="text-sm font-bold text-gray-800 flex items-center gap-2">
+                  <div className="rounded-2xl border border-gray-100 bg-gray-50/50 p-3">
+                    <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      {t('feed_moments.profile_visitor.occupation_label')}
+                    </p>
+                    <p className="flex items-center gap-2 text-sm font-bold text-gray-800">
                       <span className="text-lg">💼</span> {profile.occupation}
                     </p>
                   </div>
                 )}
                 {profile.gender && (
-                  <div className="bg-gray-50/50 p-3 rounded-2xl border border-gray-100">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Gender</p>
-                    <p className="text-sm font-bold text-gray-800 flex items-center gap-2">
-                      <span className={cn(
-                        'inline-flex items-center justify-center w-7 h-7 rounded-full text-white text-xs font-bold',
-                        profile.gender?.toLowerCase() === 'male' ? 'bg-blue-500' : 
-                        profile.gender?.toLowerCase() === 'female' ? 'bg-pink-500' : 'bg-gray-400'
-                      )}>
-                        {profile.gender?.toLowerCase() === 'male' ? '♂' :
-                         profile.gender?.toLowerCase() === 'female' ? '♀' : '?'}
-                      </span> {profile.gender}
+                  <div className="rounded-2xl border border-gray-100 bg-gray-50/50 p-3">
+                    <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                      {t('feed_moments.profile_visitor.gender_label')}
+                    </p>
+                    <p className="flex items-center gap-2 text-sm font-bold text-gray-800">
+                      <span
+                        className={cn(
+                          'inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white',
+                          profile.gender?.toLowerCase() === 'male'
+                            ? 'bg-blue-500'
+                            : profile.gender?.toLowerCase() === 'female'
+                              ? 'bg-pink-500'
+                              : 'bg-gray-400'
+                        )}
+                      >
+                        {profile.gender?.toLowerCase() === 'male'
+                          ? '♂'
+                          : profile.gender?.toLowerCase() === 'female'
+                            ? '♀'
+                            : '?'}
+                      </span>{' '}
+                      {genderLabel}
                     </p>
                   </div>
                 )}
@@ -554,11 +1005,16 @@ export default function UserProfilePage() {
 
           {/* Interests */}
           {Array.isArray(profile.interests) && profile.interests.length > 0 && (
-            <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-5 mb-5 hover:shadow-md transition-shadow">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-3">Interests</p>
+            <div className="mb-5 rounded-3xl border border-gray-100 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
+              <p className="mb-3 text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                {t('feed_moments.profile_visitor.interests_label')}
+              </p>
               <div className="flex flex-wrap gap-2.5">
                 {profile.interests.map((interest, i) => (
-                  <span key={i} className="bg-gradient-to-r from-indigo-50 to-purple-50 text-indigo-700 border border-indigo-100/50 px-4 py-1.5 rounded-full text-xs font-bold shadow-sm hover:shadow hover:scale-105 transition-all cursor-default">
+                  <span
+                    key={i}
+                    className="cursor-default rounded-full border border-indigo-100/50 bg-gradient-to-r from-indigo-50 to-purple-50 px-4 py-1.5 text-xs font-bold text-indigo-700 shadow-sm transition-all hover:scale-105 hover:shadow"
+                  >
                     {interest}
                   </span>
                 ))}
@@ -567,47 +1023,135 @@ export default function UserProfilePage() {
           )}
 
           {/* Tabs */}
-          <div className="visitor-profile-tabs flex gap-2 bg-white rounded-2xl p-1.5 shadow-sm border border-gray-100 mb-5" aria-label="Profile sections">
-            {TABS.filter(tab => sectionDisplay(sectionAccess, tab.key) !== 'hidden').map(tab => (
-              <button
-                key={tab.key}
-                aria-pressed={activeTab === tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={cn(
-                  'flex-1 py-2.5 rounded-xl text-sm font-bold transition-all duration-300',
-                  activeTab === tab.key
-                    ? 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-md shadow-rose-200 scale-[1.02]'
-                    : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800'
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div
+            className="visitor-profile-tabs mb-5 flex gap-2 overflow-x-auto rounded-2xl border border-gray-100 bg-white p-1.5 shadow-sm [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            aria-label={t('feed_moments.profile_visitor.profile_sections_aria')}
+          >
+            {tabs
+              .filter(
+                (tab) =>
+                  sectionDisplay(
+                    sectionAccess,
+                    tab.key === 'moments' || tab.key === 'stories'
+                      ? 'videos'
+                      : tab.key
+                  ) !== 'hidden'
+              )
+              .map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  aria-pressed={activeTab === tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={cn(
+                    'shrink-0 flex-1 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-bold transition-all duration-300',
+                    activeTab === tab.key
+                      ? 'scale-[1.02] bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-md shadow-rose-200'
+                      : 'text-gray-500 hover:bg-gray-50 hover:text-gray-800'
+                  )}
+                >
+                  {tab.label}
+                </button>
+              ))}
           </div>
 
           {/* Tab Content */}
           <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-            {activeTab === 'posts' && (
-              socialApiEnabled ? <ProfileSection profileId={profile.profile_id} section="posts"/> : <UserWall profileId={profile.profile_id} isOwner={false} />
-            )}
-            {activeTab === 'photos' && (
-              <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-5">
-                {socialApiEnabled ? <ProfileSection profileId={profile.profile_id} section="photos" /> : photosLoading ? <p role="status">Loading photos…</p> : photosError ? <p role="alert">Unable to load photos: {photosError}</p> : <PhotoGallery
+            {activeTab === 'posts' &&
+              (socialApiEnabled ? (
+                <ProfileSection
+                  profileId={profile.profile_id}
+                  section="posts"
+                />
+              ) : (
+                <UserWall profileId={profile.profile_id} isOwner={false} />
+              ))}
+
+            {activeTab === 'moments' && (
+              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
+                <ProfileStoryVideos
+                  profileId={profile.profile_id}
                   userId={profile.id}
-                  photos={photos}
-                  isOwner={false}
-                />}
+                  contentKind="moment"
+                  isOwner={isOwnProfile}
+                />
               </div>
             )}
-            {['videos','saved','liked'].includes(activeTab) && <ProfileSection key={activeTab} profileId={profile.profile_id} section={activeTab} />}
+
+            {activeTab === 'stories' && (
+              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
+                <ProfileStoryVideos
+                  profileId={profile.profile_id}
+                  userId={profile.id}
+                  contentKind="story"
+                  isOwner={isOwnProfile}
+                />
+              </div>
+            )}
+
+            {activeTab === 'photos' && (
+              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
+                {socialApiEnabled ? (
+                  <ProfileSection
+                    profileId={profile.profile_id}
+                    section="photos"
+                  />
+                ) : photosLoading ? (
+                  <p role="status">
+                    {t('feed_moments.profile_visitor.loading_photos')}
+                  </p>
+                ) : photosError ? (
+                  <p role="alert">
+                    {t('feed_moments.profile_visitor.unable_to_load_photos', {
+                      error: photosError,
+                    })}
+                  </p>
+                ) : (
+                  <PhotoGallery
+                    userId={profile.id}
+                    photos={photos}
+                    isOwner={false}
+                  />
+                )}
+              </div>
+            )}
+
+            {activeTab === 'videos' &&
+              (socialApiEnabled ? (
+                <ProfileSection
+                  profileId={profile.profile_id}
+                  section="videos"
+                />
+              ) : (
+                <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
+                  <UserWall
+                    profileId={profile.profile_id}
+                    isOwner={false}
+                    initialFilter="video"
+                  />
+                </div>
+              ))}
+
+            {['saved', 'liked'].includes(activeTab) && (
+              <ProfileSection
+                key={activeTab}
+                profileId={profile.profile_id}
+                section={activeTab}
+              />
+            )}
+
             {activeTab === 'achievements' && (
-              <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-5">
+              <div className="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
                 <div className="py-12 text-center">
-                  <div className="w-20 h-20 bg-amber-50 rounded-full flex items-center justify-center mx-auto mb-4 shadow-inner">
+                  <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-amber-50 shadow-inner">
                     <p className="text-4xl">🏆</p>
                   </div>
-                  <p className="text-gray-800 font-bold text-lg mb-1">Achievements</p>
-                  <p className="text-gray-400 text-sm font-medium">Coming soon to this profile</p>
+                  <p className="mb-1 text-lg font-bold text-gray-800">
+                    {t('feed_moments.profile_visitor.achievements_heading')}
+                  </p>
+                  <p className="text-sm font-medium text-gray-400">
+                    {t('feed_moments.profile_visitor.coming_soon')}
+                  </p>
                 </div>
               </div>
             )}
@@ -616,8 +1160,8 @@ export default function UserProfilePage() {
 
         {/* Gift Panel */}
         {showGiftPanel && profile && (
-          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end animate-in fade-in duration-300">
-            <div className="bg-white w-full rounded-t-[2.5rem] max-h-[75vh] overflow-y-auto shadow-2xl animate-in slide-in-from-bottom-full duration-300">
+          <div className="fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
+            <div className="max-h-[75vh] w-full overflow-y-auto rounded-t-[2.5rem] bg-white shadow-2xl animate-in slide-in-from-bottom-full duration-300">
               <GiftPanel
                 recipientId={profile.id}
                 recipientName={profile.name}
@@ -628,8 +1172,12 @@ export default function UserProfilePage() {
           </div>
         )}
 
-        {/* Report Modal */}
-        <InviteToRoomDialog recipient={profile} open={showRoomInvite} onOpenChange={setShowRoomInvite} />
+        {/* Report & Invite Modals */}
+        <InviteToRoomDialog
+          recipient={profile}
+          open={showRoomInvite}
+          onOpenChange={setShowRoomInvite}
+        />
         {showReport && (
           <ReportModal
             isOpen={showReport}

@@ -1,17 +1,14 @@
+import i18n from '@/i18n';
+
+function resolveLng(language) {
+  if (typeof language === 'string' && language.trim()) {
+    return language.trim();
+  }
+  return i18n.resolvedLanguage || i18n.language || 'en';
+}
 
 /**
  * Handle successful gift send - shared UI updates for both chat and profile
- * 
- * @param {Object} params
- * @param {Object} params.result - Response from sendGiftSecure
- * @param {Object} params.giftData - Gift data { gift_id, gift_name, message, ... }
- * @param {Function} params.setWallet - State setter for wallet (optional)
- * @param {Function} params.showToast - Toast notification function
- * @param {Function} params.setShowGiftModal - State setter to close modal
- * @param {Object} params.language - Current language ('en' or 'ar')
- * @param {string} params.senderId - UUID of sender
- * @param {string} params.recipientId - UUID of recipient
- * @param {Function} params.onGiftMessageCreated - Callback when message is created (optional)
  */
 export async function handleGiftSendSuccess({
   result,
@@ -20,20 +17,15 @@ export async function handleGiftSendSuccess({
   setShowGiftModal,
   language,
 }) {
-  console.log('✅ Gift sent successfully:', result);
+  const lng = resolveLng(language);
 
-  // 1. Show success toast
   showToast({
-    title: language === 'ar' ? 'تم الإرسال!' : 'Sent!',
-    description: language === 'ar'
-      ? 'تم إرسال الهدية بنجاح 🎁'
-      : 'Gift sent successfully 🎁',
-    className: "bg-green-50 border-green-200 text-green-800"
+    title: i18n.t('s2.libs.giftSentTitle', { lng }),
+    description: i18n.t('s2.libs.giftSentDesc', { lng }),
+    className: 'bg-green-50 border-green-200 text-green-800',
   });
 
-  // 2. Update wallet state with returned data (if setter provided)
   if (result.sender_wallet && setWallet) {
-    console.log('💰 Updating wallet state locally:', result.sender_wallet);
     setWallet({
       coins: result.sender_wallet.coins,
       gems: result.sender_wallet.gems,
@@ -42,9 +34,6 @@ export async function handleGiftSendSuccess({
     });
   }
 
-  // The settlement trigger owns the canonical message. Never write a second envelope.
-
-  // 4. Close modal
   if (setShowGiftModal) {
     setShowGiftModal(false);
   }
@@ -59,36 +48,26 @@ export function handleGiftSendError({
   navigate,
   language,
 }) {
-  console.error('❌ Gift sending failed:', result);
+  const lng = resolveLng(language);
 
-  let errorMsg = result.error_message || (language === 'ar' ? 'حدث خطأ' : 'An error occurred');
-  let errorTitle = language === 'ar' ? 'خطأ' : 'Error';
+  let errorMsg = result.error_message || i18n.t('s2.libs.giftErrorGeneric', { lng });
+  const errorTitle = i18n.t('s2.libs.errorTitle', { lng });
   let action = null;
 
   if (result.error_code === 'insufficient_coins') {
-    errorMsg = language === 'ar'
-      ? 'رصيدك غير كافى، اشحن الكوينز أولاً.'
-      : 'Not enough coins. Please top up.';
+    errorMsg = i18n.t('s2.libs.insufficientCoins', { lng });
     action = {
-      label: language === 'ar' ? 'اشحن الآن' : 'Top Up Now',
+      label: i18n.t('s2.libs.topUpNow', { lng }),
       onClick: () => navigate('/plans'),
     };
   } else if (result.error_code === 'self_gift') {
-    errorMsg = language === 'ar'
-      ? 'لا يمكنك إرسال هدية لنفسك'
-      : 'Cannot send gift to yourself';
+    errorMsg = i18n.t('s2.libs.selfGiftError', { lng });
   } else if (result.error_code === 'gift_not_found') {
-    errorMsg = language === 'ar'
-      ? 'الهدية غير موجودة'
-      : 'Gift not found';
+    errorMsg = i18n.t('s2.libs.giftNotFound', { lng });
   } else if (result.error_code === 'not_authenticated') {
-    errorMsg = language === 'ar'
-      ? 'يجب تسجيل الدخول أولاً'
-      : 'Please log in first';
+    errorMsg = i18n.t('s2.libs.loginRequired', { lng });
   } else if (result.error_code === 'unauthorized') {
-    errorMsg = language === 'ar'
-      ? 'غير مصرح'
-      : 'Unauthorized';
+    errorMsg = i18n.t('s2.libs.unauthorized', { lng });
   }
 
   showToast({
@@ -102,6 +81,6 @@ export function handleGiftSendError({
       >
         {action.label}
       </button>
-    ) : null
+    ) : null,
   });
 }

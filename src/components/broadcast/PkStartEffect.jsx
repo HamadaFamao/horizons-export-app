@@ -1,6 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react';
+import {useTranslation} from 'react-i18next';
 import './pk-live-lobby.css';
 export default function PkStartEffect({id,state,startsAt,now=Date.now(),team=false}){
+ const {t}=useTranslation();
  const prior=useRef({id:null,state:null}),[show,setShow]=useState(false);
  const running=state==='battle'||state==='countdown'&&Number.isFinite(Date.parse(startsAt))&&now>=Date.parse(startsAt);
  useEffect(()=>{
@@ -11,5 +13,5 @@ export default function PkStartEffect({id,state,startsAt,now=Date.now(),team=fal
  },[id,state,running]);
  useEffect(()=>{if(!show)return;const timer=setTimeout(()=>setShow(false),1600);return()=>clearTimeout(timer);},[show]);
  if(!show)return null;
- return <div className="pk-start-effect" role="status" aria-live="polite"><div className="pk-start-left" aria-hidden="true">✦</div><strong><span>⚔</span>{team?'TEAM BATTLE':'BATTLE ON'}</strong><div className="pk-start-right" aria-hidden="true">✦</div><span className="sr-only">The round has started</span></div>;
+ return <div className="pk-start-effect" role="status" aria-live="polite"><div className="pk-start-left" aria-hidden="true">✦</div><strong><span>⚔</span>{team?t('s3.pk.startEffect.teamBattle'):t('s3.pk.startEffect.battleOn')}</strong><div className="pk-start-right" aria-hidden="true">✦</div><span className="sr-only">{t('s3.pk.startEffect.roundStartedSr')}</span></div>;
 }

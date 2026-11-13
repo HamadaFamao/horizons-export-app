@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { updateUserProfile, fetchUserProfile, interestsToString } from '@/lib/profileUtils';
 import CountrySelect from '@/components/CountrySelect';
@@ -10,15 +11,15 @@ import { ArrowLeft, Check, AlertCircle, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 
 export default function ProfileEditPage() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
-  const [successMessage, setSuccessMessage] = useState('');
-  const [errorMessage, setErrorMessage] = useState('');
+  const [savedSuccess, setSavedSuccess] = useState(false);
+  const [errorState, setErrorState] = useState(null);
 
-  // Form state
   const [formData, setFormData] = useState({
     name: '',
     age: '',
@@ -32,11 +33,12 @@ export default function ProfileEditPage() {
     interests: '',
   });
 
-  // Load profile
   useEffect(() => {
     const loadData = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
 
         if (!user) {
           navigate('/auth');
@@ -45,11 +47,9 @@ export default function ProfileEditPage() {
 
         setCurrentUser(user);
 
-        // Fetch profile using utility
         const profileData = await fetchUserProfile(user.id);
-        
+
         if (profileData) {
-          // Clean up any legacy URL data in codes
           let livingInCode = profileData.living_in_code || profileData.country || '';
           let fromCode = profileData.from_code || profileData.from_country || '';
 
@@ -72,7 +72,6 @@ export default function ProfileEditPage() {
             marital_status: profileData.marital_status || '',
             lookingfor: profileData.lookingfor || '',
             bio: profileData.bio || '',
-            // Convert interests array to string for editing
             interests: interestsToString(profileData.interests),
           });
         }
@@ -80,7 +79,7 @@ export default function ProfileEditPage() {
         setLoading(false);
       } catch (error) {
         console.error('Error loading data:', error);
-        setErrorMessage("Failed to load profile data. Please try refreshing.");
+        setErrorState({ key: 's1.profile_edit.load_error' });
         setLoading(false);
       }
     };
@@ -88,72 +87,60 @@ export default function ProfileEditPage() {
     loadData();
   }, [navigate]);
 
-  // Handle form input change
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       [name]: value,
     }));
   };
 
-  // Handle select change
   const handleSelectChange = (name, value) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       [name]: value,
     }));
   };
 
-  // Handle save
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
-    setSuccessMessage('');
-    setErrorMessage('');
+    setSavedSuccess(false);
+    setErrorState(null);
 
     try {
       if (!formData.name?.trim()) {
-        setErrorMessage('Name is required.');
+        setErrorState({ key: 's1.profile_edit.name_required' });
         setSaving(false);
         return;
       }
 
       if (!currentUser?.id) {
-        setErrorMessage('User not authenticated');
+        setErrorState({ key: 's1.profile_edit.not_authenticated' });
         setSaving(false);
         return;
       }
 
-      // Prepare data for update
-      // Note: We don't need to manually clean here because updateUserProfile does it via normalizeProfileData
       const updates = {
         ...formData,
-        // Ensure backward compatibility for legacy fields if needed, 
-        // but rely on code fields primarily
-        country: formData.living_in_code, // Legacy sync
-        living_in: formData.living_in_code, // Legacy sync
+        country: formData.living_in_code,
+        living_in: formData.living_in_code,
       };
 
-      // Use the utility function to update profile
-      const { error: updateError } = await updateUserProfile(
-        currentUser.id,
-        updates
-      );
+      const { error: updateError } = await updateUserProfile(currentUser.id, updates);
 
       if (updateError) throw new Error(updateError);
 
-      setSuccessMessage('Profile updated successfully');
+      setSavedSuccess(true);
       toast({
-        title: "Success",
-        description: "Profile updated successfully!",
-        className: "bg-green-50 border-green-200"
+        title: t('s1.common.success'),
+        description: t('s1.profile_edit.update_success'),
+        className: 'bg-green-50 border-green-200',
       });
 
-      // Reload profile data to confirm save and standardized formatting
       const updatedProfile = await fetchUserProfile(currentUser.id);
       if (updatedProfile) {
-        setFormData(prev => ({
+        setFormData((prev) => ({
           ...prev,
           interests: interestsToString(updatedProfile.interests),
         }));
@@ -162,14 +149,15 @@ export default function ProfileEditPage() {
       setTimeout(() => {
         navigate('/profile');
       }, 1500);
-
     } catch (error) {
-      console.error('❌ Save failed:', error);
-      setErrorMessage(error?.message || 'Failed to update profile');
+      console.error('Save failed:', error);
+      setErrorState(
+        error?.message ? { raw: error.message } : { key: 's1.profile_edit.update_failed' }
+      );
       toast({
-        title: "Error",
-        description: error?.message || 'Failed to update profile',
-        variant: "destructive"
+        title: t('s1.common.error'),
+        description: error?.message || t('s1.profile_edit.update_failed'),
+        variant: 'destructive',
       });
     } finally {
       setSaving(false);
@@ -182,32 +170,33 @@ export default function ProfileEditPage() {
         <div className="flex items-center justify-center min-h-[calc(100vh-theme(spacing.24))]">
           <div className="text-center">
             <Loader2 className="h-12 w-12 animate-spin text-blue-500 mx-auto mb-4" />
-            <p className="text-gray-600">Loading profile...</p>
+            <p className="text-gray-600">{t('s1.profile_edit.loading_profile')}</p>
           </div>
         </div>
       </Layout>
     );
   }
 
+  const errorMessage = errorState?.key ? t(errorState.key) : errorState?.raw || '';
+
   return (
     <Layout>
       <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white pb-8 md:pb-0">
         <div className="max-w-2xl mx-auto px-4 md:px-6 py-6">
-          {/* Header */}
           <div className="flex items-center gap-4 mb-8">
             <button
               onClick={() => navigate('/profile')}
+              aria-label={t('s1.collection.back_aria')}
               className="p-2 hover:bg-gray-100 rounded-full transition"
             >
               <ArrowLeft size={24} className="text-gray-700" />
             </button>
-            <h1 className="text-3xl font-bold text-gray-900">Edit Profile</h1>
+            <h1 className="text-3xl font-bold text-gray-900">{t('s1.profile_edit.title')}</h1>
           </div>
 
-          {/* Success/Error Messages */}
-          {successMessage && (
+          {savedSuccess && (
             <div className="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-xl mb-6 flex items-center gap-2">
-              <Check size={20} /> {successMessage}
+              <Check size={20} /> {t('s1.profile_edit.update_success')}
             </div>
           )}
           {errorMessage && (
@@ -216,11 +205,11 @@ export default function ProfileEditPage() {
             </div>
           )}
 
-          {/* Form */}
           <form onSubmit={handleSave} className="space-y-6">
-            {/* Name */}
             <div className="bg-white rounded-2xl shadow-lg p-6">
-              <label className="block text-sm font-semibold text-gray-700 mb-3">Name *</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-3">
+                {t('s1.profile_edit.name_label')}
+              </label>
               <input
                 type="text"
                 name="name"
@@ -231,44 +220,49 @@ export default function ProfileEditPage() {
               />
             </div>
 
-            {/* Living In */}
             <div className="bg-white rounded-2xl shadow-lg p-6">
               <label className="block text-sm font-semibold text-gray-700 mb-3">
-                Living In
+                {t('s1.profile_edit.living_in')}
               </label>
               <CountrySelect
                 value={formData.living_in_code}
                 onChange={(value) => handleSelectChange('living_in_code', value)}
-                placeholder="Select country…"
+                placeholder={t('s1.country.select_placeholder')}
               />
               {formData.living_in_code && (
                 <div className="mt-3 pt-3 border-t border-gray-50">
-                  <CountryDisplay code={formData.living_in_code} prefix="Preview:" />
+                  <CountryDisplay
+                    code={formData.living_in_code}
+                    prefix={t('s1.profile_edit.preview_prefix')}
+                  />
                 </div>
               )}
             </div>
 
-            {/* From */}
             <div className="bg-white rounded-2xl shadow-lg p-6">
               <label className="block text-sm font-semibold text-gray-700 mb-3">
-                From
+                {t('s1.profile_edit.from_label')}
               </label>
               <CountrySelect
                 value={formData.from_code}
                 onChange={(value) => handleSelectChange('from_code', value)}
-                placeholder="Select country…"
+                placeholder={t('s1.country.select_placeholder')}
               />
               {formData.from_code && (
                 <div className="mt-3 pt-3 border-t border-gray-50">
-                  <CountryDisplay code={formData.from_code} prefix="Preview:" />
+                  <CountryDisplay
+                    code={formData.from_code}
+                    prefix={t('s1.profile_edit.preview_prefix')}
+                  />
                 </div>
               )}
             </div>
 
-            {/* Age, Gender, Occupation, etc. */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="bg-white rounded-2xl shadow-lg p-6">
-                <label className="block text-sm font-semibold text-gray-700 mb-3">Age</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-3">
+                  {t('s1.profile_edit.age_label')}
+                </label>
                 <input
                   type="number"
                   name="age"
@@ -280,51 +274,52 @@ export default function ProfileEditPage() {
                 />
               </div>
               <div className="bg-white rounded-2xl shadow-lg p-6">
-                <label className="block text-sm font-semibold text-gray-700 mb-3">Gender</label>
+                <label className="block text-sm font-semibold text-gray-700 mb-3">
+                  {t('s1.profile_edit.gender_label')}
+                </label>
                 <select
                   name="gender"
                   value={formData.gender}
                   onChange={(e) => handleSelectChange('gender', e.target.value)}
                   className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition bg-white"
                 >
-                  <option value="">Select...</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                  <option value="other">Other</option>
+                  <option value="">{t('s1.profile_edit.select_placeholder')}</option>
+                  <option value="male">{t('s1.profile_edit.gender_male')}</option>
+                  <option value="female">{t('s1.profile_edit.gender_female')}</option>
+                  <option value="other">{t('s1.profile_edit.gender_other')}</option>
                 </select>
               </div>
             </div>
 
-            {/* Bio */}
             <div className="bg-white rounded-2xl shadow-lg p-6">
-              <label className="block text-sm font-semibold text-gray-700 mb-3">Bio</label>
+              <label className="block text-sm font-semibold text-gray-700 mb-3">
+                {t('s1.profile_edit.bio_label')}
+              </label>
               <textarea
                 name="bio"
                 value={formData.bio}
                 onChange={handleChange}
                 rows="4"
                 className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition resize-none"
-                placeholder="Tell us about yourself..."
+                placeholder={t('s1.profile_edit.bio_placeholder')}
               />
             </div>
 
-             {/* Interests */}
-             <div className="bg-white rounded-2xl shadow-lg p-6">
-              <label className="block text-sm font-semibold text-gray-700 mb-3">Interests</label>
+            <div className="bg-white rounded-2xl shadow-lg p-6">
+              <label className="block text-sm font-semibold text-gray-700 mb-3">
+                {t('s1.profile_edit.interests_label')}
+              </label>
               <input
                 type="text"
                 name="interests"
                 value={formData.interests}
                 onChange={handleChange}
                 className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
-                placeholder="Separate with commas (e.g. travel, cooking, hiking)"
+                placeholder={t('s1.profile_edit.interests_placeholder')}
               />
-              <p className="text-xs text-gray-500 mt-1">
-                Enter interests separated by commas
-              </p>
+              <p className="text-xs text-gray-500 mt-1">{t('s1.profile_edit.interests_hint')}</p>
             </div>
 
-            {/* Buttons */}
             <div className="flex gap-4 pt-4">
               <Button
                 type="button"
@@ -332,14 +327,18 @@ export default function ProfileEditPage() {
                 variant="outline"
                 className="flex-1 h-12 rounded-xl"
               >
-                Cancel
+                {t('s1.common.cancel')}
               </Button>
               <Button
                 type="submit"
                 disabled={saving}
                 className="flex-1 h-12 bg-blue-500 hover:bg-blue-600 text-white rounded-xl"
               >
-                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Save Changes'}
+                {saving ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  t('s1.profile_edit.save_changes')
+                )}
               </Button>
             </div>
           </form>

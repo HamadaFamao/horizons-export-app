@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import { supabase } from './supabaseClient';
 import { loadPublicIdentity } from './publicIdentity';
 
@@ -129,7 +130,7 @@ export const normalizeThreadRow = (raw, currentUserId = null) => {
     other_user_profile_id: otherUserProfile.profile_id,
     other_user_name: otherUserProfile.name,
     other_user_avatar_url: otherUserProfile.avatar_url,
-    lastMessage: cleanBody || 'No messages yet',
+    lastMessage: cleanBody || i18n.t('s2.libs.noMessagesYet'),
     last_message_body: cleanBody,
     lastMessageTime,
     last_message_created_at: lastMessageTime,
@@ -433,13 +434,20 @@ export const subscribeToThreadMessages = (threadId, callback) => {
 };
 
 /**
- * Format relative time for message timestamps (bilingual EN/AR)
+ * Format relative time for message timestamps (21 languages)
  */
-export const formatMessageTime = (dateString, isAr = false) => {
+export const formatMessageTime = (dateString, langOrIsAr = null) => {
   if (!dateString) return '';
 
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return '';
+
+  const lng =
+    typeof langOrIsAr === 'string' && langOrIsAr.trim()
+      ? langOrIsAr.trim()
+      : langOrIsAr === true
+        ? 'ar'
+        : i18n.resolvedLanguage || i18n.language || 'en';
 
   const now = new Date();
   const diffMs = now - date;
@@ -447,12 +455,12 @@ export const formatMessageTime = (dateString, isAr = false) => {
   const diffHours = Math.floor(diffMins / 60);
   const diffDays = Math.floor(diffHours / 24);
 
-  if (diffMins < 1) return isAr ? 'الآن' : 'now';
-  if (diffMins < 60) return isAr ? `منذ ${diffMins} د` : `${diffMins}m ago`;
-  if (diffHours < 24) return isAr ? `منذ ${diffHours} س` : `${diffHours}h ago`;
-  if (diffDays < 7) return isAr ? `منذ ${diffDays} ي` : `${diffDays}d ago`;
+  if (diffMins < 1) return i18n.t('s2.libs.timeNow', { lng });
+  if (diffMins < 60) return i18n.t('s2.libs.timeMinutesAgo', { count: diffMins, lng });
+  if (diffHours < 24) return i18n.t('s2.libs.timeHoursAgo', { count: diffHours, lng });
+  if (diffDays < 7) return i18n.t('s2.libs.timeDaysAgo', { count: diffDays, lng });
 
-  return date.toLocaleDateString(isAr ? 'ar' : undefined);
+  return date.toLocaleDateString(lng);
 };
 
 /**

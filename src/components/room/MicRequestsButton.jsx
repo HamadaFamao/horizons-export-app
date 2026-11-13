@@ -1,10 +1,13 @@
 import React from "react";
 import { Mic } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 export default function MicRequestsButton({
   count = 0,
   onClick,
 }) {
+  const { t } = useTranslation();
+
   return (
     <button
       type="button"
@@ -14,7 +17,8 @@ export default function MicRequestsButton({
           ? "bg-gradient-to-r from-violet-500/40 via-fuchsia-500/40 to-pink-500/40 hover:from-violet-400/50 hover:via-fuchsia-400/50 hover:to-pink-400/50 text-white shadow-[0_0_15px_rgba(217,70,239,0.4)] border border-transparent"
           : "bg-gradient-to-b from-white/40 to-slate-100/40 hover:from-white/50 hover:to-white/50 text-slate-700 border border-slate-200/50 shadow-sm"
       }`}
-      title="Mic Requests"
+      title={t("s2.roomCore.micRequests")}
+      aria-label={t("s2.roomCore.micRequests")}
     >
       <Mic className={`w-4 h-4 ${count > 0 ? 'text-white animate-bounce' : 'text-slate-700'}`} />
       <span className={`text-sm ${count > 0 ? 'animate-pulse' : ''}`}>🙋‍♂️</span>

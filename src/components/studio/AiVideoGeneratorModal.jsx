@@ -1,0 +1,432 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  CheckCircle2,
+  Clock,
+  Film,
+  Loader2,
+  Mic,
+  RotateCcw,
+  Sparkles,
+  Wand2,
+  X,
+} from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
+import {
+  AI_ASPECT_RATIOS,
+  AI_VIDEO_DURATIONS,
+  AI_VIDEO_STYLES,
+  generateAiVideo,
+} from '@/lib/aiVideoRenderer';
+
+const PROMPT_CHIP_KEYS = [
+  'studio_ai.ai.chip_1',
+  'studio_ai.ai.chip_2',
+  'studio_ai.ai.chip_3',
+  'studio_ai.ai.chip_4',
+];
+
+export default function AiVideoGeneratorModal({
+  open,
+  onOpenChange,
+  defaultAspectRatio = '9:16',
+  initialPrompt = '',
+  onGenerated,
+}) {
+  const { t, i18n } = useTranslation();
+  const isRtl = typeof i18n.dir === 'function' ? i18n.dir() === 'rtl' : /^(ar|ur|fa)\b/i.test(i18n.language || '');
+
+  const [prompt, setPrompt] = useState(initialPrompt || '');
+  const [style, setStyle] = useState('cinematic');
+  const [aspectRatio, setAspectRatio] = useState(defaultAspectRatio);
+  const [durationSec, setDurationSec] = useState(9);
+  const [includeVoiceover, setIncludeVoiceover] = useState(true);
+
+  const [generating, setGenerating] = useState(false);
+  const [step, setStep] = useState('idle'); // 'idle' | 'storyboard' | 'scenes' | 'render' | 'done'
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const abortRef = useRef(null);
+
+  useEffect(() => {
+    if (open) {
+      setAspectRatio(defaultAspectRatio);
+      if (initialPrompt) setPrompt(initialPrompt);
+    }
+  }, [open, defaultAspectRatio, initialPrompt]);
+
+  useEffect(() => {
+    if (!result?.file) {
+      setPreviewUrl('');
+      return undefined;
+    }
+    const url = URL.createObjectURL(result.file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [result]);
+
+  useEffect(
+    () => () => {
+      abortRef.current?.abort();
+    },
+    []
+  );
+
+  const handleClose = (nextOpen) => {
+    if (!nextOpen && generating) {
+      abortRef.current?.abort();
+      setGenerating(false);
+    }
+    onOpenChange?.(nextOpen);
+  };
+
+  const handleGenerate = async () => {
+    if (generating || !prompt.trim()) return;
+    setError('');
+    setResult(null);
+    setGenerating(true);
+    setStep('storyboard');
+    setProgress(0.05);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const generated = await generateAiVideo({
+        prompt: prompt.trim(),
+        style,
+        aspectRatio,
+        durationSec,
+        language: i18n.language || 'en',
+        includeVoiceover,
+        onStep: setStep,
+        onProgress: setProgress,
+        signal: controller.signal,
+      });
+      setResult(generated);
+      setStep('done');
+    } catch (err) {
+      setError(err?.message || t('studio_ai.ai.err_generation_failed'));
+      setStep('idle');
+    } finally {
+      setGenerating(false);
+      abortRef.current = null;
+    }
+  };
+
+  const handleAccept = () => {
+    if (!result) return;
+    onGenerated?.(result);
+    setResult(null);
+    setStep('idle');
+    setProgress(0);
+    onOpenChange?.(false);
+  };
+
+  const stepLabel =
+    step === 'storyboard'
+      ? t('studio_ai.ai.step_storyboard')
+      : step === 'scenes'
+        ? t('studio_ai.ai.step_scenes')
+        : step === 'render'
+          ? t('studio_ai.ai.step_render')
+          : t('studio_ai.ai.step_done');
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent
+        dir={isRtl ? 'rtl' : 'ltr'}
+        className="max-h-[90vh] overflow-y-auto border-indigo-100 bg-white p-5 text-gray-900 sm:max-w-xl"
+      >
+        <DialogHeader className="text-start">
+          <DialogTitle className="flex items-center gap-2 text-lg font-bold text-gray-900">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white shadow-sm">
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            </span>
+            {t('studio_ai.ai.modal_title')}
+          </DialogTitle>
+          <DialogDescription className="text-xs text-gray-500">
+            {t('studio_ai.ai.modal_subtitle')}
+          </DialogDescription>
+        </DialogHeader>
+
+        {!result ? (
+          <div className="mt-2 space-y-4">
+            {/* Prompt Input */}
+            <div className="space-y-2">
+              <label htmlFor="ai-video-prompt" className="block text-xs font-semibold text-gray-800">
+                {t('studio_ai.ai.prompt_label')}
+              </label>
+              <textarea
+                id="ai-video-prompt"
+                dir="auto"
+                rows={3}
+                maxLength={600}
+                disabled={generating}
+                value={prompt}
+                onChange={(e) => {
+                  setPrompt(e.target.value);
+                  if (error) setError('');
+                }}
+                placeholder={t('studio_ai.ai.prompt_placeholder')}
+                className="w-full resize-none rounded-2xl border border-gray-200 bg-gray-50/80 p-3.5 text-sm text-gray-900 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-2 focus:ring-indigo-500/20"
+              />
+              {/* 4 Inspiring 1-Tap Chips */}
+              <div className="space-y-1">
+                <span className="text-[11px] font-medium text-gray-500">
+                  {t('studio_ai.ai.chips_heading')}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {PROMPT_CHIP_KEYS.map((chipKey) => {
+                    const chipText = t(chipKey);
+                    return (
+                      <button
+                        key={chipKey}
+                        type="button"
+                        disabled={generating}
+                        onClick={() => {
+                          setPrompt(chipText);
+                          setError('');
+                        }}
+                        className="rounded-full border border-indigo-100 bg-indigo-50/70 px-3 py-1 text-start text-xs font-medium text-indigo-700 transition hover:border-indigo-300 hover:bg-indigo-100 disabled:opacity-50"
+                      >
+                        ✨ {chipText}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Visual Style Selector */}
+            <div className="space-y-1.5">
+              <span className="block text-xs font-semibold text-gray-800">
+                {t('studio_ai.ai.style_label')}
+              </span>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {AI_VIDEO_STYLES.map((item) => {
+                  const active = style === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={generating}
+                      aria-pressed={active}
+                      onClick={() => setStyle(item.id)}
+                      className={cn(
+                        'flex flex-col items-center justify-center gap-1 rounded-xl border p-2.5 text-xs font-semibold transition',
+                        active
+                          ? `border-transparent bg-gradient-to-br ${item.accent} text-white shadow-sm`
+                          : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                      )}
+                    >
+                      <span className="text-base" aria-hidden="true">
+                        {item.icon}
+                      </span>
+                      <span className="truncate max-w-full">{t(item.labelKey)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Aspect Ratio & Duration */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <span className="flex items-center gap-1 text-xs font-semibold text-gray-800">
+                  <Film className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
+                  {t('studio_ai.ai.ratio_label')}
+                </span>
+                <div className="flex gap-1.5">
+                  {AI_ASPECT_RATIOS.map((ratio) => (
+                    <button
+                      key={ratio.id}
+                      type="button"
+                      disabled={generating}
+                      aria-pressed={aspectRatio === ratio.id}
+                      onClick={() => setAspectRatio(ratio.id)}
+                      className={cn(
+                        'flex-1 rounded-xl border px-2 py-2 text-xs font-semibold transition',
+                        aspectRatio === ratio.id
+                          ? 'border-indigo-600 bg-indigo-600 text-white'
+                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                      )}
+                    >
+                      {t(ratio.labelKey)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="flex items-center gap-1 text-xs font-semibold text-gray-800">
+                  <Clock className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
+                  {t('studio_ai.ai.duration_label')}
+                </span>
+                <div className="flex gap-1.5">
+                  {AI_VIDEO_DURATIONS.map((sec) => (
+                    <button
+                      key={sec}
+                      type="button"
+                      disabled={generating}
+                      aria-pressed={durationSec === sec}
+                      onClick={() => setDurationSec(sec)}
+                      className={cn(
+                        'flex-1 rounded-xl border px-2 py-2 text-xs font-semibold transition',
+                        durationSec === sec
+                          ? 'border-indigo-600 bg-indigo-600 text-white'
+                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                      )}
+                    >
+                      {t('studio_ai.ai.duration_seconds', { seconds: sec })}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* AI Voiceover Toggle */}
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-gray-50/70 px-3.5 py-2.5">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+                  <Mic className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div>
+                  <label htmlFor="ai-voiceover-switch" className="block text-xs font-semibold text-gray-900">
+                    {t('studio_ai.ai.voiceover_label')}
+                  </label>
+                  <p className="text-[11px] text-gray-500">{t('studio_ai.ai.voiceover_hint')}</p>
+                </div>
+              </div>
+              <Switch
+                id="ai-voiceover-switch"
+                disabled={generating}
+                checked={includeVoiceover}
+                onCheckedChange={setIncludeVoiceover}
+              />
+            </div>
+
+            {/* Progress Card */}
+            {generating && (
+              <div
+                role="status"
+                className="space-y-2.5 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-fuchsia-50 p-4"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold text-indigo-900">
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-indigo-600" aria-hidden="true" />
+                    {stepLabel}
+                  </span>
+                  <span>{Math.round(progress * 100)}%</span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-indigo-100">
+                  <div
+                    className="h-full bg-gradient-to-r from-indigo-600 to-fuchsia-600 transition-all duration-300"
+                    style={{ width: `${Math.max(6, Math.round(progress * 100))}%` }}
+                  />
+                </div>
+                <div className="flex justify-between text-[11px] text-gray-500">
+                  <span className={cn(step === 'storyboard' && 'font-bold text-indigo-700')}>
+                    1. {t('studio_ai.ai.step_short_storyboard')}
+                  </span>
+                  <span className={cn(step === 'scenes' && 'font-bold text-indigo-700')}>
+                    2. {t('studio_ai.ai.step_short_scenes')}
+                  </span>
+                  <span className={cn(step === 'render' && 'font-bold text-indigo-700')}>
+                    3. {t('studio_ai.ai.step_short_render')}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                {error}
+              </p>
+            )}
+
+            {/* Action Buttons */}
+            <div className="flex gap-2 pt-1">
+              {generating ? (
+                <button
+                  type="button"
+                  onClick={() => abortRef.current?.abort()}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                  {t('studio_ai.ai.cancel_btn')}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!prompt.trim()}
+                  onClick={handleGenerate}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 py-3 text-sm font-semibold text-white shadow-md transition hover:opacity-95 disabled:opacity-50"
+                >
+                  <Wand2 className="h-4 w-4" aria-hidden="true" />
+                  {t('studio_ai.ai.generate_btn')}
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          /* Result Preview & Handoff to Studio Editor */
+          <div className="mt-2 space-y-4">
+            <div className="overflow-hidden rounded-2xl bg-gray-950">
+              <video
+                src={previewUrl || undefined}
+                controls
+                autoPlay
+                playsInline
+                className="mx-auto max-h-[52vh] w-full object-contain"
+              />
+            </div>
+
+            {result.suggestedCaption && (
+              <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 text-xs text-gray-800">
+                <span className="mb-1 block font-semibold text-indigo-700">
+                  {t('studio_ai.ai.generated_caption_label')}
+                </span>
+                <p dir="auto" className="whitespace-pre-wrap">
+                  {result.suggestedCaption}
+                </p>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setResult(null);
+                  setStep('idle');
+                }}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+              >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                {t('studio_ai.ai.regenerate_btn')}
+              </button>
+              <button
+                type="button"
+                onClick={handleAccept}
+                className="inline-flex flex-[2] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-3 text-sm font-semibold text-white shadow-md hover:opacity-95"
+              >
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                {t('studio_ai.ai.use_video_btn')}
+              </button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

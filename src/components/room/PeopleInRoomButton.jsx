@@ -1,9 +1,11 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 
 export default function PeopleInRoomButton({
   people = [],
   onClick,
 }) {
+  const { t } = useTranslation();
   const topPeople = Array.isArray(people) ? people.slice(0, 3) : [];
   const totalCount = Array.isArray(people) ? people.length : 0;
 
@@ -11,7 +13,8 @@ export default function PeopleInRoomButton({
     <button
       onClick={onClick}
       className="flex items-center gap-2 rounded-full bg-black/70 backdrop-blur px-2 py-1.5 shadow-md hover:bg-black/80 transition"
-      title="People in room"
+      title={t("s2.roomCore.peopleInRoom")}
+      aria-label={t("s2.roomCore.peopleInRoom")}
       type="button"
     >
       <div className="flex items-center -space-x-2">
@@ -26,15 +29,15 @@ export default function PeopleInRoomButton({
               <div className="h-8 w-8 rounded-full ring-2 ring-black overflow-hidden bg-slate-200">
                 <img
                   src={user.avatar || "/default-avatar.png"}
-                  alt={user.name || "User"}
+                  alt={user.name || t("s2.roomCore.defaultUser")}
                   className="h-full w-full object-cover"
                 />
               </div>
 
               {index === 0 ? (
                 <span className="absolute -top-1.5 -right-1.5 z-40 text-[14px] animate-bounce scale-110 drop-shadow">
-  👑
-</span>
+                  👑
+                </span>
               ) : null}
             </div>
           ))

@@ -1,74 +1,75 @@
 import React from 'react';
 import { X } from 'lucide-react';
-
-const TRIVIA_BRAND_NAME = 'Krombo';
-const TRIVIA_SUBTITLE = 'Quiz Arena';
+import { useTranslation } from 'react-i18next';
 
 const GAMES = [
   {
     id: 'pk',
     emoji: '⚔️',
-    name: 'PK Battle',
-    description: 'Challenge another player to a live battle!',
+    nameKey: 's2.gamesLobby.pkName',
+    descriptionKey: 's2.gamesLobby.pkDesc',
     color: 'from-blue-600 to-purple-600',
     available: true,
   },
   {
     id: 'spin',
     emoji: '🎡✨',
-    name: 'Spin Wheel',
-    description: 'Winner takes all! Join the spin and test your luck.',
+    nameKey: 's2.gamesLobby.spinName',
+    descriptionKey: 's2.gamesLobby.spinDesc',
     color: 'from-amber-500 to-yellow-400',
     available: true,
   },
   {
     id: 'race',
     emoji: '🐍🪜✨',
-    name: 'Snakes and Ladders',
-    description: 'Roll dice and race to the finish line!',
+    nameKey: 's2.gamesLobby.raceName',
+    descriptionKey: 's2.gamesLobby.raceDesc',
     color: 'from-blue-500 to-cyan-400',
     available: true,
   },
   {
     id: 'ludo',
     emoji: '🎯',
-    name: 'Ludo Game',
-    description: 'Race your 4 pieces to the center!',
+    nameKey: 's2.gamesLobby.ludoName',
+    descriptionKey: 's2.gamesLobby.ludoDesc',
     color: 'from-red-500 to-yellow-400',
     available: true,
   },
   {
     id: 'crack',
     emoji: '🥚',
-    name: 'Crack!',
-    description: 'Break eggs and win big coins!',
+    nameKey: 's2.gamesLobby.crackName',
+    descriptionKey: 's2.gamesLobby.crackDesc',
     color: 'from-amber-400 to-yellow-500',
     available: true,
   },
   {
     id: 'slots',
     emoji: '🎰✨',
-    name: 'Slot Machine',
-    description: 'Spin the slots and win big!',
+    nameKey: 's2.gamesLobby.slotsName',
+    descriptionKey: 's2.gamesLobby.slotsDesc',
     color: 'from-rose-500 to-orange-400',
     available: true,
   },
   {
     id: 'trivia',
     emoji: '🕵️‍♀️',
-    name: 'Dash Quiz',
-    subtitle: TRIVIA_SUBTITLE,
-    description: 'Test your knowledge and compete with others',
+    nameKey: 's2.gamesLobby.triviaName',
+    subtitleKey: 's2.gamesLobby.triviaSubtitle',
+    descriptionKey: 's2.gamesLobby.triviaDesc',
     color: 'from-purple-500 to-blue-500',
     available: true,
   },
 ];
 
 export default function GamesLobby({ staffPractice = false, open, onClose, onSelectGame, activeSpinSession }) {
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.dir() === 'rtl';
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[85]" onClick={onClose}>
+    <div className="fixed inset-0 z-[85]" dir={isRtl ? 'rtl' : 'ltr'} onClick={onClose}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       <div
         className="absolute inset-x-0 bottom-0 bg-slate-900 rounded-t-3xl
@@ -85,14 +86,18 @@ export default function GamesLobby({ staffPractice = false, open, onClose, onSel
           border-b border-white/10">
           <div className="flex items-center gap-2">
             <span className="text-2xl">🎮</span>
-            <span className="font-bold text-white text-lg">Games</span>
+            <span className="font-bold text-white text-lg">{t('s2.gamesLobby.title')}</span>
           </div>
-          <button onClick={onClose} className="text-white/50 hover:text-white transition-colors">
+          <button
+            onClick={onClose}
+            aria-label={t('s2.gamesLobby.close')}
+            className="text-white/50 hover:text-white transition-colors"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {staffPractice && <p className="px-4 pt-3 text-xs text-teal-200">Ludo · Race · Spin · Trivia: free Staff practice, without Coins prizes.</p>}
+        {staffPractice && <p className="px-4 pt-3 text-xs text-teal-200">{t('s2.gamesLobby.staffPracticeNotice')}</p>}
         {/* Games Grid */}
         <div className="flex-1 overflow-y-auto p-4">
           <div className="grid grid-cols-3 gap-3">
@@ -100,6 +105,7 @@ export default function GamesLobby({ staffPractice = false, open, onClose, onSel
               <button
                 key={game.id}
                 type="button"
+                title={t(game.descriptionKey)}
                 onClick={() => {
                   if (!game.available) return;
                   onSelectGame(game.id);
@@ -123,28 +129,28 @@ export default function GamesLobby({ staffPractice = false, open, onClose, onSel
                 {/* Name */}
                 <span className="text-white font-bold text-xs text-center
                   leading-tight">
-                  {game.name}
+                  {t(game.nameKey)}
                 </span>
-                {game.subtitle && (
+                {game.subtitleKey && (
                   <span className="text-white/60 text-[10px] text-center leading-tight">
-                    {game.subtitle}
+                    {t(game.subtitleKey)}
                   </span>
                 )}
 
                 {/* Badges */}
                 {game.id === 'spin' && activeSpinSession && (
-                  <span className="absolute top-1.5 right-1.5 text-[8px]
+                  <span className={`absolute top-1.5 ${isRtl ? 'left-1.5' : 'right-1.5'} text-[8px]
                     font-black px-1.5 py-0.5 rounded-full
                     bg-emerald-500/20 text-emerald-400
-                    border border-emerald-500/30 animate-pulse">
-                    LIVE
+                    border border-emerald-500/30 animate-pulse`}>
+                    {t('s2.gamesLobby.live')}
                   </span>
                 )}
                 {!game.available && (
-                  <span className="absolute top-1.5 right-1.5 text-[8px]
+                  <span className={`absolute top-1.5 ${isRtl ? 'left-1.5' : 'right-1.5'} text-[8px]
                     font-bold px-1.5 py-0.5 rounded-full
-                    bg-white/10 text-white/40">
-                    Soon
+                    bg-white/10 text-white/40`}>
+                    {t('s2.gamesLobby.soon')}
                   </span>
                 )}
               </button>

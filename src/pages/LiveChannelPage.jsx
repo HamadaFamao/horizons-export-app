@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {Link,useParams} from 'react-router-dom';
+import {useTranslation} from 'react-i18next';
 import {useAuth} from '@/contexts/AuthContext';
 import {broadcast,broadcastMessage} from '@/lib/broadcast';
 import {supabase} from '@/lib/supabaseClient';
@@ -11,6 +12,7 @@ export default function LiveChannelPage(){
  return <Channel key={user.id+':'+channelId} channelId={channelId} user={user}/>;
 }
 function Channel({channelId,user}){
+ const {t}=useTranslation();
  const [showModerators,setShowModerators]=useState(false);
  const [lastSession,setLastSession]=useState(null);
  const [channel,setChannel]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
@@ -29,7 +31,7 @@ function Channel({channelId,user}){
  // Keep the viewed session mounted until its own authoritative read renders end.
  // Channel discovery dropping an ended session must not replace that terminal owner.
  const session=channel?.session||lastSession;
- return <><div className="broadcast-page live-channel-bar"><Link to="/live">Live Channels</Link>{channel&&<><strong>{channel.title}</strong><button disabled={busy} aria-pressed={channel.following} onClick={()=>save(true)}>{channel.following?'Following · Unfollow':'Follow Channel'}</button><button disabled={busy} aria-pressed={channel.favorite} onClick={()=>save()}>{channel.favorite?'Saved · Remove saved':'Save Channel'}</button></>}</div>
- {error&&channel&&<p className="broadcast-page" role="status">Channel updates are delayed. {error} <button onClick={refresh}>Retry updates</button></p>}
- {error&&!channel?<section className="broadcast-page" role="alert"><p>{error}</p><p>Private viewing permission is checked for each new Live. Saving a Channel does not grant access.</p><button onClick={refresh}>Retry</button></section>:!channel?<p className="broadcast-page" role="status">Loading Channel…</p>:session?<BroadcastPage key={session.id} sessionId={session.id} onEnded={refresh} channel={channel} relationshipBusy={busy} onRelationship={save}/>:<section className="broadcast-page"><img className="broadcast-avatar" src={channel.cover_url||channel.host.avatar_url||'/default-avatar.svg'} alt=""/><h1>{channel.title}</h1><p>Hosted by {channel.host.name}</p><strong>OFFLINE</strong><p>The Channel stays here. Its next available Live will appear automatically.</p>{channel.owner_id===user.id&&<><Link className="live-start-primary" to="/live?create=1">Start Live</Link><button onClick={()=>setShowModerators(v=>!v)}>Manage Channel Moderators</button>{showModerators&&<ChannelModerators channelId={channelId} onChanged={refresh}/>}</>}<button onClick={refresh}>Check availability</button></section>}</>;
+ return <><div className="broadcast-page live-channel-bar"><Link to="/live">{t('s3.channelPage.liveChannels')}</Link>{channel&&<><strong>{channel.title}</strong><button disabled={busy} aria-pressed={channel.following} onClick={()=>save(true)}>{channel.following?t('s3.channelPage.followingUnfollow'):t('s3.channelPage.followChannel')}</button><button disabled={busy} aria-pressed={channel.favorite} onClick={()=>save()}>{channel.favorite?t('s3.channelPage.savedRemove'):t('s3.channelPage.saveChannel')}</button></>}</div>
+ {error&&channel&&<p className="broadcast-page" role="status">{t('s3.channelPage.updatesDelayed')} {error} <button onClick={refresh}>{t('s3.channelPage.retryUpdates')}</button></p>}
+ {error&&!channel?<section className="broadcast-page" role="alert"><p>{error}</p><p>{t('s3.channelPage.privatePermissionNote')}</p><button onClick={refresh}>{t('s3.channelPage.retry')}</button></section>:!channel?<p className="broadcast-page" role="status">{t('s3.channelPage.loadingChannel')}</p>:session?<BroadcastPage key={session.id} sessionId={session.id} onEnded={refresh} channel={channel} relationshipBusy={busy} onRelationship={save}/>:<section className="broadcast-page"><img className="broadcast-avatar" src={channel.cover_url||channel.host.avatar_url||'/default-avatar.svg'} alt=""/><h1 dir="auto">{channel.title}</h1><p>{t('s3.channelPage.hostedBy',{name:channel.host.name})}</p><strong>{t('s3.channelPage.offline')}</strong><p>{t('s3.channelPage.offlineDescription')}</p>{channel.owner_id===user.id&&<><Link className="live-start-primary" to="/live?create=1">{t('s3.channelPage.startLive')}</Link><button onClick={()=>setShowModerators(v=>!v)}>{t('s3.channelPage.manageModerators')}</button>{showModerators&&<ChannelModerators channelId={channelId} onChanged={refresh}/>}</>}<button onClick={refresh}>{t('s3.channelPage.checkAvailability')}</button></section>}</>;
 }

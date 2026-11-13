@@ -1,12 +1,12 @@
 import GiftActivityBanner from './GiftActivityBanner';
 import GlobalMessageBanner from './GlobalMessageBanner';
 import React, { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import ReportModal from "@/components/ReportModal";
 import PeopleInRoomButton from "@/components/room/PeopleInRoomButton";
 import MicRequestsButton from "@/components/room/MicRequestsButton";
-import PkButton from "@/components/room/PkButton";
-import { Lock, Unlock, LogOut, Copy, Heart, Mic, CheckCircle2, XCircle, RefreshCw, Settings, X, Star } from "lucide-react";
+import { Lock, Unlock, LogOut, Copy, Heart, Mic, CheckCircle2, XCircle, Settings, X, Star } from "lucide-react";
 
 const FALLBACK_AVATAR =
   "data:image/svg+xml;utf8," +
@@ -27,13 +27,14 @@ const SHIMMER_STYLE = `
 `;
 
 function RoomCardModal({ room, hostUser, onClose, openUserCard, followsCount, onOpenFollowersModal }) {
+  const { t } = useTranslation();
   const [showReport, setShowReport] = useState(false);
 
   const roomId = room?.public_room_id
     ? `#${room.public_room_id}`
     : room?.id
-    ? `#${String(room.id).slice(0, 8)}`
-    : "";
+      ? `#${String(room.id).slice(0, 8)}`
+      : "";
 
   const roomIdDisplay = (
     <div className="flex items-center gap-2 bg-slate-100/50 pl-3 pr-1 py-1 rounded-lg border border-slate-200/50 shadow-sm mt-1">
@@ -44,7 +45,8 @@ function RoomCardModal({ room, hostUser, onClose, openUserCard, followsCount, on
           navigator.clipboard.writeText(roomId);
         }}
         className="inline-flex items-center justify-center w-7 h-7 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-white hover:shadow-[0_0_10px_rgba(99,102,241,0.2)] transition-all duration-300 active:scale-95"
-        title="Copy Room ID"
+        title={t("s2.roomCore.copyRoomId")}
+        aria-label={t("s2.roomCore.copyRoomId")}
       >
         <Copy className="w-3.5 h-3.5" />
       </button>
@@ -64,6 +66,7 @@ function RoomCardModal({ room, hostUser, onClose, openUserCard, followsCount, on
         <div className="flex justify-end p-4 absolute top-0 right-0 z-10">
           <button
             onClick={onClose}
+            aria-label={t("s2.roomCore.close")}
             className="w-8 h-8 rounded-full bg-black/5 backdrop-blur-md flex items-center justify-center hover:bg-rose-100 hover:text-rose-600 transition-all duration-300 hover:rotate-90 hover:scale-110"
           >
             <X className="w-4 h-4" />
@@ -81,7 +84,7 @@ function RoomCardModal({ room, hostUser, onClose, openUserCard, followsCount, on
                     src={room.avatar_url}
                     alt={room?.title}
                     className="w-full h-full object-cover"
-                    onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
+                    onError={(e) => { e.currentTarget.src = FALLBACK_AVATAR; }}
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
@@ -90,7 +93,7 @@ function RoomCardModal({ room, hostUser, onClose, openUserCard, followsCount, on
                 )}
               </div>
             </div>
-            
+
             <div className="min-w-0 flex flex-col items-center gap-1 w-full">
               <div className="font-extrabold text-slate-900 text-xl truncate w-full px-4">{room?.title}</div>
               {roomIdDisplay}
@@ -100,7 +103,7 @@ function RoomCardModal({ room, hostUser, onClose, openUserCard, followsCount, on
                   : 'bg-emerald-50 border-emerald-200 text-emerald-700'
               }`}>
                 {room?.is_locked ? <Lock className="w-3 h-3" /> : <Unlock className="w-3 h-3" />}
-                {room?.is_locked ? 'Locked' : 'Open'}
+                {room?.is_locked ? t("s2.roomCore.locked") : t("s2.roomCore.open")}
               </div>
             </div>
           </div>
@@ -111,7 +114,7 @@ function RoomCardModal({ room, hostUser, onClose, openUserCard, followsCount, on
               <div className="bg-gradient-to-br from-amber-100 via-yellow-50 to-orange-100 border border-amber-300/50 rounded-2xl p-4 flex flex-col items-center justify-center gap-1 shadow-[0_4px_15px_-5px_rgba(251,191,36,0.4)] hover:shadow-[0_8px_25px_-5px_rgba(251,191,36,0.6)] hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group">
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover:animate-shimmer"></div>
                 <Star className="w-7 h-7 text-amber-500 drop-shadow-md group-hover:scale-110 transition-transform" fill="currentColor" />
-                <div className="text-[11px] text-amber-800 font-extrabold uppercase tracking-wider mt-1">Room Level</div>
+                <div className="text-[11px] text-amber-800 font-extrabold uppercase tracking-wider mt-1">{t("s2.roomCore.roomLevel")}</div>
                 <div className="text-2xl font-black text-amber-900 drop-shadow-sm">{roomLevel}</div>
               </div>
             )}
@@ -125,7 +128,7 @@ function RoomCardModal({ room, hostUser, onClose, openUserCard, followsCount, on
             >
               <Heart className="w-5 h-5 text-rose-500" fill="currentColor" />
               <div className="text-xs font-black uppercase tracking-widest text-rose-400">
-                Followers
+                {t("s2.roomCore.followers")}
               </div>
               <div className="text-2xl font-black text-rose-600">
                 {followsCount}
@@ -136,7 +139,7 @@ function RoomCardModal({ room, hostUser, onClose, openUserCard, followsCount, on
           {/* Host */}
           {room?.owner_user_id && (
             <div className="space-y-2">
-              <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider px-1">Room Host</div>
+              <div className="text-[11px] text-slate-400 font-bold uppercase tracking-wider px-1">{t("s2.roomCore.roomHost")}</div>
               <button
                 onClick={() => { openUserCard(room.owner_user_id); onClose(); }}
                 className="w-full flex items-center gap-4 p-3 rounded-2xl border border-indigo-100/50 bg-gradient-to-r from-indigo-50/50 via-white to-purple-50/50 hover:from-indigo-100 hover:to-purple-100 hover:border-indigo-300/50 hover:shadow-[0_8px_25px_-5px_rgba(99,102,241,0.25)] transition-all duration-300 group text-left"
@@ -147,7 +150,7 @@ function RoomCardModal({ room, hostUser, onClose, openUserCard, followsCount, on
                       src={hostUser.avatar_url}
                       alt=""
                       className="w-full h-full object-cover"
-                      onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
+                      onError={(e) => { e.currentTarget.src = FALLBACK_AVATAR; }}
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
@@ -157,12 +160,12 @@ function RoomCardModal({ room, hostUser, onClose, openUserCard, followsCount, on
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="font-bold text-slate-800 truncate group-hover:text-indigo-700 transition-colors">
-                    {hostUser?.name || hostUser?.display_name || "Room Owner"}
+                    {hostUser?.name || hostUser?.display_name || t("s2.roomCore.roomOwner")}
                   </div>
-                  <div className="text-xs text-slate-500 truncate">View Profile</div>
+                  <div className="text-xs text-slate-500 truncate">{t("s2.roomCore.viewProfile")}</div>
                 </div>
                 <div className="shrink-0 bg-gradient-to-r from-yellow-400 via-amber-500 to-yellow-600 text-white px-4 py-1.5 rounded-full text-xs font-extrabold shadow-[0_0_15px_rgba(251,191,36,0.6)] border border-yellow-300/50 group-hover:shadow-[0_0_25px_rgba(251,191,36,0.8)] group-hover:scale-105 transition-all duration-300 relative overflow-hidden">
-                  <span className="relative z-10 drop-shadow-md tracking-wider">HOST</span>
+                  <span className="relative z-10 drop-shadow-md tracking-wider">{t("s2.roomCore.hostBadge")}</span>
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/50 to-transparent -translate-x-full animate-shimmer"></div>
                 </div>
               </button>
@@ -175,7 +178,7 @@ function RoomCardModal({ room, hostUser, onClose, openUserCard, followsCount, on
               className="w-full flex items-center justify-center gap-2 py-2 rounded-xl border border-red-100 text-red-400 hover:bg-red-50 hover:text-red-500 transition text-sm"
             >
               <span>🚩</span>
-              Report Room
+              {t("s2.roomCore.reportRoom")}
             </button>
           </div>
 
@@ -197,24 +200,14 @@ export default function RoomHeader({
   hostUser,
   setLeaveRoomOpen,
   openUserCard,
-  copyRoomId,
-  isFollowingRoom,
   followsCount,
-  toggleFollowRoom,
   onOpenFollowersModal,
   currentPeopleRanked,
   setShowPeople,
   canModerate,
   pendingRequests,
   setRequestsOpen,
-  pkSession,
-  pkBusy,
-  setShowPkModal,
   setShowLeaderboard,
-  showMusicPanel,
-  setShowMusicPanel,
-  musicPlaying,
-  handleResetMicGiftCounters,
   openSettings,
   myIncomingInvites,
   handleAcceptMyInvite,
@@ -224,6 +217,7 @@ export default function RoomHeader({
   activeGlobalMsg,
   onGlobalMsgClick,
 }) {
+  const { t } = useTranslation();
   const [showRoomCard, setShowRoomCard] = useState(false);
 
   return (
@@ -243,7 +237,7 @@ export default function RoomHeader({
       <div className="shrink-0 sticky top-0 z-20 bg-white/80 backdrop-blur-xl border-b border-slate-200/60 shadow-sm p-2 sm:p-3 flex items-center justify-between gap-3 transition-all">
         {room?.is_locked ? (
           <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-full bg-gradient-to-r from-amber-50 to-orange-50 text-amber-700 border border-amber-200/60 shadow-sm font-medium">
-            <Lock className="w-3 h-3 text-amber-500" /> Locked
+            <Lock className="w-3 h-3 text-amber-500" /> {t("s2.roomCore.locked")}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-full bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 border border-emerald-200/60 shadow-sm font-medium">
@@ -251,20 +245,25 @@ export default function RoomHeader({
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
-            Open
+            {t("s2.roomCore.open")}
           </span>
         )}
 
         <button
           onClick={() => setLeaveRoomOpen(true)}
           className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all duration-300 hover:shadow-[0_0_15px_rgba(225,29,72,0.15)] group flex items-center justify-center"
-          title="Leave Room"
+          title={t("s2.roomCore.leaveRoom")}
+          aria-label={t("s2.roomCore.leaveRoom")}
         >
           <LogOut className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" />
         </button>
       </div>
 
-      {largeGiftBanner && (<GiftActivityBanner largeGiftBanner={largeGiftBanner} onLargeGiftBannerClick={largeGiftBanner.roomId?onLargeGiftBannerClick:undefined}/>
+      {largeGiftBanner && (
+        <GiftActivityBanner
+          largeGiftBanner={largeGiftBanner}
+          onLargeGiftBannerClick={largeGiftBanner.roomId ? onLargeGiftBannerClick : undefined}
+        />
       )}
 
       <div className="relative shrink-0 p-2 sm:p-3 border-b border-slate-200/60 bg-white/60 backdrop-blur-lg flex items-center gap-3 overflow-x-auto whitespace-nowrap hide-scrollbar shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)]">
@@ -272,14 +271,15 @@ export default function RoomHeader({
         <button
           onClick={() => setShowRoomCard(true)}
           className="relative group shrink-0 w-12 h-12 rounded-2xl overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center cursor-pointer border-2 border-white shadow-md hover:shadow-[0_0_20px_rgba(99,102,241,0.4)] hover:border-indigo-100 transition-all duration-300 hover:scale-105"
-          title="Room info"
+          title={t("s2.roomCore.roomInfo")}
+          aria-label={t("s2.roomCore.roomInfo")}
         >
           {room?.avatar_url ? (
             <img
               src={room.avatar_url}
               alt={room.title}
               className="w-full h-full object-cover"
-              onError={(e) => (e.currentTarget.src = FALLBACK_AVATAR)}
+              onError={(e) => { e.currentTarget.src = FALLBACK_AVATAR; }}
             />
           ) : (
             <Mic className="w-5 h-5 text-slate-500 group-hover:text-indigo-500 transition-colors" />
@@ -294,7 +294,6 @@ export default function RoomHeader({
           >
             {room?.title}
           </button>
-
         </div>
 
         <div className="h-8 w-px bg-slate-200/60 mx-1 shrink-0"></div>
@@ -321,7 +320,8 @@ export default function RoomHeader({
           variant="outline"
           className="relative shrink-0 h-10 w-10 rounded-xl bg-gradient-to-br from-yellow-100/50 via-amber-200/50 to-yellow-300/50 border border-yellow-300/50 text-yellow-900 shadow-[0_0_15px_rgba(251,191,36,0.3)] hover:shadow-[0_0_25px_rgba(251,191,36,0.5)] transition-all duration-300 hover:scale-110 p-0 flex items-center justify-center group overflow-hidden backdrop-blur-md"
           onClick={() => setShowLeaderboard(true)}
-          title="Leaderboard"
+          title={t("s2.roomCore.leaderboard")}
+          aria-label={t("s2.roomCore.leaderboard")}
         >
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/60 to-transparent -translate-x-full animate-shimmer"></div>
           <span className="text-xl relative z-10 group-hover:animate-bounce drop-shadow-md">🏆</span>
@@ -332,7 +332,8 @@ export default function RoomHeader({
             variant="outline"
             className="shrink-0 h-10 w-10 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-indigo-600 hover:border-indigo-200 hover:shadow-[0_0_15px_rgba(99,102,241,0.15)] transition-all duration-300 hover:rotate-90 p-0 flex items-center justify-center"
             onClick={openSettings}
-            title="Settings"
+            title={t("s2.roomCore.settings")}
+            aria-label={t("s2.roomCore.settings")}
           >
             <Settings className="w-5 h-5" />
           </Button>
@@ -350,7 +351,7 @@ export default function RoomHeader({
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
                   </span>
-                  Mic Invite
+                  {t("s2.roomCore.micInvite")}
                 </span>
                 <Button
                   size="sm"
@@ -358,7 +359,7 @@ export default function RoomHeader({
                   className="h-7 text-xs gap-1 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white px-2.5 shadow-[0_0_10px_rgba(16,185,129,0.3)] hover:shadow-[0_0_15px_rgba(16,185,129,0.5)] transition-all duration-300 hover:scale-105 border-0"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Accept
+                  {t("s2.roomCore.accept")}
                 </Button>
                 <Button
                   size="sm"
@@ -367,7 +368,7 @@ export default function RoomHeader({
                   className="h-7 text-xs gap-1 bg-white border border-rose-200 text-rose-600 hover:bg-rose-50 hover:shadow-[0_0_10px_rgba(225,29,72,0.15)] transition-all duration-300 hover:scale-105 px-2.5"
                 >
                   <XCircle className="w-3.5 h-3.5" />
-                  Reject
+                  {t("s2.roomCore.reject")}
                 </Button>
               </div>
             ))}
@@ -375,7 +376,8 @@ export default function RoomHeader({
         ) : null}
       </div>
 
-      {activeGlobalMsg && (<GlobalMessageBanner {...{activeGlobalMsg,onGlobalMsgClick}}/>
+      {activeGlobalMsg && (
+        <GlobalMessageBanner {...{ activeGlobalMsg, onGlobalMsgClick }} />
       )}
     </>
   );

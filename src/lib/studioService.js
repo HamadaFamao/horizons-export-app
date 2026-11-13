@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import { supabase } from '@/lib/supabaseClient';
 import { extensionForMime } from '@/lib/mediaProcessing';
 
@@ -6,8 +7,18 @@ export const POST_MEDIA_BUCKET = 'posts';
 
 export const MAX_CAPTION_LENGTH = 2200;
 export const MAX_HASHTAGS = 30;
-export const MAX_TEXT_OVERLAYS = 6;
+export const MAX_TEXT_OVERLAYS = 10;
+export const MAX_STANDARD_VIDEO_SECONDS = 1800;
+export const MAX_SHORT_VIDEO_SECONDS = 180;
+export const MAX_STANDARD_VIDEO_BYTES = 200 * 1024 * 1024;
 export const VISIBILITY_OPTIONS = ['public', 'friends', 'followers', 'private'];
+export const CONTENT_KIND_OPTIONS = ['moment', 'story'];
+
+export function getMaxVideoDurationSeconds(contentKind = null) {
+  return contentKind === 'moment' || contentKind === 'story'
+    ? MAX_SHORT_VIDEO_SECONDS
+    : MAX_STANDARD_VIDEO_SECONDS;
+}
 
 /** Backend `create_post` accepts `p_original_audio` (Phase 4 migration + #118 compat patch). */
 export const POST_SUPPORTS_ORIGINAL_AUDIO = true;
@@ -16,27 +27,68 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export const LICENSE_TYPE_LABELS = {
-  platform_original: { en: 'Famo Original', ar: 'إنتاج المنصة الأصلي' },
-  royalty_free: { en: 'Royalty-Free Licensed', ar: 'مرخص بدون حقوق ملكية' },
-  cc0: { en: 'Public Domain (CC0)', ar: 'ملكية عامة (CC0)' },
-  cc_by: { en: 'Creative Commons (CC-BY)', ar: 'مشاع إبداعي (CC-BY)' },
-  commercial_licensed: { en: 'Commercial License', ar: 'ترخيص تجاري معتمد' },
+const LICENSE_TYPE_KEYS = {
+  platform_original: 'studio_ai.service.license_platform_original',
+  royalty_free: 'studio_ai.service.license_royalty_free',
+  cc0: 'studio_ai.service.license_cc0',
+  cc_by: 'studio_ai.service.license_cc_by',
+  commercial_licensed: 'studio_ai.service.license_commercial',
+  user_uploaded: 'studio_ai.service.license_user_uploaded',
+  community: 'studio_ai.service.license_community',
 };
 
-export const POST_AUDIO_CATEGORIES = [
-  { id: 'all', label: 'All', labelAr: 'الكل' },
-  { id: 'chill', label: 'Chill & Lofi', labelAr: 'هادئ ولو-فاي' },
-  { id: 'arabic', label: 'Oriental & Oud', labelAr: 'شرقي وعود' },
-  { id: 'upbeat', label: 'Upbeat Party', labelAr: 'حماسي وسهرة' },
-  { id: 'gaming', label: 'Gaming', labelAr: 'ألعاب وتحدي' },
-  { id: 'ambient', label: 'Ambient', labelAr: 'محيطي' },
+export const LICENSE_TYPE_LABELS = {
+  platform_original: {
+    get en() { return i18n.t('studio_ai.service.license_platform_original', { lng: 'en' }); },
+    get ar() { return i18n.t('studio_ai.service.license_platform_original', { lng: 'ar' }); },
+  },
+  royalty_free: {
+    get en() { return i18n.t('studio_ai.service.license_royalty_free', { lng: 'en' }); },
+    get ar() { return i18n.t('studio_ai.service.license_royalty_free', { lng: 'ar' }); },
+  },
+  cc0: {
+    get en() { return i18n.t('studio_ai.service.license_cc0', { lng: 'en' }); },
+    get ar() { return i18n.t('studio_ai.service.license_cc0', { lng: 'ar' }); },
+  },
+  cc_by: {
+    get en() { return i18n.t('studio_ai.service.license_cc_by', { lng: 'en' }); },
+    get ar() { return i18n.t('studio_ai.service.license_cc_by', { lng: 'ar' }); },
+  },
+  commercial_licensed: {
+    get en() { return i18n.t('studio_ai.service.license_commercial', { lng: 'en' }); },
+    get ar() { return i18n.t('studio_ai.service.license_commercial', { lng: 'ar' }); },
+  },
+  user_uploaded: {
+    get en() { return i18n.t('studio_ai.service.license_user_uploaded', { lng: 'en' }); },
+    get ar() { return i18n.t('studio_ai.service.license_user_uploaded', { lng: 'ar' }); },
+  },
+};
+
+const AUDIO_CATEGORY_DEFS = [
+  'all',
+  'community',
+  'chill',
+  'arabic',
+  'upbeat',
+  'gaming',
+  'ambient',
 ];
 
-export function licenseLabel(licenseType, isAr = false) {
-  const entry = LICENSE_TYPE_LABELS[licenseType];
-  if (!entry) return licenseType || 'Licensed';
-  return isAr ? entry.ar : entry.en;
+export const POST_AUDIO_CATEGORIES = AUDIO_CATEGORY_DEFS.map((id) => ({
+  id,
+  get label() {
+    return i18n.t(`studio_ai.service.cat_${id}`);
+  },
+  get labelAr() {
+    return i18n.t(`studio_ai.service.cat_${id}`, { lng: 'ar' });
+  },
+}));
+
+export function licenseLabel(licenseType, forceAr = undefined) {
+  const key = LICENSE_TYPE_KEYS[licenseType];
+  const opts = forceAr === true ? { lng: 'ar' } : undefined;
+  if (key) return i18n.t(key, opts);
+  return licenseType || i18n.t('studio_ai.service.license_default', opts);
 }
 
 export class UploadAbortedError extends Error {
@@ -221,16 +273,34 @@ export async function createPost(input) {
   const safeType = rawType === 'image' ? 'photo' : ['photo', 'video', 'text'].includes(rawType) ? rawType : 'photo';
   const isText = safeType === 'text';
   const isVideo = safeType === 'video';
+  const rawKind = input.contentKind ? String(input.contentKind).toLowerCase().trim() : null;
+  const safeContentKind = !isText && CONTENT_KIND_OPTIONS.includes(rawKind) ? rawKind : null;
+  const maxVideoSec = getMaxVideoDurationSeconds(safeContentKind);
+
+  if (isVideo && input.durationSeconds != null && Number(input.durationSeconds) > maxVideoSec + 2) {
+    return {
+      success: false,
+      postId: null,
+      error:
+        safeContentKind === 'moment' || safeContentKind === 'story'
+          ? i18n.t('studio_ai.service.err_short_duration_limit', { minutes: Math.round(maxVideoSec / 60) })
+          : i18n.t('studio_ai.service.err_long_duration_limit', { minutes: Math.round(maxVideoSec / 60) }),
+    };
+  }
+
   const normalizedOverlays = !isText && input.textOverlays?.length ? normalizeOverlays(input.textOverlays) : null;
   const validTrackId = !isText && UUID_REGEX.test(String(input.audioTrackId || '')) ? String(input.audioTrackId) : null;
 
-  const args = {
+  const baseArgs = {
     p_type: safeType,
     p_caption: String(input.caption || '').slice(0, MAX_CAPTION_LENGTH),
     p_media_url: isText ? null : input.mediaUrl || null,
     p_thumbnail_url: isText ? null : input.thumbnailUrl || null,
     p_visibility: VISIBILITY_OPTIONS.includes(input.visibility) ? input.visibility : 'public',
-    p_duration_seconds: !isText && input.durationSeconds != null ? round3(input.durationSeconds) : null,
+    p_duration_seconds:
+      !isText && input.durationSeconds != null
+        ? round3(Math.min(maxVideoSec, Math.max(0.1, Number(input.durationSeconds))))
+        : null,
     p_audio_track_id: validTrackId,
     p_audio_volume: validTrackId ? round3(clamp01(input.audioVolume ?? 1)) : 1,
     p_hashtags: input.hashtags?.length ? input.hashtags : extractHashtags(input.caption),
@@ -245,13 +315,57 @@ export async function createPost(input) {
     p_original_audio: validTrackId ? input.originalAudio !== false : true,
   };
 
-  const { data, error } = await supabase.rpc('create_post', args);
+  const extendedArgs = {
+    ...baseArgs,
+    ...(safeContentKind ? { p_content_kind: safeContentKind } : {}),
+    ...(input.expiresAt ? { p_expires_at: input.expiresAt } : {}),
+  };
+
+  let { data, error } = await supabase.rpc('create_post', extendedArgs);
+  if (error && (safeContentKind || input.expiresAt) && /p_content_kind|p_expires_at|function public\.create_post/i.test(error.message || '')) {
+    const retry = await supabase.rpc('create_post', baseArgs);
+    data = retry.data;
+    error = retry.error;
+  }
   if (error) return { success: false, postId: null, error: error.message || 'rpc_error' };
   const payload = Array.isArray(data) ? data[0] : data;
   if (!payload || payload.success === false) {
     return { success: false, postId: null, error: payload?.error || 'create_failed' };
   }
   return { success: true, postId: payload.post_id ?? payload.id ?? null, error: null };
+}
+
+/**
+ * Persists creative enhancements (licensed music, filter, overlays, duration, trim)
+ * on a Moment published via `publish_moment_video_once`.
+ */
+export async function updateMomentCreativeMeta({
+  postId,
+  audioTrackId = null,
+  filterPreset = 'none',
+  textOverlays = [],
+  durationSeconds = null,
+  trimStartSec = null,
+  trimEndSec = null,
+}) {
+  if (!postId) return { success: false, error: 'missing_post_id' };
+  const normalizedOverlays = textOverlays?.length ? normalizeOverlays(textOverlays) : [];
+  const validTrackId = UUID_REGEX.test(String(audioTrackId || '')) ? String(audioTrackId) : null;
+  try {
+    const { data, error } = await supabase.rpc('update_my_moment_creative_meta', {
+      p_post_id: Number(postId),
+      p_audio_track_id: validTrackId,
+      p_filter_preset: filterPreset && filterPreset !== 'none' ? filterPreset : 'none',
+      p_text_overlays: normalizedOverlays,
+      p_duration_seconds: durationSeconds != null ? round3(durationSeconds) : null,
+      p_trim_start_sec: trimStartSec != null ? round3(trimStartSec) : null,
+      p_trim_end_sec: trimEndSec != null ? round3(trimEndSec) : null,
+    });
+    if (error) return { success: false, error: error.message };
+    return { success: true, data };
+  } catch (err) {
+    return { success: false, error: err?.message || 'update_meta_failed' };
+  }
 }
 
 /**
@@ -288,10 +402,12 @@ function normalizePostTrack(raw) {
   const playable = /^(synth:\/\/|https?:\/\/|\/sounds\/)/i.test(audioUrl);
   return {
     id,
-    title: raw.title || 'Licensed Track',
+    title: raw.title || i18n.t('studio_ai.service.default_track_title'),
     title_ar: raw.title_ar || null,
-    artist_name: raw.artist_name || 'Famo Studio',
+    artist_name: raw.artist_name || 'Famo',
+    original_source: raw.original_source || null,
     category: raw.category || null,
+    visibility: raw.visibility || 'global',
     audio_url: playable ? audioUrl : '',
     cover_url: raw.cover_url || null,
     duration_sec: Number(raw.duration_sec) || 60,
@@ -300,6 +416,12 @@ function normalizePostTrack(raw) {
     attribution_text: raw.attribution_text || null,
     license_reference_url: raw.license_reference_url || null,
     allowed_for_commercial: raw.allowed_for_commercial !== false,
+    uploaded_by: raw.uploaded_by || null,
+    publisher_name: raw.publisher_name || null,
+    publisher_username: raw.publisher_username || null,
+    publisher_avatar: raw.publisher_avatar || null,
+    save_count: Number(raw.save_count) || 0,
+    is_saved_by_me: Boolean(raw.is_saved_by_me),
   };
 }
 
@@ -609,7 +731,7 @@ class LicensedPostAudioEngine {
     if (!url || !/^(synth:\/\/|https?:\/\/|\/sounds\/)/i.test(url)) return false;
 
     const meta = {
-      title: obj?.title || 'Licensed Track',
+      title: obj?.title || i18n.t('studio_ai.service.default_track_title'),
       category: obj?.category || 'chill',
       audio_url: url,
       duration_sec: Math.max(4, Number(obj?.duration_sec) || 60),
@@ -829,7 +951,7 @@ function encodeMonoPcmWav(samples, sampleRate) {
 async function renderSynthTrackToWavFile(track) {
   const OfflineCtx =
     typeof window !== 'undefined' ? window.OfflineAudioContext || window.webkitOfflineAudioContext : null;
-  if (!OfflineCtx) throw new Error('Audio synthesis is unavailable in this browser.');
+  if (!OfflineCtx) throw new Error(i18n.t('studio_ai.service.err_synth_unavailable'));
 
   const durationSec = Math.min(64, Math.max(8, Number(track?.duration_sec) || 60));
   const sampleRate = 22050;
@@ -861,7 +983,7 @@ async function renderSynthTrackToWavFile(track) {
  * both HTTPS/bundled tracks and procedural `synth://` tracks locally on-device.
  */
 export async function materializeLicensedTrackFile(track) {
-  if (!track?.audio_url) throw new Error('Track audio is unavailable.');
+  if (!track?.audio_url) throw new Error(i18n.t('studio_ai.service.err_track_unavailable'));
   const url = String(track.audio_url).trim();
 
   if (/^synth:\/\//i.test(url)) {
@@ -873,7 +995,7 @@ export async function materializeLicensedTrackFile(track) {
       const response = await fetch(url, { mode: 'cors' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
-      if (blob.size > 0 && blob.size <= 25 * 1024 * 1024) {
+      if (blob.size > 0 && blob.size <= 45 * 1024 * 1024) {
         const mime = blob.type && blob.type.startsWith('audio/') ? blob.type : 'audio/mpeg';
         const ext = mime.includes('wav') ? 'wav' : mime.includes('ogg') ? 'ogg' : 'mp3';
         const safeName = String(track.title || 'famo-licensed-sound')
@@ -888,7 +1010,7 @@ export async function materializeLicensedTrackFile(track) {
     }
   }
 
-  throw new Error('Unsupported licensed audio source.');
+  throw new Error(i18n.t('studio_ai.service.err_unsupported_audio'));
 }
 
 /* ----------------------------- draft autosave ----------------------------- */

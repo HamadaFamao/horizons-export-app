@@ -1,3 +1,5 @@
+import i18n from '@/i18n';
+
 export function noteLinks(text) {
   const pieces=[];let offset=0;
   for(const match of text.matchAll(/\b(?:https?:\/\/|www\.)[^\s<>"']+/gi)) {
@@ -13,7 +15,15 @@ export function noteLinks(text) {
   if(offset<text.length)pieces.push({text:text.slice(offset)});
   return pieces;
 }
-export function meetingDuration(seconds,ar=false) {
-  const minutes=Math.floor(Math.max(0,Number(seconds)||0)/60),hours=Math.floor(minutes/60);
-  return hours?`${hours}${ar?' ساعة':'h'} ${minutes%60}${ar?' دقيقة':'m'}`:minutes?`${minutes}${ar?' دقيقة':' min'}`:ar?'أقل من دقيقة':'Under a minute';
+
+export function meetingDuration(seconds) {
+  const totalMinutes = Math.floor(Math.max(0, Number(seconds) || 0) / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  if (hours) {
+    return i18n.t('s4.familyMeet.duration.hoursMinutes', { hours, minutes: totalMinutes % 60 });
+  }
+  if (totalMinutes) {
+    return i18n.t('s4.familyMeet.duration.minutes', { minutes: totalMinutes });
+  }
+  return i18n.t('s4.familyMeet.duration.underMinute');
 }

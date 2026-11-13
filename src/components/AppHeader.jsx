@@ -25,6 +25,8 @@ import {
   Users,
   Mic,
   ShoppingBag,
+  PlusSquare,
+  Clapperboard,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import WalletBadge from '@/components/WalletBadge';
@@ -80,7 +82,7 @@ const AppHeader = () => {
 
   const navigate = useNavigate();
   const location = useLocation();
-  const { t } = useTranslation('common');
+  const { t } = useTranslation();
   const { totalUnread } = useUnread();
 
   const sessionUser = session?.user ?? null;
@@ -130,7 +132,7 @@ const AppHeader = () => {
     sessionUser?.user_metadata?.name ||
     sessionUser?.user_metadata?.full_name ||
     sessionUser?.email ||
-    'User';
+    t('s1.header.default_user');
 
   const displayEmail =
     headerProfile?.email ||
@@ -211,41 +213,37 @@ const AppHeader = () => {
   };
 
   const navLinks = [
-    { name: t('home', 'Home'), href: '/', icon: Home },
-    { name: t('nav.rooms', 'Rooms'), href: '/rooms', icon: Mic },
-    { name: t('search', 'Search'), href: '/search', icon: Search },
-    { name: t('matches', 'Matches'), href: '/matches', icon: Heart },
-    { name: t('messages', 'Messages'), href: '/messages', icon: Mail, badge: totalUnread },
+    { name: t('s1.header.home'), href: '/', icon: Home },
+    { name: t('s1.header.rooms'), href: '/rooms', icon: Mic },
+    { name: t('s1.header.search'), href: '/search', icon: Search },
+    { name: t('s1.header.matches'), href: '/matches', icon: Heart },
+    { name: t('s1.header.messages'), href: '/messages', icon: Mail, badge: totalUnread },
   ];
 
   const getBadge = () => {
     if (roles.isManager) {
       return (
         <span className="flex items-center justify-center h-5 min-w-[50px] bg-emerald-500 text-white text-[10px] px-1.5 py-0.5 rounded font-bold tracking-wide uppercase">
-          {t('manager_badge', 'Manager')}
+          {t('s1.header.manager_badge')}
         </span>
       );
     }
     if (roles.isAdmin) {
       return (
         <span className="flex items-center justify-center h-5 min-w-[50px] bg-rose-500 text-white text-[10px] px-1.5 py-0.5 rounded font-bold tracking-wide uppercase">
-          {t('admin_badge', 'Admin')}
+          {t('s1.header.admin_badge')}
         </span>
       );
     }
-    return (
-      <span className="h-5 min-w-[50px] opacity-0 pointer-events-none" aria-hidden="true">
-        User
-      </span>
-    );
+    return <span className="h-5 min-w-[50px] opacity-0 pointer-events-none" aria-hidden="true" />;
   };
 
   return (
     <header className="famo-app-header sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-pink-100 h-16">
-      <div className="container mx-auto px-4 h-full">
-        <div className="flex items-center justify-between h-full">
+      <div className="container mx-auto px-3 sm:px-4 h-full">
+        <div className="flex items-center justify-between h-full gap-2">
           {/* LEFT */}
-          <div className="min-w-[120px] flex-shrink-0">
+          <div className="min-w-0 flex-shrink-0">
             <Link to="/" className="hover:opacity-90 transition-opacity block">
               <Logo size="default" textClassName="text-base sm:text-xl" />
             </Link>
@@ -253,14 +251,14 @@ const AppHeader = () => {
 
           {/* MIDDLE */}
           {isAuthed && (
-            <nav className="hidden md:flex items-center gap-6 flex-1 justify-center px-4">
+            <nav className="hidden md:flex items-center gap-5 lg:gap-6 flex-1 justify-center px-2">
               {navLinks.map((link) => (
                 <NavLink
                   key={link.href}
                   to={link.href}
                   end={link.href === '/'}
                   className={({ isActive }) =>
-                    `relative text-base font-medium transition-colors flex items-center gap-1 whitespace-nowrap ${
+                    `relative text-sm lg:text-base font-medium transition-colors flex items-center gap-1 whitespace-nowrap ${
                       isActive
                         ? 'text-[color:var(--famo-cyan-deep)]'
                         : 'text-gray-600 hover:text-[color:var(--famo-cyan-deep)]'
@@ -279,11 +277,31 @@ const AppHeader = () => {
           )}
 
           {/* RIGHT */}
-          <div className="flex items-center justify-end gap-2.5 sm:gap-3 min-w-[160px] flex-shrink-0">
+          <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 min-w-0 flex-shrink-0">
             {loading ? (
               <UserHeaderSkeleton />
             ) : isAuthed ? (
               <>
+                <Link
+                  to="/new-post"
+                  aria-label={t('s1.header.new_post')}
+                  title={t('s1.header.new_post')}
+                  className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 xl:px-3 rounded-full border border-slate-200 bg-white/90 text-slate-700 hover:bg-slate-50 hover:border-cyan-300 text-xs font-semibold transition shadow-sm whitespace-nowrap"
+                >
+                  <PlusSquare className="h-4 w-4 shrink-0 text-cyan-600" aria-hidden="true" />
+                  <span className="hidden xl:inline">{t('s1.header.new_post')}</span>
+                </Link>
+
+                <Link
+                  to="/create-moment"
+                  aria-label={t('s1.header.create_moment')}
+                  title={t('s1.header.create_moment')}
+                  className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 lg:px-3 rounded-full bg-gradient-to-r from-cyan-600 to-teal-500 text-white hover:opacity-95 text-xs font-semibold transition shadow-sm whitespace-nowrap"
+                >
+                  <Clapperboard className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden lg:inline">{t('s1.header.create_moment')}</span>
+                </Link>
+
                 <NotificationBell />
 
                 <div className="hidden sm:block">
@@ -327,6 +345,24 @@ const AppHeader = () => {
 
                     <DropdownMenuSeparator />
 
+                    <DropdownMenuItem
+                      onClick={() => navigate('/create-moment')}
+                      className="cursor-pointer font-medium text-teal-700 focus:text-teal-800 focus:bg-teal-50"
+                    >
+                      <Clapperboard className="me-2 h-4 w-4" />
+                      <span>{t('s1.header.create_moment')}</span>
+                      <span className="ms-auto text-[10px] font-semibold uppercase tracking-wide text-teal-600">
+                        {t('s1.header.moments')}
+                      </span>
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem onClick={() => navigate('/new-post')} className="cursor-pointer">
+                      <PlusSquare className="me-2 h-4 w-4" />
+                      <span>{t('s1.header.new_post')}</span>
+                    </DropdownMenuItem>
+
+                    <DropdownMenuSeparator />
+
                     <div className="sm:hidden p-2">
                       <WalletBadge />
                     </div>
@@ -339,22 +375,22 @@ const AppHeader = () => {
 
                     <DropdownMenuItem onClick={() => navigate('/rooms')} className="cursor-pointer">
                       <Mic className="me-2 h-4 w-4" />
-                      <span>{t('nav.rooms', 'Rooms')}</span>
+                      <span>{t('s1.header.rooms')}</span>
                     </DropdownMenuItem>
 
                     <DropdownMenuItem onClick={() => navigate('/profile')} className="cursor-pointer">
                       <User className="me-2 h-4 w-4" />
-                      <span>{t('profile', 'Profile')}</span>
+                      <span>{t('s1.header.profile')}</span>
                     </DropdownMenuItem>
 
                     <DropdownMenuItem onClick={() => navigate('/matches')} className="cursor-pointer">
                       <Heart className="me-2 h-4 w-4" />
-                      <span>{t('matches', 'Matches')}</span>
+                      <span>{t('s1.header.matches')}</span>
                     </DropdownMenuItem>
 
                     <DropdownMenuItem onClick={() => navigate('/messages')} className="cursor-pointer">
                       <Mail className="me-2 h-4 w-4" />
-                      <span>{t('messages', 'Messages')}</span>
+                      <span>{t('s1.header.messages')}</span>
                       {totalUnread > 0 && (
                         <span className="ms-auto bg-rose-500 text-white text-[10px] px-1.5 rounded-full">
                           {totalUnread}
@@ -364,12 +400,12 @@ const AppHeader = () => {
 
                     <DropdownMenuItem onClick={() => navigate('/store')} className="cursor-pointer">
                       <ShoppingBag className="me-2 h-4 w-4" />
-                      <span>{t('nav.store', 'Store')}</span>
+                      <span>{t('s1.header.store')}</span>
                     </DropdownMenuItem>
 
                     <DropdownMenuItem onClick={() => navigate('/settings')} className="cursor-pointer">
                       <Settings className="me-2 h-4 w-4" />
-                      <span>{t('common.settings', 'Settings')}</span>
+                      <span>{t('s1.header.settings')}</span>
                     </DropdownMenuItem>
 
                     {isAgencyAgent && (
@@ -378,7 +414,7 @@ const AppHeader = () => {
                         className="cursor-pointer bg-indigo-50 text-indigo-700 focus:bg-indigo-100 focus:text-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300"
                       >
                         <Users className="me-2 h-4 w-4" />
-                        <span>{t('nav.family', 'Family')}</span>
+                        <span>{t('s1.header.family')}</span>
                       </DropdownMenuItem>
                     )}
 
@@ -388,7 +424,7 @@ const AppHeader = () => {
                         className="cursor-pointer bg-rose-50 text-rose-700 focus:bg-rose-100 focus:text-rose-800 dark:bg-cyan-950/40 dark:text-cyan-300"
                       >
                         <LayoutGrid className="me-2 h-4 w-4" />
-                        <span>{t('admin_panel', 'Admin Panel')}</span>
+                        <span>{t('s1.header.admin_panel')}</span>
                       </DropdownMenuItem>
                     )}
 
@@ -399,14 +435,14 @@ const AppHeader = () => {
                       className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50 dark:focus:bg-red-950/40"
                     >
                       <LogOut className="me-2 h-4 w-4" />
-                      <span>{t('logout', 'Log Out')}</span>
+                      <span>{t('s1.header.logout')}</span>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </>
             ) : (
               <Button onClick={() => navigate('/auth')} className="btn-gradient text-white min-w-[80px]">
-                {t('login', 'Sign In')}
+                {t('s1.header.login')}
               </Button>
             )}
 

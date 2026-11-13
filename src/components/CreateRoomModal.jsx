@@ -1,50 +1,51 @@
-import React, { useMemo, useState, useEffect, useRef } from "react";
-import { supabase } from "@/lib/supabaseClient";
-import { useAuth } from "@/contexts/AuthContext";
+import React, { useMemo, useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { supabase } from '@/lib/supabaseClient';
+import { useAuth } from '@/contexts/AuthContext';
 import { useQualityGate } from '@/contexts/QualityGateContext';
-import { qualityError, ROOM_COVER_MESSAGE } from '@/lib/qualityGate';
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Loader2, X, Image as ImageIcon } from "lucide-react";
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Loader2, X, Image as ImageIcon } from 'lucide-react';
 
-const ROOM_AVATAR_BUCKET = "room_avatars";
+const ROOM_AVATAR_BUCKET = 'room_avatars';
 
 async function sha256Hex(str) {
   try {
     const enc = new TextEncoder();
     const buf = enc.encode(str);
-    const hash = await crypto.subtle.digest("SHA-256", buf);
+    const hash = await crypto.subtle.digest('SHA-256', buf);
     const arr = Array.from(new Uint8Array(hash));
-    return arr.map((b) => b.toString(16).padStart(2, "0")).join("");
+    return arr.map((b) => b.toString(16).padStart(2, '0')).join('');
   } catch {
     return btoa(unescape(encodeURIComponent(str)));
   }
 }
 
 function getExt(file) {
-  const name = file?.name || "";
-  const parts = name.split(".");
-  return parts.length > 1 ? parts.pop().toLowerCase() : "jpg";
+  const name = file?.name || '';
+  const parts = name.split('.');
+  return parts.length > 1 ? parts.pop().toLowerCase() : 'jpg';
 }
 
 export default function CreateRoomModal({ open, onClose, onCreated }) {
   const { user: authUser } = useAuth();
   const { requireQuality } = useQualityGate();
+  const { t, i18n } = useTranslation();
 
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState('');
   const [avatarFile, setAvatarFile] = useState(null);
-  const [avatarPreview, setAvatarPreview] = useState("");
+  const [avatarPreview, setAvatarPreview] = useState('');
   const [isLocked, setIsLocked] = useState(false);
-  const [pin, setPin] = useState("");
+  const [pin, setPin] = useState('');
   const [maxMics, setMaxMics] = useState(6);
 
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState('');
   const creation = useRef({ id: crypto.randomUUID(), uploaded: null, busy: false });
 
   useEffect(() => {
     if (!avatarFile) {
-      setAvatarPreview("");
+      setAvatarPreview('');
       return;
     }
     const url = URL.createObjectURL(avatarFile);
@@ -63,13 +64,13 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
 
   const reset = () => {
     creation.current = { id: crypto.randomUUID(), uploaded: null, busy: false };
-    setTitle("");
+    setTitle('');
     setAvatarFile(null);
-    setAvatarPreview("");
+    setAvatarPreview('');
     setIsLocked(false);
-    setPin("");
+    setPin('');
     setMaxMics(6);
-    setError("");
+    setErrorCode('');
     setLoading(false);
   };
 
@@ -100,56 +101,66 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
     if (creation.current.busy) return;
     creation.current.busy = true;
     try {
-      setError("");
-      if (!avatarFile) { setError(ROOM_COVER_MESSAGE); return; }
-      if (!authUser?.id) throw new Error("Not authenticated");
+      setErrorCode('');
+      if (!avatarFile) {
+        setErrorCode('room_cover_required');
+        return;
+      }
+      if (!authUser?.id) throw new Error('not_authenticated');
 
-      const t = title.trim();
-      if (!t) throw new Error("Title is required");
+      const trimmedTitle = title.trim();
+      if (!trimmedTitle) throw new Error('title_required');
 
       const mm = Number(maxMics) || 6;
       const pinHash = isLocked ? await sha256Hex(pin.trim()) : null;
 
       setLoading(true);
 
-      // 0) تحقق لو المستخدم عنده غرفة active بالفعل
       const { data: existingRooms, error: checkErr } = await supabase
-        .from("live_rooms")
-        .select("id")
-        .eq("owner_user_id", authUser.id)
-        .eq("is_active", true)
+        .from('live_rooms')
+        .select('id')
+        .eq('owner_user_id', authUser.id)
+        .eq('is_active', true)
         .limit(1);
 
       if (checkErr) throw checkErr;
       if (existingRooms && existingRooms.length > 0) {
-        if (existingRooms.some(r => r.id === creation.current.id)) { onCreated?.(creation.current.id); reset(); return; }
-        throw new Error("You already have an active room. Please close it first.");
+        if (existingRooms.some((r) => r.id === creation.current.id)) {
+          onCreated?.(creation.current.id);
+          reset();
+          return;
+        }
+        throw new Error('active_room_exists');
       }
 
-      // Upload first: a failed upload must never create a coverless room.
       const roomId = creation.current.id;
-      if (creation.current.uploaded?.file !== avatarFile) creation.current.uploaded = { file: avatarFile, url: await uploadRoomAvatar(roomId, avatarFile) };
+      if (creation.current.uploaded?.file !== avatarFile) {
+        creation.current.uploaded = {
+          file: avatarFile,
+          url: await uploadRoomAvatar(roomId, avatarFile),
+        };
+      }
       const avatarUrl = creation.current.uploaded.url;
       if (!avatarUrl) throw new Error('room_cover_required');
+
       const { data: room, error: rErr } = await supabase
-        .from("live_rooms")
+        .from('live_rooms')
         .insert({
           id: roomId,
           owner_user_id: authUser.id,
-          title: t,
+          title: trimmedTitle,
           avatar_url: avatarUrl,
           is_locked: !!isLocked,
           pin_hash: isLocked ? pinHash : null,
           max_mics: mm,
           is_active: true,
         })
-        .select("id, max_mics")
+        .select('id, max_mics')
         .single();
 
       if (rErr) throw rErr;
-      if (!room?.id) throw new Error("Room was not created");
+      if (!room?.id) throw new Error('room_not_created');
 
-      // 3) create mic seats 1..max_mics
       const seats = Array.from({ length: room.max_mics || mm }, (_, i) => ({
         room_id: room.id,
         seat_no: i + 1,
@@ -157,15 +168,32 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
         locked: false,
       }));
 
-      const { error: sErr } = await supabase.from("live_room_mic_seats").insert(seats);
-      if (sErr && !String(sErr.message || "").toLowerCase().includes("duplicate")) {
-        console.warn("[CreateRoomModal] seats insert error:", sErr.message);
+      const { error: sErr } = await supabase.from('live_room_mic_seats').insert(seats);
+      if (sErr && !String(sErr.message || '').toLowerCase().includes('duplicate')) {
+        console.warn('[CreateRoomModal] seats insert error:', sErr.message);
       }
 
       onCreated?.(room.id);
       reset();
     } catch (e) {
-      setError(qualityError(e, e?.message?.includes('active room') || e?.message?.includes('live_rooms_one_active_owner') ? 'You already have an active room. Open that room, or close it before creating another.' : 'Your room could not be saved yet. Please check your connection and try again.'));
+      const msg = String(e?.message || '');
+      if (msg.includes('profile_quality_required')) {
+        setErrorCode('profile_quality_required');
+      } else if (msg.includes('room_cover_required')) {
+        setErrorCode('room_cover_required');
+      } else if (msg === 'not_authenticated') {
+        setErrorCode('not_authenticated');
+      } else if (msg === 'title_required') {
+        setErrorCode('title_required');
+      } else if (
+        msg === 'active_room_exists' ||
+        msg.includes('active room') ||
+        msg.includes('live_rooms_one_active_owner')
+      ) {
+        setErrorCode('active_room_exists');
+      } else {
+        setErrorCode('save_failed');
+      }
     } finally {
       creation.current.busy = false;
       setLoading(false);
@@ -174,22 +202,42 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
 
   if (!open) return null;
 
+  const resolvedError =
+    errorCode === 'profile_quality_required'
+      ? t('s2.roomsLobby.profileQualityRequiredMsg')
+      : errorCode === 'room_cover_required'
+      ? t('s2.roomsLobby.roomCoverRequiredMsg')
+      : errorCode === 'not_authenticated'
+      ? t('s2.roomsLobby.notAuthenticatedMsg')
+      : errorCode === 'title_required'
+      ? t('s2.roomsLobby.titleRequiredMsg')
+      : errorCode === 'active_room_exists'
+      ? t('s2.roomsLobby.activeRoomExistsMsg')
+      : errorCode
+      ? t('s2.roomsLobby.roomSaveFailedMsg')
+      : '';
+
   return (
-    <div className="fixed inset-0 z-50">
+    <div dir={i18n.dir()} className="fixed inset-0 z-50">
       <div className="absolute inset-0 bg-black/40" onClick={close} aria-hidden="true" />
 
       <div className="absolute inset-0 flex items-center justify-center p-4">
         <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl border overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b">
             <div>
-              <div className="font-semibold text-lg">Create Room</div>
-              <div className="text-xs text-gray-500">Set your room details</div>
+              <div className="font-semibold text-lg">
+                {t('s2.roomsLobby.createRoomModalTitle')}
+              </div>
+              <div className="text-xs text-gray-500">
+                {t('s2.roomsLobby.createRoomModalSubtitle')}
+              </div>
             </div>
 
             <button
+              type="button"
               onClick={close}
               className="p-2 rounded-lg hover:bg-gray-100"
-              aria-label="Close"
+              aria-label={t('s2.roomsLobby.closeModalAria')}
               disabled={loading}
             >
               <X className="h-5 w-5" />
@@ -197,27 +245,35 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
           </div>
 
           <div className="p-5 space-y-4">
-            {error ? <div className="text-sm text-red-600 whitespace-pre-line">{error}</div> : null}
+            {resolvedError ? (
+              <div className="text-sm text-red-600 whitespace-pre-line">{resolvedError}</div>
+            ) : null}
 
             <div className="space-y-2">
-              <div className="text-sm font-medium">Title</div>
+              <div className="text-sm font-medium">{t('s2.roomsLobby.roomTitleLabel')}</div>
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Room title…"
+                placeholder={t('s2.roomsLobby.roomTitlePlaceholder')}
                 disabled={loading}
               />
             </div>
 
-            {/* ✅ Upload Avatar */}
+            {/* Upload Avatar */}
             <div className="space-y-2">
-              <div className="text-sm font-medium">Room Cover · Required</div>
-              <p className="text-xs text-gray-500">Adding a cover helps people recognize and join your room.</p>
+              <div className="text-sm font-medium">
+                {t('s2.roomsLobby.roomCoverRequiredLabel')}
+              </div>
+              <p className="text-xs text-gray-500">{t('s2.roomsLobby.roomCoverHelp')}</p>
 
               <div className="flex items-center gap-3">
                 <div className="w-14 h-14 rounded-full border bg-slate-50 overflow-hidden flex items-center justify-center">
                   {avatarPreview ? (
-                    <img src={avatarPreview} alt="preview" className="w-full h-full object-cover" />
+                    <img
+                      src={avatarPreview}
+                      alt={t('s2.roomsLobby.coverPreviewAlt')}
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     <ImageIcon className="w-6 h-6 text-slate-500" />
                   )}
@@ -234,7 +290,7 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
                     }}
                   />
                   <div className="text-xs text-slate-500 mt-1">
-                    PNG/JPG recommended.
+                    {t('s2.roomsLobby.coverFormatHint')}
                   </div>
                 </div>
 
@@ -244,7 +300,7 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
                     disabled={loading}
                     onClick={() => setAvatarFile(null)}
                   >
-                    Remove
+                    {t('s2.roomsLobby.removeCoverBtn')}
                   </Button>
                 ) : null}
               </div>
@@ -258,11 +314,11 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
                   onChange={(e) => setIsLocked(e.target.checked)}
                   disabled={loading}
                 />
-                Locked (PIN)
+                {t('s2.roomsLobby.lockedPinLabel')}
               </label>
 
               <div className="flex items-center gap-2">
-                <div className="text-sm text-gray-600">Max mics</div>
+                <div className="text-sm text-gray-600">{t('s2.roomsLobby.maxMicsLabel')}</div>
                 <Input
                   type="number"
                   min={1}
@@ -277,27 +333,31 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
 
             {isLocked ? (
               <div className="space-y-2">
-                <div className="text-sm font-medium">PIN (min 3 chars)</div>
+                <div className="text-sm font-medium">
+                  {t('s2.roomsLobby.pinMinCharsLabel')}
+                </div>
                 <Input
                   value={pin}
                   onChange={(e) => setPin(e.target.value)}
-                  placeholder="Enter PIN…"
+                  placeholder={t('s2.roomsLobby.enterPinPlaceholder')}
                   disabled={loading}
                 />
-                <div className="text-xs text-gray-500">
-                  سيتم حفظ PIN كـ hash داخل قاعدة البيانات.
-                </div>
+                <div className="text-xs text-gray-500">{t('s2.roomsLobby.pinHashNote')}</div>
               </div>
             ) : null}
           </div>
 
           <div className="px-5 py-4 border-t flex items-center justify-end gap-2">
             <Button variant="outline" onClick={close} disabled={loading}>
-              Cancel
+              {t('s2.roomsLobby.cancelBtn')}
             </Button>
 
             <Button onClick={createRoom} disabled={loading || !canSubmit}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Create"}
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                t('s2.roomsLobby.createBtn')
+              )}
             </Button>
           </div>
         </div>

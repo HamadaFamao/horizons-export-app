@@ -10,29 +10,30 @@ import {
 } from '@/components/ui/dialog';
 import {
   REPORT_REASONS,
-  REPORT_REASON_KEYS,
-  errorMessageKey,
   reportAudioCopyright,
   reportPost,
 } from '@/lib/postsService';
 import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 
-const REASON_FALLBACKS = {
-  spam: 'Spam or misleading',
-  nudity: 'Nudity or sexual content',
-  violence: 'Violence or dangerous content',
-  harassment: 'Harassment or bullying',
-  hate: 'Hate speech',
-  scam: 'Scam or fraud',
-  copyright: 'Copyright infringement',
-  other: 'Other',
+const REASON_TRANSLATION_KEYS = {
+  spam: 's1.report.reason_spam',
+  nudity: 's1.report.reason_nudity',
+  violence: 's1.report.reason_violence',
+  harassment: 's1.report.reason_harassment',
+  hate: 's1.report.reason_hate',
+  scam: 's1.report.reason_scam',
+  copyright: 's1.report.reason_copyright',
+  other: 's1.report.reason_other',
 };
 
-/**
- * Report a post (`report_post` RPC) or file an audio DMCA copyright claim (`submit_audio_copyright_report` RPC).
- */
-export default function ReportPostDialog({ post, comment = null, audioMode = false, open, onClose }) {
+export default function ReportPostDialog({
+  post,
+  comment = null,
+  audioMode = false,
+  open,
+  onClose,
+}) {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const [reason, setReason] = useState(audioMode ? 'copyright' : '');
@@ -40,7 +41,7 @@ export default function ReportPostDialog({ post, comment = null, audioMode = fal
   const [rightsHolder, setRightsHolder] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const isRtl = typeof i18n.dir === 'function' ? i18n.dir() === 'rtl' : /^(ar|ur|fa)\b/i.test(i18n.language || '');
+  const dir = typeof i18n.dir === 'function' ? i18n.dir() : 'ltr';
 
   useEffect(() => {
     if (open) {
@@ -67,7 +68,9 @@ export default function ReportPostDialog({ post, comment = null, audioMode = fal
     setSubmitting(true);
 
     const context = [];
-    if (comment) context.push(`[comment #${comment.id}] ${String(comment.content || '').slice(0, 200)}`);
+    if (comment) {
+      context.push(`[comment #${comment.id}] ${String(comment.content || '').slice(0, 200)}`);
+    }
     if (audioMode && post?.audio) {
       context.push(
         `[audio "${post.audio.title || ''}" – ${post.audio.artistName || post.audio.artist_name || '?'} / ${audioTrackId || 'n/a'}]`
@@ -100,12 +103,12 @@ export default function ReportPostDialog({ post, comment = null, audioMode = fal
       toast({
         title:
           res.error === 'already_reported'
-            ? t('feed.report.already', 'You already reported this post')
-            : t('feed.errors.title', 'Something went wrong'),
+            ? t('s1.report.already_reported')
+            : t('s1.report.error_title'),
         description:
           res.error === 'already_reported'
             ? undefined
-            : t(errorMessageKey(res.error), res.message || 'Please try again.'),
+            : res.message || t('s1.common.try_again'),
         variant: res.error === 'already_reported' ? 'default' : 'destructive',
       });
       if (res.error === 'already_reported') onClose?.();
@@ -113,13 +116,8 @@ export default function ReportPostDialog({ post, comment = null, audioMode = fal
     }
 
     toast({
-      title: t('feed.report.thanks_title', 'Report sent'),
-      description: claimFailed
-        ? t(
-            'feed.report.claim_failed',
-            'Your report was sent, but the copyright claim form could not be filed. Please contact support.'
-          )
-        : t('feed.report.thanks_desc', 'Thanks for helping keep Famo safe. Our team will review it.'),
+      title: t('s1.report.thanks_title'),
+      description: claimFailed ? t('s1.report.claim_failed') : t('s1.report.thanks_desc'),
     });
     onClose?.();
   };
@@ -127,25 +125,25 @@ export default function ReportPostDialog({ post, comment = null, audioMode = fal
   return (
     <Dialog open={Boolean(open)} onOpenChange={(next) => !next && onClose?.()}>
       <DialogContent
-        dir={isRtl ? 'rtl' : 'ltr'}
+        dir={dir}
         className="max-h-[90vh] w-[calc(100vw-1.5rem)] max-w-md overflow-y-auto rounded-2xl bg-white p-5 text-gray-900 shadow-xl"
       >
         <DialogHeader className="text-start">
           <DialogTitle className="text-base font-bold text-gray-900">
             {audioMode
-              ? t('feed.report.title_audio', 'Report audio copyright')
+              ? t('s1.report.title_audio')
               : comment
-                ? t('feed.report.title_comment', 'Report comment')
-                : t('feed.report.title', 'Report post')}
+                ? t('s1.report.title_comment')
+                : t('s1.report.title_post')}
           </DialogTitle>
           <DialogDescription className="text-xs text-gray-500">
-            {t('feed.report.subtitle', 'Why are you reporting this? Your report is confidential.')}
+            {t('s1.report.subtitle')}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-3 pt-1">
           <fieldset className="space-y-1.5">
-            <legend className="sr-only">{t('feed.report.reason', 'Reason')}</legend>
+            <legend className="sr-only">{t('s1.report.reason_legend')}</legend>
             {REPORT_REASONS.filter((r) => !audioMode || r === 'copyright').map((r) => (
               <label
                 key={r}
@@ -164,15 +162,18 @@ export default function ReportPostDialog({ post, comment = null, audioMode = fal
                   onChange={() => setReason(r)}
                   className="h-4 w-4 accent-rose-500"
                 />
-                <span>{t(REPORT_REASON_KEYS[r], REASON_FALLBACKS[r] || r)}</span>
+                <span>{REASON_TRANSLATION_KEYS[r] ? t(REASON_TRANSLATION_KEYS[r]) : r}</span>
               </label>
             ))}
           </fieldset>
 
           {needsHolder && (
             <div>
-              <label htmlFor="report-holder" className="mb-1 block text-xs font-semibold text-gray-600">
-                {t('feed.report.rights_holder', 'Rights holder name')}
+              <label
+                htmlFor="report-holder"
+                className="mb-1 block text-xs font-semibold text-gray-600"
+              >
+                {t('s1.report.rights_holder')}
               </label>
               <input
                 id="report-holder"
@@ -186,10 +187,11 @@ export default function ReportPostDialog({ post, comment = null, audioMode = fal
 
           {(reason === 'other' || reason === 'copyright' || details) && (
             <div>
-              <label htmlFor="report-details" className="mb-1 block text-xs font-semibold text-gray-600">
-                {needsDetails
-                  ? t('feed.report.details_required', 'Details (required, at least 5 characters)')
-                  : t('feed.report.details', 'Details (optional)')}
+              <label
+                htmlFor="report-details"
+                className="mb-1 block text-xs font-semibold text-gray-600"
+              >
+                {needsDetails ? t('s1.report.details_required') : t('s1.report.details_optional')}
               </label>
               <textarea
                 id="report-details"
@@ -209,7 +211,7 @@ export default function ReportPostDialog({ post, comment = null, audioMode = fal
               onClick={onClose}
               className="rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
             >
-              {t('feed.cancel', 'Cancel')}
+              {t('s1.common.cancel')}
             </button>
             <button
               type="submit"
@@ -217,7 +219,7 @@ export default function ReportPostDialog({ post, comment = null, audioMode = fal
               className="inline-flex items-center justify-center gap-2 rounded-full bg-rose-500 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-not-allowed disabled:bg-gray-200 disabled:text-gray-400"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              {t('feed.report.submit', 'Submit report')}
+              {t('s1.report.submit')}
             </button>
           </div>
         </form>

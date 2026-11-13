@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Loader2, X, Settings } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 const FALLBACK_AVATAR =
   "data:image/svg+xml;utf8," +
@@ -23,6 +24,8 @@ export default function RaceGame({
   open, onClose, roomId, user,
   canModerate, userCoins, onCoinsUpdated, onRaceResult,
 }) {
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.dir() === 'rtl';
   const [currentSession, setCurrentSession]   = useState(null);
   const [players, setPlayers]                 = useState([]);
   const [loading, setLoading]                 = useState(false);
@@ -199,8 +202,10 @@ export default function RaceGame({
     const activePlayer = players.find(p => String(p.user_id) === currentTurn);
     setTurnIntro({
       key: `${currentTurn || 'race'}_${Date.now()}`,
-      title: gameJustStarted ? 'Race Started' : 'New Round',
-      subtitle: activePlayer?.name ? `${activePlayer.name} is up` : 'Next player turn',
+      title: gameJustStarted ? t('s2.raceGame.raceStarted') : t('s2.raceGame.newRound'),
+      subtitle: activePlayer?.name
+        ? t('s2.raceGame.playerIsUp', { name: activePlayer.name })
+        : t('s2.raceGame.nextPlayerTurn'),
       color: activePlayer?.color || '#38bdf8',
     });
     playSound('turnStart');
@@ -371,7 +376,7 @@ export default function RaceGame({
     const profilesMap = new Map((profiles || []).map(p => [p.id, p]));
     const merged = playersData.map(p => ({
       ...p,
-      name: profilesMap.get(p.user_id)?.name || 'User',
+      name: profilesMap.get(p.user_id)?.name || t('s2.raceGame.fallbackUser'),
       avatar_url: profilesMap.get(p.user_id)?.avatar_url || null,
     }));
     setPlayers(merged);
@@ -538,7 +543,7 @@ export default function RaceGame({
         ctx.fillStyle = p.color || '#334155'; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
         ctx.fillStyle = '#ffffff'; ctx.font = `bold ${r * 0.9}px sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText((p.name || 'U')[0].toUpperCase(), cx, cy + cellW * 0.03);
+        ctx.fillText((p.name || t('s2.raceGame.fallbackUser'))[0].toUpperCase(), cx, cy + cellW * 0.03);
       }
       ctx.restore();
     });
@@ -554,7 +559,7 @@ export default function RaceGame({
       });
       if (error) throw error;
       setCurrentSession(data); setPlayers([]);
-    } catch (err) { alert(err.message || 'Failed to create game'); }
+    } catch (err) { alert(err.message || t('s2.raceGame.errorCreateFailed')); }
     finally { setCreating(false); }
   };
 
@@ -566,26 +571,26 @@ export default function RaceGame({
         p_session_id: currentSession.id, p_user_id: user.id,
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || 'Failed to resign');
+      if (!data?.success) throw new Error(data?.error || t('s2.raceGame.errorResignFailed'));
       onCoinsUpdated?.();
       setShowSettingsMenu(false);
       if (data.game_ended && !data.winner_id) {
         setCurrentSession(null); setPlayers([]);
       }
-    } catch (err) { alert(err.message || 'Failed to resign'); }
+    } catch (err) { alert(err.message || t('s2.raceGame.errorResignFailed')); }
     finally { setResigning(false); }
   };
 
   const joinSession = async () => {
     if (!currentSession?.id || !user?.id) return;
-    if (userCoins < currentSession.entry_cost) { alert(`Need ${currentSession.entry_cost} coins to join`); return; }
+    if (userCoins < currentSession.entry_cost) { alert(t('s2.raceGame.needCoinsToJoin', { amount: currentSession.entry_cost })); return; }
     setJoining(true);
     try {
       const { data, error } = await supabase.rpc('join_race_session', { p_session_id: currentSession.id, p_user_id: user.id });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || 'Failed to join');
+      if (!data?.success) throw new Error(data?.error || t('s2.raceGame.errorJoinFailed'));
       onCoinsUpdated?.(); await loadPlayers(currentSession.id);
-    } catch (err) { alert(err.message || 'Failed to join'); }
+    } catch (err) { alert(err.message || t('s2.raceGame.errorJoinFailed')); }
     finally { setJoining(false); }
   };
 
@@ -595,9 +600,9 @@ export default function RaceGame({
     try {
       const { data, error } = await supabase.rpc('leave_race_session', { p_session_id: currentSession.id, p_user_id: user.id });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || 'Failed to leave');
+      if (!data?.success) throw new Error(data?.error || t('s2.raceGame.errorLeaveFailed'));
       onCoinsUpdated?.(); await loadPlayers(currentSession.id);
-    } catch (err) { alert(err.message || 'Failed to leave'); }
+    } catch (err) { alert(err.message || t('s2.raceGame.errorLeaveFailed')); }
     finally { setLeaving(false); }
   };
 
@@ -605,7 +610,7 @@ export default function RaceGame({
     if (!currentSession?.id) return;
     const nextTeamCount = players.filter(p => p.team_key === teamKey && p.id !== playerId).length;
     if (nextTeamCount >= 2) {
-      alert(`Team ${teamKey} is full`);
+      alert(t('s2.raceGame.teamIsFull', { team: teamKey }));
       return;
     }
     const { error } = await supabase.rpc('set_board_game_teams', {
@@ -613,7 +618,7 @@ export default function RaceGame({
       p_assignments: players.map(player => ({ id: player.id, team: player.id === playerId ? teamKey : player.team_key })),
     });
     if (error) {
-      alert(error.message || 'Failed to assign team');
+      alert(error.message || t('s2.raceGame.errorAssignTeamFailed'));
       return;
     }
     await loadPlayers(currentSession.id);
@@ -621,20 +626,20 @@ export default function RaceGame({
 
   const startGame = async () => {
     if (!currentSession?.id || !canModerate) return;
-    if (players.length < 2) { alert('Need at least 2 players'); return; }
+    if (players.length < 2) { alert(t('s2.raceGame.needMinPlayers')); return; }
     const { error } = await supabase.rpc('start_board_game_session', { p_game: 'race', p_session_id: currentSession.id });
     if (error) alert(error.message);
   };
 
   const cancelSession = async () => {
     if (!currentSession?.id || !user?.id) return;
-    if (!window.confirm('Cancel game? All players will be refunded.')) return;
+    if (!window.confirm(t('s2.raceGame.confirmCancelGame'))) return;
     try {
       const { data, error } = await supabase.rpc('cancel_race_session', { p_session_id: currentSession.id, p_user_id: user.id });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || 'Failed');
+      if (!data?.success) throw new Error(data?.error || t('s2.raceGame.errorCancelFailed'));
       onCoinsUpdated?.(); setCurrentSession(null); setPlayers([]);
-    } catch (err) { alert(err.message || 'Failed to cancel'); }
+    } catch (err) { alert(err.message || t('s2.raceGame.errorCancelFailed')); }
   };
 
   const animatingPosRef = useRef({});
@@ -693,7 +698,7 @@ export default function RaceGame({
     const { silentTurnError = false, silentActionError = false } = options;
     if (!currentSession?.id || !actorUserId) return;
     if (String(currentSession.current_turn_user_id) !== String(actorUserId)) {
-      if (!silentTurnError) alert("It's not your turn!");
+      if (!silentTurnError) alert(t('s2.raceGame.notYourTurn'));
       return;
     }
     if (rolling) return;
@@ -711,7 +716,7 @@ export default function RaceGame({
     try {
       const { data, error } = await supabase.rpc('roll_race_dice', { p_session_id: currentSession.id, p_user_id: actorUserId });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || 'Failed to roll');
+      if (!data?.success) throw new Error(data?.error || t('s2.raceGame.errorRollFailed'));
       channelRef.current?.send({ type: 'broadcast', event: 'dice_roll', payload: { userId: actorUserId, roll: data.roll, color: actorColor } });
       const fromPos = Math.max(1, actorPlayer?.position || 1);
       animatingPosRef.current[actorUserId] = fromPos;
@@ -751,7 +756,7 @@ export default function RaceGame({
         });
       }, 600);
     } catch (err) {
-      if (!silentActionError) alert(err.message || 'Failed to roll');
+      if (!silentActionError) alert(err.message || t('s2.raceGame.errorRollFailed'));
     }
     finally { setRolling(false); }
   };
@@ -955,8 +960,8 @@ useEffect(() => {
         <div className="flex-1 min-w-0 z-10">
           <div className="flex items-center gap-1">
             <span className="text-white text-[10px] font-bold truncate">{p.name}</span>
-            {String(p.user_id) === String(user?.id) && !isResigned && <span className="text-amber-300 text-[8px] shrink-0">(You)</span>}
-            {isResigned && <span className="text-rose-400 text-[8px] font-black shrink-0">Resigned</span>}
+            {String(p.user_id) === String(user?.id) && !isResigned && <span className="text-amber-300 text-[8px] shrink-0">{t('s2.raceGame.youParen')}</span>}
+            {isResigned && <span className="text-rose-400 text-[8px] font-black shrink-0">{t('s2.raceGame.resignedBadge')}</span>}
             {p.team_key && !isResigned && (
               <span className={`text-[8px] font-black px-1 py-[1px] rounded-full shrink-0 ${p.team_key === 'A' ? 'bg-cyan-500/30 text-cyan-200' : 'bg-violet-500/30 text-violet-200'}`}>
                 {p.team_key}
@@ -1007,10 +1012,10 @@ useEffect(() => {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center" onClick={() => { setShowSettingsMenu(false); onClose(); }}>
+    <div className="fixed inset-0 z-[85] flex items-end sm:items-center justify-center" dir={isRtl ? 'rtl' : 'ltr'} onClick={() => { setShowSettingsMenu(false); onClose(); }}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       <div className="relative w-full max-w-md bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col overflow-hidden max-h-[95vh] sm:max-h-[90vh]" onClick={e => e.stopPropagation()}>
-        {staffPractice && <div role="status" className="px-4 py-2 text-xs text-teal-100 bg-teal-900/70 border-b border-teal-400/30">Staff practice · Free entry · No Coins prizes or competition ranking</div>}
+        {staffPractice && <div role="status" className="px-4 py-2 text-xs text-teal-100 bg-teal-900/70 border-b border-teal-400/30">{t('s2.raceGame.staffPracticeBanner')}</div>}
         {turnIntro && (
           <>
             <div
@@ -1041,7 +1046,7 @@ useEffect(() => {
         <div className="px-4 py-2.5 flex items-center justify-between border-b border-white/10">
           <div className="flex items-center gap-2">
             <span className="text-2xl">🎲</span>
-            <span className="font-bold text-white text-lg">Race Game</span>
+            <span className="font-bold text-white text-lg">{t('s2.raceGame.title')}</span>
           </div>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1 bg-amber-500/20 border border-amber-500/30 rounded-full px-3 py-1">
@@ -1054,25 +1059,25 @@ useEffect(() => {
                   <Settings className="w-5 h-5" />
                 </button>
                 {showSettingsMenu && (
-                  <div className="absolute right-0 top-7 z-50 bg-slate-800 border border-white/10 rounded-xl shadow-xl min-w-[160px] overflow-hidden" onClick={e => e.stopPropagation()}>
-                    <button onClick={() => setSoundMuted(v => !v)} className="w-full text-left px-4 py-2.5 text-white font-bold text-sm hover:bg-white/10 transition flex items-center gap-2">
-                      {soundMuted ? '🔇' : '🔊'} {soundMuted ? 'Unmute' : 'Mute'} Sound
+                  <div className={`absolute ${isRtl ? 'left-0' : 'right-0'} top-7 z-50 bg-slate-800 border border-white/10 rounded-xl shadow-xl min-w-[160px] overflow-hidden`} onClick={e => e.stopPropagation()}>
+                    <button onClick={() => setSoundMuted(v => !v)} className={`w-full ${isRtl ? 'text-right' : 'text-left'} px-4 py-2.5 text-white font-bold text-sm hover:bg-white/10 transition flex items-center gap-2`}>
+                      {soundMuted ? t('s2.raceGame.unmuteSound') : t('s2.raceGame.muteSound')}
                     </button>
                     {currentSession?.status === 'playing' && isJoined && (
-                      <button onClick={resignSession} disabled={resigning} className="w-full text-left px-4 py-2.5 text-amber-300 font-bold text-sm hover:bg-amber-500/10 transition">
-                        {resigning ? '...' : '🚪 Resign Game'}
+                      <button onClick={resignSession} disabled={resigning} className={`w-full ${isRtl ? 'text-right' : 'text-left'} px-4 py-2.5 text-amber-300 font-bold text-sm hover:bg-amber-500/10 transition`}>
+                        {resigning ? '...' : t('s2.raceGame.resignGame')}
                       </button>
                     )}
                     {canModerate && currentSession?.status === 'waiting' && (
-                      <button onClick={() => { setShowSettingsMenu(false); cancelSession(); }} className="w-full text-left px-4 py-2.5 text-rose-400 font-bold text-sm hover:bg-rose-500/10 transition">
-                        🚫 Cancel Game
+                      <button onClick={() => { setShowSettingsMenu(false); cancelSession(); }} className={`w-full ${isRtl ? 'text-right' : 'text-left'} px-4 py-2.5 text-rose-400 font-bold text-sm hover:bg-rose-500/10 transition`}>
+                        {t('s2.raceGame.cancelGame')}
                       </button>
                     )}
                   </div>
                 )}
               </div>
             )}
-            <button onClick={onClose} className="text-white/50 hover:text-white transition-colors"><X className="w-5 h-5" /></button>
+            <button onClick={onClose} aria-label={t('s2.raceGame.close')} className="text-white/50 hover:text-white transition-colors"><X className="w-5 h-5" /></button>
           </div>
         </div>
 
@@ -1082,14 +1087,14 @@ useEffect(() => {
           ) : showResult && winner ? (
             <div className="flex flex-col items-center gap-4 py-8">
               <div className="text-7xl animate-bounce drop-shadow-[0_0_30px_rgba(251,191,36,0.6)]">🏆</div>
-              <div className="text-white font-black text-3xl tracking-wide">WINNER!</div>
+              <div className="text-white font-black text-3xl tracking-wide">{t('s2.raceGame.winnerTitle')}</div>
               <div className="relative">
                 <div className="absolute inset-0 bg-amber-400 rounded-full animate-ping opacity-20" />
                 <img src={winner.avatar_url || FALLBACK_AVATAR} alt={winner.name} className="relative w-24 h-24 rounded-full border-4 border-amber-400 shadow-[0_0_40px_rgba(251,191,36,0.8)] object-cover" onError={e => e.currentTarget.src = FALLBACK_AVATAR} />
               </div>
               <div className="text-amber-300 font-black text-2xl drop-shadow-lg text-center">{winner.name}</div>
               <div className="bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-500/40 rounded-2xl px-6 py-3 text-center shadow-xl backdrop-blur-sm">
-                <div className="text-amber-200 text-xs font-bold uppercase tracking-wider mb-1">Prize Won</div>
+                <div className="text-amber-200 text-xs font-bold uppercase tracking-wider mb-1">{t('s2.raceGame.prizeWon')}</div>
                 <div className="text-amber-400 text-3xl font-black drop-shadow-md">🪙 {winnerCoins.toLocaleString()}</div>
               </div>
             </div>
@@ -1097,39 +1102,41 @@ useEffect(() => {
             <div className="flex flex-col gap-2">
               <div className="flex items-center justify-between bg-gradient-to-r from-slate-800 to-slate-800/50 border border-white/10 rounded-xl px-2 py-1.5 shadow-sm">
                 <div className="text-center">
-                  <div className="text-white/50 text-[9px] uppercase tracking-wider font-bold">Entry</div>
+                  <div className="text-white/50 text-[9px] uppercase tracking-wider font-bold">{t('s2.raceGame.entryLabel')}</div>
                   <div className="text-amber-400 font-black text-xs">
-                    {currentSession.entry_cost === 0 ? '🆓 Free' : `🪙 ${currentSession.entry_cost.toLocaleString()}`}
+                    {currentSession.entry_cost === 0 ? t('s2.raceGame.freeEntry') : `🪙 ${currentSession.entry_cost.toLocaleString()}`}
                   </div>
                 </div>
                 <div className="w-px h-5 bg-white/10" />
                 <div className="text-center">
-                  <div className="text-white/50 text-[9px] uppercase tracking-wider font-bold">Players</div>
+                  <div className="text-white/50 text-[9px] uppercase tracking-wider font-bold">{t('s2.raceGame.playersLabel')}</div>
                   <div className="text-white font-black text-xs">{players.length}/{currentSession.max_players}</div>
                 </div>
                 <div className="w-px h-5 bg-white/10" />
                 <div className="text-center">
-                  <div className="text-white/50 text-[9px] uppercase tracking-wider font-bold">Prize</div>
+                  <div className="text-white/50 text-[9px] uppercase tracking-wider font-bold">{t('s2.raceGame.prizeLabel')}</div>
                   <div className="text-emerald-400 font-black text-xs">
                     {currentSession.entry_cost === 0 ? '🆓' : `🪙 ${netPrize.toLocaleString()}`}
                   </div>
                 </div>
                 <div className="w-px h-5 bg-white/10" />
                 <div className="text-center">
-                  <div className="text-white/50 text-[9px] uppercase tracking-wider font-bold">My Coins</div>
+                  <div className="text-white/50 text-[9px] uppercase tracking-wider font-bold">{t('s2.raceGame.myCoinsLabel')}</div>
                   <div className={`font-black text-xs ${userCoins >= currentSession.entry_cost ? 'text-white' : 'text-rose-400'}`}>🪙 {(userCoins || 0).toLocaleString()}</div>
                 </div>
               </div>
 
               {currentSession.status === 'playing' && (
                 <div className={`text-center py-1.5 rounded-xl text-xs font-black shadow-sm transition-all ${isMyTurn ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-white animate-pulse border border-emerald-400' : 'bg-white/5 text-white/50 border border-white/10'}`}>
-                  {isMyTurn ? '🎲 YOUR TURN! ROLL THE DICE!' : `⏳ Waiting for ${players.find(p => String(p.user_id) === String(currentSession.current_turn_user_id))?.name || 'Player'}...`}
+                  {isMyTurn
+                    ? t('s2.raceGame.yourTurnRoll')
+                    : t('s2.raceGame.waitingForPlayer', { name: players.find(p => String(p.user_id) === String(currentSession.current_turn_user_id))?.name || t('s2.raceGame.fallbackPlayer') })}
                 </div>
               )}
 
               {turnPausedByResign && (
                 <div className="text-center py-1.5 px-3 rounded-xl text-[11px] font-black bg-amber-500/20 border border-amber-400/40 text-amber-200">
-                  ⏸️ Turn paused: a resigned player is on turn (solo match with more than 2 players).
+                  {t('s2.raceGame.turnPausedResigned')}
                 </div>
               )}
 
@@ -1151,36 +1158,36 @@ useEffect(() => {
                   : specialEvent.includes('snake') ? 'bg-gradient-to-r from-rose-500 to-red-400 text-white border border-rose-400'
                   : specialEvent.includes('overshoot') ? 'bg-gradient-to-r from-slate-600 to-slate-500 text-white border border-slate-400'
                   : 'bg-gradient-to-r from-purple-500 to-indigo-400 text-white border border-purple-400'}`}>
-                  {specialEvent.includes('ladder') && '🪜 Ladder! Jump forward!'}
-                  {specialEvent.includes('snake') && '🐍 Snake! Slide back!'}
-                  {specialEvent.includes('overshoot') && '🎲 Too high! Need exact number!'}
-                  {specialEvent.includes('bump') && !specialEvent.includes('ladder') && !specialEvent.includes('snake') && !specialEvent.includes('overshoot') && '💥 Bumped opponent to start!'}
+                  {specialEvent.includes('ladder') && t('s2.raceGame.eventLadder')}
+                  {specialEvent.includes('snake') && t('s2.raceGame.eventSnake')}
+                  {specialEvent.includes('overshoot') && t('s2.raceGame.eventOvershoot')}
+                  {specialEvent.includes('bump') && !specialEvent.includes('ladder') && !specialEvent.includes('snake') && !specialEvent.includes('overshoot') && t('s2.raceGame.eventBump')}
                 </div>
               )}
 
               {currentSession.status === 'waiting' && currentSession.team_mode && players.length === 4 && canModerate ? (
                 <div className="flex flex-col gap-2 my-1">
-                  <div className="text-center text-white/70 text-xs font-bold uppercase tracking-wider">🎯 Assign Teams</div>
+                  <div className="text-center text-white/70 text-xs font-bold uppercase tracking-wider">{t('s2.raceGame.assignTeams')}</div>
                   <div className="grid grid-cols-2 gap-2">
                     {['A','B'].map(team => (
                       <div key={team} className={`${team==='A' ? 'bg-cyan-500/10 border-cyan-500/30' : 'bg-violet-500/10 border-violet-500/30'} border-2 rounded-xl p-2`}>
-                        <div className={`${team==='A' ? 'text-cyan-300' : 'text-violet-300'} font-bold text-xs text-center mb-1.5`}>Team {team}</div>
+                        <div className={`${team==='A' ? 'text-cyan-300' : 'text-violet-300'} font-bold text-xs text-center mb-1.5`}>{t('s2.raceGame.teamName', { team })}</div>
                         <div className="flex flex-col gap-1">
                           {players.filter(p => p.team_key === team).map(p => (
                             <div key={p.id} className={`flex items-center gap-1.5 ${team==='A' ? 'bg-cyan-400/10' : 'bg-violet-400/10'} rounded-lg px-2 py-1`}>
                               <img src={p.avatar_url || FALLBACK_AVATAR} alt={p.name} className="w-5 h-5 rounded-full" onError={e => e.currentTarget.src = FALLBACK_AVATAR} />
                               <span className="text-white text-[10px] font-bold truncate flex-1">{p.name}</span>
-                              {String(p.user_id) === String(user?.id) && <span className="text-amber-300 text-[8px]">You</span>}
+                              {String(p.user_id) === String(user?.id) && <span className="text-amber-300 text-[8px]">{t('s2.raceGame.youBadge')}</span>}
                               <button
                                 onClick={() => assignPlayerTeam(p.id, team === 'A' ? 'B' : 'A')}
                                 className="text-[8px] px-1.5 py-0.5 rounded bg-white/15 hover:bg-white/25 text-white font-black"
                               >
-                                {team === 'A' ? '→B' : '→A'}
+                                {team === 'A' ? (isRtl ? '←B' : '→B') : (isRtl ? '←A' : '→A')}
                               </button>
                             </div>
                           ))}
                           {players.filter(p => p.team_key === team).length < 2 && (
-                            <div className="text-white/30 text-[9px] text-center py-1">{2 - players.filter(p => p.team_key === team).length} slot(s) open</div>
+                            <div className="text-white/30 text-[9px] text-center py-1">{t('s2.raceGame.slotsOpen', { count: 2 - players.filter(p => p.team_key === team).length })}</div>
                           )}
                         </div>
                       </div>
@@ -1192,13 +1199,13 @@ useEffect(() => {
                       p_game: 'race', p_session_id: currentSession.id,
                       p_assignments: shuffled.map((player, index) => ({ id: player.id, team: index < 2 ? 'A' : 'B' })),
                     });
-                    if (error) { alert(error.message || 'Failed to save teams'); return; }
+                    if (error) { alert(error.message || t('s2.raceGame.errorSaveTeamsFailed')); return; }
                     await loadPlayers(currentSession.id);
                   }} className="w-full py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs active:scale-95 transition">
-                    🔀 Random Teams
+                    {t('s2.raceGame.randomTeams')}
                   </button>
                   <div className="flex flex-col gap-1.5 rounded-xl bg-white/5 border border-white/10 p-2">
-                    <div className="text-white/70 text-[10px] font-bold text-center uppercase tracking-wider">Manual Team Selection</div>
+                    <div className="text-white/70 text-[10px] font-bold text-center uppercase tracking-wider">{t('s2.raceGame.manualTeamSelection')}</div>
                     {players.map(p => {
                       const countA = players.filter(x => x.team_key === 'A' && x.id !== p.id).length;
                       const countB = players.filter(x => x.team_key === 'B' && x.id !== p.id).length;
@@ -1237,28 +1244,28 @@ useEffect(() => {
                 {!isJoined && !isFull && currentSession.status === 'waiting' && (
                   <button onClick={joinSession} disabled={joining || userCoins < currentSession.entry_cost}
                     className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-400 text-white font-black text-xs disabled:opacity-50 shadow-md hover:shadow-lg transition active:scale-95 border border-amber-400">
-                    {joining ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : currentSession.entry_cost === 0 ? 'Join Free 🆓' : `Join 🪙 ${currentSession.entry_cost.toLocaleString()}`}
+                    {joining ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : currentSession.entry_cost === 0 ? t('s2.raceGame.joinFree') : t('s2.raceGame.joinWithCost', { amount: currentSession.entry_cost.toLocaleString() })}
                   </button>
                 )}
                 {isJoined && currentSession.status === 'waiting' && (
                   <button onClick={leaveSession} disabled={leaving}
                     className="flex-1 py-2.5 rounded-xl border border-white/20 text-white/70 font-bold text-xs bg-white/5 hover:bg-white/10 transition active:scale-95">
-                    {leaving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Leave & Refund'}
+                    {leaving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.raceGame.leaveAndRefund')}
                   </button>
                 )}
                 {canModerate && currentSession.status === 'waiting' && (
                   <button onClick={startGame} disabled={players.length < 2}
                     className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 text-white font-black text-xs disabled:opacity-50 shadow-md hover:shadow-lg transition active:scale-95 border border-blue-400">
-                    🚀 Start Race
+                    {t('s2.raceGame.startRace')}
                   </button>
                 )}
               </div>
             </div>
           ) : canModerate ? (
             <div className="flex flex-col gap-4 py-2">
-              <div className="text-center text-white/50 text-sm">No active race game. Create one!</div>
+              <div className="text-center text-white/50 text-sm">{t('s2.raceGame.noActiveCreatePrompt')}</div>
               <div>
-                <div className="text-white/70 text-xs font-bold mb-2 uppercase tracking-wider">👥 Number of Players</div>
+                <div className="text-white/70 text-xs font-bold mb-2 uppercase tracking-wider">{t('s2.raceGame.numberOfPlayers')}</div>
                 <div className="grid grid-cols-4 gap-2">
                   {MAX_PLAYERS_OPTIONS.map(n => (
                     <button key={n} onClick={() => { setMaxPlayers(n); if (n !== 4) setTeamMode(false); }}
@@ -1270,7 +1277,7 @@ useEffect(() => {
               </div>
 
               <div>
-                <div className="text-white/70 text-xs font-bold mb-2 uppercase tracking-wider">🤝 Mode</div>
+                <div className="text-white/70 text-xs font-bold mb-2 uppercase tracking-wider">{t('s2.raceGame.modeLabel')}</div>
                 <button
                   onClick={() => { if (maxPlayers !== 4) return; setTeamMode(v => !v); }}
                   disabled={maxPlayers !== 4}
@@ -1279,39 +1286,39 @@ useEffect(() => {
                       ? teamMode ? 'bg-cyan-500 text-white' : 'bg-white/10 text-white/80 hover:bg-white/20'
                       : 'bg-white/5 text-white/40 cursor-not-allowed'
                   }`}>
-                  Team 2v2 {teamMode ? 'ON' : 'OFF'}
+                  {teamMode ? t('s2.raceGame.team2v2On') : t('s2.raceGame.team2v2Off')}
                 </button>
-                {maxPlayers !== 4 && <div className="text-[10px] text-white/45 mt-1">Team mode available with 4 players only.</div>}
+                {maxPlayers !== 4 && <div className="text-[10px] text-white/45 mt-1">{t('s2.raceGame.teamModeFourOnly')}</div>}
               </div>
               <div>
-                <div className="text-white/70 text-xs font-bold mb-2 uppercase tracking-wider">🪙 Entry Cost</div>
+                <div className="text-white/70 text-xs font-bold mb-2 uppercase tracking-wider">{t('s2.raceGame.entryCostLabel')}</div>
                 <div className="grid grid-cols-4 gap-2">
                   {(staffPractice ? [0] : ENTRY_COST_OPTIONS).map(c => (
                     <button key={c} onClick={() => setEntryCost(c)}
                       className={`py-2.5 rounded-xl font-bold text-xs transition-all active:scale-95 shadow-sm ${entryCost === c ? 'bg-gradient-to-b from-amber-400 to-amber-600 text-white border border-amber-400' : 'bg-white/5 text-white/70 hover:bg-white/10 border border-white/10'}`}>
-                      {c === 0 ? '🆓' : c >= 1000 ? (c/1000)+'k' : c}
+                      {c === 0 ? '🆓' : c >= 1000 ? t('s2.raceGame.compactK', { value: c / 1000 }) : c}
                     </button>
                   ))}
                 </div>
               </div>
               <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20 rounded-xl p-3 text-center shadow-inner">
                 <div className="text-amber-200/70 text-[10px] font-bold uppercase tracking-wider mb-1">
-                  {entryCost === 0 ? 'Free to play' : 'Winner gets (after 10% fee)'}
+                  {entryCost === 0 ? t('s2.raceGame.freeToPlay') : t('s2.raceGame.winnerGetsAfterFee')}
                 </div>
                 <div className="text-amber-400 font-black text-2xl drop-shadow-md">
-                  {entryCost === 0 ? '🆓 No entry cost' : `🪙 ${Math.floor(entryCost * maxPlayers * 0.9).toLocaleString()}`}
+                  {entryCost === 0 ? t('s2.raceGame.noEntryCost') : `🪙 ${Math.floor(entryCost * maxPlayers * 0.9).toLocaleString()}`}
                 </div>
               </div>
               <button onClick={createSession} disabled={creating}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 text-white font-black text-sm shadow-[0_0_15px_rgba(59,130,246,0.4)] hover:shadow-[0_0_20px_rgba(59,130,246,0.6)] transition active:scale-95 disabled:opacity-50 border border-blue-400">
-                {creating ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : '🎲 Create Race Game'}
+                {creating ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.raceGame.createRaceGame')}
               </button>
             </div>
           ) : (
             <div className="text-center text-white/40 py-12">
               <div className="text-5xl mb-3 opacity-50">🎲</div>
-              <div className="text-base font-bold text-white/60">No active race game</div>
-              <div className="text-xs mt-2">Wait for the host to start one</div>
+              <div className="text-base font-bold text-white/60">{t('s2.raceGame.noActiveGame')}</div>
+              <div className="text-xs mt-2">{t('s2.raceGame.waitForHost')}</div>
             </div>
           )}
         </div>

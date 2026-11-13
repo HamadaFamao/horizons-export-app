@@ -1,20 +1,33 @@
-import {loadStageGiftCatalog} from '@/lib/stageGiftCatalog';
+import { loadStageGiftCatalog } from '@/lib/stageGiftCatalog';
 import { giftRequest, giftRequestBatch } from '@/lib/giftRequest';
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { GIFT_CATEGORIES } from '@/lib/giftCategories';
 import { Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { HOST_UNAVAILABLE_MESSAGE, isGiftRecipientUnavailable, roomGiftErrorMessage } from '@/lib/roomGiftErrors';
+import { isGiftRecipientUnavailable } from '@/lib/roomGiftErrors';
 
 const QUANTITY_PRESETS = [5, 10, 15, 20, 50, 100, 150, 250, 500, 1000];
 
-const isVideoAsset = (url) => 
+const isVideoAsset = (url) =>
   /\.(mp4|webm)(\?|#|$)/i.test(String(url || ''));
+
+function getLocalizedGiftError(error, t) {
+  if (isGiftRecipientUnavailable(error)) return t('s2.roomCore.hostUnavailable');
+  const code = String(error?.error_code || error?.error || error?.message || error || '');
+  if (code === 'not_authenticated') return t('s2.roomCore.giftErrSignIn');
+  if (code === 'cannot_gift_yourself') return t('s2.roomCore.giftErrSelf');
+  if (code === 'insufficient_coins') return t('s2.roomCore.giftErrCoins');
+  if (code === 'gift_not_found') return t('s2.roomCore.giftErrNotFound');
+  if (code === 'gift_not_available_in_room') return t('s2.roomCore.giftErrNotInRoom');
+  if (/out of stock/i.test(code)) return t('s2.roomCore.giftErrBagEmpty');
+  return t('s2.roomCore.giftErrFailed');
+}
 
 export const GiftAsset = ({ url, alt, className }) => {
   if (!url) return <span className="text-3xl">🎁</span>;
-  
+
   if (isVideoAsset(url)) {
     return (
       <video
@@ -28,7 +41,7 @@ export const GiftAsset = ({ url, alt, className }) => {
       />
     );
   }
-  
+
   return (
     <img
       src={url}
@@ -54,6 +67,11 @@ export default function GiftPanel({
   initialRecipientMode = 'all',
   deliveryAdapter = null,
 }) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage || i18n.language || undefined;
+  const getGiftDisplayName = (gift) =>
+    (i18n.language?.startsWith('ar') ? (gift?.name_ar || gift?.name_en) : (gift?.name_en || gift?.name_ar)) || '';
+
   const [activeCategory, setActiveCategory] = useState('general');
   const navigate = useNavigate();
   const [gifts, setGifts] = useState({});
@@ -65,9 +83,28 @@ export default function GiftPanel({
   const [loadingBag, setLoadingBag] = useState(false);
   const [sendingBagGift, setSendingBagGift] = useState(false);
   const scrollRef = useRef(null);
-  const deliveryLock=useRef(false);
-  const [deliveryError,setDeliveryError]=useState(''),[lastDelivery,setLastDelivery]=useState(null);
-  const deliverAdapted=async(repeat=null)=>{const gift=repeat?.gift||selectedGift;if(deliveryLock.current||!gift)return;deliveryLock.current=true;setSending(true);setDeliveryError('');try{const recipientId=repeat?.recipientId||specificRecipient||targetUserId||roomOwnerId,sendQuantity=repeat?.quantity||quantity;await deliveryAdapter.send({gift,recipientId,quantity:sendQuantity});setLastDelivery({gift,recipientId,quantity:sendQuantity});}catch(e){setDeliveryError(e.message||'Gift delivery could not be confirmed. Retry safely.');}finally{deliveryLock.current=false;setSending(false);}};
+  const deliveryLock = useRef(false);
+  const [deliveryError, setDeliveryError] = useState('');
+  const [lastDelivery, setLastDelivery] = useState(null);
+
+  const deliverAdapted = async (repeat = null) => {
+    const gift = repeat?.gift || selectedGift;
+    if (deliveryLock.current || !gift) return;
+    deliveryLock.current = true;
+    setSending(true);
+    setDeliveryError('');
+    try {
+      const recipientId = repeat?.recipientId || specificRecipient || targetUserId || roomOwnerId;
+      const sendQuantity = repeat?.quantity || quantity;
+      await deliveryAdapter.send({ gift, recipientId, quantity: sendQuantity });
+      setLastDelivery({ gift, recipientId, quantity: sendQuantity });
+    } catch (e) {
+      setDeliveryError(e.message || t('s2.roomCore.giftDeliveryConfirmFailed'));
+    } finally {
+      deliveryLock.current = false;
+      setSending(false);
+    }
+  };
 
   // Recipient — seeded from props when opening for a specific user
   const [recipientMode, setRecipientMode] = useState(
@@ -87,7 +124,6 @@ export default function GiftPanel({
       try {
         const { data } = await supabase.rpc('get_user_bag', { p_user_id: user.id });
         if (data?.success) {
-          // حوّل الـ bag items لنفس شكل الـ gifts عشان يتعرض صح
           setBagGifts((data.items || []).map(item => ({
             id: item.gift_id,
             bag_item_id: item.id,
@@ -145,16 +181,17 @@ export default function GiftPanel({
       }
     };
     fetchGifts();
-  }, [bagGifts]);
-
-
+  }, [bagGifts, user?.id]);
 
   const handleSend = async () => {
-    if (!selectedGift || !user?.id || sending) return;
-    if(deliveryAdapter){await deliverAdapted();return;}
+    if (!selectedGift || !user?.id || sending || sendingBagGift) return;
+    if (deliveryAdapter) {
+      await deliverAdapted();
+      return;
+    }
 
     if (selectedGift.is_vip_only && !isVIP) {
-      alert('This gift is for VIP members only');
+      alert(t('s2.roomCore.giftVipOnly'));
       return;
     }
 
@@ -162,12 +199,12 @@ export default function GiftPanel({
     if (selectedGift.is_bag_gift) {
       const recipientId = specificRecipient || targetUserId || roomOwnerId;
       if (!recipientId || String(recipientId) === String(user?.id)) {
-        alert('Please select a recipient for this bag gift');
+        alert(t('s2.roomCore.selectBagRecipient'));
         setRecipientMode('specific');
         return;
       }
       if (selectedGift.quantity < 1) {
-        alert('You have no more of this gift');
+        alert(t('s2.roomCore.noMoreBagGift'));
         return;
       }
       setSendingBagGift(true);
@@ -179,9 +216,8 @@ export default function GiftPanel({
           p_room_id: room?.id,
         });
         if (error) throw error;
-        if (!data?.success) throw new Error(data?.error || 'Failed to send');
+        if (!data?.success) throw new Error(data?.error || 'gift_send_failed');
 
-        // قلل الكمية locally
         setBagGifts(prev => prev.map(g =>
           g.id === selectedGift.id
             ? { ...g, quantity: g.quantity - 1 }
@@ -200,7 +236,7 @@ export default function GiftPanel({
         setSelectedGift(null);
         onClose();
       } catch (err) {
-        alert(roomGiftErrorMessage(err));
+        alert(getLocalizedGiftError(err, t));
       } finally {
         setSendingBagGift(false);
       }
@@ -212,22 +248,22 @@ export default function GiftPanel({
       // ── ALL mode ──
       if (recipientMode === 'all') {
         const targets = (allParticipants || [])
-          .filter(p => p.user_id && 
+          .filter(p => p.user_id &&
             String(p.user_id) !== String(user?.id));
-        
+
         if (!targets.length) {
-          alert(HOST_UNAVAILABLE_MESSAGE);
+          alert(t('s2.roomCore.hostUnavailable'));
           return;
         }
 
         const totalCost = selectedGift.cost * quantity * targets.length;
         await giftRequestBatch(supabase, user.id, 'frontend_send_live_room_gift',
           targets.map(p => ({
-              p_room_id: room?.id,
-              p_receiver_id: p.user_id,
-              p_gift_id: selectedGift.id,
-              p_message: null,
-              p_quantity: quantity,
+            p_room_id: room?.id,
+            p_receiver_id: p.user_id,
+            p_gift_id: selectedGift.id,
+            p_message: null,
+            p_quantity: quantity,
           })), {
             balance: userCoins,
             totalCost,
@@ -249,22 +285,22 @@ export default function GiftPanel({
       // ── MIC mode ──
       if (recipientMode === 'mic') {
         const targets = (seatedUsers || [])
-          .filter(su => su.user_id && 
+          .filter(su => su.user_id &&
             String(su.user_id) !== String(user?.id));
 
         if (!targets.length) {
-          alert('No users on mic');
+          alert(t('s2.roomCore.noUsersOnMic'));
           return;
         }
 
         const totalCost = selectedGift.cost * quantity * targets.length;
         await giftRequestBatch(supabase, user.id, 'frontend_send_live_room_gift',
           targets.map(su => ({
-              p_room_id: room?.id,
-              p_receiver_id: su.user_id,
-              p_gift_id: selectedGift.id,
-              p_message: null,
-              p_quantity: quantity,
+            p_room_id: room?.id,
+            p_receiver_id: su.user_id,
+            p_gift_id: selectedGift.id,
+            p_message: null,
+            p_quantity: quantity,
           })), {
             balance: userCoins,
             totalCost,
@@ -284,18 +320,18 @@ export default function GiftPanel({
       }
 
       // ── SPECIFIC mode ──
-      const recipientId = specificRecipient || 
+      const recipientId = specificRecipient ||
         targetUserId || roomOwnerId;
 
-      if (!recipientId || 
+      if (!recipientId ||
           String(recipientId) === String(user?.id)) {
-        alert('Please select a recipient');
+        alert(t('s2.roomCore.selectRecipient'));
         return;
       }
 
       const totalCost = selectedGift.cost * quantity;
       if (userCoins < totalCost) {
-        alert(`Not enough coins. Need ${totalCost} coins.`);
+        alert(t('s2.roomCore.notEnoughCoinsNeed', { coins: totalCost }));
         return;
       }
 
@@ -312,7 +348,7 @@ export default function GiftPanel({
 
       if (error) throw error;
       if (!data?.success) {
-        alert(roomGiftErrorMessage(data));
+        alert(getLocalizedGiftError(data, t));
         return;
       }
 
@@ -331,7 +367,7 @@ export default function GiftPanel({
 
     } catch (err) {
       console.error('[GIFT_SEND_ERROR]', err);
-      alert(roomGiftErrorMessage(err));
+      alert(getLocalizedGiftError(err, t));
     } finally {
       setSending(false);
     }
@@ -340,7 +376,7 @@ export default function GiftPanel({
   return (
     <div
       className="famo-gift-panel flex flex-col bg-black/90 backdrop-blur-md rounded-t-3xl overflow-hidden"
-      style={{height:deliveryAdapter?'100%':undefined,maxHeight: deliveryAdapter?'100%':'55vh'}}
+      style={{ height: deliveryAdapter ? '100%' : undefined, maxHeight: deliveryAdapter ? '100%' : '55vh' }}
     >
       {/* Header: coins + drag handle + close */}
       <div className="flex items-center justify-between px-4 pt-3 pb-2 shrink-0">
@@ -350,13 +386,14 @@ export default function GiftPanel({
         >
           <span className="text-yellow-400 text-sm">🪙</span>
           <span className="text-white text-sm font-bold">
-            {(userCoins ?? 0).toLocaleString()}
+            {(userCoins ?? 0).toLocaleString(locale)}
           </span>
           <span className="text-white/40 text-[10px]">+</span>
         </button>
         <div className="w-8 h-1 bg-white/20 rounded-full mx-auto" />
         <button
           onClick={onClose}
+          aria-label={t('s2.roomCore.close')}
           className="text-white/50 hover:text-white text-lg w-8 h-8 flex items-center justify-center"
         >
           ✕
@@ -376,7 +413,7 @@ export default function GiftPanel({
             } ${cat.id === 'vip' && !isVIP ? 'opacity-60' : ''}`}
           >
             <span>{cat.emoji}</span>
-            <span>{cat.label}</span>
+            <span>{t(`s2.roomCore.giftCat_${cat.id}`)}</span>
             {cat.id === 'vip' && !isVIP && <span>🔒</span>}
           </button>
         ))}
@@ -384,13 +421,13 @@ export default function GiftPanel({
 
       {/* Recipient Selector */}
       <div className="flex items-center gap-2 px-3 pb-2 shrink-0">
-        <span className="text-[10px] text-white/40 shrink-0">Send to:</span>
+        <span className="text-[10px] text-white/40 shrink-0">{t('s2.roomCore.sendToLabel')}</span>
         <div className="flex gap-1 overflow-x-auto scrollbar-none">
           {[
-            { id: 'all',      label: '👥 All' },
-            { id: 'mic',      label: '🎤 All On Mic' },
-            { id: 'specific', label: '👤 Specific' },
-          ].filter(mode=>!deliveryAdapter||mode.id==='specific').map(mode => (
+            { id: 'all',      label: t('s2.roomCore.recipientAll') },
+            { id: 'mic',      label: t('s2.roomCore.recipientAllOnMic') },
+            { id: 'specific', label: t('s2.roomCore.recipientSpecific') },
+          ].filter(mode => !deliveryAdapter || mode.id === 'specific').map(mode => (
             <button
               key={mode.id}
               onClick={() => setRecipientMode(mode.id)}
@@ -410,7 +447,7 @@ export default function GiftPanel({
       {recipientMode === 'all' && (
         <div className="px-3 pb-2 shrink-0">
           <p className="text-[10px] text-white/30 py-1">
-            🎁 Gift visible to everyone in the room
+            {t('s2.roomCore.giftVisibleToAll')}
           </p>
         </div>
       )}
@@ -419,22 +456,22 @@ export default function GiftPanel({
       {recipientMode === 'mic' && (
         <div className="px-3 pb-2 shrink-0">
           <p className="text-[10px] text-white/30 py-1">
-            🎤 Gift will be sent to all {seatedUsers?.length || 0} users on mic
+            {t('s2.roomCore.giftSentToAllOnMic', { count: seatedUsers?.length || 0 })}
           </p>
         </div>
       )}
 
       {/* Specific — show all participants */}
       {recipientMode === 'specific' && (
-        <div className={deliveryAdapter?.pk?'pk-gift-selector px-3 pb-2':'flex gap-2 px-3 pb-2 overflow-x-auto scrollbar-none shrink-0'}>
+        <div className={deliveryAdapter?.pk ? 'pk-gift-selector px-3 pb-2' : 'flex gap-2 px-3 pb-2 overflow-x-auto scrollbar-none shrink-0'}>
           {(allParticipants || seatedUsers || []).length === 0 ? (
-            <p className="text-[10px] text-white/30 py-2">No users found</p>
+            <p className="text-[10px] text-white/30 py-2">{t('s2.roomCore.noUsersFound')}</p>
           ) : (
             (allParticipants || seatedUsers || []).map(su => (
               <button
                 key={su.user_id}
-                disabled={!!deliveryAdapter&&sending}
-                aria-pressed={specificRecipient===su.user_id}
+                disabled={!!deliveryAdapter && sending}
+                aria-pressed={specificRecipient === su.user_id}
                 onClick={() => setSpecificRecipient(su.user_id)}
                 className={`shrink-0 flex flex-col items-center gap-1 p-1.5 rounded-xl transition ${
                   specificRecipient === su.user_id
@@ -448,7 +485,7 @@ export default function GiftPanel({
                   className="w-8 h-8 rounded-full object-cover"
                 />
                 <span className="text-[9px] text-white/70 truncate w-12 text-center">
-                  {deliveryAdapter?.pk&&su.side?su.side+' · ':''}{su.name}
+                  {deliveryAdapter?.pk && su.side ? su.side + ' · ' : ''}{su.name}
                 </span>
               </button>
             ))
@@ -458,7 +495,9 @@ export default function GiftPanel({
 
       {/* Gift Grid */}
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
-        {deliveryAdapter&&activeCategory==='bag'&&<p className="text-white/60 text-xs">Bag inventory is shown here. Bag sending is currently available in Voice Rooms.</p>}
+        {deliveryAdapter && activeCategory === 'bag' && (
+          <p className="text-white/60 text-xs">{t('s2.roomCore.bagVoiceRoomsOnly')}</p>
+        )}
         {loading ? (
           <div className="flex items-center justify-center h-32">
             <Loader2 className="w-6 h-6 animate-spin text-amber-400" />
@@ -470,102 +509,121 @@ export default function GiftPanel({
         ) : activeCategory === 'bag' && bagGifts.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-32 gap-2">
             <span className="text-3xl">🎒</span>
-            <p className="text-white/40 text-sm">Your bag is empty</p>
-            <p className="text-white/30 text-xs">Win gifts from the Slot Machine!</p>
+            <p className="text-white/40 text-sm">{t('s2.roomCore.bagEmpty')}</p>
+            <p className="text-white/30 text-xs">{t('s2.roomCore.bagEmptyHint')}</p>
           </div>
-        ) : activeCategory === 'exclusive' && 
+        ) : activeCategory === 'exclusive' &&
             (gifts['exclusive'] || []).length === 0 ? (
           <div className="flex flex-col items-center justify-center h-32 gap-2">
             <span className="text-3xl">👑</span>
-            <p className="text-white/40 text-sm">No exclusive gifts</p>
+            <p className="text-white/40 text-sm">{t('s2.roomCore.noExclusiveGifts')}</p>
             <p className="text-white/25 text-xs text-center px-4">
-              Recharge $1,000+ in 30 days to unlock
+              {t('s2.roomCore.exclusiveUnlockHint')}
             </p>
           </div>
         ) : activeCategory === 'store' ? (
           <div className="flex flex-col items-center justify-center h-32 gap-2">
             <span className="text-3xl">🏪</span>
-            <p className="text-white/40 text-sm">Store coming soon</p>
+            <p className="text-white/40 text-sm">{t('s2.roomCore.storeComingSoon')}</p>
           </div>
         ) : (gifts[activeCategory] || []).length === 0 ? (
           <div className="flex flex-col items-center justify-center h-32">
-            <p className="text-white/40 text-sm">No gifts available</p>
+            <p className="text-white/40 text-sm">{t('s2.roomCore.noGiftsAvailable')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-4 gap-2">
-            {(gifts[activeCategory] || []).map(gift => (
-              <button
-                key={gift.id}
-                onClick={() =>
-                  setSelectedGift(selectedGift?.id === gift.id ? null : gift)
-                }
-                className={`flex flex-col items-center gap-1 p-2 rounded-2xl transition active:scale-95 ${
-                  selectedGift?.id === gift.id
-                    ? 'bg-amber-500/30 border border-amber-500/60'
-                    : gift.is_exclusive
-                      ? 'bg-amber-900/20 hover:bg-amber-900/30 border border-amber-500/30'
-                      : 'bg-white/5 hover:bg-white/10 border border-transparent'
-                }`}
-              >
-                <div className="w-14 h-14 flex items-center justify-center">
-                  <GiftAsset
-                    url={gift.animation_asset_url || gift.icon_url}
-                    alt={gift.name_en}
-                    className="w-full h-full object-contain"
-                  />
-                </div>
+            {(gifts[activeCategory] || []).map(gift => {
+              const giftName = getGiftDisplayName(gift);
+              return (
+                <button
+                  key={gift.id}
+                  onClick={() =>
+                    setSelectedGift(selectedGift?.id === gift.id ? null : gift)
+                  }
+                  className={`flex flex-col items-center gap-1 p-2 rounded-2xl transition active:scale-95 ${
+                    selectedGift?.id === gift.id
+                      ? 'bg-amber-500/30 border border-amber-500/60'
+                      : gift.is_exclusive
+                        ? 'bg-amber-900/20 hover:bg-amber-900/30 border border-amber-500/30'
+                        : 'bg-white/5 hover:bg-white/10 border border-transparent'
+                  }`}
+                >
+                  <div className="w-14 h-14 flex items-center justify-center">
+                    <GiftAsset
+                      url={gift.animation_asset_url || gift.icon_url}
+                      alt={giftName}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
 
-                <p className="text-[10px] text-white/70 font-medium truncate w-full text-center leading-tight">
-                  {gift.name_en}
-                </p>
+                  <p className="text-[10px] text-white/70 font-medium truncate w-full text-center leading-tight">
+                    {giftName}
+                  </p>
 
-                <div className="flex items-center gap-0.5">
-                  {gift.is_bag_gift ? (
-                    <>
-                      <span className="text-[10px] text-purple-400">🎒</span>
-                      <span className="text-[10px] text-purple-300 font-bold">
-                        ×{gift.quantity}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-[10px] text-yellow-400">🪙</span>
-                      <span className="text-[10px] text-yellow-300 font-bold">
-                        {gift.cost}
-                      </span>
-                    </>
+                  <div className="flex items-center gap-0.5">
+                    {gift.is_bag_gift ? (
+                      <>
+                        <span className="text-[10px] text-purple-400">🎒</span>
+                        <span className="text-[10px] text-purple-300 font-bold">
+                          ×{gift.quantity}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-[10px] text-yellow-400">🪙</span>
+                        <span className="text-[10px] text-yellow-300 font-bold">
+                          {gift.cost}
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {gift.is_lucky && (
+                    <div className="text-[9px] bg-purple-500/40 text-purple-300 rounded-full px-1.5 py-0.5 font-bold">
+                      {t('s2.roomCore.badgeLucky')}
+                    </div>
                   )}
-                </div>
 
-                {gift.is_lucky && (
-                  <div className="text-[9px] bg-purple-500/40 text-purple-300 rounded-full px-1.5 py-0.5 font-bold">
-                    🎲 Lucky
-                  </div>
-                )}
+                  {gift.is_exclusive && (
+                    <div className="text-[9px] bg-amber-500/40 text-amber-300 rounded-full px-1.5 py-0.5 font-bold">
+                      {t('s2.roomCore.badgeExclusive')}
+                    </div>
+                  )}
 
-                {gift.is_exclusive && (
-                  <div className="text-[9px] bg-amber-500/40 
-                    text-amber-300 rounded-full px-1.5 py-0.5 font-bold">
-                    👑 Exclusive
-                  </div>
-                )}
-
-                {gift.is_vip_only && (
-                  <div className="text-[9px] bg-amber-500/40 text-amber-300 rounded-full px-1.5 py-0.5 font-bold">
-                    👑 VIP
-                  </div>
-                )}
-              </button>
-            ))}
+                  {gift.is_vip_only && (
+                    <div className="text-[9px] bg-amber-500/40 text-amber-300 rounded-full px-1.5 py-0.5 font-bold">
+                      {t('s2.roomCore.badgeVip')}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
 
       {/* Footer — always visible */}
-      <div className="shrink-0 px-3 py-3 border-t border-white/10
-        bg-black/40 min-h-[64px]" style={{paddingBottom:'max(12px, env(safe-area-inset-bottom))'}}>
-        {deliveryError&&<p role="alert" className="text-rose-200 text-xs">{deliveryError}</p>}
-        {deliveryAdapter&&lastDelivery&&<button type="button" disabled={sending||!deliveryAdapter.eligible(lastDelivery.recipientId)} onClick={()=>deliverAdapted(lastDelivery)} className="text-amber-300 text-sm">↻ Repeat {lastDelivery.gift.name_en} ×{lastDelivery.quantity} → {(allParticipants||[]).find(p=>(p.user_id||p.id)===lastDelivery.recipientId)?.name||'recipient'}</button>}
+      <div
+        className="shrink-0 px-3 py-3 border-t border-white/10 bg-black/40 min-h-[64px]"
+        style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom))' }}
+      >
+        {deliveryError && <p role="alert" className="text-rose-200 text-xs">{deliveryError}</p>}
+        {deliveryAdapter && lastDelivery && (
+          <button
+            type="button"
+            disabled={sending || !deliveryAdapter.eligible(lastDelivery.recipientId)}
+            onClick={() => deliverAdapted(lastDelivery)}
+            className="text-amber-300 text-sm"
+          >
+            {t('s2.roomCore.repeatDelivery', {
+              gift: getGiftDisplayName(lastDelivery.gift),
+              quantity: lastDelivery.quantity,
+              recipient:
+                (allParticipants || []).find(p => (p.user_id || p.id) === lastDelivery.recipientId)?.name ||
+                t('s2.roomCore.defaultRecipient'),
+            })}
+          </button>
+        )}
 
         {/* Gift selected — show gift info + quantity + send */}
         {selectedGift && (
@@ -574,14 +632,22 @@ export default function GiftPanel({
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <GiftAsset
                 url={selectedGift.animation_asset_url || selectedGift.icon_url}
-                alt={selectedGift.name_en}
+                alt={getGiftDisplayName(selectedGift)}
                 className="w-10 h-10 object-contain shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <p className="text-white text-xs font-bold truncate">{selectedGift.name_en}</p>
-                {deliveryAdapter?.pk&&<p className="text-white text-xs truncate">To: {(allParticipants||[]).find(p=>p.user_id===specificRecipient)?.name||'Choose a creator'}</p>}
+                <p className="text-white text-xs font-bold truncate">{getGiftDisplayName(selectedGift)}</p>
+                {deliveryAdapter?.pk && (
+                  <p className="text-white text-xs truncate">
+                    {t('s2.roomCore.toRecipient', {
+                      name:
+                        (allParticipants || []).find(p => p.user_id === specificRecipient)?.name ||
+                        t('s2.roomCore.chooseCreator'),
+                    })}
+                  </p>
+                )}
                 <p className="text-yellow-400 text-xs">
-                  🪙 {(selectedGift.cost * quantity).toLocaleString()}
+                  🪙 {(selectedGift.cost * quantity).toLocaleString(locale)}
                 </p>
               </div>
             </div>
@@ -589,11 +655,13 @@ export default function GiftPanel({
             {/* Quantity + Send */}
             <div className="flex items-center gap-2 shrink-0">
               {/* Quantity selector with preset popup */}
-              {<div className="relative flex items-center gap-1">
+              <div className="relative flex items-center gap-1">
                 <button
                   onClick={() => setQuantity(q => Math.max(1, q - 1))}
                   className="w-7 h-7 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20"
-                >−</button>
+                >
+                  −
+                </button>
 
                 <button
                   onClick={() => setShowQuantityPicker(prev => !prev)}
@@ -606,7 +674,9 @@ export default function GiftPanel({
                 <button
                   onClick={() => setQuantity(q => Math.min(9999, q + 1))}
                   className="w-7 h-7 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20"
-                >+</button>
+                >
+                  +
+                </button>
 
                 {/* Quantity picker popup */}
                 {showQuantityPicker && (
@@ -631,14 +701,14 @@ export default function GiftPanel({
                         type="number"
                         value={customQty}
                         onChange={e => setCustomQty(e.target.value)}
-                        placeholder="Custom..."
+                        placeholder={t('s2.roomCore.customQuantityPlaceholder')}
                         min={1}
                         max={9999}
                         className="flex-1 bg-white/10 text-white text-xs rounded-lg px-2 py-1.5 outline-none placeholder:text-white/30"
                       />
                       <button
                         onClick={() => {
-                          const val = parseInt(customQty);
+                          const val = parseInt(customQty, 10);
                           if (val > 0 && val <= 9999) {
                             setQuantity(val);
                             setCustomQty('');
@@ -646,30 +716,34 @@ export default function GiftPanel({
                           }
                         }}
                         className="px-3 py-1.5 bg-amber-500 text-white text-xs font-bold rounded-lg hover:bg-amber-400"
-                      >OK</button>
+                      >
+                        {t('s2.roomCore.ok')}
+                      </button>
                     </div>
                   </div>
                 )}
               </div>
 
-              }
               {/* Send button */}
               <button
                 onClick={handleSend}
-                disabled={sending || userCoins < selectedGift.cost * quantity || !!deliveryAdapter&&(selectedGift.is_bag_gift||!deliveryAdapter.eligible(specificRecipient||targetUserId||roomOwnerId))}
+                disabled={
+                  sending ||
+                  sendingBagGift ||
+                  userCoins < selectedGift.cost * quantity ||
+                  (!!deliveryAdapter && (selectedGift.is_bag_gift || !deliveryAdapter.eligible(specificRecipient || targetUserId || roomOwnerId)))
+                }
                 className="shrink-0 px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-white font-black text-sm shadow-lg disabled:opacity-40 transition active:scale-95 hover:shadow-[0_0_15px_rgba(245,158,11,0.5)]"
               >
-                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send 🎁'}
+                {sending || sendingBagGift ? <Loader2 className="w-4 h-4 animate-spin" /> : t('s2.roomCore.sendGiftBtn')}
               </button>
             </div>
           </div>
         )}
 
-        {/* After sending — show repeat UI prominently */}
-
         {!selectedGift && (
           <p className="text-white/30 text-xs text-center py-2">
-            Select a gift to send
+            {t('s2.roomCore.selectGiftToSend')}
           </p>
         )}
       </div>

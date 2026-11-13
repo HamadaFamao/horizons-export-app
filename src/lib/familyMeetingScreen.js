@@ -1,35 +1,39 @@
 import { Room, RoomEvent, Track, TrackEvent, createLocalScreenTracks } from 'livekit-client';
+import i18n from '@/i18n';
 
 export const emptyScreen = {status:'idle',grantId:null,track:null,message:null};
 export const screenSupported = () => typeof navigator !== 'undefined' && typeof navigator.mediaDevices?.getDisplayMedia === 'function';
-export function screenMessage(code,ar=false) {
-  const messages={
-    choosing:['Choose a screen, window, or browser tab to share.','اختار شاشة أو نافذة أو تبويب للمشاركة.'],
-    connecting:['Connecting your shared screen…','جاري توصيل شاشتك…'],
-    sharing:['Screen sharing started.','بدأت مشاركة الشاشة.'],
-    stopped:['Screen sharing stopped. Your meeting continues.','مشاركة الشاشة توقفت. اللقاء مستمر.'],
-    leader_stopped:['The meeting host stopped screen sharing. Your meeting continues.','المسؤول عن اللقاء أوقف مشاركة الشاشة. اللقاء مستمر.'],
-    switched:['The meeting host switched the presenter.','المسؤول عن اللقاء بدّل مقدّم الشاشة.'],
-    presenter_disconnected:['The presenter disconnected. The meeting continues.','اتصال مقدّم الشاشة انقطع. اللقاء مستمر.'],
-    disconnected:['Screen sharing disconnected. Your microphone and camera are unchanged.','اتصال مشاركة الشاشة انقطع. الميكروفون والكاميرا زي ما هم.'],
-    denied:['Screen sharing was cancelled or permission was denied. Nothing was shared. You can ask the leader for another invitation.','مشاركة الشاشة اتلغت أو الإذن اترفض. مفيش حاجة اتشاركت. تقدر تطلب دعوة جديدة من القائد.'],
-    cancelled:['Screen selection was cancelled. Nothing was shared.','اختيار الشاشة اتلغى. مفيش حاجة اتشاركت.'],
-    unsupported:['This browser cannot share its screen. Join from a supported desktop browser to present. You can still watch here.','المتصفح ده مش بيدعم مشاركة شاشته. استخدم متصفح كمبيوتر مدعوم للتقديم. تقدر تتفرج من هنا.'],
-    failed:['Screen sharing could not start. Your meeting continues. Ask the leader for another invitation to try again.','مشاركة الشاشة مش قادرة تبدأ. اللقاء مستمر. اطلب دعوة جديدة من القائد وحاول تاني.'],
-    meeting_media_unavailable:['We couldn’t reach the meeting service. Try again in a moment.','مش قادرين نوصل لخدمة اللقاء دلوقتي. حاول تاني بعد لحظات.'],
-    family_leader_required:['The Leader and connected Moderators can manage sharing invitations.','القائد والمشرفون المتصلون يقدروا يديروا دعوات المشاركة.'],
-    family_membership_required:['Your Family access changed. Return to Family Headquarters.','صلاحية دخولك للعيلة اتغيّرت. ارجع لمقر العيلة.'],
-    meeting_changed:['This meeting ended or changed. Return to Studio.','اللقاء انتهى أو اتغيّر. ارجع للاستوديو.'],
-    screen_invitation_changed:['This invitation expired or changed. Nothing new was shared.','الدعوة انتهت أو اتغيّرت. مفيش شاشة جديدة اتشاركت.'],
-    screen_invitation_required:['Wait for the Family Leader to invite you to share.','استنى دعوة قائد العيلة لمشاركة شاشتك.'],
-    screen_already_sharing:['This participant is already presenting.','المشارك ده بيقدّم شاشته بالفعل.'],
-    expired:['The screen-sharing invitation expired.','دعوة مشاركة الشاشة انتهت.'],
-    declined:['The screen-sharing invitation was declined.','دعوة مشاركة الشاشة اترفضت.'],
-    replaced:['A new screen-sharing invitation was sent.','تم إرسال دعوة جديدة لمشاركة الشاشة.'],
-    leader_changed:['Screen sharing stopped because the Family Leader changed.','مشاركة الشاشة توقفت بسبب تغيير قائد العيلة.'],
-    meeting_ended:['The meeting and screen sharing have ended.','اللقاء ومشاركة الشاشة انتهوا.'],
-  };
-  return (messages[code] || messages.failed)[ar?1:0];
+
+const SCREEN_MESSAGE_KEYS = new Set([
+  'choosing',
+  'connecting',
+  'sharing',
+  'stopped',
+  'leader_stopped',
+  'switched',
+  'presenter_disconnected',
+  'disconnected',
+  'denied',
+  'cancelled',
+  'unsupported',
+  'failed',
+  'meeting_media_unavailable',
+  'family_leader_required',
+  'family_membership_required',
+  'meeting_changed',
+  'screen_invitation_changed',
+  'screen_invitation_required',
+  'screen_already_sharing',
+  'expired',
+  'declined',
+  'replaced',
+  'leader_changed',
+  'meeting_ended',
+]);
+
+export function screenMessage(code) {
+  const key = code && SCREEN_MESSAGE_KEYS.has(code) ? code : 'failed';
+  return i18n.t(`s4.familyMeet.screenMessages.${key}`);
 }
 
 // Capture starts synchronously in the Accept click's user activation. Only an

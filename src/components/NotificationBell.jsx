@@ -1,4 +1,4 @@
-import {broadcast,broadcastMessage} from '@/lib/broadcast';
+import { broadcast, broadcastMessage } from '@/lib/broadcast';
 import useCollaborationInvitations from '@/hooks/useCollaborationInvitations';
 import CollaborationInvitations from '@/components/collaboration/CollaborationInvitations';
 import { useFamilyActivity } from '@/context/FamilyActivityContext.js';
@@ -7,10 +7,10 @@ import { FamilyActivityNotifications } from '@/components/family/FamilyActivityB
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
 import { Bell, UserPlus, Heart, MessageCircle, Bookmark, Gift, Users, UserCheck, Share2 } from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { loadAdminNotifications, FAMO_SYSTEM_LOGO, FAMO_READ_EVENT, markFamoMessagesRead } from '@/lib/adminMessages';
 import { useToast } from '@/components/ui/use-toast';
@@ -29,20 +29,40 @@ const NOTIFICATION_ICONS = {
   gift_received: { icon: Gift, color: 'text-amber-500', bg: 'bg-amber-50' },
 };
 
-const NOTIFICATION_MESSAGES = {
-  friend_request: (name) => `${name} sent you a friend request`,
-  friend_accepted: (name) => `${name} accepted your friend request`,
-  follow: (name) => `${name} started following you`,
-  post_like: (name) => `${name} liked your post`,
-  post_comment: (name) => `${name} commented on your post`,
-  post_save: (name) => `${name} saved your post`,
-  post_repost: (name) => `${name} reposted your post`,
-  post_gift: (name) => `${name} sent a gift on your video`,
-  comment_reply: (name) => `${name} replied to your comment`,
-  gift_received: (name) => `${name} sent you a gift`,
+const NOTIFICATION_MESSAGE_KEYS = {
+  friend_request: 's1.notifications.msg_friend_request',
+  friend_accepted: 's1.notifications.msg_friend_accepted',
+  follow: 's1.notifications.msg_follow',
+  post_like: 's1.notifications.msg_post_like',
+  post_comment: 's1.notifications.msg_post_comment',
+  post_save: 's1.notifications.msg_post_save',
+  post_repost: 's1.notifications.msg_post_repost',
+  post_gift: 's1.notifications.msg_post_gift',
+  comment_reply: 's1.notifications.msg_comment_reply',
+  gift_received: 's1.notifications.msg_gift_received',
 };
 
+function formatRelativeTime(createdAt, lang) {
+  if (!createdAt) return '';
+  const date = new Date(createdAt);
+  if (Number.isNaN(date.getTime())) return '';
+  const diffSec = Math.round((date.getTime() - Date.now()) / 1000);
+  const absSec = Math.abs(diffSec);
+  try {
+    const rtf = new Intl.RelativeTimeFormat(lang || 'en', { numeric: 'auto' });
+    if (absSec < 60) return rtf.format(diffSec, 'second');
+    if (absSec < 3600) return rtf.format(Math.round(diffSec / 60), 'minute');
+    if (absSec < 86400) return rtf.format(Math.round(diffSec / 3600), 'hour');
+    if (absSec < 2592000) return rtf.format(Math.round(diffSec / 86400), 'day');
+    if (absSec < 31536000) return rtf.format(Math.round(diffSec / 2592000), 'month');
+    return rtf.format(Math.round(diffSec / 31536000), 'year');
+  } catch {
+    return date.toLocaleDateString(lang || undefined);
+  }
+}
+
 export default function NotificationBell({ className }) {
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const collaborationInvites = useCollaborationInvitations();
   const familyUnread = unreadActivity(useFamilyActivity()).length;
@@ -50,17 +70,19 @@ export default function NotificationBell({ className }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
-  const [liveInvites,setLiveInvites]=useState({});
+  const [liveInvites, setLiveInvites] = useState({});
   const [unreadCount, setUnreadCount] = useState(0);
   const [adminUnreadCount, setAdminUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [friendRequests, setFriendRequests] = useState([]);
-  const [handledNotifs, setHandledNotifs] = useState(new Set());
+  const [friendRequests, setFriendRequests] = useState(0);
   const panelRef = useRef(null);
   const panelContentRef = useRef(null);
-  const refreshOpenRef=useRef(null);
+  const refreshOpenRef = useRef(null);
   const currentUserRef = useRef(user?.id);
   currentUserRef.current = user?.id;
+
+  const lang = i18n.resolvedLanguage || i18n.language || 'en';
+  const dir = typeof i18n.dir === 'function' ? i18n.dir() : 'ltr';
 
   useEffect(() => {
     setAdminUnreadCount(0);
@@ -69,16 +91,29 @@ export default function NotificationBell({ className }) {
     if (!user?.id) return;
     let active = true;
     const refresh = async () => {
-      const { data, error } = await supabase.rpc('get_my_admin_system_messages', { p_count_only: true });
+      const { data, error } = await supabase.rpc('get_my_admin_system_messages', {
+        p_count_only: true,
+      });
       if (active && !error) setAdminUnreadCount(data?.unread || 0);
     };
     refresh();
-    // Polling also discovers scheduled deliveries and catches reconnect gaps.
     const timer = setInterval(refresh, 30000);
-    const channel = supabase.channel(`admin-messages:${user.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'message_recipients', filter: `user_id=eq.${user.id}` }, refresh)
+    const channel = supabase
+      .channel(`admin-messages:${user.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'message_recipients',
+          filter: `user_id=eq.${user.id}`,
+        },
+        refresh
+      )
       .subscribe();
-    const onVisible = () => { if (document.visibilityState === 'visible') refresh(); };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener(FAMO_READ_EVENT, refresh);
     return () => {
@@ -94,18 +129,21 @@ export default function NotificationBell({ className }) {
     if (!user?.id) return;
     fetchUnreadCount();
 
-    // Realtime subscription
     const channel = supabase
       .channel('notifications')
-      .on('postgres_changes', {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'notifications',
-        filter: `user_id=eq.${user.id}`,
-      }, () => {
-        fetchUnreadCount();
-        refreshOpenRef.current?.();
-      })
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${user.id}`,
+        },
+        () => {
+          fetchUnreadCount();
+          refreshOpenRef.current?.();
+        }
+      )
       .subscribe();
 
     return () => supabase.removeChannel(channel);
@@ -113,8 +151,11 @@ export default function NotificationBell({ className }) {
 
   useEffect(() => {
     const handleClickOutside = (e) => {
-      if (panelRef.current && !panelRef.current.contains(e.target) &&
-          (!panelContentRef.current || !panelContentRef.current.contains(e.target))) {
+      if (
+        panelRef.current &&
+        !panelRef.current.contains(e.target) &&
+        (!panelContentRef.current || !panelContentRef.current.contains(e.target))
+      ) {
         setOpen(false);
       }
     };
@@ -131,7 +172,6 @@ export default function NotificationBell({ className }) {
       .eq('is_read', false);
     setUnreadCount(count || 0);
 
-    // Friend requests count
     const { count: frCount } = await supabase
       .from('user_friends')
       .select('*', { count: 'exact', head: true })
@@ -150,7 +190,22 @@ export default function NotificationBell({ className }) {
         p_offset: 0,
       });
       let adminRows = [];
-      if((data||[]).some(n=>n.type==='live_invitation')){try{const r=await broadcast('live_notifications');if(currentUserRef.current===viewerId)setLiveInvites(Object.fromEntries(r.items.map(i=>[i.id,i])));}catch{if(currentUserRef.current===viewerId){setLiveInvites({});toast({title:'Live invitations could not load. Reopen Notifications to retry.',variant:'destructive'});}}}
+      if ((data || []).some((n) => n.type === 'live_invitation')) {
+        try {
+          const r = await broadcast('live_notifications');
+          if (currentUserRef.current === viewerId) {
+            setLiveInvites(Object.fromEntries(r.items.map((i) => [i.id, i])));
+          }
+        } catch {
+          if (currentUserRef.current === viewerId) {
+            setLiveInvites({});
+            toast({
+              title: t('s1.notifications.live_invites_load_error'),
+              variant: 'destructive',
+            });
+          }
+        }
+      }
 
       try {
         const admin = await loadAdminNotifications(supabase);
@@ -158,19 +213,29 @@ export default function NotificationBell({ className }) {
         setAdminUnreadCount(admin.unread);
       } catch (error) {
         console.error('[ADMIN_MESSAGES_LOAD_ERROR]', error);
-        if (currentUserRef.current === viewerId) toast({ title: 'تعذر تحميل رسائل النظام. اقفل الإشعارات وافتحها لإعادة المحاولة.', variant: 'destructive' });
-      }
-      if (currentUserRef.current !== viewerId) return;
-      setNotifications([...(data || []), ...adminRows].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)));
-      const unreadIds = adminRows.filter(row => !row.is_read).map(row => row.recipient_id);
-      if (unreadIds.length) {
-        await markFamoMessagesRead(supabase, viewerId, unreadIds);
-        {
-          const countResult = await supabase.rpc('get_my_admin_system_messages', { p_count_only: true });
-          if (!countResult.error && currentUserRef.current === viewerId) setAdminUnreadCount(countResult.data?.unread || 0);
+        if (currentUserRef.current === viewerId) {
+          toast({
+            title: t('s1.notifications.system_messages_load_error'),
+            variant: 'destructive',
+          });
         }
       }
-      // Mark all as read
+      if (currentUserRef.current !== viewerId) return;
+      setNotifications(
+        [...(data || []), ...adminRows].sort(
+          (a, b) => new Date(b.created_at) - new Date(a.created_at)
+        )
+      );
+      const unreadIds = adminRows.filter((row) => !row.is_read).map((row) => row.recipient_id);
+      if (unreadIds.length) {
+        await markFamoMessagesRead(supabase, viewerId, unreadIds);
+        const countResult = await supabase.rpc('get_my_admin_system_messages', {
+          p_count_only: true,
+        });
+        if (!countResult.error && currentUserRef.current === viewerId) {
+          setAdminUnreadCount(countResult.data?.unread || 0);
+        }
+      }
       await supabase.rpc('mark_notifications_read');
       setUnreadCount(0);
     } finally {
@@ -178,7 +243,7 @@ export default function NotificationBell({ className }) {
     }
   };
 
-  refreshOpenRef.current=open?fetchNotifications:null;
+  refreshOpenRef.current = open ? fetchNotifications : null;
 
   const handleOpen = () => {
     setOpen(!open);
@@ -186,7 +251,18 @@ export default function NotificationBell({ className }) {
   };
 
   const handleNotificationClick = async (notif) => {
-    if(notif.type==='live_invitation'){const invite=liveInvites[notif.entity_id];if(!invite)return;try{await broadcast('channel_read',{channelId:invite.channel_id});setOpen(false);navigate('/live/channel/'+invite.channel_id);}catch(e){toast({title:broadcastMessage(e),variant:'destructive'});}return;}
+    if (notif.type === 'live_invitation') {
+      const invite = liveInvites[notif.entity_id];
+      if (!invite) return;
+      try {
+        await broadcast('channel_read', { channelId: invite.channel_id });
+        setOpen(false);
+        navigate('/live/channel/' + invite.channel_id);
+      } catch (e) {
+        toast({ title: broadcastMessage(e), variant: 'destructive' });
+      }
+      return;
+    }
 
     if (notif.type === 'admin_system') {
       setOpen(false);
@@ -194,134 +270,216 @@ export default function NotificationBell({ className }) {
       return;
     }
     setOpen(false);
-    // لو الإشعار عنده actor، نروح لبروفايله
     if (notif.actor_profile_id) {
       navigate(`/user/${notif.actor_profile_id}`);
     }
   };
 
-  const handleFriendAction = async (requesterId, action) => {
-    const { data } = await supabase.rpc('handle_friend_request', {
-      p_target_id: requesterId,
-      p_action: action,
-    });
-    if (data?.success) {
-      setHandledNotifs(prev => new Set([...prev, requesterId]));
-      fetchNotifications();
-      fetchUnreadCount();
-    }
-  };
+  const totalBadge =
+    unreadCount + adminUnreadCount + familyUnread + collaborationInvites.items.length;
 
   return (
     <div className={cn('relative', className)} ref={panelRef}>
-      {/* Bell Button */}
       <button
         onClick={handleOpen}
+        aria-label={t('s1.notifications.bell_aria')}
         className="relative p-2 hover:bg-gray-100 rounded-full transition"
       >
         <Bell className="w-6 h-6 text-gray-700" />
-        {unreadCount + adminUnreadCount + familyUnread + collaborationInvites.items.length > 0 && (
+        {totalBadge > 0 && (
           <span className="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
-            {unreadCount + adminUnreadCount + familyUnread + collaborationInvites.items.length > 99 ? '99+' : unreadCount + adminUnreadCount + familyUnread + collaborationInvites.items.length}
+            {totalBadge > 99 ? '99+' : totalBadge}
           </span>
         )}
       </button>
 
-      {/* Panel */}
-      {open && typeof document !== 'undefined' && createPortal(
-        <div ref={panelContentRef} className="fixed inset-x-4 top-16 sm:inset-x-auto sm:right-4 sm:w-80 w-auto max-h-[calc(100dvh-5rem)] bg-white rounded-2xl shadow-xl border border-gray-100 z-[10000] overflow-hidden flex flex-col">
-          {/* Header */}
-          <div className="px-4 py-3 border-b flex items-center justify-between">
-            <h3 className="font-bold text-gray-900">Notifications</h3>
-            {friendRequests > 0 && (
-              <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">
-                {friendRequests} friend request{friendRequests > 1 ? 's' : ''}
-              </span>
-            )}
-          </div>
+      {open &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={panelContentRef}
+            dir={dir}
+            className="fixed inset-x-4 top-16 sm:inset-x-auto sm:end-4 sm:w-80 w-auto max-h-[calc(100dvh-5rem)] bg-white rounded-2xl shadow-xl border border-gray-100 z-[10000] overflow-hidden flex flex-col"
+          >
+            <div className="px-4 py-3 border-b flex items-center justify-between">
+              <h3 className="font-bold text-gray-900">{t('s1.notifications.title')}</h3>
+              {friendRequests > 0 && (
+                <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">
+                  {friendRequests === 1
+                    ? t('s1.notifications.friend_request_single', { num: friendRequests })
+                    : t('s1.notifications.friend_request_plural', { num: friendRequests })}
+                </span>
+              )}
+            </div>
 
-          {/* List */}
-          <div className="flex-1 overflow-y-auto divide-y divide-gray-50">
-            {collaborationInvites.error && <p className="p-3 text-sm" role="status">Podcast invitations are temporarily unavailable. <button onClick={collaborationInvites.refresh}>Retry</button></p>}
-            <button className="w-full text-left p-3 font-semibold" onClick={() => {setOpen(false); navigate('/invitations');}}>🎙 Invitation Center</button>
-            <CollaborationInvitations items={collaborationInvites.items} refresh={collaborationInvites.refresh} onNavigate={() => setOpen(false)} />
-            <FamilyActivityNotifications onNavigate={() => setOpen(false)} />
-            {loading ? (
-              <div className="py-8 text-center text-gray-400 text-sm">Loading...</div>
-            ) : notifications.length === 0 ? (familyUnread || collaborationInvites.items.length ? null : (
-              <div className="py-8 text-center">
-                <Bell className="w-8 h-8 text-gray-300 mx-auto mb-2" />
-                <p className="text-gray-400 text-sm">No notifications yet</p>
-              </div>
-            )) : (
-              notifications.map(notif => {
-                const config = NOTIFICATION_ICONS[notif.type] || NOTIFICATION_ICONS.follow;
-                const Icon = config.icon;
-                const liveInvite=notif.type==='live_invitation'?liveInvites[notif.entity_id]:null;
-                const message = notif.type==='live_invitation' ? (liveInvite?liveInvite.sender_name+' invited you to watch '+(liveInvite.sender_is_host?'their':liveInvite.host_name+"’s")+' Live: '+liveInvite.live_title:'Live invitation is no longer available to this account.') : notif.type === 'admin_system'
-                  ? [notif.title, notif.content].filter(Boolean).join(' — ')
-                  : NOTIFICATION_MESSAGES[notif.type]?.(notif.actor_name || 'Someone') || 'New notification';
-
-                return (
-                  <div
-                    key={notif.id}
-                    className={cn(
-                      'flex items-start gap-3 px-4 py-3 hover:bg-gray-50 cursor-pointer transition',
-                      !notif.is_read && 'bg-blue-50/30'
-                    )}
-                    onClick={() => handleNotificationClick(notif)}
-                  >
-                    {/* Avatar */}
-                    <div className="relative shrink-0">
-                      <img
-                        src={notif.type === 'admin_system' ? FAMO_SYSTEM_LOGO : liveInvite?.avatar_url || notif.actor_avatar || '/default-avatar.svg'}
-                        className="w-10 h-10 rounded-full object-cover"
-                        onError={(e) => { if (notif.type !== 'admin_system') e.currentTarget.src = '/default-avatar.svg'; }}
-                      />
-                      <div className={cn('absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center', config.bg)}>
-                        <Icon className={cn('w-3 h-3', config.color)} />
-                      </div>
-                    </div>
-
-                    {/* Content */}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-gray-800 leading-snug">{message}</p>{liveInvite&&<><small>{liveInvite.channel_title} · {liveInvite.state==='ended'?'Ended · Open Channel':'LIVE · Watch'}</small>{liveInvite.cover_url&&<img src={liveInvite.cover_url} alt="" loading="lazy" className="w-full max-h-28 object-cover rounded-lg"/>}</>}
-                      {notif.type === 'admin_system' && notif.mediaUrl && (
-                        /\.(mp4|webm|mov)$/i.test(notif.media_path)
-                          ? <video src={notif.mediaUrl} controls preload="metadata" playsInline onClick={event => event.stopPropagation()} />
-                          : <img src={notif.mediaUrl} alt={notif.title || 'مرفق رسالة النظام'} loading="lazy" />
-                      )}
-                      {notif.type === 'admin_system' && notif.mediaError && <p role="alert">تعذر تحميل المرفق. اقفل الإشعارات وافتحها لإعادة المحاولة.</p>}
-                      <p className="text-xs text-gray-400 mt-0.5">
-                        {formatDistanceToNow(new Date(notif.created_at), { addSuffix: true })}
-                      </p>
-
-                      {notif.type === 'friend_request' && (
-                        <p className="text-xs text-indigo-500 mt-1">
-                          Tap to view profile →
-                        </p>
-                      )}
-
-                      {notif.type === 'follow' && (
-                        <p className="text-xs text-purple-500 mt-1">
-                          Tap to view profile →
-                        </p>
-                      )}
-                    </div>
-
-                    {!notif.is_read && (
-                      <div className="w-2 h-2 bg-blue-500 rounded-full shrink-0 mt-2" />
-                    )}
+            <div className="flex-1 overflow-y-auto divide-y divide-gray-50">
+              {collaborationInvites.error && (
+                <p className="p-3 text-sm" role="status">
+                  {t('s1.notifications.podcast_invites_unavailable')}{' '}
+                  <button className="underline" onClick={collaborationInvites.refresh}>
+                    {t('s1.common.retry')}
+                  </button>
+                </p>
+              )}
+              <button
+                className="w-full text-start p-3 font-semibold"
+                onClick={() => {
+                  setOpen(false);
+                  navigate('/invitations');
+                }}
+              >
+                {t('s1.notifications.invitation_center')}
+              </button>
+              <CollaborationInvitations
+                items={collaborationInvites.items}
+                refresh={collaborationInvites.refresh}
+                onNavigate={() => setOpen(false)}
+              />
+              <FamilyActivityNotifications onNavigate={() => setOpen(false)} />
+              {loading ? (
+                <div className="py-8 text-center text-gray-400 text-sm">
+                  {t('s1.notifications.loading')}
+                </div>
+              ) : notifications.length === 0 ? (
+                familyUnread || collaborationInvites.items.length ? null : (
+                  <div className="py-8 text-center">
+                    <Bell className="w-8 h-8 text-gray-300 mx-auto mb-2" />
+                    <p className="text-gray-400 text-sm">{t('s1.notifications.empty')}</p>
                   </div>
-                );
-              })
-            )}
-          </div>
-        </div>,
-        document.body
-      )}
+                )
+              ) : (
+                notifications.map((notif) => {
+                  const config = NOTIFICATION_ICONS[notif.type] || NOTIFICATION_ICONS.follow;
+                  const Icon = config.icon;
+                  const liveInvite =
+                    notif.type === 'live_invitation' ? liveInvites[notif.entity_id] : null;
+                  const msgKey = NOTIFICATION_MESSAGE_KEYS[notif.type];
+                  const actorName = notif.actor_name || t('s1.common.someone');
+
+                  const message =
+                    notif.type === 'live_invitation'
+                      ? liveInvite
+                        ? liveInvite.sender_is_host
+                          ? t('s1.notifications.live_invite_own', {
+                              sender: liveInvite.sender_name,
+                              title: liveInvite.live_title,
+                            })
+                          : t('s1.notifications.live_invite_other', {
+                              sender: liveInvite.sender_name,
+                              host: liveInvite.host_name,
+                              title: liveInvite.live_title,
+                            })
+                        : t('s1.notifications.live_invite_unavailable')
+                      : notif.type === 'admin_system'
+                        ? [notif.title, notif.content].filter(Boolean).join(' — ')
+                        : msgKey
+                          ? t(msgKey, { name: actorName })
+                          : t('s1.notifications.new_notification');
+
+                  return (
+                    <div
+                      key={notif.id}
+                      className={cn(
+                        'flex items-start gap-3 px-4 py-3 hover:bg-gray-50 cursor-pointer transition',
+                        !notif.is_read && 'bg-blue-50/30'
+                      )}
+                      onClick={() => handleNotificationClick(notif)}
+                    >
+                      <div className="relative shrink-0">
+                        <img
+                          src={
+                            notif.type === 'admin_system'
+                              ? FAMO_SYSTEM_LOGO
+                              : liveInvite?.avatar_url ||
+                                notif.actor_avatar ||
+                                '/default-avatar.svg'
+                          }
+                          alt=""
+                          className="w-10 h-10 rounded-full object-cover"
+                          onError={(e) => {
+                            if (notif.type !== 'admin_system') {
+                              e.currentTarget.src = '/default-avatar.svg';
+                            }
+                          }}
+                        />
+                        <div
+                          className={cn(
+                            'absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center',
+                            config.bg
+                          )}
+                        >
+                          <Icon className={cn('w-3 h-3', config.color)} />
+                        </div>
+                      </div>
+
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-gray-800 leading-snug">{message}</p>
+                        {liveInvite && (
+                          <>
+                            <small>
+                              {liveInvite.channel_title} ·{' '}
+                              {liveInvite.state === 'ended'
+                                ? t('s1.notifications.live_ended_open')
+                                : t('s1.notifications.live_active_watch')}
+                            </small>
+                            {liveInvite.cover_url && (
+                              <img
+                                src={liveInvite.cover_url}
+                                alt=""
+                                loading="lazy"
+                                className="w-full max-h-28 object-cover rounded-lg"
+                              />
+                            )}
+                          </>
+                        )}
+                        {notif.type === 'admin_system' &&
+                          notif.mediaUrl &&
+                          (/\.(mp4|webm|mov)$/i.test(notif.media_path) ? (
+                            <video
+                              src={notif.mediaUrl}
+                              controls
+                              preload="metadata"
+                              playsInline
+                              onClick={(event) => event.stopPropagation()}
+                            />
+                          ) : (
+                            <img
+                              src={notif.mediaUrl}
+                              alt={notif.title || t('s1.notifications.system_attachment_alt')}
+                              loading="lazy"
+                            />
+                          ))}
+                        {notif.type === 'admin_system' && notif.mediaError && (
+                          <p role="alert">{t('s1.notifications.attachment_load_error')}</p>
+                        )}
+                        <p className="text-xs text-gray-400 mt-0.5">
+                          {formatRelativeTime(notif.created_at, lang)}
+                        </p>
+
+                        {notif.type === 'friend_request' && (
+                          <p className="text-xs text-indigo-500 mt-1">
+                            {t('s1.notifications.tap_view_profile')}
+                          </p>
+                        )}
+
+                        {notif.type === 'follow' && (
+                          <p className="text-xs text-purple-500 mt-1">
+                            {t('s1.notifications.tap_view_profile')}
+                          </p>
+                        )}
+                      </div>
+
+                      {!notif.is_read && (
+                        <div className="w-2 h-2 bg-blue-500 rounded-full shrink-0 mt-2" />
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
-
-

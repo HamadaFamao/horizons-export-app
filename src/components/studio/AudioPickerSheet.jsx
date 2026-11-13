@@ -1,23 +1,23 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Loader2, Music, Pause, Play, Search, ShieldCheck, X } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Switch } from '@/components/ui/switch';
+import { AlertTriangle, Music, ShieldCheck, User, X } from 'lucide-react';
 import {
-  POST_AUDIO_CATEGORIES,
-  SharedAudioPreview,
-  licenseLabel,
-  listPostAudioTracks,
-} from '@/lib/studioService';
-import { formatDuration } from '@/lib/mediaProcessing';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import MusicLibraryManager from '@/components/audio/MusicLibraryManager';
+import { licenseLabel, trackDisplayTitle } from '@/lib/audioLibraryClient';
 
 export const LicenseBadge = ({ track, isAr }) => (
   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
     <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-    {licenseLabel(track.license_type, isAr)}
+    {licenseLabel(track?.license_type, isAr)}
   </span>
 );
 
@@ -25,15 +25,23 @@ export const CopyrightNotice = ({ className = '' }) => {
   const { t } = useTranslation();
   return (
     <p
-      className={`rounded-lg border border-amber-300/70 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900 ${className}`}
+      className={`rounded-lg border border-amber-300/70 bg-amber-50 p-2.5 text-xs leading-relaxed text-amber-900 ${className}`}
     >
-      <AlertTriangle className="me-1 inline h-3.5 w-3.5 align-text-bottom text-amber-600" aria-hidden="true" />
-      {t(
-        'studio.audio.copyright_notice',
-        'Famo Licensed Sounds are cleared for posts. Only publish audio you own or have rights to share.'
-      )}{' '}
-      <Link to="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold underline">
-        {t('studio.audio.terms_link', 'Terms')}
+      <AlertTriangle
+        className="me-1 inline h-3.5 w-3.5 align-text-bottom text-amber-600"
+        aria-hidden="true"
+      />
+      {t('music_lib.picker.copyright_notice', {
+        defaultValue:
+          'Choose from Famo Global Library, your Personal Library, or upload audio you own or have rights to share.',
+      })}{' '}
+      <Link
+        to="/terms"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="font-semibold underline"
+      >
+        {t('music_lib.picker.terms_link', { defaultValue: 'Terms' })}
       </Link>
     </p>
   );
@@ -42,6 +50,7 @@ export const CopyrightNotice = ({ className = '' }) => {
 const AudioPickerContent = ({
   selectedTrack,
   onSelect,
+  onSelectTrack,
   volume = 0.85,
   onVolume,
   mixOriginal = true,
@@ -53,101 +62,122 @@ const AudioPickerContent = ({
   onClose,
 }) => {
   const { t, i18n } = useTranslation();
-  const isAr = String(i18n.language || '').startsWith('ar');
-  const [search, setSearch] = useState('');
-  const [debounced, setDebounced] = useState('');
-  const [category, setCategory] = useState('all');
-  const [tracks, setTracks] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [playingId, setPlayingId] = useState(null);
-  const previewRef = useRef(null);
-  const requestRef = useRef(0);
 
-  // Single shared preview player, released when the sheet closes.
-  useEffect(() => {
-    const preview = new SharedAudioPreview();
-    previewRef.current = preview;
-    const unsubscribe = preview.subscribe(setPlayingId);
-    return () => {
-      unsubscribe();
-      preview.destroy();
-      previewRef.current = null;
-    };
-  }, []);
+  const emitSelect = useCallback(
+    (track) => {
+      if (typeof onSelect === 'function') {
+        onSelect(track);
+      } else if (typeof onSelectTrack === 'function') {
+        onSelectTrack(track);
+      }
+    },
+    [onSelect, onSelectTrack]
+  );
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(search), 350);
-    return () => window.clearTimeout(timer);
-  }, [search]);
+  const handleTrackChosen = useCallback(
+    (track) => {
+      emitSelect(track);
+      if (autoCloseOnSelect) {
+        onClose?.();
+      }
+    },
+    [emitSelect, autoCloseOnSelect, onClose]
+  );
 
-  const load = useCallback(async () => {
-    const requestId = requestRef.current + 1;
-    requestRef.current = requestId;
-    setLoading(true);
-    setError(false);
-    const result = await listPostAudioTracks({ search: debounced, category, commercialOnly: isBusiness });
-    if (requestRef.current !== requestId) return;
-    setTracks(result.tracks || []);
-    setError(Boolean(result.error));
-    setLoading(false);
-  }, [debounced, category, isBusiness]);
-
-  useEffect(() => {
-    void load();
-    return () => {
-      requestRef.current += 1;
-    };
-  }, [load]);
-
-  useEffect(() => {
-    previewRef.current?.setVolume(volume);
-  }, [volume]);
-
-  const trackTitle = (track) => (isAr && track.title_ar ? track.title_ar : track.title);
+  const selectedSource =
+    selectedTrack?.original_source || selectedTrack?.artist_name || '';
+  const selectedHasPublisher = Boolean(
+    selectedTrack?.publisher_name || selectedTrack?.publisher_username
+  );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <DialogHeader className="text-start">
         <DialogTitle className="flex items-center gap-2 text-gray-900">
           <Music className="h-5 w-5 text-rose-500" aria-hidden="true" />
-          {t('studio.audio.title', 'Famo Licensed Music')}
+          {t('music_lib.picker.title', {
+            defaultValue: 'Famo Music & Sound Library',
+          })}
         </DialogTitle>
         <DialogDescription className="text-gray-500">
-          {t('studio.audio.description', 'Choose a cleared sound for your photo or video moment.')}
+          {t('music_lib.picker.description', {
+            defaultValue:
+              'Pick from My Library, explore Global Library, or upload your own sound for Posts, Moments & Stories.',
+          })}
         </DialogDescription>
       </DialogHeader>
 
       <CopyrightNotice />
+
       {isBusiness && (
         <p className="text-xs text-sky-700">
-          {t('studio.audio.business_note', 'Showing commercially cleared tracks for business accounts.')}
+          {t('music_lib.picker.business_note', {
+            defaultValue:
+              'Showing commercially cleared tracks and your own uploads for business accounts.',
+          })}
         </p>
       )}
 
       {selectedTrack && !hideMixControls && (
-        <div className="space-y-3 rounded-xl border border-rose-200 bg-rose-50/70 p-3">
+        <div className="space-y-2.5 rounded-xl border border-rose-200 bg-rose-50/70 p-3">
           <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
+            <div className="min-w-0 space-y-1">
               <p className="truncate text-sm font-semibold text-gray-900">
-                {trackTitle(selectedTrack)} - {selectedTrack.artist_name}
+                {trackDisplayTitle(selectedTrack, i18n.language)}
+                {selectedSource ? ` — ${selectedSource}` : ''}
               </p>
-              <LicenseBadge track={selectedTrack} isAr={isAr} />
+              <div className="flex flex-wrap items-center gap-2">
+                <LicenseBadge track={selectedTrack} />
+                {selectedHasPublisher && (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-gray-600">
+                    {selectedTrack.publisher_avatar ? (
+                      <img
+                        src={selectedTrack.publisher_avatar}
+                        alt=""
+                        className="h-3.5 w-3.5 rounded-full object-cover"
+                      />
+                    ) : (
+                      <User className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    <span className="font-medium">
+                      {selectedTrack.publisher_name ||
+                        t('music_lib.attribution.famo_creator', {
+                          defaultValue: 'Famo Member',
+                        })}
+                    </span>
+                    {selectedTrack.publisher_username && (
+                      <span className="text-gray-500" dir="ltr">
+                        @{String(selectedTrack.publisher_username).replace(/^@/, '')}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </div>
             </div>
             <Button
               type="button"
               size="sm"
               variant="ghost"
-              onClick={() => onSelect(null)}
-              aria-label={t('studio.audio.remove', 'Remove selected track')}
+              onClick={() => emitSelect(null)}
+              aria-label={t('music_lib.picker.remove_selected', {
+                defaultValue: 'Remove selected track',
+              })}
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </Button>
           </div>
+
           {onVolume && (
             <div className="space-y-1">
-              <label htmlFor="studio-audio-volume" className="flex justify-between text-xs font-medium text-gray-700">
-                <span>{t('studio.audio.volume', 'Music volume')}</span>
+              <label
+                htmlFor="studio-audio-volume"
+                className="flex justify-between text-xs font-medium text-gray-700"
+              >
+                <span>
+                  {t('music_lib.picker.volume_label', {
+                    defaultValue: 'Music volume',
+                  })}
+                </span>
                 <span>{Math.round(volume * 100)}%</span>
               </label>
               <input
@@ -162,142 +192,49 @@ const AudioPickerContent = ({
               />
             </div>
           )}
+
           {hasVideo && onMixOriginal && (
             <div className="flex items-center justify-between gap-3">
-              <label htmlFor="studio-audio-mix" className="text-xs font-medium text-gray-700">
-                {t('studio.audio.keep_original', 'Keep original video audio')}
+              <label
+                htmlFor="studio-audio-mix"
+                className="text-xs font-medium text-gray-700"
+              >
+                {t('music_lib.picker.keep_original', {
+                  defaultValue: 'Keep original video audio',
+                })}
               </label>
-              <Switch id="studio-audio-mix" checked={mixOriginal} onCheckedChange={onMixOriginal} />
+              <Switch
+                id="studio-audio-mix"
+                checked={mixOriginal}
+                onCheckedChange={onMixOriginal}
+              />
             </div>
           )}
         </div>
       )}
 
-      <div className="relative">
-        <Search
-          className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
-          aria-hidden="true"
+      <div className="rounded-2xl border border-gray-200 bg-white flex flex-col min-h-[340px] max-h-[54vh] overflow-hidden">
+        <MusicLibraryManager
+          surface="posts"
+          variant="light"
+          isBusiness={isBusiness}
+          canUsePrimaryAction={true}
+          primaryActionLabel={t('music_lib.actions.use_sound', {
+            defaultValue: 'Use',
+          })}
+          primaryActiveLabel={t('music_lib.actions.selected', {
+            defaultValue: 'Selected',
+          })}
+          activeTrackId={selectedTrack?.id || null}
+          activeTrackUrl={selectedTrack?.audio_url || selectedTrack?.file_url || null}
+          onPrimaryAction={handleTrackChosen}
+          onTrackUploaded={handleTrackChosen}
+          previewVolume={volume}
         />
-        <Input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={t('studio.audio.search', 'Search licensed tracks…')}
-          aria-label={t('studio.audio.search', 'Search licensed tracks')}
-          className="ps-9"
-        />
-      </div>
-
-      <div
-        role="radiogroup"
-        aria-label={t('studio.audio.categories', 'Music categories')}
-        className="flex gap-2 overflow-x-auto pb-1"
-      >
-        {POST_AUDIO_CATEGORIES.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="radio"
-            aria-checked={category === item.id}
-            onClick={() => setCategory(item.id)}
-            className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 ${
-              category === item.id
-                ? 'border-rose-500 bg-rose-500 text-white'
-                : 'border-gray-200 bg-gray-50 text-gray-600 hover:bg-gray-100'
-            }`}
-          >
-            {isAr ? item.labelAr : item.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="min-h-[120px]" aria-live="polite">
-        {loading && (
-          <div className="flex items-center justify-center py-8">
-            <Loader2
-              className="h-6 w-6 animate-spin text-rose-500"
-              aria-label={t('studio.audio.loading', 'Loading tracks')}
-            />
-          </div>
-        )}
-        {!loading && error && (
-          <div className="space-y-2 py-6 text-center text-sm">
-            <p className="text-red-600">{t('studio.audio.error', 'Could not load audio library.')}</p>
-            <Button type="button" size="sm" variant="secondary" onClick={load}>
-              {t('studio.retry', 'Retry')}
-            </Button>
-          </div>
-        )}
-        {!loading && !error && tracks.length === 0 && (
-          <p className="py-8 text-center text-sm text-gray-500">
-            {t('studio.audio.empty', 'No matching tracks found.')}
-          </p>
-        )}
-        {!loading && !error && tracks.length > 0 && (
-          <ul className="space-y-2">
-            {tracks.map((track) => {
-              const isPlaying = playingId === track.id;
-              const isSelected = selectedTrack?.id === track.id;
-              return (
-                <li
-                  key={track.id}
-                  className={`flex items-center gap-3 rounded-xl border p-2.5 ${
-                    isSelected ? 'border-rose-400 bg-rose-50/70' : 'border-gray-200 bg-white'
-                  }`}
-                >
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="secondary"
-                    className="h-10 w-10 shrink-0 rounded-full"
-                    disabled={!track.audio_url}
-                    onClick={() => previewRef.current?.toggle(track, volume)}
-                    aria-label={
-                      isPlaying
-                        ? t('studio.audio.pause_preview', 'Pause preview')
-                        : t('studio.audio.play_preview', 'Preview track')
-                    }
-                  >
-                    {isPlaying ? (
-                      <Pause className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <Play className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </Button>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-gray-900">
-                      {trackTitle(track)} - {track.artist_name}
-                    </p>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                      <LicenseBadge track={track} isAr={isAr} />
-                      {track.duration_sec ? (
-                        <span className="text-[11px] text-gray-500">
-                          {formatDuration(track.duration_sec).split('.')[0]}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={isSelected ? 'default' : 'outline'}
-                    onClick={() => {
-                      previewRef.current?.stop();
-                      onSelect(track);
-                      if (autoCloseOnSelect) onClose?.();
-                    }}
-                  >
-                    {isSelected ? t('studio.audio.selected', 'Selected') : t('studio.audio.use', 'Use')}
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
       </div>
 
       <Button type="button" className="w-full" onClick={onClose}>
-        {t('studio.audio.done', 'Done')}
+        {t('music_lib.picker.done_btn', { defaultValue: 'Done' })}
       </Button>
     </div>
   );
@@ -305,15 +242,18 @@ const AudioPickerContent = ({
 
 const AudioPickerSheet = ({ open, onOpenChange, ...props }) => {
   const { i18n } = useTranslation();
-  const isRtl = typeof i18n.dir === 'function' ? i18n.dir() === 'rtl' : /^(ar|ur|fa)\b/i.test(i18n.language || '');
+  const isRtl =
+    typeof i18n.dir === 'function'
+      ? i18n.dir() === 'rtl'
+      : /^(ar|ur|fa)\b/i.test(i18n.language || '');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         dir={isRtl ? 'rtl' : 'ltr'}
-        className="max-h-[85vh] overflow-y-auto bg-white text-gray-900 sm:max-w-lg"
+        className="max-h-[88vh] overflow-y-auto bg-white text-gray-900 sm:max-w-lg"
       >
-        {open && <AudioPickerContent {...props} onClose={() => onOpenChange(false)} />}
+        {open && <AudioPickerContent {...props} onClose={() => onOpenChange?.(false)} />}
       </DialogContent>
     </Dialog>
   );

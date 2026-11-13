@@ -6,7 +6,6 @@ export default function EmojiBurst({ x, y, duration = 1500 }) {
   const [particles, setParticles] = useState([]);
 
   useEffect(() => {
-    // Create 5-8 floating particles
     const particleCount = Math.floor(Math.random() * 4) + 5;
     const newParticles = Array.from({ length: particleCount }).map((_, i) => ({
       id: i,
@@ -16,7 +15,6 @@ export default function EmojiBurst({ x, y, duration = 1500 }) {
     }));
     setParticles(newParticles);
 
-    // Auto-unmount after animation
     const timer = setTimeout(() => {
       setParticles([]);
     }, duration);
@@ -27,7 +25,11 @@ export default function EmojiBurst({ x, y, duration = 1500 }) {
   if (particles.length === 0) return null;
 
   return (
-    <div className="fixed pointer-events-none z-50" style={{ left: x, top: y }}>
+    <div
+      aria-hidden="true"
+      className="fixed pointer-events-none z-50"
+      style={{ left: x, top: y }}
+    >
       {particles.map((particle) => (
         <div
           key={particle.id}

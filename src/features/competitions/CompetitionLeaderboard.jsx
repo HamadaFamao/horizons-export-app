@@ -1,4 +1,5 @@
 import React, { useCallback, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {redactCompetitorIdentities} from './identities';
 import {useIdentityFreshness} from './useIdentityFreshness';
 import { RefreshCw } from 'lucide-react';
@@ -8,7 +9,9 @@ import { CLOSED_STATES, leaderboardCycle, rankingPresentation, validateLeaderboa
 
 // Shared read-only surface. The adapter remains responsible for approved reads.
 export default function CompetitionLeaderboard({ cycle, mode, active = true, prefetch=null }) {
-  const { adapter, arabic: ar } = useCompetition();
+  const { adapter, arabic } = useCompetition();
+  const { t, i18n } = useTranslation();
+  const langOpts = arabic && !i18n.language?.startsWith('ar') ? { lng: 'ar' } : undefined;
   const { id, state, revision, contract_version, cancellation_reason: cancellation } = cycle;
   const cancelled = state === 'cancelled' || Boolean(cancellation);
   const enabled = state !== 'draft' && !cancelled;
@@ -37,18 +40,19 @@ export default function CompetitionLeaderboard({ cycle, mode, active = true, pre
   const identityFresh = useIdentityFreshness(query);
   const displayedCycle = leaderboardCycle(cycle, query.data);
   const displayedBoard = query.data?.identity_state && !identityFresh ? redactCompetitorIdentities(query.data) : query.data;
-  if(adapter.signedOut) return <p className="champ-empty">{ar?'سجّل الدخول لعرض ترتيب المنافسين وترتيبك.':'Sign in to see the leaderboard and your rank.'}</p>;
+  const refreshLabel = t('s3.competitions.leaderboard.refreshRankings', langOpts);
+  if (adapter.signedOut) return <p className="champ-empty">{t('s3.competitions.leaderboard.signInPrompt', langOpts)}</p>;
   if (!enabled) return <div className="champ-empty">{cancelled
-    ? (ar ? 'تاريخ البطولة محفوظ، من غير توزيع جوائز.' : 'Competition history is preserved without awarding prizes.')
-    : (ar ? 'المسودة ليس لها ترتيب منافسين.' : 'Drafts do not have a leaderboard.')}</div>;
+    ? t('s3.competitions.leaderboard.cancelledHistory', langOpts)
+    : t('s3.competitions.leaderboard.draftNoBoard', langOpts)}</div>;
   return <div className="champ-results" aria-busy={Boolean(query.loading || query.refreshing)}>
     <QueryState query={query}>{query.data?.available && <>
       {['settlement_pending', 'settled', 'archived'].includes(displayedCycle.state) && !rankingPresentation(displayedCycle, query.data).final &&
-        <p className="champ-warning">{ar ? 'الترتيب المتاح مؤقت. لم تصل النتائج النهائية بعد.' : 'Available rankings are provisional. Final results have not arrived yet.'}</p>}
-      {query.data.identity_state && !identityFresh && Boolean(query.data.rows?.length || query.data.my_entry) && <p className="champ-muted" data-identity-state="unavailable">{ar
-        ? (query.data.identity_state==='loading'?'جاري تحميل أسماء وصور المنافسين…':'تفاصيل المنافسين غير متاحة حاليًا. الترتيب والنقاط محفوظان.')
-        : (query.data.identity_state==='loading'?'Loading competitor names and photos…':'Competitor details are currently unavailable. Ranks and scores are preserved.')}</p>}
-      <Leaderboard active={active} cycle={displayedCycle} mode={mode} result={visibleLeaderboard(displayedBoard, displayedCycle)} tools={<button type="button" className="champ-refresh-icon" aria-label={ar ? 'تحديث الترتيب' : 'Refresh rankings'} title={ar ? 'تحديث الترتيب' : 'Refresh rankings'} onClick={query.refresh} disabled={query.loading || query.refreshing}><RefreshCw size={16}/></button>}/>
+        <p className="champ-warning">{t('s3.competitions.leaderboard.provisionalWarning', langOpts)}</p>}
+      {query.data.identity_state && !identityFresh && Boolean(query.data.rows?.length || query.data.my_entry) && <p className="champ-muted" data-identity-state="unavailable">{query.data.identity_state === 'loading'
+        ? t('s3.competitions.leaderboard.loadingIdentities', langOpts)
+        : t('s3.competitions.leaderboard.unavailableIdentities', langOpts)}</p>}
+      <Leaderboard active={active} cycle={displayedCycle} mode={mode} result={visibleLeaderboard(displayedBoard, displayedCycle)} tools={<button type="button" className="champ-refresh-icon" aria-label={refreshLabel} title={refreshLabel} onClick={query.refresh} disabled={query.loading || query.refreshing}><RefreshCw size={16}/></button>}/>
     </>}</QueryState>
   </div>;
 }

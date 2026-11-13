@@ -2,6 +2,7 @@ import { profileInteractionAvailable } from '@/lib/profileInteraction';
 import { giftRequest } from '@/lib/giftRequest';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Coins, Plus } from 'lucide-react';
@@ -24,11 +25,16 @@ export default function ChatGiftModal({
   const { toast } = useToast();
   const navigate = useNavigate();
   const { user } = useAuth();
-  
-  // Wallet state for the modal
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.dir() === 'rtl';
+
   const [walletCoins, setWalletCoins] = useState(0);
 
-  // Load wallet info when modal opens
+  const getGiftDisplayName = (gift) =>
+    (isRtl && gift?.name_ar ? gift.name_ar : gift?.name_en) ||
+    gift?.name_en ||
+    t('s2.chatGifts.giftFallback');
+
   useEffect(() => {
     if (!isOpen || !user) return;
 
@@ -38,16 +44,15 @@ export default function ChatGiftModal({
         .select('coins')
         .eq('user_id', user.id)
         .single();
-      
+
       if (data) {
         setWalletCoins(data.coins);
       }
     };
-    
+
     loadWallet();
   }, [isOpen, user]);
 
-  // Load gifts on mount - filter only chat-enabled general gifts
   useEffect(() => {
     if (!isOpen) return;
 
@@ -63,8 +68,8 @@ export default function ChatGiftModal({
         if (error) {
           console.error('Error loading gifts:', error);
           toast({
-            title: 'Error',
-            description: 'Failed to load gifts',
+            title: t('s2.chatGifts.errorTitle'),
+            description: t('s2.chatGifts.failedLoadGifts'),
             variant: 'destructive',
           });
           return;
@@ -74,8 +79,8 @@ export default function ChatGiftModal({
       } catch (err) {
         console.error('Exception loading gifts:', err);
         toast({
-          title: 'Error',
-          description: 'Failed to load gifts',
+          title: t('s2.chatGifts.errorTitle'),
+          description: t('s2.chatGifts.failedLoadGifts'),
           variant: 'destructive',
         });
       } finally {
@@ -84,20 +89,17 @@ export default function ChatGiftModal({
     };
 
     loadGifts();
-  }, [isOpen, toast]);
+  }, [isOpen, toast, t]);
 
-    // Filter: only show general gifts in chat (no VIP/Lucky/Exclusive)
-  const filteredGifts = gifts.filter(g => 
-    g.category === 'general' && 
-    !g.is_vip_only && 
-    !g.is_lucky
+  const filteredGifts = gifts.filter(
+    (g) => g.category === 'general' && !g.is_vip_only && !g.is_lucky
   );
 
   const handleSendGift = async () => {
     if (!selectedGift || !user) {
       toast({
-        title: 'Error',
-        description: 'Please select a gift',
+        title: t('s2.chatGifts.errorTitle'),
+        description: t('s2.chatGifts.pleaseSelectGift'),
         variant: 'destructive',
       });
       return;
@@ -107,51 +109,49 @@ export default function ChatGiftModal({
     let settled = false;
 
     try {
-      // Check if recipient has do_not_disturb enabled
       const recipientAvailable = await profileInteractionAvailable(supabase, recipientId);
 
       if (!recipientAvailable) {
         toast({
-          title: '🔕 Not Available',
-          description: `${recipientName} is not accepting gifts at the moment.`,
+          title: t('s2.chatGifts.notAvailableTitle'),
+          description: t('s2.chatGifts.recipientNotAcceptingGifts', {
+            name: recipientName,
+          }),
           variant: 'destructive',
         });
         setIsSending(false);
         return;
       }
 
-      // 1. Call RPC directly with standard error handling
-      const { data, error } = await giftRequest(supabase, user.id, 'send_gift_secure', {
+      const { error } = await giftRequest(supabase, user.id, 'send_gift_secure', {
         p_gift_id: selectedGift.id,
         p_recipient_id: recipientId,
-        p_sender_id: user.id
+        p_sender_id: user.id,
       });
 
-      // 2. Check error first
       if (error) {
         console.error('❌ Gift send error:', error);
-        
         toast({
-          title: 'Transaction Failed',
-          description: error.message || 'Failed to send gift',
+          title: t('s2.chatGifts.transactionFailedTitle'),
+          description: error.message || t('s2.chatGifts.failedSendGift'),
           variant: 'destructive',
         });
-        setIsSending(false); // Re-enable button
+        setIsSending(false);
         return;
       }
 
       settled = true;
-      // 3. Success path
       toast({
-        title: 'Gift Sent! 🎁',
-        description: `Successfully sent ${selectedGift.name_en} to ${recipientName}`,
+        title: t('s2.chatGifts.giftSentTitle'),
+        description: t('s2.chatGifts.giftSentToRecipientDesc', {
+          gift: getGiftDisplayName(selectedGift),
+          name: recipientName,
+        }),
         className: 'bg-green-50 border-green-200 text-green-800',
       });
 
-      // 4. Refresh global wallet state (best effort)
       fetchUserWallet(user.id).catch(console.error);
-      
-      // 5. Refresh local wallet state in modal
+
       const { data: walletData } = await supabase
         .from('wallets')
         .select('coins')
@@ -161,26 +161,24 @@ export default function ChatGiftModal({
         setWalletCoins(walletData.coins);
       }
 
-
-      // Canonical chat message is created by the settlement trigger.
-      // 7. Close modal
       onClose();
 
-      // 8. Notify parent
       if (typeof onGiftSelected === 'function') {
         onGiftSelected({ sent: true, gift: selectedGift, message: customMessage });
       }
 
-      // Reset local state
       setSelectedGift(null);
       setCustomMessage('');
-      
     } catch (err) {
-      if (settled) { setIsSending(false); onClose(); return; }
+      if (settled) {
+        setIsSending(false);
+        onClose();
+        return;
+      }
       console.error('Exception sending gift:', err);
       toast({
-        title: 'Error',
-        description: err.message || 'An unexpected error occurred.',
+        title: t('s2.chatGifts.errorTitle'),
+        description: err.message || t('s2.chatGifts.unexpectedError'),
         variant: 'destructive',
       });
       setIsSending(false);
@@ -195,33 +193,42 @@ export default function ChatGiftModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center">
-      <div 
+    <div
+      dir={i18n.dir()}
+      className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center"
+    >
+      <div
         className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
-      
+
       <div className="relative w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-h-[85vh] overflow-hidden flex flex-col animate-in slide-in-from-bottom duration-300">
         {/* Header */}
         <div className="flex-shrink-0 bg-white border-b border-gray-100 p-4 flex items-center justify-between">
-            <div className="flex flex-col">
-              <h2 className="text-lg font-bold text-gray-900">Send a gift to {recipientName}</h2>
-              <p className="text-xs text-gray-500">Unlock chat & rewards</p>
-            </div>
-          
-            <div className="flex items-center gap-3">
-                 <CoinsBadge 
-                    coins={walletCoins} 
-                    onClick={handleNavigateToCoins} 
-                    className="flex-shrink-0"
-                 />
-                 <button
-                    onClick={onClose}
-                    className="p-1 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-gray-600"
-                  >
-                    ✕
-                  </button>
-            </div>
+          <div className="flex flex-col">
+            <h2 className="text-lg font-bold text-gray-900">
+              {t('s2.chatGifts.sendGiftToName', { name: recipientName })}
+            </h2>
+            <p className="text-xs text-gray-500">
+              {t('s2.chatGifts.unlockChatAndRewards')}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <CoinsBadge
+              coins={walletCoins}
+              onClick={handleNavigateToCoins}
+              className="flex-shrink-0"
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t('s2.chatGifts.closeModalAria')}
+              className="p-1 hover:bg-gray-100 rounded-full transition-colors text-gray-400 hover:text-gray-600"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         {/* Content */}
@@ -229,58 +236,63 @@ export default function ChatGiftModal({
           {loadingGifts ? (
             <div className="flex flex-col items-center justify-center h-48">
               <Loader2 className="w-8 h-8 animate-spin text-rose-500 mb-2" />
-              <p className="text-gray-500">Loading gifts...</p>
+              <p className="text-gray-500">{t('s2.chatGifts.loadingGifts')}</p>
             </div>
           ) : filteredGifts.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-48 text-gray-500">
-               <p>No gifts available currently.</p>
+              <p>{t('s2.chatGifts.noGiftsCurrently')}</p>
             </div>
           ) : (
             <>
-              {/* Gift grid */}
               <div className="grid grid-cols-3 gap-3 mb-6">
-                {filteredGifts.map((gift) => (
-                  <button
-                    key={gift.id}
-                    onClick={() => setSelectedGift(gift)}
-                    disabled={isSending}
-                    className={`relative p-3 rounded-xl border-2 transition-all flex flex-col items-center gap-2 group ${
-                      selectedGift?.id === gift.id
-                        ? 'border-rose-500 bg-rose-50 shadow-md transform scale-105'
-                        : 'border-gray-100 bg-white hover:border-rose-200 hover:shadow-sm'
-                    } ${isSending ? 'opacity-50 cursor-not-allowed' : ''}`}
-                  >
-                    {/* Icon */}
-                    <div className="w-12 h-12 relative">
-                        <img 
-                            src={gift.icon_url} 
-                            alt={gift.name_en}
-                            className="w-full h-full object-contain drop-shadow-sm group-hover:scale-110 transition-transform"
-                            onError={(e) => { e.target.src = 'https://placehold.co/64x64?text=Gift' }} 
+                {filteredGifts.map((gift) => {
+                  const giftName = getGiftDisplayName(gift);
+                  return (
+                    <button
+                      key={gift.id}
+                      type="button"
+                      onClick={() => setSelectedGift(gift)}
+                      disabled={isSending}
+                      className={`relative p-3 rounded-xl border-2 transition-all flex flex-col items-center gap-2 group ${
+                        selectedGift?.id === gift.id
+                          ? 'border-rose-500 bg-rose-50 shadow-md transform scale-105'
+                          : 'border-gray-100 bg-white hover:border-rose-200 hover:shadow-sm'
+                      } ${isSending ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    >
+                      <div className="w-12 h-12 relative">
+                        <img
+                          src={gift.icon_url}
+                          alt={giftName}
+                          className="w-full h-full object-contain drop-shadow-sm group-hover:scale-110 transition-transform"
+                          onError={(e) => {
+                            e.target.src = 'https://placehold.co/64x64?text=Gift';
+                          }}
                         />
-                    </div>
-                    
-                    <div className="text-center w-full">
-                        <p className="text-xs font-semibold text-gray-900 truncate w-full">{gift.name_en}</p>
-                        <p className="text-[10px] text-amber-600 font-bold mt-0.5 flex items-center justify-center gap-0.5">
-                            <Coins className="w-3 h-3" />
-                            {gift.cost}
+                      </div>
+
+                      <div className="text-center w-full">
+                        <p className="text-xs font-semibold text-gray-900 truncate w-full">
+                          {giftName}
                         </p>
-                    </div>
-                  </button>
-                ))}
+                        <p className="text-[10px] text-amber-600 font-bold mt-0.5 flex items-center justify-center gap-0.5">
+                          <Coins className="w-3 h-3" />
+                          {gift.cost}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
 
-              {/* Custom message */}
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Gift note (temporarily unavailable)
+                  {t('s2.chatGifts.giftNoteUnavailableLabel')}
                 </label>
                 <textarea
                   value={customMessage}
                   onChange={(e) => setCustomMessage(e.target.value)}
                   disabled
-                  placeholder="Notes are temporarily unavailable to avoid duplicate gift messages."
+                  placeholder={t('s2.chatGifts.giftNoteUnavailablePlaceholder')}
                   className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white text-sm disabled:opacity-50"
                   rows="2"
                 />
@@ -291,36 +303,36 @@ export default function ChatGiftModal({
 
         {/* Footer */}
         <div className="p-4 border-t border-gray-100 bg-white flex gap-3">
-             {/* Send Button */}
-            <button
-                onClick={handleSendGift}
-                disabled={!selectedGift || isSending || loadingGifts}
-                className={`flex-1 py-3.5 rounded-xl font-bold text-white transition-all flex items-center justify-center gap-2 ${
-                    !selectedGift || isSending || loadingGifts
-                    ? 'bg-gray-200 cursor-not-allowed text-gray-400'
-                    : 'bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 shadow-md hover:shadow-lg'
-                }`}
-            >
-                {isSending ? (
-                    <>
-                        <Loader2 className="w-5 h-5 animate-spin" />
-                        Sending...
-                    </>
-                ) : (
-                    'Send Gift'
-                )}
-            </button>
+          <button
+            type="button"
+            onClick={handleSendGift}
+            disabled={!selectedGift || isSending || loadingGifts}
+            className={`flex-1 py-3.5 rounded-xl font-bold text-white transition-all flex items-center justify-center gap-2 ${
+              !selectedGift || isSending || loadingGifts
+                ? 'bg-gray-200 cursor-not-allowed text-gray-400'
+                : 'bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 shadow-md hover:shadow-lg'
+            }`}
+          >
+            {isSending ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                {t('s2.chatGifts.sending')}
+              </>
+            ) : (
+              t('s2.chatGifts.sendGiftBtn')
+            )}
+          </button>
 
-             {/* Top Up Button */}
-             <button
-                onClick={handleNavigateToCoins}
-                disabled={isSending}
-                className="px-4 py-3.5 rounded-xl font-bold text-amber-600 bg-amber-50 hover:bg-amber-100 transition-colors flex items-center justify-center gap-1 border border-amber-200 disabled:opacity-50"
-                title="Top up your coins"
-            >
-                 <Plus className="w-4 h-4" strokeWidth={3} />
-                 Top Up
-            </button>
+          <button
+            type="button"
+            onClick={handleNavigateToCoins}
+            disabled={isSending}
+            className="px-4 py-3.5 rounded-xl font-bold text-amber-600 bg-amber-50 hover:bg-amber-100 transition-colors flex items-center justify-center gap-1 border border-amber-200 disabled:opacity-50"
+            title={t('s2.chatGifts.topUpCoinsTitle')}
+          >
+            <Plus className="w-4 h-4" strokeWidth={3} />
+            {t('s2.chatGifts.topUpBtn')}
+          </button>
         </div>
       </div>
     </div>

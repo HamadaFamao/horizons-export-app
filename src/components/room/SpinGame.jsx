@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { Loader2, X, Settings } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 const FALLBACK_AVATAR =
   "data:image/svg+xml;utf8," +
@@ -27,6 +28,8 @@ export default function SpinGame({
   onCoinsUpdated,
   onSpinResult,
 }) {
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.dir() === 'rtl';
   const [sessions, setSessions] = useState([]);
   const [currentSession, setCurrentSession] = useState(null);
   const [players, setPlayers] = useState([]);
@@ -310,7 +313,7 @@ export default function SpinGame({
     const profilesMap = new Map((profiles || []).map(p => [p.id, p]));
     const merged = playersData.map(p => ({
       ...p,
-      name: profilesMap.get(p.user_id)?.name || 'User',
+      name: profilesMap.get(p.user_id)?.name || t('s2.spinGame.fallbackUser'),
       avatar_url: profilesMap.get(p.user_id)?.avatar_url || null,
     }));
 
@@ -371,7 +374,7 @@ export default function SpinGame({
 
     if (String(winnerPlayer.user_id) === String(user?.id)) {
       !staffPractice && onSpinResult?.({
-        winnerName: winnerPlayer.name || 'User',
+        winnerName: winnerPlayer.name || t('s2.spinGame.fallbackUser'),
         winnerAvatar: winnerPlayer.avatar_url || null,
         winnerId: winnerPlayer.user_id,
         winnerCoins: sessionRow.winner_coins || 0,
@@ -494,7 +497,7 @@ export default function SpinGame({
             ctx.shadowBlur = 6;
             ctx.lineWidth = 3;
             ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-            const shortName = (player.name || 'User').slice(0, 8);
+            const shortName = (player.name || t('s2.spinGame.fallbackUser')).slice(0, 8);
             ctx.strokeText(shortName, 0, 24);
             ctx.fillText(shortName, 0, 24);
             ctx.restore();
@@ -523,7 +526,7 @@ export default function SpinGame({
           ctx.shadowBlur = 6;
           ctx.lineWidth = 3;
           ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-          const shortName = (player.name || 'User').slice(0, 8);
+          const shortName = (player.name || t('s2.spinGame.fallbackUser')).slice(0, 8);
           ctx.strokeText(shortName, 0, 4);
           ctx.fillText(shortName, 0, 4);
           ctx.restore();
@@ -622,7 +625,7 @@ export default function SpinGame({
       setCurrentSession(data);
       setPlayers([]);
     } catch (err) {
-      alert(err.message || 'Failed to create game');
+      alert(err.message || t('s2.spinGame.errorCreateFailed'));
     } finally {
       setCreating(false);
     }
@@ -631,7 +634,7 @@ export default function SpinGame({
   const joinSession = async () => {
     if (!currentSession?.id || !user?.id) return;
     if (userCoins < currentSession.entry_cost) {
-      alert(`Not enough coins. Need ${currentSession.entry_cost} coins.`);
+      alert(t('s2.spinGame.notEnoughCoinsJoin', { amount: currentSession.entry_cost }));
       return;
     }
     setJoining(true);
@@ -641,11 +644,11 @@ export default function SpinGame({
         p_user_id: user.id,
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || 'Failed to join');
+      if (!data?.success) throw new Error(data?.error || t('s2.spinGame.errorJoinFailed'));
       onCoinsUpdated?.();
       await loadPlayers(currentSession.id);
     } catch (err) {
-      alert(err.message || 'Failed to join');
+      alert(err.message || t('s2.spinGame.errorJoinFailed'));
     } finally {
       setJoining(false);
     }
@@ -660,11 +663,11 @@ export default function SpinGame({
         p_user_id: user.id,
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || 'Failed to leave');
+      if (!data?.success) throw new Error(data?.error || t('s2.spinGame.errorLeaveFailed'));
       onCoinsUpdated?.();
       await loadPlayers(currentSession.id);
     } catch (err) {
-      alert(err.message || 'Failed to leave');
+      alert(err.message || t('s2.spinGame.errorLeaveFailed'));
     } finally {
       setLeaving(false);
     }
@@ -672,7 +675,7 @@ export default function SpinGame({
 
   const cancelSession = async () => {
     if (!currentSession?.id || !user?.id) return;
-    const confirmed = window.confirm('Cancel game? All players will be refunded.');
+    const confirmed = window.confirm(t('s2.spinGame.confirmCancelGame'));
     if (!confirmed) return;
     try {
       const { data, error } = await supabase.rpc('cancel_spin_session', {
@@ -682,8 +685,8 @@ export default function SpinGame({
 
       if (error || !data?.success) {
         throw new Error(data?.error === 'Cannot cancel after start'
-          ? 'This game has started and cannot be cancelled or refunded.'
-          : 'Cancellation could not be confirmed. Please refresh the game before retrying.');
+          ? t('s2.spinGame.errorCancelAfterStart')
+          : t('s2.spinGame.errorCancelUnconfirmed'));
       }
 
       onCoinsUpdated?.();
@@ -695,14 +698,14 @@ export default function SpinGame({
       setRotation(0);
       handledFinishRef.current = null;
     } catch (err) {
-      alert(err.message || 'Failed to cancel');
+      alert(err.message || t('s2.spinGame.errorCancelFailed'));
     }
   };
 
   const startSpin = async () => {
     if (!currentSession?.id || !canModerate) return;
     if (players.length < 2) {
-      alert('Need at least 2 players to spin');
+      alert(t('s2.spinGame.needMinPlayersToSpin'));
       return;
     }
 
@@ -711,13 +714,13 @@ export default function SpinGame({
       p_session_id: currentSession.id,
     });
     if (startError || !started?.success) {
-      alert('The spin could not be started. Please refresh the game and try again.');
+      alert(t('s2.spinGame.errorSpinStartFailed'));
       return;
     }
     const winnerPlayer = players.find(player => String(player.user_id) === String(started.winner_id));
     if (!winnerPlayer) {
       await loadPlayers(currentSession.id);
-      alert('The game changed. Please reopen it to continue.');
+      alert(t('s2.spinGame.errorGameChanged'));
       return;
     }
     startSpinSound();
@@ -765,7 +768,7 @@ export default function SpinGame({
           p_winner_seat: winnerPlayer.seat_number,
         });
         if (settleError || !settled?.success) {
-          alert('The result could not be confirmed yet. Reopen the game to recover the same result.');
+          alert(t('s2.spinGame.errorResultUnconfirmed'));
           return;
         }
         onCoinsUpdated?.();
@@ -781,14 +784,14 @@ export default function SpinGame({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[85]" onClick={() => { setShowSettingsMenu(false); onClose(); }}>
+    <div className="fixed inset-0 z-[85]" dir={isRtl ? 'rtl' : 'ltr'} onClick={() => { setShowSettingsMenu(false); onClose(); }}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       <div
         className="absolute inset-x-0 bottom-0 bg-slate-900 rounded-t-3xl 
           shadow-2xl flex flex-col overflow-hidden max-h-[85vh]"
         onClick={e => e.stopPropagation()}
       >
-        {staffPractice && <div role="status" className="px-4 py-2 text-xs text-teal-100 bg-teal-900/70 border-b border-teal-400/30">Staff practice · Free entry · No Coins prizes or competition ranking</div>}
+        {staffPractice && <div role="status" className="px-4 py-2 text-xs text-teal-100 bg-teal-900/70 border-b border-teal-400/30">{t('s2.spinGame.staffPracticeBanner')}</div>}
         {/* Header */}
         <div className="flex justify-center pt-2 pb-1">
           <div className="w-10 h-1 rounded-full bg-white/20" />
@@ -797,7 +800,7 @@ export default function SpinGame({
           border-b border-white/10">
           <div className="flex items-center gap-2">
             <span className="text-2xl">🎡</span>
-            <span className="font-bold text-white text-lg">Spin Wheel</span>
+            <span className="font-bold text-white text-lg">{t('s2.spinGame.title')}</span>
           </div>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1 bg-amber-500/20 
@@ -817,14 +820,14 @@ export default function SpinGame({
                 </button>
                 {showSettingsMenu && (
                   <div
-                    className="absolute right-0 top-7 z-50 bg-slate-800 border border-white/10 rounded-xl shadow-xl min-w-[170px] overflow-hidden"
+                    className={`absolute ${isRtl ? 'left-0' : 'right-0'} top-7 z-50 bg-slate-800 border border-white/10 rounded-xl shadow-xl min-w-[170px] overflow-hidden`}
                     onClick={e => e.stopPropagation()}
                   >
                     <button
                       onClick={() => setSoundMuted(v => !v)}
-                      className="w-full text-left px-4 py-2.5 text-white font-bold text-sm hover:bg-white/10 transition"
+                      className={`w-full ${isRtl ? 'text-right' : 'text-left'} px-4 py-2.5 text-white font-bold text-sm hover:bg-white/10 transition`}
                     >
-                      {soundMuted ? '🔇 Unmute Game Sound' : '🔊 Mute Game Sound'}
+                      {soundMuted ? t('s2.spinGame.unmuteSound') : t('s2.spinGame.muteSound')}
                     </button>
                     {canModerate && currentSession?.status === 'waiting' && (
                       <button
@@ -832,16 +835,16 @@ export default function SpinGame({
                           setShowSettingsMenu(false);
                           cancelSession();
                         }}
-                        className="w-full text-left px-4 py-2.5 text-rose-400 font-bold text-sm hover:bg-rose-500/10 transition"
+                        className={`w-full ${isRtl ? 'text-right' : 'text-left'} px-4 py-2.5 text-rose-400 font-bold text-sm hover:bg-rose-500/10 transition`}
                       >
-                        🚫 Cancel Game
+                        {t('s2.spinGame.cancelGame')}
                       </button>
                     )}
                   </div>
                 )}
               </div>
             )}
-            <button onClick={onClose} className="text-white/50 hover:text-white">
+            <button onClick={onClose} aria-label={t('s2.spinGame.close')} className="text-white/50 hover:text-white">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -857,7 +860,7 @@ export default function SpinGame({
             <div className="flex flex-col items-center gap-4 py-8">
               <div className="text-6xl animate-bounce">🏆</div>
               <div className="text-white font-black text-2xl text-center">
-                Winner!
+                {t('s2.spinGame.winnerTitle')}
               </div>
               <img
                 src={winner.avatar_url || FALLBACK_AVATAR}
@@ -871,7 +874,7 @@ export default function SpinGame({
               </div>
               <div className="bg-amber-500/20 border border-amber-500/40 
                 rounded-2xl px-6 py-3 text-center">
-                <div className="text-amber-300 text-sm font-bold">Won</div>
+                <div className="text-amber-300 text-sm font-bold">{t('s2.spinGame.wonLabel')}</div>
                 <div className="text-amber-200 text-3xl font-black">
                   🪙 {winnerCoins.toLocaleString()}
                 </div>
@@ -884,25 +887,25 @@ export default function SpinGame({
               <div className="flex items-center justify-between 
                 bg-white/5 rounded-2xl px-4 py-3 gap-2">
                 <div>
-                  <div className="text-white/50 text-xs">Entry</div>
+                  <div className="text-white/50 text-xs">{t('s2.spinGame.entryLabel')}</div>
                   <div className="text-amber-300 font-black">
                     🪙 {currentSession.entry_cost.toLocaleString()}
                   </div>
                 </div>
                 <div className="text-center">
-                  <div className="text-white/50 text-xs">Players</div>
+                  <div className="text-white/50 text-xs">{t('s2.spinGame.playersLabel')}</div>
                   <div className="text-white font-bold">
                     {players.length} / {currentSession.max_players}
                   </div>
                 </div>
                 <div className="text-center">
-                  <div className="text-white/50 text-xs">Prize</div>
+                  <div className="text-white/50 text-xs">{t('s2.spinGame.prizeLabel')}</div>
                   <div className="text-emerald-300 font-black">
                     🪙 {netPrize.toLocaleString()}
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-white/50 text-xs">My Coins</div>
+                <div className={isRtl ? 'text-left' : 'text-right'}>
+                  <div className="text-white/50 text-xs">{t('s2.spinGame.myCoinsLabel')}</div>
                   <div className={`font-black text-sm ${
                     userCoins >= currentSession.entry_cost
                       ? 'text-white'
@@ -962,13 +965,12 @@ export default function SpinGame({
                             {player.name}
                           </span>
                           {String(player.user_id) === String(user?.id) && (
-                            <span className="text-[9px] text-amber-300 
-                              font-bold ml-auto shrink-0">You</span>
+                            <span className={`text-[9px] text-amber-300 font-bold ${isRtl ? 'mr-auto' : 'ml-auto'} shrink-0`}>{t('s2.spinGame.youBadge')}</span>
                           )}
                         </>
                       ) : (
                         <span className="text-white/30 text-xs">
-                          Seat #{i + 1}
+                          {t('s2.spinGame.seatNumber', { seat: i + 1 })}
                         </span>
                       )}
                     </div>
@@ -989,7 +991,7 @@ export default function SpinGame({
                     {joining ? (
                       <Loader2 className="w-4 h-4 animate-spin mx-auto" />
                     ) : (
-                      (staffPractice ? 'Join free practice' : `Join 🪙 ${currentSession.entry_cost.toLocaleString()}`)
+                      (staffPractice ? t('s2.spinGame.joinFreePractice') : t('s2.spinGame.joinWithCost', { amount: currentSession.entry_cost.toLocaleString() }))
                     )}
                   </button>
                 )}
@@ -1004,7 +1006,7 @@ export default function SpinGame({
                   >
                     {leaving ? (
                       <Loader2 className="w-4 h-4 animate-spin mx-auto" />
-                    ) : 'Leave & Refund'}
+                    ) : t('s2.spinGame.leaveAndRefund')}
                   </button>
                 )}
 
@@ -1018,7 +1020,7 @@ export default function SpinGame({
                   >
                     {spinning ? (
                       <Loader2 className="w-4 h-4 animate-spin mx-auto" />
-                    ) : '🎡 Spin!'}
+                    ) : t('s2.spinGame.spinAction')}
                   </button>
                 )}
               </div>
@@ -1028,13 +1030,13 @@ export default function SpinGame({
             canModerate ? (
               <div className="flex flex-col gap-5">
                 <div className="text-center text-white/50 text-sm">
-                  No active spin game. Create one!
+                  {t('s2.spinGame.noActiveCreatePrompt')}
                 </div>
 
                 {/* Max Players */}
                 <div>
                   <div className="text-white/70 text-sm font-bold mb-2">
-                    👥 Number of Players
+                    {t('s2.spinGame.numberOfPlayers')}
                   </div>
                   <div className="grid grid-cols-4 gap-2">
                     {MAX_PLAYERS_OPTIONS.map(n => (
@@ -1057,7 +1059,7 @@ export default function SpinGame({
                 {/* Entry Cost */}
                 <div>
                   <div className="text-white/70 text-sm font-bold mb-2">
-                    🪙 Entry Cost
+                    {t('s2.spinGame.entryCostLabel')}
                   </div>
                   <div className="grid grid-cols-3 gap-2">
                     {(staffPractice ? [0] : ENTRY_COST_OPTIONS).map(c => (
@@ -1080,13 +1082,13 @@ export default function SpinGame({
                 {/* Prize Preview */}
                 <div className="bg-white/5 rounded-2xl p-4 text-center">
                   <div className="text-white/50 text-xs mb-1">
-                    {staffPractice ? 'Practice only · No Coins awarded' : 'Winner gets (after 10% fee)'}
+                    {staffPractice ? t('s2.spinGame.practiceOnlyNoCoins') : t('s2.spinGame.winnerGetsAfterFee')}
                   </div>
                   <div className="text-amber-300 font-black text-2xl">
                     🪙 {Math.floor(entryCost * maxPlayers * 0.9).toLocaleString()}
                   </div>
                   <div className="text-white/30 text-xs mt-1">
-                    {entryCost.toLocaleString()} × {maxPlayers} players
+                    {t('s2.spinGame.costTimesPlayers', { cost: entryCost.toLocaleString(), count: maxPlayers })}
                   </div>
                 </div>
 
@@ -1101,15 +1103,15 @@ export default function SpinGame({
                 >
                   {creating ? (
                     <Loader2 className="w-5 h-5 animate-spin mx-auto" />
-                  ) : '🎡 Create Spin Game'}
+                  ) : t('s2.spinGame.createSpinGame')}
                 </button>
               </div>
             ) : (
               <div className="text-center text-white/40 py-12">
                 <div className="text-4xl mb-3">🎡</div>
-                <div className="text-sm">No active spin game</div>
+                <div className="text-sm">{t('s2.spinGame.noActiveGame')}</div>
                 <div className="text-xs mt-1">
-                  Wait for the host to start one
+                  {t('s2.spinGame.waitForHost')}
                 </div>
               </div>
             )

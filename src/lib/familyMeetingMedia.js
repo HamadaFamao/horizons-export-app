@@ -1,4 +1,5 @@
 import { Room, RoomEvent, Track, DisconnectReason, createLocalVideoTrack } from 'livekit-client';
+import i18n from '@/i18n';
 import { MEETING_BACKGROUNDS, prepareMeetingBackground } from './familyMeetingBackground.js';
 
 export const emptyMedia = { status:'idle',participants:[],screens:[],error:null,devicePending:'',canPlayAudio:true,mutedByLeader:false,background:'none' };
@@ -7,25 +8,28 @@ export function mediaError(error, device) {
   if (['NotFoundError','DevicesNotFoundError'].includes(error?.name)) return `${device}_missing`;
   return device ? `${device}_failed` : 'connection_failed';
 }
-export function mediaMessage(code, ar = false) {
-  const messages = {
-    microphone_denied:['Microphone access was denied. Allow it in your browser settings, then try again. You can still listen.','إذن الميكروفون مرفوض. اسمح به من إعدادات المتصفح وحاول تاني. تقدر تسمع اللقاء.'],
-    camera_denied:['Camera access was denied. Allow it in your browser settings, then try again.','إذن الكاميرا مرفوض. اسمح به من إعدادات المتصفح وحاول تاني.'],
-    microphone_missing:['No microphone was found. Connect one and try again.','مش لاقيين ميكروفون. وصّله وحاول تاني.'],
-    camera_missing:['No camera was found. Connect one and try again.','مش لاقيين كاميرا. وصّلها وحاول تاني.'],
-    microphone_failed:['The microphone could not start. Check whether another app is using it and try again.','الميكروفون مش قادر يشتغل. اتأكد إن مفيش تطبيق تاني بيستخدمه وحاول تاني.'],
-    camera_failed:['The camera could not start. Check whether another app is using it and try again.','الكاميرا مش قادرة تشتغل. اتأكد إن مفيش تطبيق تاني بيستخدمها وحاول تاني.'],
-    background_unsupported:['Background effects are not supported by this browser. Your camera is off. Choose None to use it without an effect.','المتصفح لا يدعم الخلفيات. الكاميرا مقفولة. اختار بدون خلفية لتشغيلها.'],
-    background_failed:['The background could not load. Your camera stayed off. Try again or choose None.','الخلفية لم تتحمل. الكاميرا فضلت مقفولة. حاول تاني أو اختار بدون خلفية.'],
-    connection_failed:['We couldn’t connect to the meeting. Check your connection and join again.','مش قادرين نتصل باللقاء. راجع الإنترنت وانضم من جديد.'],
-    disconnected:['Your meeting connection ended. You can join again when you’re ready.','اتصالك باللقاء انتهى. تقدر تنضم من جديد لما تكون جاهز.'],
-    duplicate:['This meeting was opened on another tab or device.','اللقاء اتفتح في تبويب أو جهاز تاني.'],
-    removed:['Your meeting access changed or the meeting host removed you.','صلاحية دخولك اتغيّرت أو المسؤول عن اللقاء أخرجك.'],
-    ended:['The meeting host ended this meeting.','المسؤول عن اللقاء أنهى اللقاء.'],
-    joining:['Connecting to your Family…','جاري الاتصال بعيلتك…'],
-    reconnecting:['Connection interrupted. Reconnecting — your microphone and camera settings will be kept.','الاتصال اتقطع. بنحاول نرجّعه مع الاحتفاظ بإعدادات الميكروفون والكاميرا.'],
-  };
-  return (messages[code] || messages.connection_failed)[ar?1:0];
+
+const KNOWN_MEDIA_MESSAGE_KEYS = new Set([
+  'microphone_denied',
+  'camera_denied',
+  'microphone_missing',
+  'camera_missing',
+  'microphone_failed',
+  'camera_failed',
+  'background_unsupported',
+  'background_failed',
+  'connection_failed',
+  'disconnected',
+  'duplicate',
+  'removed',
+  'ended',
+  'joining',
+  'reconnecting',
+]);
+
+export function mediaMessage(code) {
+  const knownKey = KNOWN_MEDIA_MESSAGE_KEYS.has(code) ? code : 'connection_failed';
+  return i18n.t(`s4.familyCore.mediaMessages.${knownKey}`);
 }
 
 // Owns every track/listener/audio element. Credentials stay in memory for this join.

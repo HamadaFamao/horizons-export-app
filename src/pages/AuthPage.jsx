@@ -48,8 +48,6 @@ import {
  */
 const ENABLE_PHONE_AUTH = import.meta.env.VITE_ENABLE_PHONE_AUTH === 'true';
 
-const RTL_LANG_CODES = new Set(['ar', 'ur', 'fa', 'he']);
-
 const IN_APP_WEBVIEW_REGEX = /FBAN|FBAV|Instagram|Messenger|WebView|wv/i;
 
 const PROVIDER_LABELS = {
@@ -122,21 +120,17 @@ const AppleIcon = () => (
 );
 
 function resolveAuthCallbackUrl() {
-  const isLocalHost =
-    typeof window !== 'undefined' &&
-    ['localhost', '127.0.0.1'].includes(window.location.hostname);
-  return isLocalHost
-    ? `${window.location.origin}/auth/callback`
-    : 'https://getfamo.com/auth/callback';
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return `${window.location.origin}/auth/callback`;
+  }
+  return 'https://getfamo.com/auth/callback';
 }
 
 function resolvePasswordResetUrl() {
-  const isLocalHost =
-    typeof window !== 'undefined' &&
-    ['localhost', '127.0.0.1'].includes(window.location.hostname);
-  return isLocalHost
-    ? `${window.location.origin}/auth?mode=update-password`
-    : 'https://getfamo.com/auth?mode=update-password';
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return `${window.location.origin}/auth?mode=update-password`;
+  }
+  return 'https://getfamo.com/auth?mode=update-password';
 }
 
 function capturePendingReferralCode() {
@@ -197,55 +191,51 @@ function isProviderConfigError(err) {
   );
 }
 
-function localizeAuthError(err, isAr, providerKey = null) {
+function localizeAuthError(err, t, providerKey = null) {
   const raw = String(err?.message || err || '').trim();
   const lower = raw.toLowerCase();
   const providerLabel = providerKey ? PROVIDER_LABELS[providerKey] || providerKey : null;
 
-  if (!raw) {
-    return isAr
-      ? 'حدث خطأ غير متوقع أثناء المصادقة. يرجى المحاولة مرة أخرى.'
-      : 'An unexpected authentication error occurred. Please try again.';
+  if (!raw || lower === 'callback_auth_failed') {
+    return t('s2.auth.errors.unexpected');
   }
   if (isProviderConfigError(raw)) {
     if (providerLabel) {
-      return isAr
-        ? `تسجيل الدخول عبر ${providerLabel} قيد التفعيل حالياً في إعدادات المنصة. يرجى المتابعة بالبريد الإلكتروني وكلمة المرور أو تجربة خيار آخر.`
-        : `${providerLabel} sign-in is currently being configured. Please continue with Email & Password or try another sign-in option.`;
+      return t('s2.auth.errors.providerConfiguringWithName', { provider: providerLabel });
     }
-    return isAr
-      ? 'مزود تسجيل الدخول هذا قيد التفعيل حالياً في إعدادات المنصة. يرجى المتابعة بالبريد الإلكتروني وكلمة المرور أو تجربة خيار آخر.'
-      : 'This sign-in provider is currently being configured. Please continue with Email & Password or try another sign-in option.';
+    return t('s2.auth.errors.providerConfiguringGeneric');
   }
   if (
     lower.includes('access_denied') ||
     lower.includes('user_cancelled') ||
+    lower.includes('user_denied') ||
     lower.includes('user denied') ||
     lower.includes('popup_closed')
   ) {
-    return isAr
-      ? 'تم إلغاء عملية تسجيل الدخول. يمكنك المحاولة مرة أخرى في أي وقت.'
-      : 'Sign-in was cancelled. You can try again whenever you are ready.';
+    return t('s2.auth.errors.cancelled');
+  }
+  if (
+    lower.includes('error getting user email') ||
+    lower.includes('email address not provided') ||
+    (lower.includes('facebook') && lower.includes('email'))
+  ) {
+    return t('s2.auth.errors.facebookEmailMissing');
   }
   if (lower.includes('invalid login credentials')) {
-    return isAr
-      ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة.'
-      : 'Invalid email or password. Please check your credentials.';
+    return t('s2.auth.errors.invalidCredentials');
   }
   if (lower.includes('email not confirmed')) {
-    return isAr
-      ? 'يرجى تأكيد بريدك الإلكتروني أولاً من خلال الرابط المرسل إليك.'
-      : 'Please confirm your email address first via the link sent to your inbox.';
+    return t('s2.auth.errors.emailNotConfirmed');
   }
-  if (lower.includes('user already registered') || lower.includes('already been registered')) {
-    return isAr
-      ? 'هذا الحساب مسجل بالفعل. يرجى تسجيل الدخول بدلاً من ذلك.'
-      : 'This account is already registered. Please sign in instead.';
+  if (
+    lower.includes('user already registered') ||
+    lower.includes('already been registered') ||
+    lower.includes('identity_already_exists')
+  ) {
+    return t('s2.auth.errors.alreadyRegistered');
   }
   if (lower.includes('password should be at least')) {
-    return isAr
-      ? 'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.'
-      : 'Password must be at least 6 characters long.';
+    return t('s2.auth.errors.passwordMinLength');
   }
   if (
     lower.includes('token has expired') ||
@@ -253,9 +243,7 @@ function localizeAuthError(err, isAr, providerKey = null) {
     lower.includes('invalid otp') ||
     lower.includes('token is invalid')
   ) {
-    return isAr
-      ? 'رمز التحقق غير صحيح أو منتهي الصلاحية. يرجى طلب رمز جديد.'
-      : 'Verification code is invalid or expired. Please request a new code.';
+    return t('s2.auth.errors.invalidOtp');
   }
   if (
     lower.includes('rate limit') ||
@@ -263,26 +251,21 @@ function localizeAuthError(err, isAr, providerKey = null) {
     lower.includes('over_email_send_rate_limit') ||
     lower.includes('over_sms_send_rate_limit')
   ) {
-    return isAr
-      ? 'تم إرسال طلبات كثيرة جداً. يرجى الانتظار قليلاً ثم المحاولة مجدداً.'
-      : 'Too many attempts. Please wait a moment before trying again.';
+    return t('s2.auth.errors.rateLimited');
   }
   if (lower.includes('failed to fetch') || lower.includes('network')) {
-    return isAr
-      ? 'تعذر الاتصال بالخادم. يرجى التحقق من اتصالك بالإنترنت.'
-      : 'Network error. Please check your internet connection and try again.';
+    return t('s2.auth.errors.networkError');
+  }
+  if (lower.startsWith('callback_')) {
+    return t('s2.auth.errors.unexpected');
   }
   return raw;
 }
 
 const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
   const { t, i18n } = useTranslation();
-  const activeLangCode = String(i18n.resolvedLanguage || i18n.language || 'en')
-    .toLowerCase()
-    .split('-')[0];
-  const isAr = activeLangCode === 'ar';
-  const isRtl = RTL_LANG_CODES.has(activeLangCode);
-  const dir = isRtl ? 'rtl' : 'ltr';
+  const dir = i18n.dir();
+  const isRtl = dir === 'rtl';
 
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -355,12 +338,6 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
 
   const isBusy = Boolean(oauthLoading) || formLoading;
 
-  const tr = useCallback(
-    (key, enText, arText, options = {}) =>
-      t(key, { ...options, defaultValue: isAr ? arText : enText }),
-    [t, isAr]
-  );
-
   const getSafeReturnPath = useCallback(() => {
     const rawFromPath = location.state?.from?.pathname;
     if (isSafeInternalRoute(rawFromPath)) {
@@ -428,11 +405,13 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
       location.state?.error ||
       urlParams.get('error_description') ||
       urlParams.get('error') ||
+      urlParams.get('error_reason') ||
       hashParams.get('error_description') ||
-      hashParams.get('error');
+      hashParams.get('error') ||
+      hashParams.get('error_reason');
 
     if (incomingError) {
-      const msg = localizeAuthError(incomingError, isAr);
+      const msg = localizeAuthError(incomingError, t);
       if (isProviderConfigError(incomingError)) {
         setConfigNotice(msg);
         setEmailExpanded(true);
@@ -443,8 +422,8 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
       }
       toast({
         title: isProviderConfigError(incomingError)
-          ? tr('auth.providerSetupTitle', 'Sign-In Provider Notice', 'تنبيه طريقة الدخول')
-          : tr('auth.authFailed', 'Authentication Failed', 'فشل تسجيل الدخول'),
+          ? t('s2.auth.providerSetupTitle')
+          : t('s2.auth.authFailed'),
         description: msg,
         variant: isProviderConfigError(incomingError) ? 'default' : 'destructive',
       });
@@ -452,11 +431,13 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
       if (
         urlParams.has('error') ||
         urlParams.has('error_description') ||
+        urlParams.has('error_reason') ||
         location.hash.includes('error')
       ) {
         urlParams.delete('error');
         urlParams.delete('error_description');
         urlParams.delete('error_code');
+        urlParams.delete('error_reason');
         const cleanSearch = urlParams.toString();
         window.history.replaceState(
           {},
@@ -467,7 +448,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
         window.history.replaceState({}, document.title);
       }
     }
-  }, [location.state, location.search, location.hash, location.pathname, isAr, toast, tr]);
+  }, [location.state, location.search, location.hash, location.pathname, toast, t]);
 
   // Countdown timer for Phone OTP resend
   useEffect(() => {
@@ -490,29 +471,39 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
         typeof navigator !== 'undefined' && IN_APP_WEBVIEW_REGEX.test(navigator.userAgent);
 
       if (isInAppBrowser) {
-        const webviewMsg = tr(
-          'auth.openInExternalBrowser',
-          'Please open getfamo.com/auth in Safari or Chrome to sign in with social accounts, or use Email & Password below.',
-          'يرجى فتح getfamo.com/auth في متصفح Safari أو Chrome لتسجيل الدخول، أو استخدام البريد الإلكتروني وكلمة المرور بالأسفل.'
-        );
+        const webviewMsg = t('s2.auth.openInExternalBrowser');
         setError(webviewMsg);
         setEmailExpanded(true);
         setOauthLoading(null);
         return;
       }
 
-      // Preserve referral code before OAuth redirect
       capturePendingReferralCode();
 
       const redirectTo = resolveAuthCallbackUrl();
+
+      if (provider === 'facebook') {
+        const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
+          provider: 'facebook',
+          options: {
+            redirectTo: `${window.location.origin}/auth/callback`,
+            scopes: 'public_profile,email',
+          },
+        });
+
+        if (oauthError) throw oauthError;
+        if (data?.url) {
+          window.location.href = data.url;
+        }
+        return;
+      }
+
       const options = {
         redirectTo,
         skipBrowserRedirect: false,
       };
 
-      if (provider === 'facebook') {
-        options.scopes = 'public_profile,email';
-      } else if (provider === 'google') {
+      if (provider === 'google') {
         options.queryParams = {
           access_type: 'offline',
           prompt: 'select_account',
@@ -530,7 +521,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
         window.location.href = data.url;
       }
     } catch (err) {
-      const msg = localizeAuthError(err, isAr, provider);
+      const msg = localizeAuthError(err, t, provider);
       if (isProviderConfigError(err)) {
         setConfigNotice(msg);
         setEmailExpanded(true);
@@ -539,8 +530,8 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
       }
       toast({
         title: isProviderConfigError(err)
-          ? tr('auth.providerSetupTitle', 'Sign-In Provider Notice', 'تنبيه طريقة الدخول')
-          : tr('auth.signInError', 'Sign-In Error', 'خطأ في تسجيل الدخول'),
+          ? t('s2.auth.providerSetupTitle')
+          : t('s2.auth.signInError'),
         description: msg,
         variant: isProviderConfigError(err) ? 'default' : 'destructive',
       });
@@ -558,46 +549,22 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
 
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
-      setError(
-        tr(
-          'auth.invalidEmail',
-          'Please enter a valid email address.',
-          'يرجى إدخال عنوان بريد إلكتروني صحيح.'
-        )
-      );
+      setError(t('s2.auth.invalidEmail'));
       return;
     }
 
     if (!password || password.length < 6) {
-      setError(
-        tr(
-          'auth.passwordTooShort',
-          'Password must be at least 6 characters.',
-          'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.'
-        )
-      );
+      setError(t('s2.auth.passwordTooShort'));
       return;
     }
 
     if (emailMode === 'signup') {
       if (!fullName.trim() || fullName.trim().length < 2) {
-        setError(
-          tr(
-            'auth.nameRequired',
-            'Please enter your display name (at least 2 characters).',
-            'يرجى إدخال اسم العرض الخاص بك (حرفان على الأقل).'
-          )
-        );
+        setError(t('s2.auth.nameRequired'));
         return;
       }
       if (password !== confirmPassword) {
-        setError(
-          tr(
-            'auth.passwordsMismatch',
-            'Passwords do not match.',
-            'كلمتا المرور غير متطابقتين.'
-          )
-        );
+        setError(t('s2.auth.passwordsMismatch'));
         return;
       }
     }
@@ -613,12 +580,8 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
         if (signInErr) throw signInErr;
 
         toast({
-          title: tr('auth.welcomeBackToast', 'Welcome back!', 'أهلاً بعودتك!'),
-          description: tr(
-            'auth.signedInSuccess',
-            'You have signed in successfully.',
-            'تم تسجيل دخولك بنجاح.'
-          ),
+          title: t('s2.auth.welcomeBackToast'),
+          description: t('s2.auth.signedInSuccess'),
         });
       } else {
         const { data: signUpData, error: signUpErr } = await supabase.auth.signUp({
@@ -637,31 +600,21 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
 
         if (signUpData?.session) {
           toast({
-            title: tr('auth.accountCreated', 'Account Created!', 'تم إنشاء الحساب!'),
-            description: tr(
-              'auth.welcomeToFamo',
-              'Welcome to Famo!',
-              'أهلاً بك في Famo!'
-            ),
+            title: t('s2.auth.accountCreated'),
+            description: t('s2.auth.welcomeToFamo'),
           });
         } else {
-          setInfoBanner(
-            tr(
-              'auth.confirmEmailBanner',
-              'Account created! Please check your email inbox (and spam folder) to confirm your account before signing in.',
-              'تم إنشاء حسابك بنجاح! يرجى التحقق من بريدك الإلكتروني (وصندوق الرسائل غير المرغوب فيها) لتأكيد الحساب قبل تسجيل الدخول.'
-            )
-          );
+          setInfoBanner(t('s2.auth.confirmEmailBanner'));
           setEmailMode('signin');
           setPassword('');
           setConfirmPassword('');
         }
       }
     } catch (err) {
-      const msg = localizeAuthError(err, isAr);
+      const msg = localizeAuthError(err, t);
       setError(msg);
       toast({
-        title: tr('auth.authFailed', 'Authentication Failed', 'تعذر إتمام العملية'),
+        title: t('s2.auth.authFailed'),
         description: msg,
         variant: 'destructive',
       });
@@ -675,12 +628,8 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
     const targetEmail = (resetEmail || email).trim().toLowerCase();
     if (!targetEmail || !targetEmail.includes('@')) {
       toast({
-        title: tr('auth.invalidEmailTitle', 'Invalid Email', 'بريد إلكتروني غير صالح'),
-        description: tr(
-          'auth.invalidEmail',
-          'Please enter a valid email address.',
-          'يرجى إدخال عنوان بريد إلكتروني صحيح.'
-        ),
+        title: t('s2.auth.invalidEmailTitle'),
+        description: t('s2.auth.invalidEmail'),
         variant: 'destructive',
       });
       return;
@@ -698,17 +647,13 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
 
       setResetSent(true);
       toast({
-        title: tr('auth.resetEmailSent', 'Reset Link Sent', 'تم إرسال رابط الاستعادة'),
-        description: tr(
-          'auth.resetEmailSentDesc',
-          'Check your email inbox for instructions to reset your password.',
-          'تحقق من بريدك الإلكتروني لاتباع تعليمات إعادة تعيين كلمة المرور.'
-        ),
+        title: t('s2.auth.resetEmailSent'),
+        description: t('s2.auth.resetEmailSentDesc'),
       });
     } catch (err) {
       toast({
-        title: tr('common.error', 'Error', 'خطأ'),
-        description: localizeAuthError(err, isAr),
+        title: t('s2.auth.errorTitle'),
+        description: localizeAuthError(err, t),
         variant: 'destructive',
       });
     } finally {
@@ -722,23 +667,11 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
     setConfigNotice(null);
 
     if (!newPassword || newPassword.length < 6) {
-      setError(
-        tr(
-          'auth.passwordTooShort',
-          'Password must be at least 6 characters.',
-          'يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.'
-        )
-      );
+      setError(t('s2.auth.passwordTooShort'));
       return;
     }
     if (newPassword !== confirmNewPassword) {
-      setError(
-        tr(
-          'auth.passwordsMismatch',
-          'Passwords do not match.',
-          'كلمتا المرور غير متطابقتين.'
-        )
-      );
+      setError(t('s2.auth.passwordsMismatch'));
       return;
     }
 
@@ -750,17 +683,13 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
       if (updateErr) throw updateErr;
 
       toast({
-        title: tr('auth.passwordUpdated', 'Password Updated', 'تم تحديث كلمة المرور'),
-        description: tr(
-          'auth.passwordUpdatedDesc',
-          'Your password has been updated successfully.',
-          'تم تغيير كلمة المرور الخاصة بك بنجاح.'
-        ),
+        title: t('s2.auth.passwordUpdated'),
+        description: t('s2.auth.passwordUpdatedDesc'),
       });
       setIsRecoveryMode(false);
       navigate('/', { replace: true });
     } catch (err) {
-      setError(localizeAuthError(err, isAr));
+      setError(localizeAuthError(err, t));
     } finally {
       setFormLoading(false);
     }
@@ -778,13 +707,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
     const digitsCount = e164.replace(/\D/g, '').length;
 
     if (!e164 || digitsCount < 8 || digitsCount > 15) {
-      setError(
-        tr(
-          'auth.invalidPhone',
-          'Please enter a valid phone number with country code.',
-          'يرجى إدخال رقم هاتف صحيح مع رمز الدولة.'
-        )
-      );
+      setError(t('s2.auth.invalidPhone'));
       return;
     }
 
@@ -802,22 +725,18 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
       setResendCountdown(60);
 
       toast({
-        title: tr('auth.otpSentTitle', 'Verification Code Sent', 'تم إرسال رمز التحقق'),
-        description: tr(
-          'auth.otpSentDesc',
-          `We sent a 6-digit SMS code to ${e164}`,
-          `تم إرسال رمز مكون من 6 أرقام عبر رسالة نصية إلى ${e164}`
-        ),
+        title: t('s2.auth.otpSentTitle'),
+        description: t('s2.auth.otpSentDesc', { phone: e164 }),
       });
     } catch (err) {
-      const msg = localizeAuthError(err, isAr);
+      const msg = localizeAuthError(err, t);
       if (isProviderConfigError(err)) {
         setConfigNotice(msg);
       } else {
         setError(msg);
       }
       toast({
-        title: tr('auth.otpFailed', 'Could Not Send Code', 'تعذر إرسال الرمز'),
+        title: t('s2.auth.otpFailed'),
         description: msg,
         variant: 'destructive',
       });
@@ -877,13 +796,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
     const token = otpDigits.join('');
 
     if (token.length !== 6) {
-      setError(
-        tr(
-          'auth.enter6Digits',
-          'Please enter the complete 6-digit verification code.',
-          'يرجى إدخال رمز التحقق المكون من 6 أرقام كاملاً.'
-        )
-      );
+      setError(t('s2.auth.enter6Digits'));
       return;
     }
 
@@ -897,18 +810,14 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
       if (verifyErr) throw verifyErr;
 
       toast({
-        title: tr('auth.phoneVerified', 'Phone Verified!', 'تم التحقق بنجاح!'),
-        description: tr(
-          'auth.signedInSuccess',
-          'You have signed in successfully.',
-          'تم تسجيل دخولك بنجاح.'
-        ),
+        title: t('s2.auth.phoneVerified'),
+        description: t('s2.auth.signedInSuccess'),
       });
     } catch (err) {
-      const msg = localizeAuthError(err, isAr);
+      const msg = localizeAuthError(err, t);
       setError(msg);
       toast({
-        title: tr('auth.verifyFailed', 'Verification Failed', 'فشل التحقق من الرمز'),
+        title: t('s2.auth.verifyFailed'),
         description: msg,
         variant: 'destructive',
       });
@@ -923,39 +832,23 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
       <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-sm">
         <div className="flex items-center gap-2 text-red-700 font-bold mb-2">
           <span>⛔</span>
-          <span>
-            {tr(
-              'auth.accountSuspendedTitle',
-              'Your account has been suspended',
-              'تم إيقاف حسابك مؤقتاً أو نهائياً'
-            )}
-          </span>
+          <span>{t('s2.auth.accountSuspendedTitle')}</span>
         </div>
         {banInfo.isPermanent ? (
-          <p className="text-red-600">
-            {tr(
-              'auth.permanentlySuspended',
-              'This account has been permanently suspended.',
-              'تم إيقاف هذا الحساب بشكل دائم.'
-            )}
-          </p>
+          <p className="text-red-600">{t('s2.auth.permanentlySuspended')}</p>
         ) : (
           <p className="text-red-600">
-            {tr('auth.suspendedUntil', 'Suspended until:', 'موقوف حتى:')}{' '}
-            <strong>{new Date(banInfo.banned_until).toLocaleString()}</strong>
+            {t('s2.auth.suspendedUntil')}{' '}
+            <strong>{new Date(banInfo.banned_until).toLocaleString(i18n.language)}</strong>
           </p>
         )}
         {banInfo.reason && (
           <p className="text-red-500 mt-1">
-            {tr('auth.suspensionReason', 'Reason:', 'السبب:')} {banInfo.reason}
+            {t('s2.auth.suspensionReason')} {banInfo.reason}
           </p>
         )}
         <p className="text-red-400 text-xs mt-2">
-          {tr(
-            'auth.contactSupportMistake',
-            'If you think this is a mistake, please contact support.',
-            'إذا كنت تعتقد أن هذا خطأ، يرجى التواصل مع الدعم الفني.'
-          )}
+          {t('s2.auth.contactSupportMistake')}
         </p>
       </div>
     );
@@ -977,7 +870,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
     return (
       <>
         <Helmet>
-          <title>{tr('auth.pageTitle', 'Sign In — Famo', 'تسجيل الدخول — Famo')}</title>
+          <title>{t('s2.auth.pageTitleShort')}</title>
         </Helmet>
         <div
           dir={dir}
@@ -992,14 +885,10 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
               <Logo size="xl" className="mb-2" />
               <div className="space-y-1">
                 <CardTitle className="text-2xl font-bold text-gray-900">
-                  {tr('auth.openInBrowserTitle', 'Open in Browser', 'افتح في المتصفح')}
+                  {t('s2.auth.openInBrowserTitle')}
                 </CardTitle>
                 <CardDescription className="text-base">
-                  {tr(
-                    'auth.openInBrowserDesc',
-                    "Social sign-in doesn't work inside in-app browsers",
-                    'تسجيل الدخول السريع لا يعمل داخل المتصفحات المدمجة بالتطبيقات'
-                  )}
+                  {t('s2.auth.openInBrowserDesc')}
                 </CardDescription>
               </div>
             </CardHeader>
@@ -1008,11 +897,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
 
               <div className="bg-gray-100 rounded-xl p-3 text-center">
                 <p className="text-xs text-gray-500 mb-1">
-                  {tr(
-                    'auth.copyLinkInstruction',
-                    'Copy this link and open in Chrome or Safari:',
-                    'انسخ هذا الرابط وافتحه في متصفح Chrome أو Safari:'
-                  )}
+                  {t('s2.auth.copyLinkInstruction')}
                 </p>
                 <p
                   dir="ltr"
@@ -1029,21 +914,20 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                     .writeText(shareUrl)
                     .then(() =>
                       toast({
-                        title: tr('auth.linkCopiedTitle', 'Link copied!', 'تم نسخ الرابط!'),
-                        description: tr(
-                          'auth.linkCopiedDesc',
-                          'Now open Chrome or Safari and paste it.',
-                          'افتح الآن Chrome أو Safari والصق الرابط.'
-                        ),
+                        title: t('s2.auth.linkCopiedTitle'),
+                        description: t('s2.auth.linkCopiedDesc'),
                       })
                     )
                     .catch(() =>
-                      alert(`Please copy the link manually: ${displayUrl}`)
+                      toast({
+                        title: t('s2.auth.copyManualTitle'),
+                        description: displayUrl,
+                      })
                     );
                 }}
                 className="w-full bg-rose-500 text-white py-3 rounded-xl font-semibold hover:opacity-95 transition"
               >
-                📋 {tr('auth.copyLinkBtn', 'Copy Link', 'نسخ الرابط')}
+                📋 {t('s2.auth.copyLinkBtn')}
               </button>
 
               <button
@@ -1054,19 +938,11 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                 }}
                 className="w-full py-2.5 rounded-xl border border-gray-200 text-xs font-semibold text-gray-700 hover:bg-gray-50 transition"
               >
-                {tr(
-                  'auth.continueWithEmailInstead',
-                  'Or sign in with Email & Password',
-                  'أو المتابعة بالبريد الإلكتروني وكلمة المرور'
-                )}
+                {t('s2.auth.continueWithEmailInstead')}
               </button>
 
               <p className="text-xs text-center text-gray-400">
-                {tr(
-                  'auth.pasteLinkHint',
-                  'Then open Chrome or Safari and paste the link',
-                  'ثم افتح Chrome أو Safari والصق الرابط'
-                )}
+                {t('s2.auth.pasteLinkHint')}
               </p>
             </CardContent>
           </Card>
@@ -1080,27 +956,13 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
   return (
     <>
       <Helmet>
-        <title>
-          {tr(
-            'auth.pageTitle',
-            'Sign In or Create Account — Famo',
-            'تسجيل الدخول أو إنشاء حساب — Famo'
-          )}
-        </title>
+        <title>{t('s2.auth.pageTitle')}</title>
         <meta
           name="description"
           content={
             ENABLE_PHONE_AUTH
-              ? tr(
-                  'auth.pageDescriptionWithPhone',
-                  'Sign in to Famo (getfamo.com) with Google, Facebook, Apple, Phone SMS, or Email.',
-                  'سجّل الدخول إلى Famo عبر جوجل أو فيسبوك أو آبل أو رقم الهاتف أو البريد الإلكتروني.'
-                )
-              : tr(
-                  'auth.pageDescription',
-                  'Sign in to Famo (getfamo.com) with Google, Facebook, Apple, or Email.',
-                  'سجّل الدخول إلى Famo عبر جوجل أو فيسبوك أو آبل أو البريد الإلكتروني.'
-                )
+              ? t('s2.auth.pageDescriptionWithPhone')
+              : t('s2.auth.pageDescription')
           }
         />
       </Helmet>
@@ -1116,7 +978,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
             className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-rose-600 transition-colors"
           >
             <ArrowLeft className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} />
-            <span>{tr('common.back', 'Back', 'رجوع')}</span>
+            <span>{t('s2.auth.back')}</span>
           </Link>
 
           <LanguageSwitcher variant="compact" align={isRtl ? 'start' : 'end'} />
@@ -1128,23 +990,15 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
             <div className="space-y-1">
               <CardTitle className="text-2xl font-extrabold text-gray-900 tracking-tight">
                 {isRecoveryMode
-                  ? tr('auth.setNewPasswordTitle', 'Set New Password', 'تعيين كلمة مرور جديدة')
+                  ? t('s2.auth.setNewPasswordTitle')
                   : emailExpanded && emailMode === 'signup' && showEmailForm
-                    ? tr('create_account', 'Create Your Account', 'إنشاء حساب جديد')
-                    : tr('welcome_back', 'Welcome to Famo!', 'أهلاً بك في Famo!')}
+                    ? t('s2.auth.createAccountTitle')
+                    : t('s2.auth.welcomeTitle')}
               </CardTitle>
               <CardDescription className="text-sm text-gray-500">
                 {isRecoveryMode
-                  ? tr(
-                      'auth.setNewPasswordSubtitle',
-                      'Choose a strong password to secure your account',
-                      'اختر كلمة مرور قوية لحماية حسابك'
-                    )
-                  : tr(
-                      'auth.subtitle',
-                      'Connect, chat & join live voice rooms on Famo',
-                      'تواصل، دردش وانضم إلى الغرف الصوتية المباشرة في Famo'
-                    )}
+                  ? t('s2.auth.setNewPasswordSubtitle')
+                  : t('s2.auth.subtitle')}
               </CardDescription>
             </div>
           </CardHeader>
@@ -1185,9 +1039,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
             {isRecoveryMode ? (
               <form onSubmit={handlePasswordUpdateSubmit} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="new-password">
-                    {tr('auth.newPassword', 'New Password', 'كلمة المرور الجديدة')}
-                  </Label>
+                  <Label htmlFor="new-password">{t('s2.auth.newPassword')}</Label>
                   <Input
                     id="new-password"
                     type="password"
@@ -1202,9 +1054,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="confirm-new-password">
-                    {tr('auth.confirmPassword', 'Confirm Password', 'تأكيد كلمة المرور')}
-                  </Label>
+                  <Label htmlFor="confirm-new-password">{t('s2.auth.confirmPassword')}</Label>
                   <Input
                     id="confirm-new-password"
                     type="password"
@@ -1226,7 +1076,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                   {formLoading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
-                    tr('auth.saveNewPassword', 'Update Password', 'حفظ كلمة المرور الجديدة')
+                    t('s2.auth.saveNewPassword')
                   )}
                 </Button>
               </form>
@@ -1246,13 +1096,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                     ) : (
                       <GoogleIcon />
                     )}
-                    <span>
-                      {tr(
-                        'login_with_google',
-                        'Continue with Google',
-                        'المتابعة باستخدام Google'
-                      )}
-                    </span>
+                    <span>{t('s2.auth.continueWithGoogle')}</span>
                   </Button>
 
                   <Button
@@ -1266,13 +1110,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                     ) : (
                       <FacebookIcon />
                     )}
-                    <span>
-                      {tr(
-                        'login_with_facebook',
-                        'Continue with Facebook',
-                        'المتابعة باستخدام Facebook'
-                      )}
-                    </span>
+                    <span>{t('s2.auth.continueWithFacebook')}</span>
                   </Button>
 
                   <Button
@@ -1286,13 +1124,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                     ) : (
                       <AppleIcon />
                     )}
-                    <span>
-                      {tr(
-                        'login_with_apple',
-                        'Continue with Apple',
-                        'المتابعة باستخدام Apple'
-                      )}
-                    </span>
+                    <span>{t('s2.auth.continueWithApple')}</span>
                   </Button>
                 </div>
 
@@ -1304,12 +1136,8 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                   <div className="relative flex justify-center text-xs uppercase">
                     <span className="bg-white px-3 text-gray-400 font-medium">
                       {ENABLE_PHONE_AUTH
-                        ? tr('auth.orContinueWith', 'Or continue with', 'أو المتابعة عبر')
-                        : tr(
-                            'auth.orContinueWithEmail',
-                            'Or continue with email',
-                            'أو المتابعة بالبريد الإلكتروني'
-                          )}
+                        ? t('s2.auth.orContinueWith')
+                        : t('s2.auth.orContinueWithEmail')}
                     </span>
                   </div>
                 </div>
@@ -1332,7 +1160,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                       }`}
                     >
                       <Mail className="w-4 h-4" />
-                      <span>{tr('auth.emailTab', 'Email', 'البريد الإلكتروني')}</span>
+                      <span>{t('s2.auth.emailTab')}</span>
                     </button>
 
                     <button
@@ -1349,7 +1177,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                       }`}
                     >
                       <Phone className="w-4 h-4" />
-                      <span>{tr('auth.phoneTab', 'Phone SMS', 'رقم الهاتف')}</span>
+                      <span>{t('s2.auth.phoneTab')}</span>
                     </button>
                   </div>
                 )}
@@ -1366,13 +1194,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                     >
                       <span className="inline-flex items-center gap-2">
                         <Mail className="w-4 h-4 text-gray-500" />
-                        <span>
-                          {tr(
-                            'auth.continueWithEmail',
-                            'Sign in or create account with Email',
-                            'تسجيل الدخول أو إنشاء حساب بالبريد الإلكتروني'
-                          )}
-                        </span>
+                        <span>{t('s2.auth.continueWithEmail')}</span>
                       </span>
                       <ChevronDown className="w-4 h-4 text-gray-400" />
                     </Button>
@@ -1393,7 +1215,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                               : 'text-gray-600 hover:text-gray-900'
                           }`}
                         >
-                          {tr('login', 'Sign In', 'تسجيل الدخول')}
+                          {t('s2.auth.signIn')}
                         </button>
                         <button
                           type="button"
@@ -1408,7 +1230,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                               : 'text-gray-600 hover:text-gray-900'
                           }`}
                         >
-                          {tr('signup', 'Sign Up', 'إنشاء حساب')}
+                          {t('s2.auth.signUp')}
                         </button>
                       </div>
 
@@ -1419,7 +1241,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                               htmlFor="auth-fullname"
                               className="text-xs font-semibold text-gray-700"
                             >
-                              {tr('auth.fullName', 'Display Name', 'الاسم المستعار / الكامل')}
+                              {t('s2.auth.fullName')}
                             </Label>
                             <div className="relative">
                               <User className="w-4 h-4 text-gray-400 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1428,7 +1250,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                                 type="text"
                                 value={fullName}
                                 onChange={(e) => setFullName(e.target.value)}
-                                placeholder={tr('auth.fullNamePlaceholder', 'Your name', 'اكتب اسمك')}
+                                placeholder={t('s2.auth.fullNamePlaceholder')}
                                 required
                                 maxLength={60}
                                 className="h-11 ps-10 rounded-xl border-gray-200"
@@ -1442,7 +1264,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                             htmlFor="auth-email"
                             className="text-xs font-semibold text-gray-700"
                           >
-                            {tr('auth.emailLabel', 'Email Address', 'البريد الإلكتروني')}
+                            {t('s2.auth.emailLabel')}
                           </Label>
                           <div className="relative">
                             <Mail className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1466,7 +1288,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                               htmlFor="auth-password"
                               className="text-xs font-semibold text-gray-700"
                             >
-                              {tr('auth.passwordLabel', 'Password', 'كلمة المرور')}
+                              {t('s2.auth.passwordLabel')}
                             </Label>
                             {emailMode === 'signin' && (
                               <button
@@ -1478,7 +1300,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                                 }}
                                 className="text-xs font-medium text-rose-600 hover:text-rose-700 hover:underline"
                               >
-                                {tr('auth.forgotPassword', 'Forgot password?', 'نسيت كلمة المرور؟')}
+                                {t('s2.auth.forgotPassword')}
                               </button>
                             )}
                           </div>
@@ -1503,8 +1325,8 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                               onClick={() => setShowPassword((prev) => !prev)}
                               aria-label={
                                 showPassword
-                                  ? tr('auth.hidePassword', 'Hide password', 'إخفاء كلمة المرور')
-                                  : tr('auth.showPassword', 'Show password', 'إظهار كلمة المرور')
+                                  ? t('s2.auth.hidePassword')
+                                  : t('s2.auth.showPassword')
                               }
                               className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                             >
@@ -1523,7 +1345,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                               htmlFor="auth-confirm-password"
                               className="text-xs font-semibold text-gray-700"
                             >
-                              {tr('auth.confirmPassword', 'Confirm Password', 'تأكيد كلمة المرور')}
+                              {t('s2.auth.confirmPassword')}
                             </Label>
                             <div className="relative">
                               <Lock className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1551,9 +1373,9 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                           {formLoading ? (
                             <Loader2 className="h-5 w-5 animate-spin" />
                           ) : emailMode === 'signin' ? (
-                            tr('login', 'Sign In', 'تسجيل الدخول')
+                            t('s2.auth.signIn')
                           ) : (
-                            tr('create_account', 'Create Account', 'إنشاء حساب جديد')
+                            t('s2.auth.createAccountBtn')
                           )}
                         </Button>
                       </form>
@@ -1566,11 +1388,11 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                       <form onSubmit={handleSendPhoneOtp} className="space-y-4">
                         <div className="space-y-1.5">
                           <Label htmlFor="auth-phone" className="text-xs font-semibold text-gray-700">
-                            {tr('auth.phoneNumberLabel', 'Mobile Number', 'رقم الهاتف المحمول')}
+                            {t('s2.auth.phoneNumberLabel')}
                           </Label>
                           <div className="flex gap-2" dir="ltr">
                             <select
-                              aria-label={tr('auth.countryCode', 'Country code', 'رمز الدولة')}
+                              aria-label={t('s2.auth.countryCode')}
                               value={dialCode}
                               onChange={(e) => setDialCode(e.target.value)}
                               disabled={isBusy}
@@ -1597,11 +1419,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                             />
                           </div>
                           <p className="text-[11px] text-gray-500">
-                            {tr(
-                              'auth.phoneHint',
-                              'We will send a one-time 6-digit verification code via SMS.',
-                              'سنرسل لك رمز تحقق لمرة واحدة مكوناً من 6 أرقام عبر رسالة نصية.'
-                            )}
+                            {t('s2.auth.phoneHint')}
                           </p>
                         </div>
 
@@ -1613,7 +1431,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                           {formLoading ? (
                             <Loader2 className="h-5 w-5 animate-spin" />
                           ) : (
-                            tr('auth.sendOtpBtn', 'Send Verification Code', 'إرسال رمز التحقق')
+                            t('s2.auth.sendOtpBtn')
                           )}
                         </Button>
                       </form>
@@ -1625,11 +1443,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                             <span dir="ltr">{verifiedPhoneE164}</span>
                           </div>
                           <p className="text-xs text-gray-500">
-                            {tr(
-                              'auth.enterOtpSubtitle',
-                              'Enter the 6-digit SMS code sent to your phone',
-                              'أدخل الرمز المكون من 6 أرقام المرسل إلى هاتفك'
-                            )}
+                            {t('s2.auth.enterOtpSubtitle')}
                           </p>
                         </div>
 
@@ -1660,7 +1474,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                           {formLoading ? (
                             <Loader2 className="h-5 w-5 animate-spin" />
                           ) : (
-                            tr('auth.verifyOtpBtn', 'Verify & Continue', 'تأكيد الرمز والدخول')
+                            t('s2.auth.verifyOtpBtn')
                           )}
                         </Button>
 
@@ -1675,7 +1489,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                             }}
                             className="text-gray-500 hover:text-gray-800 font-medium"
                           >
-                            {tr('auth.changePhone', 'Change number', 'تغيير الرقم')}
+                            {t('s2.auth.changePhone')}
                           </button>
 
                           <button
@@ -1685,12 +1499,8 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                             className="text-rose-600 hover:text-rose-700 font-semibold disabled:text-gray-400 disabled:cursor-not-allowed"
                           >
                             {resendCountdown > 0
-                              ? tr(
-                                  'auth.resendIn',
-                                  `Resend in ${resendCountdown}s`,
-                                  `إعادة الإرسال خلال ${resendCountdown} ث`
-                                )
-                              : tr('auth.resendCode', 'Resend Code', 'إعادة إرسال الرمز')}
+                              ? t('s2.auth.resendIn', { seconds: resendCountdown })
+                              : t('s2.auth.resendCode')}
                           </button>
                         </div>
                       </form>
@@ -1705,23 +1515,19 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
         {/* Compliance Legal Links */}
         <div className="w-full max-w-md mt-5 text-center space-y-2 px-2">
           <p className="text-xs text-gray-500 leading-relaxed">
-            {tr(
-              'auth.legalPrefix',
-              'By continuing, you confirm you are 18+ and agree to our',
-              'بالمتابعة، أنت تؤكد أن عمرك +18 عاماً وتوافق على'
-            )}{' '}
+            {t('s2.auth.legalPrefix')}{' '}
             <Link
               to="/terms"
               className="font-semibold text-gray-700 hover:text-rose-600 underline underline-offset-2"
             >
-              {tr('terms_of_service', 'Terms of Service', 'شروط الخدمة')}
+              {t('s2.auth.termsOfService')}
             </Link>{' '}
-            {tr('auth.and', 'and', 'و')}{' '}
+            {t('s2.auth.and')}{' '}
             <a
               href="/privacy"
               className="font-semibold text-gray-700 hover:text-rose-600 underline underline-offset-2"
             >
-              {tr('privacy_policy', 'Privacy Policy', 'سياسة الخصوصية')}
+              {t('s2.auth.privacyPolicy')}
             </a>
             .
           </p>
@@ -1733,7 +1539,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
             </span>
             <span>•</span>
             <Link to="/contact" className="hover:text-rose-600 transition-colors">
-              {tr('auth.needHelp', 'Need Help?', 'تحتاج مساعدة؟')}
+              {t('s2.auth.needHelp')}
             </Link>
           </div>
         </div>
@@ -1743,16 +1549,8 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
       <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
         <DialogContent dir={dir} className="sm:max-w-md rounded-2xl">
           <DialogHeader className="text-start">
-            <DialogTitle>
-              {tr('auth.resetPasswordTitle', 'Reset Your Password', 'استعادة كلمة المرور')}
-            </DialogTitle>
-            <DialogDescription>
-              {tr(
-                'auth.resetPasswordDesc',
-                'Enter your account email address and we will send you a secure password reset link.',
-                'أدخل عنوان البريد الإلكتروني المرتبط بحسابك وسنرسل لك رابطاً آمناً لإعادة تعيين كلمة المرور.'
-              )}
-            </DialogDescription>
+            <DialogTitle>{t('s2.auth.resetPasswordTitle')}</DialogTitle>
+            <DialogDescription>{t('s2.auth.resetPasswordDesc')}</DialogDescription>
           </DialogHeader>
 
           {resetSent ? (
@@ -1760,19 +1558,9 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
               <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-start gap-3">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-semibold">
-                    {tr(
-                      'auth.checkYourInbox',
-                      'Check your email inbox',
-                      'تحقق من بريدك الإلكتروني'
-                    )}
-                  </p>
+                  <p className="font-semibold">{t('s2.auth.checkYourInbox')}</p>
                   <p className="mt-1 text-xs text-emerald-700">
-                    {tr(
-                      'auth.resetLinkDispatched',
-                      'If an account exists for that email, a reset link has been sent. Check your spam folder if needed.',
-                      'إذا كان هناك حساب مرتبط بهذا البريد الإلكتروني، فقد تم إرسال رابط الاستعادة. يرجى فحص مجلد الرسائل غير المرغوب فيها أيضاً.'
-                    )}
+                    {t('s2.auth.resetLinkDispatched')}
                   </p>
                 </div>
               </div>
@@ -1781,15 +1569,13 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                 onClick={() => setForgotOpen(false)}
                 className="w-full rounded-xl"
               >
-                {tr('common.done', 'Done', 'تم')}
+                {t('s2.auth.done')}
               </Button>
             </div>
           ) : (
             <form onSubmit={handleForgotPasswordSubmit} className="space-y-4 pt-2">
               <div className="space-y-1.5">
-                <Label htmlFor="reset-email-input">
-                  {tr('auth.emailLabel', 'Email Address', 'البريد الإلكتروني')}
-                </Label>
+                <Label htmlFor="reset-email-input">{t('s2.auth.emailLabel')}</Label>
                 <Input
                   id="reset-email-input"
                   type="email"
@@ -1809,7 +1595,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                   onClick={() => setForgotOpen(false)}
                   className="rounded-xl"
                 >
-                  {tr('common.cancel', 'Cancel', 'إلغاء')}
+                  {t('s2.auth.cancel')}
                 </Button>
                 <Button
                   type="submit"
@@ -1819,7 +1605,7 @@ const AuthPage = ({ defaultTab = 'email', defaultMode = 'signin' }) => {
                   {resetLoading ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    tr('auth.sendResetLink', 'Send Reset Link', 'إرسال رابط الاستعادة')
+                    t('s2.auth.sendResetLink')
                   )}
                 </Button>
               </DialogFooter>
