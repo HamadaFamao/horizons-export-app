@@ -1818,7 +1818,10 @@
       "warn_fallback_camera": "所选相机镜头不可用，已切换至默认相机。",
       "fullscreen_studio_aria": "Fullscreen Camera Studio",
       "open_fullscreen_camera": "Open Fullscreen Camera Studio",
-      "review_fullscreen_badge": "Fullscreen Take Review"
+      "review_fullscreen_badge": "Fullscreen Take Review",
+      "light_btn": "Selfie Ring Light / Torch",
+      "mirror_btn": "Mirror front camera",
+      "target_duration_hint": "Auto-stop clip duration"
     },
     "service": {
       "cat_all": "全部",
@@ -2009,7 +2012,11 @@
       "tab_ar_effects": "Makeup & AR",
       "tab_composition": "Composition (PiP)",
       "video_comment_banner_desc": "Visual comment on @{{author}}'s video — customize size & placement via Layout",
-      "video_comment_banner_title": "Video Comment Mode (Composition)"
+      "video_comment_banner_title": "Video Comment Mode (Composition)",
+      "rail_layers": "Layers",
+      "rail_speed_voice": "Speed & Mic",
+      "tab_layers": "Layers (Photo · Video · Text)",
+      "tab_speed_voice": "Speed & Voiceover 🎙"
     },
     "ar": {
       "bake_effects_btn": "Apply AR & Style Effects to Video",
@@ -2030,6 +2037,58 @@
       "reply_to_badge": "Reply to @{{author}}",
       "view_original_comment": "View comment & original video",
       "view_original_video": "Original video"
+    },
+    "layers": {
+      "add_image_btn": "Upload image over video",
+      "delete_layer": "Remove layer",
+      "drawer_title": "Live Overlays (Photos · Video · Text)",
+      "images_empty_hint": "Add photos, transparent PNG logos, or screenshots and drag them directly on screen during filming or editing.",
+      "import_video_btn": "Import video layer",
+      "opacity_label": "Opacity",
+      "pre_camera_btn": "Layers (Photo · Video · Text)",
+      "preset_banner_btn": "TV Banner",
+      "preset_breaking_text": "LIVE · Episode Headline",
+      "preset_cta_btn": "CTA Badge",
+      "preset_cta_text": "Share your thoughts in the comments 💬",
+      "rail_btn": "Layers",
+      "replace_video_btn": "Replace imported video",
+      "shape_circle": "Circle",
+      "shape_free": "Transparent",
+      "shape_polaroid": "Polaroid",
+      "shape_rounded": "Card",
+      "size_label": "Size",
+      "style_banner": "TV Banner",
+      "style_classic": "Classic",
+      "style_glass": "Glass",
+      "style_gradient": "Gradient",
+      "style_neon": "Neon",
+      "tab_images": "Photos & Stickers",
+      "tab_text": "Text & Titles",
+      "tab_video": "Imported Video",
+      "toggle_visibility": "Show / Hide layer live",
+      "video_empty_hint": "Import any video from your device as a PiP or split-screen layer with independent Play, Pause, and Scrub controls during filming or editing.",
+      "visible_off": "Hidden",
+      "visible_on": "Visible"
+    },
+    "speed": {
+      "title": "Video Playback Speed"
+    },
+    "teleprompter": {
+      "hud_badge": "Teleprompter (hidden from video)",
+      "placeholder": "Write your script here to float near your camera lens while filming (invisible in the recorded video)...",
+      "rail_btn": "Prompter",
+      "show_on_screen": "Pin at top of camera",
+      "speed_label": "Scroll speed:",
+      "title": "Smart Teleprompter (visible only to you)"
+    },
+    "voiceover": {
+      "apply_btn": "Apply Voiceover",
+      "desc": "Record your voice directly while watching the video to mix seamlessly with your clip.",
+      "err_mic_denied": "Microphone access denied. Please allow microphone permission.",
+      "keep_original_audio": "Keep original video audio with my voiceover",
+      "recording_hint": "Recording your voice while syncing video playback...",
+      "start_btn": "Record Voiceover",
+      "title": "Microphone Voiceover Recorder"
     }
   },
   "s1": {

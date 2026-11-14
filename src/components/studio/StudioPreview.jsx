@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pause, Play, Volume2, VolumeX } from 'lucide-react';
-import { ensureStudioSvgFilters, getFilterCss, overlayFontPx } from '@/lib/postFilters';
+import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { ensureStudioSvgFilters, getFilterCss } from '@/lib/postFilters';
 import { createLicensedPostPlayer } from '@/lib/studioService';
 import {
   drawCanvasWithBackground,
@@ -23,14 +23,20 @@ import {
   drawSourceVideoComposition,
   resolveCompositionBox,
 } from '@/lib/videoComposition';
+import {
+  drawImageLayersOnCanvas,
+  getTextOverlayDomStyle,
+  hitTestLayerBoxes,
+} from '@/lib/studioLayersEngine';
+import { formatDuration } from '@/lib/mediaProcessing';
 
 const KEY_STEP = 0.01;
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
 
 /**
  * Live preview of the post: media + real-time AI Person Segmentation Virtual Background +
- * Face AR Makeup/Accessories/Styles + Video Comment PiP Composition + Creator Reply Sticker +
- * CSS filter + draggable text overlays + trim-aware looping playback + isolated licensed-track mix.
+ * Face AR Makeup/Accessories/Styles + Multi-Layer Image Overlays + Imported Video Overlay / Video Comment PiP +
+ * Creator Reply Sticker + CSS filter + styled draggable text overlays + playback speed + trim-aware looping playback.
  */
 const StudioPreview = ({
   kind,
@@ -40,9 +46,16 @@ const StudioPreview = ({
   bgPreset = 'none',
   customBgUrl = '',
   arEffects = null,
+  imageLayers = [],
+  onMoveImageLayer,
+  onSelectImageLayer,
+  customVideoOverlay = null,
+  onMoveCustomVideo,
   sourceVideoPost = null,
   compositionConfig = null,
   onMoveComposition,
+  sourceControlRef = null,
+  onSourceStatusChange,
   replyCommentSticker = null,
   onMoveReplySticker,
   fullscreen = false,
@@ -52,6 +65,7 @@ const StudioPreview = ({
   selectedOverlayId,
   onSelectOverlay,
   onMoveOverlay,
+  playbackSpeed = 1,
   trimStart,
   trimEnd,
   audioTrack,
@@ -64,6 +78,8 @@ const StudioPreview = ({
   const sourceThumbImgRef = useRef(null);
   const replyAvatarImgRef = useRef(null);
   const lastReplyBoxRef = useRef(null);
+  const imageMapRef = useRef(new Map());
+  const lastImageBoxesRef = useRef([]);
   const imgRef = useRef(null);
   const bgCanvasRef = useRef(null);
   const customBgImgRef = useRef(null);
@@ -75,6 +91,8 @@ const StudioPreview = ({
   const [width, setWidth] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [sourcePlaying, setSourcePlaying] = useState(false);
+  const [sourceTime, setSourceTime] = useState(0);
+  const [sourceDuration, setSourceDuration] = useState(0);
   const sourceManualPauseRef = useRef(false);
   const [soundOn, setSoundOn] = useState(false);
   const [segmenterTick, setSegmenterTick] = useState(0);
@@ -92,10 +110,21 @@ const StudioPreview = ({
       .filter(Boolean)
       .join(' ') || 'none';
 
+  const activeImportedVideoUrl = customVideoOverlay?.url || sourceVideoPost?.media_url || '';
+  const activeImportedComp = customVideoOverlay || compositionConfig || DEFAULT_COMPOSITION_CONFIG;
+  const isImportedVideoVisible = customVideoOverlay
+    ? customVideoOverlay.visible !== false
+    : Boolean(sourceVideoPost);
+
   const hasVirtualBg = Boolean(bgPreset && bgPreset !== 'none');
   const hasAr = hasActiveArEffects(arEffects);
+  const hasImages = Array.isArray(imageLayers) && imageLayers.some((l) => l && l.visible !== false);
   const hasCanvasComposite = Boolean(
-    hasVirtualBg || hasAr || sourceVideoPost || (replyCommentSticker && !replyCommentSticker.bakedInVideo)
+    hasVirtualBg ||
+      hasAr ||
+      hasImages ||
+      Boolean(activeImportedVideoUrl && isImportedVideoVisible) ||
+      (replyCommentSticker && !replyCommentSticker.bakedInVideo)
   );
   const cleanCustomBgUrl = resolveCustomBgUrl(customBgUrl);
   const objectFitClass = fit === 'cover' ? 'object-cover' : 'object-contain';
@@ -165,6 +194,25 @@ const StudioPreview = ({
     img.src = replyCommentSticker.authorAvatar;
   }, [replyCommentSticker?.authorAvatar]);
 
+  // Preload Image Overlays into HTMLImageElement cache
+  useEffect(() => {
+    const activeIds = new Set((imageLayers || []).map((l) => l.id));
+    for (const key of imageMapRef.current.keys()) {
+      if (!activeIds.has(key)) imageMapRef.current.delete(key);
+    }
+    for (const layer of imageLayers || []) {
+      if (!layer?.url || imageMapRef.current.has(layer.id)) continue;
+      const img = new Image();
+      if (/^https?:\/\//i.test(layer.url)) img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        imageMapRef.current.set(layer.id, img);
+        setSegmenterTick((n) => n + 1);
+      };
+      img.src = layer.url;
+    }
+    setSegmenterTick((n) => n + 1);
+  }, [imageLayers]);
+
   useEffect(() => {
     if (!hasVirtualBg) return undefined;
     let cancelled = false;
@@ -192,32 +240,82 @@ const StudioPreview = ({
     };
   }, [hasAr]);
 
-  // Synchronize source video playback with main preview video unless manually paused by creator
+  // Apply Playback Speed to main video
+  useEffect(() => {
+    const video = activeVideoRef?.current;
+    if (!video || kind !== 'video') return;
+    const safeSpeed = Math.max(0.5, Math.min(2, Number(playbackSpeed) || 1));
+    video.playbackRate = safeSpeed;
+  }, [activeVideoRef, kind, playbackSpeed, mediaUrl]);
+
+  // Synchronize imported video playback with main preview video unless manually controlled by creator
   useEffect(() => {
     const sv = sourceVideoElRef.current;
-    if (!sv || !sourceVideoPost?.media_url) return;
-    sv.muted = !soundOn || Boolean(compositionConfig?.sourceMuted);
+    if (!sv || !activeImportedVideoUrl) return;
+    sv.muted = !soundOn || Boolean(activeImportedComp?.sourceMuted);
     if (playing && !sourceManualPauseRef.current) {
       sv.play().catch(() => {});
-    } else {
+    } else if (!playing && !sourcePlaying) {
       sv.pause();
     }
-  }, [playing, soundOn, compositionConfig?.sourceMuted, sourceVideoPost?.media_url]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, soundOn, activeImportedComp?.sourceMuted, activeImportedVideoUrl]);
 
   const toggleSourcePlay = useCallback(() => {
     const sv = sourceVideoElRef.current;
-    if (!sv) return;
+    if (!sv || !activeImportedVideoUrl) return;
     if (sv.paused) {
       sourceManualPauseRef.current = false;
-      sv.muted = !soundOn || Boolean(compositionConfig?.sourceMuted);
+      sv.muted = !soundOn || Boolean(activeImportedComp?.sourceMuted);
       sv.play().catch(() => {});
     } else {
       sourceManualPauseRef.current = true;
       sv.pause();
     }
-  }, [soundOn, compositionConfig?.sourceMuted]);
+  }, [activeImportedVideoUrl, soundOn, activeImportedComp?.sourceMuted]);
 
-  // Live Canvas compositor for Virtual Background, Face AR, Video Comment PiP, and Reply Sticker
+  const restartSourcePlay = useCallback(() => {
+    const sv = sourceVideoElRef.current;
+    if (!sv || !activeImportedVideoUrl) return;
+    sv.currentTime = Number(customVideoOverlay?.startOffset) || 0;
+    setSourceTime(sv.currentTime);
+    setSegmenterTick((n) => n + 1);
+    if (!sourceManualPauseRef.current) {
+      sv.play().catch(() => {});
+    }
+  }, [activeImportedVideoUrl, customVideoOverlay?.startOffset]);
+
+  const seekSourcePlay = useCallback(
+    (sec) => {
+      const sv = sourceVideoElRef.current;
+      if (!sv || !activeImportedVideoUrl) return;
+      const safe = Math.max(0, Math.min(Number(sec) || 0, Math.max(0, (sv.duration || sourceDuration || 0) - 0.05)));
+      sv.currentTime = safe;
+      setSourceTime(safe);
+      setSegmenterTick((n) => n + 1);
+    },
+    [activeImportedVideoUrl, sourceDuration]
+  );
+
+  useEffect(() => {
+    if (sourceControlRef) {
+      sourceControlRef.current = {
+        togglePlay: toggleSourcePlay,
+        restart: restartSourcePlay,
+        seek: seekSourcePlay,
+      };
+    }
+  }, [sourceControlRef, toggleSourcePlay, restartSourcePlay, seekSourcePlay]);
+
+  useEffect(() => {
+    onSourceStatusChange?.({
+      playing: sourcePlaying,
+      currentTime: sourceTime,
+      duration: sourceDuration,
+    });
+  }, [onSourceStatusChange, sourcePlaying, sourceTime, sourceDuration]);
+
+  // Live Canvas compositor for Virtual Background, Face AR, Image Overlays, Imported Video PiP, and Reply Sticker
   useEffect(() => {
     if (!hasCanvasComposite) return undefined;
     const canvas = bgCanvasRef.current;
@@ -266,18 +364,32 @@ const StudioPreview = ({
         renderArEffectsOnCanvas(ctx, canvas.width, canvas.height, arEffects, { timeSec: nowSec });
       }
 
-      if (sourceVideoPost) {
+      if (activeImportedVideoUrl && isImportedVideoVisible) {
         drawSourceVideoComposition(
           ctx,
           sourceVideoElRef.current,
-          sourceThumbImgRef.current,
+          customVideoOverlay ? null : sourceThumbImgRef.current,
           canvas.width,
           canvas.height,
-          compositionConfig || DEFAULT_COMPOSITION_CONFIG,
+          activeImportedComp,
           {
-            authorName: sourceVideoPost.author?.name || sourceVideoPost.author_name || '',
+            authorName: customVideoOverlay
+              ? ''
+              : sourceVideoPost?.author?.name || sourceVideoPost?.author_name || '',
           }
         );
+      }
+
+      if (imageLayers?.length > 0) {
+        lastImageBoxesRef.current = drawImageLayersOnCanvas(
+          ctx,
+          imageLayers,
+          imageMapRef.current,
+          canvas.width,
+          canvas.height
+        );
+      } else {
+        lastImageBoxesRef.current = [];
       }
 
       if (replyCommentSticker && !replyCommentSticker.bakedInVideo) {
@@ -292,16 +404,17 @@ const StudioPreview = ({
       }
     };
 
+    const needsLoop = kind === 'video' || hasAr || sourcePlaying;
     const loop = () => {
       if (stopped) return;
       renderOnce();
-      if (kind === 'video' || hasAr) {
+      if (needsLoop) {
         rafId = window.requestAnimationFrame(loop);
       }
     };
 
     renderOnce();
-    if (kind === 'video' || hasAr) {
+    if (needsLoop) {
       rafId = window.requestAnimationFrame(loop);
     }
 
@@ -313,8 +426,12 @@ const StudioPreview = ({
     hasCanvasComposite,
     hasAr,
     arEffects,
+    imageLayers,
+    customVideoOverlay,
+    activeImportedVideoUrl,
+    isImportedVideoVisible,
+    activeImportedComp,
     sourceVideoPost,
-    compositionConfig,
     replyCommentSticker,
     fullscreen,
     kind,
@@ -325,6 +442,7 @@ const StudioPreview = ({
     fit,
     aspectClass,
     playing,
+    sourcePlaying,
     segmenterTick,
     activeVideoRef,
   ]);
@@ -450,23 +568,43 @@ const StudioPreview = ({
         h: 0.2,
       };
       if (Math.abs(point.x - box.x) <= box.w / 2 + 0.04 && Math.abs(point.y - box.y) <= box.h / 2 + 0.04) {
-        dragRef.current = { kind: 'reply' };
+        dragRef.current = { kind: 'reply', startX: event.clientX, startY: event.clientY, startAt: Date.now(), moved: false };
         event.currentTarget.setPointerCapture?.(event.pointerId);
         return;
       }
     }
 
-    if (sourceVideoPost && onMoveComposition) {
+    const hitImg = hitTestLayerBoxes(lastImageBoxesRef.current, point.x, point.y, 0.03);
+    if (hitImg && onMoveImageLayer) {
+      onSelectImageLayer?.(hitImg.id);
+      dragRef.current = {
+        kind: 'image',
+        id: hitImg.id,
+        startX: event.clientX,
+        startY: event.clientY,
+        startAt: Date.now(),
+        moved: false,
+      };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      return;
+    }
+
+    if (activeImportedVideoUrl && isImportedVideoVisible) {
       const ratio = String(aspectClass).includes('16/9') ? '16:9' : '9:16';
-      const compBox = resolveCompositionBox(compositionConfig || DEFAULT_COMPOSITION_CONFIG, ratio);
+      const compBox = resolveCompositionBox(activeImportedComp, ratio);
       if (
-        !compBox.isSplit &&
         point.x >= compBox.rx - 0.03 &&
         point.x <= compBox.rx + compBox.rw + 0.03 &&
         point.y >= compBox.ry - 0.03 &&
         point.y <= compBox.ry + compBox.rh + 0.03
       ) {
-        dragRef.current = { kind: 'pip' };
+        dragRef.current = {
+          kind: compBox.isSplit ? 'split_source' : 'pip',
+          startX: event.clientX,
+          startY: event.clientY,
+          startAt: Date.now(),
+          moved: false,
+        };
         event.currentTarget.setPointerCapture?.(event.pointerId);
       }
     }
@@ -475,26 +613,42 @@ const StudioPreview = ({
   const handlePointerDown = (event, overlay) => {
     event.stopPropagation();
     onSelectOverlay?.(overlay.id);
-    dragRef.current = { kind: 'overlay', id: overlay.id };
+    dragRef.current = { kind: 'overlay', id: overlay.id, startX: event.clientX, startY: event.clientY, startAt: Date.now(), moved: true };
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
 
   const handlePointerMove = (event) => {
-    if (!dragRef.current) return;
+    const drag = dragRef.current;
+    if (!drag) return;
+    if (drag.startX != null && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) <= 7 && !drag.moved) {
+      return;
+    }
+    drag.moved = true;
+    if (drag.kind === 'split_source') return;
+
     const point = pointerToNormalized(event);
     if (!point) return;
-    if (dragRef.current.kind === 'overlay') {
-      onMoveOverlay?.(dragRef.current.id, point.x, point.y);
-    } else if (dragRef.current.kind === 'pip') {
+    if (drag.kind === 'overlay') {
+      onMoveOverlay?.(drag.id, point.x, point.y);
+    } else if (drag.kind === 'image') {
+      onMoveImageLayer?.(drag.id, point.x, point.y);
+    } else if (drag.kind === 'pip') {
+      if (customVideoOverlay && onMoveCustomVideo) {
+        onMoveCustomVideo(point.x, point.y);
+      }
       onMoveComposition?.(point.x, point.y);
-    } else if (dragRef.current.kind === 'reply') {
+    } else if (drag.kind === 'reply') {
       onMoveReplySticker?.(point.x, point.y);
     }
   };
 
   const handlePointerUp = (event) => {
+    const drag = dragRef.current;
     dragRef.current = null;
     event.currentTarget.releasePointerCapture?.(event.pointerId);
+    if (drag && (drag.kind === 'pip' || drag.kind === 'split_source') && !drag.moved && Date.now() - drag.startAt < 400) {
+      toggleSourcePlay();
+    }
   };
 
   const handleOverlayKey = (event, overlay) => {
@@ -511,7 +665,7 @@ const StudioPreview = ({
   };
 
   const visibleTextOverlays = (overlays || []).filter(
-    (o) => o.kind !== 'source_post' && o.kind !== 'comment_reply'
+    (o) => o.kind !== 'source_post' && o.kind !== 'comment_reply' && o.visible !== false
   );
 
   return (
@@ -525,19 +679,31 @@ const StudioPreview = ({
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
     >
-      {sourceVideoPost?.media_url && (
+      {activeImportedVideoUrl && (
         <video
+          key={activeImportedVideoUrl}
           ref={sourceVideoElRef}
-          src={sourceVideoPost.media_url}
-          crossOrigin="anonymous"
+          src={activeImportedVideoUrl}
+          crossOrigin={/^https?:\/\//i.test(activeImportedVideoUrl) ? 'anonymous' : undefined}
           hidden
-          loop
+          loop={customVideoOverlay ? customVideoOverlay.loop !== false : true}
           muted
           playsInline
           preload="auto"
           aria-hidden="true"
           onPlay={() => setSourcePlaying(true)}
           onPause={() => setSourcePlaying(false)}
+          onLoadedMetadata={(e) => {
+            const d = Number(e.currentTarget.duration);
+            if (Number.isFinite(d) && d > 0) setSourceDuration(d);
+            if (customVideoOverlay?.startOffset) {
+              e.currentTarget.currentTime = Number(customVideoOverlay.startOffset) || 0;
+            }
+            setSegmenterTick((n) => n + 1);
+          }}
+          onTimeUpdate={(e) => {
+            setSourceTime(e.currentTarget.currentTime || 0);
+          }}
           onSeeked={() => setSegmenterTick((n) => n + 1)}
         />
       )}
@@ -590,6 +756,7 @@ const StudioPreview = ({
 
       {visibleTextOverlays.map((overlay) => {
         const selected = overlay.id === selectedOverlayId;
+        const domStyle = getTextOverlayDomStyle(overlay, width || 300);
         return (
           <div
             key={overlay.id}
@@ -605,25 +772,72 @@ const StudioPreview = ({
             onPointerCancel={handlePointerUp}
             onKeyDown={(event) => handleOverlayKey(event, overlay)}
             onFocus={() => onSelectOverlay?.(overlay.id)}
-            className={`absolute max-w-[90%] cursor-grab touch-none select-none whitespace-pre-wrap break-words px-1 text-center leading-tight focus-visible:outline-none active:cursor-grabbing ${
+            className={`absolute cursor-grab touch-none select-none whitespace-pre-wrap break-words focus-visible:outline-none active:cursor-grabbing ${
               selected ? 'outline outline-2 outline-dashed outline-rose-400' : ''
-            } ${overlay.bg ? 'rounded-md bg-black/55' : ''}`}
-            style={{
-              left: `${overlay.x * 100}%`,
-              top: `${overlay.y * 100}%`,
-              transform: 'translate(-50%, -50%)',
-              color: overlay.color || '#ffffff',
-              fontSize: `${overlayFontPx(overlay, width || 300)}px`,
-              fontWeight: overlay.bold === false ? 400 : 700,
-              textShadow: overlay.bg ? 'none' : '0 1px 4px rgba(0,0,0,0.7)',
-            }}
+            }`}
+            style={domStyle}
           >
             {overlay.text || t('studio.text.placeholder', 'Text')}
           </div>
         );
       })}
 
-      {(kind === 'video' || hasTrack || sourceVideoPost?.media_url) && (
+      {/* Independent Imported Video Transport Bar during Video Preparation (Pause/Play/Restart/Scrub!) */}
+      {activeImportedVideoUrl && isImportedVideoVisible && !compactHud && (
+        <div
+          onPointerDown={(e) => e.stopPropagation()}
+          className={`absolute inset-x-2.5 z-15 mx-auto flex max-w-md items-center gap-2 rounded-xl border border-indigo-400/40 bg-slate-950/88 px-2.5 py-1.5 text-white shadow-xl backdrop-blur-md ${
+            fullscreen ? 'bottom-28' : 'bottom-14'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={toggleSourcePlay}
+            aria-pressed={sourcePlaying}
+            className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold text-white transition cursor-pointer ${
+              sourcePlaying ? 'bg-indigo-600 hover:bg-indigo-500' : 'bg-emerald-600 hover:bg-emerald-500'
+            }`}
+          >
+            {sourcePlaying ? (
+              <>
+                <Pause className="h-3 w-3 fill-current" aria-hidden="true" />
+                <span>{t('studio_ai.composition.pause_source', { defaultValue: 'إيقاف المقطع' })}</span>
+              </>
+            ) : (
+              <>
+                <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+                <span>{t('studio_ai.composition.play_source', { defaultValue: 'تشغيل المقطع' })}</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={restartSourcePlay}
+            title={t('studio_ai.composition.restart_source', { defaultValue: 'إعادة المقطع من البداية' })}
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white hover:bg-white/25 cursor-pointer"
+          >
+            <RotateCcw className="h-3 w-3" />
+          </button>
+
+          <input
+            type="range"
+            min="0"
+            max={Math.max(1, sourceDuration || 1)}
+            step="0.1"
+            value={Math.min(sourceTime, Math.max(1, sourceDuration || 1))}
+            onChange={(e) => seekSourcePlay(Number(e.target.value))}
+            aria-label={t('studio_ai.composition.scrub_source', { defaultValue: 'تقديم أو إرجاع الفيديو المستورد' })}
+            className="h-1 min-w-0 flex-1 cursor-pointer accent-indigo-400"
+          />
+
+          <span className="shrink-0 text-[10px] font-semibold text-white/80">
+            {formatDuration(sourceTime)}
+          </span>
+        </div>
+      )}
+
+      {(kind === 'video' || hasTrack || activeImportedVideoUrl) && (
         <div
           className={`absolute inset-x-0 z-10 flex items-center justify-between gap-2 bg-gradient-to-t from-black/75 to-transparent ${
             fullscreen ? 'bottom-16 px-4 py-3' : compactHud ? 'bottom-0 p-2' : 'bottom-0 p-3'
@@ -647,24 +861,19 @@ const StudioPreview = ({
                 )}
               </button>
             )}
-            {sourceVideoPost?.media_url && (
+            {playbackSpeed !== 1 && kind === 'video' && (
+              <span className="rounded-full bg-cyan-500/80 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                {playbackSpeed}x
+              </span>
+            )}
+            {activeImportedVideoUrl && compactHud && (
               <button
                 type="button"
                 onPointerDown={(event) => event.stopPropagation()}
                 onClick={toggleSourcePlay}
-                className="inline-flex items-center gap-1 rounded-full border border-indigo-400/50 bg-indigo-600/85 px-2.5 py-1.5 text-[11px] font-bold text-white backdrop-blur cursor-pointer hover:bg-indigo-500"
+                className="inline-flex items-center gap-1 rounded-full border border-indigo-400/50 bg-indigo-600/85 px-2 py-1 text-[10px] font-bold text-white backdrop-blur cursor-pointer"
               >
-                {sourcePlaying ? (
-                  <>
-                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{t('studio_ai.composition.pause_source', { defaultValue: 'إيقاف المقطع' })}</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{t('studio_ai.composition.play_source', { defaultValue: 'تشغيل المقطع' })}</span>
-                  </>
-                )}
+                {sourcePlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
               </button>
             )}
           </div>

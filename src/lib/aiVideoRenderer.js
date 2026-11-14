@@ -16,6 +16,7 @@ import {
   drawReplyCommentStickerOnCanvas,
   drawSourceVideoComposition,
 } from '@/lib/videoComposition';
+import { drawImageLayersOnCanvas } from '@/lib/studioLayersEngine';
 
 export const AI_VIDEO_STYLES = [
   { id: 'cinematic', labelKey: 'studio_ai.ai.style_cinematic', icon: '🎬', accent: 'from-amber-500 to-rose-600' },
@@ -746,7 +747,12 @@ export async function bakeMediaWithStudioBackground({
   arEffects = null,
   sourcePost = null,
   compositionConfig = null,
+  customVideoOverlay = null,
+  imageLayers = [],
   replyCommentSticker = null,
+  playbackSpeed = 1,
+  trimStart = 0,
+  trimEnd = null,
   aspectRatio = '9:16',
   onProgress,
   signal,
@@ -787,6 +793,25 @@ export async function bakeMediaWithStudioBackground({
     ? await loadImageSafe(replyCommentSticker.authorAvatar)
     : null;
 
+  const loadedImgMap = new Map();
+  if (Array.isArray(imageLayers) && imageLayers.length > 0) {
+    await Promise.all(
+      imageLayers
+        .filter((l) => l && l.url && l.visible !== false)
+        .map(async (layer) => {
+          const loaded = await loadImageSafe(layer.url);
+          if (loaded) loadedImgMap.set(layer.url, loaded);
+        })
+    );
+  }
+
+  const hasCustomVid = Boolean(customVideoOverlay?.url && customVideoOverlay.visible !== false);
+  const activeOverlayUrl = hasCustomVid ? customVideoOverlay.url : sourcePost?.media_url || '';
+  const activeComp = hasCustomVid ? customVideoOverlay : compositionConfig;
+  const activeAuthorName = hasCustomVid
+    ? ''
+    : sourcePost?.author?.name || sourcePost?.author_name || '';
+
   if (kind === 'photo' || file.type.startsWith('image/')) {
     const objUrl = URL.createObjectURL(file);
     try {
@@ -798,8 +823,11 @@ export async function bakeMediaWithStudioBackground({
       }
       if (sourcePost && compositionConfig) {
         drawSourceVideoComposition(ctx, null, sourceThumbImg, width, height, compositionConfig, {
-          authorName: sourcePost.author?.name || sourcePost.author_name || '',
+          authorName: activeAuthorName,
         });
+      }
+      if (loadedImgMap.size > 0) {
+        drawImageLayersOnCanvas(ctx, imageLayers, loadedImgMap, width, height);
       }
       if (replyCommentSticker) {
         drawReplyCommentStickerOnCanvas(ctx, replyCommentSticker, replyAvatarImg, width, height);
@@ -820,14 +848,16 @@ export async function bakeMediaWithStudioBackground({
   video.src = videoUrl;
 
   let sourceVideoEl = null;
-  if (sourcePost?.media_url) {
+  if (activeOverlayUrl && (hasCustomVid || Boolean(sourcePost))) {
     sourceVideoEl = document.createElement('video');
-    sourceVideoEl.crossOrigin = 'anonymous';
+    if (/^https?:/i.test(activeOverlayUrl)) {
+      sourceVideoEl.crossOrigin = 'anonymous';
+    }
     sourceVideoEl.playsInline = true;
     sourceVideoEl.preload = 'auto';
-    sourceVideoEl.loop = true;
-    sourceVideoEl.muted = Boolean(compositionConfig?.sourceMuted);
-    sourceVideoEl.src = sourcePost.media_url;
+    sourceVideoEl.loop = hasCustomVid ? customVideoOverlay.loop !== false : true;
+    sourceVideoEl.muted = Boolean(activeComp?.sourceMuted);
+    sourceVideoEl.src = activeOverlayUrl;
   }
 
   let audioCtx = null;
@@ -861,23 +891,60 @@ export async function bakeMediaWithStudioBackground({
       });
     }
 
-    const clipDur = Math.min(180, Math.max(1, Number(video.duration) || 10));
+    const safeSpeed = Math.max(0.5, Math.min(2, Number(playbackSpeed) || 1));
+    const rawDuration = Math.max(0.5, Number(video.duration) || 10);
+    const startSec = Math.max(0, Math.min(rawDuration - 0.25, Number(trimStart) || 0));
+    const rawEnd =
+      trimEnd != null && Number(trimEnd) > startSec + 0.2 ? Number(trimEnd) : rawDuration;
+    const endSec = Math.min(startSec + 180, Math.max(startSec + 0.3, Math.min(rawDuration, rawEnd)));
+    const spanSec = Math.max(0.3, endSec - startSec);
+
+    if (startSec > 0.02) {
+      await new Promise((resolve) => {
+        const t = setTimeout(resolve, 1500);
+        const onSeeked = () => {
+          clearTimeout(t);
+          video.removeEventListener('seeked', onSeeked);
+          resolve();
+        };
+        video.addEventListener('seeked', onSeeked);
+        try {
+          video.currentTime = startSec;
+        } catch {
+          clearTimeout(t);
+          video.removeEventListener('seeked', onSeeked);
+          resolve();
+        }
+      });
+    }
+
+    video.playbackRate = safeSpeed;
+
     const paintFrame = (tSec) => {
       drawCanvasWithBackground(ctx, video, width, height, bgPreset, customImg, filterCss, { timeSec: tSec });
       if (hasActiveArEffects(arEffects)) {
         renderArEffectsOnCanvas(ctx, width, height, arEffects, { timeSec: tSec });
       }
-      if (sourcePost && compositionConfig) {
-        drawSourceVideoComposition(ctx, sourceVideoEl, sourceThumbImg, width, height, compositionConfig, {
-          authorName: sourcePost.author?.name || sourcePost.author_name || '',
-        });
+      if ((hasCustomVid || sourcePost) && activeComp) {
+        drawSourceVideoComposition(
+          ctx,
+          sourceVideoEl,
+          hasCustomVid ? null : sourceThumbImg,
+          width,
+          height,
+          activeComp,
+          { authorName: activeAuthorName }
+        );
+      }
+      if (loadedImgMap.size > 0) {
+        drawImageLayersOnCanvas(ctx, imageLayers, loadedImgMap, width, height);
       }
       if (replyCommentSticker) {
         drawReplyCommentStickerOnCanvas(ctx, replyCommentSticker, replyAvatarImg, width, height);
       }
     };
 
-    paintFrame(0);
+    paintFrame(startSec);
 
     canvasStream = canvas.captureStream(30);
     const tracks = [...canvasStream.getVideoTracks()];
@@ -888,7 +955,7 @@ export async function bakeMediaWithStudioBackground({
       dest = audioCtx.createMediaStreamDestination();
       const srcNode = audioCtx.createMediaElementSource(video);
       srcNode.connect(dest);
-      if (sourceVideoEl && !compositionConfig?.sourceMuted) {
+      if (sourceVideoEl && !activeComp?.sourceMuted) {
         try {
           const importedAudio = audioCtx.createMediaElementSource(sourceVideoEl);
           const importedGain = audioCtx.createGain();
@@ -947,16 +1014,22 @@ export async function bakeMediaWithStudioBackground({
 
       recorder.start(250);
       if (sourceVideoEl) {
-        sourceVideoEl.currentTime = 0;
+        try {
+          sourceVideoEl.currentTime = Math.max(0, Number(customVideoOverlay?.startOffset) || 0);
+        } catch {
+          /* ignore seek error */
+        }
         sourceVideoEl.play().catch(() => {});
       }
+      video.playbackRate = safeSpeed;
       video.play().catch((err) => finish(err));
 
       const loop = () => {
         if (done) return;
         paintFrame(video.currentTime);
-        onProgress?.(Math.min(0.99, video.currentTime / clipDur));
-        if (video.currentTime >= clipDur && recorder.state !== 'inactive') {
+        const rel = Math.max(0, video.currentTime - startSec);
+        onProgress?.(Math.min(0.99, rel / spanSec));
+        if (video.currentTime >= endSec - 0.03 && recorder.state !== 'inactive') {
           recorder.stop();
           return;
         }

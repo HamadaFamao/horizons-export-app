@@ -33,7 +33,8 @@ import AudioPickerSheet from '@/components/studio/AudioPickerSheet';
 import FilterPicker from '@/components/studio/FilterPicker';
 import FaceEffectsPicker from '@/components/studio/FaceEffectsPicker';
 import CompositionLayoutPicker from '@/components/studio/CompositionLayoutPicker';
-import TextOverlayEditor from '@/components/studio/TextOverlayEditor';
+import StudioOverlaysPanel from '@/components/studio/StudioOverlaysPanel';
+import VoiceoverRecorderPanel from '@/components/studio/VoiceoverRecorderPanel';
 import StudioTimeline from '@/components/studio/StudioTimeline';
 import CoverFramePicker from '@/components/studio/CoverFramePicker';
 import StudioPreview from '@/components/studio/StudioPreview';
@@ -57,6 +58,7 @@ import {
   ChevronDown,
   Crown,
   Film,
+  Gauge,
   Image,
   Layers,
   LayoutGrid,
@@ -161,6 +163,16 @@ export default function PostUploader({
   const [bakingProgress, setBakingProgress] = useState(0);
   const [textOverlays, setTextOverlays] = useState([]);
   const [selectedOverlayId, setSelectedOverlayId] = useState(null);
+  const [imageLayers, setImageLayers] = useState([]);
+  const [selectedImageId, setSelectedImageId] = useState(null);
+  const [customVideoOverlay, setCustomVideoOverlay] = useState(null);
+  const [playbackSpeed, setPlaybackSpeed] = useState(1);
+  const [importedVideoStatus, setImportedVideoStatus] = useState({
+    playing: false,
+    currentTime: 0,
+    duration: 0,
+  });
+  const sourceControlRef = useRef(null);
   const [videoDuration, setVideoDuration] = useState(0);
   const [trimStart, setTrimStart] = useState(0);
   const [trimEnd, setTrimEnd] = useState(null);
@@ -330,6 +342,19 @@ export default function PostUploader({
     setBakingProgress(0);
     setTextOverlays([]);
     setSelectedOverlayId(null);
+    setImageLayers((prev) => {
+      prev.forEach((l) => {
+        if (l?.url?.startsWith('blob:')) URL.revokeObjectURL(l.url);
+      });
+      return [];
+    });
+    setSelectedImageId(null);
+    setCustomVideoOverlay((prev) => {
+      if (prev?.url?.startsWith('blob:')) URL.revokeObjectURL(prev.url);
+      return null;
+    });
+    setPlaybackSpeed(1);
+    setImportedVideoStatus({ playing: false, currentTime: 0, duration: 0 });
     setVideoDuration(0);
     setTrimStart(0);
     setTrimEnd(null);
@@ -548,7 +573,7 @@ export default function PostUploader({
 
   const buildFinalOverlays = useCallback(() => {
     const cleanText = textOverlays.filter(
-      (o) => o.kind !== 'source_post' && o.kind !== 'comment_reply'
+      (o) => o.visible !== false && o.kind !== 'source_post' && o.kind !== 'comment_reply'
     );
     const extra = [];
     if (sourceVideoPost?.id) {
@@ -598,7 +623,10 @@ export default function PostUploader({
   const handleBakeBackground = useCallback(async () => {
     const hasBg = Boolean(bgPreset && bgPreset !== 'none');
     const hasAr = hasActiveArEffects(arEffects);
-    if (!file || (!hasBg && !hasAr) || bakingBg) return;
+    const hasImgLayers = imageLayers.some((l) => l.visible !== false);
+    const hasCustomVid = Boolean(customVideoOverlay?.url && customVideoOverlay.visible !== false);
+    const hasSpeed = type === 'video' && Math.abs(Number(playbackSpeed || 1) - 1) > 0.02;
+    if (!file || (!hasBg && !hasAr && !hasImgLayers && !hasCustomVid && !hasSpeed) || bakingBg) return;
     setBakingBg(true);
     setBakingProgress(0.05);
     setSubmitError('');
@@ -612,10 +640,15 @@ export default function PostUploader({
         arEffects,
         sourcePost: !bakedVisualsRef.current ? sourceVideoPost : null,
         compositionConfig,
+        customVideoOverlay: hasCustomVid ? customVideoOverlay : null,
+        imageLayers,
         replyCommentSticker:
           !bakedVisualsRef.current && replyToComment
             ? { ...replyToComment, ...replyStickerPos }
             : null,
+        playbackSpeed,
+        trimStart,
+        trimEnd,
         aspectRatio: isShortMode ? '9:16' : '16:9',
         onProgress: (p) => setBakingProgress(p),
       });
@@ -624,10 +657,16 @@ export default function PostUploader({
       }
       bakedVisualsRef.current = true;
       setFile(bakedFile);
+      setSourceFile(bakedFile);
       setPreview(URL.createObjectURL(bakedFile));
       setBgPreset('none');
       setFilterPreset('none');
       setArEffects(DEFAULT_AR_EFFECTS);
+      setImageLayers([]);
+      setCustomVideoOverlay(null);
+      setPlaybackSpeed(1);
+      setTrimStart(0);
+      setTrimEnd(null);
       if (replyToComment) {
         setReplyStickerPos((prev) => ({ ...prev, bakedInVideo: true }));
       }
@@ -646,6 +685,11 @@ export default function PostUploader({
     customBgUrl,
     filterPreset,
     arEffects,
+    imageLayers,
+    customVideoOverlay,
+    playbackSpeed,
+    trimStart,
+    trimEnd,
     sourceVideoPost,
     compositionConfig,
     replyToComment,
@@ -673,6 +717,8 @@ export default function PostUploader({
           color: opts.color || '#ffffff',
           bold: opts.bold !== false,
           bg: Boolean(opts.bg),
+          stylePreset: opts.stylePreset || (opts.bg ? 'classic' : 'neon'),
+          visible: true,
         };
         setSelectedOverlayId(id);
         return [...prev, nextItem];
@@ -692,6 +738,10 @@ export default function PostUploader({
 
   const handleMoveOverlay = useCallback((id, x, y) => {
     setTextOverlays((prev) => prev.map((o) => (o.id === id ? { ...o, x, y } : o)));
+  }, []);
+
+  const handleMoveImageLayer = useCallback((id, x, y) => {
+    setImageLayers((prev) => prev.map((l) => (l.id === id ? { ...l, x, y } : l)));
   }, []);
 
   const handleCoverChange = useCallback((sec, blob) => {
@@ -861,14 +911,20 @@ export default function PostUploader({
     setUploadProgress(10);
 
     try {
-      // Automatically bake Virtual Background, Face AR Makeup/Accessories, or unbaked Video Comment / Reply composition
+      // Automatically bake Virtual Background, Face AR, Image/Video Overlays, Speed, or unbaked Video Comment / Reply composition
       let uploadFile = file;
       let activeFilterForRpc = filterPreset;
+      const hasImgLayers = imageLayers.some((l) => l.visible !== false);
+      const hasCustomVid = Boolean(customVideoOverlay?.url && customVideoOverlay.visible !== false);
+      const hasSpeed = type === 'video' && Math.abs(Number(playbackSpeed || 1) - 1) > 0.02;
       const needsCanvasBake =
         (type === 'photo' || type === 'video') &&
         uploadFile &&
         ((bgPreset && bgPreset !== 'none') ||
           hasActiveArEffects(arEffects) ||
+          hasImgLayers ||
+          hasCustomVid ||
+          hasSpeed ||
           (!bakedVisualsRef.current && Boolean(sourceVideoPost || replyToComment)));
 
       if (needsCanvasBake) {
@@ -881,15 +937,29 @@ export default function PostUploader({
           arEffects,
           sourcePost: !bakedVisualsRef.current ? sourceVideoPost : null,
           compositionConfig,
+          customVideoOverlay: hasCustomVid ? customVideoOverlay : null,
+          imageLayers,
           replyCommentSticker:
             !bakedVisualsRef.current && replyToComment
               ? { ...replyToComment, ...replyStickerPos }
               : null,
+          playbackSpeed,
+          trimStart,
+          trimEnd,
           aspectRatio: isShortMode ? '9:16' : '16:9',
           onProgress: (p) => setUploadProgress(Math.round(5 + p * 35)),
         });
         activeFilterForRpc = 'none';
       }
+
+      const rpcTrimStart = needsCanvasBake ? null : isTrimStartSet ? trimStart : null;
+      const rpcTrimEnd = needsCanvasBake ? null : isTrimEndSet ? trimEnd : null;
+      const rpcDuration =
+        effectiveDuration != null
+          ? needsCanvasBake && hasSpeed
+            ? Math.max(0.1, Number((effectiveDuration / Math.max(0.5, playbackSpeed)).toFixed(2)))
+            : effectiveDuration
+          : null;
 
       const finalOverlays = buildFinalOverlays();
 
@@ -1025,14 +1095,14 @@ export default function PostUploader({
           p_visibility: visibility,
           p_is_public: postData.is_public,
           p_content_kind: effectiveContentKind,
-          p_duration_seconds: effectiveDuration,
+          p_duration_seconds: rpcDuration,
           p_audio_track_id: selectedTrack?.id || null,
           p_audio_volume: audioVolume,
           p_original_audio: mixOriginal,
           p_filter_preset: activeFilterForRpc,
           p_text_overlays: finalOverlays,
-          p_trim_start_sec: isTrimStartSet ? trimStart : null,
-          p_trim_end_sec: isTrimEndSet ? trimEnd : null,
+          p_trim_start_sec: rpcTrimStart,
+          p_trim_end_sec: rpcTrimEnd,
           p_hashtags: extractHashtags(caption),
         });
         if (error) throw error;
@@ -1052,7 +1122,7 @@ export default function PostUploader({
           mediaUrl,
           thumbnailUrl,
           visibility,
-          durationSeconds: effectiveDuration,
+          durationSeconds: rpcDuration,
           audioTrackId: selectedTrack?.id || null,
           audioVolume,
           originalAudio: mixOriginal,
@@ -1061,8 +1131,8 @@ export default function PostUploader({
           countryCode,
           filterPreset: activeFilterForRpc,
           textOverlays: finalOverlays,
-          trimStartSec: isTrimStartSet ? trimStart : null,
-          trimEndSec: isTrimEndSet ? trimEnd : null,
+          trimStartSec: rpcTrimStart,
+          trimEndSec: rpcTrimEnd,
           requestId: requestIdRef.current,
         });
 
@@ -1150,6 +1220,9 @@ export default function PostUploader({
   }
 
   const activeAr = hasActiveArEffects(arEffects);
+  const totalOverlayCount =
+    textOverlays.length + imageLayers.length + (customVideoOverlay?.url ? 1 : 0);
+  const hasActiveSpeed = type === 'video' && Math.abs(Number(playbackSpeed || 1) - 1) > 0.02;
   const hasActiveEnhancements = Boolean(
     selectedTrack ||
       activeAr ||
@@ -1158,6 +1231,9 @@ export default function PostUploader({
       (filterPreset && filterPreset !== 'none') ||
       (bgPreset && bgPreset !== 'none') ||
       textOverlays.some((o) => o.text.trim()) ||
+      imageLayers.some((l) => l.visible !== false) ||
+      Boolean(customVideoOverlay?.url && customVideoOverlay.visible !== false) ||
+      hasActiveSpeed ||
       trimStart > 0.05 ||
       (trimEnd != null && videoDuration > 0 && trimEnd < videoDuration - 0.05) ||
       coverBlob
@@ -1496,11 +1572,22 @@ export default function PostUploader({
                     selectedOverlayId={selectedOverlayId}
                     onSelectOverlay={setSelectedOverlayId}
                     onMoveOverlay={handleMoveOverlay}
+                    imageLayers={imageLayers}
+                    onMoveImageLayer={handleMoveImageLayer}
+                    onSelectImageLayer={setSelectedImageId}
+                    customVideoOverlay={customVideoOverlay}
+                    onMoveCustomVideo={(nx, ny) =>
+                      setCustomVideoOverlay((prev) =>
+                        prev ? { ...prev, customX: nx, customY: ny } : prev
+                      )
+                    }
                     sourceVideoPost={!bakedVisualsRef.current ? sourceVideoPost : null}
                     compositionConfig={compositionConfig}
                     onMoveComposition={(nx, ny) =>
                       setCompositionConfig((prev) => ({ ...prev, customX: nx, customY: ny }))
                     }
+                    sourceControlRef={sourceControlRef}
+                    onSourceStatusChange={setImportedVideoStatus}
                     replyCommentSticker={
                       !bakedVisualsRef.current && replyToComment
                         ? { ...replyToComment, ...replyStickerPos }
@@ -1509,6 +1596,7 @@ export default function PostUploader({
                     onMoveReplySticker={(nx, ny) =>
                       setReplyStickerPos((prev) => ({ ...prev, x: nx, y: ny }))
                     }
+                    playbackSpeed={playbackSpeed}
                     trimStart={trimStart}
                     trimEnd={trimEnd ?? (videoDuration || undefined)}
                     audioTrack={selectedTrack}
@@ -1649,14 +1737,44 @@ export default function PostUploader({
                       'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
                       enhanceOpen && enhanceTab === 'text'
                         ? 'border-amber-600 bg-amber-600 text-white'
-                        : textOverlays.length > 0
+                        : totalOverlayCount > 0
                           ? 'border-amber-300 bg-amber-50 text-amber-800'
                           : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
                     )}
                   >
                     <Type className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{t('studio_ai.uploader.tab_overlays')}</span>
+                    <span className="truncate">
+                      {t('studio_ai.uploader.tab_layers', { defaultValue: 'طبقات ومقاطع' })}
+                      {totalOverlayCount > 0 ? ` (${totalOverlayCount})` : ''}
+                    </span>
                   </button>
+
+                  {type === 'video' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (enhanceOpen && enhanceTab === 'speed_voice') {
+                          setEnhanceOpen(false);
+                        } else {
+                          setEnhanceTab('speed_voice');
+                          setEnhanceOpen(true);
+                        }
+                      }}
+                      className={cn(
+                        'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
+                        enhanceOpen && enhanceTab === 'speed_voice'
+                          ? 'border-rose-600 bg-rose-600 text-white'
+                          : hasActiveSpeed
+                            ? 'border-rose-300 bg-rose-50 text-rose-800'
+                            : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                      )}
+                    >
+                      <Gauge className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">
+                        {t('studio_ai.uploader.tab_speed_voice', { defaultValue: 'سرعة وتعليق 🎙' })}
+                      </span>
+                    </button>
+                  )}
 
                   {sourceVideoPost?.id && !bakedVisualsRef.current && (
                     <button
@@ -1888,13 +2006,44 @@ export default function PostUploader({
                         {t('studio_ai.uploader.badge_location_btn')}
                       </button>
                     </div>
-                    <TextOverlayEditor
-                      overlays={textOverlays}
-                      selectedId={selectedOverlayId}
-                      onSelect={setSelectedOverlayId}
-                      onChange={setTextOverlays}
+                    <StudioOverlaysPanel
+                      compact
+                      imageLayers={imageLayers}
+                      selectedImageId={selectedImageId}
+                      onSelectImageId={setSelectedImageId}
+                      onChangeImageLayers={setImageLayers}
+                      allowVideoLayer={type === 'video'}
+                      customVideoOverlay={customVideoOverlay}
+                      onChangeCustomVideo={setCustomVideoOverlay}
+                      sourceVideoPost={!bakedVisualsRef.current ? sourceVideoPost : null}
+                      compositionConfig={compositionConfig}
+                      onChangeCompositionConfig={setCompositionConfig}
+                      importedVideoStatus={importedVideoStatus}
+                      onToggleImportedVideoPlay={() => sourceControlRef.current?.togglePlay?.()}
+                      onRestartImportedVideo={() => sourceControlRef.current?.restart?.()}
+                      onScrubImportedVideo={(sec) => sourceControlRef.current?.seekTo?.(sec)}
+                      textOverlays={textOverlays}
+                      selectedTextId={selectedOverlayId}
+                      onSelectTextId={setSelectedOverlayId}
+                      onChangeTextOverlays={setTextOverlays}
                     />
                   </div>
+                )}
+
+                {enhanceTab === 'speed_voice' && type === 'video' && (
+                  <VoiceoverRecorderPanel
+                    compact
+                    videoRef={studioVideoRef}
+                    trimStart={trimStart}
+                    trimEnd={trimEnd ?? (videoDuration || null)}
+                    playbackSpeed={playbackSpeed}
+                    onPlaybackSpeedChange={setPlaybackSpeed}
+                    onVoiceoverRecorded={handleLocalAudioImport}
+                    mixOriginal={mixOriginal}
+                    onMixOriginalChange={setMixOriginal}
+                    audioVolume={audioVolume}
+                    onAudioVolumeChange={setAudioVolume}
+                  />
                 )}
 
                 {enhanceTab === 'trim' && type === 'video' && videoDuration > 0 && (
@@ -1969,11 +2118,22 @@ export default function PostUploader({
                       selectedOverlayId={selectedOverlayId}
                       onSelectOverlay={setSelectedOverlayId}
                       onMoveOverlay={handleMoveOverlay}
+                      imageLayers={imageLayers}
+                      onMoveImageLayer={handleMoveImageLayer}
+                      onSelectImageLayer={setSelectedImageId}
+                      customVideoOverlay={customVideoOverlay}
+                      onMoveCustomVideo={(nx, ny) =>
+                        setCustomVideoOverlay((prev) =>
+                          prev ? { ...prev, customX: nx, customY: ny } : prev
+                        )
+                      }
                       sourceVideoPost={!bakedVisualsRef.current ? sourceVideoPost : null}
                       compositionConfig={compositionConfig}
                       onMoveComposition={(nx, ny) =>
                         setCompositionConfig((prev) => ({ ...prev, customX: nx, customY: ny }))
                       }
+                      sourceControlRef={sourceControlRef}
+                      onSourceStatusChange={setImportedVideoStatus}
                       replyCommentSticker={
                         !bakedVisualsRef.current && replyToComment
                           ? { ...replyToComment, ...replyStickerPos }
@@ -1982,6 +2142,7 @@ export default function PostUploader({
                       onMoveReplySticker={(nx, ny) =>
                         setReplyStickerPos((prev) => ({ ...prev, x: nx, y: ny }))
                       }
+                      playbackSpeed={playbackSpeed}
                       trimStart={trimStart}
                       trimEnd={trimEnd ?? (videoDuration || undefined)}
                       audioTrack={selectedTrack}
@@ -2156,9 +2317,28 @@ export default function PostUploader({
                         )}
                       >
                         <Type className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t('studio_ai.uploader.tab_overlays')}
-                        {textOverlays.length > 0 ? ` (${textOverlays.length})` : ''}
+                        {t('studio_ai.uploader.tab_layers', { defaultValue: 'طبقات ومقاطع' })}
+                        {totalOverlayCount > 0 ? ` (${totalOverlayCount})` : ''}
                       </button>
+
+                      {type === 'video' && (
+                        <button
+                          type="button"
+                          onClick={() => setEnhanceTab('speed_voice')}
+                          className={cn(
+                            'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                            enhanceTab === 'speed_voice'
+                              ? 'bg-rose-600 text-white'
+                              : hasActiveSpeed
+                                ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                          )}
+                        >
+                          <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t('studio_ai.uploader.tab_speed_voice', { defaultValue: 'سرعة وتعليق 🎙' })}
+                          {hasActiveSpeed ? ` (${playbackSpeed}x)` : ''}
+                        </button>
+                      )}
 
                       {sourceVideoPost?.id && !bakedVisualsRef.current && (
                         <button
@@ -2338,6 +2518,7 @@ export default function PostUploader({
                                   color: '#ffffff',
                                   bg: true,
                                   y: 0.84,
+                                  stylePreset: 'banner',
                                 })
                               }
                               className="rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-800 transition hover:bg-purple-100"
@@ -2347,13 +2528,42 @@ export default function PostUploader({
                           </div>
                         </div>
 
-                        <TextOverlayEditor
-                          overlays={textOverlays}
-                          selectedId={selectedOverlayId}
-                          onSelect={setSelectedOverlayId}
-                          onChange={setTextOverlays}
+                        <StudioOverlaysPanel
+                          imageLayers={imageLayers}
+                          selectedImageId={selectedImageId}
+                          onSelectImageId={setSelectedImageId}
+                          onChangeImageLayers={setImageLayers}
+                          allowVideoLayer={type === 'video'}
+                          customVideoOverlay={customVideoOverlay}
+                          onChangeCustomVideo={setCustomVideoOverlay}
+                          sourceVideoPost={!bakedVisualsRef.current ? sourceVideoPost : null}
+                          compositionConfig={compositionConfig}
+                          onChangeCompositionConfig={setCompositionConfig}
+                          importedVideoStatus={importedVideoStatus}
+                          onToggleImportedVideoPlay={() => sourceControlRef.current?.togglePlay?.()}
+                          onRestartImportedVideo={() => sourceControlRef.current?.restart?.()}
+                          onScrubImportedVideo={(sec) => sourceControlRef.current?.seekTo?.(sec)}
+                          textOverlays={textOverlays}
+                          selectedTextId={selectedOverlayId}
+                          onSelectTextId={setSelectedOverlayId}
+                          onChangeTextOverlays={setTextOverlays}
                         />
                       </div>
+                    )}
+
+                    {enhanceTab === 'speed_voice' && type === 'video' && (
+                      <VoiceoverRecorderPanel
+                        videoRef={studioVideoRef}
+                        trimStart={trimStart}
+                        trimEnd={trimEnd ?? (videoDuration || null)}
+                        playbackSpeed={playbackSpeed}
+                        onPlaybackSpeedChange={setPlaybackSpeed}
+                        onVoiceoverRecorded={handleLocalAudioImport}
+                        mixOriginal={mixOriginal}
+                        onMixOriginalChange={setMixOriginal}
+                        audioVolume={audioVolume}
+                        onAudioVolumeChange={setAudioVolume}
+                      />
                     )}
 
                     {enhanceTab === 'trim' && type === 'video' && videoDuration > 0 && (
@@ -2688,11 +2898,22 @@ export default function PostUploader({
                 selectedOverlayId={selectedOverlayId}
                 onSelectOverlay={setSelectedOverlayId}
                 onMoveOverlay={handleMoveOverlay}
+                imageLayers={imageLayers}
+                onMoveImageLayer={handleMoveImageLayer}
+                onSelectImageLayer={setSelectedImageId}
+                customVideoOverlay={customVideoOverlay}
+                onMoveCustomVideo={(nx, ny) =>
+                  setCustomVideoOverlay((prev) =>
+                    prev ? { ...prev, customX: nx, customY: ny } : prev
+                  )
+                }
                 sourceVideoPost={!bakedVisualsRef.current ? sourceVideoPost : null}
                 compositionConfig={compositionConfig}
                 onMoveComposition={(nx, ny) =>
                   setCompositionConfig((prev) => ({ ...prev, customX: nx, customY: ny }))
                 }
+                sourceControlRef={sourceControlRef}
+                onSourceStatusChange={setImportedVideoStatus}
                 replyCommentSticker={
                   !bakedVisualsRef.current && replyToComment
                     ? { ...replyToComment, ...replyStickerPos }
@@ -2701,6 +2922,7 @@ export default function PostUploader({
                 onMoveReplySticker={(nx, ny) =>
                   setReplyStickerPos((prev) => ({ ...prev, x: nx, y: ny }))
                 }
+                playbackSpeed={playbackSpeed}
                 trimStart={trimStart}
                 trimEnd={trimEnd ?? (videoDuration || undefined)}
                 audioTrack={selectedTrack}
@@ -2749,7 +2971,7 @@ export default function PostUploader({
             </div>
 
             {/* Floating Pro Studio Vertical Tool Rail */}
-            <div className="pointer-events-auto absolute end-2.5 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2">
+            <div className="pointer-events-auto absolute end-2.5 top-1/2 z-20 flex max-h-[74dvh] -translate-y-1/2 flex-col gap-1.5 overflow-y-auto py-1">
               {[
                 {
                   id: 'ar',
@@ -2779,9 +3001,21 @@ export default function PostUploader({
                 {
                   id: 'text',
                   icon: Type,
-                  label: t('studio_ai.uploader.tab_overlays'),
-                  active: textOverlays.length > 0,
+                  label: t('studio_ai.uploader.rail_layers', { defaultValue: 'طبقات' }),
+                  active: totalOverlayCount > 0,
                 },
+                ...(type === 'video'
+                  ? [
+                      {
+                        id: 'speed_voice',
+                        icon: Gauge,
+                        label: t('studio_ai.uploader.rail_speed_voice', {
+                          defaultValue: 'سرعة وصوت',
+                        }),
+                        active: hasActiveSpeed,
+                      },
+                    ]
+                  : []),
                 ...(sourceVideoPost?.id && !bakedVisualsRef.current
                   ? [
                       {
@@ -2825,7 +3059,7 @@ export default function PostUploader({
                       setFullscreenTool((prev) => (prev === tool.id ? 'none' : tool.id));
                     }}
                     className={cn(
-                      'flex w-14 flex-col items-center justify-center gap-0.5 rounded-2xl border px-1.5 py-2 text-[10px] font-bold backdrop-blur-md transition',
+                      'flex w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl border px-1.5 py-1.5 text-[10px] font-bold backdrop-blur-md transition',
                       isOpen
                         ? 'border-fuchsia-400 bg-fuchsia-600/90 text-white shadow-lg shadow-fuchsia-900/50'
                         : tool.active
@@ -2842,7 +3076,7 @@ export default function PostUploader({
 
             {/* Floating Dark-Glass Active Tool Drawer */}
             {fullscreenTool !== 'none' && (
-              <div className="pointer-events-auto absolute inset-x-2.5 bottom-20 z-30 mx-auto max-h-[46dvh] max-w-lg overflow-y-auto rounded-2xl border border-white/15 bg-slate-950/92 p-3 text-white shadow-2xl backdrop-blur-xl">
+              <div className="pointer-events-auto absolute inset-x-2.5 bottom-20 z-30 mx-auto max-h-[48dvh] max-w-lg overflow-y-auto rounded-2xl border border-white/15 bg-slate-950/92 p-3 text-white shadow-2xl backdrop-blur-xl">
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-bold text-fuchsia-300">
                     {fullscreenTool === 'ar'
@@ -2854,10 +3088,12 @@ export default function PostUploader({
                           : fullscreenTool === 'composition'
                             ? t('studio_ai.uploader.tab_composition', { defaultValue: 'تنسيق الفيديو المستورد (Composition)' })
                             : fullscreenTool === 'text'
-                              ? t('studio_ai.uploader.tab_overlays')
-                              : fullscreenTool === 'trim'
-                                ? t('studio_ai.uploader.tab_trim')
-                                : t('studio_ai.uploader.tab_cover')}
+                              ? t('studio_ai.uploader.tab_layers', { defaultValue: 'طبقات الصور والفيديو والنصوص' })
+                              : fullscreenTool === 'speed_voice'
+                                ? t('studio_ai.uploader.tab_speed_voice', { defaultValue: 'سرعة الفيديو والتعليق الصوتي 🎙' })
+                                : fullscreenTool === 'trim'
+                                  ? t('studio_ai.uploader.tab_trim')
+                                  : t('studio_ai.uploader.tab_cover')}
                   </span>
                   <button
                     type="button"
@@ -2916,26 +3152,59 @@ export default function PostUploader({
                 )}
 
                 {fullscreenTool === 'text' && (
-                  <div className="space-y-2 rounded-xl bg-white p-2.5 text-slate-900">
+                  <div className="space-y-2">
                     <div className="flex flex-wrap gap-1">
                       {QUICK_EMOJI_STICKERS.map((emoji) => (
                         <button
                           key={emoji}
                           type="button"
                           onClick={() => handleAddQuickOverlay(emoji, { size: 0.11, bg: false })}
-                          className="rounded-lg border border-gray-200 bg-gray-50 px-2 py-0.5 text-base hover:bg-indigo-50"
+                          className="rounded-lg border border-white/15 bg-white/10 px-2 py-0.5 text-base hover:bg-white/20"
                         >
                           {emoji}
                         </button>
                       ))}
                     </div>
-                    <TextOverlayEditor
-                      overlays={textOverlays}
-                      selectedId={selectedOverlayId}
-                      onSelect={setSelectedOverlayId}
-                      onChange={setTextOverlays}
+                    <StudioOverlaysPanel
+                      dark
+                      compact
+                      imageLayers={imageLayers}
+                      selectedImageId={selectedImageId}
+                      onSelectImageId={setSelectedImageId}
+                      onChangeImageLayers={setImageLayers}
+                      allowVideoLayer={type === 'video'}
+                      customVideoOverlay={customVideoOverlay}
+                      onChangeCustomVideo={setCustomVideoOverlay}
+                      sourceVideoPost={!bakedVisualsRef.current ? sourceVideoPost : null}
+                      compositionConfig={compositionConfig}
+                      onChangeCompositionConfig={setCompositionConfig}
+                      importedVideoStatus={importedVideoStatus}
+                      onToggleImportedVideoPlay={() => sourceControlRef.current?.togglePlay?.()}
+                      onRestartImportedVideo={() => sourceControlRef.current?.restart?.()}
+                      onScrubImportedVideo={(sec) => sourceControlRef.current?.seekTo?.(sec)}
+                      textOverlays={textOverlays}
+                      selectedTextId={selectedOverlayId}
+                      onSelectTextId={setSelectedOverlayId}
+                      onChangeTextOverlays={setTextOverlays}
                     />
                   </div>
+                )}
+
+                {fullscreenTool === 'speed_voice' && type === 'video' && (
+                  <VoiceoverRecorderPanel
+                    dark
+                    compact
+                    videoRef={studioVideoRef}
+                    trimStart={trimStart}
+                    trimEnd={trimEnd ?? (videoDuration || null)}
+                    playbackSpeed={playbackSpeed}
+                    onPlaybackSpeedChange={setPlaybackSpeed}
+                    onVoiceoverRecorded={handleLocalAudioImport}
+                    mixOriginal={mixOriginal}
+                    onMixOriginalChange={setMixOriginal}
+                    audioVolume={audioVolume}
+                    onAudioVolumeChange={setAudioVolume}
+                  />
                 )}
 
                 {fullscreenTool === 'trim' && type === 'video' && videoDuration > 0 && (

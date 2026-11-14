@@ -1818,7 +1818,10 @@
       "warn_fallback_camera": "Valgt kameralinse var utilgjengelig; byttet til standardkamera.",
       "fullscreen_studio_aria": "Fullskjerms kamerastudio",
       "open_fullscreen_camera": "Åpne fullskjermskamera",
-      "review_fullscreen_badge": "Fullskjerms forhåndsvisning"
+      "review_fullscreen_badge": "Fullskjerms forhåndsvisning",
+      "light_btn": "Selfie-ringlys / Lommelykt",
+      "mirror_btn": "Speilvend frontkamera",
+      "target_duration_hint": "Automatisk stopptid"
     },
     "service": {
       "cat_all": "Alle",
@@ -2009,7 +2012,11 @@
       "tab_ar_effects": "Sminke og AR",
       "tab_composition": "Oppsett (PiP)",
       "video_comment_banner_desc": "Visuell kommentar på videoen til @{{author}} — velg størrelse og plassering",
-      "video_comment_banner_title": "Videokommentarmodus (Composition)"
+      "video_comment_banner_title": "Videokommentarmodus (Composition)",
+      "rail_layers": "Lag",
+      "rail_speed_voice": "Fart og lyd",
+      "tab_layers": "Lag (Bilde · Video · Tekst)",
+      "tab_speed_voice": "Hastighet og fortellerstemme 🎙"
     },
     "ar": {
       "bake_effects_btn": "Bruk AR- og stileffekter på video",
@@ -2030,6 +2037,58 @@
       "reply_to_badge": "Svar til @{{author}}",
       "view_original_comment": "Se kommentar og originalvideo",
       "view_original_video": "Originalvideo"
+    },
+    "layers": {
+      "add_image_btn": "Last opp bilde over video",
+      "delete_layer": "Fjern lag",
+      "drawer_title": "Direkte lag (Bilder · Video · Tekst)",
+      "images_empty_hint": "Legg til bilder, gjennomsiktige PNG-logoer eller skjermbilder og dra dem fritt på skjermen.",
+      "import_video_btn": "Importer videolag",
+      "opacity_label": "Synlighet",
+      "pre_camera_btn": "Lag (Bilde · Video · Tekst)",
+      "preset_banner_btn": "TV-banner",
+      "preset_breaking_text": "DIREKTE · Overskrift",
+      "preset_cta_btn": "CTA-merke",
+      "preset_cta_text": "Del tankene dine i kommentarfeltet 💬",
+      "rail_btn": "Lag",
+      "replace_video_btn": "Bytt importert video",
+      "shape_circle": "Sirkel",
+      "shape_free": "Gjennomsiktig",
+      "shape_polaroid": "Polaroid",
+      "shape_rounded": "Kort",
+      "size_label": "Størrelse",
+      "style_banner": "TV-banner",
+      "style_classic": "Klassisk",
+      "style_glass": "Glass",
+      "style_gradient": "Gradient",
+      "style_neon": "Neon",
+      "tab_images": "Bilder og klistremerker",
+      "tab_text": "Tekst og titler",
+      "tab_video": "Importert video",
+      "toggle_visibility": "Vis / skjul lag",
+      "video_empty_hint": "Importer en video fra enheten som et PiP- eller delt skjermlag med egen start, pause og spoling.",
+      "visible_off": "Skjult",
+      "visible_on": "Synlig"
+    },
+    "speed": {
+      "title": "Avspillingshastighet"
+    },
+    "teleprompter": {
+      "hud_badge": "Teleprompter (skjult på opptaket)",
+      "placeholder": "Skriv manuset ditt her så det ruller ved kameralinsen mens du filmer (usynlig i opptaket)...",
+      "rail_btn": "Prompter",
+      "show_on_screen": "Fest øverst på kameraet",
+      "speed_label": "Rullehastighet:",
+      "title": "Smart Teleprompter (kun synlig for deg)"
+    },
+    "voiceover": {
+      "apply_btn": "Bruk fortellerstemme",
+      "desc": "Spill inn stemmen din mens du ser på videoen.",
+      "err_mic_denied": "Ingen tilgang til mikrofon. Vennligst tillat mikrofonbruk.",
+      "keep_original_audio": "Behold original videolyd sammen med stemmen min",
+      "recording_hint": "Tar opp stemmen din synkronisert med videoen...",
+      "start_btn": "Start stemmeopptak",
+      "title": "Fortellerstemme med mikrofon (Voiceover)"
     }
   },
   "s1": {

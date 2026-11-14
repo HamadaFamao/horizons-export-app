@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, Loader2, MessageSquare, Play, Volume2, VolumeX } from 'lucide-react';
-import { ensureStudioSvgFilters, getFilterCss, overlayFontPx } from '@/lib/postFilters';
+import { ensureStudioSvgFilters, getFilterCss } from '@/lib/postFilters';
+import { getTextOverlayDomStyle } from '@/lib/studioLayersEngine';
 import { recordViewProgress, safeMediaUrl } from '@/lib/postsService';
 import {
   claimPlayback,
@@ -59,25 +60,9 @@ export function InteractiveMediaOverlays({
           {textItems.map((overlay) => (
             <span
               key={overlay.id}
-              className="absolute whitespace-pre-wrap text-center leading-tight"
-              style={{
-                left: `${overlay.x * 100}%`,
-                top: `${overlay.y * 100}%`,
-                transform: 'translate(-50%, -50%)',
-                maxWidth: '92%',
-                color: overlay.color || '#ffffff',
-                fontSize: `${overlayFontPx(overlay, overlayWidth)}px`,
-                fontWeight: overlay.bold === false ? 500 : 700,
-                textAlign: overlay.align || 'center',
-                background: overlay.bg
-                  ? typeof overlay.bg === 'string'
-                    ? overlay.bg
-                    : 'rgba(0,0,0,0.55)'
-                  : 'transparent',
-                padding: overlay.bg ? '0.1em 0.35em' : 0,
-                borderRadius: overlay.bg ? '0.25em' : 0,
-                textShadow: overlay.bg ? 'none' : '0 1px 3px rgba(0,0,0,0.65)',
-              }}
+              dir="auto"
+              className="absolute whitespace-pre-wrap break-words text-center leading-tight"
+              style={getTextOverlayDomStyle(overlay, overlayWidth)}
             >
               {overlay.text}
             </span>

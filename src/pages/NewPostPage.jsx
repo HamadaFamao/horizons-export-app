@@ -131,8 +131,9 @@ export default function NewPostPage() {
           sourceVideoPost={sourceVideoPost}
           replyToComment={replyToComment}
           onPostCreated={(created) => {
-            if (created?.id) {
-              navigate(`/post/${created.id}`);
+            const targetId = created?.postId || created?.id;
+            if (targetId) {
+              navigate(`/post/${targetId}`);
             } else {
               navigate('/');
             }

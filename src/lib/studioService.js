@@ -238,6 +238,7 @@ export function normalizeOverlays(overlays) {
         color: /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#ffffff',
         bold: o.bold !== false,
         bg: Boolean(o.bg),
+        ...(o.stylePreset ? { stylePreset: String(o.stylePreset).slice(0, 24) } : {}),
       };
 
       if (o.kind === 'source_post' || o.kind === 'comment_reply') {

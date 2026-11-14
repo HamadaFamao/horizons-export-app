@@ -6,8 +6,12 @@ import {
   Check,
   Clock,
   Crown,
+  FileText,
+  FlipHorizontal,
   FlipHorizontal2,
+  Layers,
   LayoutGrid,
+  Lightbulb,
   Mic,
   MicOff,
   Music,
@@ -28,6 +32,7 @@ import AudioPickerSheet from '@/components/studio/AudioPickerSheet';
 import FilterPicker from '@/components/studio/FilterPicker';
 import FaceEffectsPicker from '@/components/studio/FaceEffectsPicker';
 import CompositionLayoutPicker from '@/components/studio/CompositionLayoutPicker';
+import StudioOverlaysPanel from '@/components/studio/StudioOverlaysPanel';
 import VirtualBackgroundPicker, { drawCanvasWithBackground } from '@/components/studio/VirtualBackgroundPicker';
 import { FILTER_PRESETS, getFilterCss } from '@/lib/postFilters';
 import { materializeLicensedTrackFile, licenseLabel } from '@/lib/studioService';
@@ -42,6 +47,11 @@ import {
   renderArEffectsOnCanvas,
   resetFaceArState,
 } from '@/lib/faceArEngine';
+import {
+  drawImageLayersOnCanvas,
+  drawTextOverlaysOnCanvas,
+  hitTestLayerBoxes,
+} from '@/lib/studioLayersEngine';
 import {
   DEFAULT_COMPOSITION_CONFIG,
   drawReplyCommentStickerOnCanvas,
@@ -262,8 +272,29 @@ export default function MusicRecorder({
   const [facing, setFacing] = useState('user');
   const [aspectRatioState, setAspectRatio] = useState(lockAspectRatio ? '9:16' : defaultAspectRatio);
   const aspectRatio = lockAspectRatio ? '9:16' : aspectRatioState;
-  const [countdownEnabled, setCountdownEnabled] = useState(false);
+  const [countdownSec, setCountdownSec] = useState(0); // 0 | 3 | 10
   const [countdownRemaining, setCountdownRemaining] = useState(0);
+  const [targetDurationSec, setTargetDurationSec] = useState(maxDurationSec);
+  const [mirrorFront, setMirrorFront] = useState(true);
+  const [lightEnabled, setLightEnabled] = useState(false);
+
+  // Live Multi-Layer Overlays (Image + Device Video + Text) BEFORE & DURING Recording
+  const [imageLayers, setImageLayers] = useState([]);
+  const [selectedImageId, setSelectedImageId] = useState(null);
+  const [customVideoOverlay, setCustomVideoOverlay] = useState(null);
+  const [liveTextOverlays, setLiveTextOverlays] = useState([]);
+  const [selectedTextId, setSelectedTextId] = useState(null);
+
+  // Smart Floating Teleprompter (HUD-only: invisible in recorded video!)
+  const [teleprompterOpen, setTeleprompterOpen] = useState(false);
+  const [teleprompterText, setTeleprompterText] = useState('');
+  const [teleprompterSpeed, setTeleprompterSpeed] = useState(1);
+  const [teleprompterScrolling, setTeleprompterScrolling] = useState(false);
+  const teleprompterScrollRef = useRef(null);
+
+  useEffect(() => {
+    setTargetDurationSec(maxDurationSec);
+  }, [maxDurationSec]);
 
   const [liveFilter, setLiveFilter] = useState('none');
   const [bgPreset, setBgPreset] = useState('none');
@@ -281,6 +312,9 @@ export default function MusicRecorder({
     [onCompositionChange]
   );
 
+  const activeOverlayVideoUrl = customVideoOverlay?.url || sourceVideoPost?.media_url || '';
+  const activeOverlayComp = customVideoOverlay || effectiveComposition;
+
   const [localReplyPos, setLocalReplyPos] = useState(() => replyStickerPos || { x: 0.5, y: 0.22, scale: 0.72 });
   const effectiveReplyPos = replyStickerPos || localReplyPos;
   const updateReplyPos = useCallback(
@@ -291,7 +325,7 @@ export default function MusicRecorder({
     [onReplyStickerPosChange]
   );
 
-  // 'none' | 'ar' | 'filters' | 'bg' | 'composition' | 'music_trim'
+  // 'none' | 'layers' | 'teleprompter' | 'ar' | 'filters' | 'bg' | 'composition' | 'music_trim'
   const [activeTool, setActiveTool] = useState('none');
 
   const [licensedOpen, setLicensedOpen] = useState(false);
@@ -325,6 +359,9 @@ export default function MusicRecorder({
   const sourceThumbImgRef = useRef(null);
   const replyAvatarImgRef = useRef(null);
   const lastReplyBoxRef = useRef(null);
+  const imageMapRef = useRef(new Map());
+  const lastImageBoxesRef = useRef([]);
+  const lastTextBoxesRef = useRef([]);
   const renderCanvasRef = useRef(null);
   const canvasLoopRef = useRef(null);
   const canvasStreamRef = useRef(null);
@@ -351,14 +388,22 @@ export default function MusicRecorder({
   liveFilterRef.current = liveFilter;
   const facingRef = useRef(facing);
   facingRef.current = facing;
+  const mirrorFrontRef = useRef(mirrorFront);
+  mirrorFrontRef.current = mirrorFront;
   const arEffectsRef = useRef(arEffects);
   arEffectsRef.current = arEffects;
-  const compositionRef = useRef(effectiveComposition);
-  compositionRef.current = effectiveComposition;
+  const compositionRef = useRef(activeOverlayComp);
+  compositionRef.current = activeOverlayComp;
   const replyPosRef = useRef(effectiveReplyPos);
   replyPosRef.current = effectiveReplyPos;
   const sourcePostRef = useRef(sourceVideoPost);
   sourcePostRef.current = sourceVideoPost;
+  const customVideoRef = useRef(customVideoOverlay);
+  customVideoRef.current = customVideoOverlay;
+  const imageLayersRef = useRef(imageLayers);
+  imageLayersRef.current = imageLayers;
+  const liveTextsRef = useRef(liveTextOverlays);
+  liveTextsRef.current = liveTextOverlays;
   const replyCommentRef = useRef(replyToComment);
   replyCommentRef.current = replyToComment;
 
@@ -377,10 +422,100 @@ export default function MusicRecorder({
       compositionConfig: sourceVideoPost ? effectiveComposition : null,
       replyStickerBox: replyToComment ? lastReplyBoxRef.current || effectiveReplyPos : null,
       replyStickerBaked: Boolean(replyToComment),
+      liveLayersBaked: Boolean(
+        imageLayers.length > 0 || customVideoOverlay?.url || liveTextOverlays.length > 0
+      ),
       pendingJob: null,
     }),
-    [sound, offset, level, mic, liveFilter, bgPreset, arEffects, sourceVideoPost, effectiveComposition, replyToComment, effectiveReplyPos]
+    [
+      sound,
+      offset,
+      level,
+      mic,
+      liveFilter,
+      bgPreset,
+      arEffects,
+      sourceVideoPost,
+      effectiveComposition,
+      replyToComment,
+      effectiveReplyPos,
+      imageLayers.length,
+      customVideoOverlay?.url,
+      liveTextOverlays.length,
+    ]
   );
+
+  // Preload live Image Overlays into HTMLImageElement cache
+  useEffect(() => {
+    const activeIds = new Set(imageLayers.map((l) => l.id));
+    for (const key of imageMapRef.current.keys()) {
+      if (!activeIds.has(key)) imageMapRef.current.delete(key);
+    }
+    for (const layer of imageLayers) {
+      if (!layer?.url || imageMapRef.current.has(layer.id)) continue;
+      const img = new Image();
+      if (/^https?:\/\//i.test(layer.url)) img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        imageMapRef.current.set(layer.id, img);
+      };
+      img.src = layer.url;
+    }
+  }, [imageLayers]);
+
+  // Clean up live layer blob URLs on unmount
+  useEffect(
+    () => () => {
+      imageLayersRef.current?.forEach((l) => {
+        if (l?.url?.startsWith('blob:')) URL.revokeObjectURL(l.url);
+      });
+      if (customVideoRef.current?.url?.startsWith('blob:')) {
+        URL.revokeObjectURL(customVideoRef.current.url);
+      }
+    },
+    []
+  );
+
+  // Hardware Torch (Rear Camera) / Selfie Screen Ring-Light (Front Camera)
+  const toggleStudioLight = useCallback(async () => {
+    const next = !lightEnabled;
+    setLightEnabled(next);
+    if (facingRef.current === 'environment' && stream.current) {
+      const vTrack = stream.current.getVideoTracks?.()?.[0];
+      if (vTrack?.applyConstraints) {
+        try {
+          await vTrack.applyConstraints({ advanced: [{ torch: next }] });
+        } catch {
+          /* Device lacks hardware torch — screen glow fallback remains active */
+        }
+      }
+    }
+  }, [lightEnabled]);
+
+  // Auto-scroll Smart Teleprompter smoothly when recording starts or manual scroll is enabled
+  useEffect(() => {
+    if (phase === 'recording' && teleprompterText.trim()) {
+      setTeleprompterScrolling(true);
+    } else if (phase === 'paused' || phase === 'take') {
+      setTeleprompterScrolling(false);
+    }
+  }, [phase, teleprompterText]);
+
+  useEffect(() => {
+    if (!teleprompterScrolling || !teleprompterText.trim()) return undefined;
+    let raf = 0;
+    let lastTs = performance.now();
+    const step = (ts) => {
+      const dt = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+      const node = teleprompterScrollRef.current;
+      if (node) {
+        node.scrollTop += dt * 22 * (teleprompterSpeed || 1);
+      }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [teleprompterScrolling, teleprompterSpeed, teleprompterText]);
 
   const persistOptional = useCallback(
     async (nextState) => {
@@ -457,7 +592,7 @@ export default function MusicRecorder({
   }, [replyToComment?.authorAvatar]);
 
   useEffect(() => {
-    const isMuted = Boolean(effectiveComposition?.sourceMuted);
+    const isMuted = Boolean(activeOverlayComp?.sourceMuted);
     liveMix.current?.setSourceMuted?.(isMuted);
     const sv = sourceVideoRef.current;
     if (!sv) return;
@@ -466,11 +601,25 @@ export default function MusicRecorder({
     } else {
       sv.muted = isMuted || !['recording'].includes(phase);
     }
-  }, [effectiveComposition?.sourceMuted, phase]);
+  }, [activeOverlayComp?.sourceMuted, phase]);
+
+  // Auto-start newly imported device video overlay in viewfinder preview
+  useEffect(() => {
+    const isCamLive = ['ready', 'countdown', 'recording', 'paused', 'finishing'].includes(phase);
+    if (!customVideoOverlay?.url || !isCamLive) return;
+    sourcePausedByUserRef.current = false;
+    sourceScrubbedByUserRef.current = false;
+    const sv = sourceVideoRef.current;
+    if (sv) {
+      sv.muted = !['recording'].includes(phase) || Boolean(customVideoOverlay.sourceMuted);
+      sv.currentTime = 0;
+      void sv.play().catch(() => {});
+    }
+  }, [customVideoOverlay?.url, phase, customVideoOverlay?.sourceMuted]);
 
   const toggleSourceVideoPlayback = useCallback(() => {
     const sv = sourceVideoRef.current;
-    if (!sv || !sourceVideoPost?.media_url) return;
+    if (!sv || !activeOverlayVideoUrl) return;
     if (sv.paused) {
       sourcePausedByUserRef.current = false;
       void sv.play().catch(() => {});
@@ -478,37 +627,41 @@ export default function MusicRecorder({
       sourcePausedByUserRef.current = true;
       sv.pause();
     }
-  }, [sourceVideoPost?.media_url]);
+  }, [activeOverlayVideoUrl]);
 
   const restartSourceVideo = useCallback(() => {
     const sv = sourceVideoRef.current;
-    if (!sv || !sourceVideoPost?.media_url) return;
+    if (!sv || !activeOverlayVideoUrl) return;
     sv.currentTime = 0;
     setSourceTime(0);
     sourceScrubbedByUserRef.current = true;
     if (!sourcePausedByUserRef.current) {
       void sv.play().catch(() => {});
     }
-  }, [sourceVideoPost?.media_url]);
+  }, [activeOverlayVideoUrl]);
 
   const seekSourceVideo = useCallback(
     (nextSec) => {
       const sv = sourceVideoRef.current;
-      if (!sv || !sourceVideoPost?.media_url) return;
+      if (!sv || !activeOverlayVideoUrl) return;
       const safe = Math.max(0, Math.min(Number(nextSec) || 0, Math.max(0, (sv.duration || sourceDuration || 0) - 0.05)));
       sv.currentTime = safe;
       setSourceTime(safe);
       sourceScrubbedByUserRef.current = true;
     },
-    [sourceVideoPost?.media_url, sourceDuration]
+    [activeOverlayVideoUrl, sourceDuration]
   );
 
   const toggleSourceMute = useCallback(() => {
+    const nextMuted = !activeOverlayComp?.sourceMuted;
+    if (customVideoOverlay) {
+      setCustomVideoOverlay((prev) => (prev ? { ...prev, sourceMuted: nextMuted } : prev));
+    }
     updateComposition({
       ...effectiveComposition,
-      sourceMuted: !effectiveComposition?.sourceMuted,
+      sourceMuted: nextMuted,
     });
-  }, [effectiveComposition, updateComposition]);
+  }, [activeOverlayComp?.sourceMuted, customVideoOverlay, effectiveComposition, updateComposition]);
 
   const ownedBgBlobRef = useRef('');
   useEffect(
@@ -630,7 +783,7 @@ export default function MusicRecorder({
           customBgImgRef.current,
           combinedCss,
           {
-            mirror: facingRef.current === 'user',
+            mirror: facingRef.current === 'user' ? mirrorFrontRef.current : false,
             timeSec: elapsed,
           }
         );
@@ -641,8 +794,19 @@ export default function MusicRecorder({
           });
         }
 
+        const customVid = customVideoRef.current;
         const srcPost = sourcePostRef.current;
-        if (srcPost) {
+        if (customVid?.url && customVid.visible !== false) {
+          drawSourceVideoComposition(
+            ctx,
+            sourceVideoRef.current,
+            null,
+            canvas.width,
+            canvas.height,
+            customVid,
+            { authorName: '' }
+          );
+        } else if (srcPost) {
           drawSourceVideoComposition(
             ctx,
             sourceVideoRef.current,
@@ -654,6 +818,18 @@ export default function MusicRecorder({
               authorName: srcPost.author?.name || srcPost.author_name || '',
             }
           );
+        }
+
+        if (imageLayersRef.current?.length > 0) {
+          lastImageBoxesRef.current = drawImageLayersOnCanvas(
+            ctx,
+            imageLayersRef.current,
+            imageMapRef.current,
+            canvas.width,
+            canvas.height
+          );
+        } else {
+          lastImageBoxesRef.current = [];
         }
 
         const replyCmt = replyCommentRef.current;
@@ -672,6 +848,17 @@ export default function MusicRecorder({
           );
           if (box) lastReplyBoxRef.current = box;
         }
+
+        if (liveTextsRef.current?.length > 0) {
+          lastTextBoxesRef.current = drawTextOverlaysOnCanvas(
+            ctx,
+            liveTextsRef.current,
+            canvas.width,
+            canvas.height
+          );
+        } else {
+          lastTextBoxesRef.current = [];
+        }
       }
       rafId = requestAnimationFrame(paint);
     };
@@ -681,7 +868,8 @@ export default function MusicRecorder({
     };
   }, [phase, aspectRatio]);
 
-  // Live elapsed clock + music position
+  // Live elapsed clock + music position + smart auto-stop target duration
+  const effectiveMaxStopSec = Math.min(maxDurationSec, Math.max(5, Number(targetDurationSec) || maxDurationSec));
   useEffect(() => {
     if (phase !== 'recording') return undefined;
     const tick = setInterval(() => {
@@ -691,12 +879,12 @@ export default function MusicRecorder({
       if (sound) {
         setMusicTime(liveMix.current?.position?.() ?? music.current?.currentTime ?? 0);
       }
-      if (total >= maxDurationSec) {
+      if (total >= effectiveMaxStopSec) {
         stop();
       }
     }, 150);
     return () => clearInterval(tick);
-  }, [phase, sound, maxDurationSec, stop]);
+  }, [phase, sound, effectiveMaxStopSec, stop]);
 
   useEffect(() => {
     alive.current = true;
@@ -770,7 +958,7 @@ export default function MusicRecorder({
           camera.current.srcObject = s;
           await camera.current.play();
         }
-        if (sourceVideoPost?.media_url && sourceVideoRef.current) {
+        if (activeOverlayVideoUrl && sourceVideoRef.current) {
           sourceVideoRef.current.muted = true;
           sourceVideoRef.current.currentTime = 0;
           void sourceVideoRef.current.play().catch(() => {});
@@ -792,7 +980,7 @@ export default function MusicRecorder({
         if (own === operation.current || !stream.current) locked.current = false;
       }
     },
-    [facing, mic, release, stop, t, sourceVideoPost?.media_url]
+    [facing, mic, release, stop, t, activeOverlayVideoUrl]
   );
 
   useEffect(() => {
@@ -919,8 +1107,8 @@ export default function MusicRecorder({
         canvasStreamRef.current = videoSourceStream;
       }
 
-      const hasSourceVideo = Boolean(sourceVideoPost?.media_url && sourceVideoRef.current);
-      const isSourceMuted = Boolean(effectiveComposition?.sourceMuted);
+      const hasSourceVideo = Boolean(activeOverlayVideoUrl && sourceVideoRef.current);
+      const isSourceMuted = Boolean(activeOverlayComp?.sourceMuted);
 
       let audioTracks = [];
       if ((sound && mixOnDevice) || hasSourceVideo) {
@@ -1000,13 +1188,13 @@ export default function MusicRecorder({
         r.onstart = () => {
           try {
             liveMix.current?.start();
-            if (sourceVideoPost?.media_url && sourceVideoRef.current) {
+            if (activeOverlayVideoUrl && sourceVideoRef.current) {
               if (!sourcePausedByUserRef.current && !sourceScrubbedByUserRef.current) {
                 sourceVideoRef.current.currentTime = 0;
               }
               sourceVideoRef.current.muted = liveMix.current?.hasCapturedSourceAudio
                 ? false
-                : Boolean(effectiveComposition?.sourceMuted);
+                : Boolean(activeOverlayComp?.sourceMuted);
               if (!sourcePausedByUserRef.current) {
                 void sourceVideoRef.current.play().catch(() => {});
               }
@@ -1020,11 +1208,11 @@ export default function MusicRecorder({
           }
         };
       } else {
-        if (sourceVideoPost?.media_url && sourceVideoRef.current) {
+        if (activeOverlayVideoUrl && sourceVideoRef.current) {
           if (!sourcePausedByUserRef.current && !sourceScrubbedByUserRef.current) {
             sourceVideoRef.current.currentTime = 0;
           }
-          sourceVideoRef.current.muted = Boolean(effectiveComposition?.sourceMuted);
+          sourceVideoRef.current.muted = Boolean(activeOverlayComp?.sourceMuted);
           if (!sourcePausedByUserRef.current) {
             void sourceVideoRef.current.play().catch(() => {});
           }
@@ -1060,13 +1248,13 @@ export default function MusicRecorder({
   function handleStartClick() {
     if (phase !== 'ready' || !draftSaved) return;
     setActiveTool('none');
-    if (!countdownEnabled) {
+    if (!countdownSec || countdownSec <= 0) {
       void beginRecordingNow();
       return;
     }
-    setCountdownRemaining(3);
+    setCountdownRemaining(countdownSec);
     setPhase('countdown');
-    let left = 3;
+    let left = countdownSec;
     countdownTimerRef.current = setInterval(() => {
       left -= 1;
       if (left <= 0) {
@@ -1097,7 +1285,7 @@ export default function MusicRecorder({
       if (sound && !mixOnDevice && music.current) {
         void music.current.play().catch(() => {});
       }
-      if (sourceVideoPost?.media_url && sourceVideoRef.current && !sourcePausedByUserRef.current) {
+      if (activeOverlayVideoUrl && sourceVideoRef.current && !sourcePausedByUserRef.current) {
         void sourceVideoRef.current.play().catch(() => {});
       }
       rec.resume();
@@ -1133,7 +1321,7 @@ export default function MusicRecorder({
     }
   }
 
-  // Interactive pointer drag or quick-tap Play/Pause on canvas for Reply Sticker or Video Comment PiP/Split box
+  // Interactive pointer drag or quick-tap Play/Pause on canvas for Text, Image, Reply Sticker, or Imported Video PiP/Split box
   const handleCanvasPointerDown = (e) => {
     const canvas = renderCanvasRef.current;
     if (!canvas) return;
@@ -1142,6 +1330,23 @@ export default function MusicRecorder({
     const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
 
+    // 1. Hit-test live Text Overlays (topmost z-order)
+    const hitText = hitTestLayerBoxes(lastTextBoxesRef.current, nx, ny, 0.03);
+    if (hitText) {
+      setSelectedTextId(hitText.id);
+      canvasDragRef.current = {
+        kind: 'text',
+        id: hitText.id,
+        startX: e.clientX,
+        startY: e.clientY,
+        startAt: Date.now(),
+        moved: false,
+      };
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      return;
+    }
+
+    // 2. Hit-test Creator Reply Comment Sticker
     if (replyToComment) {
       const box = lastReplyBoxRef.current || {
         x: effectiveReplyPos.x ?? 0.5,
@@ -1156,8 +1361,27 @@ export default function MusicRecorder({
       }
     }
 
-    if (sourceVideoPost) {
-      const compBox = resolveCompositionBox(effectiveComposition, aspectRatio);
+    // 3. Hit-test live Image Overlays
+    const hitImg = hitTestLayerBoxes(lastImageBoxesRef.current, nx, ny, 0.03);
+    if (hitImg) {
+      setSelectedImageId(hitImg.id);
+      canvasDragRef.current = {
+        kind: 'image',
+        id: hitImg.id,
+        startX: e.clientX,
+        startY: e.clientY,
+        startAt: Date.now(),
+        moved: false,
+      };
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      return;
+    }
+
+    // 4. Hit-test Imported Video Overlay (Device Video or Video Comment Source Post)
+    const hasVisibleVid =
+      (customVideoOverlay?.url && customVideoOverlay.visible !== false) || Boolean(sourceVideoPost);
+    if (hasVisibleVid) {
+      const compBox = resolveCompositionBox(activeOverlayComp, aspectRatio);
       if (
         nx >= compBox.rx - 0.03 &&
         nx <= compBox.rx + compBox.rw + 0.03 &&
@@ -1189,12 +1413,23 @@ export default function MusicRecorder({
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const nx = Math.max(0.08, Math.min(0.92, (e.clientX - rect.left) / rect.width));
-    const ny = Math.max(0.08, Math.min(0.82, (e.clientY - rect.top) / rect.height));
+    const nx = Math.max(0.06, Math.min(0.94, (e.clientX - rect.left) / rect.width));
+    const ny = Math.max(0.06, Math.min(0.88, (e.clientY - rect.top) / rect.height));
 
-    if (drag.kind === 'reply') {
+    if (drag.kind === 'text') {
+      setLiveTextOverlays((prev) =>
+        prev.map((o) => (o.id === drag.id ? { ...o, x: nx, y: ny } : o))
+      );
+    } else if (drag.kind === 'image') {
+      setImageLayers((prev) =>
+        prev.map((l) => (l.id === drag.id ? { ...l, x: nx, y: ny } : l))
+      );
+    } else if (drag.kind === 'reply') {
       updateReplyPos({ ...effectiveReplyPos, x: nx, y: ny });
     } else if (drag.kind === 'pip') {
+      if (customVideoOverlay) {
+        setCustomVideoOverlay((prev) => (prev ? { ...prev, customX: nx, customY: ny } : prev));
+      }
       updateComposition({ ...effectiveComposition, customX: nx, customY: ny });
     }
   };
@@ -1212,6 +1447,22 @@ export default function MusicRecorder({
   const busy = ['opening', 'finishing', 'saving'].includes(phase);
   const maxMinutesLabel = Math.max(1, Math.round(maxDurationSec / 60));
   const arActive = hasActiveArEffects(arEffects);
+  const layersCount =
+    imageLayers.length + (customVideoOverlay?.url ? 1 : 0) + liveTextOverlays.length;
+
+  const cycleTargetDuration = () => {
+    const steps = [15, 30, 60, maxDurationSec].filter(
+      (val, idx, arr) => val <= maxDurationSec && arr.indexOf(val) === idx
+    );
+    if (steps.length <= 1) return;
+    const curIdx = steps.indexOf(targetDurationSec);
+    const nextVal = steps[(curIdx + 1) % steps.length];
+    setTargetDurationSec(nextVal);
+  };
+
+  const cycleCountdown = () => {
+    setCountdownSec((cur) => (cur === 0 ? 3 : cur === 3 ? 10 : 0));
+  };
 
   const fullscreenOverlay =
     fullscreenPortalOpen && typeof document !== 'undefined'
@@ -1252,6 +1503,63 @@ export default function MusicRecorder({
                 />
               )}
 
+              {/* Warm Selfie Studio Ring-Light Glow (HUD only — illuminates presenter face, invisible in video!) */}
+              {cameraVisible && lightEnabled && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 z-15 rounded-[inherit] border-[18px] border-amber-50/95 shadow-[inset_0_0_65px_24px_rgba(255,251,235,0.85)]"
+                />
+              )}
+
+              {/* Smart Floating Teleprompter Near Top Camera Lens (HUD only — invisible in recorded video!) */}
+              {cameraVisible && teleprompterOpen && teleprompterText.trim() && (
+                <div className="pointer-events-auto absolute inset-x-4 top-16 z-25 mx-auto max-w-sm rounded-2xl border border-amber-300/35 bg-slate-950/72 p-2.5 text-white shadow-2xl backdrop-blur-md">
+                  <div className="mb-1.5 flex items-center justify-between gap-2 text-[10px] font-bold text-amber-300">
+                    <span className="inline-flex items-center gap-1">
+                      <FileText className="h-3 w-3" />
+                      {t('studio_ai.teleprompter.hud_badge', {
+                        defaultValue: 'الملقن الذكي (مخفي عن المشاهد)',
+                      })}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setTeleprompterScrolling((v) => !v)}
+                        className="rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-extrabold text-white hover:bg-white/25 cursor-pointer"
+                      >
+                        {teleprompterScrolling ? '⏸' : '▶'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (teleprompterScrollRef.current) {
+                            teleprompterScrollRef.current.scrollTop = 0;
+                          }
+                        }}
+                        className="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] text-white hover:bg-white/25 cursor-pointer"
+                      >
+                        ↺
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTeleprompterOpen(false)}
+                        className="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] text-white/80 hover:bg-white/25 cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                  <div
+                    ref={teleprompterScrollRef}
+                    dir="auto"
+                    className="max-h-28 overflow-y-auto px-1 py-1 text-center text-sm font-bold leading-relaxed text-white/95"
+                  >
+                    <div className="py-2 whitespace-pre-wrap">{teleprompterText}</div>
+                    <div className="h-12" />
+                  </div>
+                </div>
+              )}
+
               {/* Fullscreen Recorded Take Review */}
               {['take', 'saving'].includes(phase) && take && (
                 <video
@@ -1282,7 +1590,7 @@ export default function MusicRecorder({
                           phase === 'recording' ? 'animate-pulse bg-red-500' : 'bg-amber-400'
                         )}
                       />
-                      {formatDuration(elapsedSec)} / {formatDuration(maxDurationSec)}
+                      {formatDuration(elapsedSec)} / {formatDuration(effectiveMaxStopSec)}
                     </span>
                   ) : ['take', 'saving'].includes(phase) ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600/85 px-3 py-1 text-xs font-extrabold backdrop-blur-md">
@@ -1322,7 +1630,41 @@ export default function MusicRecorder({
                 </div>
 
                 {/* Top Right Camera Actions */}
-                <div className="pointer-events-auto flex shrink-0 items-center gap-2">
+                <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+                  {cameraVisible && (
+                    <button
+                      type="button"
+                      onClick={() => void toggleStudioLight()}
+                      aria-pressed={lightEnabled}
+                      title={t('studio_ai.recorder.light_btn', { defaultValue: 'إضاءة سيلفي / فلاش' })}
+                      className={cn(
+                        'flex h-9 w-9 items-center justify-center rounded-full border border-white/15 backdrop-blur-md transition cursor-pointer',
+                        lightEnabled
+                          ? 'bg-amber-400 text-slate-950 shadow-lg shadow-amber-400/40'
+                          : 'bg-black/65 text-white/85 hover:bg-black/85'
+                      )}
+                    >
+                      <Lightbulb className="h-4 w-4" />
+                    </button>
+                  )}
+
+                  {cameraVisible && facing === 'user' && (
+                    <button
+                      type="button"
+                      onClick={() => setMirrorFront((m) => !m)}
+                      aria-pressed={mirrorFront}
+                      title={t('studio_ai.recorder.mirror_btn', { defaultValue: 'عكس مرآة الكاميرا الأمامية' })}
+                      className={cn(
+                        'flex h-9 w-9 items-center justify-center rounded-full border border-white/15 backdrop-blur-md transition cursor-pointer',
+                        !mirrorFront
+                          ? 'bg-cyan-500 text-white'
+                          : 'bg-black/65 text-white/85 hover:bg-black/85'
+                      )}
+                    >
+                      <FlipHorizontal className="h-4 w-4" />
+                    </button>
+                  )}
+
                   {phase === 'ready' && (
                     <>
                       <button
@@ -1331,7 +1673,7 @@ export default function MusicRecorder({
                         aria-pressed={mic}
                         aria-label={t('studio_ai.recorder.toggle_mic_aria')}
                         className={cn(
-                          'flex h-10 w-10 items-center justify-center rounded-full border border-white/15 backdrop-blur-md transition cursor-pointer',
+                          'flex h-9 w-9 items-center justify-center rounded-full border border-white/15 backdrop-blur-md transition cursor-pointer',
                           mic ? 'bg-emerald-500/85 text-white' : 'bg-black/65 text-white/75'
                         )}
                       >
@@ -1341,7 +1683,7 @@ export default function MusicRecorder({
                         type="button"
                         onClick={() => void openCamera(facing === 'user' ? 'environment' : 'user', mic)}
                         aria-label={t('studio_ai.recorder.switch_camera_btn')}
-                        className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white backdrop-blur-md hover:bg-black/85 cursor-pointer"
+                        className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white backdrop-blur-md hover:bg-black/85 cursor-pointer"
                       >
                         <FlipHorizontal2 className="h-4 w-4" />
                       </button>
@@ -1357,7 +1699,7 @@ export default function MusicRecorder({
                         onCancel?.();
                       }}
                       aria-label={t('studio_ai.recorder.close_camera_btn')}
-                      className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white backdrop-blur-md hover:bg-white/20 cursor-pointer"
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white backdrop-blur-md hover:bg-white/20 cursor-pointer"
                     >
                       <X className="h-4 w-4" />
                     </button>
@@ -1365,15 +1707,15 @@ export default function MusicRecorder({
                 </div>
               </div>
 
-              {/* Right Floating Pro Studio Tool Rail (During Live Viewfinder) */}
+              {/* Right Floating Pro Studio Tool Rail (During Live Viewfinder & Recording!) */}
               {cameraVisible && (
-                <div className="absolute end-3 top-20 z-20 flex flex-col items-end gap-2">
+                <div className="absolute end-2.5 top-16 z-20 flex max-h-[70dvh] flex-col items-end gap-1.5 overflow-y-auto py-1">
                   {!['recording', 'paused', 'countdown'].includes(phase) && (
                     <button
                       type="button"
                       onClick={() => setLicensedOpen(true)}
                       className={cn(
-                        'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2.5 py-2 min-w-[58px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
+                        'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-1.5 min-w-[56px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
                         sound
                           ? 'border-rose-400 bg-rose-600/90 text-white'
                           : 'border-white/15 bg-black/60 text-white hover:bg-black/80'
@@ -1384,13 +1726,50 @@ export default function MusicRecorder({
                     </button>
                   )}
 
+                  {/* LIVE OVERLAYS (Photos + Imported Video + Text Banners — works BEFORE & DURING recording!) */}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTool((v) => (v === 'layers' ? 'none' : 'layers'))}
+                    aria-pressed={activeTool === 'layers'}
+                    className={cn(
+                      'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-1.5 min-w-[56px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
+                      activeTool === 'layers' || layersCount > 0
+                        ? 'border-amber-400 bg-gradient-to-br from-amber-500 to-rose-600 text-white'
+                        : 'border-white/15 bg-black/60 text-white hover:bg-black/80'
+                    )}
+                  >
+                    <Layers className="h-4 w-4" aria-hidden="true" />
+                    <span>
+                      {t('studio_ai.layers.rail_btn', { defaultValue: 'طبقات' })}
+                      {layersCount > 0 ? ` (${layersCount})` : ''}
+                    </span>
+                  </button>
+
+                  {/* Smart Teleprompter (Script Reader near Camera Lens) */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveTool((v) => (v === 'teleprompter' ? 'none' : 'teleprompter'))
+                    }
+                    aria-pressed={activeTool === 'teleprompter'}
+                    className={cn(
+                      'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-1.5 min-w-[56px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
+                      activeTool === 'teleprompter' || (teleprompterOpen && teleprompterText.trim())
+                        ? 'border-emerald-400 bg-emerald-600/90 text-white'
+                        : 'border-white/15 bg-black/60 text-white hover:bg-black/80'
+                    )}
+                  >
+                    <FileText className="h-4 w-4" aria-hidden="true" />
+                    <span>{t('studio_ai.teleprompter.rail_btn', { defaultValue: 'ملقن' })}</span>
+                  </button>
+
                   {/* Makeup, AR Accessories & Presenter Styles */}
                   <button
                     type="button"
                     onClick={() => setActiveTool((v) => (v === 'ar' ? 'none' : 'ar'))}
                     aria-pressed={activeTool === 'ar'}
                     className={cn(
-                      'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2.5 py-2 min-w-[58px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
+                      'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-1.5 min-w-[56px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
                       activeTool === 'ar' || arActive
                         ? 'border-fuchsia-400 bg-gradient-to-br from-fuchsia-600 to-indigo-600 text-white'
                         : 'border-white/15 bg-black/60 text-white hover:bg-black/80'
@@ -1406,7 +1785,7 @@ export default function MusicRecorder({
                     onClick={() => setActiveTool((v) => (v === 'filters' ? 'none' : 'filters'))}
                     aria-pressed={activeTool === 'filters'}
                     className={cn(
-                      'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2.5 py-2 min-w-[58px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
+                      'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-1.5 min-w-[56px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
                       activeTool === 'filters' || liveFilter !== 'none'
                         ? 'border-purple-400 bg-purple-600/90 text-white'
                         : 'border-white/15 bg-black/60 text-white hover:bg-black/80'
@@ -1422,7 +1801,7 @@ export default function MusicRecorder({
                     onClick={() => setActiveTool((v) => (v === 'bg' ? 'none' : 'bg'))}
                     aria-pressed={activeTool === 'bg'}
                     className={cn(
-                      'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2.5 py-2 min-w-[58px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
+                      'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-1.5 min-w-[56px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
                       activeTool === 'bg' || bgPreset !== 'none'
                         ? 'border-indigo-400 bg-indigo-600/90 text-white'
                         : 'border-white/15 bg-black/60 text-white hover:bg-black/80'
@@ -1443,7 +1822,7 @@ export default function MusicRecorder({
                       }
                       aria-pressed={activeTool === 'composition'}
                       className={cn(
-                        'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2.5 py-2 min-w-[58px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
+                        'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-1.5 min-w-[56px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
                         activeTool === 'composition'
                           ? 'border-cyan-400 bg-cyan-600/90 text-white'
                           : 'border-white/15 bg-black/60 text-white hover:bg-black/80'
@@ -1457,17 +1836,39 @@ export default function MusicRecorder({
                   {!['recording', 'paused', 'countdown'].includes(phase) && (
                     <button
                       type="button"
-                      onClick={() => setCountdownEnabled((v) => !v)}
-                      aria-pressed={countdownEnabled}
+                      onClick={cycleCountdown}
+                      aria-pressed={countdownSec > 0}
                       className={cn(
-                        'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2.5 py-2 min-w-[58px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
-                        countdownEnabled
+                        'flex flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-1.5 min-w-[56px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
+                        countdownSec > 0
                           ? 'border-amber-300 bg-amber-500 text-white'
                           : 'border-white/15 bg-black/60 text-white hover:bg-black/80'
                       )}
                     >
-                      <Clock className="h-4 w-4" aria-hidden="true" />
-                      <span>3s</span>
+                      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>{countdownSec > 0 ? `${countdownSec}s` : '0s'}</span>
+                    </button>
+                  )}
+
+                  {!['recording', 'paused', 'countdown'].includes(phase) && maxDurationSec >= 30 && (
+                    <button
+                      type="button"
+                      onClick={cycleTargetDuration}
+                      title={t('studio_ai.recorder.target_duration_hint', {
+                        defaultValue: 'مدة الإيقاف التلقائي للمقطع',
+                      })}
+                      className={cn(
+                        'flex flex-col items-center justify-center rounded-2xl border px-2 py-1.5 min-w-[56px] text-[10px] font-extrabold shadow-lg backdrop-blur-md transition cursor-pointer',
+                        targetDurationSec < maxDurationSec
+                          ? 'border-cyan-400 bg-cyan-600/90 text-white'
+                          : 'border-white/15 bg-black/60 text-white hover:bg-black/80'
+                      )}
+                    >
+                      <span>
+                        {targetDurationSec < 120
+                          ? `${targetDurationSec}s`
+                          : `${Math.round(targetDurationSec / 60)}m`}
+                      </span>
                     </button>
                   )}
 
@@ -1475,7 +1876,7 @@ export default function MusicRecorder({
                     <button
                       type="button"
                       onClick={() => setAspectRatio((r) => (r === '9:16' ? '16:9' : '9:16'))}
-                      className="flex flex-col items-center justify-center rounded-2xl border border-white/15 bg-black/60 px-2.5 py-2 min-w-[58px] text-[11px] font-extrabold text-white shadow-lg backdrop-blur-md hover:bg-black/80 cursor-pointer"
+                      className="flex flex-col items-center justify-center rounded-2xl border border-white/15 bg-black/60 px-2 py-1.5 min-w-[56px] text-[11px] font-extrabold text-white shadow-lg backdrop-blur-md hover:bg-black/80 cursor-pointer"
                     >
                       {aspectRatio}
                     </button>
@@ -1485,22 +1886,30 @@ export default function MusicRecorder({
 
               {/* Floating Dark-Glass Tool Sheet Above Bottom Shutter */}
               {cameraVisible && activeTool !== 'none' && (
-                <div className="absolute inset-x-3 bottom-24 z-30 max-h-[42dvh] overflow-y-auto rounded-2xl border border-white/20 bg-slate-950/92 p-3 text-white shadow-2xl backdrop-blur-xl">
+                <div className="absolute inset-x-3 bottom-24 z-30 max-h-[48dvh] overflow-y-auto rounded-2xl border border-white/20 bg-slate-950/94 p-3 text-white shadow-2xl backdrop-blur-xl">
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-xs font-extrabold text-white/95">
-                      {activeTool === 'ar'
-                        ? t('studio_ai.ar.drawer_title', {
-                            defaultValue: 'مكياج تفاعلي · إكسسوارات · ستايل كرتوني',
+                      {activeTool === 'layers'
+                        ? t('studio_ai.layers.drawer_title', {
+                            defaultValue: 'طبقات البث المباشر (صور · فيديو مستورد · نصوص)',
                           })
-                        : activeTool === 'filters'
-                          ? t('studio_ai.recorder.filters_btn')
-                          : activeTool === 'bg'
-                            ? t('studio_ai.recorder.backgrounds_btn')
-                            : activeTool === 'composition'
-                              ? t('studio_ai.composition.title', {
-                                  defaultValue: 'تنسيق ومكان الفيديو المستورد',
-                                })
-                              : t('studio_ai.uploader.tab_music', 'ضبط الموسيقى')}
+                        : activeTool === 'teleprompter'
+                          ? t('studio_ai.teleprompter.title', {
+                              defaultValue: 'الملقن الذكي (يظهر لك فقط ولا يظهر في الفيديو)',
+                            })
+                          : activeTool === 'ar'
+                            ? t('studio_ai.ar.drawer_title', {
+                                defaultValue: 'مكياج تفاعلي · إكسسوارات · ستايل كرتوني',
+                              })
+                            : activeTool === 'filters'
+                              ? t('studio_ai.recorder.filters_btn')
+                              : activeTool === 'bg'
+                                ? t('studio_ai.recorder.backgrounds_btn')
+                                : activeTool === 'composition'
+                                  ? t('studio_ai.composition.title', {
+                                      defaultValue: 'تنسيق ومكان الفيديو المستورد',
+                                    })
+                                  : t('studio_ai.uploader.tab_music', 'ضبط الموسيقى')}
                     </span>
                     <button
                       type="button"
@@ -1511,6 +1920,88 @@ export default function MusicRecorder({
                       <X className="h-4 w-4" />
                     </button>
                   </div>
+
+                  {activeTool === 'layers' && (
+                    <StudioOverlaysPanel
+                      dark
+                      liveMode
+                      allowVideoLayer={!['recording', 'paused'].includes(phase) || Boolean(activeOverlayVideoUrl)}
+                      imageLayers={imageLayers}
+                      onImageLayersChange={setImageLayers}
+                      selectedImageId={selectedImageId}
+                      onSelectImage={setSelectedImageId}
+                      videoOverlay={customVideoOverlay}
+                      onVideoOverlayChange={setCustomVideoOverlay}
+                      sourceVideoPost={sourceVideoPost}
+                      compositionConfig={effectiveComposition}
+                      onCompositionChange={updateComposition}
+                      videoPlaying={sourcePlaying}
+                      videoCurrentTime={sourceTime}
+                      videoDuration={sourceDuration}
+                      onToggleVideoPlay={toggleSourceVideoPlayback}
+                      onRestartVideo={restartSourceVideo}
+                      onSeekVideo={seekSourceVideo}
+                      textOverlays={liveTextOverlays}
+                      onTextOverlaysChange={setLiveTextOverlays}
+                      selectedTextId={selectedTextId}
+                      onSelectText={setSelectedTextId}
+                    />
+                  )}
+
+                  {activeTool === 'teleprompter' && (
+                    <div className="space-y-2.5 text-xs">
+                      <textarea
+                        rows={3}
+                        dir="auto"
+                        value={teleprompterText}
+                        onChange={(e) => {
+                          setTeleprompterText(e.target.value);
+                          if (e.target.value.trim()) setTeleprompterOpen(true);
+                        }}
+                        placeholder={t('studio_ai.teleprompter.placeholder', {
+                          defaultValue:
+                            'اكتب سكريبت أو نقاط الفيديو هنا لتقرأها براحة أثناء النظر للكاميرا دون أن تظهر للمشاهدين...',
+                        })}
+                        className="w-full resize-none rounded-xl border border-white/20 bg-white/10 p-2.5 text-xs text-white placeholder:text-white/50 outline-none focus:border-emerald-400"
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-1">
+                          <span className="text-[11px] text-white/75">
+                            {t('studio_ai.teleprompter.speed_label', { defaultValue: 'سرعة التمرير:' })}
+                          </span>
+                          {[0.75, 1, 1.5, 2].map((sp) => (
+                            <button
+                              key={sp}
+                              type="button"
+                              onClick={() => setTeleprompterSpeed(sp)}
+                              className={cn(
+                                'rounded-lg px-2 py-1 text-[11px] font-bold cursor-pointer',
+                                teleprompterSpeed === sp
+                                  ? 'bg-emerald-500 text-white'
+                                  : 'bg-white/10 text-white/75'
+                              )}
+                            >
+                              {sp}x
+                            </button>
+                          ))}
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={!teleprompterText.trim()}
+                          onClick={() => {
+                            setTeleprompterOpen(true);
+                            setActiveTool('none');
+                          }}
+                          className="rounded-xl bg-emerald-500 px-3.5 py-1.5 text-xs font-extrabold text-white shadow disabled:opacity-40 cursor-pointer"
+                        >
+                          {t('studio_ai.teleprompter.show_on_screen', {
+                            defaultValue: 'تثبيت أعلى الكاميرا',
+                          })}
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {activeTool === 'ar' && (
                     <FaceEffectsPicker
@@ -1602,7 +2093,7 @@ export default function MusicRecorder({
                 </div>
               )}
 
-              {/* 3-2-1 Countdown Overlay */}
+              {/* Countdown Overlay */}
               {phase === 'countdown' && countdownRemaining > 0 && (
                 <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-black/45 text-white backdrop-blur-[2px]">
                   <span className="text-8xl font-black drop-shadow-2xl">{countdownRemaining}</span>
@@ -1621,8 +2112,8 @@ export default function MusicRecorder({
                 </div>
               )}
 
-              {/* Floating Imported Source Video Independent Transport Bar (Play/Pause/Scrub/Mute before & DURING recording!) */}
-              {cameraVisible && sourceVideoPost?.media_url && activeTool === 'none' && (
+              {/* Floating Imported Video Independent Transport Bar (Play/Pause/Scrub/Mute before & DURING recording!) */}
+              {cameraVisible && activeOverlayVideoUrl && activeTool === 'none' && (
                 <div className="pointer-events-auto absolute inset-x-3 bottom-24 z-25 mx-auto flex max-w-md items-center gap-2 rounded-2xl border border-indigo-400/35 bg-slate-950/90 px-3 py-2 text-white shadow-2xl backdrop-blur-xl">
                   <button
                     type="button"
@@ -1685,20 +2176,20 @@ export default function MusicRecorder({
                   <button
                     type="button"
                     onClick={toggleSourceMute}
-                    aria-pressed={!effectiveComposition?.sourceMuted}
+                    aria-pressed={!activeOverlayComp?.sourceMuted}
                     aria-label={
-                      effectiveComposition?.sourceMuted
+                      activeOverlayComp?.sourceMuted
                         ? t('studio_ai.composition.unmute_source', { defaultValue: 'تشغيل صوت المقطع' })
                         : t('studio_ai.composition.mute_source', { defaultValue: 'كتم صوت المقطع' })
                     }
                     className={cn(
                       'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition touch-manipulation active:scale-95 cursor-pointer',
-                      effectiveComposition?.sourceMuted
+                      activeOverlayComp?.sourceMuted
                         ? 'border-rose-400/40 bg-rose-500/25 text-rose-200'
                         : 'border-white/15 bg-white/10 text-white'
                     )}
                   >
-                    {effectiveComposition?.sourceMuted ? (
+                    {activeOverlayComp?.sourceMuted ? (
                       <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
                     ) : (
                       <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1853,6 +2344,39 @@ export default function MusicRecorder({
 
             <button
               type="button"
+              onClick={() => setActiveTool((v) => (v === 'layers' ? 'none' : 'layers'))}
+              aria-pressed={activeTool === 'layers'}
+              className={cn(
+                'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition cursor-pointer',
+                activeTool === 'layers' || layersCount > 0
+                  ? 'border-amber-500 bg-amber-500 text-white'
+                  : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+              )}
+            >
+              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {t('studio_ai.layers.pre_camera_btn', { defaultValue: 'صور / فيديو / نص (Overlay)' })}
+                {layersCount > 0 ? ` (${layersCount})` : ''}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTool((v) => (v === 'teleprompter' ? 'none' : 'teleprompter'))}
+              aria-pressed={activeTool === 'teleprompter'}
+              className={cn(
+                'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition cursor-pointer',
+                activeTool === 'teleprompter' || teleprompterText.trim()
+                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+              )}
+            >
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('studio_ai.teleprompter.rail_btn', { defaultValue: 'ملقن ذكي' })}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveTool((v) => (v === 'ar' ? 'none' : 'ar'))}
               aria-pressed={activeTool === 'ar'}
               className={cn(
@@ -1913,6 +2437,50 @@ export default function MusicRecorder({
             )}
           </div>
 
+          {activeTool === 'layers' && (
+            <StudioOverlaysPanel
+              liveMode
+              imageLayers={imageLayers}
+              onImageLayersChange={setImageLayers}
+              selectedImageId={selectedImageId}
+              onSelectImage={setSelectedImageId}
+              videoOverlay={customVideoOverlay}
+              onVideoOverlayChange={setCustomVideoOverlay}
+              sourceVideoPost={sourceVideoPost}
+              compositionConfig={effectiveComposition}
+              onCompositionChange={updateComposition}
+              videoPlaying={sourcePlaying}
+              videoCurrentTime={sourceTime}
+              videoDuration={sourceDuration}
+              onToggleVideoPlay={toggleSourceVideoPlayback}
+              onRestartVideo={restartSourceVideo}
+              onSeekVideo={seekSourceVideo}
+              textOverlays={liveTextOverlays}
+              onTextOverlaysChange={setLiveTextOverlays}
+              selectedTextId={selectedTextId}
+              onSelectText={setSelectedTextId}
+            />
+          )}
+
+          {activeTool === 'teleprompter' && (
+            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2.5">
+              <textarea
+                rows={3}
+                dir="auto"
+                value={teleprompterText}
+                onChange={(e) => {
+                  setTeleprompterText(e.target.value);
+                  if (e.target.value.trim()) setTeleprompterOpen(true);
+                }}
+                placeholder={t('studio_ai.teleprompter.placeholder', {
+                  defaultValue:
+                    'اكتب سكريبت الفيديو هنا ليظهر لك أعلى عدسة الكاميرا أثناء التصوير (لا يظهر في الفيديو المسجل)...',
+                })}
+                className="w-full resize-none rounded-xl border border-emerald-200 bg-white p-2.5 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-emerald-400"
+              />
+            </div>
+          )}
+
           {activeTool === 'ar' && (
             <FaceEffectsPicker compact value={arEffects} onChange={setArEffects} />
           )}
@@ -1965,14 +2533,14 @@ export default function MusicRecorder({
 
       {/* Hidden media elements feeding the live canvas */}
       <video ref={camera} hidden muted playsInline autoPlay aria-hidden="true" />
-      {sourceVideoPost?.media_url && (
+      {activeOverlayVideoUrl && (
         <video
-          key={`src-${sourceVideoPost.id || 'v'}-${sourceMediaKey}`}
+          key={`src-${customVideoOverlay?.id || sourceVideoPost?.id || 'v'}-${sourceMediaKey}`}
           ref={sourceVideoRef}
-          src={sourceVideoPost.media_url}
-          crossOrigin="anonymous"
+          src={activeOverlayVideoUrl}
+          crossOrigin={/^https?:\/\//i.test(activeOverlayVideoUrl) ? 'anonymous' : undefined}
           hidden
-          loop
+          loop={customVideoOverlay ? customVideoOverlay.loop !== false : true}
           playsInline
           preload="auto"
           aria-hidden="true"

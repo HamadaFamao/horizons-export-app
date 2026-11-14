@@ -1818,7 +1818,10 @@
       "warn_fallback_camera": "عدسة الكاميرا المختارة غير متاحة؛ تم التبديل إلى الكاميرا الافتراضية.",
       "fullscreen_studio_aria": "استوديو الكاميرا بشاشة كاملة",
       "open_fullscreen_camera": "فتح الكاميرا بشاشة كاملة",
-      "review_fullscreen_badge": "معاينة اللقطة بشاشة كاملة"
+      "review_fullscreen_badge": "معاينة اللقطة بشاشة كاملة",
+      "light_btn": "إضاءة سيلفي / فلاش",
+      "mirror_btn": "عكس مرآة الكاميرا الأمامية",
+      "target_duration_hint": "مدة الإيقاف التلقائي للمقطع"
     },
     "service": {
       "cat_all": "الكل",
@@ -2009,7 +2012,11 @@
       "tab_ar_effects": "مكياج ومؤثرات AR",
       "tab_composition": "التنسيق (PiP)",
       "video_comment_banner_desc": "رد مرئي على فيديو @{{author}} — اختر الحجم والمكان من أداة التنسيق",
-      "video_comment_banner_title": "وضع التعليق بفيديو (Composition)"
+      "video_comment_banner_title": "وضع التعليق بفيديو (Composition)",
+      "rail_layers": "طبقات",
+      "rail_speed_voice": "سرعة وصوت",
+      "tab_layers": "طبقات (صور · فيديو · نص)",
+      "tab_speed_voice": "سرعة وتعليق صوتي 🎙"
     },
     "ar": {
       "bake_effects_btn": "تطبيق المؤثرات والمكياج على الفيديو",
@@ -2030,6 +2037,58 @@
       "reply_to_badge": "رد على @{{author}}",
       "view_original_comment": "عرض التعليق والفيديو الأصلي",
       "view_original_video": "الفيديو الأصلي"
+    },
+    "layers": {
+      "add_image_btn": "رفع صورة فوق الفيديو",
+      "delete_layer": "حذف الطبقة",
+      "drawer_title": "طبقات المشهد (صور · فيديو مستورد · نصوص)",
+      "images_empty_hint": "أضف صوراً أو شعارات شفافة PNG أو لقطات شاشة وحركها بإصبعك مباشرة فوق الفيديو أثناء التصوير أو التحرير.",
+      "import_video_btn": "استيراد فيديو فوق المشهد",
+      "opacity_label": "الشفافية",
+      "pre_camera_btn": "طبقات (صور · فيديو · نص)",
+      "preset_banner_btn": "شريط تلفزيوني",
+      "preset_breaking_text": "عاجل · عنوان الحلقة",
+      "preset_cta_btn": "شارة تفاعلية",
+      "preset_cta_text": "شاركنا رأيك بالتعليقات 💬",
+      "rail_btn": "طبقات",
+      "replace_video_btn": "تغيير الفيديو المستورد",
+      "shape_circle": "دائري",
+      "shape_free": "شفاف حر",
+      "shape_polaroid": "بولارويد",
+      "shape_rounded": "بطاقة",
+      "size_label": "الحجم",
+      "style_banner": "شريط تلفزيوني",
+      "style_classic": "كلاسيكي",
+      "style_glass": "زجاجي",
+      "style_gradient": "متدرج",
+      "style_neon": "نيون مضيء",
+      "tab_images": "صور وملصقات",
+      "tab_text": "نصوص وعناوين",
+      "tab_video": "فيديو مستورد",
+      "toggle_visibility": "إظهار / إخفاء الطبقة الآن",
+      "video_empty_hint": "استورد أي فيديو من جهازك ليظهر كطبقة تفاعلية (PiP أو شاشة مقسومة) مع تحكم مستقل في الإيقاف والتشغيل والتقديم أثناء التصوير أو إعداد الفيديو.",
+      "visible_off": "مخفي",
+      "visible_on": "ظاهر"
+    },
+    "speed": {
+      "title": "سرعة تشغيل الفيديو"
+    },
+    "teleprompter": {
+      "hud_badge": "الملقن الذكي (مخفي عن المشاهد)",
+      "placeholder": "اكتب سكريبت الفيديو هنا ليظهر لك أعلى عدسة الكاميرا أثناء التصوير (لا يظهر في الفيديو المسجل)...",
+      "rail_btn": "ملقن ذكي",
+      "show_on_screen": "تثبيت أعلى الكاميرا",
+      "speed_label": "سرعة التمرير:",
+      "title": "الملقن الذكي (يظهر لك فقط ولا يظهر في الفيديو)"
+    },
+    "voiceover": {
+      "apply_btn": "اعتماد التعليق الصوتي",
+      "desc": "سجّل صوتك مباشرة أثناء مشاهدة الفيديو ليُدمج احترافياً مع المشهد.",
+      "err_mic_denied": "تعذر الوصول للميكروفون. يرجى السماح بصلاحية الميكروفون.",
+      "keep_original_audio": "الإبقاء على صوت الفيديو الأصلي مع صوتي",
+      "recording_hint": "جارٍ تسجيل صوتك مع تشغيل الفيديو للمزامنة...",
+      "start_btn": "بدء التسجيل الصوتي",
+      "title": "تسجيل تعليق صوتي بالميكروفون (Voiceover)"
     }
   },
   "s1": {
