@@ -1539,6 +1539,52 @@ export default function MusicRecorder({
   const arActive = hasActiveArEffects(arEffects);
   const layersCount =
     imageLayers.length + (customVideoOverlay?.url ? 1 : 0) + liveTextOverlays.length;
+  const hasDirtyCameraProject = Boolean(
+    take ||
+      sound ||
+      imageLayers.length > 0 ||
+      customVideoOverlay?.url ||
+      liveTextOverlays.length > 0 ||
+      liveFilter !== 'none' ||
+      bgPreset !== 'none' ||
+      arActive ||
+      teleprompterText.trim()
+  );
+
+  const handleResetCameraProject = useCallback(() => {
+    if (['recording', 'countdown', 'finishing', 'saving'].includes(phase)) return;
+    music.current?.pause();
+    if (music.current) music.current.currentTime = 0;
+    imageLayersRef.current?.forEach((l) => {
+      if (l?.url?.startsWith('blob:')) URL.revokeObjectURL(l.url);
+    });
+    if (customVideoRef.current?.url?.startsWith('blob:')) {
+      URL.revokeObjectURL(customVideoRef.current.url);
+    }
+    const wasTake = phase === 'take';
+    setTake(null);
+    setSound(null);
+    setSelectedLicensed(null);
+    setOffset(0);
+    setLevel(0.7);
+    setImageLayers([]);
+    setSelectedImageId(null);
+    setCustomVideoOverlay(null);
+    setLiveTextOverlays([]);
+    setSelectedTextId(null);
+    setLiveFilter('none');
+    setBgPreset('none');
+    setCustomBgUrl('');
+    setArEffects(DEFAULT_AR_EFFECTS);
+    setTeleprompterText('');
+    setTeleprompterOpen(false);
+    setActiveTool('none');
+    setError('');
+    onChange?.(null);
+    if (wasTake) {
+      void openCamera(facing, mic);
+    }
+  }, [phase, onChange, openCamera, facing, mic]);
 
   const cycleTargetDuration = () => {
     const steps = [15, 30, 60, maxDurationSec].filter(
@@ -1721,6 +1767,22 @@ export default function MusicRecorder({
 
                 {/* Top Right Camera Actions */}
                 <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+                  {hasDirtyCameraProject && !['recording', 'countdown', 'finishing', 'saving'].includes(phase) && (
+                    <button
+                      type="button"
+                      onClick={handleResetCameraProject}
+                      title={t('studio_ai.uploader.clear_pending_draft', {
+                        defaultValue: 'مسح المشروع والبدء من جديد',
+                      })}
+                      className="inline-flex h-9 items-center gap-1 rounded-full border border-rose-400/50 bg-rose-600/85 px-2.5 text-[11px] font-bold text-white shadow backdrop-blur-md transition hover:bg-rose-500 cursor-pointer"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                      <span className="hidden xs:inline sm:inline">
+                        {t('studio_ai.uploader.new_project_btn', { defaultValue: 'مشروع جديد' })}
+                      </span>
+                    </button>
+                  )}
+
                   {cameraVisible && (
                     <button
                       type="button"
@@ -2490,19 +2552,33 @@ export default function MusicRecorder({
             )}
           </div>
         </div>
-        {onCancel && phase === 'idle' && (
-          <button
-            type="button"
-            onClick={() => {
-              release();
-              onCancel();
-            }}
-            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 cursor-pointer"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('studio_ai.recorder.close_btn')}
-          </button>
-        )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {hasDirtyCameraProject && !['recording', 'countdown', 'finishing', 'saving'].includes(phase) && (
+            <button
+              type="button"
+              onClick={handleResetCameraProject}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {t('studio_ai.uploader.new_project_btn', { defaultValue: 'مشروع جديد' })}
+              </span>
+            </button>
+          )}
+          {onCancel && phase === 'idle' && (
+            <button
+              type="button"
+              onClick={() => {
+                release();
+                onCancel();
+              }}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('studio_ai.recorder.close_btn')}
+            </button>
+          )}
+        </div>
       </div>
 
       {!supported && (

@@ -257,6 +257,7 @@ export default function CreatorStudioPage() {
                     initialFile={aiForStudio?.file || null}
                     initialCaption={aiForStudio?.suggestedCaption || ''}
                     onPostCreated={() => setShared(s.id)}
+                    onProjectReset={() => setStudioAiMedia((prev) => ({ ...prev, [s.id]: null }))}
                   />
                 ) : (
                   <div className="creator-signin">

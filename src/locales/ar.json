@@ -1541,7 +1541,17 @@
       "music_volume_label": "مستوى الموسيقى",
       "preparing_music": "جاري تجهيز المقطع...",
       "preparing_pct": "جاري دمج الصور وإنشاء الفيديو {{percent}}%",
-      "assemble_continue_cta": "إنشاء الفيديو والمتابعة للنشر"
+      "assemble_continue_cta": "إنشاء الفيديو والمتابعة للنشر",
+      "add_music_short": "+ موسيقى",
+      "drag_edge_hint": "اسحب الحافة لضبط المدة",
+      "drag_edge_to_resize": "اسحب الحافة اليمنى لضبط مدة ظهور الصورة",
+      "move_slide_next": "تحريك لليمين",
+      "move_slide_prev": "تحريك لليسار",
+      "music_sync_track": "شريط الموسيقى المتزامن",
+      "restart_preview": "إعادة من البداية",
+      "restored_project_hint": "تم استعادة مشروعك المعلق",
+      "seconds_per_photo": "المدة الموحدة لكل صورة",
+      "timeline_scrub_aria": "شريط التمرير الزمني للصور والموسيقى"
     },
     "creative_worlds": {
       "back_home": "العودة إلى Famo",
@@ -2038,7 +2048,13 @@
       "fit_contain_badge": "16:9 كامل",
       "photo_tab_slideshow_cta": "أو اجمع عدة صور مع موسيقى في فيديو واحد (Photos + Music Slideshow)",
       "fit_contain_btn": "احتواء",
-      "fit_cover_btn": "ملء 9:16"
+      "fit_cover_btn": "ملء 9:16",
+      "clear_pending_draft": "مسح المشروع والبدء من جديد",
+      "current_project_label": "مشروع الفيديو الحالي",
+      "new_project_btn": "مشروع جديد",
+      "pending_project_notice": "لديك مشروع غير مكتمل من جلسة سابقة",
+      "project_cleared_toast": "✨ تم مسح المشروع المعلق — يمكنك البدء في مشروع جديد الآن",
+      "resume_pending_draft": "استكمال المشروع"
     },
     "ar": {
       "bake_effects_btn": "تطبيق المؤثرات والمكياج على الفيديو",

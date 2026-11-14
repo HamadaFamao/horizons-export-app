@@ -1541,7 +1541,17 @@
       "music_volume_label": "Music volume",
       "preparing_music": "Preparing track...",
       "preparing_pct": "Rendering slideshow video {{percent}}%",
-      "assemble_continue_cta": "Render Video & Continue"
+      "assemble_continue_cta": "Render Video & Continue",
+      "add_music_short": "+ Music",
+      "drag_edge_hint": "Drag edge to resize",
+      "drag_edge_to_resize": "Drag right edge to adjust photo duration",
+      "move_slide_next": "Move later",
+      "move_slide_prev": "Move earlier",
+      "music_sync_track": "Synced Music Track",
+      "restart_preview": "Restart from beginning",
+      "restored_project_hint": "Restored your pending project",
+      "seconds_per_photo": "Default duration per photo",
+      "timeline_scrub_aria": "Photos & music timeline scrubber"
     },
     "creative_worlds": {
       "back_home": "返回 Famo",
@@ -2038,7 +2048,13 @@
       "fit_contain_badge": "16:9 Fit",
       "photo_tab_slideshow_cta": "Or combine multiple photos + music into a video (Slideshow)",
       "fit_contain_btn": "Fit",
-      "fit_cover_btn": "9:16 Fill"
+      "fit_cover_btn": "9:16 Fill",
+      "clear_pending_draft": "Clear project & start fresh",
+      "current_project_label": "Current video project",
+      "new_project_btn": "New Project",
+      "pending_project_notice": "You have an unfinished project from a previous session",
+      "project_cleared_toast": "✨ Pending project cleared — ready for a new project",
+      "resume_pending_draft": "Resume Project"
     },
     "ar": {
       "bake_effects_btn": "Apply AR & Style Effects to Video",

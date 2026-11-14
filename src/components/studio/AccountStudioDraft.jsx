@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, Film, Home, Sparkles, User } from 'lucide-react';
+import { CheckCircle2, Film, Home, RotateCcw, Sparkles, User } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { createPublicationReceiptAdapter } from '@/lib/audioStudio/publicationReceipt.mjs';
 import { resolvedDraftOwner } from '@/lib/audioStudio/launchPolicy.mjs';
@@ -50,6 +50,9 @@ function Workspace({
 
   const session = useRef(null);
   const triggerDeviceUploadRef = useRef(null);
+  const resetProjectRef = useRef(null);
+  const [hasPendingDraft, setHasPendingDraft] = useState(false);
+  const [studioEpoch, setStudioEpoch] = useState(0);
   const [adapter] = useState(createDeviceAudioAdapter);
 
   const draftId = studioMode === 'story' ? 'launch-story' : 'launch-video';
@@ -137,6 +140,21 @@ function Workspace({
               <span aria-hidden="true">💾</span>
               <span className="hidden sm:inline">{t('studio_ai.moment_draft.save_draft_btn')}</span>
             </button>
+
+            {loaded && hasPendingDraft && (
+              <button
+                type="button"
+                onClick={() => void resetProjectRef.current?.()}
+                className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100"
+              >
+                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                <span>
+                  {t('studio_ai.uploader.new_project_btn', {
+                    defaultValue: 'مشروع جديد',
+                  })}
+                </span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -236,6 +254,7 @@ function Workspace({
 
       {loaded && (
         <PostUploader
+          key={studioEpoch}
           momentLayout
           contentKind={studioMode}
           publicationAdapter={effectiveAdapter}
@@ -250,6 +269,15 @@ function Workspace({
           sourceVideoPost={sourceVideoPost}
           replyToComment={replyToComment}
           externalTriggerUploadRef={triggerDeviceUploadRef}
+          externalResetProjectRef={resetProjectRef}
+          onPendingStateChange={setHasPendingDraft}
+          onProjectReset={() => {
+            setInjectedFile(null);
+            setInjectedCaption('');
+            setPublishedResult(null);
+            setInitial(null);
+            setStudioEpoch((n) => n + 1);
+          }}
           onPostCreated={(info) => {
             setPublishedResult(info || { contentKind: studioMode });
           }}

@@ -73,7 +73,7 @@ export function photoTimeline(photos, segments, seconds = 3, offset = 0) {
     cursor += duration;
     return item;
   });
-  if (cursor > 60) throw Error('Keep the photo video within 60 seconds.');
+  if (cursor > COMPOSITION_SECONDS + 0.05) throw Error('Keep the photo video within 60 seconds.');
   return timeline;
 }
 
@@ -400,14 +400,27 @@ export async function composeOnDevice({
             if (video && source) {
               source.start(context.currentTime, (settings.offset + video.currentTime) % Math.max(0.1, audio.duration));
             } else if (timeline) {
-              for (const item of timeline) {
+              const isContiguous = timeline.every(
+                (item) => Math.abs(item.audioStart - ((settings.offset || 0) + item.start)) < 0.05
+              );
+              if (isContiguous) {
                 const part = context.createBufferSource();
                 part.buffer = audio;
                 part.loop = true;
                 part.connect(gain);
-                const safeStart = item.audioStart % Math.max(0.1, audio.duration);
-                part.start(startTime + item.start, safeStart, item.duration);
+                const safeStart = (settings.offset || 0) % Math.max(0.1, audio.duration);
+                part.start(startTime, safeStart, duration);
                 nodes.push(part);
+              } else {
+                for (const item of timeline) {
+                  const part = context.createBufferSource();
+                  part.buffer = audio;
+                  part.loop = true;
+                  part.connect(gain);
+                  const safeStart = item.audioStart % Math.max(0.1, audio.duration);
+                  part.start(startTime + item.start, safeStart, item.duration);
+                  nodes.push(part);
+                }
               }
             }
           }

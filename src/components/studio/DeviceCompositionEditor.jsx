@@ -7,6 +7,7 @@ import {
   Check,
   Clock,
   Film,
+  GripVertical,
   ImagePlus,
   Layers,
   Loader2,
@@ -16,13 +17,14 @@ import {
   Pause,
   Play,
   Plus,
+  RotateCcw,
   Sparkles,
   Trash2,
   Upload,
-  Volume2,
   X,
 } from 'lucide-react';
 import {
+  COMPOSITION_SECONDS,
   composeOnDevice,
   deviceCompositionSupported,
   drawSlideshowSlideFrame,
@@ -45,6 +47,35 @@ import {
 import { formatDuration } from '@/lib/mediaProcessing';
 import { useVisualViewportKeyboard } from '@/hooks/useVisualViewportKeyboard';
 import { cn } from '@/lib/utils';
+
+const PX_PER_SEC = 48;
+
+function hydrateImageLayers(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((layer) => {
+      if (!layer) return null;
+      if (layer.file instanceof Blob) {
+        return { ...layer, url: URL.createObjectURL(layer.file) };
+      }
+      if (layer.url && !String(layer.url).startsWith('blob:')) {
+        return layer;
+      }
+      return null;
+    })
+    .filter(Boolean);
+}
+
+function hydrateVideoOverlay(ov) {
+  if (!ov) return null;
+  if (ov.file instanceof Blob) {
+    return { ...ov, url: URL.createObjectURL(ov.file) };
+  }
+  if (ov.url && !String(ov.url).startsWith('blob:')) {
+    return ov;
+  }
+  return null;
+}
 
 export default function DeviceCompositionEditor({
   sourceFile,
@@ -82,21 +113,38 @@ export default function DeviceCompositionEditor({
   const [segments, setSegments] = useState(() => initial?.segments || []);
 
   // Live Studio Layers inside Slideshow Editor (Images, Video Overlay, Text Overlays)
-  const [imageLayers, setImageLayers] = useState([]);
+  const [imageLayers, setImageLayers] = useState(() => hydrateImageLayers(initial?.imageLayers));
   const [selectedImageId, setSelectedImageId] = useState(null);
-  const [customVideoOverlay, setCustomVideoOverlay] = useState(null);
-  const [compositionConfig, setCompositionConfig] = useState(DEFAULT_COMPOSITION_CONFIG);
-  const [textOverlays, setTextOverlays] = useState([]);
+  const [customVideoOverlay, setCustomVideoOverlay] = useState(() =>
+    hydrateVideoOverlay(initial?.customVideoOverlay)
+  );
+  const [compositionConfig, setCompositionConfig] = useState(
+    () => initial?.compositionConfig || DEFAULT_COMPOSITION_CONFIG
+  );
+  const [textOverlays, setTextOverlays] = useState(() =>
+    Array.isArray(initial?.textOverlays) ? initial.textOverlays : []
+  );
   const [selectedTextId, setSelectedTextId] = useState(null);
+  const [restoredBannerVisible, setRestoredBannerVisible] = useState(() =>
+    Boolean(
+      initial?.photos?.length ||
+        initial?.sound ||
+        initial?.textOverlays?.length ||
+        initial?.imageLayers?.length ||
+        initial?.customVideoOverlay?.file
+    )
+  );
 
   // Imported Video Overlay live status
   const [overlayVidPlaying, setOverlayVidPlaying] = useState(false);
   const [overlayVidTime, setOverlayVidTime] = useState(0);
   const [overlayVidDuration, setOverlayVidDuration] = useState(0);
 
-  // UI & Playback State
+  // UI & Synchronized Timeline State
   const [activeTool, setActiveTool] = useState('none'); // 'none' | 'photos' | 'music' | 'layers'
   const [previewPlaying, setPreviewPlaying] = useState(true);
+  const [playheadSec, setPlayheadSec] = useState(0);
+  const [selectedSlideIdx, setSelectedSlideIdx] = useState(0);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
@@ -112,6 +160,18 @@ export default function DeviceCompositionEditor({
   const controllerRef = useRef(null);
   const aliveRef = useRef(true);
   const lockRef = useRef(false);
+  const playheadRef = useRef(0);
+  const isScrubbingRef = useRef(false);
+  const timelineScrollRef = useRef(null);
+  const hadDraftContentRef = useRef(
+    Boolean(
+      initial?.photos?.length ||
+        initial?.sound ||
+        initial?.textOverlays?.length ||
+        initial?.imageLayers?.length ||
+        initial?.customVideoOverlay?.file
+    )
+  );
 
   // Decoded HTMLImageElement caches for smooth 30fps preview
   const slideImagesRef = useRef([]);
@@ -138,6 +198,12 @@ export default function DeviceCompositionEditor({
     return () => {
       aliveRef.current = false;
       controllerRef.current?.abort();
+      imageLayersRef.current?.forEach((l) => {
+        if (l?.url?.startsWith('blob:')) URL.revokeObjectURL(l.url);
+      });
+      if (customVideoRef.current?.url?.startsWith('blob:')) {
+        URL.revokeObjectURL(customVideoRef.current.url);
+      }
     };
   }, []);
 
@@ -191,27 +257,54 @@ export default function DeviceCompositionEditor({
     return () => URL.revokeObjectURL(u);
   }, [sound]);
 
-  // Persist optional draft state
+  // Persist optional draft state (strips ephemeral blob: URLs while preserving Blob/File payloads)
   const persistRef = useRef(commitEditorState);
   persistRef.current = commitEditorState;
   useEffect(() => {
     if (!persistRef.current) return;
+    const hasActiveContent = Boolean(
+      photos.length > 0 ||
+        sound ||
+        textOverlays.length > 0 ||
+        imageLayers.length > 0 ||
+        customVideoOverlay
+    );
+    if (!hasActiveContent && !hadDraftContentRef.current) return;
+    hadDraftContentRef.current = hasActiveContent;
+    const nextComp = hasActiveContent
+      ? {
+          photos,
+          seconds,
+          fitMode,
+          sound,
+          soundName,
+          mix,
+          segments,
+          textOverlays,
+          imageLayers: imageLayers.map(({ url: _u, ...rest }) => rest),
+          customVideoOverlay: customVideoOverlay
+            ? (({ url: _u, ...rest }) => rest)(customVideoOverlay)
+            : null,
+          compositionConfig,
+        }
+      : null;
     Promise.resolve(
       persistRef.current({
-        ...initialEditorState,
-        composition: { photos, seconds, fitMode, sound, soundName, mix, segments },
+        ...(initialEditorState || {}),
+        composition: nextComp,
+        sound: nextComp ? initialEditorState?.sound || null : null,
         pendingJob: null,
       })
     ).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [photos, seconds, fitMode, sound, soundName, mix, segments]);
+  }, [photos, seconds, fitMode, sound, soundName, mix, segments, textOverlays, imageLayers, customVideoOverlay, compositionConfig]);
 
   const computedTimeline = useMemo(() => {
     if (!photos.length) return [];
     let cursor = 0;
     return photos.map((_, i) => {
-      const dur = Math.max(1, Math.min(10, Number(segments[i]?.duration ?? seconds) || 3));
-      const audioStart = Math.max(0, Number(segments[i]?.audioStart ?? (mix.offset || 0) + cursor) || 0);
+      const dur = Math.round(Math.max(1, Math.min(10, Number(segments[i]?.duration ?? seconds) || 3)) * 10) / 10;
+      const audioStart = Math.max(0, Number(mix.offset || 0) + cursor);
       const entry = { start: cursor, duration: dur, audioStart };
       cursor += dur;
       return entry;
@@ -219,9 +312,60 @@ export default function DeviceCompositionEditor({
   }, [photos, segments, seconds, mix.offset]);
 
   const totalDuration = useMemo(
-    () => computedTimeline.reduce((acc, item) => acc + item.duration, 0),
+    () => Math.round(computedTimeline.reduce((acc, item) => acc + item.duration, 0) * 10) / 10,
     [computedTimeline]
   );
+
+  // Keep playhead & selectedSlideIdx bounded when slides change
+  useEffect(() => {
+    if (selectedSlideIdx >= photos.length) {
+      setSelectedSlideIdx(Math.max(0, photos.length - 1));
+    }
+    if (totalDuration > 0 && playheadRef.current > totalDuration) {
+      playheadRef.current = Math.max(0, totalDuration - 0.05);
+      setPlayheadSec(playheadRef.current);
+    } else if (!photos.length) {
+      playheadRef.current = 0;
+      setPlayheadSec(0);
+    }
+  }, [photos.length, totalDuration, selectedSlideIdx]);
+
+  const seekSlideshowTo = useCallback(
+    (targetSec, syncAudio = true) => {
+      const clamped =
+        totalDuration > 0
+          ? Math.max(0, Math.min(totalDuration - 0.001, Number(targetSec) || 0))
+          : 0;
+      playheadRef.current = clamped;
+      setPlayheadSec(clamped);
+      const idx = computedTimeline.findLastIndex((seg) => clamped >= seg.start);
+      if (idx >= 0) setSelectedSlideIdx(idx);
+      const a = audioElRef.current;
+      if (syncAudio && a && soundUrl) {
+        const rawOffset = (mix.offset || 0) + clamped;
+        try {
+          a.currentTime = audioDuration > 0.2 ? rawOffset % audioDuration : rawOffset;
+        } catch {
+          /* ignore metadata race */
+        }
+      }
+    },
+    [totalDuration, computedTimeline, soundUrl, mix.offset, audioDuration]
+  );
+
+  // Resync audio position if mix.offset changes
+  useEffect(() => {
+    const a = audioElRef.current;
+    if (!a || !soundUrl || audioDuration <= 0.2) return;
+    const expected = ((mix.offset || 0) + playheadRef.current) % audioDuration;
+    if (Math.abs((a.currentTime || 0) - expected) > 0.35) {
+      try {
+        a.currentTime = expected;
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [mix.offset, soundUrl, audioDuration]);
 
   // Sync live preview audio with `previewPlaying`
   useEffect(() => {
@@ -229,11 +373,21 @@ export default function DeviceCompositionEditor({
     if (!a || !soundUrl) return;
     a.volume = Math.max(0, Math.min(1, Number(mix.added ?? 0.8)));
     if (previewPlaying && photos.length > 0 && !busy) {
+      if (audioDuration > 0.2) {
+        const expected = ((mix.offset || 0) + playheadRef.current) % audioDuration;
+        if (Math.abs((a.currentTime || 0) - expected) > 0.35) {
+          try {
+            a.currentTime = expected;
+          } catch {
+            /* ignore */
+          }
+        }
+      }
       a.play().catch(() => {});
     } else {
       a.pause();
     }
-  }, [previewPlaying, soundUrl, photos.length, busy, mix.added]);
+  }, [previewPlaying, soundUrl, photos.length, busy, mix.added, mix.offset, audioDuration]);
 
   // Sync imported video overlay element
   useEffect(() => {
@@ -296,7 +450,7 @@ export default function DeviceCompositionEditor({
     []
   );
 
-  // Continuous 30fps Live 9:16 Stage Canvas Loop
+  // Continuous 30fps Live 9:16 Stage Canvas Loop (Synchronized with Playhead & Audio)
   useEffect(() => {
     if (!photos.length) return undefined;
     const canvas = stageCanvasRef.current;
@@ -309,22 +463,46 @@ export default function DeviceCompositionEditor({
     if (!ctx) return undefined;
 
     let rafId = 0;
-    let accumSec = 0;
     let lastTs = performance.now();
+    let lastUiSyncTs = 0;
 
     const paint = (ts) => {
       const dt = Math.min(0.1, Math.max(0, (ts - lastTs) / 1000));
       lastTs = ts;
-      if (previewPlaying && !busy && totalDuration > 0) {
-        accumSec = (accumSec + dt) % totalDuration;
+      if (previewPlaying && !busy && !isScrubbingRef.current && totalDuration > 0) {
+        const prevPos = playheadRef.current;
+        const nextPos = prevPos + dt;
+        const wrapped = nextPos >= totalDuration;
+        playheadRef.current = wrapped ? nextPos % totalDuration : nextPos;
+
+        const a = audioElRef.current;
+        if (a && soundUrl && audioDuration > 0.2) {
+          const expectedAudio = ((mix.offset || 0) + playheadRef.current) % audioDuration;
+          const drift = Math.abs((a.currentTime || 0) - expectedAudio);
+          const wrapAdjustedDrift = Math.min(drift, Math.abs(audioDuration - drift));
+          if (wrapped || (wrapAdjustedDrift > 0.35 && !a.paused)) {
+            try {
+              a.currentTime = expectedAudio;
+            } catch {
+              /* ignore metadata race */
+            }
+          }
+        }
+
+        if (ts - lastUiSyncTs >= 55) {
+          lastUiSyncTs = ts;
+          setPlayheadSec(playheadRef.current);
+        }
       }
+
+      const pos = playheadRef.current;
       const imgs = slideImagesRef.current;
       const idx = Math.max(
         0,
-        computedTimeline.findLastIndex((seg) => accumSec >= seg.start)
+        computedTimeline.findLastIndex((seg) => pos >= seg.start)
       );
       const seg = computedTimeline[idx] || computedTimeline[0];
-      const slideProg = seg ? (accumSec - seg.start) / Math.max(0.1, seg.duration) : 0;
+      const slideProg = seg ? (pos - seg.start) / Math.max(0.1, seg.duration) : 0;
       const activeImg = imgs[idx] || imgs[0];
 
       if (activeImg && (activeImg.naturalWidth || activeImg.width)) {
@@ -340,7 +518,18 @@ export default function DeviceCompositionEditor({
 
     rafId = requestAnimationFrame(paint);
     return () => cancelAnimationFrame(rafId);
-  }, [photos.length, computedTimeline, totalDuration, fitMode, previewPlaying, busy, drawLiveOverlaysOnCanvas]);
+  }, [
+    photos.length,
+    computedTimeline,
+    totalDuration,
+    fitMode,
+    previewPlaying,
+    busy,
+    soundUrl,
+    audioDuration,
+    mix.offset,
+    drawLiveOverlaysOnCanvas,
+  ]);
 
   const handleAddPhotos = (e) => {
     const incoming = Array.from(e.target.files || []).filter((f) =>
@@ -367,6 +556,7 @@ export default function DeviceCompositionEditor({
   const removeSlide = (idx) => {
     setPhotos((prev) => prev.filter((_, i) => i !== idx));
     setSegments((prev) => prev.filter((_, i) => i !== idx));
+    setSelectedSlideIdx((cur) => (cur > idx ? cur - 1 : Math.max(0, cur)));
   };
 
   const moveSlide = (idx, dir) => {
@@ -377,22 +567,24 @@ export default function DeviceCompositionEditor({
       [copy[idx], copy[target]] = [copy[target], copy[idx]];
       return copy;
     });
-    setSegments((prev) => {
-      if (!prev.length) return prev;
-      const copy = computedTimeline.map((s) => ({ duration: s.duration, audioStart: s.audioStart }));
+    setSegments(() => {
+      const copy = computedTimeline.map((s) => ({ duration: s.duration }));
       [copy[idx], copy[target]] = [copy[target], copy[idx]];
       return copy;
     });
+    setSelectedSlideIdx(target);
   };
 
   const updateSlideDuration = (idx, nextDur) => {
-    const safeDur = Math.max(1, Math.min(10, Number(nextDur) || 3));
+    const otherTotal = computedTimeline.reduce((sum, s, i) => (i === idx ? sum : sum + s.duration), 0);
+    const maxForSlide = Math.min(10, Math.max(1, COMPOSITION_SECONDS - otherTotal));
+    const safeDur = Math.round(Math.max(1, Math.min(maxForSlide, Number(nextDur) || 3)) * 10) / 10;
     setSegments(
       computedTimeline.map((s, i) => ({
         duration: i === idx ? safeDur : s.duration,
-        audioStart: s.audioStart,
       }))
     );
+    return safeDur;
   };
 
   const applyGlobalSeconds = (val) => {
@@ -400,6 +592,47 @@ export default function DeviceCompositionEditor({
     setSeconds(safe);
     setSegments([]);
   };
+
+  const handleResetSlideshowProject = useCallback(() => {
+    if (busy) return;
+    audioElRef.current?.pause();
+    overlayVideoElRef.current?.pause();
+    imageLayersRef.current?.forEach((l) => {
+      if (l?.url?.startsWith('blob:')) URL.revokeObjectURL(l.url);
+    });
+    if (customVideoRef.current?.url?.startsWith('blob:')) {
+      URL.revokeObjectURL(customVideoRef.current.url);
+    }
+    hadDraftContentRef.current = false;
+    setPhotos([]);
+    setSegments([]);
+    setSeconds(3);
+    setFitMode('cover');
+    setSound(null);
+    setSoundName('');
+    setSelectedLicensed(null);
+    setMix({ original: sourceFile ? 0.8 : 0, added: 0.8, offset: 0 });
+    setImageLayers([]);
+    setSelectedImageId(null);
+    setCustomVideoOverlay(null);
+    setCompositionConfig(DEFAULT_COMPOSITION_CONFIG);
+    setTextOverlays([]);
+    setSelectedTextId(null);
+    setSelectedSlideIdx(0);
+    playheadRef.current = 0;
+    setPlayheadSec(0);
+    setActiveTool('none');
+    setRestoredBannerVisible(false);
+    setError('');
+    Promise.resolve(
+      persistRef.current?.({
+        ...(initialEditorState || {}),
+        composition: null,
+        sound: null,
+        pendingJob: null,
+      })
+    ).catch(() => {});
+  }, [busy, sourceFile, initialEditorState]);
 
   const handleLocalAudioFile = (e) => {
     const picked = e.target.files?.[0];
@@ -596,6 +829,78 @@ export default function DeviceCompositionEditor({
     }
   };
 
+  // Synchronized Dual-Track Timeline Scrub & Edge-Drag Resize Handlers
+  const timelineInnerRef = useRef(null);
+  const resizeDragRef = useRef(null);
+  const scrubActiveRef = useRef(false);
+
+  const clientXToTimelineSec = useCallback(
+    (clientX) => {
+      const el = timelineInnerRef.current;
+      if (!el || totalDuration <= 0) return 0;
+      const rect = el.getBoundingClientRect();
+      return Math.max(0, Math.min(totalDuration - 0.001, (clientX - rect.left) / PX_PER_SEC));
+    },
+    [totalDuration]
+  );
+
+  const handleTimelineScrubDown = (e) => {
+    if (busy || totalDuration <= 0 || resizeDragRef.current) return;
+    e.stopPropagation();
+    scrubActiveRef.current = true;
+    isScrubbingRef.current = true;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    seekSlideshowTo(clientXToTimelineSec(e.clientX), true);
+  };
+
+  const handleTimelineScrubMove = (e) => {
+    if (!scrubActiveRef.current) return;
+    seekSlideshowTo(clientXToTimelineSec(e.clientX), true);
+  };
+
+  const handleTimelineScrubUp = (e) => {
+    if (!scrubActiveRef.current) return;
+    scrubActiveRef.current = false;
+    isScrubbingRef.current = false;
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+  };
+
+  const startSlideEdgeResize = (e, idx, currentDur) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const startStart = computedTimeline[idx]?.start || 0;
+    resizeDragRef.current = {
+      idx,
+      startX: e.clientX,
+      startDur: currentDur,
+      startStart,
+    };
+    isScrubbingRef.current = true;
+    setSelectedSlideIdx(idx);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+
+  const moveSlideEdgeResize = (e) => {
+    const drag = resizeDragRef.current;
+    if (!drag) return;
+    e.stopPropagation();
+    const deltaSec = (e.clientX - drag.startX) / PX_PER_SEC;
+    const appliedDur = updateSlideDuration(drag.idx, drag.startDur + deltaSec);
+    const previewPos = Math.max(drag.startStart, drag.startStart + appliedDur - 0.04);
+    playheadRef.current = previewPos;
+    setPlayheadSec(previewPos);
+  };
+
+  const endSlideEdgeResize = (e) => {
+    const drag = resizeDragRef.current;
+    if (!drag) return;
+    e.stopPropagation();
+    resizeDragRef.current = null;
+    isScrubbingRef.current = false;
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    seekSlideshowTo(playheadRef.current, true);
+  };
+
   const handleAssembleAndContinue = async () => {
     if (lockRef.current || !photos.length) return;
     if (!deviceCompositionSupported()) {
@@ -647,7 +952,21 @@ export default function DeviceCompositionEditor({
 
       const nextMeta = {
         embeddedAudio: Boolean(sound),
-        composition: { photos, seconds, fitMode, sound, soundName, mix, segments },
+        composition: {
+          photos,
+          seconds,
+          fitMode,
+          sound,
+          soundName,
+          mix,
+          segments,
+          textOverlays,
+          imageLayers: imageLayers.map(({ url: _u, ...rest }) => rest),
+          customVideoOverlay: customVideoOverlay
+            ? (({ url: _u, ...rest }) => rest)(customVideoOverlay)
+            : null,
+          compositionConfig,
+        },
         initialLayers: {
           textOverlays: textOverlays.filter((o) => String(o?.text || '').trim().length > 0),
         },
@@ -670,6 +989,8 @@ export default function DeviceCompositionEditor({
 
   const layersCount =
     imageLayers.length + (customVideoOverlay?.url ? 1 : 0) + textOverlays.length;
+  const hasAnySlideshowContent = photos.length > 0 || Boolean(sound) || layersCount > 0;
+  const waveBarCount = Math.max(18, Math.round(totalDuration * 3.5));
 
   const studioContent = (
     <div
@@ -744,7 +1065,7 @@ export default function DeviceCompositionEditor({
             <p className="mt-2 max-w-xs text-xs leading-relaxed text-white/70">
               {t('studio_ai.composition.fullscreen_intro', {
                 defaultValue:
-                  'اختر من 1 إلى 12 صورة لإنشاء فيديو طولي احترافي بمقاس 9:16 مع موسيقى وطبقات نصوص وملصقات قابلة للتكبير والتحريك.',
+                  'اختر من 1 إلى 12 صورة لإنشاء فيديو طولي احترافي بمقاس 9:16 مع شريط زمني متزامن للموسيقى وطبقات نصوص وملصقات قابلة للتكبير والتحريك.',
               })}
             </p>
 
@@ -820,7 +1141,7 @@ export default function DeviceCompositionEditor({
                       onPointerUp={handleStagePointerUp}
                       style={{
                         left: `${Math.min(92, (selText.x ?? 0.5) * 100 + 18)}%`,
-                        top: `${Math.min(86, (selText.y ?? 0.48) * 100 + 4)}%`,
+                        top: `${Math.min(82, (selText.y ?? 0.48) * 100 + 4)}%`,
                         transform: 'translate(-50%, -50%)',
                       }}
                       className="absolute z-15 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-amber-500 text-white shadow-lg touch-none cursor-nwse-resize"
@@ -841,7 +1162,7 @@ export default function DeviceCompositionEditor({
                       onPointerUp={handleStagePointerUp}
                       style={{
                         left: `${Math.min(94, ((selImg.x ?? 0.5) + (selImg.scale ?? 0.36) * 0.45) * 100)}%`,
-                        top: `${Math.min(86, ((selImg.y ?? 0.36) + (selImg.scale ?? 0.36) * 0.35) * 100)}%`,
+                        top: `${Math.min(82, ((selImg.y ?? 0.36) + (selImg.scale ?? 0.36) * 0.35) * 100)}%`,
                         transform: 'translate(-50%, -50%)',
                       }}
                       className="absolute z-15 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-indigo-600 text-white shadow-lg touch-none cursor-nwse-resize"
@@ -867,7 +1188,7 @@ export default function DeviceCompositionEditor({
                       onPointerUp={handleStagePointerUp}
                       style={{
                         left: `${Math.min(95, (pipBox.rx + pipBox.rw) * 100)}%`,
-                        top: `${Math.min(88, (pipBox.ry + pipBox.rh) * 100)}%`,
+                        top: `${Math.min(82, (pipBox.ry + pipBox.rh) * 100)}%`,
                         transform: 'translate(-50%, -50%)',
                       }}
                       className="absolute z-15 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-fuchsia-600 text-white shadow-lg touch-none cursor-nwse-resize"
@@ -904,14 +1225,19 @@ export default function DeviceCompositionEditor({
               </span>
             </span>
 
-            {sound && (
+            {hasAnySlideshowContent && !busy && (
               <button
                 type="button"
-                onClick={() => setActiveTool((cur) => (cur === 'music' ? 'none' : 'music'))}
-                className="inline-flex max-w-[10.5rem] items-center gap-1 truncate rounded-full bg-rose-600/90 px-2.5 py-1 text-[11px] font-bold text-white shadow backdrop-blur-md cursor-pointer"
+                onClick={handleResetSlideshowProject}
+                title={t('studio_ai.uploader.clear_pending_draft', {
+                  defaultValue: 'مسح المشروع والبدء من جديد',
+                })}
+                className="inline-flex items-center gap-1 rounded-full border border-rose-400/50 bg-rose-600/85 px-2.5 py-1 text-[11px] font-bold text-white shadow backdrop-blur-md transition hover:bg-rose-500 cursor-pointer"
               >
-                <Music className="h-3 w-3 shrink-0" />
-                <span className="truncate">{soundName || t('studio_ai.uploader.tab_music', 'موسيقى')}</span>
+                <RotateCcw className="h-3 w-3 shrink-0" />
+                <span>
+                  {t('studio_ai.uploader.new_project_btn', { defaultValue: 'مشروع جديد' })}
+                </span>
               </button>
             )}
           </div>
@@ -948,11 +1274,44 @@ export default function DeviceCompositionEditor({
           )}
         </div>
 
+        {/* RESTORED UNFINISHED PROJECT BANNER (One-Tap Clear vs Continue) */}
+        {restoredBannerVisible && hasAnySlideshowContent && !busy && (
+          <div className="pointer-events-auto absolute inset-x-3 top-14 z-25 flex items-center justify-between gap-2 rounded-xl border border-amber-300/45 bg-slate-950/88 px-3 py-1.5 text-[11px] text-amber-100 shadow-lg backdrop-blur-md">
+            <span className="truncate font-semibold">
+              {t('studio_ai.composition.restored_project_hint', {
+                defaultValue: 'تم استعادة مشروعك المعلق',
+              })}
+            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleResetSlideshowProject}
+                className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-[10px] font-extrabold text-white hover:bg-rose-500 cursor-pointer"
+              >
+                <Trash2 className="h-3 w-3" />
+                <span>
+                  {t('studio_ai.uploader.clear_pending_draft', {
+                    defaultValue: 'مسح والبدء من جديد',
+                  })}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRestoredBannerVisible(false)}
+                aria-label={t('common.close', 'إغلاق')}
+                className="rounded-lg bg-white/10 p-1 text-white/75 hover:bg-white/20 cursor-pointer"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* ERROR BANNER */}
         {error && (
           <div
             role="alert"
-            className="absolute inset-x-3 top-16 z-30 flex items-center justify-between gap-2 rounded-xl border border-rose-400/50 bg-rose-950/90 px-3 py-2 text-xs font-semibold text-rose-100 shadow-lg backdrop-blur-md"
+            className="absolute inset-x-3 top-24 z-30 flex items-center justify-between gap-2 rounded-xl border border-rose-400/50 bg-rose-950/90 px-3 py-2 text-xs font-semibold text-rose-100 shadow-lg backdrop-blur-md"
           >
             <span>{error}</span>
             <button
@@ -967,8 +1326,8 @@ export default function DeviceCompositionEditor({
 
         {/* RIGHT FLOATING VERTICAL PRO TOOL RAIL */}
         {photos.length > 0 && !busy && (
-          <div className="pointer-events-auto absolute end-3 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-2">
-            {/* 1. Photos & Order */}
+          <div className="pointer-events-auto absolute end-3 top-[34%] z-20 flex -translate-y-1/2 flex-col items-center gap-2">
+            {/* 1. Photos & Presets Toggle */}
             <button
               type="button"
               onClick={() => setActiveTool((v) => (v === 'photos' ? 'none' : 'photos'))}
@@ -1038,8 +1397,8 @@ export default function DeviceCompositionEditor({
           </div>
         )}
 
-        {/* KEYBOARD-SAFE FLOATING TOOL DRAWER */}
-        {photos.length > 0 && !busy && activeTool !== 'none' && (
+        {/* KEYBOARD-SAFE FLOATING DRAWER (Music & Layers — Photos lives directly in the Unified Timeline Dock!) */}
+        {photos.length > 0 && !busy && (activeTool === 'music' || activeTool === 'layers') && (
           <div
             style={
               isKeyboardOpen
@@ -1053,15 +1412,11 @@ export default function DeviceCompositionEditor({
           >
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs font-extrabold text-white/95">
-                {activeTool === 'photos'
-                  ? t('studio_ai.composition.drawer_photos', {
-                      defaultValue: 'ترتيب الصور ومدة عرض كل شريحة',
-                    })
-                  : activeTool === 'music'
-                    ? t('studio_ai.uploader.tab_music', { defaultValue: 'موسيقى وموازنة الصوت' })
-                    : t('studio_ai.layers.drawer_title', {
-                        defaultValue: 'طبقات الفيديو (صور · فيديو · نصوص مع تحكم بالحجم)',
-                      })}
+                {activeTool === 'music'
+                  ? t('studio_ai.uploader.tab_music', { defaultValue: 'موسيقى وموازنة الصوت' })
+                  : t('studio_ai.layers.drawer_title', {
+                      defaultValue: 'طبقات الفيديو (صور · فيديو · نصوص مع تحكم بالحجم)',
+                    })}
               </span>
               <button
                 type="button"
@@ -1071,126 +1426,6 @@ export default function DeviceCompositionEditor({
                 <X className="h-4 w-4" />
               </button>
             </div>
-
-            {/* PHOTOS & TIMING DRAWER */}
-            {activeTool === 'photos' && (
-              <div className="space-y-3 text-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    disabled={photos.length >= 12}
-                    onClick={() => photosInputRef.current?.click()}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-extrabold text-white shadow hover:bg-indigo-500 disabled:opacity-45 cursor-pointer"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>
-                      {t('studio_ai.composition.add_more_photos', {
-                        defaultValue: 'إضافة صور',
-                      })}{' '}
-                      ({photos.length}/12)
-                    </span>
-                  </button>
-
-                  <div className="flex items-center gap-1">
-                    <span className="text-[11px] text-white/70">
-                      {t('studio_ai.composition.seconds_per_photo', { defaultValue: 'الكل:' })}
-                    </span>
-                    {[2, 3, 4, 5].map((sec) => (
-                      <button
-                        key={sec}
-                        type="button"
-                        onClick={() => applyGlobalSeconds(sec)}
-                        className={cn(
-                          'rounded-lg px-2 py-1 text-[11px] font-bold cursor-pointer',
-                          seconds === sec && !segments.length
-                            ? 'bg-indigo-500 text-white'
-                            : 'bg-white/10 text-white/75 hover:bg-white/20'
-                        )}
-                      >
-                        {sec}s
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Horizontal Reorderable Slide Strip */}
-                <div className="flex gap-2.5 overflow-x-auto pb-1">
-                  {photos.map((_, idx) => {
-                    const segDur = computedTimeline[idx]?.duration ?? seconds;
-                    return (
-                      <div
-                        key={idx}
-                        className="flex w-24 shrink-0 flex-col gap-1.5 rounded-xl border border-white/15 bg-white/5 p-1.5"
-                      >
-                        <div className="relative aspect-[9/12] w-full overflow-hidden rounded-lg bg-black">
-                          {slideThumbs[idx] && (
-                            <img
-                              src={slideThumbs[idx]}
-                              alt=""
-                              className="h-full w-full object-cover"
-                            />
-                          )}
-                          <span className="absolute start-1 top-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-black text-white">
-                            #{idx + 1}
-                          </span>
-                          {photos.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => removeSlide(idx)}
-                              aria-label={t('common.delete', 'حذف')}
-                              className="absolute end-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600/90 text-white hover:bg-rose-500 cursor-pointer"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
-                          )}
-                        </div>
-
-                        {/* Duration stepper per slide */}
-                        <div className="flex items-center justify-between gap-1 text-[10px]">
-                          <button
-                            type="button"
-                            onClick={() => updateSlideDuration(idx, segDur - 1)}
-                            className="rounded bg-white/10 px-1.5 py-0.5 font-bold hover:bg-white/20 cursor-pointer"
-                          >
-                            −
-                          </button>
-                          <span className="font-mono font-bold text-indigo-300">{segDur}s</span>
-                          <button
-                            type="button"
-                            onClick={() => updateSlideDuration(idx, segDur + 1)}
-                            className="rounded bg-white/10 px-1.5 py-0.5 font-bold hover:bg-white/20 cursor-pointer"
-                          >
-                            +
-                          </button>
-                        </div>
-
-                        {/* Reorder Left/Right */}
-                        {photos.length > 1 && (
-                          <div className="flex items-center justify-between gap-1">
-                            <button
-                              type="button"
-                              disabled={idx === 0}
-                              onClick={() => moveSlide(idx, -1)}
-                              className="flex flex-1 items-center justify-center rounded bg-white/10 py-0.5 disabled:opacity-30 hover:bg-white/20 cursor-pointer"
-                            >
-                              <ArrowLeft className="h-3 w-3" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={idx === photos.length - 1}
-                              onClick={() => moveSlide(idx, 1)}
-                              className="flex flex-1 items-center justify-center rounded bg-white/10 py-0.5 disabled:opacity-30 hover:bg-white/20 cursor-pointer"
-                            >
-                              <ArrowRight className="h-3 w-3" />
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
 
             {/* MUSIC DRAWER */}
             {activeTool === 'music' && (
@@ -1330,9 +1565,294 @@ export default function DeviceCompositionEditor({
           </div>
         )}
 
-        {/* BOTTOM FLOATING ACTION BAR */}
+        {/* BOTTOM DOCK: UNIFIED PHOTO + MUSIC DRAG TIMELINE + FINAL CTA */}
         {photos.length > 0 && (
-          <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3.5 pb-[max(0.9rem,env(safe-area-inset-bottom))] pt-5">
+          <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 bg-gradient-to-t from-black/95 via-black/82 to-transparent px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-4">
+            {!busy && activeTool !== 'layers' && activeTool !== 'music' && (
+              <div className="rounded-2xl border border-white/15 bg-slate-950/90 p-2.5 text-white shadow-2xl backdrop-blur-xl">
+                {/* Transport & Selected Slide Controls Header */}
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewPlaying((p) => !p)}
+                      aria-label={previewPlaying ? 'Pause' : 'Play'}
+                      className="flex h-7 w-7 items-center justify-center rounded-full bg-rose-600 text-white shadow hover:bg-rose-500 cursor-pointer"
+                    >
+                      {previewPlaying ? (
+                        <Pause className="h-3.5 w-3.5" />
+                      ) : (
+                        <Play className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => seekSlideshowTo(0, true)}
+                      aria-label={t('studio_ai.composition.restart_preview', { defaultValue: 'إعادة من البداية' })}
+                      className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/90 hover:bg-white/20 cursor-pointer"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                    </button>
+                    <span className="font-mono text-[10px] font-bold text-white/90 px-1">
+                      {playheadSec.toFixed(1)}s / {totalDuration.toFixed(1)}s
+                    </span>
+                  </div>
+
+                  {/* Music Quick Trigger + Selected Slide Reorder / Delete */}
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => (sound ? setActiveTool('music') : setLicensedOpen(true))}
+                      className={cn(
+                        'inline-flex max-w-[9.5rem] items-center gap-1 truncate rounded-full border px-2 py-1 text-[10px] font-bold cursor-pointer',
+                        sound
+                          ? 'border-rose-400/50 bg-rose-600/80 text-white'
+                          : 'border-white/20 bg-white/10 text-white/85 hover:bg-white/20'
+                      )}
+                    >
+                      <Music className="h-3 w-3 shrink-0" />
+                      <span className="truncate">
+                        {soundName ||
+                          t('studio_ai.composition.add_music_short', { defaultValue: '+ موسيقى' })}
+                      </span>
+                    </button>
+
+                    {photos.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={selectedSlideIdx <= 0}
+                          onClick={() => moveSlide(selectedSlideIdx, -1)}
+                          aria-label={t('studio_ai.composition.move_slide_prev', { defaultValue: 'تقديم الصورة' })}
+                          className="flex h-6 w-6 items-center justify-center rounded-md border border-white/15 bg-white/10 text-white disabled:opacity-30 hover:bg-white/20 cursor-pointer"
+                        >
+                          <ArrowRight className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={selectedSlideIdx >= photos.length - 1}
+                          onClick={() => moveSlide(selectedSlideIdx, 1)}
+                          aria-label={t('studio_ai.composition.move_slide_next', { defaultValue: 'تأخير الصورة' })}
+                          className="flex h-6 w-6 items-center justify-center rounded-md border border-white/15 bg-white/10 text-white disabled:opacity-30 hover:bg-white/20 cursor-pointer"
+                        >
+                          <ArrowLeft className="h-3 w-3" />
+                        </button>
+                      </>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => removeSlide(selectedSlideIdx)}
+                      aria-label={t('common.delete', 'حذف الصورة المحددة')}
+                      title={t('common.delete', 'حذف الصورة المحددة')}
+                      className="flex h-6 w-6 items-center justify-center rounded-md border border-rose-400/40 bg-rose-600/75 text-white hover:bg-rose-500 cursor-pointer"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Expanded Global Presets Row when `activeTool === 'photos'` is toggled */}
+                {activeTool === 'photos' && (
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-indigo-400/30 bg-indigo-950/50 px-2 py-1 text-[10px]">
+                    <span className="text-indigo-200 font-bold">
+                      {t('studio_ai.composition.drag_edge_hint', {
+                        defaultValue: 'اسحب الحافة (↔) لضبط مدة كل صورة مع الموسيقى',
+                      })}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {[2, 3, 4, 5].map((sec) => (
+                        <button
+                          key={sec}
+                          type="button"
+                          onClick={() => applyGlobalSeconds(sec)}
+                          className={cn(
+                            'rounded px-1.5 py-0.5 font-bold cursor-pointer',
+                            seconds === sec && !segments.length
+                              ? 'bg-indigo-500 text-white'
+                              : 'bg-white/10 text-white/80 hover:bg-white/20'
+                          )}
+                        >
+                          {sec}s
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Unified Horizontal Dual-Track Timeline (Photos Top + Synchronized Music Waveform Bottom) */}
+                <div
+                  ref={timelineScrollRef}
+                  dir="ltr"
+                  className="relative overflow-x-auto pb-0.5 [scrollbar-width:thin]"
+                >
+                  <div
+                    ref={timelineInnerRef}
+                    className="relative select-none"
+                    style={{
+                      width: `${Math.max(Math.round(totalDuration * PX_PER_SEC) + 28, 250)}px`,
+                    }}
+                  >
+                    {/* Row 1: Interactive Second Ruler */}
+                    <div
+                      role="slider"
+                      aria-label={t('studio_ai.composition.timeline_scrub_aria', {
+                        defaultValue: 'شريط تمرير الوقت المتزامن',
+                      })}
+                      aria-valuemin={0}
+                      aria-valuemax={totalDuration}
+                      aria-valuenow={Number(playheadSec.toFixed(1))}
+                      onPointerDown={handleTimelineScrubDown}
+                      onPointerMove={handleTimelineScrubMove}
+                      onPointerUp={handleTimelineScrubUp}
+                      onPointerCancel={handleTimelineScrubUp}
+                      className="relative mb-1 h-4 cursor-pointer touch-none border-b border-white/10"
+                    >
+                      {Array.from({ length: Math.floor(totalDuration / 2) + 1 }).map((_, k) => {
+                        const secMark = k * 2;
+                        return (
+                          <span
+                            key={secMark}
+                            style={{ left: `${secMark * PX_PER_SEC}px` }}
+                            className="absolute top-0 -translate-x-1/2 font-mono text-[9px] text-white/60"
+                          >
+                            {secMark}s
+                          </span>
+                        );
+                      })}
+                    </div>
+
+                    {/* Row 2: Proportional Photo Clips Strip with Drag-to-Resize Right Edge Handles */}
+                    <div className="flex h-12 items-stretch">
+                      {computedTimeline.map((seg, idx) => {
+                        const wPx = Math.max(44, Math.round(seg.duration * PX_PER_SEC));
+                        const isSelected = selectedSlideIdx === idx;
+                        return (
+                          <div
+                            key={`${idx}-${photos[idx]?.name || 'slide'}`}
+                            style={{ width: `${wPx}px` }}
+                            className={cn(
+                              'relative flex shrink-0 overflow-hidden rounded-lg border-2 bg-slate-900 transition-colors',
+                              isSelected
+                                ? 'border-amber-400 shadow-[0_0_0_1px_rgba(251,191,36,0.6)]'
+                                : 'border-white/25'
+                            )}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedSlideIdx(idx);
+                                seekSlideshowTo(seg.start, true);
+                              }}
+                              className="relative flex-1 overflow-hidden text-left cursor-pointer"
+                            >
+                              {slideThumbs[idx] && (
+                                <img
+                                  src={slideThumbs[idx]}
+                                  alt=""
+                                  draggable={false}
+                                  className="h-full w-full object-cover"
+                                />
+                              )}
+                              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/45" />
+                              <span className="pointer-events-none absolute left-1 top-0.5 rounded bg-black/75 px-1 text-[9px] font-black text-white">
+                                #{idx + 1}
+                              </span>
+                              <span className="pointer-events-none absolute bottom-0.5 left-1 font-mono text-[9px] font-extrabold text-amber-200">
+                                {seg.duration.toFixed(1)}s
+                              </span>
+                            </button>
+
+                            {/* Tactile Right-Edge Drag Handle to Resize Slide Duration Against Music */}
+                            <div
+                              role="separator"
+                              aria-orientation="vertical"
+                              aria-label={t('studio_ai.composition.drag_edge_to_resize', {
+                                defaultValue: 'اسحب الحافة لتغيير مدة الصورة',
+                              })}
+                              title={t('studio_ai.composition.drag_edge_to_resize', {
+                                defaultValue: 'اسحب لتكبير أو تقليل مدة الصورة',
+                              })}
+                              onPointerDown={(e) => startSlideEdgeResize(e, idx, seg.duration)}
+                              onPointerMove={moveSlideEdgeResize}
+                              onPointerUp={endSlideEdgeResize}
+                              onPointerCancel={endSlideEdgeResize}
+                              className="flex w-4 shrink-0 cursor-ew-resize touch-none items-center justify-center border-l border-white/30 bg-indigo-600/90 text-white hover:bg-indigo-500 active:bg-amber-500"
+                            >
+                              <GripVertical className="h-3 w-3" />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Row 3: Synchronized Music Waveform Bar Directly Under Photo Clips */}
+                    <div className="mt-1">
+                      {sound ? (
+                        <div
+                          style={{ width: `${Math.max(88, Math.round(totalDuration * PX_PER_SEC))}px` }}
+                          onPointerDown={handleTimelineScrubDown}
+                          onPointerMove={handleTimelineScrubMove}
+                          onPointerUp={handleTimelineScrubUp}
+                          onPointerCancel={handleTimelineScrubUp}
+                          className="relative flex h-6 cursor-pointer touch-none items-center overflow-hidden rounded-lg border border-rose-400/45 bg-gradient-to-r from-rose-600/35 via-fuchsia-600/30 to-rose-600/35 px-1.5"
+                        >
+                          <div className="pointer-events-none absolute inset-0 flex items-center justify-between gap-0.5 px-1 opacity-45">
+                            {Array.from({ length: waveBarCount }).map((_, wi) => {
+                              const pct = 28 + ((wi * 37) % 62);
+                              return (
+                                <span
+                                  key={wi}
+                                  style={{ height: `${pct}%` }}
+                                  className="w-0.5 rounded-full bg-rose-300"
+                                />
+                              );
+                            })}
+                          </div>
+                          <span className="relative z-10 flex items-center gap-1 truncate text-[10px] font-bold text-white drop-shadow">
+                            <Music className="h-3 w-3 shrink-0 text-rose-200" />
+                            <span className="truncate">{soundName}</span>
+                            <span className="font-mono text-[9px] text-rose-100/90">
+                              ({formatDuration(mix.offset || 0)} → {formatDuration((mix.offset || 0) + totalDuration)})
+                            </span>
+                          </span>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setLicensedOpen(true)}
+                          style={{ width: `${Math.max(180, Math.round(totalDuration * PX_PER_SEC))}px` }}
+                          className="flex h-6 items-center gap-1.5 rounded-lg border border-dashed border-white/25 bg-white/5 px-2 text-[10px] font-semibold text-white/75 hover:border-rose-400/60 hover:bg-rose-500/15 cursor-pointer"
+                        >
+                          <Music className="h-3 w-3 text-rose-300" />
+                          <span>
+                            {t('studio_ai.composition.music_sync_track', {
+                              defaultValue: '+ أضف موسيقى لمزامنة مدة الصور بالسحب',
+                            })}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Shared Vertical Playhead Line + Draggable Knob Spanning Photos + Music */}
+                    <div
+                      style={{ left: `${Math.round(playheadSec * PX_PER_SEC)}px` }}
+                      className="pointer-events-none absolute bottom-0 top-0 z-20"
+                    >
+                      <div
+                        onPointerDown={handleTimelineScrubDown}
+                        onPointerMove={handleTimelineScrubMove}
+                        onPointerUp={handleTimelineScrubUp}
+                        onPointerCancel={handleTimelineScrubUp}
+                        className="pointer-events-auto -translate-x-1/2 h-3.5 w-3.5 cursor-ew-resize touch-none rounded-full border-2 border-white bg-rose-500 shadow"
+                      />
+                      <div className="h-full w-0.5 -translate-x-1/2 bg-rose-400 shadow-[0_0_8px_#fb7185]" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {busy ? (
               <div className="space-y-2 rounded-2xl border border-indigo-400/40 bg-slate-950/90 p-3 backdrop-blur-md">
                 <div className="flex items-center justify-between text-xs font-extrabold text-white">

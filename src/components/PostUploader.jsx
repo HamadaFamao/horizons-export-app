@@ -12,6 +12,7 @@ import { generateVideoPoster } from '@/lib/videoPoster';
 import {
   MAX_CAPTION_LENGTH,
   MAX_STANDARD_VIDEO_BYTES,
+  clearDraft,
   createPost,
   extractHashtags,
   getMaxVideoDurationSeconds,
@@ -70,9 +71,11 @@ import {
   Mic,
   Music,
   Palette,
+  RotateCcw,
   Scissors,
   Sparkles,
   Sticker,
+  Trash2,
   Type,
   Upload,
   Video,
@@ -105,6 +108,9 @@ export default function PostUploader({
   sourceVideoPost = null,
   replyToComment = null,
   externalTriggerUploadRef = null,
+  externalResetProjectRef = null,
+  onProjectReset = null,
+  onPendingStateChange = null,
 }) {
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
@@ -375,7 +381,11 @@ export default function PostUploader({
 
   // Accept externally injected File (e.g. from AI Video Studio on StoryWorld / CreatorStudio)
   useEffect(() => {
-    if (!initialFile || loadedInitialFileRef.current === initialFile) return;
+    if (!initialFile) {
+      loadedInitialFileRef.current = null;
+      return;
+    }
+    if (loadedInitialFileRef.current === initialFile) return;
     loadedInitialFileRef.current = initialFile;
     const isImg = initialFile.type?.startsWith('image/');
     const nextType = isImg ? 'photo' : 'video';
@@ -453,7 +463,7 @@ export default function PostUploader({
     requestIdRef.current = newRequestId();
     setFile(selected);
     setSourceFile(selected);
-    setEditorState(momentLayout && editorState?.sound ? { sound: editorState.sound } : null);
+    setEditorState(null);
     setPreview(URL.createObjectURL(selected));
     if (targetType === 'video') {
       setFullscreenEditorOpen(true);
@@ -765,7 +775,76 @@ export default function PostUploader({
     setPreview(null);
     resetEnhancements();
     if (fileInputRef.current) fileInputRef.current.value = '';
+    if (recordInputRef.current) recordInputRef.current.value = '';
   };
+
+  const handleResetProject = useCallback(
+    async ({ silent = false } = {}) => {
+      studioVideoRef.current?.pause?.();
+      if (preview && String(preview).startsWith('blob:')) {
+        URL.revokeObjectURL(preview);
+      }
+      resetEnhancements();
+      loadedInitialFileRef.current = null;
+      setCameraStudioOpen(false);
+      setSlideshowStudioOpen(false);
+      setFile(null);
+      setSourceFile(null);
+      setPreview(null);
+      setEditorState(null);
+      setCaption('');
+      setTagDraft('');
+      setTagError('');
+      setSubmitError('');
+      attempt.current = null;
+      setAttemptBlocked(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      if (recordInputRef.current) recordInputRef.current.value = '';
+      clearDraft(user?.id);
+
+      if (draftMode && onLocalDraftChange) {
+        await Promise.resolve(
+          onLocalDraftChange({
+            type: momentLayout ? 'video' : type,
+            file: null,
+            sourceFile: null,
+            caption: '',
+            tagDraft: '',
+            visibility: 'public',
+            editorState: null,
+            publishAttempt: null,
+          })
+        ).catch(() => {});
+      }
+
+      onProjectReset?.();
+      if (!silent) {
+        toast({
+          title: t('studio_ai.uploader.project_cleared_toast', {
+            defaultValue: 'تم مسح المشروع السابق — يمكنك البدء بمشروع جديد الآن ✨',
+          }),
+        });
+      }
+    },
+    [
+      preview,
+      resetEnhancements,
+      user?.id,
+      draftMode,
+      onLocalDraftChange,
+      momentLayout,
+      type,
+      onProjectReset,
+      toast,
+      t,
+    ]
+  );
+
+  useEffect(() => {
+    if (externalResetProjectRef) {
+      externalResetProjectRef.current = handleResetProject;
+    }
+  }, [externalResetProjectRef, handleResetProject]);
 
   const handleMoveOverlay = useCallback((id, x, y) => {
     setTextOverlays((prev) => prev.map((o) => (o.id === id ? { ...o, x, y } : o)));
@@ -1247,22 +1326,6 @@ export default function PostUploader({
     }
   };
 
-  if (qualityStatus?.enabled && !qualityStatus.complete) {
-    return (
-      <section className="space-y-3 rounded-2xl border border-rose-100 bg-rose-50 p-5" dir={isRtl ? 'rtl' : 'ltr'}>
-        <h2 className="font-semibold text-slate-900">{t('studio_ai.uploader.before_share_title')}</h2>
-        <p className="text-sm text-slate-600">{t('studio_ai.uploader.before_share_desc')}</p>
-        <button
-          type="button"
-          onClick={requireQuality}
-          className="min-h-12 rounded-xl bg-rose-600 px-5 text-white"
-        >
-          {t('studio_ai.uploader.complete_profile_btn')}
-        </button>
-      </section>
-    );
-  }
-
   const activeAr = hasActiveArEffects(arEffects);
   const totalOverlayCount =
     textOverlays.length + imageLayers.length + (customVideoOverlay?.url ? 1 : 0);
@@ -1283,6 +1346,42 @@ export default function PostUploader({
       coverBlob
   );
   const showInteractiveStudioPreview = enhanceOpen || hasActiveEnhancements;
+  const hasPendingComposition = Boolean(
+    editorState?.composition?.photos?.length ||
+      editorState?.composition?.sound ||
+      editorState?.composition?.textOverlays?.length ||
+      editorState?.composition?.imageLayers?.length ||
+      editorState?.composition?.customVideoOverlay
+  );
+  const hasPendingProject = Boolean(
+    file ||
+      preview ||
+      hasPendingComposition ||
+      editorState?.sound ||
+      hasActiveEnhancements ||
+      caption.trim() ||
+      tagDraft.trim()
+  );
+  useEffect(() => {
+    onPendingStateChange?.(hasPendingProject);
+  }, [hasPendingProject, onPendingStateChange]);
+
+  if (qualityStatus?.enabled && !qualityStatus.complete) {
+    return (
+      <section className="space-y-3 rounded-2xl border border-rose-100 bg-rose-50 p-5" dir={isRtl ? 'rtl' : 'ltr'}>
+        <h2 className="font-semibold text-slate-900">{t('studio_ai.uploader.before_share_title')}</h2>
+        <p className="text-sm text-slate-600">{t('studio_ai.uploader.before_share_desc')}</p>
+        <button
+          type="button"
+          onClick={requireQuality}
+          className="min-h-12 rounded-xl bg-rose-600 px-5 text-white"
+        >
+          {t('studio_ai.uploader.complete_profile_btn')}
+        </button>
+      </section>
+    );
+  }
+
   const captionLimit = draftMode ? 500 : MAX_CAPTION_LENGTH;
   const useCompactStudioDock = Boolean(
     (isShortMode || type === 'video') && (type === 'photo' || type === 'video') && preview
@@ -1412,6 +1511,8 @@ export default function PostUploader({
           renderRecorder?.({
             editorState,
             draftSaved: localDraftSaved,
+            hasPendingProject,
+            onResetProject: handleResetProject,
             compositionConfig,
             onCompositionChange: setCompositionConfig,
             replyStickerPos,
@@ -1484,6 +1585,60 @@ export default function PostUploader({
             className="hidden"
           />
         )}
+
+        {/* Standard Posts: Pending Unfinished Project Notice + 1-Tap Clear vs Resume */}
+        {!preview &&
+          !(draftMode && renderRecorder && type === 'video') &&
+          (hasPendingComposition || Boolean(editorState?.sound) || Boolean(caption.trim()) || Boolean(tagDraft.trim())) && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-orange-50/70 to-rose-50/70 px-3 py-2.5 text-xs shadow-sm">
+              <div className="min-w-0">
+                <p className="font-bold text-amber-950">
+                  {t('studio_ai.uploader.pending_project_notice', {
+                    defaultValue: 'لديك مشروع معلق غير مكتمل',
+                  })}
+                </p>
+                {hasPendingComposition && (
+                  <p className="truncate text-[11px] text-amber-800">
+                    {editorState?.composition?.photos?.length
+                      ? `${editorState.composition.photos.length} ${t('studio_ai.composition.slides_unit', { defaultValue: 'صور' })}`
+                      : ''}
+                    {editorState?.composition?.soundName ? ` · 🎵 ${editorState.composition.soundName}` : ''}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {hasPendingComposition && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setType('video');
+                      setSlideshowStudioOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl bg-amber-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm hover:bg-amber-700 cursor-pointer"
+                  >
+                    <span>▶</span>
+                    <span>
+                      {t('studio_ai.uploader.resume_pending_draft', {
+                        defaultValue: 'استكمال المشروع',
+                      })}
+                    </span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleResetProject()}
+                  className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm hover:bg-rose-700 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {t('studio_ai.uploader.clear_pending_draft', {
+                      defaultValue: 'مسح المشروع والبدء من جديد',
+                    })}
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
 
         {/* Standard Video Source Area: Live Camera Studio + Device Upload + Photos+Music Slideshow + AI Video Studio */}
         {type !== 'text' && !preview && !(draftMode && renderRecorder && type === 'video') && (
@@ -1560,6 +1715,7 @@ export default function PostUploader({
                   <MusicRecorder
                     editorState={editorState}
                     draftSaved={localDraftSaved}
+                    onChange={changeEditorState}
                     onRecorded={handleCameraRecorded}
                     onCancel={() => setCameraStudioOpen(false)}
                     reviewTools={false}
@@ -1623,6 +1779,27 @@ export default function PostUploader({
             aria-label={momentLayout ? t('studio_ai.uploader.saved_preview_aria') : undefined}
             className="famo-studio-modern mb-3 space-y-2.5"
           >
+            {/* Current Video Project Header + 1-Tap Full Clear & Start Fresh */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+              <span className="font-bold text-slate-800">
+                {t('studio_ai.uploader.current_project_label', {
+                  defaultValue: 'مشروع الفيديو الحالي',
+                })}
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleResetProject()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-700 transition hover:bg-rose-100 cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {t('studio_ai.uploader.clear_pending_draft', {
+                    defaultValue: 'مسح المشروع والبدء من جديد',
+                  })}
+                </span>
+              </button>
+            </div>
+
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
               {/* Clear 9:16 Preview Card + One-Tap Fullscreen Studio Button */}
               <div className="relative mx-auto w-full max-w-[260px] shrink-0 overflow-hidden rounded-2xl bg-black shadow-md sm:mx-0 sm:w-[240px]">
@@ -2335,6 +2512,19 @@ export default function PostUploader({
                       <span>
                         {t('studio_ai.uploader.open_fullscreen_editor', {
                           defaultValue: 'شاشة كاملة',
+                        })}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleResetProject()}
+                      className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-white px-2.5 py-1 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>
+                        {t('studio_ai.uploader.new_project_btn', {
+                          defaultValue: 'مشروع جديد',
                         })}
                       </span>
                     </button>
@@ -3059,21 +3249,36 @@ export default function PostUploader({
 
             {/* Top Floating Studio Header */}
             <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-black/75 via-black/30 to-transparent px-3 pb-6 pt-[max(0.85rem,env(safe-area-inset-top))]">
-              <button
-                type="button"
-                onClick={() => {
-                  setFullscreenTool('none');
-                  setFullscreenEditorOpen(false);
-                }}
-                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/55 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition hover:bg-black/80"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  {t('studio_ai.uploader.minimize_fullscreen_btn', {
-                    defaultValue: 'تصغير لإعدادات النشر',
-                  })}
-                </span>
-              </button>
+              <div className="pointer-events-auto flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFullscreenTool('none');
+                    setFullscreenEditorOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/55 px-3 py-2 text-xs font-bold text-white backdrop-blur-md transition hover:bg-black/80"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    {t('studio_ai.uploader.minimize_fullscreen_btn', {
+                      defaultValue: 'تصغير لإعدادات النشر',
+                    })}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void handleResetProject()}
+                  className="inline-flex items-center gap-1 rounded-full border border-rose-400/50 bg-rose-600/85 px-2.5 py-2 text-[11px] font-bold text-white shadow-sm backdrop-blur-md transition hover:bg-rose-500"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {t('studio_ai.uploader.new_project_btn', {
+                      defaultValue: 'مشروع جديد',
+                    })}
+                  </span>
+                </button>
+              </div>
 
               <div className="pointer-events-auto flex items-center gap-1.5">
                 {selectedTrack && (

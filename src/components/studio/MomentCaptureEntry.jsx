@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Camera, ImagePlus, Sparkles, Upload } from 'lucide-react';
+import { Camera, ImagePlus, Play, RotateCcw, Sparkles, Upload } from 'lucide-react';
 import MusicRecorder from './MusicRecorder';
 import DeviceCompositionEditor from './DeviceCompositionEditor';
 import AiVideoGeneratorModal, { VipDiamondAiBadge } from './AiVideoGeneratorModal';
@@ -21,6 +21,7 @@ export default function MomentCaptureEntry({
   replyToComment = null,
   replyStickerPos = null,
   onReplyStickerPosChange,
+  onResetProject = null,
 }) {
   const { t } = useTranslation();
   const [mode, setMode] = useState(() => {
@@ -30,8 +31,58 @@ export default function MomentCaptureEntry({
   const [aiOpen, setAiOpen] = useState(Boolean(defaultOpenAi));
   const [busy, setBusy] = useState(false);
 
+  const hasPendingComposition = Boolean(
+    editorState?.composition?.photos?.length ||
+      editorState?.composition?.sound ||
+      editorState?.composition?.textOverlays?.length ||
+      editorState?.composition?.imageLayers?.length ||
+      editorState?.composition?.customVideoOverlay
+  );
+  const hasPendingCameraSound = Boolean(editorState?.sound);
+  const showPendingBanner = mode === 'none' && (hasPendingComposition || hasPendingCameraSound);
+
   return (
     <div className="famo-studio-modern mb-2.5 space-y-2">
+      {showPendingBanner && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs text-amber-950 shadow-sm">
+          <span className="font-bold">
+            ⏳{' '}
+            {t('studio_ai.uploader.pending_project_notice', {
+              defaultValue: 'لديك مشروع غير مكتمل من جلسة سابقة',
+            })}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setMode(hasPendingComposition ? 'photos' : 'record')}
+              className="inline-flex items-center gap-1 rounded-full bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-amber-500 disabled:opacity-50"
+            >
+              <Play className="h-3 w-3 fill-current" aria-hidden="true" />
+              <span>
+                {t('studio_ai.uploader.resume_pending_draft', {
+                  defaultValue: 'استكمال المشروع',
+                })}
+              </span>
+            </button>
+            {onResetProject && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void onResetProject()}
+                className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-white px-2.5 py-1 text-[11px] font-bold text-rose-700 transition hover:bg-rose-50 disabled:opacity-50"
+              >
+                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                <span>
+                  {t('studio_ai.uploader.clear_pending_draft', {
+                    defaultValue: 'مسح المشروع والبدء من جديد',
+                  })}
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       {/* Compact 3-Column Source Dock (Fits Side-by-Side on Mobile — Zero Long Scrolling) */}
       <div
         role="group"
