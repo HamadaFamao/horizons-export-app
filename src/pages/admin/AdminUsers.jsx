@@ -1,5 +1,6 @@
 import { staffRoleErrorMessage } from '@/lib/staffRoleError';
 import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,9 +17,11 @@ import PostUploader from '@/components/PostUploader';
 import UserPostsList from '@/components/UserPostsList';
 
 export default function AdminUsers() {
+  const [searchParams] = useSearchParams();
+  const initialSearchParam = (searchParams.get('search') || '').trim();
   const [users, setUsers] = useState([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [emailFilterTab, setEmailFilterTab] = useState('with_email'); // 'with_email' | 'without_email' | 'all'
+  const [searchTerm, setSearchTerm] = useState(initialSearchParam);
+  const [emailFilterTab, setEmailFilterTab] = useState(initialSearchParam ? 'all' : 'with_email'); // 'with_email' | 'without_email' | 'all'
   const [emailCounts, setEmailCounts] = useState({ with_email: 0, without_email: 0, all: 0 });
   const [loading, setLoading] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
@@ -163,7 +166,11 @@ export default function AdminUsers() {
     }
   };
 
-  const fetchUsers = async (currentPage = page, currentTab = emailFilterTab) => {
+  const fetchUsers = async (
+    currentPage = page,
+    currentTab = emailFilterTab,
+    overrideSearch = searchTerm
+  ) => {
     setLoading(true);
 
     let countQuery = supabase.from('v_users_admin').select('*', { count: 'exact', head: true });
@@ -177,8 +184,9 @@ export default function AdminUsers() {
       query = query.or('email.is.null,email.eq.');
     }
 
-    if (searchTerm) {
-      const filter = `name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%,profile_id.eq.${parseInt(searchTerm) || 0}`;
+    const cleanSearch = (overrideSearch || '').trim();
+    if (cleanSearch) {
+      const filter = `name.ilike.%${cleanSearch}%,email.ilike.%${cleanSearch}%,profile_id.eq.${parseInt(cleanSearch) || 0}`;
       query = query.or(filter);
       countQuery = countQuery.or(filter);
     }
@@ -220,10 +228,18 @@ export default function AdminUsers() {
   };
 
   useEffect(() => {
+    const paramSearch = (searchParams.get('search') || '').trim();
     fetchEmailCounts();
-    fetchUsers(0, 'with_email');
+    if (paramSearch) {
+      setSearchTerm(paramSearch);
+      setEmailFilterTab('all');
+      setPage(0);
+      fetchUsers(0, 'all', paramSearch);
+    } else {
+      fetchUsers(0, 'with_email', '');
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [searchParams]);
 
   const handleTabChange = (nextTab) => {
     setEmailFilterTab(nextTab);

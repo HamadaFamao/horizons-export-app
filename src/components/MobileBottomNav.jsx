@@ -6,6 +6,7 @@ import { Home, Flame, Plus, MessageCircle, User, Mic } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUnreadMessages } from '@/hooks/useUnreadMessages';
+import { useVisualViewportKeyboard } from '@/hooks/useVisualViewportKeyboard';
 
 export default function MobileBottomNav() {
   const familyUnread = unreadActivity(useFamilyActivity(), ['message', 'meeting']).length;
@@ -13,6 +14,7 @@ export default function MobileBottomNav() {
   const isRoomPage = location.pathname.startsWith('/rooms/');
   const { user } = useAuth();
   const { totalUnread } = useUnreadMessages(user?.id);
+  const { isKeyboardOpen, isTextInputFocused } = useVisualViewportKeyboard();
   const { t } = useTranslation('common');
 
   const isPathVisible = (pathname) => {
@@ -77,7 +79,7 @@ export default function MobileBottomNav() {
   ];
 
   const isMessagesPage = location.pathname.startsWith('/messages');
-  if (isRoomPage || isMessagesPage) return null;
+  if (isRoomPage || isMessagesPage || (isKeyboardOpen && isTextInputFocused)) return null;
 
   return (
     <nav className="famo-mobile-nav fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 md:hidden z-50 pb-safe safe-area-bottom shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">

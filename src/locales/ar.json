@@ -8218,7 +8218,8 @@
       "option_thread_desc": "مراسلة بلا حدود داخل هذا التطابق تحديداً.",
       "option_pack_title": "شراء +{{amount}} رسالة إضافية اليوم",
       "option_pack_desc": "تُستخدم في أي تطابق لديك طوال اليوم.",
-      "option_vip_title": "باقات VIP وعضوية VIP الماسي بلا حدود"
+      "option_vip_title": "باقات VIP وعضوية VIP الماسي بلا حدود",
+      "ai_typing": "{{name}} يكتب الآن..."
     },
     "match_modal": {
       "title": "تطابق متبادل! ✨",
@@ -8256,7 +8257,8 @@
       "reason_fake": "بطاقة وهمية أو مضللة",
       "reason_harassment": "مضايقة وإساءة",
       "reason_spam": "رسائل مزعجة أو ترويج",
-      "action_done": "تم تنفيذ الإجراء وحماية بطاقتك."
+      "action_done": "تم تنفيذ الإجراء وحماية بطاقتك.",
+      "report_details_placeholder": "اكتب تفاصيل الشكوى أو سبب البلاغ للمراجعة (اختياري)..."
     },
     "settings": {
       "photos_title": "صور البطاقة ({{count}} / 6)",
@@ -8338,7 +8340,39 @@
       "preset_photos_label": "أو أضف صورة جاهزة بضغطة واحدة:",
       "save_profile_btn": "حفظ بروفايل اللعبة",
       "profile_saved_toast": "تم حفظ بروفايل اللعبة بنجاح",
-      "linked_account_label": "الحساب المرتبط"
+      "linked_account_label": "الحساب المرتبط",
+      "original_account_badge": "الحساب الأصلي",
+      "open_famo_profile": "البروفايل العام",
+      "open_in_users_admin": "إدارة المستخدم",
+      "ai_reply_toggle_label": "تفعيل الردود الذكية التلقائية",
+      "ai_reply_toggle_hint": "يرد تلقائياً بشكل منطقي ومتنوع حسب بيانات الشخصية وسياق المحادثة",
+      "ai_active_badge": "رد ذكي نشط",
+      "ai_reply_toggled": "تم تحديث حالة الرد الذكي التلقائي للبطاقة.",
+      "badge_card_banned": "محظور باللعبة",
+      "famo_account_banned": "حساب فامو محظور",
+      "card_ban_toggled": "تم تحديث حالة حظر البطاقة داخل اللعبة.",
+      "pending_reports_chip": "{{count}} بلاغ معلق",
+      "reports_panel_title": "بلاغات وشكاوى نبض فامو (مراجعة المحادثات والحسابات الأصلية)",
+      "reports_panel_desc": "افحص الحساب الأصلي للمُبلِّغ والمُبلَّغ عنه وسجل آخر الرسائل واتخذ الإجراء الرقابي فوراً.",
+      "reports_empty": "لا توجد بلاغات مطابقة حالياً.",
+      "report_filter_all": "الكل ({{count}})",
+      "report_filter_pending": "معلق ({{count}})",
+      "report_filter_resolved": "تم الحل ({{count}})",
+      "report_filter_dismissed": "مرفوض ({{count}})",
+      "reporter_party_label": "المُبلِّغ",
+      "reported_party_label": "المُبلَّغ عنه",
+      "review_report_btn": "فحص المحادثة واتخاذ إجراء",
+      "chat_evidence_title": "سجل المحادثة الأخير ({{count}} رسالة)",
+      "no_chat_messages": "لا توجد رسائل مسجلة بين الطرفين.",
+      "admin_note_label": "ملاحظة المشرف الإدارية",
+      "admin_note_placeholder": "اكتب قرار المراجعة أو سبب الإجراء...",
+      "action_dismiss": "حفظ كمرفوض",
+      "action_resolve_only": "حل البلاغ فقط",
+      "action_pause_card": "إيقاف بطاقة اللعبة مؤقتاً",
+      "action_ban_game_card": "حظر من اللعبة فقط",
+      "action_ban_famo_account": "حظر الحساب الأصلي من فامو",
+      "report_moderated_toast": "تم تنفيذ قرار المراجعة وتحديث حالة البلاغ.",
+      "messages_evidence_badge": "{{count}} رسائل"
     },
     "country_search_placeholder": "اكتب أول حروف من اسم الدولة...",
     "country_no_results": "لا توجد نتائج مطابقة"

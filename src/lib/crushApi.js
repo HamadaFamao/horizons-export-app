@@ -218,3 +218,14 @@ export async function adminManageCrushGame(action, payload = {}) {
   if (error) throw new Error(extractErrorCode(error));
   return data;
 }
+
+export async function requestCrushAiReply(matchId, locale = 'ar') {
+  if (!matchId) return { ok: false, skipped: 'missing_match_id' };
+  const { data, error } = await supabase.functions.invoke('crush-ai-reply', {
+    body: { matchId, locale },
+  });
+  if (error) {
+    throw new Error(extractErrorCode(error));
+  }
+  return data;
+}

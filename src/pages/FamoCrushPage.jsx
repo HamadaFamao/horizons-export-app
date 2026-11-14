@@ -17,6 +17,10 @@ import CrushOnboarding from '@/features/crush/CrushOnboarding';
 import CrushDiscoverDeck from '@/features/crush/CrushDiscoverDeck';
 import CrushMatchesAndChat from '@/features/crush/CrushMatchesAndChat';
 import CrushMyCardSettings from '@/features/crush/CrushMyCardSettings';
+import {
+  useVisualViewportKeyboard,
+  useKeepFocusedInputVisible,
+} from '@/hooks/useVisualViewportKeyboard';
 
 const VALID_TABS = new Set(['discover', 'matches', 'card']);
 
@@ -33,6 +37,19 @@ export default function FamoCrushPage() {
   const [state, setState] = useState(null);
   const [activeTab, setActiveTab] = useState(initialMatch ? 'matches' : initialTab);
   const [selectedMatchId, setSelectedMatchId] = useState(initialMatch);
+
+  const mainScrollRef = useRef(null);
+  const {
+    isMobileViewport,
+    viewportHeight,
+    offsetTop,
+    isKeyboardOpen,
+    isTextInputFocused,
+  } = useVisualViewportKeyboard();
+  const keyboardActive = isMobileViewport && isKeyboardOpen && isTextInputFocused;
+  useKeepFocusedInputVisible(mainScrollRef, {
+    enabled: !state?.enrolled || activeTab === 'card',
+  });
 
   const tRef = useRef(t);
   tRef.current = t;
@@ -175,7 +192,14 @@ export default function FamoCrushPage() {
   return (
     <div
       dir={isRtl ? 'rtl' : 'ltr'}
-      className="h-[100dvh] overflow-hidden flex flex-col bg-gradient-to-b from-rose-50/80 via-white to-amber-50/30 pb-16 md:pb-0"
+      style={
+        isMobileViewport
+          ? { top: `${offsetTop}px`, height: `${viewportHeight}px` }
+          : undefined
+      }
+      className={`fixed inset-x-0 z-30 md:static md:z-auto md:h-[100dvh] overflow-hidden flex flex-col bg-gradient-to-b from-rose-50/80 via-white to-amber-50/30 ${
+        keyboardActive ? 'pb-0' : 'pb-16 md:pb-0'
+      }`}
     >
       <div className="mx-auto w-full max-w-5xl flex-1 min-h-0 flex flex-col px-2.5 sm:px-4 pt-2 pb-1.5">
         {/* Compact Single-Bar Brand + Tabs + VIP Header */}
@@ -274,7 +298,7 @@ export default function FamoCrushPage() {
           </div>
 
           {/* Mobile Compact Tab Bar */}
-          {state?.enrolled && (
+          {state?.enrolled && !keyboardActive && (
             <nav
               aria-label={t('crush.brand_name')}
               className="md:hidden grid grid-cols-3 gap-1 rounded-xl border border-rose-100 bg-rose-50/50 p-1 mt-1.5"
@@ -313,7 +337,10 @@ export default function FamoCrushPage() {
 
         {/* Main Viewport Stage */}
         {!state?.enrolled ? (
-          <div className="flex-1 min-h-0 overflow-y-auto pt-2.5 pb-4">
+          <div
+            ref={mainScrollRef}
+            className={`flex-1 min-h-0 overflow-y-auto pt-2.5 ${keyboardActive ? 'pb-24' : 'pb-4'}`}
+          >
             <CrushOnboarding
               initialOnboarding={state?.onboarding}
               onCompleted={(nextState) => {
@@ -324,10 +351,11 @@ export default function FamoCrushPage() {
           </div>
         ) : (
           <div
+            ref={isViewportLocked ? null : mainScrollRef}
             className={
               isViewportLocked
                 ? 'flex-1 min-h-0 flex flex-col pt-1.5 overflow-hidden'
-                : 'flex-1 min-h-0 overflow-y-auto pt-2.5 pb-4'
+                : `flex-1 min-h-0 overflow-y-auto pt-2.5 ${keyboardActive ? 'pb-24' : 'pb-4'}`
             }
           >
             {activeTab === 'discover' && (

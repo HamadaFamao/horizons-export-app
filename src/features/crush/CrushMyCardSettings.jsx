@@ -336,7 +336,7 @@ export default function CrushMyCardSettings({ card, onStateUpdated, onWiped }) {
               required
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-800"
             />
           </div>
 
@@ -370,7 +370,7 @@ export default function CrushMyCardSettings({ card, onStateUpdated, onWiped }) {
               max={80}
               value={age}
               onChange={(e) => setAge(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-800"
             />
           </div>
           <div className="space-y-1">
@@ -384,7 +384,7 @@ export default function CrushMyCardSettings({ card, onStateUpdated, onWiped }) {
               maxLength={80}
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-800"
             />
           </div>
         </div>
@@ -395,7 +395,7 @@ export default function CrushMyCardSettings({ card, onStateUpdated, onWiped }) {
             <select
               value={maritalStatus}
               onChange={(e) => setMaritalStatus(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-800"
             >
               {MARITAL_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
@@ -409,7 +409,7 @@ export default function CrushMyCardSettings({ card, onStateUpdated, onWiped }) {
             <select
               value={lookingFor}
               onChange={(e) => setLookingFor(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-800"
             >
               {GOAL_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
@@ -427,7 +427,7 @@ export default function CrushMyCardSettings({ card, onStateUpdated, onWiped }) {
             maxLength={500}
             value={bio}
             onChange={(e) => setBio(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-800"
           />
         </div>
 
@@ -458,7 +458,7 @@ export default function CrushMyCardSettings({ card, onStateUpdated, onWiped }) {
             value={icebreakerQuestion}
             onChange={(e) => setIcebreakerQuestion(e.target.value)}
             placeholder={t('crush.fields.icebreaker_q_placeholder')}
-            className="rounded-xl border border-slate-200 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
+            className="rounded-xl border border-slate-200 px-3 py-2 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-800"
           />
           <input
             type="text"
@@ -466,7 +466,7 @@ export default function CrushMyCardSettings({ card, onStateUpdated, onWiped }) {
             value={icebreakerAnswer}
             onChange={(e) => setIcebreakerAnswer(e.target.value)}
             placeholder={t('crush.fields.icebreaker_a_placeholder')}
-            className="rounded-xl border border-slate-200 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800"
+            className="rounded-xl border border-slate-200 px-3 py-2 text-base sm:text-sm dark:border-slate-700 dark:bg-slate-800"
           />
         </div>
 

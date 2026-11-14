@@ -1,12 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  Bot,
+  ExternalLink,
   ImagePlus,
   Loader2,
   Mail,
   ShieldCheck,
   Star,
   Trash2,
+  UserCheck,
   Wand2,
   X,
 } from 'lucide-react';
@@ -14,6 +18,10 @@ import CountrySelect from '@/components/CountrySelect';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
 import { adminManageCrushGame, uploadGamePhoto } from '@/lib/crushApi';
+import {
+  useVisualViewportKeyboard,
+  useKeepFocusedInputVisible,
+} from '@/hooks/useVisualViewportKeyboard';
 import {
   GOAL_OPTIONS,
   INTEREST_PRESETS,
@@ -59,10 +67,27 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
   const fileRef = useRef(null);
+  const formScrollRef = useRef(null);
 
   const [initializing, setInitializing] = useState(true);
   const [playerId, setPlayerId] = useState(target?.playerId || null);
   const [enrolled, setEnrolled] = useState(Boolean(target?.isEnrolled));
+  const [accountInfo, setAccountInfo] = useState({
+    name: target?.accountName || '',
+    profileId: target?.profileId || null,
+    avatarUrl: target?.accountAvatarUrl || null,
+    email: target?.accountEmail || null,
+    isDemo: Boolean(target?.isDemo),
+  });
+
+  const {
+    isMobileViewport,
+    viewportHeight,
+    offsetTop,
+    isKeyboardOpen,
+    isTextInputFocused,
+  } = useVisualViewportKeyboard();
+  useKeepFocusedInputVisible(formScrollRef, { enabled: !initializing });
 
   const [displayName, setDisplayName] = useState('');
   const [gender, setGender] = useState('male');
@@ -76,6 +101,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
   const [icebreakerAnswer, setIcebreakerAnswer] = useState('');
   const [interests, setInterests] = useState(['Coffee', 'Travel']);
   const [lockExtraDefault, setLockExtraDefault] = useState(true);
+  const [aiReplyEnabled, setAiReplyEnabled] = useState(Boolean(target?.isDemo));
   const [photos, setPhotos] = useState([]);
 
   const [uploading, setUploading] = useState(false);
@@ -96,6 +122,13 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
         }
         setPlayerId(res.player_id);
         setEnrolled(Boolean(res.enrolled));
+        setAccountInfo({
+          name: res.account_name || target?.accountName || '',
+          profileId: res.account_profile_id ?? target?.profileId ?? null,
+          avatarUrl: res.account_avatar_url || target?.accountAvatarUrl || null,
+          email: res.account_email ?? target?.accountEmail ?? null,
+          isDemo: Boolean(res.card?.is_demo ?? target?.isDemo),
+        });
 
         if (res.enrolled && res.card) {
           const c = res.card;
@@ -111,6 +144,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
           setIcebreakerAnswer(c.icebreaker_answer || '');
           setInterests(Array.isArray(c.interests) ? c.interests : []);
           setLockExtraDefault(c.lock_extra_photos_by_default ?? true);
+          setAiReplyEnabled(Boolean(c.ai_reply_enabled));
           setPhotos(
             Array.isArray(c.photos)
               ? c.photos.map((ph) => ({
@@ -126,6 +160,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
           setGender(res.suggested_gender || 'male');
           setAge(String(res.suggested_age || 26));
           setCountryCode(res.suggested_country || 'NO');
+          setAiReplyEnabled(Boolean(target?.isDemo));
         }
       } catch (err) {
         toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
@@ -260,6 +295,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
         icebreaker_answer: icebreakerAnswer.trim(),
         interests,
         lock_extra_photos_by_default: lockExtraDefault,
+        ai_reply_enabled: aiReplyEnabled,
         photos,
       });
       if (res?.success === false) {
@@ -276,55 +312,118 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
   };
 
   const portraitStrip = gender === 'female' ? PRESET_PORTRAITS.female : PRESET_PORTRAITS.male;
+  const userSearchQuery = encodeURIComponent(
+    accountInfo.profileId || accountInfo.email || accountInfo.name || ''
+  );
 
   return (
-    <div
-      dir={isRtl ? 'rtl' : 'ltr'}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-3 sm:p-4 backdrop-blur-xs"
-    >
-      <div className="w-full max-w-2xl max-h-[92dvh] flex flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
-        {/* Header */}
-        <div className="shrink-0 flex items-start justify-between gap-3 border-b border-rose-100 bg-rose-50/50 px-5 py-3.5">
-          <div className="min-w-0 space-y-1">
-            <h3 className="text-base sm:text-lg font-extrabold text-gray-900">
-              {enrolled ? t('crush.admin.modal_edit_title') : t('crush.admin.modal_create_title')}
-            </h3>
-            {target?.accountName && (
-              <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-600">
-                <span className="font-semibold text-gray-800">{target.accountName}</span>
-                {target.profileId && <span className="text-gray-400">#{target.profileId}</span>}
-                {target.accountEmail ? (
-                  <span
-                    dir="ltr"
-                    className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 font-mono text-[11px] text-sky-700 border border-sky-200"
-                  >
-                    <Mail className="h-3 w-3" />
-                    {target.accountEmail}
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 border border-amber-200">
-                    {t('crush.admin.no_email_badge')}
-                  </span>
-                )}
-              </div>
-            )}
+    <>
+      <div
+        className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs"
+        onClick={onClose}
+      />
+      <div
+        dir={isRtl ? 'rtl' : 'ltr'}
+        style={
+          isMobileViewport
+            ? { top: `${offsetTop}px`, height: `${viewportHeight}px` }
+            : undefined
+        }
+        className="fixed inset-x-0 z-50 md:inset-0 flex items-center justify-center p-2 sm:p-4 pointer-events-none"
+      >
+        <div className="pointer-events-auto w-full max-w-2xl max-h-full sm:max-h-[92dvh] flex flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+          {/* Header + Linked Original Famo Account */}
+          <div className="shrink-0 flex items-start justify-between gap-3 border-b border-rose-100 bg-rose-50/50 px-4 sm:px-5 py-3">
+            <div className="min-w-0 flex-1 space-y-2">
+              <h3 className="text-base sm:text-lg font-extrabold text-gray-900">
+                {enrolled ? t('crush.admin.modal_edit_title') : t('crush.admin.modal_create_title')}
+              </h3>
+
+              {(accountInfo.name || accountInfo.profileId || target?.userId) && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-200/70 bg-white px-3 py-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <img
+                      src={accountInfo.avatarUrl || '/creator-photos/story.webp'}
+                      alt=""
+                      className="h-9 w-9 rounded-full object-cover bg-gray-100 border border-gray-200 shrink-0"
+                    />
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                          <UserCheck className="h-3 w-3 text-slate-600" />
+                          {t('crush.admin.original_account_badge')}
+                        </span>
+                        <span className="font-bold text-gray-900 truncate">
+                          {accountInfo.name || '—'}
+                        </span>
+                        {accountInfo.profileId && (
+                          <span className="text-gray-400 font-mono text-[11px]">
+                            #{accountInfo.profileId}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {accountInfo.email ? (
+                          <span
+                            dir="ltr"
+                            className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 font-mono text-[11px] text-sky-700 border border-sky-200"
+                          >
+                            <Mail className="h-3 w-3 shrink-0" />
+                            {accountInfo.email}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 border border-amber-200">
+                            {t('crush.admin.no_email_badge')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    {accountInfo.profileId && (
+                      <Link
+                        to={`/user/${accountInfo.profileId}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-[11px] font-semibold text-gray-700 hover:bg-gray-100"
+                      >
+                        <ExternalLink className="h-3 w-3" />
+                        {t('crush.admin.open_famo_profile')}
+                      </Link>
+                    )}
+                    {userSearchQuery && (
+                      <Link
+                        to={`/admin/users?search=${userSearchQuery}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-800 hover:bg-sky-100"
+                      >
+                        {t('crush.admin.open_in_users_admin')}
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-full p-1.5 text-gray-400 hover:bg-white hover:text-gray-700 shrink-0"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full p-1.5 text-gray-400 hover:bg-white hover:text-gray-700"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        {initializing ? (
-          <div className="flex flex-1 items-center justify-center py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-rose-500" />
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="flex-1 min-h-0 overflow-y-auto p-5 space-y-4">
+          {initializing ? (
+            <div className="flex flex-1 items-center justify-center py-20">
+              <Loader2 className="h-8 w-8 animate-spin text-rose-500" />
+            </div>
+          ) : (
+            <form
+              ref={formScrollRef}
+              onSubmit={handleSubmit}
+              className={`flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4 ${
+                isMobileViewport && isKeyboardOpen && isTextInputFocused ? 'pb-24' : ''
+              }`}
+            >
             {/* Privacy Notice + 1-Click Random Persona Helper */}
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-900">
               <div className="flex items-center gap-2">
@@ -455,7 +554,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder={t('crush.fields.nickname_placeholder')}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
                 />
               </div>
 
@@ -492,7 +591,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
                   required
                   value={age}
                   onChange={(e) => setAge(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
                 />
               </div>
 
@@ -511,7 +610,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder={t('crush.fields.city_placeholder')}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
                 />
               </div>
             </div>
@@ -524,7 +623,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
                 <select
                   value={maritalStatus}
                   onChange={(e) => setMaritalStatus(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
                 >
                   {MARITAL_OPTIONS.map((opt) => (
                     <option key={opt} value={opt}>
@@ -541,7 +640,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
                 <select
                   value={lookingFor}
                   onChange={(e) => setLookingFor(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
                 >
                   {GOAL_OPTIONS.map((opt) => (
                     <option key={opt} value={opt}>
@@ -560,7 +659,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
                 placeholder={t('crush.fields.bio_placeholder')}
-                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
+                className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
               />
             </div>
 
@@ -575,7 +674,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
                   value={icebreakerQuestion}
                   onChange={(e) => setIcebreakerQuestion(e.target.value)}
                   placeholder={t('crush.fields.icebreaker_q_placeholder')}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
                 />
               </div>
               <div className="space-y-1">
@@ -586,7 +685,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
                   value={icebreakerAnswer}
                   onChange={(e) => setIcebreakerAnswer(e.target.value)}
                   placeholder={t('crush.fields.icebreaker_a_placeholder')}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
+                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
                 />
               </div>
             </div>
@@ -616,15 +715,35 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
               </div>
             </div>
 
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700">
-              <input
-                type="checkbox"
-                checked={lockExtraDefault}
-                onChange={(e) => setLockExtraDefault(e.target.checked)}
-                className="h-4 w-4 accent-rose-600"
-              />
-              <span>{t('crush.privacy.lock_extra_photos_label')}</span>
-            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={lockExtraDefault}
+                  onChange={(e) => setLockExtraDefault(e.target.checked)}
+                  className="h-4 w-4 accent-rose-600 shrink-0"
+                />
+                <span>{t('crush.privacy.lock_extra_photos_label')}</span>
+              </label>
+
+              <label className="flex cursor-pointer items-center justify-between gap-2.5 rounded-xl border border-purple-200 bg-purple-50/70 px-3 py-2 text-xs text-purple-950">
+                <span className="flex items-center gap-2">
+                  <Bot className="h-4 w-4 text-purple-600 shrink-0" />
+                  <span>
+                    <span className="block font-bold">{t('crush.admin.ai_reply_toggle_label')}</span>
+                    <span className="block text-[11px] text-purple-800/80">
+                      {t('crush.admin.ai_reply_toggle_hint')}
+                    </span>
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={aiReplyEnabled}
+                  onChange={(e) => setAiReplyEnabled(e.target.checked)}
+                  className="h-4 w-4 accent-purple-600 shrink-0"
+                />
+              </label>
+            </div>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
               <Button type="button" variant="ghost" onClick={onClose} className="rounded-full">
@@ -639,9 +758,10 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
                 {t('crush.admin.save_profile_btn')}
               </Button>
             </div>
-          </form>
-        )}
+            </form>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

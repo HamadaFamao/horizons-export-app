@@ -8218,7 +8218,8 @@
       "option_thread_desc": "Unlimited messaging inside this specific conversation.",
       "option_pack_title": "+{{amount}} Extra Daily Messages",
       "option_pack_desc": "Use across any of your matches today.",
-      "option_vip_title": "VIP Tiers & Diamond Unlimited"
+      "option_vip_title": "VIP Tiers & Diamond Unlimited",
+      "ai_typing": "{{name}} skriver..."
     },
     "match_modal": {
       "title": "It’s a Match! ✨",
@@ -8256,7 +8257,8 @@
       "reason_fake": "Fake or misleading profile",
       "reason_harassment": "Harassment",
       "reason_spam": "Spam / solicitation",
-      "action_done": "Action completed safely."
+      "action_done": "Action completed safely.",
+      "report_details_placeholder": "Beskriv hva som skjedde for moderatorvurdering (valgfritt)..."
     },
     "settings": {
       "photos_title": "My Game Photos ({{count}} / 6)",
@@ -8338,7 +8340,39 @@
       "preset_photos_label": "Eller legg til ferdig portrett med 1 klikk:",
       "save_profile_btn": "Lagre spillprofil",
       "profile_saved_toast": "Spillprofil lagret",
-      "linked_account_label": "Konto"
+      "linked_account_label": "Konto",
+      "original_account_badge": "Opprinnelig Famo-konto",
+      "open_famo_profile": "Offentlig profil",
+      "open_in_users_admin": "Administrer bruker",
+      "ai_reply_toggle_label": "Automatiske logiske AI-svar",
+      "ai_reply_toggle_hint": "Svarer naturlig ut fra profil og samtalekontekst med samtalebegrensning",
+      "ai_active_badge": "AI aktiv",
+      "ai_reply_toggled": "Status for automatiske AI-svar er oppdatert.",
+      "badge_card_banned": "Kort utestengt",
+      "famo_account_banned": "Famo-konto utestengt",
+      "card_ban_toggled": "Utestengelsesstatus for spillkort er oppdatert.",
+      "pending_reports_chip": "{{count}} ventende",
+      "reports_panel_title": "Famo Crush-rapporter og chatmoderering",
+      "reports_panel_desc": "Kontroller de opprinnelige Famo-kontoene, les de siste meldingene og ta umiddelbare tiltak.",
+      "reports_empty": "Ingen samsvarende Crush-rapporter.",
+      "report_filter_all": "Alle ({{count}})",
+      "report_filter_pending": "Ventende ({{count}})",
+      "report_filter_resolved": "Løst ({{count}})",
+      "report_filter_dismissed": "Avvist ({{count}})",
+      "reporter_party_label": "Rapporterer",
+      "reported_party_label": "Rapportert spiller",
+      "review_report_btn": "Undersøk chat og moderer",
+      "chat_evidence_title": "Siste chatutskrift ({{count}} meldinger)",
+      "no_chat_messages": "Ingen meldinger registrert mellom disse spillerne.",
+      "admin_note_label": "Moderatornotat",
+      "admin_note_placeholder": "Skriv inn vurdering eller begrunnelse...",
+      "action_dismiss": "Avvis rapport",
+      "action_resolve_only": "Merk som løst",
+      "action_pause_card": "Sett spillkort på pause",
+      "action_ban_game_card": "Utesteng spillkort",
+      "action_ban_famo_account": "Utesteng opprinnelig Famo-konto",
+      "report_moderated_toast": "Modereringsavgjørelsen er lagret.",
+      "messages_evidence_badge": "{{count}} meld."
     },
     "country_search_placeholder": "Skriv de første bokstavene i landet...",
     "country_no_results": "Ingen treff funnet"

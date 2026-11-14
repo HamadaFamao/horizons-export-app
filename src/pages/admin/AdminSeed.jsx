@@ -1,9 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  Ban,
+  Bot,
   CheckCircle2,
   Crown,
   Database,
+  ExternalLink,
+  Flag,
   Flame,
   Heart,
   Loader2,
@@ -17,6 +22,7 @@ import {
   RotateCcw,
   Search,
   Trash2,
+  UserCheck,
   UserPlus,
   Users,
 } from 'lucide-react';
@@ -26,6 +32,8 @@ import { toast } from '@/components/ui/use-toast';
 import { adminManageCrushGame } from '@/lib/crushApi';
 import CountryDisplay from '@/components/CountryDisplay';
 import AdminCrushProfileModal from '@/features/crush/AdminCrushProfileModal';
+import AdminCrushReportsPanel from '@/features/crush/AdminCrushReportsPanel';
+import { SAFE_FALLBACK_PHOTO } from '@/features/crush/crushConstants';
 
 export default function AdminSeed() {
   const { t } = useTranslation();
@@ -50,6 +58,7 @@ export default function AdminSeed() {
     accounts_without_email: 0,
   });
   const [cards, setCards] = useState([]);
+  const [reports, setReports] = useState([]);
   const [accountsWithEmail, setAccountsWithEmail] = useState([]);
   const [accountsWithoutEmail, setAccountsWithoutEmail] = useState([]);
 
@@ -60,6 +69,7 @@ export default function AdminSeed() {
         const res = await adminManageCrushGame('dashboard', { search: query.trim() });
         if (res?.stats) setStats(res.stats);
         setCards(Array.isArray(res?.cards) ? res.cards : []);
+        setReports(Array.isArray(res?.reports) ? res.reports : []);
         setAccountsWithEmail(
           Array.isArray(res?.accounts_with_email)
             ? res.accounts_with_email
@@ -128,6 +138,32 @@ export default function AdminSeed() {
     setBusyAction(`pause:${playerId}`);
     try {
       await adminManageCrushGame('toggle_pause', { player_id: playerId });
+      await loadDashboard(searchQuery);
+    } catch (err) {
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
+    } finally {
+      setBusyAction('');
+    }
+  };
+
+  const handleToggleAiReply = async (playerId) => {
+    setBusyAction(`ai:${playerId}`);
+    try {
+      await adminManageCrushGame('toggle_ai_reply', { player_id: playerId });
+      toast({ title: t('crush.admin.ai_reply_toggled') });
+      await loadDashboard(searchQuery);
+    } catch (err) {
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
+    } finally {
+      setBusyAction('');
+    }
+  };
+
+  const handleToggleBanCard = async (playerId) => {
+    setBusyAction(`ban:${playerId}`);
+    try {
+      await adminManageCrushGame('toggle_ban_card', { player_id: playerId });
+      toast({ title: t('crush.admin.card_ban_toggled') });
       await loadDashboard(searchQuery);
     } catch (err) {
       toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
@@ -269,6 +305,29 @@ export default function AdminSeed() {
         </Card>
       </div>
 
+      {/* Famo Crush Reports & Chat Moderation */}
+      <Card className={stats.pending_reports > 0 ? 'border-rose-200 shadow-sm' : undefined}>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-bold flex flex-wrap items-center gap-2">
+            <Flag className="h-4 w-4 text-rose-600" />
+            <span>{t('crush.admin.reports_panel_title')}</span>
+            {stats.pending_reports > 0 && (
+              <span className="rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                {t('crush.admin.pending_reports_chip', { count: stats.pending_reports })}
+              </span>
+            )}
+          </CardTitle>
+          <p className="text-xs text-gray-500 mt-0.5">{t('crush.admin.reports_panel_desc')}</p>
+        </CardHeader>
+        <CardContent>
+          <AdminCrushReportsPanel
+            reports={reports}
+            loading={loading}
+            onModerated={() => loadDashboard(searchQuery)}
+          />
+        </CardContent>
+      </Card>
+
       {/* Create Isolated Game Profiles — Split by Accounts With Email vs Without Email */}
       <Card>
         <CardHeader className="space-y-3">
@@ -324,7 +383,7 @@ export default function AdminSeed() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t('crush.admin.search_placeholder')}
-                className="w-full rounded-xl border border-gray-200 ps-9 pe-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
+                className="w-full rounded-xl border border-gray-200 ps-9 pe-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
               />
             </div>
             <Button type="submit" size="sm" variant="secondary">
@@ -340,96 +399,123 @@ export default function AdminSeed() {
                 {t('crush.country_no_results')}
               </div>
             ) : (
-              visibleAccounts.map((acc) => (
-                <div
-                  key={acc.user_id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <img
-                      src={acc.avatar_url || '/creator-photos/story.webp'}
-                      alt=""
-                      className="h-10 w-10 rounded-full object-cover bg-gray-100 shrink-0"
-                    />
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="font-semibold text-sm text-gray-900 truncate">
-                          {acc.name}
-                        </span>
-                        {acc.profile_id && (
-                          <span className="text-xs text-gray-400">#{acc.profile_id}</span>
-                        )}
-                        {acc.email ? (
-                          <span
-                            dir="ltr"
-                            className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 font-mono text-[11px] font-medium text-sky-800 border border-sky-200"
-                          >
-                            <Mail className="h-3 w-3 shrink-0" />
-                            {acc.email}
+              visibleAccounts.map((acc) => {
+                const userSearchParam = encodeURIComponent(
+                  acc.profile_id || acc.email || acc.name || ''
+                );
+                return (
+                  <div
+                    key={acc.user_id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={acc.avatar_url || '/creator-photos/story.webp'}
+                        alt=""
+                        onError={(e) => {
+                          e.currentTarget.src = SAFE_FALLBACK_PHOTO;
+                        }}
+                        className="h-10 w-10 rounded-full object-cover bg-gray-100 shrink-0"
+                      />
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold text-sm text-gray-900 truncate">
+                            {acc.name}
                           </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 border border-amber-200">
-                            <MailWarning className="h-3 w-3 shrink-0" />
-                            {t('crush.admin.no_email_badge')}
-                          </span>
-                        )}
-                        {acc.is_vip && (
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                            <Crown className="h-3 w-3" /> VIP {acc.vip_number || 1}
-                          </span>
-                        )}
-                      </div>
+                          {acc.profile_id && (
+                            <span className="text-xs text-gray-400">#{acc.profile_id}</span>
+                          )}
+                          {acc.email ? (
+                            <span
+                              dir="ltr"
+                              className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 font-mono text-[11px] font-medium text-sky-800 border border-sky-200"
+                            >
+                              <Mail className="h-3 w-3 shrink-0" />
+                              {acc.email}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 border border-amber-200">
+                              <MailWarning className="h-3 w-3 shrink-0" />
+                              {t('crush.admin.no_email_badge')}
+                            </span>
+                          )}
+                          {acc.is_vip && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                              <Crown className="h-3 w-3" /> VIP {acc.vip_number || 1}
+                            </span>
+                          )}
+                        </div>
 
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                        {acc.age ? <span>{acc.age}</span> : null}
-                        {acc.country_code ? <CountryDisplay code={acc.country_code} /> : null}
-                        {acc.is_enrolled && (
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
-                            <CheckCircle2 className="h-3 w-3" />
-                            {acc.game_display_name || t('crush.tabs.my_card')} ·{' '}
-                            {t(`crush.gender.${acc.game_gender || 'male'}`)}
-                          </span>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                          {acc.age ? <span>{acc.age}</span> : null}
+                          {acc.country_code ? <CountryDisplay code={acc.country_code} /> : null}
+                          {acc.is_enrolled && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
+                              <CheckCircle2 className="h-3 w-3" />
+                              {acc.game_display_name || t('crush.tabs.my_card')} ·{' '}
+                              {t(`crush.gender.${acc.game_gender || 'male'}`)}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant={acc.is_enrolled ? 'outline' : 'default'}
-                      onClick={() =>
-                        setModalTarget({
-                          userId: acc.user_id,
-                          playerId: acc.game_player_id || null,
-                          accountName: acc.name,
-                          accountEmail: acc.email || null,
-                          profileId: acc.profile_id,
-                          isEnrolled: Boolean(acc.is_enrolled),
-                        })
-                      }
-                      className={`h-8 text-xs rounded-full gap-1.5 ${
-                        acc.is_enrolled
-                          ? 'border-emerald-300 text-emerald-800 hover:bg-emerald-50'
-                          : 'bg-gradient-to-r from-rose-500 to-pink-600 text-white'
-                      }`}
-                    >
-                      {acc.is_enrolled ? (
-                        <>
-                          <Pencil className="h-3.5 w-3.5" />
-                          {t('crush.admin.edit_game_profile_btn')}
-                        </>
-                      ) : (
-                        <>
-                          <UserPlus className="h-3.5 w-3.5" />
-                          {t('crush.admin.create_game_profile_btn')}
-                        </>
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      {acc.profile_id && (
+                        <Link
+                          to={`/user/${acc.profile_id}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-[11px] font-semibold text-gray-700 hover:bg-gray-100"
+                        >
+                          <ExternalLink className="h-3 w-3" />
+                          {t('crush.admin.open_famo_profile')}
+                        </Link>
                       )}
-                    </Button>
+                      {userSearchParam && (
+                        <Link
+                          to={`/admin/users?search=${userSearchParam}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-semibold text-sky-800 hover:bg-sky-100"
+                        >
+                          {t('crush.admin.open_in_users_admin')}
+                        </Link>
+                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={acc.is_enrolled ? 'outline' : 'default'}
+                        onClick={() =>
+                          setModalTarget({
+                            userId: acc.user_id,
+                            playerId: acc.game_player_id || null,
+                            accountName: acc.name,
+                            accountEmail: acc.email || null,
+                            accountAvatarUrl: acc.avatar_url || null,
+                            profileId: acc.profile_id,
+                            isDemo: !acc.email,
+                            isEnrolled: Boolean(acc.is_enrolled),
+                          })
+                        }
+                        className={`h-8 text-xs rounded-full gap-1.5 ${
+                          acc.is_enrolled
+                            ? 'border-emerald-300 text-emerald-800 hover:bg-emerald-50'
+                            : 'bg-gradient-to-r from-rose-500 to-pink-600 text-white'
+                        }`}
+                      >
+                        {acc.is_enrolled ? (
+                          <>
+                            <Pencil className="h-3.5 w-3.5" />
+                            {t('crush.admin.edit_game_profile_btn')}
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus className="h-3.5 w-3.5" />
+                            {t('crush.admin.create_game_profile_btn')}
+                          </>
+                        )}
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </CardContent>
@@ -460,117 +546,230 @@ export default function AdminSeed() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {filteredCards.map((c) => (
-              <div
-                key={c.player_id}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-gray-100 p-3 bg-white"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <img
-                    src={c.primary_photo_url || '/creator-photos/crush.webp'}
-                    alt=""
-                    className="h-12 w-12 rounded-xl object-cover shrink-0 bg-gray-100"
-                  />
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-bold text-sm text-gray-900 truncate">
-                        {c.display_name}, {c.age}
-                      </span>
-                      <span
-                        className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                          c.is_demo
-                            ? 'bg-purple-50 text-purple-700'
-                            : 'bg-emerald-50 text-emerald-700'
-                        }`}
+            {filteredCards.map((c) => {
+              const userSearchParam = encodeURIComponent(
+                c.account_profile_id || c.account_email || c.account_name || ''
+              );
+              return (
+                <div
+                  key={c.player_id}
+                  className={`flex flex-col justify-between gap-3 rounded-2xl border p-3.5 bg-white ${
+                    c.pending_report_count > 0 || c.is_banned
+                      ? 'border-rose-200'
+                      : 'border-gray-100'
+                  }`}
+                >
+                  {/* Top Row: Game Card Persona + Controls */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={c.primary_photo_url || '/creator-photos/crush.webp'}
+                        alt=""
+                        onError={(e) => {
+                          e.currentTarget.src = SAFE_FALLBACK_PHOTO;
+                        }}
+                        className="h-12 w-12 rounded-xl object-cover shrink-0 bg-gray-100"
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold text-sm text-gray-900 truncate">
+                            {c.display_name}, {c.age}
+                          </span>
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                              c.is_demo
+                                ? 'bg-purple-50 text-purple-700'
+                                : 'bg-emerald-50 text-emerald-700'
+                            }`}
+                          >
+                            {c.is_demo ? t('crush.admin.badge_demo') : t('crush.admin.badge_real')}
+                          </span>
+                          {c.ai_reply_enabled && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-purple-100 px-1.5 py-0.5 text-[10px] font-bold text-purple-800">
+                              <Bot className="h-2.5 w-2.5" />
+                              {t('crush.admin.ai_active_badge')}
+                            </span>
+                          )}
+                          {c.is_paused && (
+                            <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                              {t('crush.admin.badge_paused')}
+                            </span>
+                          )}
+                          {c.is_banned && (
+                            <span className="rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                              {t('crush.admin.badge_card_banned')}
+                            </span>
+                          )}
+                          {c.pending_report_count > 0 && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700">
+                              <Flag className="h-2.5 w-2.5" />
+                              {t('crush.admin.pending_reports_chip', {
+                                count: c.pending_report_count,
+                              })}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                          <span>{t(`crush.gender.${c.gender || 'male'}`)}</span>
+                          <CountryDisplay code={c.country_code} />
+                          <span>· {c.photo_count} 📷</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        disabled={Boolean(busyAction)}
+                        onClick={() =>
+                          setModalTarget({
+                            userId: c.user_id || null,
+                            playerId: c.player_id,
+                            accountName: c.account_name || c.display_name,
+                            accountEmail: c.account_email || null,
+                            accountAvatarUrl: c.account_avatar_url || null,
+                            profileId: c.account_profile_id || null,
+                            isDemo: Boolean(c.is_demo),
+                            isEnrolled: true,
+                          })
+                        }
+                        title={t('crush.admin.edit_game_profile_btn')}
                       >
-                        {c.is_demo ? t('crush.admin.badge_demo') : t('crush.admin.badge_real')}
-                      </span>
-                      {c.is_paused && (
-                        <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                          {t('crush.admin.badge_paused')}
-                        </span>
+                        <Pencil className="h-4 w-4 text-sky-600" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        disabled={Boolean(busyAction)}
+                        onClick={() => handleToggleAiReply(c.player_id)}
+                        title={t('crush.admin.ai_reply_toggle_label')}
+                      >
+                        <Bot
+                          className={`h-4 w-4 ${
+                            c.ai_reply_enabled ? 'text-purple-600' : 'text-gray-400'
+                          }`}
+                        />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        disabled={Boolean(busyAction)}
+                        onClick={() => handleTogglePause(c.player_id)}
+                        title={
+                          c.is_paused
+                            ? t('crush.settings.resume_card')
+                            : t('crush.settings.pause_card')
+                        }
+                      >
+                        {c.is_paused ? (
+                          <PlayCircle className="h-4 w-4 text-emerald-600" />
+                        ) : (
+                          <PauseCircle className="h-4 w-4 text-amber-600" />
+                        )}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        disabled={Boolean(busyAction)}
+                        onClick={() => handleToggleBanCard(c.player_id)}
+                        title={t('crush.admin.badge_card_banned')}
+                      >
+                        <Ban
+                          className={`h-4 w-4 ${
+                            c.is_banned ? 'text-rose-700' : 'text-gray-400'
+                          }`}
+                        />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        disabled={Boolean(busyAction)}
+                        onClick={() => handleRemoveCard(c.player_id)}
+                        title={t('common.delete')}
+                      >
+                        <Trash2 className="h-4 w-4 text-rose-600" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Original Famo Account Supervision Strip (Always Visible for Real & Demo Cards) */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-2.5 py-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <img
+                        src={c.account_avatar_url || '/creator-photos/story.webp'}
+                        alt=""
+                        onError={(e) => {
+                          e.currentTarget.src = SAFE_FALLBACK_PHOTO;
+                        }}
+                        className="h-7 w-7 rounded-full object-cover bg-gray-100 border border-gray-200 shrink-0"
+                      />
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-1 text-[11px]">
+                          <span className="inline-flex items-center gap-0.5 rounded bg-white px-1.5 py-0.5 font-bold text-slate-700 border border-slate-200">
+                            <UserCheck className="h-2.5 w-2.5" />
+                            {t('crush.admin.original_account_badge')}
+                          </span>
+                          <span className="font-semibold text-gray-800 truncate">
+                            {c.account_name || '—'}
+                          </span>
+                          {c.account_profile_id && (
+                            <span className="text-gray-400 font-mono">
+                              #{c.account_profile_id}
+                            </span>
+                          )}
+                          {c.account_is_banned && (
+                            <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                              {t('crush.admin.famo_account_banned')}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1">
+                          {c.account_email ? (
+                            <span
+                              dir="ltr"
+                              className="rounded bg-sky-50 px-1.5 py-0.5 font-mono text-[10px] text-sky-700 border border-sky-200 truncate max-w-[200px]"
+                            >
+                              {c.account_email}
+                            </span>
+                          ) : (
+                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                              {t('crush.admin.no_email_badge')}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1 shrink-0">
+                      {c.account_profile_id && (
+                        <Link
+                          to={`/user/${c.account_profile_id}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-gray-700 hover:bg-gray-100"
+                        >
+                          <ExternalLink className="h-2.5 w-2.5" />
+                          {t('crush.admin.open_famo_profile')}
+                        </Link>
+                      )}
+                      {userSearchParam && (
+                        <Link
+                          to={`/admin/users?search=${userSearchParam}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-sky-800 hover:bg-sky-50"
+                        >
+                          {t('crush.admin.open_in_users_admin')}
+                        </Link>
                       )}
                     </div>
-
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
-                      <span>{t(`crush.gender.${c.gender || 'male'}`)}</span>
-                      <CountryDisplay code={c.country_code} />
-                      <span>· {c.photo_count} 📷</span>
-                    </div>
-
-                    {!c.is_demo && (
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] pt-0.5">
-                        <span className="text-gray-500">
-                          {t('crush.admin.linked_account_label')}: {c.account_name}
-                        </span>
-                        {c.account_email ? (
-                          <span
-                            dir="ltr"
-                            className="rounded bg-sky-50 px-1.5 py-0.5 font-mono text-[10px] text-sky-700 border border-sky-200"
-                          >
-                            {c.account_email}
-                          </span>
-                        ) : (
-                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                            {t('crush.admin.no_email_badge')}
-                          </span>
-                        )}
-                      </div>
-                    )}
                   </div>
                 </div>
-
-                <div className="flex items-center gap-1 shrink-0">
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    disabled={Boolean(busyAction)}
-                    onClick={() =>
-                      setModalTarget({
-                        userId: c.user_id || null,
-                        playerId: c.player_id,
-                        accountName: c.account_name || c.display_name,
-                        accountEmail: c.account_email || null,
-                        profileId: c.account_profile_id || null,
-                        isEnrolled: true,
-                      })
-                    }
-                    title={t('crush.admin.edit_game_profile_btn')}
-                  >
-                    <Pencil className="h-4 w-4 text-sky-600" />
-                  </Button>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    disabled={Boolean(busyAction)}
-                    onClick={() => handleTogglePause(c.player_id)}
-                    title={
-                      c.is_paused
-                        ? t('crush.settings.resume_card')
-                        : t('crush.settings.pause_card')
-                    }
-                  >
-                    {c.is_paused ? (
-                      <PlayCircle className="h-4 w-4 text-emerald-600" />
-                    ) : (
-                      <PauseCircle className="h-4 w-4 text-amber-600" />
-                    )}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    disabled={Boolean(busyAction)}
-                    onClick={() => handleRemoveCard(c.player_id)}
-                    title={t('common.delete')}
-                  >
-                    <Trash2 className="h-4 w-4 text-rose-600" />
-                  </Button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </CardContent>
       </Card>

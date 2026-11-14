@@ -28,6 +28,10 @@ import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
 import { useCoins } from '@/contexts/CoinsContext';
 import {
+  useVisualViewportKeyboard,
+  useKeepFocusedInputVisible,
+} from '@/hooks/useVisualViewportKeyboard';
+import {
   discoverCrushCards,
   resetCrushPassedCards,
   rewindCrushPass,
@@ -96,6 +100,15 @@ export default function CrushDiscoverDeck({
   const [unlockingFeature, setUnlockingFeature] = useState(false);
 
   const dragStartRef = useRef(null);
+  const filterFormScrollRef = useRef(null);
+  const {
+    isMobileViewport,
+    viewportHeight,
+    offsetTop,
+    isKeyboardOpen,
+    isTextInputFocused,
+  } = useVisualViewportKeyboard();
+  useKeepFocusedInputVisible(filterFormScrollRef, { enabled: filtersOpen });
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0, active: false });
 
   const isUnlimited = Boolean(entitlements?.is_unlimited);
@@ -812,196 +825,212 @@ export default function CrushDiscoverDeck({
 
       {/* Custom Filter Modal Overlay (Never Pushes Card Off Screen) */}
       {filtersOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 backdrop-blur-xs">
-          <form
-            onSubmit={handleApplyFilters}
-            className="w-full max-w-lg max-h-[88dvh] overflow-y-auto rounded-3xl border border-rose-100 bg-white p-4 sm:p-5 shadow-2xl space-y-4"
+        <>
+          <div
+            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs"
+            onClick={() => setFiltersOpen(false)}
+          />
+          <div
+            style={
+              isMobileViewport
+                ? { top: `${offsetTop}px`, height: `${viewportHeight}px` }
+                : undefined
+            }
+            className="fixed inset-x-0 z-50 md:inset-0 flex items-end sm:items-center justify-center p-2 sm:p-3 pointer-events-none"
           >
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-bold text-gray-900">
-                  {t('crush.discover.custom_filter_title')}
-                </h3>
-                <p className="text-xs text-gray-500">
-                  {t('crush.discover.custom_filter_subtitle')}
-                </p>
+            <form
+              ref={filterFormScrollRef}
+              onSubmit={handleApplyFilters}
+              className={`pointer-events-auto w-full max-w-lg max-h-full sm:max-h-[88dvh] overflow-y-auto rounded-3xl border border-rose-100 bg-white p-4 sm:p-5 shadow-2xl space-y-4 ${
+                isMobileViewport && isKeyboardOpen && isTextInputFocused ? 'pb-20' : ''
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-gray-900">
+                    {t('crush.discover.custom_filter_title')}
+                  </h3>
+                  <p className="text-xs text-gray-500">
+                    {t('crush.discover.custom_filter_subtitle')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen(false)}
+                  className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setFiltersOpen(false)}
-                className="rounded-full p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Searchable Country First so its dropdown has plenty of room */}
-              <div className="space-y-1 sm:col-span-2">
-                <div className="flex items-center justify-between">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Searchable Country First so its dropdown has plenty of room */}
+                <div className="space-y-1 sm:col-span-2">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-medium text-gray-700">
+                      {t('crush.fields.country')}
+                    </label>
+                    {draftFilters.country_code && (
+                      <button
+                        type="button"
+                        onClick={() => setDraftFilters((p) => ({ ...p, country_code: '' }))}
+                        className="text-[11px] text-rose-600 hover:underline"
+                      >
+                        {t('common.clear')}
+                      </button>
+                    )}
+                  </div>
+                  <CountrySelect
+                    value={draftFilters.country_code}
+                    onChange={(code) => setDraftFilters((p) => ({ ...p, country_code: code || '' }))}
+                    placeholder={t('crush.discover.any_country')}
+                  />
+                </div>
+
+                {/* Age range */}
+                <div className="space-y-1">
                   <label className="text-xs font-medium text-gray-700">
-                    {t('crush.fields.country')}
+                    {t('crush.discover.filter_age_range')}
                   </label>
-                  {draftFilters.country_code && (
-                    <button
-                      type="button"
-                      onClick={() => setDraftFilters((p) => ({ ...p, country_code: '' }))}
-                      className="text-[11px] text-rose-600 hover:underline"
-                    >
-                      {t('common.clear')}
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={18}
+                      max={80}
+                      placeholder="18"
+                      value={draftFilters.min_age}
+                      onChange={(e) => setDraftFilters((p) => ({ ...p, min_age: e.target.value }))}
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
+                    />
+                    <span className="text-gray-400 text-xs">-</span>
+                    <input
+                      type="number"
+                      min={18}
+                      max={80}
+                      placeholder="65"
+                      value={draftFilters.max_age}
+                      onChange={(e) => setDraftFilters((p) => ({ ...p, max_age: e.target.value }))}
+                      className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
+                    />
+                  </div>
                 </div>
-                <CountrySelect
-                  value={draftFilters.country_code}
-                  onChange={(code) => setDraftFilters((p) => ({ ...p, country_code: code || '' }))}
-                  placeholder={t('crush.discover.any_country')}
-                />
-              </div>
 
-              {/* Age range */}
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-700">
-                  {t('crush.discover.filter_age_range')}
-                </label>
-                <div className="flex items-center gap-2">
+                {/* City */}
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-gray-700">
+                    {t('crush.fields.city')}
+                  </label>
                   <input
-                    type="number"
-                    min={18}
-                    max={80}
-                    placeholder="18"
-                    value={draftFilters.min_age}
-                    onChange={(e) => setDraftFilters((p) => ({ ...p, min_age: e.target.value }))}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
-                  />
-                  <span className="text-gray-400 text-xs">-</span>
-                  <input
-                    type="number"
-                    min={18}
-                    max={80}
-                    placeholder="65"
-                    value={draftFilters.max_age}
-                    onChange={(e) => setDraftFilters((p) => ({ ...p, max_age: e.target.value }))}
-                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
+                    type="text"
+                    maxLength={60}
+                    value={draftFilters.city}
+                    onChange={(e) => setDraftFilters((p) => ({ ...p, city: e.target.value }))}
+                    placeholder={t('crush.discover.any_city')}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
                   />
                 </div>
-              </div>
 
-              {/* City */}
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-700">
-                  {t('crush.fields.city')}
-                </label>
-                <input
-                  type="text"
-                  maxLength={60}
-                  value={draftFilters.city}
-                  onChange={(e) => setDraftFilters((p) => ({ ...p, city: e.target.value }))}
-                  placeholder={t('crush.discover.any_city')}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
-                />
-              </div>
-
-              {/* Marital status */}
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-700">
-                  {t('crush.fields.marital_status')}
-                </label>
-                <select
-                  value={draftFilters.marital_status}
-                  onChange={(e) =>
-                    setDraftFilters((p) => ({ ...p, marital_status: e.target.value }))
-                  }
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
-                >
-                  <option value="">{t('crush.discover.any_option')}</option>
-                  {MARITAL_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {t(`crush.marital.${opt}`)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Looking for */}
-              <div className="space-y-1">
-                <label className="text-xs font-medium text-gray-700">
-                  {t('crush.fields.looking_for')}
-                </label>
-                <select
-                  value={draftFilters.looking_for}
-                  onChange={(e) =>
-                    setDraftFilters((p) => ({ ...p, looking_for: e.target.value }))
-                  }
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
-                >
-                  <option value="">{t('crush.discover.any_option')}</option>
-                  {GOAL_OPTIONS.map((opt) => (
-                    <option key={opt} value={opt}>
-                      {t(`crush.goals.${opt}`)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Interest */}
-              <div className="space-y-1 sm:col-span-2">
-                <label className="text-xs font-medium text-gray-700">
-                  {t('crush.fields.interests')}
-                </label>
-                <input
-                  type="text"
-                  maxLength={40}
-                  value={draftFilters.interest}
-                  onChange={(e) => setDraftFilters((p) => ({ ...p, interest: e.target.value }))}
-                  placeholder={t('crush.discover.interest_placeholder')}
-                  className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-rose-400 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {INTEREST_PRESETS.slice(0, 10).map((item) => {
-                const selected = draftFilters.interest.toLowerCase() === item.toLowerCase();
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() =>
-                      setDraftFilters((p) => ({ ...p, interest: selected ? '' : item }))
+                {/* Marital status */}
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-gray-700">
+                    {t('crush.fields.marital_status')}
+                  </label>
+                  <select
+                    value={draftFilters.marital_status}
+                    onChange={(e) =>
+                      setDraftFilters((p) => ({ ...p, marital_status: e.target.value }))
                     }
-                    className={`rounded-full px-2.5 py-1 text-xs border transition ${
-                      selected
-                        ? 'bg-rose-600 text-white border-rose-600'
-                        : 'bg-rose-50/70 text-gray-700 border-rose-100 hover:bg-rose-100'
-                    }`}
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
                   >
-                    {item}
-                  </button>
-                );
-              })}
-            </div>
+                    <option value="">{t('crush.discover.any_option')}</option>
+                    {MARITAL_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {t(`crush.marital.${opt}`)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handleResetFilters}
-                className="rounded-full text-gray-600"
-              >
-                {t('crush.discover.reset_smart_btn')}
-              </Button>
-              <Button
-                type="submit"
-                size="sm"
-                className="rounded-full bg-gradient-to-r from-rose-500 to-pink-600 text-white px-5"
-              >
-                {t('crush.discover.apply_filters_btn')}
-              </Button>
-            </div>
-          </form>
-        </div>
+                {/* Looking for */}
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-gray-700">
+                    {t('crush.fields.looking_for')}
+                  </label>
+                  <select
+                    value={draftFilters.looking_for}
+                    onChange={(e) =>
+                      setDraftFilters((p) => ({ ...p, looking_for: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
+                  >
+                    <option value="">{t('crush.discover.any_option')}</option>
+                    {GOAL_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {t(`crush.goals.${opt}`)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Interest */}
+                <div className="space-y-1 sm:col-span-2">
+                  <label className="text-xs font-medium text-gray-700">
+                    {t('crush.fields.interests')}
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={40}
+                    value={draftFilters.interest}
+                    onChange={(e) => setDraftFilters((p) => ({ ...p, interest: e.target.value }))}
+                    placeholder={t('crush.discover.interest_placeholder')}
+                    className="w-full rounded-xl border border-gray-200 px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {INTEREST_PRESETS.slice(0, 10).map((item) => {
+                  const selected = draftFilters.interest.toLowerCase() === item.toLowerCase();
+                  return (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() =>
+                        setDraftFilters((p) => ({ ...p, interest: selected ? '' : item }))
+                      }
+                      className={`rounded-full px-2.5 py-1 text-xs border transition ${
+                        selected
+                          ? 'bg-rose-600 text-white border-rose-600'
+                          : 'bg-rose-50/70 text-gray-700 border-rose-100 hover:bg-rose-100'
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleResetFilters}
+                  className="rounded-full text-gray-600"
+                >
+                  {t('crush.discover.reset_smart_btn')}
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  className="rounded-full bg-gradient-to-r from-rose-500 to-pink-600 text-white px-5"
+                >
+                  {t('crush.discover.apply_filters_btn')}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </>
       )}
 
       {/* Full Card Profile Details Modal (Tapping a card or info pill opens complete details cleanly) */}

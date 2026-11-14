@@ -314,7 +314,7 @@ export default function CrushOnboarding({ initialOnboarding, onCompleted }) {
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder={t('crush.fields.nickname_placeholder')}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-100 dark:border-slate-700 dark:bg-slate-800"
             />
           </div>
 
@@ -355,7 +355,7 @@ export default function CrushOnboarding({ initialOnboarding, onCompleted }) {
               required
               value={age}
               onChange={(e) => setAge(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-rose-400 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-rose-400 dark:border-slate-700 dark:bg-slate-800"
             />
           </div>
 
@@ -376,7 +376,7 @@ export default function CrushOnboarding({ initialOnboarding, onCompleted }) {
               value={city}
               onChange={(e) => setCity(e.target.value)}
               placeholder={t('crush.fields.city_placeholder')}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-rose-400 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-rose-400 dark:border-slate-700 dark:bg-slate-800"
             />
           </div>
         </div>
@@ -390,7 +390,7 @@ export default function CrushOnboarding({ initialOnboarding, onCompleted }) {
             <select
               value={maritalStatus}
               onChange={(e) => setMaritalStatus(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-rose-400 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-rose-400 dark:border-slate-700 dark:bg-slate-800"
             >
               {MARITAL_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
@@ -407,7 +407,7 @@ export default function CrushOnboarding({ initialOnboarding, onCompleted }) {
             <select
               value={lookingFor}
               onChange={(e) => setLookingFor(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-rose-400 dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-rose-400 dark:border-slate-700 dark:bg-slate-800"
             >
               {GOAL_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
@@ -429,7 +429,7 @@ export default function CrushOnboarding({ initialOnboarding, onCompleted }) {
             value={bio}
             onChange={(e) => setBio(e.target.value)}
             placeholder={t('crush.fields.bio_placeholder')}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-rose-400 dark:border-slate-700 dark:bg-slate-800"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base sm:text-sm outline-none focus:border-rose-400 dark:border-slate-700 dark:bg-slate-800"
           />
         </div>
 
@@ -471,7 +471,7 @@ export default function CrushOnboarding({ initialOnboarding, onCompleted }) {
               value={icebreakerQuestion}
               onChange={(e) => setIcebreakerQuestion(e.target.value)}
               placeholder={t('crush.fields.icebreaker_q_placeholder')}
-              className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs outline-none dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-base sm:text-sm outline-none dark:border-slate-700 dark:bg-slate-800"
             />
           </div>
           <div className="space-y-1">
@@ -484,7 +484,7 @@ export default function CrushOnboarding({ initialOnboarding, onCompleted }) {
               value={icebreakerAnswer}
               onChange={(e) => setIcebreakerAnswer(e.target.value)}
               placeholder={t('crush.fields.icebreaker_a_placeholder')}
-              className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-xs outline-none dark:border-slate-700 dark:bg-slate-800"
+              className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-base sm:text-sm outline-none dark:border-slate-700 dark:bg-slate-800"
             />
           </div>
         </div>

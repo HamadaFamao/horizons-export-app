@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getAllCountries } from '@/lib/countries';
 import { Check, ChevronDown, Loader2, Search, X } from 'lucide-react';
+import { useVisualViewportKeyboard } from '@/hooks/useVisualViewportKeyboard';
 
 function normalizeSearchText(str) {
   if (!str) return '';
@@ -38,6 +39,7 @@ export default function CountrySelect({
   const containerRef = useRef(null);
   const searchInputRef = useRef(null);
   const listRef = useRef(null);
+  const { viewportHeight, offsetTop, isSmallViewport } = useVisualViewportKeyboard();
 
   const lang = i18n.resolvedLanguage || i18n.language || 'en';
   const regionDisplay = useMemo(() => {
@@ -314,95 +316,132 @@ export default function CountrySelect({
       </div>
 
       {open && !loading && (
-        <div
-          role="listbox"
-          className="absolute start-0 end-0 top-full z-[90] mt-1.5 rounded-2xl border border-gray-200 bg-white shadow-2xl overflow-hidden"
-        >
-          <div className="p-2 border-b border-gray-100 bg-gray-50/80">
-            <div className="relative">
-              <Search className="w-4 h-4 text-gray-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder={t('crush.country_search_placeholder')}
-                className="w-full rounded-xl border border-gray-200 bg-white ps-9 pe-8 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:border-rose-400 focus:outline-none"
-              />
-              {query && (
+        <>
+          {isSmallViewport && (
+            <div
+              className="fixed inset-0 z-[215] bg-black/40"
+              onClick={() => setOpen(false)}
+            />
+          )}
+          <div
+            role="listbox"
+            style={
+              isSmallViewport
+                ? {
+                    top: `${Math.max(8, offsetTop + 8)}px`,
+                    maxHeight: `${Math.max(200, viewportHeight - 16)}px`,
+                  }
+                : undefined
+            }
+            className={
+              isSmallViewport
+                ? 'fixed inset-x-2.5 z-[220] flex flex-col rounded-2xl border border-gray-200 bg-white shadow-2xl overflow-hidden'
+                : 'absolute start-0 end-0 top-full z-[90] mt-1.5 rounded-2xl border border-gray-200 bg-white shadow-2xl overflow-hidden'
+            }
+          >
+            <div className="p-2 border-b border-gray-100 bg-gray-50/80 flex items-center gap-2 shrink-0">
+              <div className="relative flex-1 min-w-0">
+                <Search className="w-4 h-4 text-gray-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder={t('crush.country_search_placeholder')}
+                  className="w-full rounded-xl border border-gray-200 bg-white ps-9 pe-8 py-2 text-base sm:text-sm text-gray-900 placeholder:text-gray-400 focus:border-rose-400 focus:outline-none"
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery('');
+                      searchInputRef.current?.focus();
+                    }}
+                    className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              {isSmallViewport && (
                 <button
                   type="button"
-                  onClick={() => {
-                    setQuery('');
-                    searchInputRef.current?.focus();
-                  }}
-                  className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                  onClick={() => setOpen(false)}
+                  aria-label="Close"
+                  className="shrink-0 rounded-xl border border-gray-200 bg-white p-2 text-gray-600 hover:bg-gray-100"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                 </button>
               )}
             </div>
-          </div>
 
-          <div ref={listRef} className="max-h-60 overflow-y-auto p-1.5 space-y-0.5">
-            {filteredCountries.length === 0 ? (
-              <div className="py-6 px-3 text-center text-xs text-gray-500">
-                {t('crush.country_no_results')}
-              </div>
-            ) : (
-              filteredCountries.map((country, idx) => {
-                const isSelected = country.code === normalizedValue;
-                const isHighlighted = idx === highlightIdx;
-                return (
-                  <button
-                    key={country.code}
-                    data-idx={idx}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onMouseEnter={() => setHighlightIdx(idx)}
-                    onClick={() => handleSelect(country.code)}
-                    className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-start text-sm transition ${
-                      isSelected
-                        ? 'bg-rose-50 text-rose-700 font-semibold'
-                        : isHighlighted
-                          ? 'bg-gray-100 text-gray-900'
-                          : 'text-gray-700 hover:bg-gray-50'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      {country.flagUrl ? (
-                        <img
-                          src={country.flagUrl}
-                          alt=""
-                          className="h-3.5 w-5 rounded-[2px] object-cover shrink-0 border border-gray-100"
-                          loading="lazy"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                          }}
-                        />
-                      ) : country.flagEmoji ? (
-                        <span className="text-base leading-none shrink-0">
-                          {country.flagEmoji}
-                        </span>
-                      ) : null}
-                      <span className="truncate">{country.localized}</span>
-                      {country.name &&
-                        country.localized.toLowerCase() !== country.name.toLowerCase() && (
-                          <span className="truncate text-[11px] text-gray-400">
-                            ({country.name})
+            <div
+              ref={listRef}
+              className={
+                isSmallViewport
+                  ? 'flex-1 min-h-0 overflow-y-auto p-1.5 space-y-0.5'
+                  : 'max-h-60 overflow-y-auto p-1.5 space-y-0.5'
+              }
+            >
+              {filteredCountries.length === 0 ? (
+                <div className="py-6 px-3 text-center text-xs text-gray-500">
+                  {t('crush.country_no_results')}
+                </div>
+              ) : (
+                filteredCountries.map((country, idx) => {
+                  const isSelected = country.code === normalizedValue;
+                  const isHighlighted = idx === highlightIdx;
+                  return (
+                    <button
+                      key={country.code}
+                      data-idx={idx}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onMouseEnter={() => setHighlightIdx(idx)}
+                      onClick={() => handleSelect(country.code)}
+                      className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-start text-sm transition ${
+                        isSelected
+                          ? 'bg-rose-50 text-rose-700 font-semibold'
+                          : isHighlighted
+                            ? 'bg-gray-100 text-gray-900'
+                            : 'text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        {country.flagUrl ? (
+                          <img
+                            src={country.flagUrl}
+                            alt=""
+                            className="h-3.5 w-5 rounded-[2px] object-cover shrink-0 border border-gray-100"
+                            loading="lazy"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        ) : country.flagEmoji ? (
+                          <span className="text-base leading-none shrink-0">
+                            {country.flagEmoji}
                           </span>
-                        )}
-                    </span>
+                        ) : null}
+                        <span className="truncate">{country.localized}</span>
+                        {country.name &&
+                          country.localized.toLowerCase() !== country.name.toLowerCase() && (
+                            <span className="truncate text-[11px] text-gray-400">
+                              ({country.name})
+                            </span>
+                          )}
+                      </span>
 
-                    {isSelected && <Check className="w-4 h-4 shrink-0 text-rose-600" />}
-                  </button>
-                );
-              })
-            )}
+                      {isSelected && <Check className="w-4 h-4 shrink-0 text-rose-600" />}
+                    </button>
+                  );
+                })
+              )}
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {errorMessage && !loading && (

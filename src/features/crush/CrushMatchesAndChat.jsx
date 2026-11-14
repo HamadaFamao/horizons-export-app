@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Ban,
+  Bot,
   Check,
   Coins,
   Crown,
@@ -29,10 +30,12 @@ import ConfirmDialog from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
 import { useCoins } from '@/contexts/CoinsContext';
+import { useVisualViewportKeyboard } from '@/hooks/useVisualViewportKeyboard';
 import {
   blockOrReportCrushPlayer,
   getCrushMessages,
   listCrushMatchesAndLikes,
+  requestCrushAiReply,
   sendCrushMessage,
   setCrushPersonPhotoPermission,
   swipeCrushCard,
@@ -81,6 +84,7 @@ export default function CrushMatchesAndChat({
   const [threadData, setThreadData] = useState(null);
   const [draftMsg, setDraftMsg] = useState('');
   const [sending, setSending] = useState(false);
+  const [aiTyping, setAiTyping] = useState(false);
   const [updatingPerm, setUpdatingPerm] = useState(false);
 
   const [profileSheetOpen, setProfileSheetOpen] = useState(false);
@@ -88,10 +92,21 @@ export default function CrushMatchesAndChat({
   const [unlocking, setUnlocking] = useState(false);
   const [safetyAction, setSafetyAction] = useState(null);
   const [reportReason, setReportReason] = useState('inappropriate');
+  const [reportDetails, setReportDetails] = useState('');
   const [busySafety, setBusySafety] = useState(false);
+
+  const {
+    isMobileViewport,
+    isKeyboardOpen,
+    isTextInputFocused,
+    viewportHeight,
+  } = useVisualViewportKeyboard();
+  const keyboardActive = isMobileViewport && isKeyboardOpen && isTextInputFocused;
 
   const messagesEndRef = useRef(null);
   const loadedMatchIdRef = useRef(null);
+  const activeMatchRef = useRef(selectedMatchId);
+  activeMatchRef.current = selectedMatchId;
   const matchesListRef = useRef([]);
   matchesListRef.current = matches;
 
@@ -178,6 +193,7 @@ export default function CrushMatchesAndChat({
   }, []);
 
   useEffect(() => {
+    setAiTyping(false);
     if (selectedMatchId) {
       loadThread(selectedMatchId, { background: false });
     } else {
@@ -188,10 +204,10 @@ export default function CrushMatchesAndChat({
   }, [selectedMatchId, loadThread]);
 
   useEffect(() => {
-    if (threadData?.messages?.length) {
+    if (threadData?.messages?.length || aiTyping) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [threadData?.messages?.length]);
+  }, [threadData?.messages?.length, aiTyping, viewportHeight]);
 
   const handleLikeBack = async (playerId, direction) => {
     if (busyLikeId) return;
@@ -221,11 +237,12 @@ export default function CrushMatchesAndChat({
   const handleSendMessage = async (e, overrideText = null, kind = 'text') => {
     e?.preventDefault();
     const text = (overrideText ?? draftMsg).trim();
-    if (!text || !selectedMatchId || sending) return;
+    const targetMatchId = selectedMatchId;
+    if (!text || !targetMatchId || sending) return;
 
     setSending(true);
     try {
-      const res = await sendCrushMessage(selectedMatchId, text, kind);
+      const res = await sendCrushMessage(targetMatchId, text, kind);
       if (res?.success === false) {
         if (res.error === 'message_quota_reached') {
           if (res.entitlements) callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
@@ -246,7 +263,7 @@ export default function CrushMatchesAndChat({
       const latest = Array.isArray(res?.messages) ? res.messages[res.messages.length - 1] : null;
       setMatches((prev) =>
         prev.map((m) =>
-          m.match_id === selectedMatchId
+          m.match_id === targetMatchId
             ? {
                 ...m,
                 last_message: latest
@@ -257,6 +274,26 @@ export default function CrushMatchesAndChat({
         )
       );
       callbacksRef.current.onCountersRefresh?.();
+
+      if (res?.needs_ai_reply) {
+        setAiTyping(true);
+        requestCrushAiReply(targetMatchId, i18n.language || 'ar')
+          .then(async (aiRes) => {
+            if (activeMatchRef.current === targetMatchId) {
+              await loadThread(targetMatchId, { background: true });
+            }
+            if (aiRes?.replied) {
+              await loadInbox({ silent: true });
+              callbacksRef.current.onCountersRefresh?.();
+            }
+          })
+          .catch(() => {})
+          .finally(() => {
+            if (activeMatchRef.current === targetMatchId) {
+              setAiTyping(false);
+            }
+          });
+      }
     } catch (err) {
       toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
     } finally {
@@ -330,11 +367,12 @@ export default function CrushMatchesAndChat({
         safetyAction.targetId,
         safetyAction.action,
         safetyAction.action.includes('report') ? reportReason : '',
-        ''
+        safetyAction.action.includes('report') ? reportDetails.trim() : ''
       );
       if (res?.success === false) throw new Error(res.error || 'safety_action_failed');
       toast({ title: t('crush.safety.action_done') });
       setSafetyAction(null);
+      setReportDetails('');
       setProfileSheetOpen(false);
       loadedMatchIdRef.current = null;
       callbacksRef.current.onSelectMatchId?.(null);
@@ -647,46 +685,48 @@ export default function CrushMatchesAndChat({
                 </div>
 
                 {/* Compact Per-Person Photo Permission Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl bg-white px-2.5 py-1.5 border border-rose-100">
-                  <div className="flex items-center gap-1 text-[11px] font-medium text-gray-700">
-                    {myAccessState === 'hide' ? (
-                      <EyeOff className="h-3.5 w-3.5 text-rose-600" />
-                    ) : myAccessState === 'allow' ? (
-                      <Eye className="h-3.5 w-3.5 text-emerald-600" />
-                    ) : (
-                      <Lock className="h-3.5 w-3.5 text-gray-500" />
-                    )}
-                    <span className="truncate">{t('crush.photo_privacy.per_person_label')}</span>
+                {!keyboardActive && (
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl bg-white px-2.5 py-1.5 border border-rose-100">
+                    <div className="flex items-center gap-1 text-[11px] font-medium text-gray-700">
+                      {myAccessState === 'hide' ? (
+                        <EyeOff className="h-3.5 w-3.5 text-rose-600" />
+                      ) : myAccessState === 'allow' ? (
+                        <Eye className="h-3.5 w-3.5 text-emerald-600" />
+                      ) : (
+                        <Lock className="h-3.5 w-3.5 text-gray-500" />
+                      )}
+                      <span className="truncate">{t('crush.photo_privacy.per_person_label')}</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {[
+                        { key: 'allow', label: t('crush.photo_privacy.state_allow') },
+                        { key: 'default', label: t('crush.photo_privacy.state_default') },
+                        { key: 'hide', label: t('crush.photo_privacy.state_hide') },
+                      ].map((opt) => {
+                        const active = myAccessState === opt.key;
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            disabled={updatingPerm}
+                            onClick={() => handleChangePhotoPermission(opt.key)}
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
+                              active
+                                ? opt.key === 'hide'
+                                  ? 'bg-rose-600 text-white'
+                                  : opt.key === 'allow'
+                                    ? 'bg-emerald-600 text-white'
+                                    : 'bg-gray-800 text-white'
+                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1">
-                    {[
-                      { key: 'allow', label: t('crush.photo_privacy.state_allow') },
-                      { key: 'default', label: t('crush.photo_privacy.state_default') },
-                      { key: 'hide', label: t('crush.photo_privacy.state_hide') },
-                    ].map((opt) => {
-                      const active = myAccessState === opt.key;
-                      return (
-                        <button
-                          key={opt.key}
-                          type="button"
-                          disabled={updatingPerm}
-                          onClick={() => handleChangePhotoPermission(opt.key)}
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
-                            active
-                              ? opt.key === 'hide'
-                                ? 'bg-rose-600 text-white'
-                                : opt.key === 'allow'
-                                  ? 'bg-emerald-600 text-white'
-                                  : 'bg-gray-800 text-white'
-                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* Message Quota Notice Banner */}
@@ -748,38 +788,55 @@ export default function CrushMatchesAndChat({
                     </div>
                   </div>
                 ))}
+
+                {aiTyping && (
+                  <div className="flex justify-start">
+                    <div className="inline-flex items-center gap-2 rounded-2xl rounded-bs-sm bg-gray-100 px-3 py-2 text-xs text-gray-600 shadow-2xs">
+                      <Bot className="h-3.5 w-3.5 text-rose-500 animate-pulse shrink-0" />
+                      <span>{t('crush.chat.ai_typing', { name: activePeer.display_name })}</span>
+                      <span className="inline-flex items-center gap-0.5">
+                        <span className="h-1.5 w-1.5 rounded-full bg-rose-400 animate-bounce" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-rose-400 animate-bounce [animation-delay:120ms]" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-rose-400 animate-bounce [animation-delay:240ms]" />
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 <div ref={messagesEndRef} />
               </div>
 
               {/* Pinned Text + Emoji Composer */}
               <div className="shrink-0 border-t border-rose-100 bg-white p-2.5 space-y-1.5">
-                <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
-                  {QUICK_EMOJIS.map((em) => (
-                    <button
-                      key={em}
-                      type="button"
-                      onClick={() => setDraftMsg((prev) => `${prev}${em}`)}
-                      className="rounded-full bg-rose-50 px-2 py-0.5 text-sm hover:bg-rose-100 transition shrink-0"
-                    >
-                      {em}
-                    </button>
-                  ))}
-                  {activePeer.icebreaker_question && (
-                    <button
-                      type="button"
-                      onClick={(e) =>
-                        handleSendMessage(
-                          e,
-                          `${activePeer.icebreaker_question} 😊`,
-                          'icebreaker'
-                        )
-                      }
-                      className="ms-auto shrink-0 rounded-full border border-rose-200 bg-rose-50/70 px-2.5 py-0.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
-                    >
-                      ✨ {t('crush.chat.send_icebreaker')}
-                    </button>
-                  )}
-                </div>
+                {!keyboardActive && (
+                  <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
+                    {QUICK_EMOJIS.map((em) => (
+                      <button
+                        key={em}
+                        type="button"
+                        onClick={() => setDraftMsg((prev) => `${prev}${em}`)}
+                        className="rounded-full bg-rose-50 px-2 py-0.5 text-sm hover:bg-rose-100 transition shrink-0"
+                      >
+                        {em}
+                      </button>
+                    ))}
+                    {activePeer.icebreaker_question && (
+                      <button
+                        type="button"
+                        onClick={(e) =>
+                          handleSendMessage(
+                            e,
+                            `${activePeer.icebreaker_question} 😊`,
+                            'icebreaker'
+                          )
+                        }
+                        className="ms-auto shrink-0 rounded-full border border-rose-200 bg-rose-50/70 px-2.5 py-0.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
+                      >
+                        ✨ {t('crush.chat.send_icebreaker')}
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 <form onSubmit={(e) => handleSendMessage(e)} className="flex items-center gap-2">
                   <input
@@ -788,7 +845,7 @@ export default function CrushMatchesAndChat({
                     value={draftMsg}
                     onChange={(e) => setDraftMsg(e.target.value)}
                     placeholder={t('crush.chat.input_placeholder')}
-                    className="flex-1 rounded-full border border-gray-200 bg-gray-50 px-3.5 py-2 text-sm focus:border-rose-400 focus:bg-white focus:outline-none"
+                    className="flex-1 rounded-full border border-gray-200 bg-gray-50 px-3.5 py-2 text-base sm:text-sm focus:border-rose-400 focus:bg-white focus:outline-none"
                   />
                   <Button
                     type="submit"
@@ -1108,23 +1165,38 @@ export default function CrushMatchesAndChat({
       {/* Safety Confirm Dialog */}
       <ConfirmDialog
         open={Boolean(safetyAction)}
-        onOpenChange={(open) => !open && setSafetyAction(null)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSafetyAction(null);
+            setReportDetails('');
+          }
+        }}
         title={t('crush.safety.confirm_title')}
         description={
           safetyAction ? (
             <div className="space-y-3">
               <p>{t('crush.safety.confirm_desc', { name: safetyAction.name })}</p>
               {safetyAction.action.includes('report') && (
-                <select
-                  value={reportReason}
-                  onChange={(e) => setReportReason(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm"
-                >
-                  <option value="inappropriate">{t('crush.safety.reason_inappropriate')}</option>
-                  <option value="fake">{t('crush.safety.reason_fake')}</option>
-                  <option value="harassment">{t('crush.safety.reason_harassment')}</option>
-                  <option value="spam">{t('crush.safety.reason_spam')}</option>
-                </select>
+                <div className="space-y-2.5">
+                  <select
+                    value={reportReason}
+                    onChange={(e) => setReportReason(e.target.value)}
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm"
+                  >
+                    <option value="inappropriate">{t('crush.safety.reason_inappropriate')}</option>
+                    <option value="fake">{t('crush.safety.reason_fake')}</option>
+                    <option value="harassment">{t('crush.safety.reason_harassment')}</option>
+                    <option value="spam">{t('crush.safety.reason_spam')}</option>
+                  </select>
+                  <textarea
+                    rows={3}
+                    maxLength={500}
+                    value={reportDetails}
+                    onChange={(e) => setReportDetails(e.target.value)}
+                    placeholder={t('crush.safety.report_details_placeholder')}
+                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
+                  />
+                </div>
               )}
             </div>
           ) : null

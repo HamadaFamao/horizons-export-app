@@ -8218,7 +8218,8 @@
       "option_thread_desc": "Unlimited messaging inside this specific conversation.",
       "option_pack_title": "+{{amount}} Extra Daily Messages",
       "option_pack_desc": "Use across any of your matches today.",
-      "option_vip_title": "VIP Tiers & Diamond Unlimited"
+      "option_vip_title": "VIP Tiers & Diamond Unlimited",
+      "ai_typing": "{{name}} is typing..."
     },
     "match_modal": {
       "title": "It’s a Match! ✨",
@@ -8256,7 +8257,8 @@
       "reason_fake": "Fake or misleading profile",
       "reason_harassment": "Harassment",
       "reason_spam": "Spam / solicitation",
-      "action_done": "Action completed safely."
+      "action_done": "Action completed safely.",
+      "report_details_placeholder": "Describe what happened for moderator review (optional)..."
     },
     "settings": {
       "photos_title": "My Game Photos ({{count}} / 6)",
@@ -8338,7 +8340,39 @@
       "preset_photos_label": "Or add a ready portrait in 1 click:",
       "save_profile_btn": "Save Game Profile",
       "profile_saved_toast": "Game profile saved",
-      "linked_account_label": "Account"
+      "linked_account_label": "Account",
+      "original_account_badge": "Original Famo Account",
+      "open_famo_profile": "Public Profile",
+      "open_in_users_admin": "Manage User",
+      "ai_reply_toggle_label": "Automatic Logical AI Replies",
+      "ai_reply_toggle_hint": "Replies contextually in character with natural turn limits",
+      "ai_active_badge": "AI Active",
+      "ai_reply_toggled": "Card AI auto-reply updated.",
+      "badge_card_banned": "Card Banned",
+      "famo_account_banned": "Famo Banned",
+      "card_ban_toggled": "Game card ban status updated.",
+      "pending_reports_chip": "{{count}} pending",
+      "reports_panel_title": "Famo Crush Reports & Chat Moderation",
+      "reports_panel_desc": "Inspect original Famo accounts for both parties, review recent chat messages, and take immediate action.",
+      "reports_empty": "No matching Crush reports.",
+      "report_filter_all": "All ({{count}})",
+      "report_filter_pending": "Pending ({{count}})",
+      "report_filter_resolved": "Resolved ({{count}})",
+      "report_filter_dismissed": "Dismissed ({{count}})",
+      "reporter_party_label": "Reporter",
+      "reported_party_label": "Reported Player",
+      "review_report_btn": "Inspect Chat & Moderate",
+      "chat_evidence_title": "Recent Chat Transcript ({{count}} messages)",
+      "no_chat_messages": "No messages recorded between these players.",
+      "admin_note_label": "Moderator Note",
+      "admin_note_placeholder": "Record moderation decision or notes...",
+      "action_dismiss": "Dismiss Report",
+      "action_resolve_only": "Resolve Only",
+      "action_pause_card": "Pause Game Card",
+      "action_ban_game_card": "Ban Game Card",
+      "action_ban_famo_account": "Ban Original Famo Account",
+      "report_moderated_toast": "Moderation decision saved.",
+      "messages_evidence_badge": "{{count}} msgs"
     },
     "country_search_placeholder": "Type first letters of country...",
     "country_no_results": "No matching results found"

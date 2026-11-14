@@ -8,7 +8,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Flame, Loader2, RefreshCw } from 'lucide-react';
+import { adminManageCrushGame } from '@/lib/crushApi';
+import AdminCrushReportsPanel from '@/features/crush/AdminCrushReportsPanel';
 import {
   Select,
   SelectContent,
@@ -21,7 +23,7 @@ export default function AdminReports() {
   // ============================================
   // STATE - GENERAL
   // ============================================
-  const [activeTab, setActiveTab] = useState('user-reports'); // 'user-reports' or 'post-reports'
+  const [activeTab, setActiveTab] = useState('user-reports'); // 'user-reports', 'post-reports', or 'crush-reports'
   const PAGE_SIZE = 20;
   const { staffRole } = useAdminPermissions();
   const { toast } = useToast();
@@ -52,6 +54,30 @@ export default function AdminReports() {
   const [adminNotePost, setAdminNotePost] = useState('');
   const [updatingPostStatus, setUpdatingPostStatus] = useState(false);
   const [newPostCount, setNewPostCount] = useState(0);
+
+  // ============================================
+  // STATE - FAMO CRUSH REPORTS
+  // ============================================
+  const [crushReports, setCrushReports] = useState([]);
+  const [loadingCrushReports, setLoadingCrushReports] = useState(false);
+  const [pendingCrushCount, setPendingCrushCount] = useState(0);
+  const [crushSearch, setCrushSearch] = useState('');
+
+  const fetchCrushReports = async (search = crushSearch) => {
+    setLoadingCrushReports(true);
+    try {
+      const res = await adminManageCrushGame('list_reports', {
+        status: 'all',
+        search: search.trim(),
+      });
+      setCrushReports(Array.isArray(res?.reports) ? res.reports : []);
+      setPendingCrushCount(Number(res?.pending_count || 0));
+    } catch (e) {
+      toast({ title: 'Error', description: e.message, variant: 'destructive' });
+    } finally {
+      setLoadingCrushReports(false);
+    }
+  };
 
   // ============================================
   // FETCH USER/ROOM REPORTS
@@ -292,9 +318,17 @@ export default function AdminReports() {
   }, [pagePostReports]);
 
   useEffect(() => {
+    fetchCrushReports('');
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (activeTab === 'post-reports') {
       fetchPostReports(0);
+    } else if (activeTab === 'crush-reports') {
+      fetchCrushReports(crushSearch);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
   // ============================================
@@ -479,7 +513,11 @@ export default function AdminReports() {
         <Button
           variant="outline"
           size="sm"
-          onClick={() => activeTab === 'user-reports' ? fetchReports(pageReports) : fetchPostReports(pagePostReports)}
+          onClick={() => {
+            if (activeTab === 'user-reports') fetchReports(pageReports);
+            else if (activeTab === 'post-reports') fetchPostReports(pagePostReports);
+            else fetchCrushReports(crushSearch);
+          }}
         >
           <RefreshCw className="h-4 w-4 mr-1" /> Refresh
         </Button>
@@ -488,7 +526,7 @@ export default function AdminReports() {
       {/* ============================================ */}
       {/* TABS */}
       {/* ============================================ */}
-      <div className="flex gap-2 mb-6 border-b">
+      <div className="flex flex-wrap gap-2 mb-6 border-b">
         <button
           onClick={() => {
             setActiveTab('user-reports');
@@ -517,6 +555,24 @@ export default function AdminReports() {
           {newPostCount > 0 && (
             <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center">
               {newPostCount}
+            </span>
+          )}
+        </button>
+        <button
+          onClick={() => {
+            setActiveTab('crush-reports');
+          }}
+          className={`px-4 py-2 font-medium text-sm border-b-2 transition-colors relative flex items-center gap-1.5 ${
+            activeTab === 'crush-reports'
+              ? 'border-rose-500 text-rose-600'
+              : 'border-transparent text-gray-600 hover:text-gray-900'
+          }`}
+        >
+          <Flame className="h-4 w-4 text-rose-500" />
+          Famo Crush Reports
+          {pendingCrushCount > 0 && (
+            <span className="bg-rose-600 text-white text-xs font-bold rounded-full h-5 min-w-5 px-1.5 flex items-center justify-center">
+              {pendingCrushCount}
             </span>
           )}
         </button>
@@ -1051,6 +1107,36 @@ export default function AdminReports() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* ============================================ */}
+      {/* FAMO CRUSH REPORTS TAB */}
+      {/* ============================================ */}
+      {activeTab === 'crush-reports' && (
+        <div className="space-y-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              fetchCrushReports(crushSearch);
+            }}
+            className="flex gap-2"
+          >
+            <Input
+              placeholder="Search Crush reports by player, original account, email, #ID, or reason..."
+              value={crushSearch}
+              onChange={(e) => setCrushSearch(e.target.value)}
+            />
+            <Button type="submit" disabled={loadingCrushReports}>
+              Search
+            </Button>
+          </form>
+
+          <AdminCrushReportsPanel
+            reports={crushReports}
+            loading={loadingCrushReports}
+            onModerated={() => fetchCrushReports(crushSearch)}
+          />
+        </div>
+      )}
     </div>
   );
 }
