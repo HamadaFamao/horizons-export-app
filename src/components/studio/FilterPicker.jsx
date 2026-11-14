@@ -78,9 +78,9 @@ const FilterPicker = ({ value, onChange, compact = false }) => {
               type="button"
               role="radio"
               aria-checked={selected}
-              onClick={() => onChange(preset.id)}
+              onClick={() => onChange(selected && preset.id !== 'none' ? 'none' : preset.id)}
               className={cn(
-                'flex shrink-0 flex-col items-center gap-1 focus-visible:outline-none cursor-pointer',
+                'flex shrink-0 flex-col items-center gap-1 focus-visible:outline-none cursor-pointer touch-manipulation active:scale-95 transition',
                 compact ? 'w-13' : 'w-15'
               )}
             >

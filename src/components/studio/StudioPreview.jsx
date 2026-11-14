@@ -12,7 +12,10 @@ import {
   ensureFaceLandmarker,
   getStyleEffectCssFilter,
   hasActiveArEffects,
+  preloadFaceLandmarkerIdle,
   renderArEffectsOnCanvas,
+  resetFaceArState,
+  subscribeFaceLandmarker,
 } from '@/lib/faceArEngine';
 import {
   DEFAULT_COMPOSITION_CONFIG,
@@ -71,6 +74,8 @@ const StudioPreview = ({
   const dragRef = useRef(null);
   const [width, setWidth] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [sourcePlaying, setSourcePlaying] = useState(false);
+  const sourceManualPauseRef = useRef(false);
   const [soundOn, setSoundOn] = useState(false);
   const [segmenterTick, setSegmenterTick] = useState(0);
 
@@ -98,6 +103,10 @@ const StudioPreview = ({
 
   useEffect(() => {
     ensureStudioSvgFilters();
+    preloadFaceLandmarkerIdle();
+    return subscribeFaceLandmarker(() => {
+      setSegmenterTick((n) => n + 1);
+    });
   }, []);
 
   useEffect(() => {
@@ -168,7 +177,10 @@ const StudioPreview = ({
   }, [hasVirtualBg]);
 
   useEffect(() => {
-    if (!hasAr) return undefined;
+    if (!hasAr) {
+      resetFaceArState();
+      return undefined;
+    }
     let cancelled = false;
     ensureFaceLandmarker()
       .then(() => {
@@ -180,17 +192,30 @@ const StudioPreview = ({
     };
   }, [hasAr]);
 
-  // Synchronize source video playback with main preview video
+  // Synchronize source video playback with main preview video unless manually paused by creator
   useEffect(() => {
     const sv = sourceVideoElRef.current;
     if (!sv || !sourceVideoPost?.media_url) return;
     sv.muted = !soundOn || Boolean(compositionConfig?.sourceMuted);
-    if (playing) {
+    if (playing && !sourceManualPauseRef.current) {
       sv.play().catch(() => {});
     } else {
       sv.pause();
     }
   }, [playing, soundOn, compositionConfig?.sourceMuted, sourceVideoPost?.media_url]);
+
+  const toggleSourcePlay = useCallback(() => {
+    const sv = sourceVideoElRef.current;
+    if (!sv) return;
+    if (sv.paused) {
+      sourceManualPauseRef.current = false;
+      sv.muted = !soundOn || Boolean(compositionConfig?.sourceMuted);
+      sv.play().catch(() => {});
+    } else {
+      sourceManualPauseRef.current = true;
+      sv.pause();
+    }
+  }, [soundOn, compositionConfig?.sourceMuted]);
 
   // Live Canvas compositor for Virtual Background, Face AR, Video Comment PiP, and Reply Sticker
   useEffect(() => {
@@ -215,7 +240,7 @@ const StudioPreview = ({
       const srcW = kind === 'video' ? mediaEl.videoWidth : mediaEl.naturalWidth;
       const srcH = kind === 'video' ? mediaEl.videoHeight : mediaEl.naturalHeight;
       const isPortraitFrame = fit === 'cover' && String(aspectClass).includes('9/16');
-      const targetW = fullscreen ? 720 : 540;
+      const targetW = 540;
       const targetH = isPortraitFrame
         ? Math.round((targetW * 16) / 9)
         : Math.max(360, Math.round((targetW * srcH) / Math.max(1, srcW)));
@@ -511,6 +536,9 @@ const StudioPreview = ({
           playsInline
           preload="auto"
           aria-hidden="true"
+          onPlay={() => setSourcePlaying(true)}
+          onPause={() => setSourcePlaying(false)}
+          onSeeked={() => setSegmenterTick((n) => n + 1)}
         />
       )}
 
@@ -595,31 +623,51 @@ const StudioPreview = ({
         );
       })}
 
-      {(kind === 'video' || hasTrack) && (
+      {(kind === 'video' || hasTrack || sourceVideoPost?.media_url) && (
         <div
-          className={`absolute inset-x-0 z-10 flex items-center justify-between bg-gradient-to-t from-black/75 to-transparent ${
+          className={`absolute inset-x-0 z-10 flex items-center justify-between gap-2 bg-gradient-to-t from-black/75 to-transparent ${
             fullscreen ? 'bottom-16 px-4 py-3' : compactHud ? 'bottom-0 p-2' : 'bottom-0 p-3'
           }`}
         >
-          {kind === 'video' ? (
-            <button
-              type="button"
-              onPointerDown={(event) => event.stopPropagation()}
-              onClick={togglePlay}
-              aria-label={playing ? t('studio.preview.pause', 'Pause') : t('studio.preview.play', 'Play')}
-              className={`flex items-center justify-center rounded-full bg-white/25 text-white backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
-                compactHud ? 'h-8 w-8' : 'h-10 w-10'
-              }`}
-            >
-              {playing ? (
-                <Pause className={compactHud ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
-              ) : (
-                <Play className={compactHud ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
-              )}
-            </button>
-          ) : (
-            <span />
-          )}
+          <div className="flex items-center gap-2">
+            {kind === 'video' && (
+              <button
+                type="button"
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={togglePlay}
+                aria-label={playing ? t('studio.preview.pause', 'Pause') : t('studio.preview.play', 'Play')}
+                className={`flex items-center justify-center rounded-full bg-white/25 text-white backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
+                  compactHud ? 'h-8 w-8' : 'h-10 w-10'
+                }`}
+              >
+                {playing ? (
+                  <Pause className={compactHud ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
+                ) : (
+                  <Play className={compactHud ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
+                )}
+              </button>
+            )}
+            {sourceVideoPost?.media_url && (
+              <button
+                type="button"
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={toggleSourcePlay}
+                className="inline-flex items-center gap-1 rounded-full border border-indigo-400/50 bg-indigo-600/85 px-2.5 py-1.5 text-[11px] font-bold text-white backdrop-blur cursor-pointer hover:bg-indigo-500"
+              >
+                {sourcePlaying ? (
+                  <>
+                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t('studio_ai.composition.pause_source', { defaultValue: 'إيقاف المقطع' })}</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{t('studio_ai.composition.play_source', { defaultValue: 'تشغيل المقطع' })}</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
           <button
             type="button"
             onPointerDown={(event) => event.stopPropagation()}

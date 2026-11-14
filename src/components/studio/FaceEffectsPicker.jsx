@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Crown, Loader2, Palette, RotateCcw, Sparkles, Wand2 } from 'lucide-react';
+import { Check, Crown, Loader2, Palette, RotateCcw, Sparkles, Wand2 } from 'lucide-react';
 import {
   AR_ACCESSORY_PRESETS,
   DEFAULT_AR_EFFECTS,
@@ -8,7 +8,12 @@ import {
   STYLE_EFFECT_PRESETS,
   ensureFaceLandmarker,
   hasActiveArEffects,
+  isFaceLandmarkerLoading,
+  isFaceLandmarkerReady,
   needsFaceLandmarker,
+  preloadFaceLandmarkerIdle,
+  resetFaceArState,
+  subscribeFaceLandmarker,
 } from '@/lib/faceArEngine';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +28,8 @@ export default function FaceEffectsPicker({
 }) {
   const { t } = useTranslation();
   const [section, setSection] = useState(initialSection); // 'makeup' | 'accessories' | 'style'
+  const [modelLoading, setModelLoading] = useState(() => isFaceLandmarkerLoading());
+  const [modelReady, setModelReady] = useState(() => isFaceLandmarkerReady());
 
   const safeVal = {
     ...DEFAULT_AR_EFFECTS,
@@ -30,24 +37,36 @@ export default function FaceEffectsPicker({
   };
 
   useEffect(() => {
-    if (needsFaceLandmarker(safeVal)) {
+    preloadFaceLandmarkerIdle();
+    return subscribeFaceLandmarker((state) => {
+      setModelLoading(Boolean(state.loading));
+      setModelReady(Boolean(state.ready));
+    });
+  }, []);
+
+  useEffect(() => {
+    if (needsFaceLandmarker(safeVal) && !modelReady) {
       void ensureFaceLandmarker();
     }
-  }, [safeVal]);
+  }, [safeVal.makeupPreset, safeVal.accessory, modelReady]);
 
   const update = (patch) => {
     const next = { ...safeVal, ...patch };
     if (needsFaceLandmarker(next)) {
       void ensureFaceLandmarker();
+    } else if (!hasActiveArEffects(next)) {
+      resetFaceArState();
     }
     onChange?.(next);
   };
 
   const resetAll = () => {
+    resetFaceArState();
     onChange?.({ ...DEFAULT_AR_EFFECTS });
   };
 
   const anyActive = hasActiveArEffects(safeVal);
+  const waitingForTracker = needsFaceLandmarker(safeVal) && !modelReady && modelLoading;
 
   return (
     <div className="space-y-2.5">
@@ -63,7 +82,7 @@ export default function FaceEffectsPicker({
             type="button"
             onClick={() => setSection('makeup')}
             className={cn(
-              'flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition',
+              'flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition touch-manipulation cursor-pointer',
               section === 'makeup'
                 ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-sm'
                 : dark
@@ -81,7 +100,7 @@ export default function FaceEffectsPicker({
             type="button"
             onClick={() => setSection('accessories')}
             className={cn(
-              'flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition',
+              'flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition touch-manipulation cursor-pointer',
               section === 'accessories'
                 ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm'
                 : dark
@@ -99,7 +118,7 @@ export default function FaceEffectsPicker({
             type="button"
             onClick={() => setSection('style')}
             className={cn(
-              'flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition',
+              'flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition touch-manipulation cursor-pointer',
               section === 'style'
                 ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-sm'
                 : dark
@@ -119,22 +138,38 @@ export default function FaceEffectsPicker({
             type="button"
             onClick={resetAll}
             className={cn(
-              'inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition',
+              'inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition touch-manipulation active:scale-95 cursor-pointer',
               dark
-                ? 'bg-white/10 text-white/85 hover:bg-white/20'
-                : 'bg-slate-200/80 text-slate-700 hover:bg-slate-300'
+                ? 'bg-rose-500/25 text-rose-200 hover:bg-rose-500/40'
+                : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
             )}
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
-            <span>{t('studio_ai.ar.reset_btn', { defaultValue: 'Reset' })}</span>
+            <span>{t('studio_ai.ar.reset_btn', { defaultValue: 'إلغاء الكل' })}</span>
           </button>
         )}
       </div>
 
-      {/* 1. Precision Makeup Section */}
+      {waitingForTracker && (
+        <div
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold',
+            dark ? 'bg-white/10 text-fuchsia-200' : 'bg-fuchsia-50 text-fuchsia-700'
+          )}
+        >
+          <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+          <span>
+            {t('studio_ai.ar.initializing_tracker', {
+              defaultValue: 'جاري تفعيل تتبع الوجه الذكي...',
+            })}
+          </span>
+        </div>
+      )}
+
+      {/* 1. Precision Makeup Section (Tap active preset again to turn OFF immediately) */}
       {section === 'makeup' && (
         <div className="space-y-2">
-          <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {MAKEUP_PRESETS.map((m) => {
               const active = safeVal.makeupPreset === m.id;
               return (
@@ -142,9 +177,13 @@ export default function FaceEffectsPicker({
                   key={m.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => update({ makeupPreset: m.id })}
+                  onClick={() =>
+                    update({
+                      makeupPreset: active && m.id !== 'none' ? 'none' : m.id,
+                    })
+                  }
                   className={cn(
-                    'flex shrink-0 flex-col items-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold transition min-w-[74px]',
+                    'relative flex shrink-0 flex-col items-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold transition touch-manipulation active:scale-95 min-w-[74px] cursor-pointer',
                     active
                       ? 'border-pink-400 bg-pink-500 text-white shadow-md'
                       : dark
@@ -152,6 +191,11 @@ export default function FaceEffectsPicker({
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-pink-50/50'
                   )}
                 >
+                  {active && m.id !== 'none' && (
+                    <span className="absolute end-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-pink-600 shadow">
+                      <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
+                    </span>
+                  )}
                   <span
                     className="flex h-7 w-7 items-center justify-center rounded-full border border-white/40 text-sm shadow-inner"
                     style={{ background: m.swatch }}
@@ -193,10 +237,10 @@ export default function FaceEffectsPicker({
         </div>
       )}
 
-      {/* 2. Wearable AR Accessories Section */}
+      {/* 2. Wearable AR Accessories Section (Tap active preset again to turn OFF immediately) */}
       {section === 'accessories' && (
         <div className="space-y-2">
-          <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {AR_ACCESSORY_PRESETS.map((acc) => {
               const active = safeVal.accessory === acc.id;
               return (
@@ -204,9 +248,13 @@ export default function FaceEffectsPicker({
                   key={acc.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => update({ accessory: acc.id })}
+                  onClick={() =>
+                    update({
+                      accessory: active && acc.id !== 'none' ? 'none' : acc.id,
+                    })
+                  }
                   className={cn(
-                    'flex shrink-0 flex-col items-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold transition min-w-[74px]',
+                    'relative flex shrink-0 flex-col items-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold transition touch-manipulation active:scale-95 min-w-[74px] cursor-pointer',
                     active
                       ? 'border-amber-400 bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md'
                       : dark
@@ -214,6 +262,11 @@ export default function FaceEffectsPicker({
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-amber-50/50'
                   )}
                 >
+                  {active && acc.id !== 'none' && (
+                    <span className="absolute end-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-amber-600 shadow">
+                      <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
+                    </span>
+                  )}
                   <span className="text-lg leading-none" aria-hidden="true">
                     {acc.icon}
                   </span>
@@ -227,7 +280,7 @@ export default function FaceEffectsPicker({
 
           <label
             className={cn(
-              'flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[11px] font-medium cursor-pointer',
+              'flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[11px] font-medium cursor-pointer touch-manipulation',
               dark ? 'bg-white/10 text-white/90' : 'bg-amber-50/70 text-amber-900'
             )}
           >
@@ -244,9 +297,9 @@ export default function FaceEffectsPicker({
         </div>
       )}
 
-      {/* 3. Presenter Cartoon / Stylization Section */}
+      {/* 3. Presenter Cartoon / Stylization Section (Tap active preset again to turn OFF immediately) */}
       {section === 'style' && (
-        <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex gap-1.5 overflow-x-auto pb-1 touch-pan-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {STYLE_EFFECT_PRESETS.map((st) => {
             const active = safeVal.styleEffect === st.id;
             return (
@@ -254,9 +307,13 @@ export default function FaceEffectsPicker({
                 key={st.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => update({ styleEffect: st.id })}
+                onClick={() =>
+                  update({
+                    styleEffect: active && st.id !== 'none' ? 'none' : st.id,
+                  })
+                }
                 className={cn(
-                  'flex shrink-0 flex-col items-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold transition min-w-[76px]',
+                  'relative flex shrink-0 flex-col items-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold transition touch-manipulation active:scale-95 min-w-[76px] cursor-pointer',
                   active
                     ? 'border-indigo-400 bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-md'
                     : dark
@@ -264,6 +321,11 @@ export default function FaceEffectsPicker({
                       : 'border-slate-200 bg-white text-slate-700 hover:bg-indigo-50/50'
                 )}
               >
+                {active && st.id !== 'none' && (
+                  <span className="absolute end-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-indigo-600 shadow">
+                    <Check className="h-2.5 w-2.5 stroke-[3]" aria-hidden="true" />
+                  </span>
+                )}
                 <span className="text-lg leading-none" aria-hidden="true">
                   {st.icon}
                 </span>
@@ -281,7 +343,7 @@ export default function FaceEffectsPicker({
           type="button"
           disabled={baking}
           onClick={onBakeToVideo}
-          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:opacity-95 disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition touch-manipulation hover:opacity-95 disabled:opacity-50"
         >
           {baking ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

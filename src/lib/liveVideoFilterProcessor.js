@@ -1,6 +1,6 @@
 import {createVideoFilterRenderer} from './liveVideoFilterRenderer.js';
 import {getVideoFilterEligibility} from './liveVideoFilterEligibility.js';
-import {hasActiveArEffects,renderArEffectsOnCanvas} from './faceArEngine.js';
+import {hasActiveArEffects,preloadFaceLandmarkerIdle,renderArEffectsOnCanvas,resetFaceArState} from './faceArEngine.js';
 const resources={processors:0,readers:0,contexts:0,outputs:0,loops:0,listeners:0,timers:0};
 export const videoFilterResources=()=>({...resources});
 const samples=[];export const readVideoFilterSamples=()=>samples.map(s=>({...s}));
@@ -9,7 +9,7 @@ const samples=[];export const readVideoFilterSamples=()=>samples.map(s=>({...s})
 export function createFrameVideoFilter(initial,{document=globalThis.document,runtime=globalThis,onFailure=()=>{},onSample=()=>{},onProfile=()=>{},normalize=value=>value}={}){
  let selection=normalize(initial),cleanup=null,closing=Promise.resolve(),ownedResources=null;
  const processor={name:'famo-video-filter-native-v1',processedTrack:undefined,metrics:null,
-  update(value){selection=normalize(value);},
+  update(value){selection=normalize(value);if(!hasActiveArEffects(selection))resetFaceArState();else preloadFaceLandmarkerIdle();},
   getResources(){return {...(ownedResources||Object.fromEntries(Object.keys(resources).map(k=>[k,0])))};},
   async init({track}){
    await processor.destroy();if(selection.id==='original'&&!hasActiveArEffects(selection))return;
@@ -18,7 +18,9 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
    const canvas=document.createElement('canvas');
    if(typeof canvas.captureStream!=='function')throw Error('filter_native_capture_unsupported');
    const settings=track.getSettings();canvas.width=settings.width;canvas.height=settings.height;
-   let arCanvas=null,arCtx=null;
+   const outCanvas=document.createElement('canvas');outCanvas.width=canvas.width;outCanvas.height=canvas.height;
+   const outCtx=outCanvas.getContext('2d',{alpha:false});
+   preloadFaceLandmarkerIdle();
    let renderer,reader,stream,output,task,watchdog,closed=false,failed=false,stopping;
    const owned=ownedResources=Object.fromEntries(Object.keys(resources).map(k=>[k,0]));
    const count=(key,n=1)=>{resources[key]+=n;owned[key]+=n;};
@@ -28,7 +30,7 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
     stream?.getTracks().forEach(t=>t.stop());
     stopping=(async()=>{await Promise.allSettled([reader?.cancel()]);await task;
      try{reader?.releaseLock();}catch{/* Already released. */}
-     try{renderer?.destroy();}finally{canvas.remove();arCanvas?.remove?.();for(const key of Object.keys(owned)){resources[key]-=owned[key];owned[key]=0;}}
+     try{renderer?.destroy();}finally{canvas.remove();outCanvas.remove();for(const key of Object.keys(owned)){resources[key]-=owned[key];owned[key]=0;}}
     })();return stopping;
    };
    const fail=()=>{if(closed||failed)return;failed=true;void release().then(()=>onFailure(),()=>onFailure());};
@@ -36,12 +38,7 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
    try{
     count('processors');renderer=createVideoFilterRenderer(canvas);count('contexts');
     canvas.addEventListener('webglcontextlost',lost);track.addEventListener?.('ended',ended,{once:true});count('listeners',2);
-    const useArPass=hasActiveArEffects(selection);
-    if(useArPass){
-     arCanvas=document.createElement('canvas');arCanvas.width=canvas.width;arCanvas.height=canvas.height;
-     arCtx=arCanvas.getContext('2d',{alpha:false});
-    }
-    const captureTarget=arCanvas||canvas;
+    const captureTarget=outCtx?outCanvas:canvas;
     stream=captureTarget.captureStream(0);output=stream.getVideoTracks()[0];
     if(!output||output.readyState!=='live'||typeof output.requestFrame!=='function')throw Error('filter_native_capture_unsupported');
     output.addEventListener('ended',fail,{once:true});count('listeners');processor.processedTrack=output;count('outputs');
@@ -53,11 +50,11 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
      if(output.readyState!=='live')throw Error('filter_capture_ended');
      const fw=frame.displayWidth,fh=frame.displayHeight;
      renderer.draw(frame,selection,fw,fh);
-     if(arCtx){
-      if(arCanvas.width!==fw||arCanvas.height!==fh){arCanvas.width=fw;arCanvas.height=fh;}
-      arCtx.drawImage(canvas,0,0,fw,fh);
+     if(outCtx){
+      if(outCanvas.width!==fw||outCanvas.height!==fh){outCanvas.width=fw;outCanvas.height=fh;}
+      outCtx.drawImage(canvas,0,0,fw,fh);
       if(hasActiveArEffects(selection)){
-       renderArEffectsOnCanvas(arCtx,fw,fh,selection,{timeSec:start/1000});
+       renderArEffectsOnCanvas(outCtx,fw,fh,selection,{timeSec:start/1000});
       }
      }
      output.requestFrame();metrics.written++;

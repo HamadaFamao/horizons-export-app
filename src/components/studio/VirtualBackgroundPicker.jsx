@@ -421,14 +421,16 @@ export default function VirtualBackgroundPicker({
               role="radio"
               aria-checked={selected}
               onClick={(e) => {
-                if (bg.id === 'custom' && (!displayCustomUrl || selected)) {
+                if (bg.id === 'custom' && !displayCustomUrl) {
                   openCustomPicker(e);
+                } else if (selected && bg.id !== 'none') {
+                  onChange?.('none');
                 } else {
                   onChange?.(bg.id);
                 }
               }}
               className={cn(
-                'flex shrink-0 flex-col items-center gap-1 focus-visible:outline-none',
+                'flex shrink-0 flex-col items-center gap-1 focus-visible:outline-none touch-manipulation active:scale-95 transition cursor-pointer',
                 compact ? 'w-14' : 'w-16'
               )}
             >

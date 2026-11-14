@@ -1,16 +1,16 @@
 .famo-post { transition:translate .25s ease; }
 .famo-post--comments { translate:0 -24px; }
 .famo-post button:focus-visible { outline:2px solid #8272ed; outline-offset:3px; }
-.famo-comments-overlay { position:fixed; inset:0; z-index:94; background:#111b302e; }
-.famo-comments-sheet { position:fixed; z-index:95; bottom:0; left:0; right:0; margin:auto; width:100%; max-width:680px; height:65vh; height:65dvh; max-height:calc(100dvh - env(safe-area-inset-top) - 24px); display:flex; flex-direction:column; background:#fff; border-radius:28px 28px 0 0; box-shadow:0 -12px 60px #18263a26; outline:none; overflow:hidden; }
+.famo-comments-overlay { position:fixed; inset:0; z-index:104; background:#111b3052; }
+.famo-comments-sheet { position:fixed; z-index:105; bottom:0; left:0; right:0; margin:auto; width:100%; max-width:680px; height:65vh; height:65dvh; max-height:calc(100dvh - env(safe-area-inset-top) - 24px); display:flex; flex-direction:column; background:#fff; border-radius:28px 28px 0 0; box-shadow:0 -12px 60px #18263a26; outline:none; overflow:hidden; }
 .famo-comments-heading { position:relative; display:flex; align-items:center; justify-content:space-between; padding:24px 16px 12px; border-bottom:1px solid #eef0f7; }
 .famo-comments-heading h2 { font-weight:800; color:#233250; font-size:17px; }
-.famo-comments-heading button { width:44px; height:44px; display:grid; place-items:center; border-radius:50%; background:#f3f2fc; color:#6756ba; }
+.famo-comments-heading > button { width:44px; height:44px; flex-shrink:0; display:grid; place-items:center; border-radius:50%; background:#f3f2fc; color:#6756ba; }
 .famo-comments-handle { position:absolute; width:36px; height:4px; border-radius:4px; background:#d8d4eb; top:10px; left:calc(50% - 18px); }
 .famo-comments-list { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:16px; overflow-wrap:anywhere; }
 .famo-comments-list .flex-1,.famo-comments-sheet input { min-width:0; }
 .famo-comments-sheet input { font-size:16px; min-height:44px; }
-.famo-comments-sheet button { min-height:44px; }
+.famo-comments-compose-row > button { min-height:44px; }
 .famo-comments-sheet button:focus-visible { outline:2px solid #8272ed; outline-offset:-2px; }
 .famo-comments-compose { flex-shrink:0; padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); border-top:1px solid #eef0f7; background:#fff; }
 .famo-post--typing { translate:none; }
@@ -28,7 +28,7 @@
 .famo-post--typing .famo-post-media video { width:100%; height:100%; max-height:100%; object-fit:contain; }
 .famo-post--typing .famo-post-media { pointer-events:none; }
 .famo-comments-compose { display:flex; flex-direction:column; gap:6px; }
-.famo-comments-compose-row { display:flex; gap:8px; min-width:0; }
+.famo-comments-compose-row { display:flex; align-items:center; gap:8px; min-width:0; }
 @media(max-width:639px) {
  .famo-wall > .flex { padding-inline:16px; }
  .famo-wall .famo-post { border-radius:0; border-inline:0; box-shadow:none; }
@@ -55,7 +55,7 @@
 @media(max-width:639px) { .famo-layout-main:has(.visitor-profile) { padding-inline:0; } }
 
 .famo-comment-mentions { max-height:180px; max-height:min(180px,28dvh); overflow-y:auto; overscroll-behavior:contain; }
-.famo-comment-mention-toggle { flex:0 0 44px; border:1px solid currentColor; border-radius:50%; font-size:20px; }
+.famo-comment-mention-toggle { flex:0 0 44px; height:44px; border:1px solid currentColor; border-radius:50%; font-size:20px; display:grid; place-items:center; }
 /* Keep the comment composer and friend labels readable in the dark theme. */
 .dark .famo-comments-sheet,.dark .famo-comments-compose { background:#20252c; color:#eef2f6; }
 .dark .famo-comments-heading,.dark .famo-comments-compose { border-color:#414954; }

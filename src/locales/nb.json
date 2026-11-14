@@ -1522,7 +1522,14 @@
       "source_muted": "Original video dempet",
       "split_side": "Side om side",
       "split_top": "Delt topp/bunn",
-      "title": "Oppsett og størrelse for importert video"
+      "title": "Oppsett og størrelse for importert video",
+      "pause_source": "Sett klipp på pause",
+      "play_source": "Spill av klipp",
+      "restart_source": "Start klippet på nytt",
+      "scrub_source": "Spol i importert video",
+      "tap_pip_hint": "Eller trykk på klippet for pause/spill",
+      "mute_source": "Demp klipplyd",
+      "unmute_source": "Slå på klipplyd"
     },
     "creative_worlds": {
       "back_home": "Tilbake til Famo",
@@ -2014,7 +2021,8 @@
       "tab_accessories": "Tilbehør",
       "tab_live_ar": "AR og sminke",
       "tab_makeup": "Sminke",
-      "tab_style": "Tegneserie og stil"
+      "tab_style": "Tegneserie og stil",
+      "initializing_tracker": "Starter smart ansiktssporing..."
     },
     "interactive": {
       "open_original_comment_aria": "Se kommentaren til {{author}} på originalvideoen",

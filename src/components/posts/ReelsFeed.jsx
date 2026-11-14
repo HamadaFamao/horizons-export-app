@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import * as Dialog from '@radix-ui/react-dialog';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -57,8 +58,10 @@ import ContentShareDialog from '@/components/ContentShareDialog';
 import FriendsPicker from '@/components/FriendsPicker';
 import PostCaption from '@/components/PostCaption';
 import PostGiftPanel from '@/components/PostGiftPanel';
+import useCommentViewport from '@/hooks/useCommentViewport';
 import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
+import '@/components/wall-experience.css';
 
 const MOMENTS_PAGE_SIZE = 12;
 
@@ -449,31 +452,12 @@ export default function ReelsFeed({
   const [mentionOpen, setMentionOpen] = useState(false);
   const [commentSending, setCommentSending] = useState(false);
   const commentInputRef = useRef(null);
-  const [vvBox, setVvBox] = useState(null);
+  const reelStageRef = useRef(null);
+  const commentsCloseRef = useRef(null);
+  const reelCommentViewport = useCommentViewport(Boolean(commentPost), reelStageRef);
   const [giftPost, setGiftPost] = useState(null);
   const [sharePost, setSharePost] = useState(null);
   const [reportTarget, setReportTarget] = useState(null); // { post, audioMode }
-
-  useEffect(() => {
-    if (!commentPost || typeof window === 'undefined' || !window.visualViewport) {
-      setVvBox(null);
-      return undefined;
-    }
-    const vv = window.visualViewport;
-    const syncViewport = () => {
-      setVvBox({
-        top: Math.max(0, Math.round(vv.offsetTop || 0)),
-        height: Math.max(220, Math.round(vv.height || window.innerHeight)),
-      });
-    };
-    syncViewport();
-    vv.addEventListener('resize', syncViewport);
-    vv.addEventListener('scroll', syncViewport);
-    return () => {
-      vv.removeEventListener('resize', syncViewport);
-      vv.removeEventListener('scroll', syncViewport);
-    };
-  }, [commentPost]);
 
   const offsetRef = useRef(0);
   const busyRef = useRef(false);
@@ -1049,6 +1033,7 @@ export default function ReelsFeed({
 
   const reelContent = (
     <div
+      ref={reelStageRef}
       dir={isRtl ? 'rtl' : 'ltr'}
       className={cn(
         'bg-black text-white',
@@ -1222,325 +1207,304 @@ export default function ReelsFeed({
         </div>
       )}
 
-      {/* Mobile Keyboard-Safe (`visualViewport`) Unified Comments Bottom Sheet */}
-      {commentPost &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
+      {/* Unified Comments Sheet (Identical Dialog + useCommentViewport behavior as Home PostCard) */}
+      <Dialog.Root
+        open={Boolean(commentPost)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) {
+            setCommentPost(null);
+            setReplyTarget(null);
+            setMentionOpen(false);
+          }
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="famo-comments-overlay" />
+          <Dialog.Content
             dir={isRtl ? 'rtl' : 'ltr'}
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('feed_moments.moments.comments')}
-            style={
-              vvBox
-                ? { top: `${vvBox.top}px`, height: `${vvBox.height}px` }
-                : undefined
-            }
-            className={cn(
-              'fixed inset-x-0 z-[105] flex flex-col items-center justify-end bg-black/55 backdrop-blur-[1px]',
-              !vvBox && 'inset-y-0'
-            )}
-            onClick={() => {
-              setCommentPost(null);
-              setReplyTarget(null);
-              setMentionOpen(false);
+            className="famo-comments-sheet"
+            style={reelCommentViewport.sheetStyle}
+            aria-describedby={undefined}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              commentsCloseRef.current?.focus({ preventScroll: true });
             }}
           >
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="flex max-h-[86%] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white text-gray-900 shadow-2xl"
-            >
-              {/* Drag handle + Header */}
-              <div className="shrink-0 border-b border-gray-100 px-4 pb-2.5 pt-2">
-                <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-gray-300" />
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-base font-bold text-gray-900">
-                    {t('feed_moments.moments.comments')}
-                  </h2>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleStartReelVideoComment}
-                      className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-3 py-1 text-xs font-bold text-white shadow-sm transition hover:opacity-95"
-                    >
-                      <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>
-                        {t('feed_moments.comments_ui.video_comment_btn', {
-                          defaultValue: 'تعليق بفيديو',
-                        })}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCommentPost(null);
-                        setReplyTarget(null);
-                        setMentionOpen(false);
-                      }}
-                      aria-label={t('feed_moments.post_card.close_comments')}
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200"
-                    >
-                      <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
+            <header className="famo-comments-heading">
+              <span className="famo-comments-handle" />
+              <div className="flex min-w-0 flex-1 items-center justify-between gap-2 pe-2">
+                <Dialog.Title>{t('feed_moments.moments.comments')}</Dialog.Title>
+                <button
+                  type="button"
+                  onClick={handleStartReelVideoComment}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-fuchsia-600 to-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:opacity-95"
+                >
+                  <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {t('feed_moments.comments_ui.video_comment_btn', {
+                      defaultValue: 'تعليق بفيديو',
+                    })}
+                  </span>
+                </button>
               </div>
+              <Dialog.Close
+                ref={commentsCloseRef}
+                aria-label={t('feed_moments.post_card.close_comments')}
+              >
+                <X size={20} />
+              </Dialog.Close>
+            </header>
 
-              {/* Scrollable Comments List */}
-              <div className="min-h-[140px] flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3">
-                {commentsLoading ? (
-                  <div className="flex justify-center py-8">
-                    <Loader2 className="h-6 w-6 animate-spin text-rose-500" aria-hidden="true" />
-                  </div>
-                ) : comments.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-gray-400">
-                    {t('feed_moments.moments.comments_empty')}
-                  </p>
-                ) : (
-                  comments.map((c) => {
-                    const authorName =
-                      c.author?.name || t('feed_moments.common.famo_member');
-                    const linkedVideoId = c.videoPostId || c.video_post_id || null;
-                    return (
-                      <div key={c.id} className="space-y-1.5">
-                        <div className="flex items-start gap-2.5 rounded-2xl bg-gray-50 px-3 py-2">
-                          <img
-                            src={c.author?.avatarUrl || '/default-avatar.svg'}
-                            alt=""
-                            className="h-7 w-7 shrink-0 rounded-full object-cover"
-                            onError={(e) => {
-                              if (!e.currentTarget.src.endsWith('/default-avatar.svg')) {
-                                e.currentTarget.src = '/default-avatar.svg';
-                              }
-                            }}
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-semibold text-gray-900">
-                              {authorName}
-                            </p>
-                            <p className="break-words text-sm text-gray-700" dir="auto">
-                              <PostCaption text={c.content || ''} />
-                            </p>
-                            {linkedVideoId && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setCommentPost(null);
-                                  stopAllPostPlayback();
-                                  onClose?.();
-                                  navigate(`/post/${linkedVideoId}`);
-                                }}
-                                className="mt-1.5 inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-200 bg-fuchsia-50 px-2.5 py-1 text-xs font-bold text-fuchsia-700 hover:bg-fuchsia-100"
-                              >
-                                <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>
-                                  {t('feed_moments.comments_ui.watch_video_reply', {
-                                    defaultValue: 'مشاهدة فيديو الرد',
-                                  })}
-                                </span>
-                                <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="ms-9 flex flex-wrap items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReplyTarget((prev) =>
-                                prev?.id === c.id ? null : { id: c.id, authorName }
-                              );
-                              setMentionOpen(false);
-                              commentInputRef.current?.focus({ preventScroll: true });
-                            }}
-                            className="text-xs font-medium text-gray-400 hover:text-indigo-600"
-                          >
-                            {t('feed_moments.post_card.reply')}
-                          </button>
-
-                          {isCommentPostOwner && (
+            {/* Scrollable Comments List */}
+            <div className="famo-comments-list space-y-3">
+              {commentsLoading ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin text-rose-500" aria-hidden="true" />
+                </div>
+              ) : comments.length === 0 ? (
+                <p className="py-8 text-center text-sm text-gray-400">
+                  {t('feed_moments.moments.comments_empty')}
+                </p>
+              ) : (
+                comments.map((c) => {
+                  const authorName =
+                    c.author?.name || t('feed_moments.common.famo_member');
+                  const linkedVideoId = c.videoPostId || c.video_post_id || null;
+                  return (
+                    <div key={c.id} className="space-y-1.5">
+                      <div className="flex items-start gap-2.5 rounded-2xl bg-gray-50 px-3 py-2">
+                        <img
+                          src={c.author?.avatarUrl || '/default-avatar.svg'}
+                          alt=""
+                          className="h-7 w-7 shrink-0 rounded-full object-cover"
+                          onError={(e) => {
+                            if (!e.currentTarget.src.endsWith('/default-avatar.svg')) {
+                              e.currentTarget.src = '/default-avatar.svg';
+                            }
+                          }}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-xs font-semibold text-gray-900">
+                            {authorName}
+                          </p>
+                          <p className="break-words text-sm text-gray-700" dir="auto">
+                            <PostCaption text={c.content || ''} />
+                          </p>
+                          {linkedVideoId && (
                             <button
                               type="button"
-                              onClick={() => handleStartReelVideoReply(c, c.id)}
-                              className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:text-rose-700"
+                              onClick={() => {
+                                setCommentPost(null);
+                                stopAllPostPlayback();
+                                onClose?.();
+                                navigate(`/post/${linkedVideoId}`);
+                              }}
+                              className="mt-1.5 inline-flex items-center gap-1.5 rounded-xl border border-fuchsia-200 bg-fuchsia-50 px-2.5 py-1 text-xs font-bold text-fuchsia-700 hover:bg-fuchsia-100"
                             >
-                              <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                              <Clapperboard className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>
-                                {t('feed_moments.comments_ui.creator_reply_video_btn', {
-                                  defaultValue: 'الرد بفيديو',
+                                {t('feed_moments.comments_ui.watch_video_reply', {
+                                  defaultValue: 'مشاهدة فيديو الرد',
                                 })}
                               </span>
+                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
                             </button>
                           )}
                         </div>
+                      </div>
 
-                        {c.replies?.length > 0 && (
-                          <div className="ms-7 space-y-1.5">
-                            {c.replies.map((r) => {
-                              const replyVideoId = r.videoPostId || r.video_post_id || null;
-                              return (
-                                <div key={r.id} className="rounded-xl bg-indigo-50/75 px-3 py-1.5">
-                                  <p className="text-xs font-semibold text-gray-900">
-                                    {r.author?.name || t('feed_moments.common.famo_member')}
-                                  </p>
-                                  <p className="break-words text-xs text-gray-700" dir="auto">
-                                    <PostCaption text={r.content || ''} />
-                                  </p>
-                                  {replyVideoId && (
+                      <div className="ms-9 flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReplyTarget((prev) =>
+                              prev?.id === c.id ? null : { id: c.id, authorName }
+                            );
+                            setMentionOpen(false);
+                            commentInputRef.current?.focus({ preventScroll: true });
+                          }}
+                          className="text-xs font-medium text-gray-400 hover:text-indigo-600"
+                        >
+                          {t('feed_moments.post_card.reply')}
+                        </button>
+
+                        {isCommentPostOwner && (
+                          <button
+                            type="button"
+                            onClick={() => handleStartReelVideoReply(c, c.id)}
+                            className="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:text-rose-700"
+                          >
+                            <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              {t('feed_moments.comments_ui.creator_reply_video_btn', {
+                                defaultValue: 'الرد بفيديو',
+                              })}
+                            </span>
+                          </button>
+                        )}
+                      </div>
+
+                      {c.replies?.length > 0 && (
+                        <div className="ms-7 space-y-1.5">
+                          {c.replies.map((r) => {
+                            const replyVideoId = r.videoPostId || r.video_post_id || null;
+                            return (
+                              <div key={r.id} className="rounded-xl bg-indigo-50/75 px-3 py-1.5">
+                                <p className="text-xs font-semibold text-gray-900">
+                                  {r.author?.name || t('feed_moments.common.famo_member')}
+                                </p>
+                                <p className="break-words text-xs text-gray-700" dir="auto">
+                                  <PostCaption text={r.content || ''} />
+                                </p>
+                                {replyVideoId && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setCommentPost(null);
+                                      stopAllPostPlayback();
+                                      onClose?.();
+                                      navigate(`/post/${replyVideoId}`);
+                                    }}
+                                    className="mt-1 inline-flex items-center gap-1 rounded-lg border border-fuchsia-200 bg-white px-2 py-0.5 text-[11px] font-bold text-fuchsia-700 hover:bg-fuchsia-50"
+                                  >
+                                    <Clapperboard className="h-3 w-3" aria-hidden="true" />
+                                    <span>
+                                      {t('feed_moments.comments_ui.watch_video_reply', {
+                                        defaultValue: 'مشاهدة فيديو الرد',
+                                      })}
+                                    </span>
+                                  </button>
+                                )}
+                                {isCommentPostOwner && (
+                                  <div className="mt-1">
                                     <button
                                       type="button"
-                                      onClick={() => {
-                                        setCommentPost(null);
-                                        stopAllPostPlayback();
-                                        onClose?.();
-                                        navigate(`/post/${replyVideoId}`);
-                                      }}
-                                      className="mt-1 inline-flex items-center gap-1 rounded-lg border border-fuchsia-200 bg-white px-2 py-0.5 text-[11px] font-bold text-fuchsia-700 hover:bg-fuchsia-50"
+                                      onClick={() => handleStartReelVideoReply(r, c.id)}
+                                      className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:text-rose-700"
                                     >
-                                      <Clapperboard className="h-3 w-3" aria-hidden="true" />
+                                      <Video className="h-3 w-3" aria-hidden="true" />
                                       <span>
-                                        {t('feed_moments.comments_ui.watch_video_reply', {
-                                          defaultValue: 'مشاهدة فيديو الرد',
+                                        {t('feed_moments.comments_ui.creator_reply_video_btn', {
+                                          defaultValue: 'الرد بفيديو',
                                         })}
                                       </span>
                                     </button>
-                                  )}
-                                  {isCommentPostOwner && (
-                                    <div className="mt-1">
-                                      <button
-                                        type="button"
-                                        onClick={() => handleStartReelVideoReply(r, c.id)}
-                                        className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600 hover:text-rose-700"
-                                      >
-                                        <Video className="h-3 w-3" aria-hidden="true" />
-                                        <span>
-                                          {t('feed_moments.comments_ui.creator_reply_video_btn', {
-                                            defaultValue: 'الرد بفيديو',
-                                          })}
-                                        </span>
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
 
-              {/* Pinned Keyboard-Safe Compose Area (Emoji + @mention + Reply) */}
-              <div className="shrink-0 space-y-2 border-t border-gray-100 bg-white px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
-                {replyTarget && (
-                  <div className="flex items-center justify-between rounded-xl bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
-                    <span className="truncate">
-                      {t('feed_moments.post_card.replying_to', {
-                        name: replyTarget.authorName,
-                      })}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setReplyTarget(null)}
-                      aria-label={t('feed_moments.post_card.cancel_reply')}
-                      className="text-indigo-500 hover:text-indigo-800"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )}
-
-                {mentionOpen && user?.id && (
-                  <div className="max-h-44 overflow-y-auto rounded-2xl border border-gray-200 bg-gray-50 p-2">
-                    <FriendsPicker
-                      variant="share"
-                      actionLabel={t('feed_moments.post_card.mention_action')}
-                      disabled={commentSending}
-                      hint={t('feed_moments.post_card.mention_hint')}
-                      onSelect={handleSelectReelMention}
-                    />
-                  </div>
-                )}
-
-                {/* Quick Emoji Strip */}
-                <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {QUICK_BAR_EMOJIS.map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      disabled={commentSending}
-                      onClick={() => handleSelectReelEmoji(emoji)}
-                      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-50 text-base transition hover:scale-110 hover:bg-amber-50"
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
-
-                <form onSubmit={handleSendComment} className="flex items-center gap-1.5">
-                  <CommentEmojiPopover
-                    disabled={commentSending}
-                    onSelectEmoji={handleSelectReelEmoji}
-                  />
-
+            {/* Pinned Keyboard-Safe Compose Area (Identical to Home PostCard) */}
+            <div className="famo-comments-compose">
+              {replyTarget && (
+                <div className="flex items-center justify-between text-xs text-indigo-600">
+                  <span className="truncate">
+                    {t('feed_moments.post_card.replying_to', {
+                      name: replyTarget.authorName,
+                    })}
+                  </span>
                   <button
                     type="button"
+                    onClick={() => setReplyTarget(null)}
+                    aria-label={t('feed_moments.post_card.cancel_reply')}
+                    className="text-indigo-500 hover:text-indigo-800"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              )}
+
+              {mentionOpen && user?.id && (
+                <div className="famo-comment-mentions">
+                  <FriendsPicker
+                    variant="share"
+                    actionLabel={t('feed_moments.post_card.mention_action')}
                     disabled={commentSending}
-                    aria-label={t('feed_moments.post_card.mention_friend_aria')}
-                    aria-expanded={mentionOpen}
-                    onClick={() => {
-                      if (!requireSignedIn()) return;
-                      setMentionOpen((v) => !v);
-                    }}
-                    className={cn(
-                      'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-sm font-bold transition',
-                      mentionOpen
-                        ? 'border-indigo-500 bg-indigo-600 text-white'
-                        : 'border-gray-200 bg-white text-gray-700 hover:bg-indigo-50 hover:text-indigo-600'
-                    )}
-                  >
-                    @
-                  </button>
-
-                  <input
-                    ref={commentInputRef}
-                    type="text"
-                    value={commentDraft}
-                    onChange={(e) => {
-                      const val = e.target.value.slice(0, 600);
-                      setCommentDraft(val);
-                      if (user?.id && /(?:^|\s)@$/.test(val)) {
-                        setMentionOpen(true);
-                      }
-                    }}
-                    placeholder={t('feed_moments.moments.comment_placeholder')}
-                    dir="auto"
-                    className="min-w-0 flex-1 rounded-full bg-gray-100 px-3.5 py-2 text-sm text-gray-900 outline-none focus:ring-2 focus:ring-rose-300"
+                    hint={t('feed_moments.post_card.mention_hint')}
+                    onSelect={handleSelectReelMention}
                   />
+                </div>
+              )}
 
+              {/* Quick Emoji Strip */}
+              <div className="flex items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {QUICK_BAR_EMOJIS.map((emoji) => (
                   <button
-                    type="submit"
-                    disabled={!commentDraft.trim() || commentSending}
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-500 text-white hover:bg-rose-600 disabled:opacity-40"
-                    aria-label={t('feed_moments.moments.send_comment')}
+                    key={emoji}
+                    type="button"
+                    disabled={commentSending}
+                    onClick={() => handleSelectReelEmoji(emoji)}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-50 text-base transition touch-manipulation hover:scale-110 hover:bg-amber-50"
                   >
-                    {commentSending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Send className="h-4 w-4" aria-hidden="true" />
-                    )}
+                    {emoji}
                   </button>
-                </form>
+                ))}
               </div>
+
+              <form onSubmit={handleSendComment} className="famo-comments-compose-row">
+                <CommentEmojiPopover
+                  disabled={commentSending}
+                  onSelectEmoji={handleSelectReelEmoji}
+                />
+
+                <button
+                  type="button"
+                  disabled={commentSending}
+                  aria-label={t('feed_moments.post_card.mention_friend_aria')}
+                  aria-expanded={mentionOpen}
+                  onClick={() => {
+                    if (!requireSignedIn()) return;
+                    setMentionOpen((v) => !v);
+                  }}
+                  className={cn(
+                    'famo-comment-mention-toggle transition touch-manipulation',
+                    mentionOpen && 'border-indigo-500 bg-indigo-600 text-white'
+                  )}
+                >
+                  @
+                </button>
+
+                <input
+                  ref={commentInputRef}
+                  type="text"
+                  value={commentDraft}
+                  onChange={(e) => {
+                    const val = e.target.value.slice(0, 600);
+                    setCommentDraft(val);
+                    if (user?.id && /(?:^|\s)@$/.test(val)) {
+                      setMentionOpen(true);
+                    }
+                  }}
+                  placeholder={t('feed_moments.moments.comment_placeholder')}
+                  dir="auto"
+                  className="flex-1 rounded-full bg-gray-100 px-4 py-2 text-gray-900 outline-none focus:ring-2 focus:ring-indigo-300"
+                />
+
+                <button
+                  type="submit"
+                  disabled={!commentDraft.trim() || commentSending}
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-white transition hover:bg-indigo-600 disabled:opacity-45"
+                  aria-label={t('feed_moments.moments.send_comment')}
+                >
+                  {commentSending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </form>
             </div>
-          </div>,
-          document.body
-        )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
 
       {/* Gift Panel */}
       {giftPost && (

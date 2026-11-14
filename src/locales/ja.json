@@ -1522,7 +1522,14 @@
       "source_muted": "Original video muted",
       "split_side": "Side by Side",
       "split_top": "Split Top/Bottom",
-      "title": "Imported Video Layout & Size (Composition)"
+      "title": "Imported Video Layout & Size (Composition)",
+      "pause_source": "Pause clip",
+      "play_source": "Play clip",
+      "restart_source": "Restart clip from beginning",
+      "scrub_source": "Scrub imported video",
+      "tap_pip_hint": "Or tap clip to pause/play",
+      "mute_source": "Mute clip audio",
+      "unmute_source": "Unmute clip audio"
     },
     "creative_worlds": {
       "back_home": "Famoに戻る",
@@ -2014,7 +2021,8 @@
       "tab_accessories": "Accessories",
       "tab_live_ar": "AR & Makeup",
       "tab_makeup": "Makeup",
-      "tab_style": "Toon & Style"
+      "tab_style": "Toon & Style",
+      "initializing_tracker": "Initializing smart face tracker..."
     },
     "interactive": {
       "open_original_comment_aria": "View {{author}}'s comment on original video",

@@ -22,7 +22,6 @@ export function createVideoFilterBinding({createProcessor=createLiveVideoFilter,
         if(ticket!==epoch||!current())return false;
         if(!eligibility.eligible){await reset(active);onChange({videoFilter:originalVideoFilter(),videoFilterError:FILTER_UNAVAILABLE_MESSAGE});return false;}
         if(!track)return true; // Save desired state while Camera is off; no capture.
-        if(active&&Boolean(active.needsAr)!==needsAr)await reset(active);
         if(active){active.processor.update(selection);onChange({videoFilter:selection,videoFilterError:''});return true;}
         const processor=createProcessor(selection,{onSample,onFailure:()=>{
           if(active?.processor!==processor||ticket!==epoch)return;

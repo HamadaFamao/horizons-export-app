@@ -1522,7 +1522,14 @@
       "source_muted": "صوت الفيديو الأصلي مكتوم",
       "split_side": "جنباً إلى جنب",
       "split_top": "انقسام علوي/سفلي",
-      "title": "تنسيق ومكان الفيديو المستورد (Composition)"
+      "title": "تنسيق ومكان الفيديو المستورد (Composition)",
+      "pause_source": "إيقاف المقطع",
+      "play_source": "تشغيل المقطع",
+      "restart_source": "إعادة المقطع من البداية",
+      "scrub_source": "تقديم أو إرجاع الفيديو المستورد",
+      "tap_pip_hint": "أو المس المقطع للإيقاف/التشغيل",
+      "mute_source": "كتم صوت المقطع",
+      "unmute_source": "تشغيل صوت المقطع"
     },
     "creative_worlds": {
       "back_home": "العودة إلى Famo",
@@ -2014,7 +2021,8 @@
       "tab_accessories": "اكسسوارات",
       "tab_live_ar": "مكياج و AR",
       "tab_makeup": "مكياج وتجميل",
-      "tab_style": "ستايل وكارتون"
+      "tab_style": "ستايل وكارتون",
+      "initializing_tracker": "جاري تفعيل تتبع الوجه الذكي..."
     },
     "interactive": {
       "open_original_comment_aria": "عرض تعليق {{author}} في الفيديو الأصلي",

@@ -151,12 +151,12 @@ export function drawSourceVideoComposition(
 
   ctx.save();
 
-  // Outer shadow + glass border
+  // Fast GPU-friendly drop shadow (avoids per-frame CPU shadowBlur on mobile)
   if (!box.isSplit || box.layout === 'split-side') {
     ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.52)';
-    ctx.shadowBlur = Math.max(10, Math.round(width * 0.022));
-    ctx.shadowOffsetY = 4;
+    roundedRectPath(ctx, px, py + 5, pw, ph + 2, radius + 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+    ctx.fill();
     roundedRectPath(ctx, px, py, pw, ph, radius);
     ctx.fillStyle = '#0f172a';
     ctx.fill();
@@ -262,13 +262,13 @@ export function drawReplyCommentStickerOnCanvas(ctx, sticker, avatarImg, width, 
   const top = Math.round(cy * height - cardH / 2);
   const radius = Math.round(Math.min(24, cardW * 0.055));
 
-  // Drop shadow + white/glass reply card
+  // Fast GPU-friendly drop shadow + white/glass reply card
   ctx.save();
-  ctx.shadowColor = 'rgba(15, 23, 42, 0.42)';
-  ctx.shadowBlur = 18;
-  ctx.shadowOffsetY = 6;
+  roundedRectPath(ctx, left, top + 6, cardW, cardH + 2, radius + 2);
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+  ctx.fill();
   roundedRectPath(ctx, left, top, cardW, cardH, radius);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
   ctx.fill();
   ctx.restore();
 

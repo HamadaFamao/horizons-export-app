@@ -18,6 +18,8 @@ import {
   SlidersHorizontal,
   Square,
   Video,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { RECORDING_STOP_BYTES, VIDEO_MAX_BYTES, videoSizeAllowed } from '../../lib/audioStudio/videoLimits.mjs';
@@ -36,7 +38,9 @@ import {
   ensureFaceLandmarker,
   getStyleEffectCssFilter,
   hasActiveArEffects,
+  preloadFaceLandmarkerIdle,
   renderArEffectsOnCanvas,
+  resetFaceArState,
 } from '@/lib/faceArEngine';
 import {
   DEFAULT_COMPOSITION_CONFIG,
@@ -77,6 +81,7 @@ async function createPausableAudioMix({
   microphone = true,
   sourceVideoElement = null,
   includeSourceAudio = false,
+  sourceMuted = false,
 }) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) throw new Error('WebAudio unavailable');
@@ -120,6 +125,9 @@ async function createPausableAudioMix({
     if (musicBlob || wantSourceAudio) {
       const safeLevel = musicBlob ? Math.min(1, Math.max(0, Number(level) || 0)) : 0;
       const divisor = Math.max(1, (microphone ? 1 : 0) + safeLevel + (wantSourceAudio ? 0.6 : 0));
+      let vidGain = null;
+      const baseVidGain = 0.65 / divisor;
+      let capturedSourceAudio = false;
 
       if (musicBlob) {
         decoded = await context.decodeAudioData(await musicBlob.arrayBuffer());
@@ -148,12 +156,13 @@ async function createPausableAudioMix({
       if (wantSourceAudio) {
         try {
           const vidSrc = context.createMediaElementSource(sourceVideoElement);
-          const vidGain = context.createGain();
-          vidGain.gain.value = 0.65 / divisor;
+          vidGain = context.createGain();
+          vidGain.gain.value = sourceMuted ? 0 : baseVidGain;
           vidSrc.connect(vidGain);
           vidGain.connect(destination);
           vidGain.connect(context.destination);
           nodes.push(vidSrc, vidGain);
+          capturedSourceAudio = true;
         } catch {
           /* Cross-origin media fallback keeps mic & music intact */
         }
@@ -161,6 +170,12 @@ async function createPausableAudioMix({
 
       return {
         audioTracks: destination.stream.getAudioTracks(),
+        hasCapturedSourceAudio: capturedSourceAudio,
+        setSourceMuted(muted) {
+          if (vidGain && !closed) {
+            vidGain.gain.value = muted ? 0 : baseVidGain;
+          }
+        },
         start() {
           if (closed) return;
           startedAt = context.currentTime;
@@ -194,6 +209,8 @@ async function createPausableAudioMix({
     // Standalone microphone path
     return {
       audioTracks: microphone ? cameraStream.getAudioTracks() : [],
+      hasCapturedSourceAudio: false,
+      setSourceMuted() {},
       start() {},
       async pause() {},
       async resume() {},
@@ -282,6 +299,10 @@ export default function MusicRecorder({
   const [soundUrl, setSoundUrl] = useState('');
   const [musicTime, setMusicTime] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [sourcePlaying, setSourcePlaying] = useState(false);
+  const [sourceTime, setSourceTime] = useState(0);
+  const [sourceDuration, setSourceDuration] = useState(0);
+  const [sourceMediaKey, setSourceMediaKey] = useState(0);
 
   // Phases: 'idle' | 'opening' | 'ready' | 'countdown' | 'recording' | 'paused' | 'finishing' | 'take' | 'saving'
   const [phase, setPhase] = useState('idle');
@@ -298,6 +319,9 @@ export default function MusicRecorder({
   const liveMix = useRef(null);
   const camera = useRef(null);
   const sourceVideoRef = useRef(null);
+  const sourcePausedByUserRef = useRef(false);
+  const sourceScrubbedByUserRef = useRef(false);
+  const sourceMediaBoundRef = useRef(false);
   const sourceThumbImgRef = useRef(null);
   const replyAvatarImgRef = useRef(null);
   const lastReplyBoxRef = useRef(null);
@@ -400,6 +424,8 @@ export default function MusicRecorder({
   useEffect(() => {
     if (hasActiveArEffects(arEffects)) {
       void ensureFaceLandmarker().catch(() => null);
+    } else {
+      resetFaceArState();
     }
   }, [arEffects]);
 
@@ -431,10 +457,58 @@ export default function MusicRecorder({
   }, [replyToComment?.authorAvatar]);
 
   useEffect(() => {
+    const isMuted = Boolean(effectiveComposition?.sourceMuted);
+    liveMix.current?.setSourceMuted?.(isMuted);
     const sv = sourceVideoRef.current;
     if (!sv) return;
-    sv.muted = Boolean(effectiveComposition?.sourceMuted) || !['recording'].includes(phase);
+    if (liveMix.current?.hasCapturedSourceAudio) {
+      sv.muted = false;
+    } else {
+      sv.muted = isMuted || !['recording'].includes(phase);
+    }
   }, [effectiveComposition?.sourceMuted, phase]);
+
+  const toggleSourceVideoPlayback = useCallback(() => {
+    const sv = sourceVideoRef.current;
+    if (!sv || !sourceVideoPost?.media_url) return;
+    if (sv.paused) {
+      sourcePausedByUserRef.current = false;
+      void sv.play().catch(() => {});
+    } else {
+      sourcePausedByUserRef.current = true;
+      sv.pause();
+    }
+  }, [sourceVideoPost?.media_url]);
+
+  const restartSourceVideo = useCallback(() => {
+    const sv = sourceVideoRef.current;
+    if (!sv || !sourceVideoPost?.media_url) return;
+    sv.currentTime = 0;
+    setSourceTime(0);
+    sourceScrubbedByUserRef.current = true;
+    if (!sourcePausedByUserRef.current) {
+      void sv.play().catch(() => {});
+    }
+  }, [sourceVideoPost?.media_url]);
+
+  const seekSourceVideo = useCallback(
+    (nextSec) => {
+      const sv = sourceVideoRef.current;
+      if (!sv || !sourceVideoPost?.media_url) return;
+      const safe = Math.max(0, Math.min(Number(nextSec) || 0, Math.max(0, (sv.duration || sourceDuration || 0) - 0.05)));
+      sv.currentTime = safe;
+      setSourceTime(safe);
+      sourceScrubbedByUserRef.current = true;
+    },
+    [sourceVideoPost?.media_url, sourceDuration]
+  );
+
+  const toggleSourceMute = useCallback(() => {
+    updateComposition({
+      ...effectiveComposition,
+      sourceMuted: !effectiveComposition?.sourceMuted,
+    });
+  }, [effectiveComposition, updateComposition]);
 
   const ownedBgBlobRef = useRef('');
   useEffect(
@@ -485,6 +559,10 @@ export default function MusicRecorder({
     clearInterval(countdownTimerRef.current);
     music.current?.pause();
     sourceVideoRef.current?.pause?.();
+    if (sourceMediaBoundRef.current) {
+      sourceMediaBoundRef.current = false;
+      setSourceMediaKey((k) => k + 1);
+    }
     stream.current?.getTracks().forEach((tr) => tr.stop());
     stream.current = null;
     if (camera.current) camera.current.srcObject = null;
@@ -523,8 +601,8 @@ export default function MusicRecorder({
     const videoEl = camera.current;
     if (!canvas || !videoEl) return undefined;
 
-    const targetW = aspectRatio === '16:9' ? 1280 : aspectRatio === '1:1' ? 720 : 720;
-    const targetH = aspectRatio === '16:9' ? 720 : aspectRatio === '1:1' ? 720 : 1280;
+    const targetW = aspectRatio === '16:9' ? 960 : aspectRatio === '1:1' ? 640 : 540;
+    const targetH = aspectRatio === '16:9' ? 540 : aspectRatio === '1:1' ? 640 : 960;
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW;
       canvas.height = targetH;
@@ -663,11 +741,14 @@ export default function MusicRecorder({
       if (locked.current || !session.current) return;
       locked.current = true;
       release();
+      preloadFaceLandmarkerIdle();
       const own = operation.current;
       setError('');
       setTake(null);
       setElapsedSec(0);
       recordAccumSecRef.current = 0;
+      sourcePausedByUserRef.current = false;
+      sourceScrubbedByUserRef.current = false;
       setPhase('opening');
 
       try {
@@ -838,12 +919,11 @@ export default function MusicRecorder({
         canvasStreamRef.current = videoSourceStream;
       }
 
-      const wantSourceAudio = Boolean(
-        sourceVideoPost?.media_url && sourceVideoRef.current && !effectiveComposition?.sourceMuted
-      );
+      const hasSourceVideo = Boolean(sourceVideoPost?.media_url && sourceVideoRef.current);
+      const isSourceMuted = Boolean(effectiveComposition?.sourceMuted);
 
       let audioTracks = [];
-      if ((sound && mixOnDevice) || wantSourceAudio) {
+      if ((sound && mixOnDevice) || hasSourceVideo) {
         const mixed = await createPausableAudioMix({
           cameraStream: stream.current,
           musicBlob: sound && mixOnDevice ? sound.originalBlob : null,
@@ -851,12 +931,14 @@ export default function MusicRecorder({
           level,
           microphone: mic,
           sourceVideoElement: sourceVideoRef.current,
-          includeSourceAudio: wantSourceAudio,
+          includeSourceAudio: hasSourceVideo,
+          sourceMuted: isSourceMuted,
         });
         if (!alive.current || own !== operation.current) {
           await mixed.close();
           return;
         }
+        sourceMediaBoundRef.current = Boolean(mixed.hasCapturedSourceAudio);
         liveMix.current = mixed;
         audioTracks = mixed.audioTracks;
       } else if (mic && stream.current.getAudioTracks().length > 0) {
@@ -868,7 +950,7 @@ export default function MusicRecorder({
         ...audioTracks,
       ]);
 
-      const videoBitsPerSecond = maxDurationSec > 240 ? 1_450_000 : 3_000_000;
+      const videoBitsPerSecond = maxDurationSec > 240 ? 1_450_000 : 2_600_000;
       const stopBytes = Math.max(10_000_000, maxSizeBytes || RECORDING_STOP_BYTES);
 
       const r = new MediaRecorder(combinedStream, {
@@ -919,9 +1001,15 @@ export default function MusicRecorder({
           try {
             liveMix.current?.start();
             if (sourceVideoPost?.media_url && sourceVideoRef.current) {
-              sourceVideoRef.current.currentTime = 0;
-              sourceVideoRef.current.muted = Boolean(effectiveComposition?.sourceMuted);
-              void sourceVideoRef.current.play().catch(() => {});
+              if (!sourcePausedByUserRef.current && !sourceScrubbedByUserRef.current) {
+                sourceVideoRef.current.currentTime = 0;
+              }
+              sourceVideoRef.current.muted = liveMix.current?.hasCapturedSourceAudio
+                ? false
+                : Boolean(effectiveComposition?.sourceMuted);
+              if (!sourcePausedByUserRef.current) {
+                void sourceVideoRef.current.play().catch(() => {});
+              }
             }
           } catch {
             discard.current = true;
@@ -933,9 +1021,13 @@ export default function MusicRecorder({
         };
       } else {
         if (sourceVideoPost?.media_url && sourceVideoRef.current) {
-          sourceVideoRef.current.currentTime = 0;
-          sourceVideoRef.current.muted = true;
-          void sourceVideoRef.current.play().catch(() => {});
+          if (!sourcePausedByUserRef.current && !sourceScrubbedByUserRef.current) {
+            sourceVideoRef.current.currentTime = 0;
+          }
+          sourceVideoRef.current.muted = Boolean(effectiveComposition?.sourceMuted);
+          if (!sourcePausedByUserRef.current) {
+            void sourceVideoRef.current.play().catch(() => {});
+          }
         }
         if (sound && music.current) {
           music.current.currentTime = offset;
@@ -1005,7 +1097,7 @@ export default function MusicRecorder({
       if (sound && !mixOnDevice && music.current) {
         void music.current.play().catch(() => {});
       }
-      if (sourceVideoPost?.media_url && sourceVideoRef.current) {
+      if (sourceVideoPost?.media_url && sourceVideoRef.current && !sourcePausedByUserRef.current) {
         void sourceVideoRef.current.play().catch(() => {});
       }
       rec.resume();
@@ -1041,7 +1133,7 @@ export default function MusicRecorder({
     }
   }
 
-  // Interactive pointer drag on canvas for Reply Sticker or Video Comment PiP box
+  // Interactive pointer drag or quick-tap Play/Pause on canvas for Reply Sticker or Video Comment PiP/Split box
   const handleCanvasPointerDown = (e) => {
     const canvas = renderCanvasRef.current;
     if (!canvas) return;
@@ -1058,7 +1150,7 @@ export default function MusicRecorder({
         h: 0.2,
       };
       if (Math.abs(nx - box.x) <= box.w / 2 + 0.04 && Math.abs(ny - box.y) <= box.h / 2 + 0.04) {
-        canvasDragRef.current = { kind: 'reply' };
+        canvasDragRef.current = { kind: 'reply', startX: e.clientX, startY: e.clientY, startAt: Date.now(), moved: false };
         e.currentTarget.setPointerCapture?.(e.pointerId);
         return;
       }
@@ -1067,20 +1159,32 @@ export default function MusicRecorder({
     if (sourceVideoPost) {
       const compBox = resolveCompositionBox(effectiveComposition, aspectRatio);
       if (
-        !compBox.isSplit &&
         nx >= compBox.rx - 0.03 &&
         nx <= compBox.rx + compBox.rw + 0.03 &&
         ny >= compBox.ry - 0.03 &&
         ny <= compBox.ry + compBox.rh + 0.03
       ) {
-        canvasDragRef.current = { kind: 'pip' };
+        canvasDragRef.current = {
+          kind: compBox.isSplit ? 'split_source' : 'pip',
+          startX: e.clientX,
+          startY: e.clientY,
+          startAt: Date.now(),
+          moved: false,
+        };
         e.currentTarget.setPointerCapture?.(e.pointerId);
       }
     }
   };
 
   const handleCanvasPointerMove = (e) => {
-    if (!canvasDragRef.current) return;
+    const drag = canvasDragRef.current;
+    if (!drag) return;
+    if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) <= 8 && !drag.moved) {
+      return;
+    }
+    drag.moved = true;
+    if (drag.kind === 'split_source') return;
+
     const canvas = renderCanvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -1088,17 +1192,21 @@ export default function MusicRecorder({
     const nx = Math.max(0.08, Math.min(0.92, (e.clientX - rect.left) / rect.width));
     const ny = Math.max(0.08, Math.min(0.82, (e.clientY - rect.top) / rect.height));
 
-    if (canvasDragRef.current.kind === 'reply') {
+    if (drag.kind === 'reply') {
       updateReplyPos({ ...effectiveReplyPos, x: nx, y: ny });
-    } else if (canvasDragRef.current.kind === 'pip') {
+    } else if (drag.kind === 'pip') {
       updateComposition({ ...effectiveComposition, customX: nx, customY: ny });
     }
   };
 
   const handleCanvasPointerUp = (e) => {
-    if (!canvasDragRef.current) return;
+    const drag = canvasDragRef.current;
+    if (!drag) return;
     canvasDragRef.current = null;
     e.currentTarget.releasePointerCapture?.(e.pointerId);
+    if ((drag.kind === 'pip' || drag.kind === 'split_source') && !drag.moved && Date.now() - drag.startAt < 400) {
+      toggleSourceVideoPlayback();
+    }
   };
 
   const busy = ['opening', 'finishing', 'saving'].includes(phase);
@@ -1513,6 +1621,92 @@ export default function MusicRecorder({
                 </div>
               )}
 
+              {/* Floating Imported Source Video Independent Transport Bar (Play/Pause/Scrub/Mute before & DURING recording!) */}
+              {cameraVisible && sourceVideoPost?.media_url && activeTool === 'none' && (
+                <div className="pointer-events-auto absolute inset-x-3 bottom-24 z-25 mx-auto flex max-w-md items-center gap-2 rounded-2xl border border-indigo-400/35 bg-slate-950/90 px-3 py-2 text-white shadow-2xl backdrop-blur-xl">
+                  <button
+                    type="button"
+                    onClick={toggleSourceVideoPlayback}
+                    aria-pressed={sourcePlaying}
+                    className={cn(
+                      'inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold shadow transition touch-manipulation active:scale-95 cursor-pointer',
+                      sourcePlaying
+                        ? 'bg-indigo-600 text-white hover:bg-indigo-500'
+                        : 'bg-emerald-500 text-white hover:bg-emerald-400'
+                    )}
+                  >
+                    {sourcePlaying ? (
+                      <>
+                        <Pause className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                        <span>
+                          {t('studio_ai.composition.pause_source', { defaultValue: 'إيقاف المقطع' })}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                        <span>
+                          {t('studio_ai.composition.play_source', { defaultValue: 'تشغيل المقطع' })}
+                        </span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={restartSourceVideo}
+                    title={t('studio_ai.composition.restart_source', { defaultValue: 'إعادة المقطع من البداية' })}
+                    aria-label={t('studio_ai.composition.restart_source', { defaultValue: 'إعادة المقطع من البداية' })}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white/90 hover:bg-white/20 touch-manipulation active:scale-95 cursor-pointer"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5 px-1">
+                    <input
+                      type="range"
+                      min="0"
+                      max={Math.max(1, sourceDuration || 1)}
+                      step="0.1"
+                      value={Math.min(sourceTime, Math.max(1, sourceDuration || 1))}
+                      onChange={(e) => seekSourceVideo(Number(e.target.value))}
+                      aria-label={t('studio_ai.composition.scrub_source', { defaultValue: 'تقديم أو إرجاع الفيديو المستورد' })}
+                      className="h-1.5 w-full cursor-pointer accent-indigo-400"
+                    />
+                    <div className="flex items-center justify-between text-[10px] font-semibold text-white/70">
+                      <span>{formatDuration(sourceTime)}</span>
+                      <span className="truncate px-1 text-[9px] text-indigo-300">
+                        {t('studio_ai.composition.tap_pip_hint', { defaultValue: 'أو المس المقطع للإيقاف/التشغيل' })}
+                      </span>
+                      <span>{formatDuration(sourceDuration || 0)}</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={toggleSourceMute}
+                    aria-pressed={!effectiveComposition?.sourceMuted}
+                    aria-label={
+                      effectiveComposition?.sourceMuted
+                        ? t('studio_ai.composition.unmute_source', { defaultValue: 'تشغيل صوت المقطع' })
+                        : t('studio_ai.composition.mute_source', { defaultValue: 'كتم صوت المقطع' })
+                    }
+                    className={cn(
+                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border transition touch-manipulation active:scale-95 cursor-pointer',
+                      effectiveComposition?.sourceMuted
+                        ? 'border-rose-400/40 bg-rose-500/25 text-rose-200'
+                        : 'border-white/15 bg-white/10 text-white'
+                    )}
+                  >
+                    {effectiveComposition?.sourceMuted ? (
+                      <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              )}
+
               {/* Bottom Camera Shutter / Fullscreen Take Action Bar */}
               <div className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-center gap-3 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-8">
                 {phase === 'ready' && (
@@ -1773,6 +1967,7 @@ export default function MusicRecorder({
       <video ref={camera} hidden muted playsInline autoPlay aria-hidden="true" />
       {sourceVideoPost?.media_url && (
         <video
+          key={`src-${sourceVideoPost.id || 'v'}-${sourceMediaKey}`}
           ref={sourceVideoRef}
           src={sourceVideoPost.media_url}
           crossOrigin="anonymous"
@@ -1781,6 +1976,15 @@ export default function MusicRecorder({
           playsInline
           preload="auto"
           aria-hidden="true"
+          onPlay={() => setSourcePlaying(true)}
+          onPause={() => setSourcePlaying(false)}
+          onLoadedMetadata={(e) => {
+            const d = Number(e.currentTarget.duration);
+            if (Number.isFinite(d) && d > 0) setSourceDuration(d);
+          }}
+          onTimeUpdate={(e) => {
+            setSourceTime(e.currentTarget.currentTime || 0);
+          }}
         />
       )}
 

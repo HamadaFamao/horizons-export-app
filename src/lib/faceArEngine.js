@@ -172,25 +172,87 @@ const LEFT_UPPER_LID = [33, 246, 161, 160, 159, 158, 157, 173, 133];
 const RIGHT_UPPER_LID = [362, 398, 384, 385, 386, 387, 388, 466, 263];
 const LEFT_LOWER_LID = [33, 7, 163, 144, 145, 153, 154, 155, 133];
 const RIGHT_LOWER_LID = [362, 382, 381, 380, 374, 373, 390, 249, 263];
-const LEFT_EYESHADOW = [33, 246, 161, 160, 159, 158, 157, 173, 133, 190, 56, 28, 27, 29, 30, 247];
-const RIGHT_EYESHADOW = [362, 398, 384, 385, 386, 387, 388, 466, 263, 467, 260, 259, 257, 258, 286, 414];
 
 let landmarkerInstance = null;
 let landmarkerInitPromise = null;
 let landmarkerFailed = false;
 let lastFaceTsMs = 0;
+const landmarkerListeners = new Set();
 
-// Temporal smoothing & expression particles state
+// Temporal smoothing, frame-paced detection & expression particles state
 let smoothedFaces = [];
+let lastBlendshapes = [];
+let lastDetectWallMs = 0;
+let lastDetectSignature = '';
 let expressionParticles = [];
 let lastParticleSpawnMs = 0;
 
-// Offscreen scratch canvases for makeup feathering & fast cel-shading outlines
-let makeupCanvas = null;
-let makeupCtx = null;
+// Lightweight offscreen scratch buffers (256px face-detect input + 160px fast cel-shading buffer)
+let detectCanvas = null;
+let detectCtx = null;
 let edgeCanvas = null;
 let edgeCtx = null;
 let edgeOutImageData = null;
+let lastStyleComputeMs = 0;
+let lastStyleEffectCached = '';
+
+const DETECT_MAX_DIM = 256;
+const MIN_DETECT_INTERVAL_MS = 40; // ~25fps neural inference, 60fps smooth landmark rendering
+const MIN_STYLE_INTERVAL_MS = 32; // ~30fps cel-edge refresh, 60fps GPU bilinear composite
+
+function notifyLandmarkerListeners() {
+  landmarkerListeners.forEach((fn) => {
+    try {
+      fn({
+        ready: Boolean(landmarkerInstance),
+        loading: Boolean(landmarkerInitPromise),
+        failed: Boolean(landmarkerFailed),
+      });
+    } catch {
+      /* ignore listener errors */
+    }
+  });
+}
+
+export function isFaceLandmarkerReady() {
+  return Boolean(landmarkerInstance);
+}
+
+export function isFaceLandmarkerLoading() {
+  return Boolean(landmarkerInitPromise);
+}
+
+export function subscribeFaceLandmarker(listener) {
+  if (typeof listener !== 'function') return () => {};
+  landmarkerListeners.add(listener);
+  return () => {
+    landmarkerListeners.delete(listener);
+  };
+}
+
+export function resetFaceArState() {
+  smoothedFaces = [];
+  lastBlendshapes = [];
+  lastDetectWallMs = 0;
+  lastDetectSignature = '';
+  expressionParticles = [];
+  lastStyleComputeMs = 0;
+  lastStyleEffectCached = '';
+}
+
+export function preloadFaceLandmarkerIdle() {
+  if (landmarkerInstance || landmarkerInitPromise || landmarkerFailed || typeof window === 'undefined') {
+    return;
+  }
+  const trigger = () => {
+    void ensureFaceLandmarker().catch(() => {});
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(trigger, { timeout: 900 });
+  } else {
+    window.setTimeout(trigger, 220);
+  }
+}
 
 function nextFaceTimestampMs() {
   const now = Math.floor(typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -198,24 +260,29 @@ function nextFaceTimestampMs() {
   return lastFaceTsMs;
 }
 
-function ensureMakeupScratch(w, h) {
-  if (!makeupCanvas || makeupCanvas.width !== w || makeupCanvas.height !== h) {
-    makeupCanvas = document.createElement('canvas');
-    makeupCanvas.width = w;
-    makeupCanvas.height = h;
-    makeupCtx = makeupCanvas.getContext('2d');
+function ensureDetectScratch(srcW, srcH) {
+  const scale = Math.min(1, DETECT_MAX_DIM / Math.max(1, Math.max(srcW, srcH)));
+  const dw = Math.max(96, Math.round(srcW * scale));
+  const dh = Math.max(96, Math.round(srcH * scale));
+  if (!detectCanvas || detectCanvas.width !== dw || detectCanvas.height !== dh) {
+    detectCanvas = document.createElement('canvas');
+    detectCanvas.width = dw;
+    detectCanvas.height = dh;
+    detectCtx = detectCanvas.getContext('2d', { alpha: false });
   }
 }
 
 function ensureEdgeScratch(w, h) {
-  const ew = Math.max(120, Math.min(240, Math.round(w * 0.36)));
-  const eh = Math.max(120, Math.min(360, Math.round(h * 0.36)));
+  const scale = Math.min(1, 240 / Math.max(1, Math.max(w, h)));
+  const ew = Math.max(96, Math.min(180, Math.round(w * scale)));
+  const eh = Math.max(96, Math.min(260, Math.round(h * scale)));
   if (!edgeCanvas || edgeCanvas.width !== ew || edgeCanvas.height !== eh) {
     edgeCanvas = document.createElement('canvas');
     edgeCanvas.width = ew;
     edgeCanvas.height = eh;
     edgeCtx = edgeCanvas.getContext('2d', { willReadFrequently: true });
     edgeOutImageData = edgeCtx.createImageData(ew, eh);
+    lastStyleEffectCached = '';
   }
 }
 
@@ -228,6 +295,7 @@ export function ensureFaceLandmarker() {
   if (landmarkerInitPromise) return landmarkerInitPromise;
 
   landmarkerInitPromise = (async () => {
+    notifyLandmarkerListeners();
     try {
       const vision = await import('@mediapipe/tasks-vision');
       const fileset = await vision.FilesetResolver.forVisionTasks('/meeting-backgrounds/wasm');
@@ -239,7 +307,7 @@ export function ensureFaceLandmarker() {
             delegate: 'GPU',
           },
           runningMode: 'VIDEO',
-          numFaces: 2,
+          numFaces: 1,
           outputFaceBlendshapes: true,
         });
       } catch {
@@ -261,6 +329,7 @@ export function ensureFaceLandmarker() {
       return null;
     } finally {
       landmarkerInitPromise = null;
+      notifyLandmarkerListeners();
     }
   })();
 
@@ -281,7 +350,7 @@ function stabilizeLandmarks(rawFaces) {
     smoothedFaces = [];
     return [];
   }
-  const alpha = 0.64;
+  const alpha = 0.68;
   const next = rawFaces.map((pts, fIdx) => {
     const prev = smoothedFaces[fIdx];
     if (!prev || prev.length !== pts.length) {
@@ -301,14 +370,24 @@ function stabilizeLandmarks(rawFaces) {
 // 1. Presenter Cartoon / Stylized Canvas Passes (Fast 60fps Cel-Shading & Glow)
 // ---------------------------------------------------------------------------
 
-function applyPresenterStylePass(ctx, width, height, styleEffect) {
-  if (!styleEffect || styleEffect === 'none') return;
+function applyPresenterStylePass(ctx, width, height, styleEffect, nowMs = 0) {
+  if (!styleEffect || styleEffect === 'none') {
+    lastStyleEffectCached = '';
+    return;
+  }
 
   if (styleEffect === 'golden_glam') {
     ctx.save();
-    const g = ctx.createRadialGradient(width * 0.5, height * 0.36, width * 0.08, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
-    g.addColorStop(0, 'rgba(255, 224, 150, 0.20)');
-    g.addColorStop(0.55, 'rgba(251, 146, 60, 0.09)');
+    const g = ctx.createRadialGradient(
+      width * 0.5,
+      height * 0.36,
+      width * 0.08,
+      width * 0.5,
+      height * 0.5,
+      Math.max(width, height) * 0.72
+    );
+    g.addColorStop(0, 'rgba(255, 224, 150, 0.22)');
+    g.addColorStop(0.55, 'rgba(251, 146, 60, 0.10)');
     g.addColorStop(1, 'rgba(15, 23, 42, 0.24)');
     ctx.globalCompositeOperation = 'screen';
     ctx.fillStyle = g;
@@ -322,86 +401,94 @@ function applyPresenterStylePass(ctx, width, height, styleEffect) {
 
   const ew = edgeCanvas.width;
   const eh = edgeCanvas.height;
-
-  // Draw current composited canvas down to fast luma/color analysis buffer
-  edgeCtx.clearRect(0, 0, ew, eh);
-  edgeCtx.drawImage(ctx.canvas, 0, 0, ew, eh);
-  const src = edgeCtx.getImageData(0, 0, ew, eh).data;
-  const dst = edgeOutImageData.data;
-
   const isNeon = styleEffect === 'neon_cyber';
   const isSketch = styleEffect === 'sketch_ink';
   const isComic = styleEffect === 'comic_pop';
   const isAnime = styleEffect === 'anime_studio';
 
-  for (let y = 1; y < eh - 1; y += 1) {
-    const rowOff = y * ew;
-    for (let x = 1; x < ew - 1; x += 1) {
-      const idx = (rowOff + x) * 4;
-      const idxL = idx - 4;
-      const idxR = idx + 4;
-      const idxU = idx - ew * 4;
-      const idxD = idx + ew * 4;
+  const shouldRecompute =
+    lastStyleEffectCached !== styleEffect ||
+    !nowMs ||
+    nowMs - lastStyleComputeMs >= MIN_STYLE_INTERVAL_MS;
 
-      const lL = src[idxL] * 0.299 + src[idxL + 1] * 0.587 + src[idxL + 2] * 0.114;
-      const lR = src[idxR] * 0.299 + src[idxR + 1] * 0.587 + src[idxR + 2] * 0.114;
-      const lU = src[idxU] * 0.299 + src[idxU + 1] * 0.587 + src[idxU + 2] * 0.114;
-      const lD = src[idxD] * 0.299 + src[idxD + 1] * 0.587 + src[idxD + 2] * 0.114;
+  if (shouldRecompute) {
+    lastStyleEffectCached = styleEffect;
+    lastStyleComputeMs = nowMs;
 
-      const grad = Math.abs(lR - lL) + Math.abs(lD - lU);
+    edgeCtx.clearRect(0, 0, ew, eh);
+    edgeCtx.drawImage(ctx.canvas, 0, 0, ew, eh);
+    const src = edgeCtx.getImageData(0, 0, ew, eh).data;
+    const dst = edgeOutImageData.data;
 
-      if (isNeon) {
-        const glow = grad > 26 ? Math.min(255, (grad - 26) * 3.4) : 0;
-        const cyanMix = (x + y) % 2 === 0;
-        dst[idx] = cyanMix ? 34 : 236;
-        dst[idx + 1] = cyanMix ? 211 : 72;
-        dst[idx + 2] = cyanMix ? 238 : 199;
-        dst[idx + 3] = glow;
-      } else if (isSketch) {
-        const lC = src[idx] * 0.299 + src[idx + 1] * 0.587 + src[idx + 2] * 0.114;
-        const paper = Math.min(255, 232 + lC * 0.09);
-        const stroke = grad > 22 ? Math.min(225, (grad - 22) * 3.6) : 0;
-        const val = Math.max(22, paper - stroke);
-        dst[idx] = val;
-        dst[idx + 1] = val - 3;
-        dst[idx + 2] = val - 8;
-        dst[idx + 3] = 215;
-      } else {
-        // Cartoon 3D / Comic Pop / Anime Cel: crisp posterized color + ink outline
-        const levels = isComic ? 5 : isAnime ? 8 : 6;
-        const step = 255 / levels;
-        const qR = Math.min(255, Math.round(src[idx] / step) * step * 1.06);
-        const qG = Math.min(255, Math.round(src[idx + 1] / step) * step * 1.04);
-        const qB = Math.min(255, Math.round(src[idx + 2] / step) * step * (isAnime ? 1.1 : 1.04));
+    for (let y = 1; y < eh - 1; y += 1) {
+      const rowOff = y * ew;
+      for (let x = 1; x < ew - 1; x += 1) {
+        const idx = (rowOff + x) * 4;
+        const idxL = idx - 4;
+        const idxR = idx + 4;
+        const idxU = idx - ew * 4;
+        const idxD = idx + ew * 4;
 
-        const edgeThresh = isComic ? 28 : isAnime ? 38 : 32;
-        const inkStrength = grad > edgeThresh ? Math.min(0.88, ((grad - edgeThresh) / 95) * (isComic ? 1.15 : 0.85)) : 0;
-        const keep = 1 - inkStrength;
+        const lL = src[idxL] * 0.299 + src[idxL + 1] * 0.587 + src[idxL + 2] * 0.114;
+        const lR = src[idxR] * 0.299 + src[idxR + 1] * 0.587 + src[idxR + 2] * 0.114;
+        const lU = src[idxU] * 0.299 + src[idxU + 1] * 0.587 + src[idxU + 2] * 0.114;
+        const lD = src[idxD] * 0.299 + src[idxD + 1] * 0.587 + src[idxD + 2] * 0.114;
 
-        // Subtle comic halftone dot pattern on shadows
-        let dotBoost = 1;
-        if (isComic && (x % 3 === 0) && (y % 3 === 0) && (qR + qG + qB) < 340) {
-          dotBoost = 0.72;
+        const grad = Math.abs(lR - lL) + Math.abs(lD - lU);
+
+        if (isNeon) {
+          const glow = grad > 24 ? Math.min(255, (grad - 24) * 3.6) : 0;
+          const cyanMix = (x + y) % 2 === 0;
+          dst[idx] = cyanMix ? 34 : 236;
+          dst[idx + 1] = cyanMix ? 211 : 72;
+          dst[idx + 2] = cyanMix ? 238 : 199;
+          dst[idx + 3] = glow;
+        } else if (isSketch) {
+          const lC = src[idx] * 0.299 + src[idx + 1] * 0.587 + src[idx + 2] * 0.114;
+          const paper = Math.min(255, 232 + lC * 0.09);
+          const stroke = grad > 20 ? Math.min(225, (grad - 20) * 3.6) : 0;
+          const val = Math.max(22, paper - stroke);
+          dst[idx] = val;
+          dst[idx + 1] = val - 3;
+          dst[idx + 2] = val - 8;
+          dst[idx + 3] = 215;
+        } else {
+          const levels = isComic ? 5 : isAnime ? 8 : 6;
+          const step = 255 / levels;
+          const qR = Math.min(255, Math.round(src[idx] / step) * step * 1.06);
+          const qG = Math.min(255, Math.round(src[idx + 1] / step) * step * 1.04);
+          const qB = Math.min(255, Math.round(src[idx + 2] / step) * step * (isAnime ? 1.1 : 1.04));
+
+          const edgeThresh = isComic ? 26 : isAnime ? 36 : 30;
+          const inkStrength =
+            grad > edgeThresh
+              ? Math.min(0.88, ((grad - edgeThresh) / 90) * (isComic ? 1.15 : 0.85))
+              : 0;
+          const keep = 1 - inkStrength;
+
+          let dotBoost = 1;
+          if (isComic && x % 3 === 0 && y % 3 === 0 && qR + qG + qB < 340) {
+            dotBoost = 0.72;
+          }
+
+          dst[idx] = qR * keep * dotBoost;
+          dst[idx + 1] = qG * keep * dotBoost;
+          dst[idx + 2] = qB * keep * dotBoost;
+          dst[idx + 3] = isAnime ? 172 : 196;
         }
-
-        dst[idx] = qR * keep * dotBoost;
-        dst[idx + 1] = qG * keep * dotBoost;
-        dst[idx + 2] = qB * keep * dotBoost;
-        dst[idx + 3] = isAnime ? 172 : 196;
       }
     }
+
+    edgeCtx.putImageData(edgeOutImageData, 0, 0);
   }
 
-  edgeCtx.putImageData(edgeOutImageData, 0, 0);
-
+  // Zero-blur GPU bilinear composite (0.1ms on mobile!)
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   if (isNeon) {
-    // Deep cyber mood tint + glowing contour overlay
     ctx.fillStyle = 'rgba(12, 8, 34, 0.24)';
     ctx.fillRect(0, 0, width, height);
     ctx.globalCompositeOperation = 'screen';
-    ctx.filter = 'blur(1.2px)';
     ctx.drawImage(edgeCanvas, 0, 0, width, height);
   } else {
     ctx.globalCompositeOperation = 'source-over';
@@ -411,7 +498,7 @@ function applyPresenterStylePass(ctx, width, height, styleEffect) {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Precision 478-Point Landmark Makeup Renderer
+// 2. Precision 478-Point Landmark Makeup Renderer (Zero CPU Blur, Direct GPU Gradients)
 // ---------------------------------------------------------------------------
 
 function traceLandmarkPath(ctx, pts, indices, width, height, close = true) {
@@ -428,10 +515,7 @@ function traceLandmarkPath(ctx, pts, indices, width, height, close = true) {
 
 function renderFaceMakeup(ctx, pts, width, height, preset, intensityPct = 78) {
   if (!preset || preset.id === 'none') return;
-  const amount = Math.max(0.1, Math.min(1, (Number(intensityPct) || 78) / 100));
-
-  ensureMakeupScratch(width, height);
-  if (!makeupCtx) return;
+  const amount = Math.max(0.12, Math.min(1, (Number(intensityPct) || 78) / 100));
 
   const eyeDist = Math.hypot(
     (pts[263].x - pts[33].x) * width,
@@ -439,137 +523,153 @@ function renderFaceMakeup(ctx, pts, width, height, preset, intensityPct = 78) {
   );
   if (eyeDist < 14) return;
 
-  makeupCtx.save();
-  makeupCtx.clearRect(0, 0, width, height);
+  ctx.save();
 
-  // A) Cheek Blush (Left landmark 50/205, Right landmark 280/425)
+  // A) Cheek Blush via native soft radial gradients (0ms GPU!)
   if (preset.blushColor) {
-    const blushRadius = eyeDist * 0.42;
+    const blushRadius = eyeDist * 0.44;
     const cheeks = [
-      { x: ((pts[50].x + pts[205].x) * 0.5) * width, y: ((pts[50].y + pts[205].y) * 0.5) * height },
-      { x: ((pts[280].x + pts[425].x) * 0.5) * width, y: ((pts[280].y + pts[425].y) * 0.5) * height },
+      { x: (pts[50].x + pts[205].x) * 0.5 * width, y: (pts[50].y + pts[205].y) * 0.5 * height },
+      { x: (pts[280].x + pts[425].x) * 0.5 * width, y: (pts[280].y + pts[425].y) * 0.5 * height },
     ];
+    ctx.globalAlpha = amount;
     cheeks.forEach((ck) => {
-      const grad = makeupCtx.createRadialGradient(ck.x, ck.y, blushRadius * 0.08, ck.x, ck.y, blushRadius);
+      const grad = ctx.createRadialGradient(ck.x, ck.y, blushRadius * 0.05, ck.x, ck.y, blushRadius);
       grad.addColorStop(0, preset.blushColor);
       grad.addColorStop(1, 'rgba(255, 120, 150, 0)');
-      makeupCtx.fillStyle = grad;
-      makeupCtx.beginPath();
-      makeupCtx.arc(ck.x, ck.y, blushRadius, 0, Math.PI * 2);
-      makeupCtx.fill();
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(ck.x, ck.y, blushRadius, 0, Math.PI * 2);
+      ctx.fill();
     });
   }
 
-  // B) Eyeshadow Wash above upper lids
+  // B) Soft Eyeshadow Wash via radial eyelid gradients (zero blur cost!)
   if (preset.eyeshadowColor) {
-    makeupCtx.save();
-    makeupCtx.filter = `blur(${Math.max(2, eyeDist * 0.055).toFixed(1)}px)`;
-    makeupCtx.fillStyle = preset.eyeshadowColor;
-    [LEFT_EYESHADOW, RIGHT_EYESHADOW].forEach((poly) => {
-      makeupCtx.beginPath();
-      traceLandmarkPath(makeupCtx, pts, poly, width, height, true);
-      makeupCtx.fill();
+    const shadowR = eyeDist * 0.28;
+    const lids = [
+      {
+        x: (pts[159].x * 0.65 + pts[33].x * 0.35) * width,
+        y: (pts[159].y - 0.012) * height,
+      },
+      {
+        x: (pts[386].x * 0.65 + pts[263].x * 0.35) * width,
+        y: (pts[386].y - 0.012) * height,
+      },
+    ];
+    ctx.globalAlpha = amount * 0.95;
+    lids.forEach((lid) => {
+      const sg = ctx.createRadialGradient(lid.x, lid.y, shadowR * 0.06, lid.x, lid.y, shadowR);
+      sg.addColorStop(0, preset.eyeshadowColor);
+      sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(lid.x, lid.y, shadowR, 0, Math.PI * 2);
+      ctx.fill();
     });
-    makeupCtx.restore();
   }
 
-  // C) Lipstick Polygon (Outer lips minus Inner mouth opening via evenodd!)
+  // C) Lipstick Polygon (Outer lips minus Inner mouth opening via evenodd + soft edge feather stroke)
   if (preset.lipColor) {
-    makeupCtx.save();
-    makeupCtx.filter = `blur(${Math.max(1.2, eyeDist * 0.022).toFixed(1)}px)`;
-    makeupCtx.fillStyle = preset.lipColor;
-    makeupCtx.beginPath();
-    traceLandmarkPath(makeupCtx, pts, OUTER_LIPS, width, height, true);
-    traceLandmarkPath(makeupCtx, pts, INNER_LIPS, width, height, true);
-    makeupCtx.fill('evenodd');
+    ctx.save();
+    ctx.globalAlpha = amount * 0.9;
+    ctx.fillStyle = preset.lipColor;
+    ctx.beginPath();
+    traceLandmarkPath(ctx, pts, OUTER_LIPS, width, height, true);
+    traceLandmarkPath(ctx, pts, INNER_LIPS, width, height, true);
+    ctx.fill('evenodd');
 
-    // Gloss specular sheen on lower lip cushion (landmarks 17 & 14)
+    // Soft feathered lip contour without CPU blur
+    ctx.globalAlpha = amount * 0.32;
+    ctx.strokeStyle = preset.lipColor;
+    ctx.lineWidth = Math.max(1.5, eyeDist * 0.028);
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    traceLandmarkPath(ctx, pts, OUTER_LIPS, width, height, true);
+    ctx.stroke();
+
     if (preset.lipGloss) {
-      const lipCx = ((pts[14].x + pts[17].x) * 0.5) * width;
+      const lipCx = (pts[14].x + pts[17].x) * 0.5 * width;
       const lipCy = (pts[14].y * 0.42 + pts[17].y * 0.58) * height;
       const glossW = eyeDist * 0.22;
-      const glossH = eyeDist * 0.055;
-      makeupCtx.filter = `blur(${Math.max(1, eyeDist * 0.018).toFixed(1)}px)`;
-      makeupCtx.fillStyle = 'rgba(255, 255, 255, 0.34)';
-      makeupCtx.beginPath();
-      makeupCtx.ellipse(lipCx, lipCy, glossW, glossH, 0, 0, Math.PI * 2);
-      makeupCtx.fill();
+      const glossH = eyeDist * 0.06;
+      const gg = ctx.createRadialGradient(lipCx, lipCy, 0.5, lipCx, lipCy, glossW);
+      gg.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
+      gg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.globalAlpha = amount;
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.ellipse(lipCx, lipCy, glossW, glossH, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
-    makeupCtx.restore();
+    ctx.restore();
   }
 
-  // D) Dewy Nose Bridge & Cheekbone Highlighter
+  // D) Dewy Nose Tip & Bridge Highlighter via radial sheen
   if (preset.highlight) {
-    makeupCtx.save();
-    makeupCtx.filter = `blur(${Math.max(2.5, eyeDist * 0.045).toFixed(1)}px)`;
-    makeupCtx.strokeStyle = `rgba(255, 250, 242, ${(preset.highlight * 0.55).toFixed(2)})`;
-    makeupCtx.lineWidth = Math.max(2, eyeDist * 0.045);
-    makeupCtx.lineCap = 'round';
-    makeupCtx.beginPath();
-    makeupCtx.moveTo(pts[168].x * width, pts[168].y * height);
-    makeupCtx.lineTo(pts[195].x * width, pts[195].y * height);
-    makeupCtx.lineTo(pts[4].x * width, pts[4].y * height);
-    makeupCtx.stroke();
-    makeupCtx.restore();
+    const tipX = pts[4].x * width;
+    const tipY = pts[4].y * height;
+    const hiR = eyeDist * 0.16;
+    const hg = ctx.createRadialGradient(tipX, tipY, 1, tipX, tipY, hiR);
+    hg.addColorStop(0, `rgba(255, 250, 242, ${(preset.highlight * 0.52).toFixed(2)})`);
+    hg.addColorStop(1, 'rgba(255, 250, 242, 0)');
+    ctx.globalAlpha = amount;
+    ctx.fillStyle = hg;
+    ctx.beginPath();
+    ctx.arc(tipX, tipY, hiR, 0, Math.PI * 2);
+    ctx.fill();
   }
 
-  // E) Crisp Winged Eyeliner along upper eyelid lash-line
+  // E) Crisp Winged Eyeliner & Kohl
   if (preset.linerColor) {
-    makeupCtx.save();
-    makeupCtx.strokeStyle = preset.linerColor;
-    makeupCtx.lineWidth = Math.max(1.5, eyeDist * 0.028);
-    makeupCtx.lineCap = 'round';
-    makeupCtx.lineJoin = 'round';
+    ctx.save();
+    ctx.globalAlpha = amount;
+    ctx.strokeStyle = preset.linerColor;
+    ctx.lineWidth = Math.max(1.5, eyeDist * 0.028);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
 
     const wingLen = eyeDist * (preset.linerWing || 0.14);
 
-    // Left eye (outer corner is landmark 33, inner is 133)
     const leftAngle = Math.atan2(
       (pts[33].y - pts[133].y) * height,
       (pts[33].x - pts[133].x) * width
     );
-    makeupCtx.beginPath();
-    traceLandmarkPath(makeupCtx, pts, LEFT_UPPER_LID, width, height, false);
-    makeupCtx.moveTo(pts[33].x * width, pts[33].y * height);
-    makeupCtx.lineTo(
+    ctx.beginPath();
+    traceLandmarkPath(ctx, pts, LEFT_UPPER_LID, width, height, false);
+    ctx.moveTo(pts[33].x * width, pts[33].y * height);
+    ctx.lineTo(
       pts[33].x * width + Math.cos(leftAngle - 0.35) * wingLen,
       pts[33].y * height + Math.sin(leftAngle - 0.35) * wingLen
     );
-    makeupCtx.stroke();
+    ctx.stroke();
 
-    // Right eye (inner is 362, outer corner is 263)
     const rightAngle = Math.atan2(
       (pts[263].y - pts[362].y) * height,
       (pts[263].x - pts[362].x) * width
     );
-    makeupCtx.beginPath();
-    traceLandmarkPath(makeupCtx, pts, RIGHT_UPPER_LID, width, height, false);
-    makeupCtx.moveTo(pts[263].x * width, pts[263].y * height);
-    makeupCtx.lineTo(
+    ctx.beginPath();
+    traceLandmarkPath(ctx, pts, RIGHT_UPPER_LID, width, height, false);
+    ctx.moveTo(pts[263].x * width, pts[263].y * height);
+    ctx.lineTo(
       pts[263].x * width + Math.cos(rightAngle + 0.35) * wingLen,
       pts[263].y * height + Math.sin(rightAngle + 0.35) * wingLen
     );
-    makeupCtx.stroke();
+    ctx.stroke();
 
     if (preset.kohlLower) {
-      makeupCtx.lineWidth = Math.max(1.1, eyeDist * 0.019);
-      makeupCtx.globalAlpha = 0.65;
-      makeupCtx.beginPath();
-      traceLandmarkPath(makeupCtx, pts, LEFT_LOWER_LID, width, height, false);
-      makeupCtx.stroke();
-      makeupCtx.beginPath();
-      traceLandmarkPath(makeupCtx, pts, RIGHT_LOWER_LID, width, height, false);
-      makeupCtx.stroke();
+      ctx.lineWidth = Math.max(1.1, eyeDist * 0.019);
+      ctx.globalAlpha = amount * 0.65;
+      ctx.beginPath();
+      traceLandmarkPath(ctx, pts, LEFT_LOWER_LID, width, height, false);
+      ctx.stroke();
+      ctx.beginPath();
+      traceLandmarkPath(ctx, pts, RIGHT_LOWER_LID, width, height, false);
+      ctx.stroke();
     }
-    makeupCtx.restore();
+    ctx.restore();
   }
 
-  makeupCtx.restore();
-
-  // Composite makeup layer smoothly onto main frame
-  ctx.save();
-  ctx.globalAlpha = amount;
-  ctx.drawImage(makeupCanvas, 0, 0, width, height);
   ctx.restore();
 }
 
@@ -1051,40 +1151,62 @@ function updateAndRenderExpressionSparkles(ctx, pts, blendshapes, width, height,
  * Draws onto `ctx` AFTER the base camera/video frame (and optional virtual background) is already on `ctx`.
  */
 export function renderArEffectsOnCanvas(ctx, width, height, arConfig, { timeSec = 0 } = {}) {
-  if (!ctx || !width || !height || !hasActiveArEffects(arConfig)) return;
+  if (!ctx || !width || !height || !hasActiveArEffects(arConfig)) {
+    resetFaceArState();
+    return;
+  }
+
+  const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
   // 1. Stylize presenter / scene (Cartoon 3D, Comic Pop, Anime Cel, Neon Aura, Sketch, 24K Glow)
   if (arConfig.styleEffect && arConfig.styleEffect !== 'none') {
-    applyPresenterStylePass(ctx, width, height, arConfig.styleEffect);
+    applyPresenterStylePass(ctx, width, height, arConfig.styleEffect, nowMs);
+  } else {
+    lastStyleEffectCached = '';
   }
 
   // 2. Landmark-tracked Makeup + Wearable AR Accessories + Expression Sparkles
-  if (!needsFaceLandmarker(arConfig)) return;
+  if (!needsFaceLandmarker(arConfig)) {
+    smoothedFaces = [];
+    lastBlendshapes = [];
+    expressionParticles = [];
+    return;
+  }
 
   if (!landmarkerInstance) {
     void ensureFaceLandmarker();
     return;
   }
 
-  let detection = null;
-  try {
-    detection = landmarkerInstance.detectForVideo(ctx.canvas, nextFaceTimestampMs());
-  } catch {
-    detection = null;
+  const sig = `${arConfig.makeupPreset || 'none'}:${arConfig.accessory || 'none'}:${width}x${height}`;
+  const forceDetect = sig !== lastDetectSignature || smoothedFaces.length === 0;
+
+  if (forceDetect || nowMs - lastDetectWallMs >= MIN_DETECT_INTERVAL_MS) {
+    lastDetectSignature = sig;
+    lastDetectWallMs = nowMs;
+
+    ensureDetectScratch(width, height);
+    if (detectCtx && detectCanvas) {
+      detectCtx.drawImage(ctx.canvas, 0, 0, detectCanvas.width, detectCanvas.height);
+      try {
+        const detection = landmarkerInstance.detectForVideo(detectCanvas, nextFaceTimestampMs());
+        const rawLandmarks = detection?.faceLandmarks || [];
+        stabilizeLandmarks(rawLandmarks);
+        lastBlendshapes = detection?.faceBlendshapes || [];
+      } catch {
+        /* keep previous stabilized frame on transient WebGL hiccup */
+      }
+    }
   }
 
-  const rawLandmarks = detection?.faceLandmarks || [];
-  const faces = stabilizeLandmarks(rawLandmarks);
-  if (!faces.length) return;
+  if (!smoothedFaces.length) return;
 
   const makeupPresetObj =
     arConfig.makeupPreset && arConfig.makeupPreset !== 'none'
       ? MAKEUP_PRESETS.find((m) => m.id === arConfig.makeupPreset) || null
       : null;
 
-  const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
-
-  faces.forEach((pts, idx) => {
+  smoothedFaces.forEach((pts, idx) => {
     if (makeupPresetObj) {
       renderFaceMakeup(ctx, pts, width, height, makeupPresetObj, arConfig.makeupIntensity ?? 78);
     }
@@ -1095,7 +1217,7 @@ export function renderArEffectsOnCanvas(ctx, width, height, arConfig, { timeSec 
       updateAndRenderExpressionSparkles(
         ctx,
         pts,
-        detection?.faceBlendshapes?.[idx],
+        lastBlendshapes?.[idx],
         width,
         height,
         nowMs

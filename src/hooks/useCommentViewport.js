@@ -5,9 +5,16 @@ export default function useCommentViewport(open, postRef) {
   const [layout, setLayout] = useState({ typing: false });
   useEffect(() => {
     if (!open) { setLayout({ typing: false }); return; }
+    try {
+      if (window.navigator?.virtualKeyboard) {
+        window.navigator.virtualKeyboard.overlaysContent = true;
+      }
+    } catch {
+      /* ignore unsupported virtualKeyboard */
+    }
     const viewport = window.visualViewport;
     const baseline = Math.max(window.innerHeight, viewport?.height || 0);
-    const bounds = postRef.current?.getBoundingClientRect();
+    const bounds = postRef?.current?.getBoundingClientRect?.();
     const feedPosition = { left: window.scrollX, top: window.scrollY, behavior: 'instant' };
     const originalUrl = window.location.href;
     let wasTyping = false;
