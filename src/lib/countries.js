@@ -6,9 +6,9 @@ let cachePromise = null;
 
 /**
  * Fetch all countries from Supabase with caching
- * Maps database columns (name_en) to app interface
+ * Maps database columns (name_en, name_ar) to app interface
  * Generates flagUrl dynamically from code
- * @returns {Promise<Array>} Array of { id, code, name, flagEmoji, flagUrl }
+ * @returns {Promise<Array>} Array of { id, code, name, nameAr, flagEmoji, flagUrl }
  */
 export async function getAllCountries() {
   // Return cached data if available
@@ -27,7 +27,7 @@ export async function getAllCountries() {
       // Schema has: code, name_en, name_ar, flag (emoji)
       const { data, error } = await supabase
         .from('countries')
-        .select('code, name_en, flag')
+        .select('code, name_en, name_ar, flag')
         .order('name_en', { ascending: true });
 
       if (error) {
@@ -40,6 +40,7 @@ export async function getAllCountries() {
         id: row.code, // Use code as ID
         code: row.code,
         name: row.name_en, // Map name_en to name
+        nameAr: row.name_ar || '',
         flagEmoji: row.flag,
         // Generate flag image URL dynamically
         flagUrl: `https://flagcdn.com/w40/${row.code.toLowerCase()}.png`,

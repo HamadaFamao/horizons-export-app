@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Search, Edit, Ban, Shield, Trash2, Eye } from 'lucide-react';
+import { Loader2, Search, Edit, Ban, Shield, Trash2, Eye, Mail, MailWarning, Users } from 'lucide-react';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import CountrySelect from '@/components/CountrySelect';
 import { DEFAULT_AVATAR } from '@/lib/constants';
@@ -18,6 +18,8 @@ import UserPostsList from '@/components/UserPostsList';
 export default function AdminUsers() {
   const [users, setUsers] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [emailFilterTab, setEmailFilterTab] = useState('with_email'); // 'with_email' | 'without_email' | 'all'
+  const [emailCounts, setEmailCounts] = useState({ with_email: 0, without_email: 0, all: 0 });
   const [loading, setLoading] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -137,11 +139,43 @@ export default function AdminUsers() {
     }
   };
 
-  const fetchUsers = async (currentPage = page) => {
+  const fetchEmailCounts = async () => {
+    try {
+      const [allRes, withRes, withoutRes] = await Promise.all([
+        supabase.from('v_users_admin').select('*', { count: 'exact', head: true }),
+        supabase
+          .from('v_users_admin')
+          .select('*', { count: 'exact', head: true })
+          .not('email', 'is', null)
+          .neq('email', ''),
+        supabase
+          .from('v_users_admin')
+          .select('*', { count: 'exact', head: true })
+          .or('email.is.null,email.eq.'),
+      ]);
+      setEmailCounts({
+        all: allRes.count || 0,
+        with_email: withRes.count || 0,
+        without_email: withoutRes.count || 0,
+      });
+    } catch {
+      // non-fatal stats count error
+    }
+  };
+
+  const fetchUsers = async (currentPage = page, currentTab = emailFilterTab) => {
     setLoading(true);
 
     let countQuery = supabase.from('v_users_admin').select('*', { count: 'exact', head: true });
     let query = supabase.from('v_users_admin').select('*');
+
+    if (currentTab === 'with_email') {
+      countQuery = countQuery.not('email', 'is', null).neq('email', '');
+      query = query.not('email', 'is', null).neq('email', '');
+    } else if (currentTab === 'without_email') {
+      countQuery = countQuery.or('email.is.null,email.eq.');
+      query = query.or('email.is.null,email.eq.');
+    }
 
     if (searchTerm) {
       const filter = `name.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%,profile_id.eq.${parseInt(searchTerm) || 0}`;
@@ -186,14 +220,21 @@ export default function AdminUsers() {
   };
 
   useEffect(() => {
-    fetchUsers();
+    fetchEmailCounts();
+    fetchUsers(0, 'with_email');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleTabChange = (nextTab) => {
+    setEmailFilterTab(nextTab);
+    setPage(0);
+    fetchUsers(0, nextTab);
+  };
 
   const handleSearch = (e) => {
     e.preventDefault();
     setPage(0);
-    fetchUsers(0);
+    fetchUsers(0, emailFilterTab);
   };
 
   const handleSaveChanges = async () => {
@@ -292,8 +333,50 @@ export default function AdminUsers() {
 
   return (
     <div className="p-4 md:p-6">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h1 className="text-2xl font-bold">Users Management</h1>
+      </div>
+
+      {/* Separate Real Email Accounts vs No-Email (Virtual/Demo) Accounts */}
+      <div className="flex flex-wrap gap-2 mb-4">
+        <button
+          type="button"
+          onClick={() => handleTabChange('with_email')}
+          className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+            emailFilterTab === 'with_email'
+              ? 'border-sky-600 bg-sky-600 text-white shadow-sm'
+              : 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100'
+          }`}
+        >
+          <Mail className="h-3.5 w-3.5" />
+          <span>Real Users With Email ({emailCounts.with_email})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleTabChange('without_email')}
+          className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+            emailFilterTab === 'without_email'
+              ? 'border-amber-600 bg-amber-600 text-white shadow-sm'
+              : 'border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100'
+          }`}
+        >
+          <MailWarning className="h-3.5 w-3.5" />
+          <span>Without Email — Virtual / Demo ({emailCounts.without_email})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleTabChange('all')}
+          className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+            emailFilterTab === 'all'
+              ? 'border-slate-800 bg-slate-800 text-white shadow-sm'
+              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+          }`}
+        >
+          <Users className="h-3.5 w-3.5" />
+          <span>All Accounts ({emailCounts.all})</span>
+        </button>
       </div>
 
       <form onSubmit={handleSearch} className="flex gap-2 mb-6">
@@ -325,20 +408,41 @@ export default function AdminUsers() {
           </TableHeader>
           <TableBody>
             {loading ? (
-                <TableRow><TableCell colSpan={9} className="text-center"><Loader2 className="mx-auto animate-spin" /></TableCell></TableRow>
+                <TableRow><TableCell colSpan={10} className="text-center"><Loader2 className="mx-auto animate-spin" /></TableCell></TableRow>
             ) : users.map(user => (
               <TableRow key={user.user_uuid}>
-                <TableCell className="flex items-center gap-2">
+                <TableCell className="flex items-center gap-2.5">
                     <img
                         src={user.avatar_url || DEFAULT_AVATAR}
                         onError={(e) => { e.target.src = DEFAULT_AVATAR; }}
                         alt="avatar"
-                        className="w-10 h-10 rounded-full object-cover"
+                        className="w-10 h-10 rounded-full object-cover shrink-0"
                     />
-                    <span>{user.name}</span>
+                    <div className="min-w-0">
+                      <div className="font-medium text-slate-900 truncate">{user.name}</div>
+                      {user.email ? (
+                        <div className="text-[11px] font-mono text-sky-700 truncate max-w-[200px]">
+                          {user.email}
+                        </div>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 border border-amber-200">
+                          No Email (Virtual)
+                        </span>
+                      )}
+                    </div>
                 </TableCell>
                 <TableCell>{user.profile_id}</TableCell>
-                <TableCell>{user.email}</TableCell>
+                <TableCell>
+                  {user.email ? (
+                    <span className="inline-flex items-center gap-1 rounded bg-sky-50 px-2 py-0.5 font-mono text-xs text-sky-800 border border-sky-200">
+                      {user.email}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 border border-amber-200">
+                      بدون بريد / No Email
+                    </span>
+                  )}
+                </TableCell>
                 <TableCell>{user.gender}</TableCell>
                 <TableCell>{user.age}</TableCell>
                 <TableCell>{user.from_country}</TableCell>
@@ -738,7 +842,7 @@ export default function AdminUsers() {
                 </TableCell>
               </TableRow>
             ))}
-            {!loading && users.length === 0 && <TableRow><TableCell colSpan={9} className="text-center p-4 text-gray-500">No users found.</TableCell></TableRow>}
+            {!loading && users.length === 0 && <TableRow><TableCell colSpan={10} className="text-center p-4 text-gray-500">No users found.</TableCell></TableRow>}
           </TableBody>
         </Table>
       </div>
@@ -746,7 +850,7 @@ export default function AdminUsers() {
       {/* Pagination */}
       <div className="flex items-center justify-between mt-4 px-2">
         <span className="text-sm text-slate-500">
-          Showing {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, totalCount)} of {totalCount} users
+          Showing {totalCount === 0 ? 0 : page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, totalCount)} of {totalCount} users
         </span>
         <div className="flex items-center gap-2">
           <Button
@@ -754,7 +858,7 @@ export default function AdminUsers() {
             disabled={page === 0 || loading}
             onClick={() => { setPage(p => p - 1); fetchUsers(page - 1); }}
           >← Prev</Button>
-          <span className="text-sm font-medium">Page {page + 1} of {Math.ceil(totalCount / PAGE_SIZE)}</span>
+          <span className="text-sm font-medium">Page {page + 1} of {Math.max(1, Math.ceil(totalCount / PAGE_SIZE))}</span>
           <Button
             variant="outline" size="sm"
             disabled={(page + 1) * PAGE_SIZE >= totalCount || loading}

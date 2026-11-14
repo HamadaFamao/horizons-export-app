@@ -8189,7 +8189,9 @@
       "super_like_btn": "إعجاب فائق",
       "super_like_free": "إعجاب فائق (مجاناً)",
       "super_like_coins": "إعجاب فائق ({{coins}} عملة)",
-      "like_btn": "إعجاب"
+      "like_btn": "إعجاب",
+      "view_details_btn": "التفاصيل",
+      "card_details_title": "تفاصيل البطاقة"
     },
     "matches": {
       "likes_you_title": "أشخاص أعجبوا بك ({{count}})",
@@ -8311,7 +8313,7 @@
       "stat_messages": "رسائل اللعبة",
       "enroll_panel_title": "تفعيل اشتراك حسابات فامو التجريبية داخل اللعبة",
       "enroll_panel_desc": "ابحث عن أي حساب في فامو وفعّله فوراً كرجل أو امرأة داخل نبض فامو مع صور وبطاقة جاهزة للاختبار.",
-      "search_placeholder": "ابحث بالاسم أو رقم المعرّف Profile ID...",
+      "search_placeholder": "ابحث بالاسم أو البريد الإلكتروني أو اسم اللعبة أو الرقم...",
       "search_btn": "بحث",
       "account_enrolled_title": "تم تفعيل الحساب داخل نبض فامو",
       "activate_male": "تفعيل كـ رجل",
@@ -8323,7 +8325,22 @@
       "badge_demo": "تجريبي",
       "badge_real": "حقيقي",
       "badge_paused": "متوقف",
-      "card_removed": "تم حذف البطاقة من اللعبة."
-    }
+      "card_removed": "تم حذف البطاقة من اللعبة.",
+      "tab_with_email": "حسابات ببريد إلكتروني — مستخدمون حقيقيون ({{count}})",
+      "tab_without_email": "حسابات بدون بريد إلكتروني — افتراضية / تجريبية ({{count}})",
+      "no_email_badge": "بدون بريد إلكتروني (افتراضي)",
+      "create_game_profile_btn": "إنشاء بروفايل اللعبة",
+      "edit_game_profile_btn": "تعديل بروفايل اللعبة",
+      "modal_create_title": "إنشاء بروفايل مستقل داخل اللعبة",
+      "modal_edit_title": "تعديل بروفايل اللعبة",
+      "modal_isolated_hint": "بيانات وصور اللعبة منفصلة تماماً عن بيانات الحساب الأصلي على فامو.",
+      "generate_random_btn": "توليد بيانات عشوائية مستقلة",
+      "preset_photos_label": "أو أضف صورة جاهزة بضغطة واحدة:",
+      "save_profile_btn": "حفظ بروفايل اللعبة",
+      "profile_saved_toast": "تم حفظ بروفايل اللعبة بنجاح",
+      "linked_account_label": "الحساب المرتبط"
+    },
+    "country_search_placeholder": "اكتب أول حروف من اسم الدولة...",
+    "country_no_results": "لا توجد نتائج مطابقة"
   }
 }

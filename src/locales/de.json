@@ -8189,7 +8189,9 @@
       "super_like_btn": "Super Like",
       "super_like_free": "Super Like (Free)",
       "super_like_coins": "Super Like ({{coins}} coins)",
-      "like_btn": "Like"
+      "like_btn": "Like",
+      "view_details_btn": "Details",
+      "card_details_title": "Card Details"
     },
     "matches": {
       "likes_you_title": "People Who Liked You ({{count}})",
@@ -8311,7 +8313,7 @@
       "stat_messages": "Game Messages",
       "enroll_panel_title": "Activate Existing Famo Test Accounts in Crush",
       "enroll_panel_desc": "Search any real/test Famo account and enroll it in 1 click as Male or Female for immediate cross-testing.",
-      "search_placeholder": "Search by Famo name or Profile ID...",
+      "search_placeholder": "Search by name, email, game name, or ID...",
       "search_btn": "Search",
       "account_enrolled_title": "Account enrolled in Famo Crush",
       "activate_male": "Activate Male",
@@ -8323,7 +8325,22 @@
       "badge_demo": "Demo",
       "badge_real": "Real",
       "badge_paused": "Paused",
-      "card_removed": "Game card removed."
-    }
+      "card_removed": "Game card removed.",
+      "tab_with_email": "Accounts With Email — Real Users ({{count}})",
+      "tab_without_email": "Accounts Without Email — Virtual / Demo ({{count}})",
+      "no_email_badge": "No Email (Virtual)",
+      "create_game_profile_btn": "Create Game Profile",
+      "edit_game_profile_btn": "Edit Game Profile",
+      "modal_create_title": "Create Isolated Game Profile",
+      "modal_edit_title": "Edit Game Profile",
+      "modal_isolated_hint": "Game data & photos are 100% isolated from the original Famo account.",
+      "generate_random_btn": "Generate Random Persona",
+      "preset_photos_label": "Or add a ready portrait in 1 click:",
+      "save_profile_btn": "Save Game Profile",
+      "profile_saved_toast": "Game profile saved",
+      "linked_account_label": "Account"
+    },
+    "country_search_placeholder": "Type first letters of country...",
+    "country_no_results": "No matching results found"
   }
 }

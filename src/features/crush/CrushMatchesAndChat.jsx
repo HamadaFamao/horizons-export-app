@@ -12,10 +12,10 @@ import {
   EyeOff,
   Flag,
   Heart,
+  HeartHandshake,
   Infinity as InfinityIcon,
   Loader2,
   Lock,
-  HeartHandshake,
   Send,
   Shield,
   ShieldCheck,
@@ -58,27 +58,42 @@ export default function CrushMatchesAndChat({
   const navigate = useNavigate();
   const { fetchWalletData } = useCoins();
 
+  const callbacksRef = useRef({
+    onEntitlementsUpdate,
+    onCountersRefresh,
+    onSelectMatchId,
+    t,
+  });
+  callbacksRef.current = {
+    onEntitlementsUpdate,
+    onCountersRefresh,
+    onSelectMatchId,
+    t,
+  };
+
   const [loading, setLoading] = useState(true);
   const [matches, setMatches] = useState([]);
   const [likesYou, setLikesYou] = useState([]);
   const [busyLikeId, setBusyLikeId] = useState(null);
+  const [previewLikeItem, setPreviewLikeItem] = useState(null);
 
-  // Active thread state
   const [threadLoading, setThreadLoading] = useState(false);
   const [threadData, setThreadData] = useState(null);
   const [draftMsg, setDraftMsg] = useState('');
   const [sending, setSending] = useState(false);
   const [updatingPerm, setUpdatingPerm] = useState(false);
 
-  // Modals / Drawers
   const [profileSheetOpen, setProfileSheetOpen] = useState(false);
   const [quotaModalOpen, setQuotaModalOpen] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
-  const [safetyAction, setSafetyAction] = useState(null); // { action, targetId, name }
+  const [safetyAction, setSafetyAction] = useState(null);
   const [reportReason, setReportReason] = useState('inappropriate');
   const [busySafety, setBusySafety] = useState(false);
 
   const messagesEndRef = useRef(null);
+  const loadedMatchIdRef = useRef(null);
+  const matchesListRef = useRef([]);
+  matchesListRef.current = matches;
 
   const isUnlimited = Boolean(entitlements?.is_unlimited);
   const messagesRemaining = Number(entitlements?.messages_remaining ?? 0);
@@ -90,58 +105,85 @@ export default function CrushMatchesAndChat({
     message_pack_amount: 25,
   };
 
-  const loadInbox = useCallback(async () => {
-    setLoading(true);
+  const loadInbox = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
       const res = await listCrushMatchesAndLikes();
-      setMatches(Array.isArray(res?.matches) ? res.matches : []);
-      setLikesYou(Array.isArray(res?.likes_you) ? res.likes_you : []);
-      if (res?.entitlements) {
-        onEntitlementsUpdate?.(res.entitlements);
+      if (res) {
+        setMatches(Array.isArray(res.matches) ? res.matches : []);
+        setLikesYou(Array.isArray(res.likes_you) ? res.likes_you : []);
+        if (res.entitlements) {
+          callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
+        }
       }
     } catch (err) {
-      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
+      if (!silent) {
+        toast({
+          title: callbacksRef.current.t('common.error'),
+          description: err.message,
+          variant: 'destructive',
+        });
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }, [onEntitlementsUpdate, t]);
+  }, []);
 
   useEffect(() => {
-    loadInbox();
+    loadInbox({ silent: false });
   }, [loadInbox]);
 
-  const loadThread = useCallback(
-    async (matchId) => {
-      if (!matchId) {
-        setThreadData(null);
-        return;
-      }
+  const loadThread = useCallback(async (matchId, { background = false } = {}) => {
+    if (!matchId) {
+      loadedMatchIdRef.current = null;
+      setThreadData(null);
+      setThreadLoading(false);
+      return;
+    }
+
+    const switchingMatch = loadedMatchIdRef.current !== matchId;
+    if (!background && switchingMatch) {
       setThreadLoading(true);
-      try {
-        const res = await getCrushMessages(matchId);
+    }
+
+    try {
+      const res = await getCrushMessages(matchId);
+      if (res && res.success !== false && res.peer) {
+        loadedMatchIdRef.current = matchId;
         setThreadData(res);
-        if (res?.entitlements) {
-          onEntitlementsUpdate?.(res.entitlements);
+        if (res.entitlements) {
+          callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
         }
-        // Clear unread badge on local match item
-        setMatches((prev) =>
-          prev.map((m) => (m.match_id === matchId ? { ...m, unread_count: 0 } : m))
+        const hadUnread = matchesListRef.current.some(
+          (m) => m.match_id === matchId && Number(m.unread_count || 0) > 0
         );
-        onCountersRefresh?.();
-      } catch (err) {
-        toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
-      } finally {
-        setThreadLoading(false);
+        if (hadUnread) {
+          setMatches((prev) =>
+            prev.map((m) => (m.match_id === matchId ? { ...m, unread_count: 0 } : m))
+          );
+          callbacksRef.current.onCountersRefresh?.();
+        }
       }
-    },
-    [onCountersRefresh, onEntitlementsUpdate, t]
-  );
+    } catch (err) {
+      if (!background) {
+        toast({
+          title: callbacksRef.current.t('common.error'),
+          description: err.message,
+          variant: 'destructive',
+        });
+      }
+    } finally {
+      setThreadLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (selectedMatchId) {
-      loadThread(selectedMatchId);
+      loadThread(selectedMatchId, { background: false });
     } else {
+      loadedMatchIdRef.current = null;
       setThreadData(null);
+      setThreadLoading(false);
     }
   }, [selectedMatchId, loadThread]);
 
@@ -159,14 +201,15 @@ export default function CrushMatchesAndChat({
       if (res?.success === false) {
         throw new Error(res.error || 'swipe_failed');
       }
-      if (res?.entitlements) onEntitlementsUpdate?.(res.entitlements);
+      if (res?.entitlements) callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
+      setPreviewLikeItem(null);
       toast({
         title: res?.matched ? t('crush.match_modal.title') : t('common.done'),
       });
-      await loadInbox();
-      onCountersRefresh?.();
+      await loadInbox({ silent: true });
+      callbacksRef.current.onCountersRefresh?.();
       if (res?.matched && res?.match_id) {
-        onSelectMatchId?.(res.match_id);
+        callbacksRef.current.onSelectMatchId?.(res.match_id);
       }
     } catch (err) {
       toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
@@ -185,7 +228,7 @@ export default function CrushMatchesAndChat({
       const res = await sendCrushMessage(selectedMatchId, text, kind);
       if (res?.success === false) {
         if (res.error === 'message_quota_reached') {
-          if (res.entitlements) onEntitlementsUpdate?.(res.entitlements);
+          if (res.entitlements) callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
           setQuotaModalOpen(true);
           return;
         }
@@ -193,10 +236,13 @@ export default function CrushMatchesAndChat({
       }
 
       if (!overrideText) setDraftMsg('');
-      setThreadData(res);
-      if (res?.entitlements) onEntitlementsUpdate?.(res.entitlements);
+      if (res && res.peer) {
+        setThreadData(res);
+      }
+      if (res?.entitlements) {
+        callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
+      }
 
-      // Update match list preview
       const latest = Array.isArray(res?.messages) ? res.messages[res.messages.length - 1] : null;
       setMatches((prev) =>
         prev.map((m) =>
@@ -210,7 +256,7 @@ export default function CrushMatchesAndChat({
             : m
         )
       );
-      onCountersRefresh?.();
+      callbacksRef.current.onCountersRefresh?.();
     } catch (err) {
       toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
     } finally {
@@ -237,14 +283,14 @@ export default function CrushMatchesAndChat({
         }
         throw new Error(res.error || 'unlock_failed');
       }
-      if (res?.entitlements) onEntitlementsUpdate?.(res.entitlements);
+      if (res?.entitlements) callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
       fetchWalletData?.();
       toast({ title: t('crush.toasts.feature_unlocked') });
       setQuotaModalOpen(false);
       if (selectedMatchId) {
-        await loadThread(selectedMatchId);
+        await loadThread(selectedMatchId, { background: true });
       }
-      await loadInbox();
+      await loadInbox({ silent: true });
     } catch (err) {
       toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
     } finally {
@@ -290,9 +336,10 @@ export default function CrushMatchesAndChat({
       toast({ title: t('crush.safety.action_done') });
       setSafetyAction(null);
       setProfileSheetOpen(false);
-      onSelectMatchId?.(null);
-      await loadInbox();
-      onCountersRefresh?.();
+      loadedMatchIdRef.current = null;
+      callbacksRef.current.onSelectMatchId?.(null);
+      await loadInbox({ silent: true });
+      callbacksRef.current.onCountersRefresh?.();
     } catch (err) {
       toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
     } finally {
@@ -306,146 +353,148 @@ export default function CrushMatchesAndChat({
   const isThreadOpenUnlimited = Boolean(threadData?.thread_unlocked) || isUnlimited;
 
   return (
-    <div className="space-y-5">
-      {/* Likes You Teaser / Clear Section */}
+    <div className="flex-1 min-h-0 flex flex-col gap-2">
+      {/* Compact Likes You Horizontal Strip (Hidden on mobile when chatting so chat fills screen) */}
       {likesYou.length > 0 && (
-        <section className="rounded-3xl border border-rose-100 bg-white p-4 shadow-sm space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-100 text-rose-600">
-                <Sparkles className="h-4 w-4" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-gray-900">
-                  {t('crush.matches.likes_you_title', { count: likesYou.length })}
-                </h3>
-                <p className="text-xs text-gray-500">
-                  {entitlements?.can_see_likes_clear
-                    ? t('crush.matches.likes_you_clear_hint')
-                    : t('crush.matches.likes_you_vip_hint')}
-                </p>
-              </div>
+        <section
+          className={`shrink-0 rounded-2xl border border-rose-100 bg-white px-3 py-2 shadow-xs ${
+            selectedMatchId ? 'hidden lg:block' : 'block'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Sparkles className="h-3.5 w-3.5 text-rose-600 shrink-0" />
+              <h3 className="text-xs font-bold text-gray-900 truncate">
+                {t('crush.matches.likes_you_title', { count: likesYou.length })}
+              </h3>
             </div>
             {!entitlements?.can_see_likes_clear && (
               <Button
                 type="button"
                 size="sm"
                 onClick={() => navigate('/plans')}
-                className="rounded-full bg-gradient-to-r from-amber-500 to-rose-600 text-white text-xs gap-1"
+                className="h-6 rounded-full bg-gradient-to-r from-amber-500 to-rose-600 px-2.5 text-[10px] text-white gap-1 shrink-0"
               >
-                <Crown className="h-3.5 w-3.5" />
+                <Crown className="h-3 w-3" />
                 {t('crush.vip.unlock_likes_vip')}
               </Button>
             )}
           </div>
 
-          <div className="flex gap-3 overflow-x-auto pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
             {likesYou.map((item) => (
               <div
                 key={item.player_id}
-                className="w-36 shrink-0 overflow-hidden rounded-2xl border border-rose-100 bg-rose-50/40"
+                className="shrink-0 flex items-center gap-2 rounded-2xl border border-rose-100 bg-rose-50/40 p-1.5 pe-2"
               >
-                <div className="relative h-40 w-full bg-gray-900">
-                  {item.blurred || !item.photo_url ? (
-                    <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-rose-900 via-purple-900 to-slate-900 text-white p-2 text-center">
-                      <Lock className="h-5 w-5 text-amber-300 mb-1" />
-                      <span className="text-[11px] font-semibold">{item.display_name}</span>
-                      <span className="text-[10px] text-white/75">{item.age}</span>
-                    </div>
-                  ) : (
-                    <img
-                      src={item.photo_url}
-                      alt={item.display_name}
-                      className="h-full w-full object-cover"
-                      onError={(e) => {
-                        e.currentTarget.src = SAFE_FALLBACK_PHOTO;
-                      }}
-                    />
-                  )}
-                  {item.direction === 'super_like' && (
-                    <span className="absolute top-2 start-2 rounded-full bg-sky-500 px-2 py-0.5 text-[10px] font-bold text-white shadow">
-                      ★
-                    </span>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    item.blurred ? navigate('/plans') : setPreviewLikeItem(item)
+                  }
+                  className="flex items-center gap-2 text-start"
+                >
+                  <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-slate-900">
+                    {item.blurred || !item.photo_url ? (
+                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-rose-900 to-purple-900 text-amber-300">
+                        <Lock className="h-3.5 w-3.5" />
+                      </div>
+                    ) : (
+                      <img
+                        src={item.photo_url}
+                        alt={item.display_name}
+                        className="h-full w-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.src = SAFE_FALLBACK_PHOTO;
+                        }}
+                      />
+                    )}
+                    {item.direction === 'super_like' && (
+                      <span className="absolute -bottom-0.5 -end-0.5 rounded-full bg-sky-500 px-1 text-[8px] font-bold text-white">
+                        ★
+                      </span>
+                    )}
+                  </div>
+                  <div className="max-w-[90px]">
+                    <p className="truncate text-xs font-bold text-gray-900">
+                      {item.display_name}
+                    </p>
+                    <p className="text-[10px] text-gray-500">{item.age}</p>
+                  </div>
+                </button>
 
-                <div className="p-2 space-y-1.5">
-                  <p className="truncate text-xs font-bold text-gray-900">
-                    {item.display_name} · {item.age}
-                  </p>
-                  {!item.blurred ? (
-                    <div className="flex gap-1">
-                      <button
-                        type="button"
-                        disabled={busyLikeId === item.player_id}
-                        onClick={() => handleLikeBack(item.player_id, 'pass')}
-                        className="flex-1 rounded-lg border border-gray-200 bg-white py-1 text-gray-500 hover:bg-gray-50 flex items-center justify-center"
-                        aria-label={t('crush.discover.pass_btn')}
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busyLikeId === item.player_id}
-                        onClick={() => handleLikeBack(item.player_id, 'like')}
-                        className="flex-1 rounded-lg bg-rose-600 py-1 text-white hover:bg-rose-700 flex items-center justify-center"
-                        aria-label={t('crush.discover.like_btn')}
-                      >
-                        {busyLikeId === item.player_id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Heart className="h-3.5 w-3.5 fill-white" />
-                        )}
-                      </button>
-                    </div>
-                  ) : (
+                {!item.blurred ? (
+                  <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => navigate('/plans')}
-                      className="w-full rounded-lg bg-amber-100 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-200"
+                      disabled={busyLikeId === item.player_id}
+                      onClick={() => handleLikeBack(item.player_id, 'pass')}
+                      className="flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 hover:bg-gray-50"
+                      aria-label={t('crush.discover.pass_btn')}
                     >
-                      VIP
+                      <X className="h-3 w-3" />
                     </button>
-                  )}
-                </div>
+                    <button
+                      type="button"
+                      disabled={busyLikeId === item.player_id}
+                      onClick={() => handleLikeBack(item.player_id, 'like')}
+                      className="flex h-7 w-7 items-center justify-center rounded-full bg-rose-600 text-white hover:bg-rose-700"
+                      aria-label={t('crush.discover.like_btn')}
+                    >
+                      {busyLikeId === item.player_id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Heart className="h-3 w-3 fill-white" />
+                      )}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/plans')}
+                    className="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-900"
+                  >
+                    VIP
+                  </button>
+                )}
               </div>
             ))}
           </div>
         </section>
       )}
 
-      {/* Matches List & Isolated Thread Split Container */}
-      <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-4">
+      {/* Viewport-Fitted Matches List & Isolated Thread Split Container */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[290px_1fr] gap-2.5">
         {/* Match Sidebar List */}
         <div
-          className={`rounded-3xl border border-rose-100 bg-white p-3 shadow-sm ${
-            selectedMatchId ? 'hidden lg:block' : 'block'
+          className={`min-h-0 flex flex-col overflow-hidden rounded-2xl border border-rose-100 bg-white p-2.5 shadow-sm ${
+            selectedMatchId ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          <div className="flex items-center justify-between px-2 pb-2.5 border-b border-rose-50">
-            <h3 className="text-sm font-bold text-gray-900">
+          <div className="shrink-0 flex items-center justify-between px-1.5 pb-2 border-b border-rose-50">
+            <h3 className="text-xs font-bold text-gray-900">
               {t('crush.matches.list_title', { count: matches.length })}
             </h3>
-            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
-              <ShieldCheck className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+              <ShieldCheck className="h-3 w-3" />
               {t('crush.chat.isolated_badge')}
             </span>
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center py-12">
+            <div className="flex flex-1 items-center justify-center">
               <Loader2 className="h-6 w-6 animate-spin text-rose-500" />
             </div>
           ) : matches.length === 0 ? (
-            <div className="py-12 px-4 text-center space-y-2">
-              <HeartHandshake className="mx-auto h-10 w-10 text-rose-300" />
+            <div className="flex flex-1 flex-col items-center justify-center px-4 text-center space-y-1.5">
+              <HeartHandshake className="h-9 w-9 text-rose-300" />
               <p className="text-sm font-semibold text-gray-800">
                 {t('crush.matches.empty_title')}
               </p>
               <p className="text-xs text-gray-500">{t('crush.matches.empty_desc')}</p>
             </div>
           ) : (
-            <div className="mt-2 space-y-1.5 max-h-[540px] overflow-y-auto">
+            <div className="flex-1 min-h-0 overflow-y-auto mt-1.5 space-y-1">
               {matches.map((m) => {
                 const peer = m.peer || {};
                 const avatar = resolvePrimaryPhotoUrl(peer.photo_bundle);
@@ -455,13 +504,13 @@ export default function CrushMatchesAndChat({
                     key={m.match_id}
                     type="button"
                     onClick={() => onSelectMatchId?.(m.match_id)}
-                    className={`w-full flex items-center gap-3 rounded-2xl p-2.5 text-start transition ${
+                    className={`w-full flex items-center gap-2.5 rounded-xl p-2 text-start transition ${
                       active
                         ? 'bg-rose-50 border border-rose-200'
                         : 'hover:bg-gray-50 border border-transparent'
                     }`}
                   >
-                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-rose-100">
+                    <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-rose-100">
                       {avatar ? (
                         <img
                           src={avatar}
@@ -480,7 +529,7 @@ export default function CrushMatchesAndChat({
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="truncate text-sm font-bold text-gray-900">
+                        <span className="truncate text-xs font-bold text-gray-900">
                           {peer.display_name}, {peer.age}
                         </span>
                         {m.unread_count > 0 && (
@@ -489,7 +538,7 @@ export default function CrushMatchesAndChat({
                           </span>
                         )}
                       </div>
-                      <p className="truncate text-xs text-gray-500">
+                      <p className="truncate text-[11px] text-gray-500">
                         {m.last_message?.body || t('crush.chat.say_hi_preview')}
                       </p>
                     </div>
@@ -502,13 +551,13 @@ export default function CrushMatchesAndChat({
 
         {/* Active Chat Thread */}
         <div
-          className={`flex flex-col overflow-hidden rounded-3xl border border-rose-100 bg-white shadow-sm min-h-[540px] max-h-[680px] ${
+          className={`min-h-0 flex flex-col overflow-hidden rounded-2xl border border-rose-100 bg-white shadow-sm ${
             selectedMatchId ? 'flex' : 'hidden lg:flex'
           }`}
         >
           {!selectedMatchId ? (
-            <div className="flex flex-1 flex-col items-center justify-center p-8 text-center space-y-2 text-gray-500">
-              <HeartHandshake className="h-12 w-12 text-rose-200" />
+            <div className="flex flex-1 flex-col items-center justify-center p-6 text-center space-y-2 text-gray-500">
+              <HeartHandshake className="h-11 w-11 text-rose-200" />
               <p className="text-sm font-semibold text-gray-700">
                 {t('crush.chat.select_match_title')}
               </p>
@@ -520,46 +569,49 @@ export default function CrushMatchesAndChat({
             </div>
           ) : activePeer ? (
             <>
-              {/* Thread Header */}
-              <div className="border-b border-rose-100 bg-rose-50/40 p-3 space-y-2.5">
+              {/* Compact Thread Header + Per-Person Photo Permission */}
+              <div className="shrink-0 border-b border-rose-100 bg-rose-50/40 px-3 py-2 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
                     <button
                       type="button"
                       onClick={() => onSelectMatchId?.(null)}
-                      className="lg:hidden rounded-full p-1.5 text-gray-600 hover:bg-white"
+                      className="lg:hidden rounded-full p-1 text-gray-600 hover:bg-white shrink-0"
                       aria-label={t('common.back')}
                     >
                       {isRtl ? (
-                        <ArrowRight className="h-5 w-5" />
+                        <ArrowRight className="h-4 w-4" />
                       ) : (
-                        <ArrowLeft className="h-5 w-5" />
+                        <ArrowLeft className="h-4 w-4" />
                       )}
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setProfileSheetOpen(true)}
-                      className="flex items-center gap-2.5 text-start min-w-0 group"
+                      className="flex items-center gap-2 text-start min-w-0 group"
                     >
-                      <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full border border-rose-200 bg-slate-800">
+                      <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full border border-rose-200 bg-slate-800">
                         {activePeerAvatar ? (
                           <img
                             src={activePeerAvatar}
                             alt={activePeer.display_name}
                             className="h-full w-full object-cover"
+                            onError={(e) => {
+                              e.currentTarget.src = SAFE_FALLBACK_PHOTO;
+                            }}
                           />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center text-rose-300">
-                            <Lock className="h-4 w-4" />
+                            <Lock className="h-3.5 w-3.5" />
                           </div>
                         )}
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold text-gray-900 group-hover:text-rose-600">
+                        <p className="truncate text-xs sm:text-sm font-bold text-gray-900 group-hover:text-rose-600">
                           {activePeer.display_name}, {activePeer.age}
                         </p>
-                        <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
+                        <div className="flex items-center gap-1 text-[10px] text-gray-500">
                           <CountryDisplay code={activePeer.country_code} />
                           {activePeer.city && <span>· {activePeer.city}</span>}
                         </div>
@@ -567,13 +619,13 @@ export default function CrushMatchesAndChat({
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0">
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
                       onClick={() => setProfileSheetOpen(true)}
-                      className="rounded-full text-xs border-rose-200 text-rose-700 hover:bg-rose-50"
+                      className="h-7 rounded-full px-2.5 text-[11px] border-rose-200 text-rose-700 hover:bg-rose-50"
                     >
                       {t('crush.chat.view_card_btn')}
                     </Button>
@@ -586,7 +638,7 @@ export default function CrushMatchesAndChat({
                           name: activePeer.display_name,
                         })
                       }
-                      className="rounded-full p-2 text-gray-400 hover:bg-rose-100 hover:text-rose-700"
+                      className="rounded-full p-1.5 text-gray-400 hover:bg-rose-100 hover:text-rose-700"
                       title={t('crush.safety.report_block_btn')}
                     >
                       <Shield className="h-4 w-4" />
@@ -594,9 +646,9 @@ export default function CrushMatchesAndChat({
                   </div>
                 </div>
 
-                {/* Per-Person Photo Permission Bar (Specifically for THIS person only) */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-white px-3 py-2 border border-rose-100">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-gray-700">
+                {/* Compact Per-Person Photo Permission Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl bg-white px-2.5 py-1.5 border border-rose-100">
+                  <div className="flex items-center gap-1 text-[11px] font-medium text-gray-700">
                     {myAccessState === 'hide' ? (
                       <EyeOff className="h-3.5 w-3.5 text-rose-600" />
                     ) : myAccessState === 'allow' ? (
@@ -604,7 +656,7 @@ export default function CrushMatchesAndChat({
                     ) : (
                       <Lock className="h-3.5 w-3.5 text-gray-500" />
                     )}
-                    <span>{t('crush.photo_privacy.per_person_label')}</span>
+                    <span className="truncate">{t('crush.photo_privacy.per_person_label')}</span>
                   </div>
                   <div className="flex items-center gap-1">
                     {[
@@ -619,7 +671,7 @@ export default function CrushMatchesAndChat({
                           type="button"
                           disabled={updatingPerm}
                           onClick={() => handleChangePhotoPermission(opt.key)}
-                          className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold transition ${
                             active
                               ? opt.key === 'hide'
                                 ? 'bg-rose-600 text-white'
@@ -638,7 +690,7 @@ export default function CrushMatchesAndChat({
               </div>
 
               {/* Message Quota Notice Banner */}
-              <div className="flex flex-wrap items-center justify-between gap-2 bg-gray-50 px-4 py-1.5 text-[11px] text-gray-600 border-b border-gray-100">
+              <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 bg-gray-50 px-3 py-1 text-[11px] text-gray-600 border-b border-gray-100">
                 <span>
                   {isThreadOpenUnlimited ? (
                     <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
@@ -669,9 +721,9 @@ export default function CrushMatchesAndChat({
                 )}
               </div>
 
-              {/* Messages Feed */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-2.5 bg-gradient-to-b from-white to-rose-50/20">
-                <div className="mx-auto max-w-sm rounded-2xl bg-rose-50/80 px-3 py-2 text-center text-[11px] text-rose-700 border border-rose-100">
+              {/* Scrollable Messages Feed */}
+              <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 bg-gradient-to-b from-white to-rose-50/20">
+                <div className="mx-auto max-w-sm rounded-xl bg-rose-50/80 px-2.5 py-1.5 text-center text-[10px] text-rose-700 border border-rose-100">
                   {t('crush.chat.no_attachments_notice')}
                 </div>
 
@@ -681,7 +733,7 @@ export default function CrushMatchesAndChat({
                     className={`flex ${msg.is_mine ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-[78%] rounded-2xl px-3.5 py-2 text-sm shadow-xs ${
+                      className={`max-w-[78%] rounded-2xl px-3 py-1.5 text-sm shadow-2xs ${
                         msg.is_mine
                           ? 'bg-gradient-to-br from-rose-500 to-pink-600 text-white rounded-be-sm'
                           : 'bg-gray-100 text-gray-900 rounded-bs-sm'
@@ -699,15 +751,15 @@ export default function CrushMatchesAndChat({
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Text + Emoji Composer (Strictly NO photo upload per privacy design) */}
-              <div className="border-t border-rose-100 bg-white p-3 space-y-2">
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              {/* Pinned Text + Emoji Composer */}
+              <div className="shrink-0 border-t border-rose-100 bg-white p-2.5 space-y-1.5">
+                <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
                   {QUICK_EMOJIS.map((em) => (
                     <button
                       key={em}
                       type="button"
                       onClick={() => setDraftMsg((prev) => `${prev}${em}`)}
-                      className="rounded-full bg-rose-50 px-2.5 py-1 text-sm hover:bg-rose-100 transition shrink-0"
+                      className="rounded-full bg-rose-50 px-2 py-0.5 text-sm hover:bg-rose-100 transition shrink-0"
                     >
                       {em}
                     </button>
@@ -722,7 +774,7 @@ export default function CrushMatchesAndChat({
                           'icebreaker'
                         )
                       }
-                      className="ms-auto shrink-0 rounded-full border border-rose-200 bg-rose-50/70 px-3 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100"
+                      className="ms-auto shrink-0 rounded-full border border-rose-200 bg-rose-50/70 px-2.5 py-0.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
                     >
                       ✨ {t('crush.chat.send_icebreaker')}
                     </button>
@@ -736,12 +788,12 @@ export default function CrushMatchesAndChat({
                     value={draftMsg}
                     onChange={(e) => setDraftMsg(e.target.value)}
                     placeholder={t('crush.chat.input_placeholder')}
-                    className="flex-1 rounded-full border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm focus:border-rose-400 focus:bg-white focus:outline-none"
+                    className="flex-1 rounded-full border border-gray-200 bg-gray-50 px-3.5 py-2 text-sm focus:border-rose-400 focus:bg-white focus:outline-none"
                   />
                   <Button
                     type="submit"
                     disabled={!draftMsg.trim() || sending}
-                    className="h-10 w-10 shrink-0 rounded-full bg-gradient-to-r from-rose-500 to-pink-600 p-0 text-white"
+                    className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-r from-rose-500 to-pink-600 p-0 text-white"
                     aria-label={t('common.send')}
                   >
                     {sending ? (
@@ -757,10 +809,65 @@ export default function CrushMatchesAndChat({
         </div>
       </div>
 
+      {/* Likes You Quick Preview Modal */}
+      {previewLikeItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-sm overflow-hidden rounded-3xl bg-white shadow-2xl">
+            <div className="relative h-72 bg-slate-900">
+              <img
+                src={previewLikeItem.photo_url || SAFE_FALLBACK_PHOTO}
+                alt={previewLikeItem.display_name}
+                className="h-full w-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.src = SAFE_FALLBACK_PHOTO;
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setPreviewLikeItem(null)}
+                className="absolute end-3 top-3 rounded-full bg-black/50 p-1.5 text-white hover:bg-black/70"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-4 text-white">
+                <h3 className="text-lg font-extrabold">
+                  {previewLikeItem.display_name}, {previewLikeItem.age}
+                </h3>
+                <div className="flex items-center gap-1.5 text-xs text-white/90">
+                  <CountryDisplay code={previewLikeItem.country_code} />
+                  {previewLikeItem.city && <span>· {previewLikeItem.city}</span>}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center justify-center gap-4 p-4">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busyLikeId === previewLikeItem.player_id}
+                onClick={() => handleLikeBack(previewLikeItem.player_id, 'pass')}
+                className="flex-1 rounded-full gap-1.5"
+              >
+                <X className="h-4 w-4" />
+                {t('crush.discover.pass_btn')}
+              </Button>
+              <Button
+                type="button"
+                disabled={busyLikeId === previewLikeItem.player_id}
+                onClick={() => handleLikeBack(previewLikeItem.player_id, 'like')}
+                className="flex-1 rounded-full bg-gradient-to-r from-rose-500 to-pink-600 text-white gap-1.5"
+              >
+                <Heart className="h-4 w-4 fill-white" />
+                {t('crush.discover.like_btn')}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Peer Profile & Album Inspection Sheet */}
       {profileSheetOpen && activePeer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl space-y-4">
+          <div className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-extrabold text-gray-900">
                 {activePeer.display_name}, {activePeer.age}
@@ -774,7 +881,6 @@ export default function CrushMatchesAndChat({
               </button>
             </div>
 
-            {/* Photos visible to me according to THEIR permission setting for me */}
             <div className="space-y-1.5">
               <p className="text-xs font-semibold text-gray-600">
                 {activePeer.photo_bundle?.photos_hidden
@@ -802,6 +908,9 @@ export default function CrushMatchesAndChat({
                         src={ph.url}
                         alt={activePeer.display_name}
                         className="h-full w-full object-cover"
+                        onError={(e) => {
+                          e.currentTarget.src = SAFE_FALLBACK_PHOTO;
+                        }}
                       />
                     )}
                   </div>
@@ -809,7 +918,6 @@ export default function CrushMatchesAndChat({
               </div>
             </div>
 
-            {/* Peer details */}
             <div className="space-y-2 rounded-2xl bg-rose-50/50 p-3.5 text-sm">
               <div className="flex flex-wrap items-center gap-2 text-xs text-gray-700">
                 <CountryDisplay code={activePeer.country_code} />
@@ -828,7 +936,6 @@ export default function CrushMatchesAndChat({
               )}
             </div>
 
-            {/* Your Per-Person Photo Visibility Toggle for this peer */}
             <div className="rounded-2xl border border-rose-100 p-3.5 space-y-2">
               <p className="text-xs font-bold text-gray-900 flex items-center gap-1.5">
                 <UserCheck className="h-4 w-4 text-rose-600" />
@@ -865,7 +972,6 @@ export default function CrushMatchesAndChat({
               </div>
             </div>
 
-            {/* Safety controls */}
             <div className="flex flex-wrap gap-2 pt-1">
               <Button
                 type="button"

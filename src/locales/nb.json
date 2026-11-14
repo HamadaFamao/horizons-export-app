@@ -8189,7 +8189,9 @@
       "super_like_btn": "Super Like",
       "super_like_free": "Super Like (Free)",
       "super_like_coins": "Super Like ({{coins}} coins)",
-      "like_btn": "Like"
+      "like_btn": "Like",
+      "view_details_btn": "Detaljer",
+      "card_details_title": "Kortdetaljer"
     },
     "matches": {
       "likes_you_title": "People Who Liked You ({{count}})",
@@ -8311,7 +8313,7 @@
       "stat_messages": "Game Messages",
       "enroll_panel_title": "Activate Existing Famo Test Accounts in Crush",
       "enroll_panel_desc": "Search any real/test Famo account and enroll it in 1 click as Male or Female for immediate cross-testing.",
-      "search_placeholder": "Search by Famo name or Profile ID...",
+      "search_placeholder": "Søk etter navn, e-post, spillnavn eller ID...",
       "search_btn": "Search",
       "account_enrolled_title": "Account enrolled in Famo Crush",
       "activate_male": "Activate Male",
@@ -8323,7 +8325,22 @@
       "badge_demo": "Demo",
       "badge_real": "Real",
       "badge_paused": "Paused",
-      "card_removed": "Game card removed."
-    }
+      "card_removed": "Game card removed.",
+      "tab_with_email": "Kontoer med e-post — Ekte brukere ({{count}})",
+      "tab_without_email": "Kontoer uten e-post — Virtuell / Demo ({{count}})",
+      "no_email_badge": "Uten e-post (Virtuell)",
+      "create_game_profile_btn": "Opprett spillprofil",
+      "edit_game_profile_btn": "Rediger spillprofil",
+      "modal_create_title": "Opprett isolert spillprofil",
+      "modal_edit_title": "Rediger spillprofil",
+      "modal_isolated_hint": "Spilldata og bilder er 100% adskilt fra den opprinnelige Famo-kontoen.",
+      "generate_random_btn": "Generer tilfeldig profil",
+      "preset_photos_label": "Eller legg til ferdig portrett med 1 klikk:",
+      "save_profile_btn": "Lagre spillprofil",
+      "profile_saved_toast": "Spillprofil lagret",
+      "linked_account_label": "Konto"
+    },
+    "country_search_placeholder": "Skriv de første bokstavene i landet...",
+    "country_no_results": "Ingen treff funnet"
   }
 }

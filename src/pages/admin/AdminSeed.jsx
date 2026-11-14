@@ -7,8 +7,11 @@ import {
   Flame,
   Heart,
   Loader2,
+  Mail,
+  MailWarning,
   MessageSquare,
   PauseCircle,
+  Pencil,
   PlayCircle,
   RefreshCw,
   RotateCcw,
@@ -22,6 +25,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from '@/components/ui/use-toast';
 import { adminManageCrushGame } from '@/lib/crushApi';
 import CountryDisplay from '@/components/CountryDisplay';
+import AdminCrushProfileModal from '@/features/crush/AdminCrushProfileModal';
 
 export default function AdminSeed() {
   const { t } = useTranslation();
@@ -29,7 +33,9 @@ export default function AdminSeed() {
   const [loading, setLoading] = useState(true);
   const [busyAction, setBusyAction] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [accountEmailTab, setAccountEmailTab] = useState('with_email'); // 'with_email' | 'without_email'
   const [cardFilter, setCardFilter] = useState('all'); // 'all' | 'real' | 'demo'
+  const [modalTarget, setModalTarget] = useState(null);
 
   const [stats, setStats] = useState({
     total_players: 0,
@@ -40,9 +46,12 @@ export default function AdminSeed() {
     total_matches: 0,
     total_messages: 0,
     pending_reports: 0,
+    accounts_with_email: 0,
+    accounts_without_email: 0,
   });
   const [cards, setCards] = useState([]);
-  const [accounts, setAccounts] = useState([]);
+  const [accountsWithEmail, setAccountsWithEmail] = useState([]);
+  const [accountsWithoutEmail, setAccountsWithoutEmail] = useState([]);
 
   const loadDashboard = useCallback(
     async (query = '') => {
@@ -51,7 +60,16 @@ export default function AdminSeed() {
         const res = await adminManageCrushGame('dashboard', { search: query.trim() });
         if (res?.stats) setStats(res.stats);
         setCards(Array.isArray(res?.cards) ? res.cards : []);
-        setAccounts(Array.isArray(res?.accounts) ? res.accounts : []);
+        setAccountsWithEmail(
+          Array.isArray(res?.accounts_with_email)
+            ? res.accounts_with_email
+            : Array.isArray(res?.accounts)
+              ? res.accounts.filter((a) => Boolean(a.email))
+              : []
+        );
+        setAccountsWithoutEmail(
+          Array.isArray(res?.accounts_without_email) ? res.accounts_without_email : []
+        );
       } catch (err) {
         toast({
           title: t('common.error'),
@@ -106,26 +124,6 @@ export default function AdminSeed() {
     }
   };
 
-  const handleEnrollUser = async (acc, genderOverride) => {
-    const key = `enroll:${acc.user_id}:${genderOverride}`;
-    setBusyAction(key);
-    try {
-      await adminManageCrushGame('enroll_user', {
-        user_id: acc.user_id,
-        gender: genderOverride,
-      });
-      toast({
-        title: t('crush.admin.account_enrolled_title'),
-        description: `${acc.name} (${t(`crush.gender.${genderOverride}`)})`,
-      });
-      await loadDashboard(searchQuery);
-    } catch (err) {
-      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
-    } finally {
-      setBusyAction('');
-    }
-  };
-
   const handleTogglePause = async (playerId) => {
     setBusyAction(`pause:${playerId}`);
     try {
@@ -150,6 +148,9 @@ export default function AdminSeed() {
       setBusyAction('');
     }
   };
+
+  const visibleAccounts =
+    accountEmailTab === 'without_email' ? accountsWithoutEmail : accountsWithEmail;
 
   const filteredCards = cards.filter((c) => {
     if (cardFilter === 'real') return !c.is_demo;
@@ -268,7 +269,7 @@ export default function AdminSeed() {
         </Card>
       </div>
 
-      {/* Enroll Existing / Test Famo Accounts into Famo Crush */}
+      {/* Create Isolated Game Profiles — Split by Accounts With Email vs Without Email */}
       <Card>
         <CardHeader className="space-y-3">
           <div>
@@ -277,6 +278,44 @@ export default function AdminSeed() {
             </CardTitle>
             <p className="text-xs text-gray-500 mt-0.5">{t('crush.admin.enroll_panel_desc')}</p>
           </div>
+
+          {/* Dedicated Email Separation Tabs */}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setAccountEmailTab('with_email')}
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                accountEmailTab === 'with_email'
+                  ? 'border-sky-600 bg-sky-600 text-white shadow-sm'
+                  : 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100'
+              }`}
+            >
+              <Mail className="h-3.5 w-3.5" />
+              <span>
+                {t('crush.admin.tab_with_email', {
+                  count: stats.accounts_with_email ?? accountsWithEmail.length,
+                })}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setAccountEmailTab('without_email')}
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                accountEmailTab === 'without_email'
+                  ? 'border-amber-600 bg-amber-600 text-white shadow-sm'
+                  : 'border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100'
+              }`}
+            >
+              <MailWarning className="h-3.5 w-3.5" />
+              <span>
+                {t('crush.admin.tab_without_email', {
+                  count: stats.accounts_without_email ?? accountsWithoutEmail.length,
+                })}
+              </span>
+            </button>
+          </div>
+
           <form onSubmit={handleSearchSubmit} className="flex gap-2">
             <div className="relative flex-1">
               <Search className="h-4 w-4 text-gray-400 absolute start-3 top-1/2 -translate-y-1/2" />
@@ -295,77 +334,103 @@ export default function AdminSeed() {
         </CardHeader>
 
         <CardContent>
-          <div className="divide-y divide-gray-100 max-h-[380px] overflow-y-auto">
-            {accounts.map((acc) => (
-              <div
-                key={acc.user_id}
-                className="flex flex-wrap items-center justify-between gap-3 py-2.5"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <img
-                    src={acc.avatar_url || '/creator-photos/story.webp'}
-                    alt=""
-                    className="h-10 w-10 rounded-full object-cover bg-gray-100 shrink-0"
-                  />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-semibold text-sm text-gray-900 truncate">
-                        {acc.name}
-                      </span>
-                      {acc.profile_id && (
-                        <span className="text-xs text-gray-400">#{acc.profile_id}</span>
-                      )}
-                      {acc.is_vip && (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                          <Crown className="h-3 w-3" /> VIP {acc.vip_number || 1}
+          <div className="divide-y divide-gray-100 max-h-[420px] overflow-y-auto">
+            {visibleAccounts.length === 0 ? (
+              <div className="py-10 text-center text-sm text-gray-500">
+                {t('crush.country_no_results')}
+              </div>
+            ) : (
+              visibleAccounts.map((acc) => (
+                <div
+                  key={acc.user_id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <img
+                      src={acc.avatar_url || '/creator-photos/story.webp'}
+                      alt=""
+                      className="h-10 w-10 rounded-full object-cover bg-gray-100 shrink-0"
+                    />
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-sm text-gray-900 truncate">
+                          {acc.name}
                         </span>
-                      )}
-                      {acc.is_enrolled && (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
-                          <CheckCircle2 className="h-3 w-3" />
-                          {t(`crush.gender.${acc.game_gender || 'male'}`)}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-gray-500">
-                      {acc.age ? <span>{acc.age}</span> : null}
-                      {acc.country_code ? <CountryDisplay code={acc.country_code} /> : null}
+                        {acc.profile_id && (
+                          <span className="text-xs text-gray-400">#{acc.profile_id}</span>
+                        )}
+                        {acc.email ? (
+                          <span
+                            dir="ltr"
+                            className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-2 py-0.5 font-mono text-[11px] font-medium text-sky-800 border border-sky-200"
+                          >
+                            <Mail className="h-3 w-3 shrink-0" />
+                            {acc.email}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900 border border-amber-200">
+                            <MailWarning className="h-3 w-3 shrink-0" />
+                            {t('crush.admin.no_email_badge')}
+                          </span>
+                        )}
+                        {acc.is_vip && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                            <Crown className="h-3 w-3" /> VIP {acc.vip_number || 1}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                        {acc.age ? <span>{acc.age}</span> : null}
+                        {acc.country_code ? <CountryDisplay code={acc.country_code} /> : null}
+                        {acc.is_enrolled && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
+                            <CheckCircle2 className="h-3 w-3" />
+                            {acc.game_display_name || t('crush.tabs.my_card')} ·{' '}
+                            {t(`crush.gender.${acc.game_gender || 'male'}`)}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={acc.is_enrolled && acc.game_gender === 'male' ? 'default' : 'outline'}
-                    disabled={Boolean(busyAction)}
-                    onClick={() => handleEnrollUser(acc, 'male')}
-                    className="h-8 text-xs rounded-full"
-                  >
-                    {busyAction === `enroll:${acc.user_id}:male` ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      t('crush.admin.activate_male')
-                    )}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={acc.is_enrolled && acc.game_gender === 'female' ? 'default' : 'outline'}
-                    disabled={Boolean(busyAction)}
-                    onClick={() => handleEnrollUser(acc, 'female')}
-                    className="h-8 text-xs rounded-full border-rose-200 text-rose-700 hover:bg-rose-50"
-                  >
-                    {busyAction === `enroll:${acc.user_id}:female` ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      t('crush.admin.activate_female')
-                    )}
-                  </Button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={acc.is_enrolled ? 'outline' : 'default'}
+                      onClick={() =>
+                        setModalTarget({
+                          userId: acc.user_id,
+                          playerId: acc.game_player_id || null,
+                          accountName: acc.name,
+                          accountEmail: acc.email || null,
+                          profileId: acc.profile_id,
+                          isEnrolled: Boolean(acc.is_enrolled),
+                        })
+                      }
+                      className={`h-8 text-xs rounded-full gap-1.5 ${
+                        acc.is_enrolled
+                          ? 'border-emerald-300 text-emerald-800 hover:bg-emerald-50'
+                          : 'bg-gradient-to-r from-rose-500 to-pink-600 text-white'
+                      }`}
+                    >
+                      {acc.is_enrolled ? (
+                        <>
+                          <Pencil className="h-3.5 w-3.5" />
+                          {t('crush.admin.edit_game_profile_btn')}
+                        </>
+                      ) : (
+                        <>
+                          <UserPlus className="h-3.5 w-3.5" />
+                          {t('crush.admin.create_game_profile_btn')}
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </CardContent>
       </Card>
@@ -406,8 +471,8 @@ export default function AdminSeed() {
                     alt=""
                     className="h-12 w-12 rounded-xl object-cover shrink-0 bg-gray-100"
                   />
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-bold text-sm text-gray-900 truncate">
                         {c.display_name}, {c.age}
                       </span>
@@ -426,11 +491,32 @@ export default function AdminSeed() {
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-gray-500 mt-0.5">
+
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
                       <span>{t(`crush.gender.${c.gender || 'male'}`)}</span>
                       <CountryDisplay code={c.country_code} />
                       <span>· {c.photo_count} 📷</span>
                     </div>
+
+                    {!c.is_demo && (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] pt-0.5">
+                        <span className="text-gray-500">
+                          {t('crush.admin.linked_account_label')}: {c.account_name}
+                        </span>
+                        {c.account_email ? (
+                          <span
+                            dir="ltr"
+                            className="rounded bg-sky-50 px-1.5 py-0.5 font-mono text-[10px] text-sky-700 border border-sky-200"
+                          >
+                            {c.account_email}
+                          </span>
+                        ) : (
+                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                            {t('crush.admin.no_email_badge')}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -440,8 +526,31 @@ export default function AdminSeed() {
                     size="icon"
                     variant="ghost"
                     disabled={Boolean(busyAction)}
+                    onClick={() =>
+                      setModalTarget({
+                        userId: c.user_id || null,
+                        playerId: c.player_id,
+                        accountName: c.account_name || c.display_name,
+                        accountEmail: c.account_email || null,
+                        profileId: c.account_profile_id || null,
+                        isEnrolled: true,
+                      })
+                    }
+                    title={t('crush.admin.edit_game_profile_btn')}
+                  >
+                    <Pencil className="h-4 w-4 text-sky-600" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    disabled={Boolean(busyAction)}
                     onClick={() => handleTogglePause(c.player_id)}
-                    title={c.is_paused ? t('crush.settings.resume_card') : t('crush.settings.pause_card')}
+                    title={
+                      c.is_paused
+                        ? t('crush.settings.resume_card')
+                        : t('crush.settings.pause_card')
+                    }
                   >
                     {c.is_paused ? (
                       <PlayCircle className="h-4 w-4 text-emerald-600" />
@@ -465,6 +574,14 @@ export default function AdminSeed() {
           </div>
         </CardContent>
       </Card>
+
+      {modalTarget && (
+        <AdminCrushProfileModal
+          target={modalTarget}
+          onClose={() => setModalTarget(null)}
+          onSaved={() => loadDashboard(searchQuery)}
+        />
+      )}
     </div>
   );
 }
