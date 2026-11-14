@@ -37,12 +37,12 @@ export default function AdminUsers() {
   const { toast } = useToast();
 
   const VIP_TIERS = [
-    { label: '— Free (Standard)', value: 0 },
-    { label: '🥉 VIP Bronze (Tier 1)', value: 1 },
-    { label: '🥈 VIP Silver (Tier 2)', value: 2 },
-    { label: '🥇 VIP Gold (Tier 3)', value: 3 },
-    { label: '👑 VIP Platinum (Tier 4)', value: 4 },
-    { label: '💎 VIP Diamond Elite (Tier 5 • AI Video)', value: 5 },
+    { label: '— Free (Standard • 300 Coins/AI Video)', value: 0 },
+    { label: '🥉 VIP Bronze (Tier 1 • 2 AI Videos/mo)', value: 1 },
+    { label: '🥈 VIP Silver (Tier 2 • 4 AI Videos/mo)', value: 2 },
+    { label: '🥇 VIP Gold (Tier 3 • 10 AI Videos/mo)', value: 3 },
+    { label: '👑 VIP Platinum (Tier 4 • 25 AI Videos/mo)', value: 4 },
+    { label: '💎 VIP Diamond Elite (Tier 5 • Unlimited AI Video)', value: 5 },
   ];
 
   const BAN_OPTIONS = [

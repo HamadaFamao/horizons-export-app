@@ -6,6 +6,16 @@ import {
   getVirtualBackgroundDef,
 } from '@/components/studio/VirtualBackgroundPicker';
 import { ensurePersonSegmenter } from '@/lib/virtualBackgroundSegmenter';
+import {
+  ensureFaceLandmarker,
+  getStyleEffectCssFilter,
+  hasActiveArEffects,
+  renderArEffectsOnCanvas,
+} from '@/lib/faceArEngine';
+import {
+  drawReplyCommentStickerOnCanvas,
+  drawSourceVideoComposition,
+} from '@/lib/videoComposition';
 
 export const AI_VIDEO_STYLES = [
   { id: 'cinematic', labelKey: 'studio_ai.ai.style_cinematic', icon: '🎬', accent: 'from-amber-500 to-rose-600' },
@@ -364,6 +374,8 @@ export async function generateAiVideo({
   durationSec = 9,
   language = 'en',
   includeVoiceover = true,
+  adminContext = false,
+  preferCoins = false,
   onStep,
   onProgress,
   signal,
@@ -388,6 +400,24 @@ export async function generateAiVideo({
     onProgress?.(0.28);
   }, 2600);
 
+  const buildBillingError = (code, requiredCoins = 300, walletCoins = 0) => {
+    const msg =
+      code === 'insufficient_coins'
+        ? i18n.t('studio_ai.ai.err_insufficient_coins', {
+            coins: requiredCoins,
+            balance: walletCoins,
+            defaultValue: `رصيدك غير كافٍ (${walletCoins} كوينز). يتطلب إنشاء الفيديو بالذكاء الاصطناعي ${requiredCoins} كوينز أو اشتراك VIP متاح.`,
+          })
+        : i18n.t('studio_ai.ai.err_auth_required', {
+            defaultValue: 'يرجى تسجيل الدخول لاستخدام استوديو الذكاء الاصطناعي.',
+          });
+    const err = new Error(msg);
+    err.code = code;
+    err.requiredCoins = requiredCoins;
+    err.walletCoins = walletCoins;
+    return err;
+  };
+
   let payload;
   try {
     const { data, error } = await supabase.functions.invoke('ai-video-studio', {
@@ -398,31 +428,41 @@ export async function generateAiVideo({
         durationSec: Number(durationSec) || 9,
         language: String(language || 'en').split('-')[0],
         includeVoiceover: Boolean(includeVoiceover),
+        adminContext: Boolean(adminContext),
+        preferCoins: Boolean(preferCoins),
       },
     });
     clearTimeout(stepAdvanceTimer);
     stepAdvanceTimer = null;
 
-    if (data?.error === 'vip_diamond_elite_required') {
-      throw new Error(
-        i18n.t('studio_ai.ai.vip_gate_error', {
-          defaultValue: 'AI Video Studio is exclusive to VIP Diamond Elite subscribers.',
-        })
-      );
+    if (data?.error === 'insufficient_coins' || data?.error === 'authentication_required') {
+      throw buildBillingError(data.error, data.requiredCoins || 300, data.walletCoins ?? 0);
     }
 
     if (error || !data || data.ok === false) {
+      // Ensure credit/coins are verified & consumed via DB RPC if Edge invocation failed prior to billing
+      const { data: creditRes, error: creditErr } = await supabase.rpc('consume_ai_video_credit', {
+        p_style: style,
+        p_admin_context: Boolean(adminContext),
+        p_prefer_coins: Boolean(preferCoins),
+      });
+      if (creditErr || !creditRes?.success) {
+        const errCode = creditRes?.error || 'insufficient_coins';
+        if (errCode === 'insufficient_coins' || errCode === 'authentication_required') {
+          throw buildBillingError(errCode, creditRes?.required_coins || 300, creditRes?.wallet_coins ?? 0);
+        }
+      }
       console.warn('[generateAiVideo] Edge fallback activated:', error?.message || data?.error);
-      payload = buildLocalAiStoryboard(cleanPrompt, durationSec, language);
+      payload = {
+        ...buildLocalAiStoryboard(cleanPrompt, durationSec, language),
+        billing: creditRes || null,
+      };
     } else {
       payload = data;
     }
   } catch (err) {
     if (stepAdvanceTimer) clearTimeout(stepAdvanceTimer);
-    if (
-      String(err?.message || '').includes('VIP Diamond Elite') ||
-      err?.message === i18n.t('studio_ai.ai.vip_gate_error')
-    ) {
+    if (err?.code === 'insufficient_coins' || err?.code === 'authentication_required') {
       throw err;
     }
     console.warn('[generateAiVideo] Switching to local procedural AI video studio:', err?.message || err);
@@ -671,6 +711,7 @@ export async function generateAiVideo({
       suggestedCaption,
       durationSec: Math.round(targetDurationSec),
       aspectRatio,
+      billing: payload.billing || null,
     };
   } finally {
     cleanupNodes.forEach((n) => {
@@ -693,15 +734,19 @@ export async function generateAiVideo({
 }
 
 /**
- * Renders an uploaded photo or video clip onto an HTML5 canvas with a Virtual Background
- * and optional color filter, producing a ready-to-publish `File`.
+ * Renders an uploaded photo or video clip onto an HTML5 canvas with a Virtual Background,
+ * optional color filter, AR makeup/accessories/style effects, and optional Video Comment / Comment Reply composition.
  */
 export async function bakeMediaWithStudioBackground({
   file,
   kind = 'video',
-  bgPreset = 'blur',
+  bgPreset = 'none',
   customBgUrl = '',
   filterPreset = 'none',
+  arEffects = null,
+  sourcePost = null,
+  compositionConfig = null,
+  replyCommentSticker = null,
   aspectRatio = '9:16',
   onProgress,
   signal,
@@ -713,7 +758,13 @@ export async function bakeMediaWithStudioBackground({
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) throw new Error(i18n.t('studio_ai.ai.err_browser_unsupported'));
 
-  await ensurePersonSegmenter();
+  if (bgPreset && bgPreset !== 'none') {
+    await ensurePersonSegmenter();
+  }
+  if (hasActiveArEffects(arEffects)) {
+    await ensureFaceLandmarker().catch(() => null);
+  }
+
   const bgDef = getVirtualBackgroundDef(bgPreset);
   const customImg =
     bgPreset === 'custom' && customBgUrl
@@ -721,7 +772,20 @@ export async function bakeMediaWithStudioBackground({
       : bgDef?.sceneUrl
         ? await loadImageSafe(bgDef.sceneUrl)
         : null;
-  const filterCss = getFilterCss(filterPreset);
+
+  const baseFilterCss = getFilterCss(filterPreset);
+  const styleFilterCss = getStyleEffectCssFilter(arEffects?.styleEffect);
+  const filterCss = [
+    baseFilterCss && baseFilterCss !== 'none' ? baseFilterCss : '',
+    styleFilterCss || '',
+  ]
+    .filter(Boolean)
+    .join(' ') || 'none';
+
+  const sourceThumbImg = sourcePost?.thumbnail_url ? await loadImageSafe(sourcePost.thumbnail_url) : null;
+  const replyAvatarImg = replyCommentSticker?.authorAvatar
+    ? await loadImageSafe(replyCommentSticker.authorAvatar)
+    : null;
 
   if (kind === 'photo' || file.type.startsWith('image/')) {
     const objUrl = URL.createObjectURL(file);
@@ -729,6 +793,17 @@ export async function bakeMediaWithStudioBackground({
       const img = await loadImageSafe(objUrl);
       if (!img) throw new Error(i18n.t('studio_ai.service.err_unsupported_audio'));
       drawCanvasWithBackground(ctx, img, width, height, bgPreset, customImg, filterCss, { timeSec: 0 });
+      if (hasActiveArEffects(arEffects)) {
+        renderArEffectsOnCanvas(ctx, width, height, arEffects, { timeSec: 0 });
+      }
+      if (sourcePost && compositionConfig) {
+        drawSourceVideoComposition(ctx, null, sourceThumbImg, width, height, compositionConfig, {
+          authorName: sourcePost.author?.name || sourcePost.author_name || '',
+        });
+      }
+      if (replyCommentSticker) {
+        drawReplyCommentStickerOnCanvas(ctx, replyCommentSticker, replyAvatarImg, width, height);
+      }
       const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.92));
       onProgress?.(1);
       return new File([blob], `famo-studio-${Date.now()}.jpg`, { type: 'image/jpeg' });
@@ -743,6 +818,17 @@ export async function bakeMediaWithStudioBackground({
   video.playsInline = true;
   video.preload = 'auto';
   video.src = videoUrl;
+
+  let sourceVideoEl = null;
+  if (sourcePost?.media_url) {
+    sourceVideoEl = document.createElement('video');
+    sourceVideoEl.crossOrigin = 'anonymous';
+    sourceVideoEl.playsInline = true;
+    sourceVideoEl.preload = 'auto';
+    sourceVideoEl.loop = true;
+    sourceVideoEl.muted = Boolean(compositionConfig?.sourceMuted);
+    sourceVideoEl.src = sourcePost.media_url;
+  }
 
   let audioCtx = null;
   let canvasStream = null;
@@ -761,8 +847,37 @@ export async function bakeMediaWithStudioBackground({
       };
     });
 
+    if (sourceVideoEl) {
+      await new Promise((resolve) => {
+        const t = setTimeout(resolve, 3500);
+        sourceVideoEl.onloadeddata = () => {
+          clearTimeout(t);
+          resolve();
+        };
+        sourceVideoEl.onerror = () => {
+          clearTimeout(t);
+          resolve();
+        };
+      });
+    }
+
     const clipDur = Math.min(180, Math.max(1, Number(video.duration) || 10));
-    drawCanvasWithBackground(ctx, video, width, height, bgPreset, customImg, filterCss, { timeSec: 0 });
+    const paintFrame = (tSec) => {
+      drawCanvasWithBackground(ctx, video, width, height, bgPreset, customImg, filterCss, { timeSec: tSec });
+      if (hasActiveArEffects(arEffects)) {
+        renderArEffectsOnCanvas(ctx, width, height, arEffects, { timeSec: tSec });
+      }
+      if (sourcePost && compositionConfig) {
+        drawSourceVideoComposition(ctx, sourceVideoEl, sourceThumbImg, width, height, compositionConfig, {
+          authorName: sourcePost.author?.name || sourcePost.author_name || '',
+        });
+      }
+      if (replyCommentSticker) {
+        drawReplyCommentStickerOnCanvas(ctx, replyCommentSticker, replyAvatarImg, width, height);
+      }
+    };
+
+    paintFrame(0);
 
     canvasStream = canvas.captureStream(30);
     const tracks = [...canvasStream.getVideoTracks()];
@@ -773,13 +888,24 @@ export async function bakeMediaWithStudioBackground({
       dest = audioCtx.createMediaStreamDestination();
       const srcNode = audioCtx.createMediaElementSource(video);
       srcNode.connect(dest);
+      if (sourceVideoEl && !compositionConfig?.sourceMuted) {
+        try {
+          const importedAudio = audioCtx.createMediaElementSource(sourceVideoEl);
+          const importedGain = audioCtx.createGain();
+          importedGain.gain.value = 0.65;
+          importedAudio.connect(importedGain);
+          importedGain.connect(dest);
+        } catch {
+          /* CORS fallback keeps main clip audio */
+        }
+      }
       tracks.push(...dest.stream.getAudioTracks());
     }
 
     const mime = pickRecorderMime();
     const recorder = new MediaRecorder(new MediaStream(tracks), {
       ...(mime ? { mimeType: mime } : {}),
-      videoBitsPerSecond: 3_000_000,
+      videoBitsPerSecond: 3_200_000,
     });
 
     return await new Promise((resolve, reject) => {
@@ -792,6 +918,7 @@ export async function bakeMediaWithStudioBackground({
         done = true;
         if (raf) cancelAnimationFrame(raf);
         video.pause();
+        sourceVideoEl?.pause?.();
         signal?.removeEventListener('abort', onCancel);
         if (err) reject(err);
         else resolve(out);
@@ -811,7 +938,7 @@ export async function bakeMediaWithStudioBackground({
         if (done) return;
         const outMime = recorder.mimeType || mime || 'video/webm';
         const ext = outMime.includes('mp4') ? 'mp4' : 'webm';
-        finish(null, new File(chunks, `famo-bg-${Date.now()}.${ext}`, { type: outMime }));
+        finish(null, new File(chunks, `famo-studio-${Date.now()}.${ext}`, { type: outMime }));
       };
 
       video.onended = () => {
@@ -819,13 +946,15 @@ export async function bakeMediaWithStudioBackground({
       };
 
       recorder.start(250);
+      if (sourceVideoEl) {
+        sourceVideoEl.currentTime = 0;
+        sourceVideoEl.play().catch(() => {});
+      }
       video.play().catch((err) => finish(err));
 
       const loop = () => {
         if (done) return;
-        drawCanvasWithBackground(ctx, video, width, height, bgPreset, customImg, filterCss, {
-          timeSec: video.currentTime,
-        });
+        paintFrame(video.currentTime);
         onProgress?.(Math.min(0.99, video.currentTime / clipDur));
         if (video.currentTime >= clipDur && recorder.state !== 'inactive') {
           recorder.stop();
@@ -837,6 +966,11 @@ export async function bakeMediaWithStudioBackground({
     });
   } finally {
     URL.revokeObjectURL(videoUrl);
+    if (sourceVideoEl) {
+      sourceVideoEl.pause();
+      sourceVideoEl.removeAttribute('src');
+      sourceVideoEl.load();
+    }
     canvasStream?.getTracks().forEach((t) => t.stop());
     dest?.stream.getTracks().forEach((t) => t.stop());
     if (audioCtx && audioCtx.state !== 'closed') {

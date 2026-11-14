@@ -1,5 +1,6 @@
 import {createVideoFilterRenderer} from './liveVideoFilterRenderer.js';
 import {getVideoFilterEligibility} from './liveVideoFilterEligibility.js';
+import {hasActiveArEffects,renderArEffectsOnCanvas} from './faceArEngine.js';
 const resources={processors:0,readers:0,contexts:0,outputs:0,loops:0,listeners:0,timers:0};
 export const videoFilterResources=()=>({...resources});
 const samples=[];export const readVideoFilterSamples=()=>samples.map(s=>({...s}));
@@ -11,12 +12,13 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
   update(value){selection=normalize(value);},
   getResources(){return {...(ownedResources||Object.fromEntries(Object.keys(resources).map(k=>[k,0])))};},
   async init({track}){
-   await processor.destroy();if(selection.id==='original')return;
+   await processor.destroy();if(selection.id==='original'&&!hasActiveArEffects(selection))return;
    if(!(await getVideoFilterEligibility(runtime)).eligible)throw Error('filter_runtime_unsupported');
    if(!runtime.MediaStreamTrackProcessor)throw Error('filter_unsupported');
    const canvas=document.createElement('canvas');
    if(typeof canvas.captureStream!=='function')throw Error('filter_native_capture_unsupported');
    const settings=track.getSettings();canvas.width=settings.width;canvas.height=settings.height;
+   let arCanvas=null,arCtx=null;
    let renderer,reader,stream,output,task,watchdog,closed=false,failed=false,stopping;
    const owned=ownedResources=Object.fromEntries(Object.keys(resources).map(k=>[k,0]));
    const count=(key,n=1)=>{resources[key]+=n;owned[key]+=n;};
@@ -26,7 +28,7 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
     stream?.getTracks().forEach(t=>t.stop());
     stopping=(async()=>{await Promise.allSettled([reader?.cancel()]);await task;
      try{reader?.releaseLock();}catch{/* Already released. */}
-     try{renderer?.destroy();}finally{canvas.remove();for(const key of Object.keys(owned)){resources[key]-=owned[key];owned[key]=0;}}
+     try{renderer?.destroy();}finally{canvas.remove();arCanvas?.remove?.();for(const key of Object.keys(owned)){resources[key]-=owned[key];owned[key]=0;}}
     })();return stopping;
    };
    const fail=()=>{if(closed||failed)return;failed=true;void release().then(()=>onFailure(),()=>onFailure());};
@@ -34,7 +36,13 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
    try{
     count('processors');renderer=createVideoFilterRenderer(canvas);count('contexts');
     canvas.addEventListener('webglcontextlost',lost);track.addEventListener?.('ended',ended,{once:true});count('listeners',2);
-    stream=canvas.captureStream(0);output=stream.getVideoTracks()[0];
+    const useArPass=hasActiveArEffects(selection);
+    if(useArPass){
+     arCanvas=document.createElement('canvas');arCanvas.width=canvas.width;arCanvas.height=canvas.height;
+     arCtx=arCanvas.getContext('2d',{alpha:false});
+    }
+    const captureTarget=arCanvas||canvas;
+    stream=captureTarget.captureStream(0);output=stream.getVideoTracks()[0];
     if(!output||output.readyState!=='live'||typeof output.requestFrame!=='function')throw Error('filter_native_capture_unsupported');
     output.addEventListener('ended',fail,{once:true});count('listeners');processor.processedTrack=output;count('outputs');
     reader=new runtime.MediaStreamTrackProcessor({track,maxBufferSize:1}).readable.getReader();count('readers');count('loops');
@@ -43,7 +51,16 @@ export function createFrameVideoFilter(initial,{document=globalThis.document,run
      const result=await reader.read();if(result.done){if(!closed)queueMicrotask(track.readyState==='ended'?ended:fail);break;}
      frame=result.value;if(closed)break;metrics.read++;const start=runtime.performance.now();
      if(output.readyState!=='live')throw Error('filter_capture_ended');
-     renderer.draw(frame,selection,frame.displayWidth,frame.displayHeight);output.requestFrame();metrics.written++;
+     const fw=frame.displayWidth,fh=frame.displayHeight;
+     renderer.draw(frame,selection,fw,fh);
+     if(arCtx){
+      if(arCanvas.width!==fw||arCanvas.height!==fh){arCanvas.width=fw;arCanvas.height=fh;}
+      arCtx.drawImage(canvas,0,0,fw,fh);
+      if(hasActiveArEffects(selection)){
+       renderArEffectsOnCanvas(arCtx,fw,fh,selection,{timeSec:start/1000});
+      }
+     }
+     output.requestFrame();metrics.written++;
      const ms=runtime.performance.now()-start;frames++;cost+=ms;maxCost=Math.max(maxCost,ms);lastFrame=runtime.performance.now();onProfile({totalMs:ms});
     }catch{if(!closed)queueMicrotask(fail);break;}finally{frame?.close();}}}finally{if(owned.loops)count('loops',-1);}})();
     watchdog=runtime.setInterval(()=>{

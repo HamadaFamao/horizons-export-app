@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
@@ -13,6 +13,8 @@ import PostCard from '@/components/PostCard';
 export default function PostPage() {
   const { t } = useTranslation();
   const { postId } = useParams();
+  const [searchParams] = useSearchParams();
+  const highlightCommentId = searchParams.get('comment') || null;
   const navigate = useNavigate();
   const { user } = useAuth();
   const [post, setPost] = useState(null);
@@ -199,6 +201,8 @@ export default function PostPage() {
               post={post}
               currentUserId={user?.id}
               onUpdate={handleRefreshInPlace}
+              initialOpenComments={Boolean(highlightCommentId)}
+              highlightCommentId={highlightCommentId}
             />
           )}
         </div>

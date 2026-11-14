@@ -148,3 +148,54 @@ export function isVipDiamondElite(profile) {
 
   return false;
 }
+
+export const AI_VIDEO_COIN_PRICE = 300;
+
+export const VIP_AI_MONTHLY_QUOTAS = {
+  0: 0,
+  1: 2,
+  2: 4,
+  3: 10,
+  4: 25,
+  5: -1, // Unlimited
+};
+
+/**
+ * Checks whether a profile belongs to Staff / Admin / Manager (unrestricted AI access).
+ */
+export function isStaffOrAdminProfile(profile) {
+  if (!profile) return false;
+  return Boolean(
+    profile.isAdminOrManager ||
+      profile.canSeeAdminPanel ||
+      profile.isadmin === true ||
+      (profile.admin_role && String(profile.admin_role).trim() !== '') ||
+      (profile.staff_role && String(profile.staff_role).trim() !== '')
+  );
+}
+
+/**
+ * Returns local fallback entitlement metadata before/alongside RPC `get_ai_video_entitlement()`.
+ */
+export function getVipAiQuotaInfo(profile, { bypassVipGate = false } = {}) {
+  const isStaff = Boolean(bypassVipGate || isStaffOrAdminProfile(profile));
+  const vipInfo = getVipInfo(profile);
+  const diamond = isVipDiamondElite(profile);
+  const tier = diamond ? 5 : vipInfo.isVip ? Number(vipInfo.tier) || 0 : 0;
+  const isUnlimited = Boolean(isStaff || tier >= 5);
+  const monthlyLimit = isUnlimited ? -1 : VIP_AI_MONTHLY_QUOTAS[tier] ?? 0;
+  const walletCoins = Math.max(
+    0,
+    Number(profile?.coins ?? profile?.wallet_coins ?? profile?.balance ?? 0) || 0
+  );
+
+  return {
+    isStaff,
+    isUnlimited,
+    vipTier: tier,
+    vipLabel: vipInfo.label || (diamond ? 'VIP Diamond Elite' : null),
+    monthlyLimit,
+    coinPrice: AI_VIDEO_COIN_PRICE,
+    walletCoins,
+  };
+}

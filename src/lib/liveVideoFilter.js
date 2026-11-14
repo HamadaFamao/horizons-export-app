@@ -3,10 +3,28 @@ import {createFrameVideoFilter} from './liveVideoFilterProcessor.js';
 export {VIDEO_FILTERS};
 export {videoFilterResources,readVideoFilterSamples} from './liveVideoFilterProcessor.js';
 export const originalVideoFilter = () => ({id:'original',intensity:0});
+
+export function hasExtraLiveAr(value) {
+  if (!value || typeof value !== 'object') return false;
+  return Boolean(
+    (value.accessory && value.accessory !== 'none') ||
+    (value.makeupPreset && value.makeupPreset !== 'none') ||
+    (value.styleEffect && value.styleEffect !== 'none')
+  );
+}
+
 export function normalizeVideoFilter(value) {
-  if (!VIDEO_FILTERS.some(f=>f.id===value?.id) || value.id==='original') return originalVideoFilter();
-  const intensity=Number.isFinite(value.intensity)?Math.max(0,Math.min(100,value.intensity)):40;
-  return intensity===0?originalVideoFilter():{id:value.id,intensity};
+  const validId = VIDEO_FILTERS.some(f=>f.id===value?.id) && value.id!=='original';
+  const rawInt = Number.isFinite(value?.intensity)?Math.max(0,Math.min(100,value.intensity)):40;
+  const base = (!validId || rawInt===0) ? originalVideoFilter() : {id:value.id,intensity:rawInt};
+  if (!hasExtraLiveAr(value)) return base;
+  return {
+    ...base,
+    accessory: value.accessory || 'none',
+    makeupPreset: value.makeupPreset || 'none',
+    makeupIntensity: Number.isFinite(value.makeupIntensity) ? Math.max(15, Math.min(100, value.makeupIntensity)) : 78,
+    styleEffect: value.styleEffect || 'none',
+  };
 }
 export function readVideoFilter(userId,storage) {
   try { return normalizeVideoFilter(JSON.parse((storage||globalThis.localStorage)?.getItem('famo:video-filter:v1:'+userId))); }

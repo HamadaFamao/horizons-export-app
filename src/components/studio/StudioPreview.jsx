@@ -8,12 +8,25 @@ import {
   resolveCustomBgUrl,
 } from '@/components/studio/VirtualBackgroundPicker';
 import { ensurePersonSegmenter } from '@/lib/virtualBackgroundSegmenter';
+import {
+  ensureFaceLandmarker,
+  getStyleEffectCssFilter,
+  hasActiveArEffects,
+  renderArEffectsOnCanvas,
+} from '@/lib/faceArEngine';
+import {
+  DEFAULT_COMPOSITION_CONFIG,
+  drawReplyCommentStickerOnCanvas,
+  drawSourceVideoComposition,
+  resolveCompositionBox,
+} from '@/lib/videoComposition';
 
 const KEY_STEP = 0.01;
 const clamp01 = (n) => Math.min(1, Math.max(0, n));
 
 /**
  * Live preview of the post: media + real-time AI Person Segmentation Virtual Background +
+ * Face AR Makeup/Accessories/Styles + Video Comment PiP Composition + Creator Reply Sticker +
  * CSS filter + draggable text overlays + trim-aware looping playback + isolated licensed-track mix.
  */
 const StudioPreview = ({
@@ -23,6 +36,13 @@ const StudioPreview = ({
   filterPreset,
   bgPreset = 'none',
   customBgUrl = '',
+  arEffects = null,
+  sourceVideoPost = null,
+  compositionConfig = null,
+  onMoveComposition,
+  replyCommentSticker = null,
+  onMoveReplySticker,
+  fullscreen = false,
   aspectClass = 'aspect-[9/16] max-w-[320px]',
   fit = 'contain',
   overlays = [],
@@ -37,6 +57,10 @@ const StudioPreview = ({
 }) => {
   const { t } = useTranslation();
   const internalVideoRef = useRef(null);
+  const sourceVideoElRef = useRef(null);
+  const sourceThumbImgRef = useRef(null);
+  const replyAvatarImgRef = useRef(null);
+  const lastReplyBoxRef = useRef(null);
   const imgRef = useRef(null);
   const bgCanvasRef = useRef(null);
   const customBgImgRef = useRef(null);
@@ -51,25 +75,38 @@ const StudioPreview = ({
   const [segmenterTick, setSegmenterTick] = useState(0);
 
   const hasTrack = Boolean(audioTrack?.audio_url || audioTrack?.file_url);
-  const filterCss = getFilterCss(filterPreset);
-  const canvasFilterCss = getFilterCss(filterPreset, { forCanvas: true });
+  const baseFilterCss = getFilterCss(filterPreset);
+  const styleFilterCss = getStyleEffectCssFilter(arEffects?.styleEffect);
+  const filterCss =
+    [baseFilterCss && baseFilterCss !== 'none' ? baseFilterCss : '', styleFilterCss || '']
+      .filter(Boolean)
+      .join(' ') || 'none';
+  const baseCanvasFilterCss = getFilterCss(filterPreset, { forCanvas: true });
+  const canvasFilterCss =
+    [baseCanvasFilterCss && baseCanvasFilterCss !== 'none' ? baseCanvasFilterCss : '', styleFilterCss || '']
+      .filter(Boolean)
+      .join(' ') || 'none';
+
   const hasVirtualBg = Boolean(bgPreset && bgPreset !== 'none');
+  const hasAr = hasActiveArEffects(arEffects);
+  const hasCanvasComposite = Boolean(
+    hasVirtualBg || hasAr || sourceVideoPost || (replyCommentSticker && !replyCommentSticker.bakedInVideo)
+  );
   const cleanCustomBgUrl = resolveCustomBgUrl(customBgUrl);
   const objectFitClass = fit === 'cover' ? 'object-cover' : 'object-contain';
-  const compactHud = width > 0 && width < 210;
+  const compactHud = !fullscreen && width > 0 && width < 210;
 
   useEffect(() => {
     ensureStudioSvgFilters();
   }, []);
 
-  // Auto-unmute preview when a user picks a music track so they can hear it immediately on play
   useEffect(() => {
     if (hasTrack) {
       setSoundOn(true);
     }
   }, [hasTrack, audioTrack?.id]);
 
-  // Preload custom background image when selected
+  // Preload custom background image
   useEffect(() => {
     if (!cleanCustomBgUrl) {
       customBgImgRef.current = null;
@@ -90,7 +127,35 @@ const StudioPreview = ({
     };
   }, [cleanCustomBgUrl]);
 
-  // Warm MediaPipe Person Segmenter whenever Virtual Background is enabled
+  // Preload source post thumbnail + reply avatar
+  useEffect(() => {
+    if (!sourceVideoPost?.thumbnail_url) {
+      sourceThumbImgRef.current = null;
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      sourceThumbImgRef.current = img;
+      setSegmenterTick((n) => n + 1);
+    };
+    img.src = sourceVideoPost.thumbnail_url;
+  }, [sourceVideoPost?.thumbnail_url]);
+
+  useEffect(() => {
+    if (!replyCommentSticker?.authorAvatar) {
+      replyAvatarImgRef.current = null;
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      replyAvatarImgRef.current = img;
+      setSegmenterTick((n) => n + 1);
+    };
+    img.src = replyCommentSticker.authorAvatar;
+  }, [replyCommentSticker?.authorAvatar]);
+
   useEffect(() => {
     if (!hasVirtualBg) return undefined;
     let cancelled = false;
@@ -102,9 +167,34 @@ const StudioPreview = ({
     };
   }, [hasVirtualBg]);
 
-  // Live Canvas compositor for AI Person Segmentation Virtual Backgrounds
   useEffect(() => {
-    if (!hasVirtualBg) return undefined;
+    if (!hasAr) return undefined;
+    let cancelled = false;
+    ensureFaceLandmarker()
+      .then(() => {
+        if (!cancelled) setSegmenterTick((n) => n + 1);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [hasAr]);
+
+  // Synchronize source video playback with main preview video
+  useEffect(() => {
+    const sv = sourceVideoElRef.current;
+    if (!sv || !sourceVideoPost?.media_url) return;
+    sv.muted = !soundOn || Boolean(compositionConfig?.sourceMuted);
+    if (playing) {
+      sv.play().catch(() => {});
+    } else {
+      sv.pause();
+    }
+  }, [playing, soundOn, compositionConfig?.sourceMuted, sourceVideoPost?.media_url]);
+
+  // Live Canvas compositor for Virtual Background, Face AR, Video Comment PiP, and Reply Sticker
+  useEffect(() => {
+    if (!hasCanvasComposite) return undefined;
     const canvas = bgCanvasRef.current;
     if (!canvas) return undefined;
     const ctx = canvas.getContext('2d', { alpha: false });
@@ -125,14 +215,16 @@ const StudioPreview = ({
       const srcW = kind === 'video' ? mediaEl.videoWidth : mediaEl.naturalWidth;
       const srcH = kind === 'video' ? mediaEl.videoHeight : mediaEl.naturalHeight;
       const isPortraitFrame = fit === 'cover' && String(aspectClass).includes('9/16');
-      const targetW = 540;
+      const targetW = fullscreen ? 720 : 540;
       const targetH = isPortraitFrame
-        ? 960
-        : Math.max(320, Math.round((targetW * srcH) / Math.max(1, srcW)));
+        ? Math.round((targetW * 16) / 9)
+        : Math.max(360, Math.round((targetW * srcH) / Math.max(1, srcW)));
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
       }
+
+      const nowSec = kind === 'video' ? mediaEl.currentTime || 0 : performance.now() / 1000;
 
       drawCanvasWithBackground(
         ctx,
@@ -142,20 +234,49 @@ const StudioPreview = ({
         bgPreset,
         customBgImgRef.current || cleanCustomBgUrl,
         canvasFilterCss,
-        { timeSec: kind === 'video' ? mediaEl.currentTime || 0 : 0 }
+        { timeSec: nowSec }
       );
+
+      if (hasAr) {
+        renderArEffectsOnCanvas(ctx, canvas.width, canvas.height, arEffects, { timeSec: nowSec });
+      }
+
+      if (sourceVideoPost) {
+        drawSourceVideoComposition(
+          ctx,
+          sourceVideoElRef.current,
+          sourceThumbImgRef.current,
+          canvas.width,
+          canvas.height,
+          compositionConfig || DEFAULT_COMPOSITION_CONFIG,
+          {
+            authorName: sourceVideoPost.author?.name || sourceVideoPost.author_name || '',
+          }
+        );
+      }
+
+      if (replyCommentSticker && !replyCommentSticker.bakedInVideo) {
+        const box = drawReplyCommentStickerOnCanvas(
+          ctx,
+          replyCommentSticker,
+          replyAvatarImgRef.current,
+          canvas.width,
+          canvas.height
+        );
+        if (box) lastReplyBoxRef.current = box;
+      }
     };
 
     const loop = () => {
       if (stopped) return;
       renderOnce();
-      if (kind === 'video') {
+      if (kind === 'video' || hasAr) {
         rafId = window.requestAnimationFrame(loop);
       }
     };
 
     renderOnce();
-    if (kind === 'video') {
+    if (kind === 'video' || hasAr) {
       rafId = window.requestAnimationFrame(loop);
     }
 
@@ -164,7 +285,13 @@ const StudioPreview = ({
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, [
-    hasVirtualBg,
+    hasCanvasComposite,
+    hasAr,
+    arEffects,
+    sourceVideoPost,
+    compositionConfig,
+    replyCommentSticker,
+    fullscreen,
     kind,
     mediaUrl,
     bgPreset,
@@ -188,9 +315,8 @@ const StudioPreview = ({
     });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [mediaUrl]);
+  }, [mediaUrl, fullscreen]);
 
-  // Keep video volume consistent with mix settings.
   useEffect(() => {
     const video = activeVideoRef?.current;
     if (!video || kind !== 'video') return;
@@ -202,7 +328,6 @@ const StudioPreview = ({
     video.volume = hasTrack ? 0.35 : 1;
   }, [activeVideoRef, kind, soundOn, hasTrack, mixOriginal, mediaUrl]);
 
-  // Isolated licensed-track preview instance (never touches room music).
   useEffect(() => {
     if (!hasTrack) return undefined;
     const player = createLicensedPostPlayer();
@@ -236,7 +361,6 @@ const StudioPreview = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind, playing, soundOn, hasTrack, audioTrack?.id, audioTrack?.audio_url]);
 
-  // Honour trim range while playing.
   useEffect(() => {
     if (kind !== 'video' || !playing) return undefined;
     let frame = 0;
@@ -288,17 +412,59 @@ const StudioPreview = ({
     };
   };
 
+  const handleContainerPointerDown = (event) => {
+    onSelectOverlay?.(null);
+    const point = pointerToNormalized(event);
+    if (!point) return;
+
+    if (replyCommentSticker && !replyCommentSticker.bakedInVideo && onMoveReplySticker) {
+      const box = lastReplyBoxRef.current || {
+        x: replyCommentSticker.x ?? 0.5,
+        y: replyCommentSticker.y ?? 0.22,
+        w: 0.72,
+        h: 0.2,
+      };
+      if (Math.abs(point.x - box.x) <= box.w / 2 + 0.04 && Math.abs(point.y - box.y) <= box.h / 2 + 0.04) {
+        dragRef.current = { kind: 'reply' };
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        return;
+      }
+    }
+
+    if (sourceVideoPost && onMoveComposition) {
+      const ratio = String(aspectClass).includes('16/9') ? '16:9' : '9:16';
+      const compBox = resolveCompositionBox(compositionConfig || DEFAULT_COMPOSITION_CONFIG, ratio);
+      if (
+        !compBox.isSplit &&
+        point.x >= compBox.rx - 0.03 &&
+        point.x <= compBox.rx + compBox.rw + 0.03 &&
+        point.y >= compBox.ry - 0.03 &&
+        point.y <= compBox.ry + compBox.rh + 0.03
+      ) {
+        dragRef.current = { kind: 'pip' };
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+      }
+    }
+  };
+
   const handlePointerDown = (event, overlay) => {
     event.stopPropagation();
     onSelectOverlay?.(overlay.id);
-    dragRef.current = { id: overlay.id };
+    dragRef.current = { kind: 'overlay', id: overlay.id };
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
 
   const handlePointerMove = (event) => {
     if (!dragRef.current) return;
     const point = pointerToNormalized(event);
-    if (point) onMoveOverlay?.(dragRef.current.id, point.x, point.y);
+    if (!point) return;
+    if (dragRef.current.kind === 'overlay') {
+      onMoveOverlay?.(dragRef.current.id, point.x, point.y);
+    } else if (dragRef.current.kind === 'pip') {
+      onMoveComposition?.(point.x, point.y);
+    } else if (dragRef.current.kind === 'reply') {
+      onMoveReplySticker?.(point.x, point.y);
+    }
   };
 
   const handlePointerUp = (event) => {
@@ -319,18 +485,43 @@ const StudioPreview = ({
     onMoveOverlay?.(overlay.id, clamp01(overlay.x + delta[0]), clamp01(overlay.y + delta[1]));
   };
 
+  const visibleTextOverlays = (overlays || []).filter(
+    (o) => o.kind !== 'source_post' && o.kind !== 'comment_reply'
+  );
+
   return (
     <div
       ref={containerRef}
-      className={`relative mx-auto max-h-[60vh] w-full overflow-hidden rounded-2xl bg-black ${aspectClass}`}
-      onPointerDown={() => onSelectOverlay?.(null)}
+      className={`relative mx-auto w-full overflow-hidden bg-black touch-none ${
+        fullscreen ? `h-full ${aspectClass}` : `max-h-[72vh] rounded-2xl ${aspectClass}`
+      }`}
+      onPointerDown={handleContainerPointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
     >
+      {sourceVideoPost?.media_url && (
+        <video
+          ref={sourceVideoElRef}
+          src={sourceVideoPost.media_url}
+          crossOrigin="anonymous"
+          hidden
+          loop
+          muted
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+        />
+      )}
+
       {kind === 'video' ? (
         <video
           ref={activeVideoRef}
           src={mediaUrl}
-          className={`absolute inset-0 h-full w-full ${objectFitClass} ${hasVirtualBg ? 'opacity-0 pointer-events-none' : ''}`}
-          style={!hasVirtualBg && filterCss !== 'none' ? { filter: filterCss } : undefined}
+          className={`absolute inset-0 h-full w-full ${objectFitClass} ${
+            hasCanvasComposite ? 'opacity-0 pointer-events-none' : ''
+          }`}
+          style={!hasCanvasComposite && filterCss !== 'none' ? { filter: filterCss } : undefined}
           playsInline
           muted
           preload="auto"
@@ -352,22 +543,24 @@ const StudioPreview = ({
           ref={imgRef}
           src={mediaUrl}
           alt={t('studio.preview.alt', 'Post preview')}
-          className={`absolute inset-0 h-full w-full ${objectFitClass} ${hasVirtualBg ? 'opacity-0 pointer-events-none' : ''}`}
-          style={!hasVirtualBg && filterCss !== 'none' ? { filter: filterCss } : undefined}
+          className={`absolute inset-0 h-full w-full ${objectFitClass} ${
+            hasCanvasComposite ? 'opacity-0 pointer-events-none' : ''
+          }`}
+          style={!hasCanvasComposite && filterCss !== 'none' ? { filter: filterCss } : undefined}
           draggable={false}
           onLoad={() => setSegmenterTick((n) => n + 1)}
         />
       )}
 
-      {hasVirtualBg && (
+      {hasCanvasComposite && (
         <canvas
           ref={bgCanvasRef}
-          className={`absolute inset-0 h-full w-full ${objectFitClass}`}
+          className={`absolute inset-0 h-full w-full ${objectFitClass} pointer-events-none`}
           aria-hidden="true"
         />
       )}
 
-      {overlays.map((overlay) => {
+      {visibleTextOverlays.map((overlay) => {
         const selected = overlay.id === selectedOverlayId;
         return (
           <div
@@ -404,8 +597,8 @@ const StudioPreview = ({
 
       {(kind === 'video' || hasTrack) && (
         <div
-          className={`absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/70 to-transparent ${
-            compactHud ? 'p-2' : 'p-3'
+          className={`absolute inset-x-0 z-10 flex items-center justify-between bg-gradient-to-t from-black/75 to-transparent ${
+            fullscreen ? 'bottom-16 px-4 py-3' : compactHud ? 'bottom-0 p-2' : 'bottom-0 p-3'
           }`}
         >
           {kind === 'video' ? (
@@ -414,7 +607,7 @@ const StudioPreview = ({
               onPointerDown={(event) => event.stopPropagation()}
               onClick={togglePlay}
               aria-label={playing ? t('studio.preview.pause', 'Pause') : t('studio.preview.play', 'Play')}
-              className={`flex items-center justify-center rounded-full bg-white/25 text-white backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+              className={`flex items-center justify-center rounded-full bg-white/25 text-white backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
                 compactHud ? 'h-8 w-8' : 'h-10 w-10'
               }`}
             >
@@ -433,7 +626,7 @@ const StudioPreview = ({
             onClick={() => setSoundOn((v) => !v)}
             aria-label={soundOn ? t('studio.preview.mute', 'Mute') : t('studio.preview.unmute', 'Unmute')}
             aria-pressed={soundOn}
-            className={`flex items-center justify-center rounded-full bg-white/25 text-white backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+            className={`flex items-center justify-center rounded-full bg-white/25 text-white backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer ${
               compactHud ? 'h-8 w-8' : 'h-10 w-10'
             }`}
           >

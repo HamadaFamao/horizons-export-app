@@ -36,6 +36,8 @@ function Workspace({
   initialAiVideo = null,
   initialAiPrompt = '',
   defaultOpenAi = false,
+  sourceVideoPost = null,
+  replyToComment = null,
 }) {
   const { t, i18n } = useTranslation();
   const isRtl = typeof i18n.dir === 'function' ? i18n.dir() === 'rtl' : /^(ar|ur|fa)\b/i.test(i18n.language || '');
@@ -246,6 +248,8 @@ function Workspace({
           initialFile={injectedFile}
           initialCaption={injectedCaption}
           initialAiPrompt={initialAiPrompt}
+          sourceVideoPost={sourceVideoPost}
+          replyToComment={replyToComment}
           externalTriggerUploadRef={triggerDeviceUploadRef}
           onPostCreated={(info) => {
             setPublishedResult(info || { contentKind: studioMode });
@@ -255,6 +259,8 @@ function Workspace({
               {...p}
               initialPrompt={initialAiPrompt}
               defaultOpenAi={defaultOpenAi}
+              sourceVideoPost={sourceVideoPost}
+              replyToComment={replyToComment}
               onOpenDeviceUpload={() => triggerDeviceUploadRef.current?.()}
               onAiGenerated={async (gen) => {
                 if (!gen?.file) return;
@@ -301,6 +307,8 @@ export default function AccountStudioDraft({
   initialAiVideo = null,
   initialAiPrompt = '',
   defaultOpenAi = false,
+  sourceVideoPost = null,
+  replyToComment = null,
 }) {
   const { t, i18n } = useTranslation();
   const isRtl = typeof i18n.dir === 'function' ? i18n.dir() === 'rtl' : /^(ar|ur|fa)\b/i.test(i18n.language || '');
@@ -353,6 +361,8 @@ export default function AccountStudioDraft({
       initialAiVideo={initialAiVideo}
       initialAiPrompt={initialAiPrompt}
       defaultOpenAi={defaultOpenAi}
+      sourceVideoPost={sourceVideoPost}
+      replyToComment={replyToComment}
     />
   );
 }

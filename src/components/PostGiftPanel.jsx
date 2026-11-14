@@ -119,11 +119,11 @@ export default function PostGiftPanel({
   return (
     <div
       dir={i18n.dir()}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40"
+      className="fixed inset-0 z-[110] flex items-end justify-center bg-black/50 backdrop-blur-[1px]"
       onClick={onClose}
     >
       <div
-        className="bg-white w-full max-w-lg rounded-t-3xl p-4 pb-8"
+        className="w-full max-w-lg rounded-t-3xl bg-white p-4 pb-[max(2rem,calc(1.25rem+env(safe-area-inset-bottom)))] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">

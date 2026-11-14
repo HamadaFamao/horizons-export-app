@@ -358,35 +358,11 @@ serve(async (req) => {
       return jsonResponse({ ok: false, error: 'authentication_required' }, 200)
     }
 
-    // Verify VIP Diamond Elite subscription tier on public.users
-    const { data: profileRow } = await supabase
-      .from('users')
-      .select('is_vip, vip_number, vip_until, plan, public_badge')
-      .eq('user_uuid', identity.user.id)
-      .maybeSingle()
-
-    const nowMs = Date.now()
-    const vipUntilOk =
-      !profileRow?.vip_until ||
-      (!Number.isNaN(new Date(profileRow.vip_until).getTime()) &&
-        new Date(profileRow.vip_until).getTime() > nowMs)
-    const tierNum = Number(profileRow?.vip_number) || 0
-    const planSlug = String(profileRow?.plan || '').toLowerCase()
-    const badgeSlug = String(profileRow?.public_badge || '').toLowerCase()
-    const isDiamondElite =
-      Boolean(profileRow?.is_vip) &&
-      vipUntilOk &&
-      (tierNum >= 5 || planSlug.includes('diamond') || badgeSlug.includes('diamond'))
-
-    if (!isDiamondElite) {
-      return jsonResponse({ ok: false, error: 'vip_diamond_elite_required' }, 200)
-    }
-
     // 2. Read OPENAI_API_KEY (optional — procedural studio fallback activates if empty or rate-limited)
     const rawKey = Deno.env.get('OPENAI_API_KEY') || Deno.env.get('OPENAI_API_KEY ✅') || ''
     const apiKey = rawKey.trim()
 
-    // 3. Parse and validate request payload
+    // 3. Parse and validate request payload BEFORE consuming quota or 300 coins
     const rawBody = await req.text()
     if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
       return jsonResponse({ ok: false, error: 'payload_too_large' }, 200)
@@ -413,6 +389,29 @@ serve(async (req) => {
         ? stripControlChars(body.style).toLowerCase().slice(0, 40)
         : 'cinematic'
     const styleDirective = STYLE_DIRECTIVES[styleKey] || STYLE_DIRECTIVES.cinematic
+
+    // 3b. Enforce Staff/VIP 5 Unlimited, VIP 1..4 Monthly Quota, or Direct 300-Coin Payment
+    const { data: creditRes, error: creditErr } = await supabase.rpc('consume_ai_video_credit', {
+      p_style: styleKey,
+      p_admin_context: Boolean(body.adminContext),
+      p_prefer_coins: Boolean(body.preferCoins),
+    })
+
+    if (creditErr || !creditRes || (creditRes as Record<string, unknown>).ok !== true) {
+      const errObj = (creditRes && typeof creditRes === 'object' ? creditRes : {}) as Record<string, unknown>
+      const errCode = String(errObj.error || creditErr?.message || 'billing_failed')
+      return jsonResponse(
+        {
+          ok: false,
+          error: errCode,
+          requiredCoins: Number(errObj.required_coins ?? 300),
+          walletCoins: Number(errObj.wallet_coins ?? 0),
+          vipTier: Number(errObj.vip_tier ?? 0),
+          monthlyLimit: errObj.monthly_limit ?? 0,
+        },
+        200,
+      )
+    }
 
     const aspectRatio: '9:16' | '16:9' | '1:1' =
       body.aspectRatio === '16:9' ? '16:9' : body.aspectRatio === '1:1' ? '1:1' : '9:16'
@@ -570,6 +569,7 @@ serve(async (req) => {
         durationSec,
         scenes,
         voiceoverDataUrl: voiceoverDataUrl || null,
+        billing: creditRes,
       },
       200,
     )

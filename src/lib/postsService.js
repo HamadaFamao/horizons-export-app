@@ -285,17 +285,37 @@ export const normalizeTextOverlays = (raw) =>
   asArray(raw)
     .map((o, idx) => {
       const obj = asObject(o);
-      if (!obj || !String(obj.text || '').trim()) return null;
-      return {
+      if (!obj) return null;
+      const isInteractive = obj.kind === 'source_post' || obj.kind === 'comment_reply';
+      if (!isInteractive && !String(obj.text || '').trim()) return null;
+      const base = {
         id: obj.id ?? `ov-${idx}`,
-        text: String(obj.text),
+        text: String(obj.text || '@Famo'),
         x: Math.min(1, Math.max(0, Number(obj.x ?? 0.5))),
         y: Math.min(1, Math.max(0, Number(obj.y ?? 0.5))),
-        size: Math.min(0.4, Math.max(0.02, Number(obj.size ?? 0.06))),
+        size:
+          typeof obj.size === 'string'
+            ? obj.size
+            : Math.min(0.4, Math.max(0.02, Number(obj.size ?? 0.06))),
         color: typeof obj.color === 'string' ? obj.color : '#ffffff',
         ...(obj.bold !== undefined ? { bold: Boolean(obj.bold) } : {}),
         ...(obj.align ? { align: String(obj.align) } : {}),
         ...(obj.bg !== undefined ? { bg: obj.bg } : {}),
+      };
+      if (!isInteractive) return base;
+      return {
+        ...base,
+        kind: obj.kind,
+        targetPostId: toInt(obj.targetPostId, 0),
+        targetCommentId: obj.targetCommentId ? String(obj.targetCommentId) : null,
+        authorName: obj.authorName ? String(obj.authorName) : '',
+        authorAvatar: obj.authorAvatar ? String(obj.authorAvatar) : '',
+        commentText: obj.commentText ? String(obj.commentText) : '',
+        thumbnailUrl: obj.thumbnailUrl ? String(obj.thumbnailUrl) : '',
+        layout: obj.layout ? String(obj.layout) : 'pip-tr',
+        w: Number.isFinite(Number(obj.w)) ? Math.min(1, Math.max(0.08, Number(obj.w))) : 0.34,
+        h: Number.isFinite(Number(obj.h)) ? Math.min(1, Math.max(0.08, Number(obj.h))) : 0.32,
+        bakedInVideo: Boolean(obj.bakedInVideo),
       };
     })
     .filter(Boolean);
@@ -522,6 +542,8 @@ export function normalizeComment(input) {
     is_vip: raw.is_vip,
     is_business: raw.is_business,
   };
+  const rawVideoPost = asObject(raw.video_post ?? raw.videoPost);
+  const videoPostId = toInt(pickFirst(raw.video_post_id, raw.videoPostId, rawVideoPost?.id), 0) || null;
   return {
     id,
     postId: toInt(raw.post_id, 0),
@@ -533,6 +555,16 @@ export function normalizeComment(input) {
     canDelete: asBool(pickFirst(raw.can_delete, raw.canDelete), false),
     replyCount: toInt(pickFirst(raw.reply_count, raw.replies_count), 0),
     replies: asArray(raw.replies).map(normalizeComment).filter(Boolean),
+    videoPostId,
+    videoPost: rawVideoPost
+      ? {
+          id: toInt(rawVideoPost.id, videoPostId || 0),
+          mediaUrl: rawVideoPost.media_url ?? rawVideoPost.mediaUrl ?? null,
+          thumbnailUrl: rawVideoPost.thumbnail_url ?? rawVideoPost.thumbnailUrl ?? null,
+          contentKind: rawVideoPost.content_kind ?? rawVideoPost.contentKind ?? 'moment',
+          durationSeconds: toNumOrNull(rawVideoPost.duration_seconds ?? rawVideoPost.durationSeconds),
+        }
+      : null,
   };
 }
 
@@ -738,11 +770,18 @@ export async function getComments(postId, { limit = 30, offset = 0 } = {}) {
   return { success: true, comments: rows.map(normalizeComment).filter(Boolean), rawCount: rows.length };
 }
 
-export async function addComment(postId, content, parentId = null) {
+export async function addComment(postId, content, parentId = null, videoPostId = null) {
   const text = String(content || '').trim();
-  if (!text) return { success: false, error: 'empty', message: 'empty_comment' };
-  const args = { p_post_id: toInt(postId), p_content: text.slice(0, 1000) };
+  const safeVideoPostId = videoPostId !== null && videoPostId !== undefined ? toInt(videoPostId, 0) : 0;
+  if (!text && !safeVideoPostId) {
+    return { success: false, error: 'empty', message: 'empty_comment' };
+  }
+  const args = {
+    p_post_id: toInt(postId),
+    p_content: (text || '🎬 رد بفيديو').slice(0, 1000),
+  };
   if (parentId !== null && parentId !== undefined) args.p_parent_id = toInt(parentId);
+  if (safeVideoPostId > 0) args.p_video_post_id = safeVideoPostId;
   const res = await callRpc('add_post_comment', args);
   if (!res.ok) return fail(res);
   const obj = asObject(Array.isArray(res.data) ? res.data[0] : res.data) || {};

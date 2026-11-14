@@ -1356,6 +1356,16 @@
       "heading_videos": "الفيديوهات الطويلة",
       "load_more": "تحميل المزيد",
       "new_post": "+ منشور جديد"
+    },
+    "comments_ui": {
+      "creator_reply_video_btn": "الرد بفيديو",
+      "emoji_picker_aria": "إضافة إيموجي",
+      "video_comment_btn": "تعليق بفيديو",
+      "watch_video_reply": "مشاهدة فيديو الرد"
+    },
+    "video_reply": {
+      "commenting_on_badge": "تعليق بفيديو على @{{author}}",
+      "replying_badge": "رد على تعليق @{{author}}"
     }
   },
   "studio_ai": {
@@ -1405,7 +1415,21 @@
       "vip_gate_title": "حصري لمشتركي VIP Diamond Elite",
       "vip_gate_desc": "استوديو الفيديو بالذكاء الاصطناعي — المشاهد المتعددة والحركة السينمائية والتعليق الصوتي الذكي — متاح حصرياً لأعلى باقة اشتراك: VIP Diamond Elite.",
       "vip_gate_error": "إنشاء فيديو الذكاء الاصطناعي حصري لمشتركي VIP Diamond Elite.",
-      "vip_upgrade_btn": "الترقية إلى VIP Diamond Elite"
+      "vip_upgrade_btn": "الترقية إلى VIP Diamond Elite",
+      "badge_coins_or_vip": "300 كوينز / VIP",
+      "badge_staff_unlimited": "إدارة ∞",
+      "badge_vip5_unlimited": "VIP 5 ∞",
+      "buy_coins_for_video": "شحن الكوينز (300 كوينز لكل فيديو AI)",
+      "entitlement_direct_coins": "إنشاء مباشر مقابل 300 كوينز للفيديو (رصيدك: {{balance}} كوينز)",
+      "entitlement_staff_unlimited": "صلاحية الإدارة Staff: استخدام مفتوح بلا قيود (∞)",
+      "entitlement_vip5_unlimited": "باقة VIP 5 الماسية: إنشاء فيديوهات AI بلا حدود (∞)",
+      "entitlement_vip_quota": "حصتك الشهرية لـ VIP {{level}}: متبقٍ {{remaining}} من {{quota}} فيديو مجاني (ثم 300 كوينز)",
+      "err_insufficient_coins": "رصيد الكوينز غير كافٍ (مطلوب 300 كوينز لإنشاء فيديو AI، أو تفعيل باقة VIP).",
+      "generate_coins_btn": "إنشاء فيديو AI ({{price}} كوينز)",
+      "generate_free_btn": "إنشاء فيديو AI (مجاناً من حصتك)",
+      "topup_coins_btn": "شحن كوينز",
+      "upgrade_vip_short": "ترقية VIP",
+      "vip_tiers_summary": "الحصص المجانية شهرياً: VIP 1 (2) · VIP 2 (4) · VIP 3 (10) · VIP 4 (25) · VIP 5 (بلا حدود ∞)"
     },
     "bg": {
       "bake_btn": "تطبيق الخلفية على المقطع",
@@ -1482,7 +1506,23 @@
       "unsupported_browser": "متصفحك لا يدعم دمج الفيديو داخل التطبيق.",
       "upload_sound_btn": "رفع صوت من الجهاز",
       "use_current_time_btn": "استخدام موضع التشغيل الحالي",
-      "use_original_btn": "الاحتفاظ بالفيديو الأصلي بدون دمج"
+      "use_original_btn": "الاحتفاظ بالفيديو الأصلي بدون دمج",
+      "drag_hint": "نصيحة: يمكنك سحب الفيديو المستورد بإصبعك على الشاشة لوضعه في أي مكان",
+      "pip_bl": "أسفل اليسار",
+      "pip_br": "أسفل اليمين",
+      "pip_tl": "أعلى اليسار",
+      "pip_tr": "أعلى اليمين",
+      "reset_pos": "إعادة الموضع",
+      "short_btn": "التنسيق",
+      "size_label": "حجم الفيديو المستورد",
+      "size_lg": "كبير L",
+      "size_md": "متوسط M",
+      "size_sm": "صغير S",
+      "source_audio_on": "صوت الفيديو الأصلي مفعل",
+      "source_muted": "صوت الفيديو الأصلي مكتوم",
+      "split_side": "جنباً إلى جنب",
+      "split_top": "انقسام علوي/سفلي",
+      "title": "تنسيق ومكان الفيديو المستورد (Composition)"
     },
     "creative_worlds": {
       "back_home": "العودة إلى Famo",
@@ -1768,7 +1808,10 @@
       "upload_audio_btn": "ملف صوتي",
       "use_clip_btn": "استخدام الفيديو",
       "use_current_start_btn": "تعيين البداية من المشغل",
-      "warn_fallback_camera": "عدسة الكاميرا المختارة غير متاحة؛ تم التبديل إلى الكاميرا الافتراضية."
+      "warn_fallback_camera": "عدسة الكاميرا المختارة غير متاحة؛ تم التبديل إلى الكاميرا الافتراضية.",
+      "fullscreen_studio_aria": "استوديو الكاميرا بشاشة كاملة",
+      "open_fullscreen_camera": "فتح الكاميرا بشاشة كاملة",
+      "review_fullscreen_badge": "معاينة اللقطة بشاشة كاملة"
     },
     "service": {
       "cat_all": "الكل",
@@ -1946,7 +1989,39 @@
       "vis_followers": "👥 المتابعون",
       "vis_friends": "👫 الأصدقاء",
       "vis_private": "🔒 خاص",
-      "vis_public": "🌍 عام"
+      "vis_public": "🌍 عام",
+      "done_fullscreen_btn": "اعتماد ومتابعة النشر",
+      "draggable_sticker_badge": "ملصق تفاعلي",
+      "fullscreen_active_hint": "محرر الشاشة الكاملة مفتوح الآن",
+      "fullscreen_studio_aria": "محرر الفيديو بشاشة كاملة",
+      "minimize_fullscreen_btn": "إعدادات النشر",
+      "open_fullscreen_editor": "تحرير بشاشة كاملة",
+      "rail_ar": "مؤثرات AR",
+      "rail_composition": "التنسيق",
+      "reply_comment_banner_title": "الرد بفيديو على تعليق @{{author}}",
+      "tab_ar_effects": "مكياج ومؤثرات AR",
+      "tab_composition": "التنسيق (PiP)",
+      "video_comment_banner_desc": "رد مرئي على فيديو @{{author}} — اختر الحجم والمكان من أداة التنسيق",
+      "video_comment_banner_title": "وضع التعليق بفيديو (Composition)"
+    },
+    "ar": {
+      "bake_effects_btn": "تطبيق المؤثرات والمكياج على الفيديو",
+      "drawer_title": "مكياج تفاعلي واكسسوارات وستايل كارتوني",
+      "makeup_intensity": "درجة المكياج والتجميل",
+      "rail_btn": "مؤثرات AR",
+      "reset_btn": "إعادة ضبط",
+      "smile_sparkles_toggle": "تفاعل الابتسامة والقلوب المتطايرة",
+      "tab_accessories": "اكسسوارات",
+      "tab_live_ar": "مكياج و AR",
+      "tab_makeup": "مكياج وتجميل",
+      "tab_style": "ستايل وكارتون"
+    },
+    "interactive": {
+      "open_original_comment_aria": "عرض تعليق {{author}} في الفيديو الأصلي",
+      "open_source_post_aria": "الانتقال إلى المنشور الأصلي لـ {{author}}",
+      "reply_to_badge": "رد على @{{author}}",
+      "view_original_comment": "عرض التعليق والفيديو الأصلي",
+      "view_original_video": "الفيديو الأصلي"
     }
   },
   "s1": {

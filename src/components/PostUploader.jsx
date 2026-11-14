@@ -2,6 +2,7 @@ import { receiptAttempt, recoverableAttempt } from '@/lib/audioStudio/publicatio
 import { RECORDING_STOP_BYTES, VIDEO_MAX_BYTES, videoSizeAllowed } from '@/lib/audioStudio/videoLimits.mjs';
 import { addHashtags } from '@/lib/postText';
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
@@ -21,6 +22,7 @@ import {
   updateMomentCreativeMeta,
   uploadToPostBucket,
 } from '@/lib/studioService';
+import { addComment } from '@/lib/postsService';
 import {
   extensionForMime,
   formatDuration,
@@ -29,6 +31,8 @@ import {
 } from '@/lib/mediaProcessing';
 import AudioPickerSheet from '@/components/studio/AudioPickerSheet';
 import FilterPicker from '@/components/studio/FilterPicker';
+import FaceEffectsPicker from '@/components/studio/FaceEffectsPicker';
+import CompositionLayoutPicker from '@/components/studio/CompositionLayoutPicker';
 import TextOverlayEditor from '@/components/studio/TextOverlayEditor';
 import StudioTimeline from '@/components/studio/StudioTimeline';
 import CoverFramePicker from '@/components/studio/CoverFramePicker';
@@ -37,17 +41,27 @@ import VirtualBackgroundPicker from '@/components/studio/VirtualBackgroundPicker
 import AiVideoGeneratorModal, { VipDiamondAiBadge } from '@/components/studio/AiVideoGeneratorModal';
 import MusicRecorder from '@/components/studio/MusicRecorder';
 import { bakeMediaWithStudioBackground } from '@/lib/aiVideoRenderer';
+import { DEFAULT_AR_EFFECTS, hasActiveArEffects } from '@/lib/faceArEngine';
+import {
+  DEFAULT_COMPOSITION_CONFIG,
+  buildCommentReplyOverlay,
+  buildSourcePostOverlay,
+} from '@/lib/videoComposition';
 import {
   deriveTitleFromFileName,
   uploadAndRegisterAudioTrack,
 } from '@/lib/audioLibraryClient';
 import {
   Camera,
+  Check,
   ChevronDown,
+  Crown,
   Film,
   Image,
   Layers,
+  LayoutGrid,
   Loader2,
+  Maximize2,
   Music,
   Palette,
   Scissors,
@@ -82,6 +96,8 @@ export default function PostUploader({
   defaultOpenCamera = false,
   defaultOpenAiModal = false,
   initialAiPrompt = '',
+  sourceVideoPost = null,
+  replyToComment = null,
   externalTriggerUploadRef = null,
 }) {
   const { user } = useAuth();
@@ -120,9 +136,11 @@ export default function PostUploader({
   const [cameraStudioOpen, setCameraStudioOpen] = useState(Boolean(defaultOpenCamera));
   const [aiModalOpen, setAiModalOpen] = useState(Boolean(defaultOpenAiModal));
 
-  // Pro Visual Editor Toolbar state (unlocked across ALL modes: Post, Moment, Story)
+  // Pro Visual Editor Toolbar & Fullscreen Studio Editor state
+  const [fullscreenEditorOpen, setFullscreenEditorOpen] = useState(false);
+  const [fullscreenTool, setFullscreenTool] = useState('none');
   const [enhanceOpen, setEnhanceOpen] = useState(Boolean(momentLayout || isShortMode));
-  const [enhanceTab, setEnhanceTab] = useState('filters'); // 'filters' | 'bg' | 'text' | 'trim' | 'cover'
+  const [enhanceTab, setEnhanceTab] = useState('filters'); // 'ar' | 'filters' | 'bg' | 'text' | 'composition' | 'trim' | 'cover'
   const [audioSheetOpen, setAudioSheetOpen] = useState(false);
   const [selectedTrack, setSelectedTrack] = useState(null);
   const [audioVolume, setAudioVolume] = useState(0.85);
@@ -130,6 +148,15 @@ export default function PostUploader({
   const [filterPreset, setFilterPreset] = useState('none');
   const [bgPreset, setBgPreset] = useState('none');
   const [customBgUrl, setCustomBgUrl] = useState('');
+  const [arEffects, setArEffects] = useState(DEFAULT_AR_EFFECTS);
+  const [compositionConfig, setCompositionConfig] = useState(DEFAULT_COMPOSITION_CONFIG);
+  const [replyStickerPos, setReplyStickerPos] = useState({
+    x: 0.5,
+    y: 0.22,
+    scale: 0.72,
+    bakedInVideo: false,
+  });
+  const bakedVisualsRef = useRef(false);
   const [bakingBg, setBakingBg] = useState(false);
   const [bakingProgress, setBakingProgress] = useState(0);
   const [textOverlays, setTextOverlays] = useState([]);
@@ -273,7 +300,19 @@ export default function PostUploader({
     };
   }, [type, preview, maxDurationSec]);
 
+  // Lock body scroll while Fullscreen Video Studio Editor is open
+  useEffect(() => {
+    if (!fullscreenEditorOpen || typeof document === 'undefined') return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [fullscreenEditorOpen]);
+
   const resetEnhancements = useCallback(() => {
+    setFullscreenEditorOpen(false);
+    setFullscreenTool('none');
     setEnhanceOpen(Boolean(momentLayout || isShortMode));
     setEnhanceTab('filters');
     setAudioSheetOpen(false);
@@ -283,6 +322,10 @@ export default function PostUploader({
     setFilterPreset('none');
     setBgPreset('none');
     setCustomBgUrl('');
+    setArEffects(DEFAULT_AR_EFFECTS);
+    setCompositionConfig(DEFAULT_COMPOSITION_CONFIG);
+    setReplyStickerPos({ x: 0.5, y: 0.22, scale: 0.72, bakedInVideo: false });
+    bakedVisualsRef.current = false;
     setBakingBg(false);
     setBakingProgress(0);
     setTextOverlays([]);
@@ -310,6 +353,9 @@ export default function PostUploader({
     setSourceFile(initialFile);
     setEditorState({ embeddedAudio: true });
     setPreview(URL.createObjectURL(initialFile));
+    if (nextType === 'video') {
+      setFullscreenEditorOpen(true);
+    }
     if (initialCaption) {
       setCaption((prev) => prev || initialCaption);
     }
@@ -366,6 +412,7 @@ export default function PostUploader({
 
     setSubmitError('');
     resetEnhancements();
+    bakedVisualsRef.current = false;
     setEnhanceOpen(true);
     setCameraStudioOpen(false);
     requestIdRef.current = newRequestId();
@@ -373,6 +420,9 @@ export default function PostUploader({
     setSourceFile(selected);
     setEditorState(momentLayout && editorState?.sound ? { sound: editorState.sound } : null);
     setPreview(URL.createObjectURL(selected));
+    if (targetType === 'video') {
+      setFullscreenEditorOpen(true);
+    }
   };
 
   const handleCameraRecorded = useCallback(
@@ -384,6 +434,16 @@ export default function PostUploader({
       }
       setSubmitError('');
       resetEnhancements();
+      bakedVisualsRef.current = Boolean(nextEditorState?.bakedVisuals);
+      if (nextEditorState?.compositionConfig) {
+        setCompositionConfig(nextEditorState.compositionConfig);
+      }
+      if (nextEditorState?.replyStickerBox) {
+        setReplyStickerPos({
+          ...nextEditorState.replyStickerBox,
+          bakedInVideo: Boolean(nextEditorState.replyStickerBaked),
+        });
+      }
       setEnhanceOpen(true);
       setCameraStudioOpen(false);
       requestIdRef.current = newRequestId();
@@ -406,6 +466,7 @@ export default function PostUploader({
       setFile(recordedFile);
       setSourceFile(recordedFile);
       setPreview(URL.createObjectURL(recordedFile));
+      setFullscreenEditorOpen(true);
     },
     [validateVideoFileSize, maxVideoMb, t, resetEnhancements, draftMode, onLocalDraftChange, caption, tagDraft, visibility]
   );
@@ -445,6 +506,7 @@ export default function PostUploader({
       setFile(gen.file);
       setSourceFile(gen.file);
       setPreview(URL.createObjectURL(gen.file));
+      setFullscreenEditorOpen(true);
     },
     [validateVideoFileSize, maxVideoMb, t, toast, resetEnhancements, caption, draftMode, onLocalDraftChange, tagDraft, visibility]
   );
@@ -484,8 +546,59 @@ export default function PostUploader({
     [t, toast]
   );
 
+  const buildFinalOverlays = useCallback(() => {
+    const cleanText = textOverlays.filter(
+      (o) => o.kind !== 'source_post' && o.kind !== 'comment_reply'
+    );
+    const extra = [];
+    if (sourceVideoPost?.id) {
+      const srcOv = buildSourcePostOverlay(
+        sourceVideoPost,
+        compositionConfig,
+        isShortMode ? '9:16' : '16:9'
+      );
+      if (srcOv) extra.push(srcOv);
+    }
+    if (replyToComment?.postId && replyToComment?.commentId) {
+      const replyOv = buildCommentReplyOverlay(replyToComment, {
+        ...replyStickerPos,
+        bakedInVideo: true,
+      });
+      if (replyOv) extra.push(replyOv);
+    }
+    return [...cleanText, ...extra];
+  }, [textOverlays, sourceVideoPost, compositionConfig, isShortMode, replyToComment, replyStickerPos]);
+
+  const linkPublishedVideoComment = useCallback(
+    async (newPostId) => {
+      if (!newPostId) return;
+      try {
+        if (sourceVideoPost?.id) {
+          await addComment(
+            sourceVideoPost.id,
+            caption.trim() || '🎬 تعليق بفيديو',
+            null,
+            newPostId
+          );
+        } else if (replyToComment?.postId && replyToComment?.commentId) {
+          await addComment(
+            replyToComment.postId,
+            caption.trim() || `📹 رد بفيديو على @${replyToComment.authorName || 'مستخدم'}`,
+            replyToComment.parentId || replyToComment.commentId,
+            newPostId
+          );
+        }
+      } catch (linkErr) {
+        console.warn('[PostUploader] Failed to link video comment:', linkErr);
+      }
+    },
+    [sourceVideoPost, replyToComment, caption]
+  );
+
   const handleBakeBackground = useCallback(async () => {
-    if (!file || !bgPreset || bgPreset === 'none' || bakingBg) return;
+    const hasBg = Boolean(bgPreset && bgPreset !== 'none');
+    const hasAr = hasActiveArEffects(arEffects);
+    if (!file || (!hasBg && !hasAr) || bakingBg) return;
     setBakingBg(true);
     setBakingProgress(0.05);
     setSubmitError('');
@@ -496,16 +609,28 @@ export default function PostUploader({
         bgPreset,
         customBgUrl,
         filterPreset,
+        arEffects,
+        sourcePost: !bakedVisualsRef.current ? sourceVideoPost : null,
+        compositionConfig,
+        replyCommentSticker:
+          !bakedVisualsRef.current && replyToComment
+            ? { ...replyToComment, ...replyStickerPos }
+            : null,
         aspectRatio: isShortMode ? '9:16' : '16:9',
         onProgress: (p) => setBakingProgress(p),
       });
       if (!validateVideoFileSize(bakedFile) && type === 'video') {
         throw new Error(t('studio_ai.uploader.err_video_size', { maxMb: maxVideoMb }));
       }
+      bakedVisualsRef.current = true;
       setFile(bakedFile);
       setPreview(URL.createObjectURL(bakedFile));
       setBgPreset('none');
       setFilterPreset('none');
+      setArEffects(DEFAULT_AR_EFFECTS);
+      if (replyToComment) {
+        setReplyStickerPos((prev) => ({ ...prev, bakedInVideo: true }));
+      }
       toast({ title: t('studio_ai.uploader.bg_baked_toast') });
     } catch (err) {
       setSubmitError(err?.message || t('studio_ai.uploader.err_bg_bake_failed'));
@@ -513,7 +638,25 @@ export default function PostUploader({
       setBakingBg(false);
       setBakingProgress(0);
     }
-  }, [file, sourceFile, type, bgPreset, customBgUrl, filterPreset, isShortMode, bakingBg, validateVideoFileSize, maxVideoMb, t, toast]);
+  }, [
+    file,
+    sourceFile,
+    type,
+    bgPreset,
+    customBgUrl,
+    filterPreset,
+    arEffects,
+    sourceVideoPost,
+    compositionConfig,
+    replyToComment,
+    replyStickerPos,
+    isShortMode,
+    bakingBg,
+    validateVideoFileSize,
+    maxVideoMb,
+    t,
+    toast,
+  ]);
 
   const handleAddQuickOverlay = useCallback(
     (itemText, opts = {}) => {
@@ -587,10 +730,11 @@ export default function PostUploader({
 
     if (result.post_id && !publicationAdapter?.simulation) {
       const { isTrimStartSet, isTrimEndSet, effectiveDuration } = computeEffectiveTrim();
+      const finalOverlays = buildFinalOverlays();
       const hasCreativeMeta =
         selectedTrack?.id ||
         (filterPreset && filterPreset !== 'none') ||
-        textOverlays.length > 0 ||
+        finalOverlays.length > 0 ||
         effectiveDuration != null ||
         isTrimStartSet ||
         isTrimEndSet;
@@ -599,12 +743,13 @@ export default function PostUploader({
           postId: result.post_id,
           audioTrackId: selectedTrack?.id || null,
           filterPreset,
-          textOverlays,
+          textOverlays: finalOverlays,
           durationSeconds: effectiveDuration,
           trimStartSec: isTrimStartSet ? trimStart : null,
           trimEndSec: isTrimEndSet ? trimEnd : null,
         }).catch(() => {});
       }
+      await linkPublishedVideoComment(result.post_id);
     }
 
     if (!draftActive.current) return;
@@ -716,21 +861,37 @@ export default function PostUploader({
     setUploadProgress(10);
 
     try {
-      // Automatically bake Virtual Background (AI Person Segmentation) for photos & videos if selected
+      // Automatically bake Virtual Background, Face AR Makeup/Accessories, or unbaked Video Comment / Reply composition
       let uploadFile = file;
       let activeFilterForRpc = filterPreset;
-      if ((type === 'photo' || type === 'video') && uploadFile && bgPreset && bgPreset !== 'none') {
+      const needsCanvasBake =
+        (type === 'photo' || type === 'video') &&
+        uploadFile &&
+        ((bgPreset && bgPreset !== 'none') ||
+          hasActiveArEffects(arEffects) ||
+          (!bakedVisualsRef.current && Boolean(sourceVideoPost || replyToComment)));
+
+      if (needsCanvasBake) {
         uploadFile = await bakeMediaWithStudioBackground({
           file: uploadFile,
           kind: type === 'photo' ? 'photo' : 'video',
           bgPreset,
           customBgUrl,
           filterPreset,
+          arEffects,
+          sourcePost: !bakedVisualsRef.current ? sourceVideoPost : null,
+          compositionConfig,
+          replyCommentSticker:
+            !bakedVisualsRef.current && replyToComment
+              ? { ...replyToComment, ...replyStickerPos }
+              : null,
           aspectRatio: isShortMode ? '9:16' : '16:9',
           onProgress: (p) => setUploadProgress(Math.round(5 + p * 35)),
         });
         activeFilterForRpc = 'none';
       }
+
+      const finalOverlays = buildFinalOverlays();
 
       if (draftMode) {
         await onLocalDraftChange({
@@ -869,7 +1030,7 @@ export default function PostUploader({
           p_audio_volume: audioVolume,
           p_original_audio: mixOriginal,
           p_filter_preset: activeFilterForRpc,
-          p_text_overlays: textOverlays,
+          p_text_overlays: finalOverlays,
           p_trim_start_sec: isTrimStartSet ? trimStart : null,
           p_trim_end_sec: isTrimEndSet ? trimEnd : null,
           p_hashtags: extractHashtags(caption),
@@ -899,7 +1060,7 @@ export default function PostUploader({
           language: resolveLanguageCode(i18n.language),
           countryCode,
           filterPreset: activeFilterForRpc,
-          textOverlays,
+          textOverlays: finalOverlays,
           trimStartSec: isTrimStartSet ? trimStart : null,
           trimEndSec: isTrimEndSet ? trimEnd : null,
           requestId: requestIdRef.current,
@@ -909,6 +1070,7 @@ export default function PostUploader({
           throw new Error(createRes.error || t('studio_ai.uploader.err_publish_failed'));
         }
         createdPostId = createRes.postId;
+        await linkPublishedVideoComment(createdPostId);
 
         const toastKey =
           effectiveContentKind === 'story'
@@ -987,8 +1149,12 @@ export default function PostUploader({
     );
   }
 
+  const activeAr = hasActiveArEffects(arEffects);
   const hasActiveEnhancements = Boolean(
     selectedTrack ||
+      activeAr ||
+      Boolean(sourceVideoPost?.id) ||
+      Boolean(replyToComment?.commentId) ||
       (filterPreset && filterPreset !== 'none') ||
       (bgPreset && bgPreset !== 'none') ||
       textOverlays.some((o) => o.text.trim()) ||
@@ -1014,6 +1180,45 @@ export default function PostUploader({
       className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm"
     >
       <fieldset disabled={uploading || draftTransition || attemptBlocked || bakingBg} className="min-w-0">
+        {/* Video Comment / Creator Video Reply Context Banner */}
+        {sourceVideoPost?.id && (
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-fuchsia-200 bg-gradient-to-r from-fuchsia-50 via-purple-50 to-indigo-50 px-3 py-2 text-xs text-purple-950">
+            <div className="min-w-0">
+              <p className="font-bold text-fuchsia-800">
+                🎬 {t('studio_ai.uploader.video_comment_banner_title', { defaultValue: 'وضع التعليق بفيديو (Composition)' })}
+              </p>
+              <p className="truncate text-[11px] text-purple-700">
+                {t('studio_ai.uploader.video_comment_banner_desc', {
+                  author: sourceVideoPost.author?.name || 'Famo',
+                  defaultValue: `رد مرئي على فيديو @${sourceVideoPost.author?.name || 'Famo'} — اختر مكان وحجم الفيديو من أداة التنسيق`,
+                })}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-fuchsia-600 px-2.5 py-0.5 text-[10px] font-bold text-white">
+              {compositionConfig.layout} · {compositionConfig.size}
+            </span>
+          </div>
+        )}
+
+        {replyToComment?.commentId && (
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 via-rose-50 to-purple-50 px-3 py-2 text-xs text-slate-900">
+            <div className="min-w-0">
+              <p className="font-bold text-rose-800">
+                📹 {t('studio_ai.uploader.reply_comment_banner_title', {
+                  author: replyToComment.authorName || 'مستخدم',
+                  defaultValue: `الرد بفيديو على تعليق @${replyToComment.authorName || 'مستخدم'}`,
+                })}
+              </p>
+              <p className="truncate text-[11px] text-slate-600">
+                &ldquo;{replyToComment.commentText || ''}&rdquo;
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-bold text-white">
+              {t('studio_ai.uploader.draggable_sticker_badge', { defaultValue: 'ملصق تفاعلي' })}
+            </span>
+          </div>
+        )}
+
         {/* Type Toggle */}
         {showTypeToggle && (
           <div className="mb-4 flex flex-wrap gap-2">
@@ -1084,6 +1289,10 @@ export default function PostUploader({
           renderRecorder?.({
             editorState,
             draftSaved: localDraftSaved,
+            compositionConfig,
+            onCompositionChange: setCompositionConfig,
+            replyStickerPos,
+            onReplyStickerPosChange: setReplyStickerPos,
             onChange: async (value) => {
               await onLocalDraftChange({
                 type,
@@ -1101,6 +1310,16 @@ export default function PostUploader({
               if (!validateVideoFileSize(next)) {
                 throw Error(t('studio_ai.uploader.err_video_size', { maxMb: maxVideoMb }));
               }
+              bakedVisualsRef.current = Boolean(value?.bakedVisuals);
+              if (value?.compositionConfig) {
+                setCompositionConfig(value.compositionConfig);
+              }
+              if (value?.replyStickerBox) {
+                setReplyStickerPos({
+                  ...value.replyStickerBox,
+                  bakedInVideo: Boolean(value.replyStickerBaked),
+                });
+              }
               await onLocalDraftChange({
                 type,
                 file: next,
@@ -1117,6 +1336,7 @@ export default function PostUploader({
               setFile(next);
               setSourceFile(next);
               setPreview(URL.createObjectURL(next));
+              setFullscreenEditorOpen(true);
             },
           })}
 
@@ -1210,6 +1430,12 @@ export default function PostUploader({
                     maxDurationSec={maxDurationSec}
                     maxSizeBytes={draftMode ? RECORDING_STOP_BYTES : MAX_STANDARD_VIDEO_BYTES - 4 * 1024 * 1024}
                     defaultAspectRatio={isShortMode ? '9:16' : '16:9'}
+                    sourceVideoPost={sourceVideoPost}
+                    compositionConfig={compositionConfig}
+                    onCompositionChange={setCompositionConfig}
+                    replyToComment={replyToComment}
+                    replyStickerPos={replyStickerPos}
+                    onReplyStickerPosChange={setReplyStickerPos}
                   />
                 </div>
               )}
@@ -1235,52 +1461,114 @@ export default function PostUploader({
           )
         )}
 
-        {/* COMPACT SIDE-BY-SIDE MOMENT / STORY STUDIO DOCK (No Up/Down Scrolling Needed) */}
+        {/* MOMENT / STORY STUDIO DOCK + FULLSCREEN LAUNCHER */}
         {isShortMode && (type === 'photo' || type === 'video') && preview ? (
           <div
             ref={momentPreviewRef}
             tabIndex={momentLayout ? -1 : undefined}
             aria-label={momentLayout ? t('studio_ai.uploader.saved_preview_aria') : undefined}
-            className="famo-studio-modern mb-2.5 space-y-2"
+            className="famo-studio-modern mb-3 space-y-2.5"
           >
-            <div className="flex items-stretch gap-2.5">
-              {/* Strict 9:16 Mobile Screen Preview */}
-              <div className="relative w-[138px] shrink-0 overflow-hidden rounded-2xl bg-black sm:w-[180px]">
-                <StudioPreview
-                  kind={type === 'video' ? 'video' : 'image'}
-                  mediaUrl={preview}
-                  videoRef={studioVideoRef}
-                  filterPreset={filterPreset}
-                  bgPreset={bgPreset}
-                  customBgUrl={customBgUrl}
-                  aspectClass="aspect-[9/16] w-full"
-                  fit="cover"
-                  overlays={textOverlays}
-                  selectedOverlayId={selectedOverlayId}
-                  onSelectOverlay={setSelectedOverlayId}
-                  onMoveOverlay={handleMoveOverlay}
-                  trimStart={trimStart}
-                  trimEnd={trimEnd ?? (videoDuration || undefined)}
-                  audioTrack={selectedTrack}
-                  audioVolume={audioVolume}
-                  mixOriginal={mixOriginal}
-                />
-                <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
-                  9:16
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+              {/* Clear 9:16 Preview Card + One-Tap Fullscreen Studio Button */}
+              <div className="relative mx-auto w-full max-w-[260px] shrink-0 overflow-hidden rounded-2xl bg-black shadow-md sm:mx-0 sm:w-[240px]">
+                {fullscreenEditorOpen ? (
+                  <div className="flex aspect-[9/16] w-full flex-col items-center justify-center gap-3 bg-slate-950 p-4 text-center text-white">
+                    <Sparkles className="h-8 w-8 text-fuchsia-400" aria-hidden="true" />
+                    <p className="text-xs font-semibold text-white/90">
+                      {t('studio_ai.uploader.fullscreen_active_hint', {
+                        defaultValue: 'محرر الشاشة الكاملة مفتوح الآن',
+                      })}
+                    </p>
+                  </div>
+                ) : (
+                  <StudioPreview
+                    kind={type === 'video' ? 'video' : 'image'}
+                    mediaUrl={preview}
+                    videoRef={studioVideoRef}
+                    filterPreset={filterPreset}
+                    bgPreset={bgPreset}
+                    customBgUrl={customBgUrl}
+                    arEffects={arEffects}
+                    aspectClass="aspect-[9/16] w-full"
+                    fit="cover"
+                    overlays={textOverlays}
+                    selectedOverlayId={selectedOverlayId}
+                    onSelectOverlay={setSelectedOverlayId}
+                    onMoveOverlay={handleMoveOverlay}
+                    sourceVideoPost={!bakedVisualsRef.current ? sourceVideoPost : null}
+                    compositionConfig={compositionConfig}
+                    onMoveComposition={(nx, ny) =>
+                      setCompositionConfig((prev) => ({ ...prev, customX: nx, customY: ny }))
+                    }
+                    replyCommentSticker={
+                      !bakedVisualsRef.current && replyToComment
+                        ? { ...replyToComment, ...replyStickerPos }
+                        : null
+                    }
+                    onMoveReplySticker={(nx, ny) =>
+                      setReplyStickerPos((prev) => ({ ...prev, x: nx, y: ny }))
+                    }
+                    trimStart={trimStart}
+                    trimEnd={trimEnd ?? (videoDuration || undefined)}
+                    audioTrack={selectedTrack}
+                    audioVolume={audioVolume}
+                    mixOriginal={mixOriginal}
+                  />
+                )}
+                <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-full bg-black/65 px-2.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+                  9:16 HD
                 </span>
                 <button
                   type="button"
                   aria-label={t('studio_ai.uploader.remove_media_aria')}
                   onClick={handleRemoveFile}
-                  className="absolute end-1.5 top-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black/90"
+                  className="absolute end-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black/90"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setFullscreenEditorOpen(true)}
+                  className="absolute inset-x-2.5 bottom-2.5 z-10 flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-fuchsia-600/95 via-purple-600/95 to-indigo-600/95 py-2 px-3 text-xs font-bold text-white shadow-lg backdrop-blur-md transition hover:opacity-95"
+                >
+                  <Maximize2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {t('studio_ai.uploader.open_fullscreen_editor', {
+                      defaultValue: 'تحرير بشاشة كاملة',
+                    })}
+                  </span>
+                </button>
               </div>
 
-              {/* Right/End Column: Settings Buttons Directly Next to Video + Compact Caption */}
-              <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
-                <div className="grid grid-cols-2 gap-1.5">
+              {/* Right/End Column: Pro Tools + Caption */}
+              <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5">
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (enhanceOpen && enhanceTab === 'ar') {
+                        setEnhanceOpen(false);
+                      } else {
+                        setEnhanceTab('ar');
+                        setEnhanceOpen(true);
+                      }
+                    }}
+                    className={cn(
+                      'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
+                      enhanceOpen && enhanceTab === 'ar'
+                        ? 'border-fuchsia-600 bg-fuchsia-600 text-white'
+                        : activeAr
+                          ? 'border-fuchsia-300 bg-fuchsia-50 text-fuchsia-800'
+                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                    )}
+                  >
+                    <Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">
+                      {t('studio_ai.uploader.tab_ar_effects', { defaultValue: 'مكياج ومؤثرات AR' })}
+                    </span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={() => {
@@ -1292,7 +1580,7 @@ export default function PostUploader({
                       }
                     }}
                     className={cn(
-                      'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition',
+                      'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
                       enhanceOpen && enhanceTab === 'filters'
                         ? 'border-purple-600 bg-purple-600 text-white'
                         : filterPreset !== 'none'
@@ -1315,7 +1603,7 @@ export default function PostUploader({
                       }
                     }}
                     className={cn(
-                      'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition',
+                      'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
                       enhanceOpen && enhanceTab === 'bg'
                         ? 'border-indigo-600 bg-indigo-600 text-white'
                         : bgPreset !== 'none'
@@ -1331,7 +1619,7 @@ export default function PostUploader({
                     type="button"
                     onClick={() => setAudioSheetOpen(true)}
                     className={cn(
-                      'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition',
+                      'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
                       selectedTrack
                         ? 'border-rose-600 bg-rose-600 text-white'
                         : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
@@ -1358,7 +1646,7 @@ export default function PostUploader({
                       }
                     }}
                     className={cn(
-                      'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition',
+                      'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
                       enhanceOpen && enhanceTab === 'text'
                         ? 'border-amber-600 bg-amber-600 text-white'
                         : textOverlays.length > 0
@@ -1369,6 +1657,31 @@ export default function PostUploader({
                     <Type className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">{t('studio_ai.uploader.tab_overlays')}</span>
                   </button>
+
+                  {sourceVideoPost?.id && !bakedVisualsRef.current && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (enhanceOpen && enhanceTab === 'composition') {
+                          setEnhanceOpen(false);
+                        } else {
+                          setEnhanceTab('composition');
+                          setEnhanceOpen(true);
+                        }
+                      }}
+                      className={cn(
+                        'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
+                        enhanceOpen && enhanceTab === 'composition'
+                          ? 'border-emerald-600 bg-emerald-600 text-white'
+                          : 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                      )}
+                    >
+                      <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">
+                        {t('studio_ai.uploader.tab_composition', { defaultValue: 'التنسيق (PiP)' })}
+                      </span>
+                    </button>
+                  )}
 
                   {type === 'video' && videoDuration > 0 && (
                     <>
@@ -1383,7 +1696,7 @@ export default function PostUploader({
                           }
                         }}
                         className={cn(
-                          'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition',
+                          'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
                           enhanceOpen && enhanceTab === 'trim'
                             ? 'border-gray-900 bg-gray-900 text-white'
                             : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
@@ -1404,7 +1717,7 @@ export default function PostUploader({
                           }
                         }}
                         className={cn(
-                          'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition',
+                          'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
                           enhanceOpen && enhanceTab === 'cover'
                             ? 'border-gray-900 bg-gray-900 text-white'
                             : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
@@ -1433,8 +1746,8 @@ export default function PostUploader({
                   </div>
                 )}
 
-                {/* Compact Caption Input Right Next to Preview */}
-                <div className="space-y-1">
+                {/* Caption Input Next to Preview */}
+                <div className="space-y-1.5">
                   <textarea
                     id={draftMode ? 'local-post-caption' : undefined}
                     aria-label={t('studio_ai.uploader.caption_aria')}
@@ -1446,9 +1759,9 @@ export default function PostUploader({
                         : t('studio_ai.uploader.caption_placeholder')
                     }
                     maxLength={captionLimit}
-                    rows={2}
+                    rows={3}
                     dir="auto"
-                    className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-2.5 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-300"
+                    className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-300"
                   />
                   <div className="flex items-center gap-1">
                     <input
@@ -1460,7 +1773,7 @@ export default function PostUploader({
                       }}
                       placeholder="#hashtags"
                       maxLength={200}
-                      className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px]"
+                      className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs"
                     />
                     {tagDraft.trim() && (
                       <button
@@ -1474,7 +1787,7 @@ export default function PostUploader({
                             setTagError(e.message);
                           }
                         }}
-                        className="shrink-0 rounded-lg bg-indigo-600 px-2 py-1 text-[11px] font-bold text-white"
+                        className="shrink-0 rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-bold text-white"
                       >
                         +
                       </button>
@@ -1485,11 +1798,23 @@ export default function PostUploader({
               </div>
             </div>
 
-            {/* Compact Docked Active Tool Panel Right Below Preview */}
+            {/* Docked Active Tool Panel Below Preview */}
             {enhanceOpen && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2">
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
+                {enhanceTab === 'ar' && (
+                  <FaceEffectsPicker compact value={arEffects} onChange={setArEffects} />
+                )}
+
                 {enhanceTab === 'filters' && (
                   <FilterPicker compact value={filterPreset} onChange={setFilterPreset} />
+                )}
+
+                {enhanceTab === 'composition' && sourceVideoPost?.id && (
+                  <CompositionLayoutPicker
+                    compact
+                    value={compositionConfig}
+                    onChange={setCompositionConfig}
+                  />
                 )}
 
                 {enhanceTab === 'bg' && (
@@ -1609,19 +1934,28 @@ export default function PostUploader({
           </div>
         ) : (
           <>
-            {/* Standard Media Preview + Live AI Virtual Background Compositing */}
+            {/* Standard Media Preview + Live AI Virtual Background & AR Compositing */}
             {type !== 'text' && preview && (
               <div
                 ref={momentPreviewRef}
                 tabIndex={momentLayout ? -1 : undefined}
                 aria-label={momentLayout ? t('studio_ai.uploader.saved_preview_aria') : undefined}
                 className={cn(
-                  'relative mb-3 overflow-hidden rounded-2xl transition-all',
+                  'relative mb-3 overflow-hidden rounded-2xl bg-black transition-all',
                   momentLayout && 'moment-preview'
                 )}
               >
                 <div className="relative z-[1]">
-                  {showInteractiveStudioPreview ? (
+                  {fullscreenEditorOpen ? (
+                    <div className="flex min-h-[220px] w-full flex-col items-center justify-center gap-3 bg-slate-950 p-6 text-center text-white">
+                      <Sparkles className="h-8 w-8 text-fuchsia-400" aria-hidden="true" />
+                      <p className="text-sm font-semibold text-white/90">
+                        {t('studio_ai.uploader.fullscreen_active_hint', {
+                          defaultValue: 'محرر الشاشة الكاملة مفتوح الآن',
+                        })}
+                      </p>
+                    </div>
+                  ) : showInteractiveStudioPreview ? (
                     <StudioPreview
                       kind={type === 'video' ? 'video' : 'image'}
                       mediaUrl={preview}
@@ -1629,11 +1963,25 @@ export default function PostUploader({
                       filterPreset={filterPreset}
                       bgPreset={bgPreset}
                       customBgUrl={customBgUrl}
-                      aspectClass={isShortMode ? 'aspect-[9/16] max-w-[320px]' : 'aspect-video max-w-[560px]'}
+                      arEffects={arEffects}
+                      aspectClass={isShortMode ? 'aspect-[9/16] max-w-[320px] mx-auto' : 'aspect-video max-w-[560px] mx-auto'}
                       overlays={textOverlays}
                       selectedOverlayId={selectedOverlayId}
                       onSelectOverlay={setSelectedOverlayId}
                       onMoveOverlay={handleMoveOverlay}
+                      sourceVideoPost={!bakedVisualsRef.current ? sourceVideoPost : null}
+                      compositionConfig={compositionConfig}
+                      onMoveComposition={(nx, ny) =>
+                        setCompositionConfig((prev) => ({ ...prev, customX: nx, customY: ny }))
+                      }
+                      replyCommentSticker={
+                        !bakedVisualsRef.current && replyToComment
+                          ? { ...replyToComment, ...replyStickerPos }
+                          : null
+                      }
+                      onMoveReplySticker={(nx, ny) =>
+                        setReplyStickerPos((prev) => ({ ...prev, x: nx, y: ny }))
+                      }
                       trimStart={trimStart}
                       trimEnd={trimEnd ?? (videoDuration || undefined)}
                       audioTrack={selectedTrack}
@@ -1641,11 +1989,11 @@ export default function PostUploader({
                       mixOriginal={mixOriginal}
                     />
                   ) : type === 'photo' ? (
-                    <img src={preview} alt={t('studio_ai.uploader.media_preview_alt')} className="max-h-72 w-full object-cover" />
+                    <img src={preview} alt={t('studio_ai.uploader.media_preview_alt')} className="max-h-80 w-full object-contain" />
                   ) : (
                     <video
                       src={preview}
-                      className={momentLayout ? 'w-full object-contain' : 'max-h-72 w-full object-cover'}
+                      className="max-h-80 w-full object-contain"
                       controls
                       playsInline
                     />
@@ -1659,6 +2007,19 @@ export default function PostUploader({
                   className="absolute end-2.5 top-2.5 z-10 rounded-full bg-black/65 p-1.5 text-white hover:bg-black/85"
                 >
                   <X className="h-4 w-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setFullscreenEditorOpen(true)}
+                  className="absolute bottom-2.5 start-2.5 z-10 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-fuchsia-600/95 via-purple-600/95 to-indigo-600/95 px-3.5 py-2 text-xs font-bold text-white shadow-lg backdrop-blur-md transition hover:opacity-95"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {t('studio_ai.uploader.open_fullscreen_editor', {
+                      defaultValue: 'فتح المحرر بشاشة كاملة',
+                    })}
+                  </span>
                 </button>
               </div>
             )}
@@ -1681,27 +2042,42 @@ export default function PostUploader({
                     />
                   </button>
 
-                  {!enhanceOpen && (
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setAudioSheetOpen(true)}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition',
-                        selectedTrack
-                          ? 'bg-rose-500 text-white shadow-sm hover:bg-rose-600'
-                          : 'border border-rose-200 bg-white text-rose-600 hover:bg-rose-50'
-                      )}
+                      onClick={() => setFullscreenEditorOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white transition hover:bg-slate-800"
                     >
-                      <Music className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span className="max-w-[10rem] truncate">
-                        {selectedTrack
-                          ? preferArMeta && selectedTrack.title_ar
-                            ? selectedTrack.title_ar
-                            : selectedTrack.title
-                          : t('studio_ai.uploader.choose_music_btn')}
+                      <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>
+                        {t('studio_ai.uploader.open_fullscreen_editor', {
+                          defaultValue: 'شاشة كاملة',
+                        })}
                       </span>
                     </button>
-                  )}
+
+                    {!enhanceOpen && (
+                      <button
+                        type="button"
+                        onClick={() => setAudioSheetOpen(true)}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition',
+                          selectedTrack
+                            ? 'bg-rose-500 text-white shadow-sm hover:bg-rose-600'
+                            : 'border border-rose-200 bg-white text-rose-600 hover:bg-rose-50'
+                        )}
+                      >
+                        <Music className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="max-w-[10rem] truncate">
+                          {selectedTrack
+                            ? preferArMeta && selectedTrack.title_ar
+                              ? selectedTrack.title_ar
+                              : selectedTrack.title
+                            : t('studio_ai.uploader.choose_music_btn')}
+                        </span>
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {selectedTrack && !enhanceOpen && (
@@ -1724,6 +2100,21 @@ export default function PostUploader({
                 {enhanceOpen && (
                   <div className="mt-3 space-y-3 border-t border-rose-100 pt-3">
                     <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setEnhanceTab('ar')}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                          enhanceTab === 'ar'
+                            ? 'bg-fuchsia-600 text-white'
+                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                        )}
+                      >
+                        <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('studio_ai.uploader.tab_ar_effects', { defaultValue: 'مكياج ومؤثرات AR' })}
+                        {activeAr ? ' •' : ''}
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => setEnhanceTab('filters')}
@@ -1768,6 +2159,22 @@ export default function PostUploader({
                         {t('studio_ai.uploader.tab_overlays')}
                         {textOverlays.length > 0 ? ` (${textOverlays.length})` : ''}
                       </button>
+
+                      {sourceVideoPost?.id && !bakedVisualsRef.current && (
+                        <button
+                          type="button"
+                          onClick={() => setEnhanceTab('composition')}
+                          className={cn(
+                            'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                            enhanceTab === 'composition'
+                              ? 'bg-emerald-600 text-white'
+                              : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          )}
+                        >
+                          <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                          {t('studio_ai.uploader.tab_composition', { defaultValue: 'التنسيق (PiP)' })}
+                        </button>
+                      )}
 
                       <button
                         type="button"
@@ -1820,8 +2227,19 @@ export default function PostUploader({
                       )}
                     </div>
 
+                    {enhanceTab === 'ar' && (
+                      <FaceEffectsPicker value={arEffects} onChange={setArEffects} />
+                    )}
+
                     {enhanceTab === 'filters' && (
                       <FilterPicker value={filterPreset} onChange={setFilterPreset} />
+                    )}
+
+                    {enhanceTab === 'composition' && sourceVideoPost?.id && (
+                      <CompositionLayoutPicker
+                        value={compositionConfig}
+                        onChange={setCompositionConfig}
+                      />
                     )}
 
                     {enhanceTab === 'bg' && (
@@ -2232,6 +2650,357 @@ export default function PostUploader({
         )}
       </button>
     </form>
+
+    {/* FULLSCREEN IMMERSIVE VIDEO STUDIO EDITOR PORTAL */}
+    {fullscreenEditorOpen &&
+      preview &&
+      (type === 'video' || type === 'photo') &&
+      typeof document !== 'undefined' &&
+      createPortal(
+        <div
+          dir={isRtl ? 'rtl' : 'ltr'}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('studio_ai.uploader.fullscreen_studio_aria', {
+            defaultValue: 'محرر الفيديو بشاشة كاملة',
+          })}
+          className="fixed inset-0 z-[85] flex flex-col bg-black text-white select-none"
+        >
+          {/* Fullscreen Live Video/Image Canvas Matching Final Viewer Display */}
+          <div className="relative flex flex-1 items-center justify-center overflow-hidden bg-black">
+            <div
+              className={cn(
+                'relative h-full w-full overflow-hidden',
+                isShortMode ? 'mx-auto max-w-[520px]' : 'w-full'
+              )}
+            >
+              <StudioPreview
+                fullscreen
+                kind={type === 'video' ? 'video' : 'image'}
+                mediaUrl={preview}
+                videoRef={studioVideoRef}
+                filterPreset={filterPreset}
+                bgPreset={bgPreset}
+                customBgUrl={customBgUrl}
+                arEffects={arEffects}
+                fit={isShortMode ? 'cover' : 'contain'}
+                overlays={textOverlays}
+                selectedOverlayId={selectedOverlayId}
+                onSelectOverlay={setSelectedOverlayId}
+                onMoveOverlay={handleMoveOverlay}
+                sourceVideoPost={!bakedVisualsRef.current ? sourceVideoPost : null}
+                compositionConfig={compositionConfig}
+                onMoveComposition={(nx, ny) =>
+                  setCompositionConfig((prev) => ({ ...prev, customX: nx, customY: ny }))
+                }
+                replyCommentSticker={
+                  !bakedVisualsRef.current && replyToComment
+                    ? { ...replyToComment, ...replyStickerPos }
+                    : null
+                }
+                onMoveReplySticker={(nx, ny) =>
+                  setReplyStickerPos((prev) => ({ ...prev, x: nx, y: ny }))
+                }
+                trimStart={trimStart}
+                trimEnd={trimEnd ?? (videoDuration || undefined)}
+                audioTrack={selectedTrack}
+                audioVolume={audioVolume}
+                mixOriginal={mixOriginal}
+              />
+            </div>
+
+            {/* Top Floating Studio Header */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-black/75 via-black/30 to-transparent px-3 pb-6 pt-[max(0.85rem,env(safe-area-inset-top))]">
+              <button
+                type="button"
+                onClick={() => {
+                  setFullscreenTool('none');
+                  setFullscreenEditorOpen(false);
+                }}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/55 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md transition hover:bg-black/80"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {t('studio_ai.uploader.minimize_fullscreen_btn', {
+                    defaultValue: 'تصغير لإعدادات النشر',
+                  })}
+                </span>
+              </button>
+
+              <div className="pointer-events-auto flex items-center gap-1.5">
+                {selectedTrack && (
+                  <button
+                    type="button"
+                    onClick={() => setAudioSheetOpen(true)}
+                    className="inline-flex max-w-[160px] items-center gap-1.5 rounded-full border border-rose-400/40 bg-rose-600/80 px-3 py-1.5 text-[11px] font-bold text-white backdrop-blur-md"
+                  >
+                    <Music className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">
+                      {preferArMeta && selectedTrack.title_ar
+                        ? selectedTrack.title_ar
+                        : selectedTrack.title}
+                    </span>
+                  </button>
+                )}
+                <span className="rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white/90 backdrop-blur-md">
+                  {isShortMode ? '9:16' : '16:9'}
+                </span>
+              </div>
+            </div>
+
+            {/* Floating Pro Studio Vertical Tool Rail */}
+            <div className="pointer-events-auto absolute end-2.5 top-1/2 z-20 flex -translate-y-1/2 flex-col gap-2">
+              {[
+                {
+                  id: 'ar',
+                  icon: Crown,
+                  label: t('studio_ai.uploader.rail_ar', { defaultValue: 'مؤثرات AR' }),
+                  active: activeAr,
+                },
+                {
+                  id: 'filters',
+                  icon: Palette,
+                  label: t('studio_ai.uploader.tab_filters'),
+                  active: filterPreset !== 'none',
+                },
+                {
+                  id: 'bg',
+                  icon: Layers,
+                  label: t('studio_ai.uploader.tab_backgrounds'),
+                  active: bgPreset !== 'none',
+                },
+                {
+                  id: 'music',
+                  icon: Music,
+                  label: t('studio_ai.uploader.tab_music'),
+                  active: Boolean(selectedTrack),
+                  onClick: () => setAudioSheetOpen(true),
+                },
+                {
+                  id: 'text',
+                  icon: Type,
+                  label: t('studio_ai.uploader.tab_overlays'),
+                  active: textOverlays.length > 0,
+                },
+                ...(sourceVideoPost?.id && !bakedVisualsRef.current
+                  ? [
+                      {
+                        id: 'composition',
+                        icon: LayoutGrid,
+                        label: t('studio_ai.uploader.rail_composition', { defaultValue: 'التنسيق' }),
+                        active: true,
+                      },
+                    ]
+                  : []),
+                ...(type === 'video' && videoDuration > 0
+                  ? [
+                      {
+                        id: 'trim',
+                        icon: Scissors,
+                        label: t('studio_ai.uploader.tab_trim'),
+                        active:
+                          trimStart > 0.05 ||
+                          (trimEnd != null && trimEnd < videoDuration - 0.05),
+                      },
+                      {
+                        id: 'cover',
+                        icon: Film,
+                        label: t('studio_ai.uploader.tab_cover'),
+                        active: Boolean(coverBlob),
+                      },
+                    ]
+                  : []),
+              ].map((tool) => {
+                const IconComp = tool.icon;
+                const isOpen = fullscreenTool === tool.id;
+                return (
+                  <button
+                    key={tool.id}
+                    type="button"
+                    onClick={() => {
+                      if (tool.onClick) {
+                        tool.onClick();
+                        return;
+                      }
+                      setFullscreenTool((prev) => (prev === tool.id ? 'none' : tool.id));
+                    }}
+                    className={cn(
+                      'flex w-14 flex-col items-center justify-center gap-0.5 rounded-2xl border px-1.5 py-2 text-[10px] font-bold backdrop-blur-md transition',
+                      isOpen
+                        ? 'border-fuchsia-400 bg-fuchsia-600/90 text-white shadow-lg shadow-fuchsia-900/50'
+                        : tool.active
+                          ? 'border-amber-300/60 bg-black/70 text-amber-200'
+                          : 'border-white/15 bg-black/55 text-white/90 hover:bg-black/80'
+                    )}
+                  >
+                    <IconComp className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="max-w-full truncate">{tool.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Floating Dark-Glass Active Tool Drawer */}
+            {fullscreenTool !== 'none' && (
+              <div className="pointer-events-auto absolute inset-x-2.5 bottom-20 z-30 mx-auto max-h-[46dvh] max-w-lg overflow-y-auto rounded-2xl border border-white/15 bg-slate-950/92 p-3 text-white shadow-2xl backdrop-blur-xl">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-xs font-bold text-fuchsia-300">
+                    {fullscreenTool === 'ar'
+                      ? t('studio_ai.uploader.tab_ar_effects', { defaultValue: 'مكياج واكسسوارات ومؤثرات AR' })
+                      : fullscreenTool === 'filters'
+                        ? t('studio_ai.uploader.tab_filters')
+                        : fullscreenTool === 'bg'
+                          ? t('studio_ai.uploader.tab_backgrounds')
+                          : fullscreenTool === 'composition'
+                            ? t('studio_ai.uploader.tab_composition', { defaultValue: 'تنسيق الفيديو المستورد (Composition)' })
+                            : fullscreenTool === 'text'
+                              ? t('studio_ai.uploader.tab_overlays')
+                              : fullscreenTool === 'trim'
+                                ? t('studio_ai.uploader.tab_trim')
+                                : t('studio_ai.uploader.tab_cover')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setFullscreenTool('none')}
+                    className="rounded-full bg-white/10 p-1 text-white/80 hover:bg-white/20"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {fullscreenTool === 'ar' && (
+                  <FaceEffectsPicker dark compact value={arEffects} onChange={setArEffects} />
+                )}
+
+                {fullscreenTool === 'filters' && (
+                  <div className="rounded-xl bg-white p-2 text-slate-900">
+                    <FilterPicker compact value={filterPreset} onChange={setFilterPreset} />
+                  </div>
+                )}
+
+                {fullscreenTool === 'composition' && sourceVideoPost?.id && (
+                  <CompositionLayoutPicker
+                    dark
+                    compact
+                    value={compositionConfig}
+                    onChange={setCompositionConfig}
+                  />
+                )}
+
+                {fullscreenTool === 'bg' && (
+                  <div className="space-y-2 rounded-xl bg-white p-2.5 text-slate-900">
+                    <VirtualBackgroundPicker
+                      compact
+                      value={bgPreset}
+                      onChange={setBgPreset}
+                      customBgUrl={customBgUrl}
+                      onCustomBgChange={handleCustomBgChange}
+                      canBake={type === 'video'}
+                      onBakeToVideo={handleBakeBackground}
+                      baking={bakingBg}
+                    />
+                    {bakingBg && (
+                      <div className="space-y-1">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-indigo-100">
+                          <div
+                            className="h-full bg-indigo-600 transition-all"
+                            style={{ width: `${Math.round(bakingProgress * 100)}%` }}
+                          />
+                        </div>
+                        <p className="text-[11px] font-semibold text-indigo-700">
+                          {t('studio_ai.uploader.baking_progress', { percent: Math.round(bakingProgress * 100) })}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {fullscreenTool === 'text' && (
+                  <div className="space-y-2 rounded-xl bg-white p-2.5 text-slate-900">
+                    <div className="flex flex-wrap gap-1">
+                      {QUICK_EMOJI_STICKERS.map((emoji) => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          onClick={() => handleAddQuickOverlay(emoji, { size: 0.11, bg: false })}
+                          className="rounded-lg border border-gray-200 bg-gray-50 px-2 py-0.5 text-base hover:bg-indigo-50"
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                    <TextOverlayEditor
+                      overlays={textOverlays}
+                      selectedId={selectedOverlayId}
+                      onSelect={setSelectedOverlayId}
+                      onChange={setTextOverlays}
+                    />
+                  </div>
+                )}
+
+                {fullscreenTool === 'trim' && type === 'video' && videoDuration > 0 && (
+                  <div className="rounded-xl bg-white p-2.5 text-slate-900">
+                    <StudioTimeline
+                      duration={videoDuration}
+                      start={trimStart}
+                      end={trimEnd ?? videoDuration}
+                      onChange={(s, e) => {
+                        setTrimStart(s);
+                        setTrimEnd(Math.min(e, s + maxDurationSec));
+                      }}
+                      onScrub={(sec) => {
+                        if (studioVideoRef.current) studioVideoRef.current.currentTime = sec;
+                      }}
+                      isRtl={isRtl}
+                    />
+                  </div>
+                )}
+
+                {fullscreenTool === 'cover' && type === 'video' && videoDuration > 0 && (
+                  <div className="rounded-xl bg-white p-2.5 text-slate-900">
+                    <CoverFramePicker
+                      videoUrl={preview}
+                      trimStart={trimStart}
+                      trimEnd={trimEnd ?? videoDuration}
+                      coverTime={coverTime}
+                      onChange={handleCoverChange}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Bottom Floating Caption + Done/Continue Bar */}
+            <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 bg-gradient-to-t from-black/90 via-black/65 to-transparent px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-5">
+              <input
+                type="text"
+                value={caption}
+                onChange={(e) => setCaption(e.target.value)}
+                maxLength={captionLimit}
+                dir="auto"
+                placeholder={t('studio_ai.uploader.caption_placeholder')}
+                className="min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-4 py-2.5 text-xs text-white placeholder:text-white/60 backdrop-blur-md outline-none focus:border-fuchsia-400"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setFullscreenTool('none');
+                  setFullscreenEditorOpen(false);
+                }}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 px-4 py-2.5 text-xs font-bold text-white shadow-lg transition hover:opacity-95"
+              >
+                <Check className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {t('studio_ai.uploader.done_fullscreen_btn', {
+                    defaultValue: 'اعتماد ومتابعة النشر',
+                  })}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
 
     {/* Audio Picker & AI Video Studio Modals (outside <form> so nested actions never submit post form) */}
     <AudioPickerSheet

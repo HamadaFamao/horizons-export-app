@@ -1356,6 +1356,16 @@
       "heading_videos": "Video Panjang",
       "load_more": "Muat lebih banyak",
       "new_post": "+ Postingan Baru"
+    },
+    "comments_ui": {
+      "creator_reply_video_btn": "Reply with video",
+      "emoji_picker_aria": "Add emoji",
+      "video_comment_btn": "Video comment",
+      "watch_video_reply": "Watch video reply"
+    },
+    "video_reply": {
+      "commenting_on_badge": "Video comment on @{{author}}",
+      "replying_badge": "Replying to @{{author}}"
     }
   },
   "studio_ai": {
@@ -1405,7 +1415,21 @@
       "vip_gate_title": "Khusus Anggota VIP Diamond Elite",
       "vip_gate_desc": "Studio Video AI dibuka secara eksklusif untuk paket tertinggi kami: VIP Diamond Elite.",
       "vip_gate_error": "Studio Video AI khusus untuk pelanggan VIP Diamond Elite.",
-      "vip_upgrade_btn": "Upgrade ke VIP Diamond Elite"
+      "vip_upgrade_btn": "Upgrade ke VIP Diamond Elite",
+      "badge_coins_or_vip": "300 Coins / VIP",
+      "badge_staff_unlimited": "Staff ∞",
+      "badge_vip5_unlimited": "VIP 5 ∞",
+      "buy_coins_for_video": "Top up coins (300 coins per AI video)",
+      "entitlement_direct_coins": "Direct generation: 300 coins per AI video (Balance: {{balance}} coins)",
+      "entitlement_staff_unlimited": "Staff / Admin Access: Unlimited free AI video generation (∞)",
+      "entitlement_vip5_unlimited": "VIP 5 Diamond Elite: Unlimited free AI video generation (∞)",
+      "entitlement_vip_quota": "VIP {{level}} Monthly Quota: {{remaining}} / {{quota}} free AI videos left (then 300 coins)",
+      "err_insufficient_coins": "Insufficient coins (300 coins required per AI video, or activate VIP).",
+      "generate_coins_btn": "Generate AI Video ({{price}} Coins)",
+      "generate_free_btn": "Generate AI Video (Free Quota)",
+      "topup_coins_btn": "Recharge Coins",
+      "upgrade_vip_short": "Upgrade VIP",
+      "vip_tiers_summary": "Monthly free AI videos: VIP 1 (2) · VIP 2 (4) · VIP 3 (10) · VIP 4 (25) · VIP 5 (Unlimited ∞)"
     },
     "bg": {
       "bake_btn": "Terapkan Latar Belakang ke Klip",
@@ -1482,7 +1506,23 @@
       "unsupported_browser": "Browser Anda tidak mendukung pencampuran video dalam aplikasi.",
       "upload_sound_btn": "Unggah audio dari perangkat",
       "use_current_time_btn": "Gunakan posisi pemutaran saat ini",
-      "use_original_btn": "Simpan video asli tanpa campuran"
+      "use_original_btn": "Simpan video asli tanpa campuran",
+      "drag_hint": "Tip: Drag the imported video directly on screen to place it anywhere",
+      "pip_bl": "Bottom Left",
+      "pip_br": "Bottom Right",
+      "pip_tl": "Top Left",
+      "pip_tr": "Top Right",
+      "reset_pos": "Reset position",
+      "short_btn": "Layout",
+      "size_label": "Imported Video Size",
+      "size_lg": "Large L",
+      "size_md": "Medium M",
+      "size_sm": "Small S",
+      "source_audio_on": "Original video sound ON",
+      "source_muted": "Original video muted",
+      "split_side": "Side by Side",
+      "split_top": "Split Top/Bottom",
+      "title": "Imported Video Layout & Size (Composition)"
     },
     "creative_worlds": {
       "back_home": "Kembali ke Famo",
@@ -1768,7 +1808,10 @@
       "upload_audio_btn": "File audio",
       "use_clip_btn": "Gunakan Video",
       "use_current_start_btn": "Atur mulai dari pemutar",
-      "warn_fallback_camera": "Lensa kamera yang dipilih tidak tersedia; beralih ke kamera default."
+      "warn_fallback_camera": "Lensa kamera yang dipilih tidak tersedia; beralih ke kamera default.",
+      "fullscreen_studio_aria": "Fullscreen Camera Studio",
+      "open_fullscreen_camera": "Open Fullscreen Camera Studio",
+      "review_fullscreen_badge": "Fullscreen Take Review"
     },
     "service": {
       "cat_all": "Semua",
@@ -1946,7 +1989,39 @@
       "vis_followers": "👥 Pengikut",
       "vis_friends": "👫 Teman",
       "vis_private": "🔒 Pribadi",
-      "vis_public": "🌍 Publik"
+      "vis_public": "🌍 Publik",
+      "done_fullscreen_btn": "Apply & Continue to Publish",
+      "draggable_sticker_badge": "Interactive Sticker",
+      "fullscreen_active_hint": "Fullscreen Video Editor is open",
+      "fullscreen_studio_aria": "Fullscreen Video Studio Editor",
+      "minimize_fullscreen_btn": "Publish Settings",
+      "open_fullscreen_editor": "Fullscreen Editor",
+      "rail_ar": "AR Effects",
+      "rail_composition": "Layout",
+      "reply_comment_banner_title": "Video Reply to @{{author}}'s Comment",
+      "tab_ar_effects": "Makeup & AR",
+      "tab_composition": "Composition (PiP)",
+      "video_comment_banner_desc": "Visual comment on @{{author}}'s video — customize size & placement via Layout",
+      "video_comment_banner_title": "Video Comment Mode (Composition)"
+    },
+    "ar": {
+      "bake_effects_btn": "Apply AR & Style Effects to Video",
+      "drawer_title": "Interactive Makeup, AR Accessories & Styles",
+      "makeup_intensity": "Beauty & Makeup Intensity",
+      "rail_btn": "AR Effects",
+      "reset_btn": "Reset",
+      "smile_sparkles_toggle": "Interactive Smile Hearts & Sparkles",
+      "tab_accessories": "Accessories",
+      "tab_live_ar": "AR & Makeup",
+      "tab_makeup": "Makeup",
+      "tab_style": "Toon & Style"
+    },
+    "interactive": {
+      "open_original_comment_aria": "View {{author}}'s comment on original video",
+      "open_source_post_aria": "Open original post by {{author}}",
+      "reply_to_badge": "Reply to @{{author}}",
+      "view_original_comment": "View comment & original video",
+      "view_original_video": "Original video"
     }
   },
   "s1": {

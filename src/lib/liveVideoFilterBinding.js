@@ -1,4 +1,4 @@
-import {createLiveVideoFilter,normalizeVideoFilter,originalVideoFilter} from './liveVideoFilter.js';
+import {createLiveVideoFilter,hasExtraLiveAr,normalizeVideoFilter,originalVideoFilter} from './liveVideoFilter.js';
 import {getVideoFilterEligibility,FILTER_UNAVAILABLE_MESSAGE} from './liveVideoFilterEligibility.js';
 
 // Serializes processor mutations without any room/session or microphone access.
@@ -12,16 +12,17 @@ export function createVideoFilterBinding({createProcessor=createLiveVideoFilter,
     finally {await entry.processor.destroy();if(active===entry)active=null;}
   };
   const apply=(track,value)=>{
-    const ticket=epoch,selection=normalizeVideoFilter(value);
+    const ticket=epoch,selection=normalizeVideoFilter(value),needsAr=hasExtraLiveAr(selection);
     return enqueue(async()=>{
       if(ticket!==epoch||!current())return false;
       try {
         if(active&&active.track!==track)await reset(active);
-        if(selection.id==='original'){await reset(active);onChange({videoFilter:selection,videoFilterError:''});return true;}
+        if(selection.id==='original'&&!needsAr){await reset(active);onChange({videoFilter:selection,videoFilterError:''});return true;}
         const eligibility=await getEligibility();
         if(ticket!==epoch||!current())return false;
         if(!eligibility.eligible){await reset(active);onChange({videoFilter:originalVideoFilter(),videoFilterError:FILTER_UNAVAILABLE_MESSAGE});return false;}
         if(!track)return true; // Save desired state while Camera is off; no capture.
+        if(active&&Boolean(active.needsAr)!==needsAr)await reset(active);
         if(active){active.processor.update(selection);onChange({videoFilter:selection,videoFilterError:''});return true;}
         const processor=createProcessor(selection,{onSample,onFailure:()=>{
           if(active?.processor!==processor||ticket!==epoch)return;
@@ -31,7 +32,7 @@ export function createVideoFilterBinding({createProcessor=createLiveVideoFilter,
             catch{onChange({videoFilter:originalVideoFilter(),videoFilterError:'Camera processing could not recover. Turn Camera off and on to retry.'});}
           });
         }});
-        const entry={track,processor};active=entry;
+        const entry={track,processor,needsAr};active=entry;
         await track.setProcessor(processor,true);
         if(ticket!==epoch||!current()){await reset(entry);return false;}
         onChange({videoFilter:selection,videoFilterError:''});return true;

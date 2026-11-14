@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Play, Volume2, VolumeX, Loader2 } from 'lucide-react';
+import { ExternalLink, Loader2, MessageSquare, Play, Volume2, VolumeX } from 'lucide-react';
 import { ensureStudioSvgFilters, getFilterCss, overlayFontPx } from '@/lib/postFilters';
 import { recordViewProgress, safeMediaUrl } from '@/lib/postsService';
 import {
   claimPlayback,
   releasePlayback,
+  stopAllPostPlayback,
   postAudioPlayer,
   useFeedSound,
   usePageVisible,
@@ -26,7 +28,170 @@ function formatClock(sec) {
   return `${mins}:${String(rem).padStart(2, '0')}`;
 }
 
-function MediaOverlayBox({ aspect, fit = 'contain', overlays = [], children }) {
+export function InteractiveMediaOverlays({
+  overlays = [],
+  overlayWidth = 360,
+  onBeforeNavigate,
+}) {
+  const navigate = useNavigate();
+  const { t } = useTranslation();
+
+  if (!Array.isArray(overlays) || overlays.length === 0) return null;
+
+  const textItems = overlays.filter((o) => !o.kind || o.kind === 'text');
+  const interactiveItems = overlays.filter(
+    (o) => o.kind === 'source_post' || o.kind === 'comment_reply'
+  );
+
+  const handleJump = (event, path) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!path) return;
+    stopAllPostPlayback();
+    onBeforeNavigate?.();
+    navigate(path);
+  };
+
+  return (
+    <>
+      {textItems.length > 0 && (
+        <div className="pointer-events-none absolute inset-0 z-[6] overflow-hidden" aria-hidden="true">
+          {textItems.map((overlay) => (
+            <span
+              key={overlay.id}
+              className="absolute whitespace-pre-wrap text-center leading-tight"
+              style={{
+                left: `${overlay.x * 100}%`,
+                top: `${overlay.y * 100}%`,
+                transform: 'translate(-50%, -50%)',
+                maxWidth: '92%',
+                color: overlay.color || '#ffffff',
+                fontSize: `${overlayFontPx(overlay, overlayWidth)}px`,
+                fontWeight: overlay.bold === false ? 500 : 700,
+                textAlign: overlay.align || 'center',
+                background: overlay.bg
+                  ? typeof overlay.bg === 'string'
+                    ? overlay.bg
+                    : 'rgba(0,0,0,0.55)'
+                  : 'transparent',
+                padding: overlay.bg ? '0.1em 0.35em' : 0,
+                borderRadius: overlay.bg ? '0.25em' : 0,
+                textShadow: overlay.bg ? 'none' : '0 1px 3px rgba(0,0,0,0.65)',
+              }}
+            >
+              {overlay.text}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {interactiveItems.length > 0 && (
+        <div className="pointer-events-none absolute inset-0 z-[15] overflow-hidden">
+          {interactiveItems.map((item) => {
+            if (item.kind === 'source_post' && item.targetPostId) {
+              const targetPath = `/post/${item.targetPostId}`;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={(e) => handleJump(e, targetPath)}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  aria-label={t('studio_ai.interactive.open_source_post_aria', {
+                    author: item.authorName || 'Famo',
+                    defaultValue: `الانتقال إلى المنشور الأصلي لـ ${item.authorName || 'Famo'}`,
+                  })}
+                  style={{
+                    left: `${(item.x ?? 0.74) * 100}%`,
+                    top: `${(item.y ?? 0.24) * 100}%`,
+                    width: `${Math.max(0.2, Math.min(1, item.w ?? 0.34)) * 100}%`,
+                    height: `${Math.max(0.18, Math.min(1, item.h ?? 0.34)) * 100}%`,
+                    transform: 'translate(-50%, -50%)',
+                  }}
+                  className="group/src pointer-events-auto absolute flex items-end justify-start rounded-2xl border border-white/25 bg-transparent p-1.5 text-start transition hover:border-fuchsia-400/90 hover:bg-fuchsia-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-400"
+                >
+                  <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-black/70 px-2.5 py-1 text-[10px] font-bold text-white shadow-md backdrop-blur-md transition group-hover/src:bg-fuchsia-600">
+                    <span className="truncate">
+                      🎬 @{item.authorName || 'Famo'} ·{' '}
+                      {t('studio_ai.interactive.view_original_video', {
+                        defaultValue: 'الفيديو الأصلي',
+                      })}
+                    </span>
+                    <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  </span>
+                </button>
+              );
+            }
+
+            if (item.kind === 'comment_reply' && item.targetPostId) {
+              const query = item.targetCommentId
+                ? `?comment=${encodeURIComponent(item.targetCommentId)}`
+                : '';
+              const targetPath = `/post/${item.targetPostId}${query}`;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={(e) => handleJump(e, targetPath)}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  aria-label={t('studio_ai.interactive.open_original_comment_aria', {
+                    author: item.authorName || 'Famo',
+                    defaultValue: `عرض تعليق ${item.authorName || 'Famo'} في الفيديو الأصلي`,
+                  })}
+                  style={{
+                    left: `${(item.x ?? 0.5) * 100}%`,
+                    top: `${(item.y ?? 0.22) * 100}%`,
+                    width: `${Math.max(0.45, Math.min(0.92, item.w ?? 0.72)) * 100}%`,
+                    minHeight: `${Math.max(0.12, Math.min(0.45, item.h ?? 0.16)) * 100}%`,
+                    transform: 'translate(-50%, -50%)',
+                  }}
+                  className={cn(
+                    'group/cmt pointer-events-auto absolute rounded-2xl text-start transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400',
+                    item.bakedInVideo
+                      ? 'flex items-end justify-end p-1 hover:ring-2 hover:ring-white/60'
+                      : 'border border-white/40 bg-white/92 p-2.5 text-slate-900 shadow-xl backdrop-blur-md hover:scale-[1.01]'
+                  )}
+                >
+                  {!item.bakedInVideo && (
+                    <div className="mb-1.5 flex items-start gap-2">
+                      <img
+                        src={item.authorAvatar || '/default-avatar.svg'}
+                        alt=""
+                        className="h-7 w-7 shrink-0 rounded-full object-cover"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[11px] font-bold text-rose-600">
+                          {t('studio_ai.interactive.reply_to_badge', {
+                            author: item.authorName || 'Famo',
+                            defaultValue: `رد على @${item.authorName || 'Famo'}`,
+                          })}
+                        </p>
+                        <p className="line-clamp-3 text-xs font-semibold text-slate-800" dir="auto">
+                          {item.commentText || item.text}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-600/90 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-md backdrop-blur-sm transition group-hover/cmt:bg-rose-500">
+                    <MessageSquare className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span>
+                      {t('studio_ai.interactive.view_original_comment', {
+                        defaultValue: 'عرض التعليق والفيديو الأصلي',
+                      })}
+                    </span>
+                  </span>
+                </button>
+              );
+            }
+
+            return null;
+          })}
+        </div>
+      )}
+    </>
+  );
+}
+
+function MediaOverlayBox({ aspect, fit = 'contain', overlays = [], onBeforeNavigate, children }) {
   const [setRef, size] = useElementSize();
 
   let box = null;
@@ -45,32 +210,11 @@ function MediaOverlayBox({ aspect, fit = 'contain', overlays = [], children }) {
     <div ref={setRef} className="absolute inset-0 flex items-center justify-center overflow-hidden">
       <div className="relative" style={boxStyle}>
         {children}
-        {overlays.length > 0 && (
-          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            {overlays.map((overlay) => (
-              <span
-                key={overlay.id}
-                className="absolute whitespace-pre-wrap text-center leading-tight"
-                style={{
-                  left: `${overlay.x * 100}%`,
-                  top: `${overlay.y * 100}%`,
-                  transform: 'translate(-50%, -50%)',
-                  maxWidth: '92%',
-                  color: overlay.color || '#ffffff',
-                  fontSize: `${overlayFontPx(overlay, overlayWidth)}px`,
-                  fontWeight: overlay.bold === false ? 500 : 700,
-                  textAlign: overlay.align || 'center',
-                  background: overlay.bg ? (typeof overlay.bg === 'string' ? overlay.bg : 'rgba(0,0,0,0.55)') : 'transparent',
-                  padding: overlay.bg ? '0.1em 0.35em' : 0,
-                  borderRadius: overlay.bg ? '0.25em' : 0,
-                  textShadow: overlay.bg ? 'none' : '0 1px 3px rgba(0,0,0,0.65)',
-                }}
-              >
-                {overlay.text}
-              </span>
-            ))}
-          </div>
-        )}
+        <InteractiveMediaOverlays
+          overlays={overlays}
+          overlayWidth={overlayWidth}
+          onBeforeNavigate={onBeforeNavigate}
+        />
       </div>
     </div>
   );
@@ -88,6 +232,7 @@ export default function VideoPostPlayer({
   variant = 'card',
   fit,
   className,
+  onBeforeNavigate,
 }) {
   const { t } = useTranslation();
   const videoRef = useRef(null);
@@ -347,7 +492,12 @@ export default function VideoPostPlayer({
           decoding="async"
         />
       )}
-      <MediaOverlayBox aspect={aspect} fit={effectiveFit} overlays={overlays}>
+      <MediaOverlayBox
+        aspect={aspect}
+        fit={effectiveFit}
+        overlays={overlays}
+        onBeforeNavigate={onBeforeNavigate}
+      >
         {src && !failed ? (
           <video
             ref={videoRef}

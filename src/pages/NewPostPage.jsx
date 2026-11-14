@@ -1,15 +1,17 @@
-import React from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
 import { ArrowLeft, Film, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import PostUploader from '@/components/PostUploader';
+import { getComments, getPostById } from '@/lib/postsService';
 import './creator-studio.css';
 
 export default function NewPostPage() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const { t, i18n } = useTranslation();
   const isRtl =
@@ -21,6 +23,66 @@ export default function NewPostPage() {
   const defaultType = ['photo', 'video', 'text'].includes(paramType)
     ? paramType
     : 'video';
+
+  const commentOnPostParam = searchParams.get('commentOnPost');
+  const replyPostParam = searchParams.get('replyPost');
+  const replyCommentParam = searchParams.get('replyComment');
+
+  const [sourceVideoPost, setSourceVideoPost] = useState(
+    () => location.state?.sourceVideoPost || null
+  );
+  const [replyToComment, setReplyToComment] = useState(
+    () => location.state?.replyToComment || null
+  );
+
+  useEffect(() => {
+    if (location.state?.sourceVideoPost) {
+      setSourceVideoPost(location.state.sourceVideoPost);
+      return;
+    }
+    const postId = Number(commentOnPostParam);
+    if (!postId) return;
+    let alive = true;
+    getPostById(postId).then((res) => {
+      if (alive && res?.success && res.post) setSourceVideoPost(res.post);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [commentOnPostParam, location.state?.sourceVideoPost]);
+
+  useEffect(() => {
+    if (location.state?.replyToComment) {
+      setReplyToComment(location.state.replyToComment);
+      return;
+    }
+    const postId = Number(replyPostParam);
+    const commentId = replyCommentParam ? String(replyCommentParam) : '';
+    if (!postId || !commentId) return;
+    let alive = true;
+    getComments(postId, { limit: 100 }).then((res) => {
+      if (!alive || !res?.success) return;
+      const flat = [];
+      (res.comments || []).forEach((c) => {
+        flat.push(c);
+        (c.replies || []).forEach((r) => flat.push(r));
+      });
+      const match = flat.find((c) => String(c.id) === commentId);
+      if (match) {
+        setReplyToComment({
+          postId,
+          commentId: String(match.id),
+          parentId: match.parentId ? Number(match.parentId) : Number(match.id),
+          authorName: match.author?.name || 'User',
+          authorAvatar: match.author?.avatar_url || '',
+          commentText: match.content || '',
+        });
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [replyPostParam, replyCommentParam, location.state?.replyToComment]);
 
   return (
     <main className="creator-entry quick-post" dir={isRtl ? 'rtl' : 'ltr'}>
@@ -66,7 +128,15 @@ export default function NewPostPage() {
           defaultOpenCamera={searchParams.get('camera') === '1'}
           defaultOpenAiModal={searchParams.get('ai') === '1'}
           initialAiPrompt={searchParams.get('prompt') || ''}
-          onPostCreated={() => navigate('/')}
+          sourceVideoPost={sourceVideoPost}
+          replyToComment={replyToComment}
+          onPostCreated={(created) => {
+            if (created?.id) {
+              navigate(`/post/${created.id}`);
+            } else {
+              navigate('/');
+            }
+          }}
         />
       ) : (
         <div className="creator-signin">

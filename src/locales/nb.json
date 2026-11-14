@@ -1356,6 +1356,16 @@
       "heading_videos": "Lange videoer",
       "load_more": "Last mer",
       "new_post": "+ Nytt innlegg"
+    },
+    "comments_ui": {
+      "creator_reply_video_btn": "Svar med video",
+      "emoji_picker_aria": "Legg til emoji",
+      "video_comment_btn": "Videokommentar",
+      "watch_video_reply": "Se videosvar"
+    },
+    "video_reply": {
+      "commenting_on_badge": "Videokommentar til @{{author}}",
+      "replying_badge": "Svarer @{{author}}"
     }
   },
   "studio_ai": {
@@ -1405,7 +1415,21 @@
       "vip_gate_title": "Kun for VIP Diamond Elite-medlemmer",
       "vip_gate_desc": "AI Video Studio med flersceners dreiebok, kamerabevegelse og AI-stemme er eksklusivt for vårt høyeste nivå: VIP Diamond Elite.",
       "vip_gate_error": "AI Video Studio er eksklusivt for VIP Diamond Elite-abonnenter.",
-      "vip_upgrade_btn": "Oppgrader til VIP Diamond Elite"
+      "vip_upgrade_btn": "Oppgrader til VIP Diamond Elite",
+      "badge_coins_or_vip": "300 mynter / VIP",
+      "badge_staff_unlimited": "Stab ∞",
+      "badge_vip5_unlimited": "VIP 5 ∞",
+      "buy_coins_for_video": "Fyll på mynter (300 mynter per AI-video)",
+      "entitlement_direct_coins": "Direkte generering: 300 mynter per AI-video (Saldo: {{balance}} mynter)",
+      "entitlement_staff_unlimited": "Stab / Admin: Ubegrenset gratis AI-video (∞)",
+      "entitlement_vip5_unlimited": "VIP 5 Diamond Elite: Ubegrenset gratis AI-video (∞)",
+      "entitlement_vip_quota": "VIP {{level}} månedskvote: {{remaining}} / {{quota}} gratis AI-videoer igjen (deretter 300 mynter)",
+      "err_insufficient_coins": "Ikke nok mynter (300 mynter kreves per AI-video, eller aktiver VIP).",
+      "generate_coins_btn": "Lag AI-video ({{price}} mynter)",
+      "generate_free_btn": "Lag AI-video (Gratis kvote)",
+      "topup_coins_btn": "Kjøp mynter",
+      "upgrade_vip_short": "Oppgrader VIP",
+      "vip_tiers_summary": "Månedlige gratis AI-videoer: VIP 1 (2) · VIP 2 (4) · VIP 3 (10) · VIP 4 (25) · VIP 5 (Ubegrenset ∞)"
     },
     "bg": {
       "bake_btn": "Bruk bakgrunn på klipp",
@@ -1482,7 +1506,23 @@
       "unsupported_browser": "Nettleseren din støtter ikke videomiksing i appen.",
       "upload_sound_btn": "Last opp lyd fra enhet",
       "use_current_time_btn": "Bruk gjeldende avspillingsposisjon",
-      "use_original_btn": "Behold originalvideo uten miks"
+      "use_original_btn": "Behold originalvideo uten miks",
+      "drag_hint": "Tips: Dra den importerte videoen direkte på skjermen",
+      "pip_bl": "Nederst venstre",
+      "pip_br": "Nederst høyre",
+      "pip_tl": "Øverst venstre",
+      "pip_tr": "Øverst høyre",
+      "reset_pos": "Tilbakestill posisjon",
+      "short_btn": "Oppsett",
+      "size_label": "Størrelse på importert video",
+      "size_lg": "Stor L",
+      "size_md": "Middels M",
+      "size_sm": "Liten S",
+      "source_audio_on": "Original videolyd PÅ",
+      "source_muted": "Original video dempet",
+      "split_side": "Side om side",
+      "split_top": "Delt topp/bunn",
+      "title": "Oppsett og størrelse for importert video"
     },
     "creative_worlds": {
       "back_home": "Tilbake til Famo",
@@ -1768,7 +1808,10 @@
       "upload_audio_btn": "Lydfil",
       "use_clip_btn": "Bruk video",
       "use_current_start_btn": "Angi start fra spiller",
-      "warn_fallback_camera": "Valgt kameralinse var utilgjengelig; byttet til standardkamera."
+      "warn_fallback_camera": "Valgt kameralinse var utilgjengelig; byttet til standardkamera.",
+      "fullscreen_studio_aria": "Fullskjerms kamerastudio",
+      "open_fullscreen_camera": "Åpne fullskjermskamera",
+      "review_fullscreen_badge": "Fullskjerms forhåndsvisning"
     },
     "service": {
       "cat_all": "Alle",
@@ -1946,7 +1989,39 @@
       "vis_followers": "👥 Følgere",
       "vis_friends": "👫 Venner",
       "vis_private": "🔒 Privat",
-      "vis_public": "🌍 Offentlig"
+      "vis_public": "🌍 Offentlig",
+      "done_fullscreen_btn": "Bruk og fortsett til publisering",
+      "draggable_sticker_badge": "Interaktivt klistremerke",
+      "fullscreen_active_hint": "Fullskjerms videoredigering er åpen",
+      "fullscreen_studio_aria": "Fullskjerms videostudio",
+      "minimize_fullscreen_btn": "Publiseringsinnstillinger",
+      "open_fullscreen_editor": "Fullskjermsredigering",
+      "rail_ar": "AR-effekter",
+      "rail_composition": "Oppsett",
+      "reply_comment_banner_title": "Videosvar på kommentaren til @{{author}}",
+      "tab_ar_effects": "Sminke og AR",
+      "tab_composition": "Oppsett (PiP)",
+      "video_comment_banner_desc": "Visuell kommentar på videoen til @{{author}} — velg størrelse og plassering",
+      "video_comment_banner_title": "Videokommentarmodus (Composition)"
+    },
+    "ar": {
+      "bake_effects_btn": "Bruk AR- og stileffekter på video",
+      "drawer_title": "Interaktiv sminke, AR-tilbehør og stiler",
+      "makeup_intensity": "Sminke- og skjønnhetsstyrke",
+      "rail_btn": "AR-effekter",
+      "reset_btn": "Tilbakestill",
+      "smile_sparkles_toggle": "Interaktive smilehjerter og gnister",
+      "tab_accessories": "Tilbehør",
+      "tab_live_ar": "AR og sminke",
+      "tab_makeup": "Sminke",
+      "tab_style": "Tegneserie og stil"
+    },
+    "interactive": {
+      "open_original_comment_aria": "Se kommentaren til {{author}} på originalvideoen",
+      "open_source_post_aria": "Åpne originalinnlegget fra {{author}}",
+      "reply_to_badge": "Svar til @{{author}}",
+      "view_original_comment": "Se kommentar og originalvideo",
+      "view_original_video": "Originalvideo"
     }
   },
   "s1": {

@@ -219,18 +219,46 @@ const clamp01 = (n) => Math.min(1, Math.max(0, Number(n) || 0));
 
 export function normalizeOverlays(overlays) {
   return (overlays || [])
-    .filter((o) => String(o?.text || '').trim())
+    .filter((o) => {
+      if (o?.kind === 'source_post' && Number(o?.targetPostId) > 0) return true;
+      if (o?.kind === 'comment_reply' && Number(o?.targetPostId) > 0 && o?.targetCommentId) return true;
+      return Boolean(String(o?.text || '').trim());
+    })
     .slice(0, MAX_TEXT_OVERLAYS)
-    .map((o) => ({
-      id: String(o.id),
-      text: String(o.text).trim().slice(0, 120),
-      x: round3(clamp01(o.x)),
-      y: round3(clamp01(o.y)),
-      size: round3(Math.min(0.15, Math.max(0.03, Number(o.size) || 0.06))),
-      color: /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#ffffff',
-      bold: o.bold !== false,
-      bg: Boolean(o.bg),
-    }));
+    .map((o) => {
+      const base = {
+        id: String(o.id),
+        text: String(o.text || '').trim().slice(0, 180) || '@Famo',
+        x: round3(clamp01(o.x)),
+        y: round3(clamp01(o.y)),
+        size:
+          typeof o.size === 'string'
+            ? o.size
+            : round3(Math.min(0.15, Math.max(0.03, Number(o.size) || 0.06))),
+        color: /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#ffffff',
+        bold: o.bold !== false,
+        bg: Boolean(o.bg),
+      };
+
+      if (o.kind === 'source_post' || o.kind === 'comment_reply') {
+        return {
+          ...base,
+          kind: o.kind,
+          targetPostId: Number(o.targetPostId) || 0,
+          ...(o.targetCommentId ? { targetCommentId: String(o.targetCommentId) } : {}),
+          ...(o.authorName ? { authorName: String(o.authorName).slice(0, 60) } : {}),
+          ...(o.authorAvatar ? { authorAvatar: String(o.authorAvatar).slice(0, 400) } : {}),
+          ...(o.commentText ? { commentText: String(o.commentText).slice(0, 200) } : {}),
+          ...(o.thumbnailUrl ? { thumbnailUrl: String(o.thumbnailUrl).slice(0, 400) } : {}),
+          ...(o.layout ? { layout: String(o.layout).slice(0, 24) } : {}),
+          ...(Number.isFinite(Number(o.w)) ? { w: round3(clamp01(o.w)) } : {}),
+          ...(Number.isFinite(Number(o.h)) ? { h: round3(clamp01(o.h)) } : {}),
+          ...(o.bakedInVideo !== undefined ? { bakedInVideo: Boolean(o.bakedInVideo) } : {}),
+        };
+      }
+
+      return base;
+    });
 }
 
 export function isBusinessProfile(profile) {

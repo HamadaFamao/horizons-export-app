@@ -15,9 +15,19 @@ export default function MomentCaptureEntry({
   onAiGenerated,
   initialPrompt = '',
   defaultOpenAi = false,
+  sourceVideoPost = null,
+  compositionConfig = null,
+  onCompositionChange,
+  replyToComment = null,
+  replyStickerPos = null,
+  onReplyStickerPosChange,
 }) {
   const { t } = useTranslation();
-  const [mode, setMode] = useState(editorState?.composition ? 'photos' : 'none'); // 'none' | 'record' | 'photos'
+  const [mode, setMode] = useState(() => {
+    if (editorState?.composition) return 'photos';
+    if (sourceVideoPost || replyToComment) return 'record';
+    return 'none';
+  });
   const [aiOpen, setAiOpen] = useState(Boolean(defaultOpenAi));
   const [busy, setBusy] = useState(false);
 
@@ -35,7 +45,7 @@ export default function MomentCaptureEntry({
           aria-pressed={mode === 'record'}
           onClick={() => setMode((m) => (m === 'record' ? 'none' : 'record'))}
           className={cn(
-            'flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center transition',
+            'flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center transition cursor-pointer',
             mode === 'record'
               ? 'border-purple-600 bg-purple-600 text-white shadow-sm'
               : 'border-purple-200 bg-purple-50/80 text-purple-900 hover:bg-purple-100'
@@ -45,8 +55,13 @@ export default function MomentCaptureEntry({
           <span className="line-clamp-1 text-[11px] font-bold sm:text-xs">
             {t('studio_ai.moment_entry.record_camera_btn')}
           </span>
-          <span className={cn('text-[10px] font-semibold', mode === 'record' ? 'text-purple-100' : 'text-purple-700')}>
-            9:16
+          <span
+            className={cn(
+              'text-[10px] font-semibold',
+              mode === 'record' ? 'text-purple-100' : 'text-purple-700'
+            )}
+          >
+            9:16 · Fullscreen
           </span>
         </button>
 
@@ -57,7 +72,7 @@ export default function MomentCaptureEntry({
             setMode('none');
             onOpenDeviceUpload?.();
           }}
-          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50/80 px-2 py-2.5 text-center text-sky-900 transition hover:bg-sky-100 disabled:opacity-50"
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50/80 px-2 py-2.5 text-center text-sky-900 transition hover:bg-sky-100 disabled:opacity-50 cursor-pointer"
         >
           <Upload className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
           <span className="line-clamp-1 text-[11px] font-bold sm:text-xs">
@@ -72,7 +87,7 @@ export default function MomentCaptureEntry({
           type="button"
           disabled={busy || !draftSaved}
           onClick={() => setAiOpen(true)}
-          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-indigo-200 bg-gradient-to-br from-indigo-600 via-purple-600 to-fuchsia-600 px-2 py-2 text-center text-white shadow-sm transition hover:opacity-95 disabled:opacity-50"
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-indigo-200 bg-gradient-to-br from-indigo-600 via-purple-600 to-fuchsia-600 px-2 py-2 text-center text-white shadow-sm transition hover:opacity-95 disabled:opacity-50 cursor-pointer"
         >
           <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
           <span className="line-clamp-1 text-[11px] font-bold sm:text-xs">
@@ -91,7 +106,7 @@ export default function MomentCaptureEntry({
           aria-pressed={mode === 'photos'}
           onClick={() => setMode((m) => (m === 'photos' ? 'none' : 'photos'))}
           className={cn(
-            'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition',
+            'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer',
             mode === 'photos'
               ? 'border-amber-600 bg-amber-600 text-white'
               : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
@@ -111,12 +126,18 @@ export default function MomentCaptureEntry({
           onCancel={() => setMode('none')}
           reviewTools={false}
           mixOnDevice
-          autoOpenCamera
+          autoOpenCamera={!sourceVideoPost && !replyToComment}
           compact
           lockAspectRatio
           maxDurationSec={180}
           defaultAspectRatio="9:16"
           onBusyChange={setBusy}
+          sourceVideoPost={sourceVideoPost}
+          compositionConfig={compositionConfig}
+          onCompositionChange={onCompositionChange}
+          replyToComment={replyToComment}
+          replyStickerPos={replyStickerPos}
+          onReplyStickerPosChange={onReplyStickerPosChange}
         />
       )}
 

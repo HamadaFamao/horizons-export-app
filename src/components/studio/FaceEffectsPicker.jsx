@@ -1,0 +1,298 @@
+import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Crown, Loader2, Palette, RotateCcw, Sparkles, Wand2 } from 'lucide-react';
+import {
+  AR_ACCESSORY_PRESETS,
+  DEFAULT_AR_EFFECTS,
+  MAKEUP_PRESETS,
+  STYLE_EFFECT_PRESETS,
+  ensureFaceLandmarker,
+  hasActiveArEffects,
+  needsFaceLandmarker,
+} from '@/lib/faceArEngine';
+import { cn } from '@/lib/utils';
+
+export default function FaceEffectsPicker({
+  value = DEFAULT_AR_EFFECTS,
+  onChange,
+  dark = false,
+  initialSection = 'makeup',
+  canBake = false,
+  onBakeToVideo,
+  baking = false,
+}) {
+  const { t } = useTranslation();
+  const [section, setSection] = useState(initialSection); // 'makeup' | 'accessories' | 'style'
+
+  const safeVal = {
+    ...DEFAULT_AR_EFFECTS,
+    ...(value || {}),
+  };
+
+  useEffect(() => {
+    if (needsFaceLandmarker(safeVal)) {
+      void ensureFaceLandmarker();
+    }
+  }, [safeVal]);
+
+  const update = (patch) => {
+    const next = { ...safeVal, ...patch };
+    if (needsFaceLandmarker(next)) {
+      void ensureFaceLandmarker();
+    }
+    onChange?.(next);
+  };
+
+  const resetAll = () => {
+    onChange?.({ ...DEFAULT_AR_EFFECTS });
+  };
+
+  const anyActive = hasActiveArEffects(safeVal);
+
+  return (
+    <div className="space-y-2.5">
+      {/* Category Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <div
+          className={cn(
+            'inline-flex flex-1 rounded-xl p-1 gap-1',
+            dark ? 'bg-white/10' : 'bg-slate-100'
+          )}
+        >
+          <button
+            type="button"
+            onClick={() => setSection('makeup')}
+            className={cn(
+              'flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition',
+              section === 'makeup'
+                ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-sm'
+                : dark
+                  ? 'text-white/75 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+            )}
+          >
+            <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {t('studio_ai.ar.tab_makeup', { defaultValue: 'Makeup' })}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSection('accessories')}
+            className={cn(
+              'flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition',
+              section === 'accessories'
+                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm'
+                : dark
+                  ? 'text-white/75 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+            )}
+          >
+            <Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {t('studio_ai.ar.tab_accessories', { defaultValue: 'Accessories' })}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSection('style')}
+            className={cn(
+              'flex-1 inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition',
+              section === 'style'
+                ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white shadow-sm'
+                : dark
+                  ? 'text-white/75 hover:text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+            )}
+          >
+            <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {t('studio_ai.ar.tab_style', { defaultValue: 'Toon & Style' })}
+            </span>
+          </button>
+        </div>
+
+        {anyActive && (
+          <button
+            type="button"
+            onClick={resetAll}
+            className={cn(
+              'inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition',
+              dark
+                ? 'bg-white/10 text-white/85 hover:bg-white/20'
+                : 'bg-slate-200/80 text-slate-700 hover:bg-slate-300'
+            )}
+          >
+            <RotateCcw className="h-3 w-3" aria-hidden="true" />
+            <span>{t('studio_ai.ar.reset_btn', { defaultValue: 'Reset' })}</span>
+          </button>
+        )}
+      </div>
+
+      {/* 1. Precision Makeup Section */}
+      {section === 'makeup' && (
+        <div className="space-y-2">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {MAKEUP_PRESETS.map((m) => {
+              const active = safeVal.makeupPreset === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => update({ makeupPreset: m.id })}
+                  className={cn(
+                    'flex shrink-0 flex-col items-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold transition min-w-[74px]',
+                    active
+                      ? 'border-pink-400 bg-pink-500 text-white shadow-md'
+                      : dark
+                        ? 'border-white/15 bg-white/10 text-white/90 hover:bg-white/20'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-pink-50/50'
+                  )}
+                >
+                  <span
+                    className="flex h-7 w-7 items-center justify-center rounded-full border border-white/40 text-sm shadow-inner"
+                    style={{ background: m.swatch }}
+                    aria-hidden="true"
+                  >
+                    {m.icon}
+                  </span>
+                  <span className="truncate max-w-[72px]">
+                    {t(m.labelKey, { defaultValue: m.defaultLabel })}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {safeVal.makeupPreset !== 'none' && (
+            <div className="flex items-center gap-2.5 px-1">
+              <span
+                className={cn(
+                  'text-[11px] font-semibold shrink-0',
+                  dark ? 'text-white/80' : 'text-slate-600'
+                )}
+              >
+                {t('studio_ai.ar.makeup_intensity', { defaultValue: 'Intensity' })}:{' '}
+                {Math.round(safeVal.makeupIntensity)}%
+              </span>
+              <input
+                type="range"
+                min="15"
+                max="100"
+                step="5"
+                value={safeVal.makeupIntensity}
+                onChange={(e) => update({ makeupIntensity: Number(e.target.value) })}
+                className="flex-1 accent-pink-500"
+                aria-label={t('studio_ai.ar.makeup_intensity', { defaultValue: 'Makeup intensity' })}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 2. Wearable AR Accessories Section */}
+      {section === 'accessories' && (
+        <div className="space-y-2">
+          <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {AR_ACCESSORY_PRESETS.map((acc) => {
+              const active = safeVal.accessory === acc.id;
+              return (
+                <button
+                  key={acc.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => update({ accessory: acc.id })}
+                  className={cn(
+                    'flex shrink-0 flex-col items-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold transition min-w-[74px]',
+                    active
+                      ? 'border-amber-400 bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md'
+                      : dark
+                        ? 'border-white/15 bg-white/10 text-white/90 hover:bg-white/20'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-amber-50/50'
+                  )}
+                >
+                  <span className="text-lg leading-none" aria-hidden="true">
+                    {acc.icon}
+                  </span>
+                  <span className="truncate max-w-[72px]">
+                    {t(acc.labelKey, { defaultValue: acc.defaultLabel })}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <label
+            className={cn(
+              'flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-[11px] font-medium cursor-pointer',
+              dark ? 'bg-white/10 text-white/90' : 'bg-amber-50/70 text-amber-900'
+            )}
+          >
+            <span>
+              💖 {t('studio_ai.ar.smile_sparkles_toggle', { defaultValue: 'Interactive hearts & sparkles on smile/wink' })}
+            </span>
+            <input
+              type="checkbox"
+              checked={safeVal.interactiveExpressions !== false}
+              onChange={(e) => update({ interactiveExpressions: e.target.checked })}
+              className="h-4 w-4 rounded accent-pink-500"
+            />
+          </label>
+        </div>
+      )}
+
+      {/* 3. Presenter Cartoon / Stylization Section */}
+      {section === 'style' && (
+        <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {STYLE_EFFECT_PRESETS.map((st) => {
+            const active = safeVal.styleEffect === st.id;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => update({ styleEffect: st.id })}
+                className={cn(
+                  'flex shrink-0 flex-col items-center gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold transition min-w-[76px]',
+                  active
+                    ? 'border-indigo-400 bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-md'
+                    : dark
+                      ? 'border-white/15 bg-white/10 text-white/90 hover:bg-white/20'
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-indigo-50/50'
+                )}
+              >
+                <span className="text-lg leading-none" aria-hidden="true">
+                  {st.icon}
+                </span>
+                <span className="truncate max-w-[74px]">
+                  {t(st.labelKey, { defaultValue: st.defaultLabel })}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {canBake && anyActive && onBakeToVideo && (
+        <button
+          type="button"
+          disabled={baking}
+          onClick={onBakeToVideo}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:opacity-95 disabled:opacity-50"
+        >
+          {baking ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <Wand2 className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span>
+            {t('studio_ai.ar.bake_effects_btn', { defaultValue: 'Apply AR Effects Permanently to Video' })}
+          </span>
+        </button>
+      )}
+    </div>
+  );
+}
