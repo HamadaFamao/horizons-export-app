@@ -80,6 +80,8 @@ async function fetchPublicMomentsFallback(offset, limit, userId, momentsOnly, de
 
   if (momentsOnly) {
     query = query.eq('content_kind', 'moment');
+  } else {
+    query = query.or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
   }
 
   const { data: rows, error } = await query
@@ -159,6 +161,7 @@ function MomentSlideBase({
   active,
   mounted,
   preload,
+  momentsOnly = false,
   currentUserId,
   language,
   onLike,
@@ -173,6 +176,7 @@ function MomentSlideBase({
 }) {
   const { t } = useTranslation();
   const poster = safeMediaUrl(post.thumbnailUrl ?? post.thumbnail_url);
+  const isMomentSlide = momentsOnly || (post.contentKind ?? post.content_kind) === 'moment';
   const authorName =
     post.author?.name || post.user_name || t('feed_moments.common.famo_member');
   const authorAvatar = post.author?.avatarUrl || post.user_avatar || '/default-avatar.svg';
@@ -189,26 +193,41 @@ function MomentSlideBase({
   return (
     <section
       data-reel-index={index}
-      className="relative h-full w-full shrink-0 snap-start snap-always overflow-hidden bg-black"
+      className="relative flex h-full w-full shrink-0 snap-start snap-always items-center justify-center overflow-hidden bg-black"
       aria-roledescription="slide"
       aria-label={t('feed_moments.moments.slide_aria', { name: authorName })}
     >
-      {mounted ? (
-        <VideoPostPlayer post={post} active={active} variant="reel" preload={preload} />
-      ) : (
-        poster && (
-          <img
-            src={poster}
-            alt=""
-            aria-hidden="true"
-            className="h-full w-full object-cover opacity-60"
-            loading="lazy"
+      <div
+        className={cn(
+          'relative mx-auto h-full w-full overflow-hidden bg-black',
+          isMomentSlide ? 'max-w-[calc(100dvh*9/16)] shadow-2xl' : 'max-w-5xl'
+        )}
+      >
+        {mounted ? (
+          <VideoPostPlayer
+            post={post}
+            active={active}
+            variant="reel"
+            fit={isMomentSlide ? 'cover' : undefined}
+            preload={preload}
           />
-        )
-      )}
+        ) : (
+          poster && (
+            <img
+              src={poster}
+              alt=""
+              aria-hidden="true"
+              className={cn(
+                'h-full w-full opacity-60',
+                isMomentSlide ? 'object-cover' : 'object-contain'
+              )}
+              loading="lazy"
+            />
+          )
+        )}
 
-      {/* Bottom author + caption + licensed audio badge */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 space-y-2.5 bg-gradient-to-t from-black/80 via-black/35 to-transparent pb-6 pe-[4.75rem] ps-4 pt-24">
+        {/* Bottom author + caption + licensed audio badge */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 space-y-2.5 bg-gradient-to-t from-black/85 via-black/40 to-transparent pb-8 pe-[4.75rem] ps-4 pt-24">
         <div className="pointer-events-auto flex items-center gap-2.5">
           <button
             type="button"
@@ -371,6 +390,7 @@ function MomentSlideBase({
             </span>
           </button>
         )}
+      </div>
       </div>
     </section>
   );
@@ -683,8 +703,12 @@ export default function ReelsFeed({
   const handleCreateMoment = useCallback(() => {
     stopAllPostPlayback();
     onClose?.();
-    navigate(user?.id ? '/create-moment' : '/auth');
-  }, [user?.id, onClose, navigate]);
+    if (!user?.id) {
+      navigate('/auth');
+      return;
+    }
+    navigate(momentsOnly ? '/create-moment' : '/new-post');
+  }, [user?.id, onClose, navigate, momentsOnly]);
 
   const handleRefreshMoments = useCallback(() => {
     const freshSeed = createSessionSeed();
@@ -913,18 +937,30 @@ export default function ReelsFeed({
       <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-black/75 to-transparent px-4 py-3">
         <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-black/45 px-3.5 py-1.5 text-sm font-bold text-white backdrop-blur-sm">
           <Clapperboard className="h-4 w-4 text-rose-400" aria-hidden="true" />
-          <span>{t('feed_moments.moments.title')}</span>
+          <span>
+            {momentsOnly
+              ? t('feed_moments.moments.title')
+              : t('feed_moments.moments.videos_title', 'Videos')}
+          </span>
         </div>
 
         <div className="pointer-events-auto flex items-center gap-2">
           <button
             type="button"
             onClick={handleCreateMoment}
-            aria-label={t('feed_moments.moments.create_aria')}
+            aria-label={
+              momentsOnly
+                ? t('feed_moments.moments.create_aria')
+                : t('feed_moments.moments.new_post_btn', 'New post')
+            }
             className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">{t('feed_moments.moments.create_btn')}</span>
+            <span className="hidden sm:inline">
+              {momentsOnly
+                ? t('feed_moments.moments.create_btn')
+                : t('feed_moments.moments.new_post_btn', 'New post')}
+            </span>
           </button>
 
           {!disablePagination && (
@@ -980,7 +1016,9 @@ export default function ReelsFeed({
               className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-rose-500 to-pink-500 px-5 py-2 text-sm font-bold text-white shadow-sm hover:opacity-95"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('feed_moments.moments.create_btn')}
+              {momentsOnly
+                ? t('feed_moments.moments.create_btn')
+                : t('feed_moments.moments.new_post_btn', 'New post')}
             </button>
             {onClose && (
               <button
@@ -1012,6 +1050,7 @@ export default function ReelsFeed({
                 active={index === activeIndex && !anyModalOpen}
                 mounted={Math.abs(index - activeIndex) <= 1}
                 preload={index === activeIndex || index === activeIndex + 1 ? 'auto' : 'metadata'}
+                momentsOnly={momentsOnly}
                 currentUserId={user?.id}
                 language={i18n.resolvedLanguage || i18n.language || 'en'}
                 onLike={handleLike}

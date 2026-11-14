@@ -46,12 +46,12 @@ export const VIP_PLANS = {
   },
   // Diamond
   'vip-diamond-elite-monthly': {
-    vip_number: 4,
+    vip_number: 5,
     duration_interval: '30 days',
     name: 'VIP Diamond Elite Monthly'
   },
   'vip-diamond-elite-yearly': {
-    vip_number: 4,
+    vip_number: 5,
     duration_interval: '365 days',
     name: 'VIP Diamond Elite Yearly'
   }

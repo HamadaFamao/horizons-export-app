@@ -88,14 +88,21 @@ export default function LiveMusicLibrary({ media, onClose }) {
 
   useEffect(() => {
     const timer = setInterval(() => {
+      if (!activeRef.current || !media?.musicPlaying) return;
       const s = media?.musicStatus?.();
-      if (s && activeRef.current) {
-        setPlaybackStats({
-          currentTime: Number(s.currentTime) || 0,
-          duration: Number(s.duration) || 0,
-        });
-      }
-    }, 450);
+      if (!s) return;
+      const nextCurrent = Number(s.currentTime) || 0;
+      const nextDuration = Number(s.duration) || 0;
+      setPlaybackStats((prev) => {
+        if (
+          Math.abs(prev.currentTime - nextCurrent) < 0.25 &&
+          Math.abs(prev.duration - nextDuration) < 0.25
+        ) {
+          return prev;
+        }
+        return { currentTime: nextCurrent, duration: nextDuration };
+      });
+    }, 500);
     return () => clearInterval(timer);
   }, [media]);
 
@@ -572,7 +579,12 @@ export default function LiveMusicLibrary({ media, onClose }) {
             await media?.musicControl?.('pause');
           }
         }}
-        onTracksLoaded={(nextTracks) => setTracks(nextTracks)}
+        onTracksLoaded={setTracks}
+        onUploadOpenChange={(isOpen) => {
+          if (isOpen) {
+            setReportTrack(null);
+          }
+        }}
         onTrackUploaded={(createdTrack) => {
           setTracks((prev) => [createdTrack, ...prev.filter((item) => item.id !== createdTrack.id)]);
         }}

@@ -175,7 +175,6 @@ export function drawCanvasWithBackground(
   const srcW = mediaEl?.videoWidth || mediaEl?.naturalWidth || canvasW;
   const srcH = mediaEl?.videoHeight || mediaEl?.naturalHeight || canvasH;
   const mirror = Boolean(options.mirror);
-  const timeSec = Number(options.timeSec) || 0;
   const activeFilter = filterCss && filterCss !== 'none' ? filterCss : 'none';
   const def = getVirtualBackgroundDef(bgPreset);
 
@@ -253,8 +252,8 @@ export function drawCanvasWithBackground(
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, canvasW, canvasH);
 
-    const orbX = canvasW * (0.5 + 0.2 * Math.sin(timeSec * 0.7));
-    const orbY = canvasH * (0.32 + 0.14 * Math.cos(timeSec * 0.55));
+    const orbX = canvasW * 0.5;
+    const orbY = canvasH * 0.32;
     const radial = ctx.createRadialGradient(orbX, orbY, canvasW * 0.04, orbX, orbY, canvasW * 0.68);
     radial.addColorStop(0, def.glow);
     radial.addColorStop(1, 'rgba(0,0,0,0)');

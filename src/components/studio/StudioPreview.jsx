@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pause, Play, Volume2, VolumeX } from 'lucide-react';
-import { getFilterCss, overlayFontPx } from '@/lib/postFilters';
+import { ensureStudioSvgFilters, getFilterCss, overlayFontPx } from '@/lib/postFilters';
 import { createLicensedPostPlayer } from '@/lib/studioService';
 import {
   drawCanvasWithBackground,
@@ -24,6 +24,7 @@ const StudioPreview = ({
   bgPreset = 'none',
   customBgUrl = '',
   aspectClass = 'aspect-[9/16] max-w-[320px]',
+  fit = 'contain',
   overlays = [],
   selectedOverlayId,
   onSelectOverlay,
@@ -51,8 +52,15 @@ const StudioPreview = ({
 
   const hasTrack = Boolean(audioTrack?.audio_url || audioTrack?.file_url);
   const filterCss = getFilterCss(filterPreset);
+  const canvasFilterCss = getFilterCss(filterPreset, { forCanvas: true });
   const hasVirtualBg = Boolean(bgPreset && bgPreset !== 'none');
   const cleanCustomBgUrl = resolveCustomBgUrl(customBgUrl);
+  const objectFitClass = fit === 'cover' ? 'object-cover' : 'object-contain';
+  const compactHud = width > 0 && width < 210;
+
+  useEffect(() => {
+    ensureStudioSvgFilters();
+  }, []);
 
   // Auto-unmute preview when a user picks a music track so they can hear it immediately on play
   useEffect(() => {
@@ -116,8 +124,11 @@ const StudioPreview = ({
 
       const srcW = kind === 'video' ? mediaEl.videoWidth : mediaEl.naturalWidth;
       const srcH = kind === 'video' ? mediaEl.videoHeight : mediaEl.naturalHeight;
+      const isPortraitFrame = fit === 'cover' && String(aspectClass).includes('9/16');
       const targetW = 540;
-      const targetH = Math.max(320, Math.round((targetW * srcH) / Math.max(1, srcW)));
+      const targetH = isPortraitFrame
+        ? 960
+        : Math.max(320, Math.round((targetW * srcH) / Math.max(1, srcW)));
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
@@ -130,7 +141,7 @@ const StudioPreview = ({
         canvas.height,
         bgPreset,
         customBgImgRef.current || cleanCustomBgUrl,
-        filterCss,
+        canvasFilterCss,
         { timeSec: kind === 'video' ? mediaEl.currentTime || 0 : 0 }
       );
     };
@@ -158,7 +169,9 @@ const StudioPreview = ({
     mediaUrl,
     bgPreset,
     cleanCustomBgUrl,
-    filterCss,
+    canvasFilterCss,
+    fit,
+    aspectClass,
     playing,
     segmenterTick,
     activeVideoRef,
@@ -316,7 +329,7 @@ const StudioPreview = ({
         <video
           ref={activeVideoRef}
           src={mediaUrl}
-          className={`absolute inset-0 h-full w-full object-contain ${hasVirtualBg ? 'opacity-0 pointer-events-none' : ''}`}
+          className={`absolute inset-0 h-full w-full ${objectFitClass} ${hasVirtualBg ? 'opacity-0 pointer-events-none' : ''}`}
           style={!hasVirtualBg && filterCss !== 'none' ? { filter: filterCss } : undefined}
           playsInline
           muted
@@ -339,7 +352,7 @@ const StudioPreview = ({
           ref={imgRef}
           src={mediaUrl}
           alt={t('studio.preview.alt', 'Post preview')}
-          className={`absolute inset-0 h-full w-full object-contain ${hasVirtualBg ? 'opacity-0 pointer-events-none' : ''}`}
+          className={`absolute inset-0 h-full w-full ${objectFitClass} ${hasVirtualBg ? 'opacity-0 pointer-events-none' : ''}`}
           style={!hasVirtualBg && filterCss !== 'none' ? { filter: filterCss } : undefined}
           draggable={false}
           onLoad={() => setSegmenterTick((n) => n + 1)}
@@ -349,7 +362,7 @@ const StudioPreview = ({
       {hasVirtualBg && (
         <canvas
           ref={bgCanvasRef}
-          className="absolute inset-0 h-full w-full object-contain"
+          className={`absolute inset-0 h-full w-full ${objectFitClass}`}
           aria-hidden="true"
         />
       )}
@@ -390,19 +403,25 @@ const StudioPreview = ({
       })}
 
       {(kind === 'video' || hasTrack) && (
-        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/70 to-transparent p-3">
+        <div
+          className={`absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/70 to-transparent ${
+            compactHud ? 'p-2' : 'p-3'
+          }`}
+        >
           {kind === 'video' ? (
             <button
               type="button"
               onPointerDown={(event) => event.stopPropagation()}
               onClick={togglePlay}
               aria-label={playing ? t('studio.preview.pause', 'Pause') : t('studio.preview.play', 'Play')}
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className={`flex items-center justify-center rounded-full bg-white/25 text-white backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                compactHud ? 'h-8 w-8' : 'h-10 w-10'
+              }`}
             >
               {playing ? (
-                <Pause className="h-5 w-5" aria-hidden="true" />
+                <Pause className={compactHud ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
               ) : (
-                <Play className="h-5 w-5" aria-hidden="true" />
+                <Play className={compactHud ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
               )}
             </button>
           ) : (
@@ -414,12 +433,14 @@ const StudioPreview = ({
             onClick={() => setSoundOn((v) => !v)}
             aria-label={soundOn ? t('studio.preview.mute', 'Mute') : t('studio.preview.unmute', 'Unmute')}
             aria-pressed={soundOn}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className={`flex items-center justify-center rounded-full bg-white/25 text-white backdrop-blur focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+              compactHud ? 'h-8 w-8' : 'h-10 w-10'
+            }`}
           >
             {soundOn ? (
-              <Volume2 className="h-5 w-5" aria-hidden="true" />
+              <Volume2 className={compactHud ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
             ) : (
-              <VolumeX className="h-5 w-5" aria-hidden="true" />
+              <VolumeX className={compactHud ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
             )}
           </button>
         </div>

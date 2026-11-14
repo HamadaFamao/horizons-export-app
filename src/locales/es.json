@@ -432,7 +432,16 @@
       "dramatic": "Dramático",
       "dreamy": "Onírico",
       "sunset": "Atardecer",
-      "mint": "Menta"
+      "mint": "Menta",
+      "tab_all": "Todos",
+      "tab_ai_beauty": "IA y Belleza",
+      "tab_classic": "Clásico",
+      "ai_beauty": "Belleza IA",
+      "ai_makeup": "Maquillaje",
+      "ai_porcelain": "Porcelana",
+      "ai_barbie": "Barbie Glam",
+      "ai_cartoon": "Caricatura",
+      "ai_anime": "Anime"
     },
     "text": {
       "add": "Añadir texto",
@@ -691,7 +700,8 @@
       "mute": "Silenciar",
       "unmute": "Activar sonido",
       "muted_voice_room": "Silenciado – sala de voz activa. Toca para activar el sonido",
-      "tap_to_unmute": "Toca para activar el sonido"
+      "tap_to_unmute": "Toca para activar el sonido",
+      "seek": "Buscar en el video"
     },
     "refresh": "Actualizar",
     "unavailable_title": "El feed aún no está disponible",
@@ -911,7 +921,8 @@
       "visibility_global_title": "Público en la Biblioteca global",
       "visibility_label": "Visibilidad en la biblioteca",
       "visibility_personal_desc": "Solo visible para ti en tus salas, directos y videos",
-      "visibility_personal_title": "Privado en Mi biblioteca"
+      "visibility_personal_title": "Privado en Mi biblioteca",
+      "back_to_library": "Volver a la biblioteca"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Crear un Moment",
-      "default_description": "Comparte historias, entra a salas de voz y conoce gente con tu misma vibra.",
-      "default_kicker": "Bienvenido a Famo",
-      "default_title": "La vida es mejor juntos",
+      "default_description": "Crea Moments verticales, comparte videos largos y conecta en salas en vivo.",
+      "default_kicker": "Espacio Famo",
+      "default_title": "Tu mundo, en vivo y real",
       "location_moments": "Moments",
       "location_welcome": "Bienvenida",
       "new_post": "Nueva publicación",
@@ -1100,7 +1111,9 @@
       "slide_aria": "Moment de {{name}}",
       "title": "Moments",
       "unlike": "Quitar Me gusta",
-      "unsave": "Quitar guardado"
+      "unsave": "Quitar guardado",
+      "videos_title": "Videos",
+      "new_post_btn": "Nueva publicación"
     },
     "post_card": {
       "actions_toolbar_aria": "Acciones de publicación",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "Narrativo",
       "use_video_btn": "Abrir en Studio Editor",
       "voiceover_hint": "Agrega narración natural con IA sincronizada con tus escenas",
-      "voiceover_label": "Voz en off con IA"
+      "voiceover_label": "Voz en off con IA",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "Beneficio exclusivo de nivel superior",
+      "vip_gate_title": "Exclusivo para miembros VIP Diamond Elite",
+      "vip_gate_desc": "El Estudio de Video IA está disponible exclusivamente para nuestra suscripción más alta: VIP Diamond Elite.",
+      "vip_gate_error": "El Estudio de Video IA es exclusivo para suscriptores VIP Diamond Elite.",
+      "vip_upgrade_btn": "Mejorar a VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "Aplicar fondo al clip",
@@ -2688,7 +2708,10 @@
       "vis_friends": "Amigos",
       "vis_private": "Privado",
       "vis_public": "Público",
-      "visibility_label": "Visibilidad: {{visibility}}"
+      "visibility_label": "Visibilidad: {{visibility}}",
+      "filter_posts": "Publicaciones",
+      "filter_moments": "Moments",
+      "filter_stories": "Historias"
     },
     "video_sound": {
       "mute": "Silenciar vídeo",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "Vintage",
       "intensity": "Intensidad",
       "filter_intensity_aria": "Intensidad del filtro",
-      "reset": "Restablecer"
+      "reset": "Restablecer",
+      "filter_ai_beauty": "Belleza IA",
+      "filter_ai_makeup": "Maquillaje",
+      "filter_ai_porcelain": "Porcelana",
+      "filter_ai_barbie": "Barbie Glam",
+      "filter_ai_cartoon": "Caricatura",
+      "filter_ai_anime": "Anime"
     },
     "welcomeEditor": {
       "saved": "Bienvenida guardada para este canal.",

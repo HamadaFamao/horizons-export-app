@@ -432,7 +432,16 @@
       "dramatic": "ドラマチック",
       "dreamy": "ドリーミー",
       "sunset": "サンセット",
-      "mint": "ミント"
+      "mint": "ミント",
+      "tab_all": "すべて",
+      "tab_ai_beauty": "AI・ビューティー",
+      "tab_classic": "クラシック",
+      "ai_beauty": "AI美肌",
+      "ai_makeup": "メイクアップ",
+      "ai_porcelain": "陶器肌",
+      "ai_barbie": "バービーグラム",
+      "ai_cartoon": "カートゥーン",
+      "ai_anime": "アニメ"
     },
     "text": {
       "add": "テキストを追加",
@@ -691,7 +700,8 @@
       "mute": "ミュート",
       "unmute": "ミュート解除",
       "muted_voice_room": "ミュート中 – ボイスルーム使用中。タップでミュート解除",
-      "tap_to_unmute": "タップでミュート解除"
+      "tap_to_unmute": "タップでミュート解除",
+      "seek": "動画をシーク"
     },
     "refresh": "更新",
     "unavailable_title": "フィードはまだ利用できません",
@@ -911,7 +921,8 @@
       "visibility_global_title": "グローバルライブラリに公開",
       "visibility_label": "ライブラリの公開範囲",
       "visibility_personal_desc": "自分のルーム・ライブ配信・動画用として自分だけに表示",
-      "visibility_personal_title": "マイライブラリに非公開保存"
+      "visibility_personal_title": "マイライブラリに非公開保存",
+      "back_to_library": "ライブラリに戻る"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Momentを作成",
-      "default_description": "ストーリーをシェアし、ボイスルームに参加して、気の合う仲間と出会いましょう。",
-      "default_kicker": "Famoへようこそ",
-      "default_title": "一緒なら毎日がもっと楽しくなる",
+      "default_description": "縦型Momentsの撮影、長尺動画の投稿、ライブルームでの交流を楽しもう。",
+      "default_kicker": "Famo スペース",
+      "default_title": "あなたの世界を、ライブでリアルに",
       "location_moments": "Moments",
       "location_welcome": "ようこそ",
       "new_post": "新規投稿",
@@ -1100,7 +1111,9 @@
       "slide_aria": "{{name}}のMoment",
       "title": "Moments",
       "unlike": "いいねを取り消す",
-      "unsave": "保存済みから削除"
+      "unsave": "保存済みから削除",
+      "videos_title": "動画",
+      "new_post_btn": "新規投稿"
     },
     "post_card": {
       "actions_toolbar_aria": "投稿アクション",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "ストーリーテリング",
       "use_video_btn": "スタジオエディタで開く",
       "voiceover_hint": "シーンに同期した自然なAIナレーションを追加します",
-      "voiceover_label": "AIナレーション"
+      "voiceover_label": "AIナレーション",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "最上位プラン限定特典",
+      "vip_gate_title": "VIP Diamond Elite メンバー限定",
+      "vip_gate_desc": "AI動画スタジオは最上位プラン「VIP Diamond Elite」限定で解放されます。",
+      "vip_gate_error": "AI動画スタジオは VIP Diamond Elite 会員限定です。",
+      "vip_upgrade_btn": "VIP Diamond Elite にアップグレード"
     },
     "bg": {
       "bake_btn": "背景をクリップに適用",
@@ -2688,7 +2708,10 @@
       "vis_friends": "フレンド",
       "vis_private": "非公開",
       "vis_public": "公開",
-      "visibility_label": "公開範囲: {{visibility}}"
+      "visibility_label": "公開範囲: {{visibility}}",
+      "filter_posts": "投稿",
+      "filter_moments": "Moments",
+      "filter_stories": "ストーリー"
     },
     "video_sound": {
       "mute": "動画をミュート",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "ヴィンテージ",
       "intensity": "強度",
       "filter_intensity_aria": "フィルターの強度",
-      "reset": "リセット"
+      "reset": "リセット",
+      "filter_ai_beauty": "AI美肌",
+      "filter_ai_makeup": "メイクアップ",
+      "filter_ai_porcelain": "陶器肌",
+      "filter_ai_barbie": "バービーグラム",
+      "filter_ai_cartoon": "カートゥーン",
+      "filter_ai_anime": "アニメ"
     },
     "welcomeEditor": {
       "saved": "このチャンネルのウェルカムメッセージを保存しました。",

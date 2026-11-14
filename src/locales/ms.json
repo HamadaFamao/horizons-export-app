@@ -432,7 +432,16 @@
       "dramatic": "Dramatik",
       "dreamy": "Angan-angan",
       "sunset": "Senja",
-      "mint": "Pudina"
+      "mint": "Pudina",
+      "tab_all": "Semua",
+      "tab_ai_beauty": "AI & Kecantikan",
+      "tab_classic": "Klasik",
+      "ai_beauty": "Kecantikan AI",
+      "ai_makeup": "Solekan",
+      "ai_porcelain": "Porselin",
+      "ai_barbie": "Barbie Glam",
+      "ai_cartoon": "Kartun",
+      "ai_anime": "Anime"
     },
     "text": {
       "add": "Tambah teks",
@@ -691,7 +700,8 @@
       "mute": "Senyap",
       "unmute": "Nyahsenyap",
       "muted_voice_room": "Disenyapkan – bilik suara aktif. Ketik untuk nyahsenyap",
-      "tap_to_unmute": "Ketik untuk nyahsenyap"
+      "tap_to_unmute": "Ketik untuk nyahsenyap",
+      "seek": "Laras masa video"
     },
     "refresh": "Muat semula",
     "unavailable_title": "Suapan belum tersedia",
@@ -911,7 +921,8 @@
       "visibility_global_title": "Awam dalam Pustaka Global",
       "visibility_label": "Keterlihatan Pustaka",
       "visibility_personal_desc": "Hanya kelihatan kepada anda untuk bilik, siaran langsung & video anda",
-      "visibility_personal_title": "Peribadi dalam Pustaka Saya"
+      "visibility_personal_title": "Peribadi dalam Pustaka Saya",
+      "back_to_library": "Kembali ke Pustaka"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Cipta Moment",
-      "default_description": "Kongsi cerita, sertai bilik suara, dan kenali orang yang serasi dengan anda.",
-      "default_kicker": "Selamat datang ke Famo",
-      "default_title": "Hidup lebih indah bersama",
+      "default_description": "Rakam Moments menegak, kongsi video panjang dan berhubung di bilik langsung.",
+      "default_kicker": "Ruang Famo",
+      "default_title": "Dunia anda, langsung & tulen",
       "location_moments": "Moments",
       "location_welcome": "Selamat datang",
       "new_post": "Siaran Baharu",
@@ -1100,7 +1111,9 @@
       "slide_aria": "Moment oleh {{name}}",
       "title": "Moments",
       "unlike": "Batal suka",
-      "unsave": "Buang daripada disimpan"
+      "unsave": "Buang daripada disimpan",
+      "videos_title": "Video",
+      "new_post_btn": "Siaran baharu"
     },
     "post_card": {
       "actions_toolbar_aria": "Tindakan siaran",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "Penceritaan",
       "use_video_btn": "Buka dalam Editor Studio",
       "voiceover_hint": "Menambah penceritaan AI semula jadi yang disegerakkan dengan babak anda",
-      "voiceover_label": "Suara Latar AI"
+      "voiceover_label": "Suara Latar AI",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "Manfaat Eksklusif Pelan Tertinggi",
+      "vip_gate_title": "Khusus untuk Ahli VIP Diamond Elite",
+      "vip_gate_desc": "Studio Video AI dibuka secara eksklusif untuk tahap tertinggi kami: VIP Diamond Elite.",
+      "vip_gate_error": "Studio Video AI adalah eksklusif untuk pelanggan VIP Diamond Elite.",
+      "vip_upgrade_btn": "Naik taraf ke VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "Gunakan Latar Belakang pada Klip",
@@ -2688,7 +2708,10 @@
       "vis_friends": "Rakan",
       "vis_private": "Peribadi",
       "vis_public": "Awam",
-      "visibility_label": "Keterlihatan: {{visibility}}"
+      "visibility_label": "Keterlihatan: {{visibility}}",
+      "filter_posts": "Siaran",
+      "filter_moments": "Moments",
+      "filter_stories": "Cerita"
     },
     "video_sound": {
       "mute": "Bisukan video",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "Vintaj",
       "intensity": "Keamatan",
       "filter_intensity_aria": "Keamatan penapis",
-      "reset": "Tetapkan semula"
+      "reset": "Tetapkan semula",
+      "filter_ai_beauty": "Kecantikan AI",
+      "filter_ai_makeup": "Solekan",
+      "filter_ai_porcelain": "Porselin",
+      "filter_ai_barbie": "Barbie Glam",
+      "filter_ai_cartoon": "Kartun",
+      "filter_ai_anime": "Anime"
     },
     "welcomeEditor": {
       "saved": "Sambutan disimpan untuk Saluran ini.",

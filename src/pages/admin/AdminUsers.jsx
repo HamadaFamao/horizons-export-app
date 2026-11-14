@@ -29,11 +29,21 @@ export default function AdminUsers() {
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [postsRefreshKey, setPostsRefreshKey] = useState(0);
+  const [adminStudioKind, setAdminStudioKind] = useState('standard');
   const PAGE_SIZE = 50;
   const addPhotoInputRef = useRef(null);
 
   const { staffRole } = useAdminPermissions();
   const { toast } = useToast();
+
+  const VIP_TIERS = [
+    { label: '— Free (Standard)', value: 0 },
+    { label: '🥉 VIP Bronze (Tier 1)', value: 1 },
+    { label: '🥈 VIP Silver (Tier 2)', value: 2 },
+    { label: '🥇 VIP Gold (Tier 3)', value: 3 },
+    { label: '👑 VIP Platinum (Tier 4)', value: 4 },
+    { label: '💎 VIP Diamond Elite (Tier 5 • AI Video)', value: 5 },
+  ];
 
   const BAN_OPTIONS = [
     { label: '1 hour',   value: '1' },
@@ -190,19 +200,57 @@ export default function AdminUsers() {
     if (!editingUser) return;
     setIsSaving(true);
 
-    const { profile_id, name, gender, age, living_in_code, from_code, avatar_url, bio, occupation, marital_status, lookingfor, staff_role, user_uuid } = editingUser;
-    console.log('[SAVE_DEBUG]', {
-      profile_id, user_uuid, staff_role,
-      gender: editingUser.gender,
-      from_code: editingUser.from_code,
-      living_in_code: editingUser.living_in_code,
-      marital_status: editingUser.marital_status,
-      lookingfor: editingUser.lookingfor
-    });
+    const {
+      profile_id,
+      name,
+      gender,
+      age,
+      living_in_code,
+      from_code,
+      avatar_url,
+      bio,
+      occupation,
+      marital_status,
+      lookingfor,
+      staff_role,
+      user_uuid,
+      verified,
+      vip_tier_select,
+    } = editingUser;
 
-    const { error } = await supabase.from('profiles').update({
-      name, gender, age, living_in_code, from_code, avatar_url, bio, occupation, marital_status, lookingfor
-    }).eq('profile_id', profile_id);
+    const profilePatch = {
+      name,
+      gender,
+      age,
+      living_in_code,
+      from_code,
+      avatar_url,
+      bio,
+      occupation,
+      marital_status,
+      lookingfor,
+      verified: Boolean(verified),
+    };
+
+    if (vip_tier_select !== undefined) {
+      const tierNum = Number(vip_tier_select) || 0;
+      if (tierNum >= 1 && tierNum <= 5) {
+        profilePatch.is_vip = true;
+        profilePatch.vip_number = tierNum;
+        profilePatch.plan = 'vip';
+        profilePatch.vip_until = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
+      } else {
+        profilePatch.is_vip = false;
+        profilePatch.vip_number = null;
+        profilePatch.plan = 'free';
+        profilePatch.vip_until = null;
+      }
+    }
+
+    const { error } = await supabase
+      .from('profiles')
+      .update(profilePatch)
+      .eq('profile_id', profile_id);
 
     if (error) {
         toast({ title: "Error saving user", description: staffRoleErrorMessage(error), variant: 'destructive' });
@@ -321,16 +369,29 @@ export default function AdminUsers() {
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1">
-                    <Button variant="outline" size="sm" onClick={() => setViewingUser(user)} title="View Profile">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => window.open(`/user/${user.profile_id}`, '_blank')}
+                      title="View Public Profile"
+                    >
                       <Eye className="h-4 w-4" />
                     </Button>
                    <Dialog open={editingUser?.user_uuid === user.user_uuid} onOpenChange={(isOpen) => !isOpen && setEditingUser(null)}>
                         <DialogTrigger asChild>
-                            <Button variant="outline" size="sm" onClick={() => setEditingUser(user)} title="Edit">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setAdminStudioKind('standard');
+                                setEditingUser(user);
+                              }}
+                              title="Edit"
+                            >
                                 <Edit className="h-4 w-4" />
                             </Button>
                         </DialogTrigger>
-                        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
                           <DialogHeader>
                             <DialogTitle>Edit User: {editingUser?.name} ({editingUser?.profile_id})</DialogTitle>
                           </DialogHeader>
@@ -409,6 +470,41 @@ export default function AdminUsers() {
                                     <option value="relationship">Relationship</option>
                                     <option value="marriage">Marriage</option>
                                   </select>
+                                </div>
+                                <div>
+                                  <Label htmlFor="vip_tier_select">💎 VIP Subscription Tier</Label>
+                                  <select
+                                    id="vip_tier_select"
+                                    value={
+                                      editingUser.vip_tier_select !== undefined
+                                        ? editingUser.vip_tier_select
+                                        : editingUser.is_vip
+                                          ? Number(editingUser.vip_number) || 1
+                                          : 0
+                                    }
+                                    onChange={(e) =>
+                                      handleEditFieldChange('vip_tier_select', Number(e.target.value))
+                                    }
+                                    className="w-full border rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                                  >
+                                    {VIP_TIERS.map((tier) => (
+                                      <option key={tier.value} value={tier.value}>
+                                        {tier.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <div className="flex items-center gap-2 pt-6">
+                                  <input
+                                    id="verified_toggle"
+                                    type="checkbox"
+                                    checked={Boolean(editingUser.verified)}
+                                    onChange={(e) => handleEditFieldChange('verified', e.target.checked)}
+                                    className="h-4 w-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500"
+                                  />
+                                  <Label htmlFor="verified_toggle" className="cursor-pointer font-medium">
+                                    ✓ Verified Account Badge
+                                  </Label>
                                 </div>
                                 {staffRole === 'manager' && (
                                   <div>
@@ -545,26 +641,64 @@ export default function AdminUsers() {
                                     </div>
                                 </div>
 
-                                {/* NEW: Posts/Wall Section */}
+                                {/* Posts / Moments / Stories Studio Section */}
                                 <div className="md:col-span-2 border-t pt-4 mt-2">
-                                    <Label className="text-base font-semibold">📱 Posts/Wall Management</Label>
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <Label className="text-base font-semibold">
+                                        📱 Posts, Moments (9:16) & Stories (24h) Studio
+                                      </Label>
+                                      <div className="inline-flex rounded-full border border-slate-200 bg-slate-100 p-1 text-xs font-semibold">
+                                        {[
+                                          { id: 'standard', label: '📝 Post' },
+                                          { id: 'moment', label: '🎬 Moment (9:16)' },
+                                          { id: 'story', label: '✨ Story (24h)' },
+                                        ].map((mode) => (
+                                          <button
+                                            key={mode.id}
+                                            type="button"
+                                            onClick={() => setAdminStudioKind(mode.id)}
+                                            className={`rounded-full px-3 py-1 transition ${
+                                              adminStudioKind === mode.id
+                                                ? 'bg-slate-900 text-white shadow-sm'
+                                                : 'text-slate-600 hover:text-slate-900'
+                                            }`}
+                                          >
+                                            {mode.label}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    </div>
+                                    <p className="mt-1 text-xs text-slate-500">
+                                      Includes AI Video Studio, AI & Beauty Filters, Virtual Backgrounds, Music Library, Overlays, and Trim.
+                                    </p>
                                     <div className="mt-4 space-y-4">
-                                      {/* Post Uploader */}
-                                      <div>
-                                        <p className="text-sm font-medium text-gray-700 mb-2">+ New Post</p>
+                                      {/* Full Studio Uploader */}
+                                      <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3">
                                         <PostUploader
+                                          key={`${editingUser.user_uuid}-${adminStudioKind}`}
                                           adminManagement
                                           userId={editingUser.user_uuid}
+                                          contentKind={adminStudioKind === 'standard' ? null : adminStudioKind}
+                                          momentLayout={adminStudioKind === 'moment'}
                                           onPostCreated={() => {
                                             setPostsRefreshKey(k => k + 1);
-                                            toast({ title: '✅ Post created for user' });
+                                            toast({
+                                              title:
+                                                adminStudioKind === 'moment'
+                                                  ? '✅ Moment (9:16) published for user'
+                                                  : adminStudioKind === 'story'
+                                                    ? '✅ 24h Story published for user'
+                                                    : '✅ Post published for user',
+                                            });
                                           }}
                                         />
                                       </div>
 
-                                      {/* User Posts List */}
+                                      {/* User Posts, Moments & Stories List */}
                                       <div className="border-t pt-4">
-                                        <p className="text-sm font-medium text-gray-700 mb-2">User's Posts</p>
+                                        <p className="text-sm font-medium text-gray-700 mb-2">
+                                          User's Posts, Moments & Stories
+                                        </p>
                                         <UserPostsList
                                           key={postsRefreshKey}
                                           userId={editingUser.user_uuid}

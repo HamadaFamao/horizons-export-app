@@ -432,7 +432,16 @@
       "dramatic": "درامي",
       "dreamy": "حالم",
       "sunset": "غروب",
-      "mint": "نعناعي"
+      "mint": "نعناعي",
+      "tab_all": "الكل",
+      "tab_ai_beauty": "ذكاء وتجميل",
+      "tab_classic": "كلاسيكي",
+      "ai_beauty": "تجميل ذكي",
+      "ai_makeup": "مكياج متألق",
+      "ai_porcelain": "بشرة مخملية",
+      "ai_barbie": "باربي جلام",
+      "ai_cartoon": "كرتوني",
+      "ai_anime": "أنمي"
     },
     "text": {
       "add": "إضافة نص",
@@ -691,7 +700,8 @@
       "mute": "كتم الصوت",
       "unmute": "تشغيل الصوت",
       "muted_voice_room": "الصوت مكتوم – غرفة صوتية نشطة. اضغط لتشغيل الصوت",
-      "tap_to_unmute": "اضغط لتشغيل الصوت"
+      "tap_to_unmute": "اضغط لتشغيل الصوت",
+      "seek": "تقديم وتأخير الفيديو"
     },
     "refresh": "تحديث",
     "unavailable_title": "المنشورات غير متاحة بعد",
@@ -911,7 +921,8 @@
       "visibility_global_title": "متاح للجميع في المكتبة العامة",
       "visibility_label": "نطاق الظهور في المكتبة",
       "visibility_personal_desc": "يظهر لك وحدك لاستخدامه في غرفك وبثك المباشر وفيديوهاتك",
-      "visibility_personal_title": "خاص في مكتبتي"
+      "visibility_personal_title": "خاص في مكتبتي",
+      "back_to_library": "العودة للمكتبة"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ إنشاء لحظة Moment",
-      "default_description": "شارك يومياتك، انضم لغرف الصوت المباشرة، وتعرّف على أشخاص يشبهونك.",
-      "default_kicker": "أهلاً بك في فامو",
-      "default_title": "اللحظات أجمل معاً",
+      "default_description": "اصنع لحظاتك القصيرة، شارك فيديوهاتك الطويلة، وتواصل مباشرة مع من يشبهونك.",
+      "default_kicker": "مجتمع فامو",
+      "default_title": "عالمك ينبض بالحياة",
       "location_moments": "اللحظات",
       "location_welcome": "الترحيب",
       "new_post": "منشور جديد",
@@ -1100,7 +1111,9 @@
       "slide_aria": "مقطع Moment من {{name}}",
       "title": "اللحظات Moments",
       "unlike": "إلغاء الإعجاب",
-      "unsave": "إزالة من المحفوظات"
+      "unsave": "إزالة من المحفوظات",
+      "videos_title": "الفيديوهات",
+      "new_post_btn": "منشور جديد"
     },
     "post_card": {
       "actions_toolbar_aria": "إجراءات المنشور",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "سرد قصصي",
       "use_video_btn": "فتح في محرر الاستوديو",
       "voiceover_hint": "يضيف سرداً صوتياً طبيعياً بالذكاء الاصطناعي متزامناً مع مشاهدك",
-      "voiceover_label": "تعليق صوتي بالذكاء الاصطناعي"
+      "voiceover_label": "تعليق صوتي بالذكاء الاصطناعي",
+      "vip_badge_short": "VIP الماسي",
+      "vip_badge_label": "VIP الماسي النخبة",
+      "vip_gate_kicker": "ميزة حصرية لأعلى فئة اشتراك",
+      "vip_gate_title": "حصري لمشتركي VIP Diamond Elite",
+      "vip_gate_desc": "استوديو الفيديو بالذكاء الاصطناعي — المشاهد المتعددة والحركة السينمائية والتعليق الصوتي الذكي — متاح حصرياً لأعلى باقة اشتراك: VIP Diamond Elite.",
+      "vip_gate_error": "إنشاء فيديو الذكاء الاصطناعي حصري لمشتركي VIP Diamond Elite.",
+      "vip_upgrade_btn": "الترقية إلى VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "تطبيق الخلفية على المقطع",
@@ -2688,7 +2708,10 @@
       "vis_friends": "الأصدقاء",
       "vis_private": "خاص",
       "vis_public": "عام",
-      "visibility_label": "الرؤية: {{visibility}}"
+      "visibility_label": "الرؤية: {{visibility}}",
+      "filter_posts": "المنشورات",
+      "filter_moments": "اللحظات",
+      "filter_stories": "القصص"
     },
     "video_sound": {
       "mute": "كتم صوت الفيديو",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "كلاسيكي قديم",
       "intensity": "الشدة",
       "filter_intensity_aria": "شدة الفلتر",
-      "reset": "إعادة ضبط"
+      "reset": "إعادة ضبط",
+      "filter_ai_beauty": "تجميل ذكي",
+      "filter_ai_makeup": "مكياج متألق",
+      "filter_ai_porcelain": "بشرة مخملية",
+      "filter_ai_barbie": "باربي جلام",
+      "filter_ai_cartoon": "كرتوني",
+      "filter_ai_anime": "أنمي"
     },
     "welcomeEditor": {
       "saved": "تم حفظ رسالة الترحيب لهذه القناة.",

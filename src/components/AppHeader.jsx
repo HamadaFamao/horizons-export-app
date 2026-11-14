@@ -282,26 +282,6 @@ const AppHeader = () => {
               <UserHeaderSkeleton />
             ) : isAuthed ? (
               <>
-                <Link
-                  to="/new-post"
-                  aria-label={t('s1.header.new_post')}
-                  title={t('s1.header.new_post')}
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 xl:px-3 rounded-full border border-slate-200 bg-white/90 text-slate-700 hover:bg-slate-50 hover:border-cyan-300 text-xs font-semibold transition shadow-sm whitespace-nowrap"
-                >
-                  <PlusSquare className="h-4 w-4 shrink-0 text-cyan-600" aria-hidden="true" />
-                  <span className="hidden xl:inline">{t('s1.header.new_post')}</span>
-                </Link>
-
-                <Link
-                  to="/create-moment"
-                  aria-label={t('s1.header.create_moment')}
-                  title={t('s1.header.create_moment')}
-                  className="inline-flex items-center justify-center gap-1.5 h-9 px-2.5 lg:px-3 rounded-full bg-gradient-to-r from-cyan-600 to-teal-500 text-white hover:opacity-95 text-xs font-semibold transition shadow-sm whitespace-nowrap"
-                >
-                  <Clapperboard className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="hidden lg:inline">{t('s1.header.create_moment')}</span>
-                </Link>
-
                 <NotificationBell />
 
                 <div className="hidden sm:block">

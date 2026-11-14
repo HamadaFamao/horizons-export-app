@@ -17,13 +17,11 @@ import {
 import { useTranslation } from 'react-i18next';
 import {
   ArrowUpRight,
-  Clapperboard,
   Clock,
   Flame,
   Image,
   MessageCircle,
   Mic,
-  PlusSquare,
   RefreshCw,
   Sparkles,
   UserCheck,
@@ -113,6 +111,10 @@ function HomeExperience() {
     open: isMomentsQueryParam(searchParams),
     postId: searchParams.get('moment') || null,
   }));
+  const [videoReelViewer, setVideoReelViewer] = useState({
+    open: false,
+    postId: null,
+  });
   const [posts, setPosts] = useState(initial?.posts || []);
   const [moments, setMoments] = useState(initial?.moments || []);
   const [invitations, setInvitations] = useState(initial?.invitations || null);
@@ -196,7 +198,14 @@ function HomeExperience() {
     );
   }
 
-  const media = posts.filter((post) => post.media_url);
+  const media = useMemo(
+    () => posts.filter((post) => post.media_url && post.type !== 'video'),
+    [posts]
+  );
+  const feedVideoPosts = useMemo(
+    () => posts.filter((post) => post.media_url && post.type === 'video'),
+    [posts]
+  );
   const frozenAvailable = frozenTypes.current;
   const slots = useMemo(
     () => homeModuleSlots(posts.length, frozenAvailable || [], numericSeed),
@@ -454,6 +463,7 @@ function HomeExperience() {
       hasMore &&
       mediaIndex === null &&
       !momentsViewer.open &&
+      !videoReelViewer.open &&
       posts.length > 0,
     fetchPosts,
   };
@@ -475,7 +485,15 @@ function HomeExperience() {
 
   useEffect(() => {
     feedObserver.current?.check();
-  }, [loading, error, hasMore, mediaIndex, momentsViewer.open, posts.length]);
+  }, [
+    loading,
+    error,
+    hasMore,
+    mediaIndex,
+    momentsViewer.open,
+    videoReelViewer.open,
+    posts.length,
+  ]);
 
   useLayoutEffect(() => {
     const anchor = invitationAnchor.current;
@@ -523,6 +541,7 @@ function HomeExperience() {
       refreshing ||
       loading ||
       momentsViewer.open ||
+      videoReelViewer.open ||
       mediaIndex !== null
     ) {
       pullStartYRef.current = null;
@@ -632,7 +651,11 @@ function HomeExperience() {
     >
       <HomeBackToTop
         blocked={
-          mediaIndex !== null || search || composer || momentsViewer.open
+          mediaIndex !== null ||
+          search ||
+          composer ||
+          momentsViewer.open ||
+          videoReelViewer.open
         }
       />
       <Helmet>
@@ -679,45 +702,6 @@ function HomeExperience() {
           >
             🎙 {t('feed_moments.home.discover_podcasts')}
           </Link>
-
-          {/* Prominent Creation Bar: New Post + Create a Moment */}
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={handleCreateMoment}
-              className="group flex items-center gap-3 rounded-2xl border border-rose-200/90 bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 p-3 text-start text-white shadow-sm transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm transition group-hover:scale-105">
-                <Clapperboard className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-extrabold">
-                  {t('feed_moments.home.create_moment_cta')}
-                </span>
-                <span className="block truncate text-[11px] font-medium text-white/90">
-                  {t('feed_moments.home.create_moment_hint')}
-                </span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleNewPost}
-              className="group flex items-center gap-3 rounded-2xl border border-slate-200/90 bg-white p-3 text-start text-slate-900 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white transition group-hover:scale-105">
-                <PlusSquare className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-extrabold">
-                  {t('feed_moments.home.new_post_cta')}
-                </span>
-                <span className="block truncate text-[11px] font-medium text-slate-500">
-                  {t('feed_moments.home.new_post_hint')}
-                </span>
-              </span>
-            </button>
-          </div>
 
           <div className="home-composer">
             <span className="home-composer__spark">
@@ -842,14 +826,24 @@ function HomeExperience() {
                   <div data-feed-post-id={post.id}>
                     <PostCard
                       silentPreview
-                      previewBlocked={mediaIndex !== null || momentsViewer.open}
+                      previewBlocked={
+                        mediaIndex !== null ||
+                        momentsViewer.open ||
+                        videoReelViewer.open
+                      }
                       post={post}
                       currentUserId={user?.id}
                       onUpdate={() => refreshPost(post.id)}
                       mediaActionHost={
                         media[mediaIndex]?.id === post.id ? actionHost : null
                       }
-                      onOpenMedia={(id, playback) => {
+                      onOpenMedia={(id, playback, mediaType) => {
+                        if (mediaType === 'video' || post.type === 'video') {
+                          stopAllPostPlayback();
+                          setVideoReelViewer({ open: true, postId: id });
+                          void recordView(id);
+                          return;
+                        }
                         bridge.current = playback;
                         setMediaIndex(
                           media.findIndex((item) => item.id === id)
@@ -862,9 +856,7 @@ function HomeExperience() {
                     (shelfMoments.length > 0 || shelfNumber === 0) && (
                       <HomeMomentsShelf
                         moments={shelfMoments}
-                        onCreateMoment={
-                          shelfNumber === 0 ? handleCreateMoment : undefined
-                        }
+                        onCreateMoment={handleCreateMoment}
                         onSelectMoment={(momentId) =>
                           openMomentsViewer(momentId)
                         }
@@ -1028,7 +1020,8 @@ function HomeExperience() {
         mediaIndex === null &&
         !search &&
         !composer &&
-        !momentsViewer.open && (
+        !momentsViewer.open &&
+        !videoReelViewer.open && (
           <aside
             className="home-continue"
             aria-label={t('feed_moments.home.continue_watching_aria')}
@@ -1036,6 +1029,14 @@ function HomeExperience() {
             <button
               type="button"
               onClick={() => {
+                const videoMatch = feedVideoPosts.find(
+                  (post) => post.media_url === continueItem.url
+                );
+                if (videoMatch) {
+                  stopAllPostPlayback();
+                  setVideoReelViewer({ open: true, postId: videoMatch.id });
+                  return;
+                }
                 const next = media.findIndex(
                   (post) => post.media_url === continueItem.url
                 );
@@ -1108,6 +1109,19 @@ function HomeExperience() {
         seed={sessionSeed}
         feedKind={feedKind}
         onClose={closeMomentsViewer}
+      />
+
+      <ReelsFeed
+        open={videoReelViewer.open}
+        initialPostId={videoReelViewer.postId}
+        initialPosts={feedVideoPosts}
+        momentsOnly={false}
+        seed={sessionSeed}
+        feedKind={feedKind}
+        onClose={() => {
+          stopAllPostPlayback();
+          setVideoReelViewer({ open: false, postId: null });
+        }}
       />
     </div>
   );

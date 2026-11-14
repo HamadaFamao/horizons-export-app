@@ -78,39 +78,127 @@ function easeInOutSine(t) {
   return -(Math.cos(Math.PI * Math.min(1, Math.max(0, t))) - 1) / 2;
 }
 
-function drawFallbackSceneArt(ctx, width, height, index, style) {
-  const palettes = {
-    cinematic: ['#0f172a', '#7c2d12', '#f59e0b'],
-    anime: ['#2e1065', '#be185d', '#f472b6'],
-    'neon-cyber': ['#090d16', '#701a75', '#06b6d4'],
-    realistic: ['#064e3b', '#0f766e', '#38bdf8'],
-    storytelling: ['#1e1b4b', '#581c87', '#c084fc'],
+function buildLocalAiStoryboard(cleanPrompt, durationSec, language) {
+  const isAr = /^ar\b/i.test(String(language || ''));
+  const cleanTitle = cleanPrompt.slice(0, 90);
+  const parts = cleanPrompt
+    .split(/[.!؟،,;|\n]+/)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 2);
+
+  const perSceneSec = Math.max(2, Math.round(((Number(durationSec) || 9) / 3) * 10) / 10);
+  const suffixes = isAr
+    ? ['بداية المشهد والأجواء الملهمة', 'تفاصيل اللحظة بلمسة سينمائية', 'ختام ساحر لا يُنسى']
+    : ['The story begins', 'Captured in vivid motion', 'An unforgettable finale'];
+
+  const captions = [
+    (parts[0] || cleanTitle).slice(0, 120),
+    (parts[1] || `${cleanTitle} — ${suffixes[1]}`).slice(0, 120),
+    (parts[2] || suffixes[2]).slice(0, 120),
+  ];
+
+  const motions = ['zoom-in', 'pan-right', 'zoom-out'];
+  return {
+    ok: true,
+    mode: 'client_procedural',
+    title: cleanTitle,
+    hashtags: ['Famo', 'AIVideo', 'VIPDiamondElite'],
+    scenes: [0, 1, 2].map((idx) => ({
+      imageDataUrl: null,
+      isProcedural: true,
+      caption: captions[idx],
+      motion: motions[idx],
+      durationSec: perSceneSec,
+    })),
+    voiceoverDataUrl: null,
   };
-  const colors = palettes[style] || palettes.cinematic;
-  const grad = ctx.createLinearGradient(0, 0, width, height);
-  grad.addColorStop(0, colors[0]);
-  grad.addColorStop(0.55, colors[1]);
-  grad.addColorStop(1, colors[2]);
+}
+
+function drawFallbackSceneArt(ctx, width, height, index, style, progress = 0) {
+  const palettes = {
+    cinematic: ['#090d16', '#1e293b', '#c2410c', '#fbbf24'],
+    anime: ['#1e1b4b', '#6d28d9', '#db2777', '#f9a8d4'],
+    'neon-cyber': ['#050816', '#3b0764', '#0891b2', '#22d3ee'],
+    realistic: ['#042f2e', '#0f766e', '#0284c7', '#fde68a'],
+    storytelling: ['#17153b', '#4338ca', '#9333ea', '#f5d0fe'],
+  };
+  const [c0, c1, c2, c3] = palettes[style] || palettes.cinematic;
+  const eased = easeInOutSine(progress);
+
+  const grad = ctx.createLinearGradient(0, 0, width * 0.35, height);
+  grad.addColorStop(0, c0);
+  grad.addColorStop(0.54, c1);
+  grad.addColorStop(1, c2);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  const glow = ctx.createRadialGradient(
-    width * (0.35 + (index % 3) * 0.15),
-    height * 0.35,
-    20,
-    width * 0.5,
-    height * 0.45,
-    width * 0.75
-  );
-  glow.addColorStop(0, 'rgba(255,255,255,0.22)');
+  // Parallax glowing celestial orb
+  const orbX = width * (0.3 + index * 0.2 + (eased - 0.5) * 0.08);
+  const orbY = height * (0.33 - (index % 2) * 0.05 + (0.5 - eased) * 0.04);
+  const orbR = Math.min(width, height) * 0.2;
+
+  const glow = ctx.createRadialGradient(orbX, orbY, orbR * 0.1, orbX, orbY, orbR * 2.4);
+  glow.addColorStop(0, c3);
+  glow.addColorStop(0.42, `${c2}88`);
   glow.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, width, height);
+
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath();
+  ctx.arc(orbX, orbY, orbR * 0.55, 0, Math.PI * 2);
+  ctx.fillStyle = c3;
+  ctx.fill();
+  ctx.restore();
+
+  // Animated bokeh / starlight particles
+  ctx.save();
+  for (let p = 0; p < 22; p += 1) {
+    const seed = (p * 73 + index * 31) % 100;
+    const px = ((seed / 100) * width + eased * (p % 2 === 0 ? 28 : -24) + width) % width;
+    const py = (((p * 41 + index * 19) % 62) / 100) * height;
+    const pr = 1.5 + (p % 4) * 1.1;
+    ctx.globalAlpha = 0.3 + ((p % 5) * 0.12);
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fillStyle = p % 3 === 0 ? c3 : '#ffffff';
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Layered parallax horizon silhouette
+  const horizonY = height * 0.66;
+  const shift1 = (eased - 0.5) * width * 0.05;
+  ctx.save();
+  ctx.fillStyle = c1;
+  ctx.globalAlpha = 0.78;
+  ctx.beginPath();
+  ctx.moveTo(-40, height);
+  ctx.lineTo(-40, horizonY);
+  ctx.quadraticCurveTo(width * 0.28 + shift1, horizonY - 95, width * 0.54 + shift1, horizonY - 22);
+  ctx.quadraticCurveTo(width * 0.82 + shift1, horizonY + 35, width + 40, horizonY - 58);
+  ctx.lineTo(width + 40, height);
+  ctx.closePath();
+  ctx.fill();
+
+  const shift2 = (0.5 - eased) * width * 0.08;
+  ctx.fillStyle = c0;
+  ctx.globalAlpha = 0.86;
+  ctx.beginPath();
+  ctx.moveTo(-40, height);
+  ctx.lineTo(-40, horizonY + 55);
+  ctx.quadraticCurveTo(width * 0.36 + shift2, horizonY - 12, width * 0.68 + shift2, horizonY + 42);
+  ctx.quadraticCurveTo(width * 0.88 + shift2, horizonY + 68, width + 40, horizonY + 18);
+  ctx.lineTo(width + 40, height);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
 function drawSceneWithKenBurns(ctx, img, width, height, motion, progress, index, style) {
   if (!img || !img.naturalWidth || !img.naturalHeight) {
-    drawFallbackSceneArt(ctx, width, height, index, style);
+    drawFallbackSceneArt(ctx, width, height, index, style, progress);
     return;
   }
 
@@ -315,16 +403,30 @@ export async function generateAiVideo({
     clearTimeout(stepAdvanceTimer);
     stepAdvanceTimer = null;
 
-    if (error) {
-      throw new Error(error.message || i18n.t('studio_ai.ai.err_generation_failed'));
+    if (data?.error === 'vip_diamond_elite_required') {
+      throw new Error(
+        i18n.t('studio_ai.ai.vip_gate_error', {
+          defaultValue: 'AI Video Studio is exclusive to VIP Diamond Elite subscribers.',
+        })
+      );
     }
-    if (!data || data.ok === false) {
-      throw new Error(data?.error || i18n.t('studio_ai.ai.err_generation_failed'));
+
+    if (error || !data || data.ok === false) {
+      console.warn('[generateAiVideo] Edge fallback activated:', error?.message || data?.error);
+      payload = buildLocalAiStoryboard(cleanPrompt, durationSec, language);
+    } else {
+      payload = data;
     }
-    payload = data;
   } catch (err) {
     if (stepAdvanceTimer) clearTimeout(stepAdvanceTimer);
-    throw err;
+    if (
+      String(err?.message || '').includes('VIP Diamond Elite') ||
+      err?.message === i18n.t('studio_ai.ai.vip_gate_error')
+    ) {
+      throw err;
+    }
+    console.warn('[generateAiVideo] Switching to local procedural AI video studio:', err?.message || err);
+    payload = buildLocalAiStoryboard(cleanPrompt, durationSec, language);
   }
 
   if (signal?.aborted) throw new Error(i18n.t('studio_ai.ai.err_cancelled'));

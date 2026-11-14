@@ -57,6 +57,7 @@ export default function MusicLibraryManager({
   onReportTrack = null,
   onTracksLoaded = null,
   onTrackUploaded = null,
+  onUploadOpenChange = null,
   previewVolume = 0.85,
   onBeforePreview = null,
   defaultTab = 'global',
@@ -155,6 +156,23 @@ export default function MusicLibraryManager({
     [surface]
   );
 
+  const onTracksLoadedRef = useRef(onTracksLoaded);
+  onTracksLoadedRef.current = onTracksLoaded;
+  const onUploadOpenChangeRef = useRef(onUploadOpenChange);
+  onUploadOpenChangeRef.current = onUploadOpenChange;
+  const tRef = useRef(t);
+  tRef.current = t;
+
+  const setUploadDrawerOpen = useCallback((nextVal) => {
+    setUploadOpen((prev) => {
+      const resolved = typeof nextVal === 'function' ? nextVal(prev) : Boolean(nextVal);
+      if (resolved !== prev) {
+        onUploadOpenChangeRef.current?.(resolved);
+      }
+      return resolved;
+    });
+  }, []);
+
   const loadTracks = useCallback(async () => {
     const reqId = ++reqCounterRef.current;
     setLoading(true);
@@ -174,7 +192,7 @@ export default function MusicLibraryManager({
 
     if (res.error && (!res.tracks || res.tracks.length === 0)) {
       setErrorMsg(
-        t('music_lib.errors.load_failed', {
+        tRef.current('music_lib.errors.load_failed', {
           defaultValue: 'Could not load audio library right now.',
         })
       );
@@ -182,10 +200,10 @@ export default function MusicLibraryManager({
     } else {
       const nextTracks = Array.isArray(res.tracks) ? res.tracks : [];
       setTracks(nextTracks);
-      onTracksLoaded?.(nextTracks, scopeTab);
+      onTracksLoadedRef.current?.(nextTracks, scopeTab);
     }
     setLoading(false);
-  }, [scopeTab, debouncedSearch, category, surface, isBusiness, onTracksLoaded, t]);
+  }, [scopeTab, debouncedSearch, category, surface, isBusiness]);
 
   useEffect(() => {
     void loadTracks();
@@ -453,12 +471,12 @@ export default function MusicLibraryManager({
 
     const createdTrack = res.track;
     resetUploadModal();
-    setUploadOpen(false);
+    setUploadDrawerOpen(false);
     setScopeTab('mine');
     setTracks((prev) => {
       const rest = prev.filter((item) => item.id !== createdTrack.id);
       const next = [createdTrack, ...rest];
-      onTracksLoaded?.(next, 'mine');
+      onTracksLoadedRef.current?.(next, 'mine');
       return next;
     });
     setNoticeMsg(
@@ -497,27 +515,29 @@ export default function MusicLibraryManager({
   return (
     <div
       dir={isRtl ? 'rtl' : 'ltr'}
-      className="flex flex-col flex-1 min-h-0 overflow-hidden"
+      className="flex flex-col flex-1 min-h-0 w-full overflow-hidden"
     >
       {/* Top 2-Tier Tabs + Prominent Upload Button */}
       <div
-        className={`px-3.5 pt-2.5 pb-2 flex flex-wrap items-center gap-1.5 shrink-0 border-b ${
+        className={`px-3 pt-2 pb-2 flex items-center gap-1.5 shrink-0 border-b ${
           isDark ? 'border-white/10' : 'border-gray-200'
         }`}
       >
         <div
-          className={`flex items-center p-1 rounded-xl flex-1 min-w-[200px] ${
+          className={`flex items-center p-0.5 rounded-xl flex-1 min-w-0 ${
             isDark ? 'bg-white/5 border border-white/10' : 'bg-gray-100 border border-gray-200'
           }`}
         >
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               setScopeTab('mine');
               setConfirmDeleteId(null);
+              if (uploadOpen) setUploadDrawerOpen(false);
             }}
-            className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-              scopeTab === 'mine'
+            className={`flex-1 min-w-0 py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
+              !uploadOpen && scopeTab === 'mine'
                 ? isDark
                   ? 'bg-emerald-500 text-slate-950 shadow-sm'
                   : 'bg-rose-500 text-white shadow-sm'
@@ -534,12 +554,14 @@ export default function MusicLibraryManager({
 
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation();
               setScopeTab('global');
               setConfirmDeleteId(null);
+              if (uploadOpen) setUploadDrawerOpen(false);
             }}
-            className={`flex-1 py-1.5 px-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-              scopeTab === 'global'
+            className={`flex-1 min-w-0 py-1.5 px-2 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 transition cursor-pointer ${
+              !uploadOpen && scopeTab === 'global'
                 ? isDark
                   ? 'bg-emerald-500 text-slate-950 shadow-sm'
                   : 'bg-rose-500 text-white shadow-sm'
@@ -557,12 +579,15 @@ export default function MusicLibraryManager({
 
         <button
           type="button"
-          onClick={() => {
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
             setErrorMsg('');
             setNoticeMsg('');
-            setUploadOpen((prev) => !prev);
+            setPublishTarget(null);
+            setUploadDrawerOpen((prev) => !prev);
           }}
-          className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition cursor-pointer shadow-sm ${
+          className={`py-1.5 px-2.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center gap-1 shrink-0 transition cursor-pointer shadow-sm ${
             uploadOpen
               ? isDark
                 ? 'bg-white/20 text-white'
@@ -572,8 +597,8 @@ export default function MusicLibraryManager({
                 : 'bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 text-white'
           }`}
         >
-          {uploadOpen ? <X className="w-3.5 h-3.5" /> : <Upload className="w-3.5 h-3.5" />}
-          <span>
+          {uploadOpen ? <X className="w-3.5 h-3.5 shrink-0" /> : <Upload className="w-3.5 h-3.5 shrink-0" />}
+          <span className="whitespace-nowrap">
             {uploadOpen
               ? t('music_lib.common.close', { defaultValue: 'Close' })
               : surface === 'posts'
@@ -583,10 +608,11 @@ export default function MusicLibraryManager({
         </button>
       </div>
 
-      {/* Upload Song / Sound Drawer */}
-      {uploadOpen && (
+      {/* Upload Song / Sound Dedicated Full-Panel View */}
+      {uploadOpen ? (
         <div
           role="region"
+          onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && e.target?.tagName === 'INPUT') {
               e.preventDefault();
@@ -596,10 +622,8 @@ export default function MusicLibraryManager({
               }
             }
           }}
-          className={`mx-3.5 mt-2.5 p-3.5 rounded-2xl border space-y-3 shrink-0 max-h-[58vh] overflow-y-auto ${
-            isDark
-              ? 'bg-slate-950/95 border-emerald-500/35 text-white'
-              : 'bg-gray-50 border-rose-200 text-gray-900'
+          className={`flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3 ${
+            isDark ? 'bg-slate-950/90 text-white' : 'bg-gray-50/70 text-gray-900'
           }`}
         >
           <div className="flex items-center justify-between gap-2">
@@ -917,11 +941,12 @@ export default function MusicLibraryManager({
             <button
               type="button"
               disabled={uploading}
-              onClick={() => {
+              onClick={(e) => {
+                e.stopPropagation();
                 resetUploadModal();
-                setUploadOpen(false);
+                setUploadDrawerOpen(false);
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                 isDark
                   ? 'bg-white/10 hover:bg-white/15 text-white/80'
                   : 'bg-gray-200 hover:bg-gray-300 text-gray-800'
@@ -952,689 +977,709 @@ export default function MusicLibraryManager({
             </button>
           </div>
         </div>
-      )}
-
-      {/* Share Private Track to Global Library Inline Drawer */}
-      {publishTarget && (
-        <div
-          role="region"
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && e.target?.tagName === 'INPUT') {
-              e.preventDefault();
-              e.stopPropagation();
-              if (!publishingBusy) void handleConfirmPublishToGlobal(e);
-            }
-          }}
-          className={`mx-3.5 mt-2.5 p-3 rounded-2xl border space-y-2.5 shrink-0 ${
-            isDark
-              ? 'bg-slate-950 border-sky-400/40 text-white'
-              : 'bg-sky-50 border-sky-200 text-gray-900'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold flex items-center gap-1.5 truncate">
-              <Globe className={`w-4 h-4 shrink-0 ${isDark ? 'text-sky-400' : 'text-sky-600'}`} />
-              <span className="truncate">
-                {t('music_lib.publish.title', {
-                  defaultValue: 'Share to Global Library: {{title}}',
-                  title: trackDisplayTitle(publishTarget, i18n.language),
-                })}
-              </span>
-            </span>
-            <button
-              type="button"
-              onClick={() => setPublishTarget(null)}
-              className={isDark ? 'text-white/60 hover:text-white' : 'text-gray-500 hover:text-gray-900'}
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <p className={`text-[11px] ${isDark ? 'text-white/65' : 'text-gray-600'}`}>
-            {t('music_lib.publish.description', {
-              defaultValue:
-                'Your name and @username will appear as Original Publisher alongside the Original Source credit.',
-            })}
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input
-              type="text"
-              required
-              value={publishSourceInput}
-              onChange={(e) => setPublishSourceInput(e.target.value)}
-              placeholder={t('music_lib.upload.original_source_placeholder', {
-                defaultValue: 'Original Artist / Source *',
-              })}
-              className={`px-3 py-1.5 rounded-xl border text-xs focus:outline-none ${
-                isDark
-                  ? 'bg-white/10 border-white/15 text-white placeholder:text-white/45'
-                  : 'bg-white border-gray-300 text-gray-900'
-              }`}
-            />
-            <input
-              type="text"
-              value={publishArtistInput}
-              onChange={(e) => setPublishArtistInput(e.target.value)}
-              placeholder={t('music_lib.publish.artist_placeholder', {
-                defaultValue: 'Performer / Artist (optional)',
-              })}
-              className={`px-3 py-1.5 rounded-xl border text-xs focus:outline-none ${
-                isDark
-                  ? 'bg-white/10 border-white/15 text-white placeholder:text-white/45'
-                  : 'bg-white border-gray-300 text-gray-900'
-              }`}
-            />
-          </div>
-
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setPublishTarget(null)}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold ${
-                isDark ? 'bg-white/10 text-white/80' : 'bg-gray-200 text-gray-800'
-              }`}
-            >
-              {t('music_lib.common.cancel', { defaultValue: 'Cancel' })}
-            </button>
-            <button
-              type="button"
-              disabled={publishingBusy}
-              onClick={(e) => void handleConfirmPublishToGlobal(e)}
-              className="px-3.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-            >
-              {publishingBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>
-                {t('music_lib.publish.confirm_btn', { defaultValue: 'Publish Globally' })}
-              </span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Search & Category Filter Pills */}
-      <div className="px-3.5 pt-2.5 pb-2 space-y-2 shrink-0">
-        <div className="relative">
-          <Search
-            className={`w-3.5 h-3.5 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none ${
-              isDark ? 'text-white/40' : 'text-gray-400'
-            }`}
-          />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={
-              scopeTab === 'mine'
-                ? t('music_lib.search.placeholder_mine', {
-                    defaultValue: 'Search your uploaded & imported tracks...',
-                  })
-                : t('music_lib.search.placeholder_global', {
-                    defaultValue: 'Search songs, artists, publishers, or moods...',
-                  })
-            }
-            className={`w-full ps-8 pe-8 py-1.5 rounded-xl border text-xs focus:outline-none ${
-              isDark
-                ? 'bg-white/10 border-white/15 text-white placeholder:text-white/45 focus:border-emerald-400/60'
-                : 'bg-white border-gray-200 text-gray-900 placeholder:text-gray-400 focus:border-rose-400'
-            }`}
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              aria-label={t('music_lib.search.clear', { defaultValue: 'Clear search' })}
-              className={`absolute end-2.5 top-1/2 -translate-y-1/2 ${
-                isDark ? 'text-white/50 hover:text-white' : 'text-gray-400 hover:text-gray-700'
-              }`}
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-          {categories.map((cat) => {
-            const active = category === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setCategory(cat.id)}
-                className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
-                  active
-                    ? isDark
-                      ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                      : 'bg-rose-500 text-white shadow-sm'
-                    : isDark
-                      ? 'bg-white/10 hover:bg-white/15 text-white/75'
-                      : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
-                }`}
-              >
-                {categoryLabel(cat.id)}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Notices & Errors */}
-      {(errorMsg || noticeMsg) && (
-        <div className="px-3.5 pb-2 space-y-1.5 shrink-0">
-          {errorMsg && (
+      ) : (
+        <>
+          {/* Share Private Track to Global Library Inline Drawer */}
+          {publishTarget && (
             <div
-              role="alert"
-              className={`px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+              role="region"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && e.target?.tagName === 'INPUT') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (!publishingBusy) void handleConfirmPublishToGlobal(e);
+                }
+              }}
+              className={`mx-3 mt-2 p-3 rounded-2xl border space-y-2.5 shrink-0 ${
                 isDark
-                  ? 'bg-rose-500/20 border-rose-400/40 text-rose-200'
-                  : 'bg-rose-50 border-rose-200 text-rose-700'
+                  ? 'bg-slate-950 border-sky-400/40 text-white'
+                  : 'bg-sky-50 border-sky-200 text-gray-900'
               }`}
             >
-              <span>{errorMsg}</span>
-              <button type="button" onClick={() => setErrorMsg('')}>
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-          {noticeMsg && (
-            <div
-              className={`px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 ${
-                isDark
-                  ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
-                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              }`}
-            >
-              <span>{noticeMsg}</span>
-              <button type="button" onClick={() => setNoticeMsg('')}>
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Track List */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-3.5 pb-3 space-y-2">
-        {loading ? (
-          <div
-            className={`py-10 flex items-center justify-center gap-2 text-xs ${
-              isDark ? 'text-white/60' : 'text-gray-500'
-            }`}
-          >
-            <Loader2
-              className={`w-5 h-5 animate-spin ${isDark ? 'text-emerald-400' : 'text-rose-500'}`}
-            />
-            <span>
-              {t('music_lib.common.loading_tracks', { defaultValue: 'Loading audio library...' })}
-            </span>
-          </div>
-        ) : tracks.length === 0 ? (
-          <div className="py-9 px-4 text-center space-y-3">
-            <Music
-              className={`w-8 h-8 mx-auto ${isDark ? 'text-white/25' : 'text-gray-300'}`}
-            />
-            <p className={`text-xs ${isDark ? 'text-white/55' : 'text-gray-500'}`}>
-              {scopeTab === 'mine'
-                ? t('music_lib.empty.my_library', {
-                    defaultValue:
-                      'Your Personal Library is empty. Upload your own songs or import tracks from the Global Library!',
-                  })
-                : t('music_lib.empty.global_library', {
-                    defaultValue: 'No tracks match your current search or category.',
-                  })}
-            </p>
-            {scopeTab === 'mine' && (
-              <div className="flex flex-wrap items-center justify-center gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold flex items-center gap-1.5 truncate">
+                  <Globe className={`w-4 h-4 shrink-0 ${isDark ? 'text-sky-400' : 'text-sky-600'}`} />
+                  <span className="truncate">
+                    {t('music_lib.publish.title', {
+                      defaultValue: 'Share to Global Library: {{title}}',
+                      title: trackDisplayTitle(publishTarget, i18n.language),
+                    })}
+                  </span>
+                </span>
                 <button
                   type="button"
-                  onClick={() => setUploadOpen(true)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                  onClick={() => setPublishTarget(null)}
+                  className={isDark ? 'text-white/60 hover:text-white' : 'text-gray-500 hover:text-gray-900'}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <p className={`text-[11px] ${isDark ? 'text-white/65' : 'text-gray-600'}`}>
+                {t('music_lib.publish.description', {
+                  defaultValue:
+                    'Your name and @username will appear as Original Publisher alongside the Original Source credit.',
+                })}
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  required
+                  value={publishSourceInput}
+                  onChange={(e) => setPublishSourceInput(e.target.value)}
+                  placeholder={t('music_lib.upload.original_source_placeholder', {
+                    defaultValue: 'Original Artist / Source *',
+                  })}
+                  className={`px-3 py-1.5 rounded-xl border text-xs focus:outline-none ${
                     isDark
-                      ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
-                      : 'bg-rose-500 hover:bg-rose-600 text-white'
+                      ? 'bg-white/10 border-white/15 text-white placeholder:text-white/45'
+                      : 'bg-white border-gray-300 text-gray-900'
+                  }`}
+                />
+                <input
+                  type="text"
+                  value={publishArtistInput}
+                  onChange={(e) => setPublishArtistInput(e.target.value)}
+                  placeholder={t('music_lib.publish.artist_placeholder', {
+                    defaultValue: 'Performer / Artist (optional)',
+                  })}
+                  className={`px-3 py-1.5 rounded-xl border text-xs focus:outline-none ${
+                    isDark
+                      ? 'bg-white/10 border-white/15 text-white placeholder:text-white/45'
+                      : 'bg-white border-gray-300 text-gray-900'
+                  }`}
+                />
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPublishTarget(null)}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold ${
+                    isDark ? 'bg-white/10 text-white/80' : 'bg-gray-200 text-gray-800'
                   }`}
                 >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>
-                    {t('music_lib.upload.open_btn_song', { defaultValue: '+ Upload Song' })}
-                  </span>
+                  {t('music_lib.common.cancel', { defaultValue: 'Cancel' })}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setScopeTab('global')}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                    isDark
-                      ? 'bg-white/10 hover:bg-white/15 text-white'
-                      : 'bg-gray-100 hover:bg-gray-200 text-gray-800'
-                  }`}
+                  disabled={publishingBusy}
+                  onClick={(e) => void handleConfirmPublishToGlobal(e)}
+                  className="px-3.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Globe className="w-3.5 h-3.5" />
+                  {publishingBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>
-                    {t('music_lib.empty.browse_global_btn', {
-                      defaultValue: 'Browse Global Library',
-                    })}
+                    {t('music_lib.publish.confirm_btn', { defaultValue: 'Publish Globally' })}
                   </span>
                 </button>
               </div>
-            )}
-          </div>
-        ) : (
-          tracks.map((track) => {
-            const trackUrl = track.audio_url || track.file_url;
-            const trackKey = track.id || trackUrl;
-            const isPreviewing = previewId === trackKey;
-            const isActivePrimary =
-              (activeTrackId && track.id === activeTrackId) ||
-              (activeTrackUrl && trackUrl && activeTrackUrl === trackUrl);
-            const isQueued = queuedUrls instanceof Set ? queuedUrls.has(trackUrl) : false;
-            const isAddingQueue = addingQueueUrl && addingQueueUrl === trackUrl;
-            const isSfx = track.track_kind === 'sfx' || track.category === 'sfx';
-            const isCommunity = Boolean(
-              track.uploaded_by || track.publisher_name || track.publisher_username
-            );
-            const sourceText = track.original_source || track.artist_name || '';
-            const savingImport = savingIds.has(track.id);
+            </div>
+          )}
 
-            return (
-              <div
-                key={trackKey}
-                className={`p-3 rounded-2xl border transition ${
-                  isActivePrimary
-                    ? isDark
-                      ? 'bg-emerald-900/35 border-emerald-400/50'
-                      : 'bg-rose-50/80 border-rose-400'
-                    : isDark
-                      ? 'bg-white/5 hover:bg-white/10 border-white/10'
-                      : 'bg-white hover:bg-gray-50 border-gray-200'
+          {/* Search & Category Filter Pills */}
+          <div className="px-3 pt-2 pb-1.5 space-y-1.5 shrink-0">
+            <div className="relative">
+              <Search
+                className={`w-3.5 h-3.5 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none ${
+                  isDark ? 'text-white/40' : 'text-gray-400'
                 }`}
-              >
-                <div className="flex items-start justify-between gap-2.5">
-                  {/* Preview Button */}
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={
+                  scopeTab === 'mine'
+                    ? t('music_lib.search.placeholder_mine', {
+                        defaultValue: 'Search your uploaded & imported tracks...',
+                      })
+                    : t('music_lib.search.placeholder_global', {
+                        defaultValue: 'Search songs, artists, publishers, or moods...',
+                      })
+                }
+                className={`w-full ps-8 pe-8 py-1.5 rounded-xl border text-xs focus:outline-none ${
+                  isDark
+                    ? 'bg-white/10 border-white/15 text-white placeholder:text-white/45 focus:border-emerald-400/60'
+                    : 'bg-white border-gray-200 text-gray-900 placeholder:text-gray-400 focus:border-rose-400'
+                }`}
+              />
+              {loading && tracks.length > 0 ? (
+                <Loader2
+                  className={`w-3.5 h-3.5 animate-spin absolute end-2.5 top-1/2 -translate-y-1/2 ${
+                    isDark ? 'text-emerald-400' : 'text-rose-500'
+                  }`}
+                />
+              ) : search ? (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label={t('music_lib.search.clear', { defaultValue: 'Clear search' })}
+                  className={`absolute end-2.5 top-1/2 -translate-y-1/2 ${
+                    isDark ? 'text-white/50 hover:text-white' : 'text-gray-400 hover:text-gray-700'
+                  }`}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              ) : null}
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
+              {categories.map((cat) => {
+                const active = category === cat.id;
+                return (
                   <button
+                    key={cat.id}
                     type="button"
-                    disabled={!trackUrl}
-                    onClick={() => void handleTogglePreview(track)}
-                    title={
-                      isPreviewing
-                        ? t('music_lib.actions.stop_preview', { defaultValue: 'Stop preview' })
-                        : t('music_lib.actions.preview', { defaultValue: 'Preview locally' })
-                    }
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition cursor-pointer ${
-                      isPreviewing
+                    onClick={() => setCategory(cat.id)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition cursor-pointer ${
+                      active
                         ? isDark
-                          ? 'bg-sky-400 text-slate-950 shadow'
-                          : 'bg-rose-500 text-white shadow'
+                          ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                          : 'bg-rose-500 text-white shadow-sm'
                         : isDark
-                          ? 'bg-white/10 hover:bg-white/20 text-white/80 hover:text-white'
+                          ? 'bg-white/10 hover:bg-white/15 text-white/75'
                           : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
                     }`}
                   >
-                    {isPreviewing ? (
-                      <Pause className="w-4 h-4" />
-                    ) : surface === 'live' ? (
-                      <Headphones className="w-4 h-4" />
-                    ) : (
-                      <Play className="w-4 h-4" />
-                    )}
+                    {categoryLabel(cat.id)}
                   </button>
+                );
+              })}
+            </div>
+          </div>
 
-                  {/* Metadata Column */}
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span
-                        className={`text-xs font-bold truncate max-w-[200px] sm:max-w-[260px] ${
-                          isDark ? 'text-white' : 'text-gray-900'
-                        }`}
-                      >
-                        {trackDisplayTitle(track, i18n.language)}
+          {/* Notices & Errors */}
+          {(errorMsg || noticeMsg) && (
+            <div className="px-3 pb-1.5 space-y-1.5 shrink-0">
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className={`px-3 py-1.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+                    isDark
+                      ? 'bg-rose-500/20 border-rose-400/40 text-rose-200'
+                      : 'bg-rose-50 border-rose-200 text-rose-700'
+                  }`}
+                >
+                  <span>{errorMsg}</span>
+                  <button type="button" onClick={() => setErrorMsg('')}>
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+              {noticeMsg && (
+                <div
+                  className={`px-3 py-1.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+                    isDark
+                      ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  }`}
+                >
+                  <span>{noticeMsg}</span>
+                  <button type="button" onClick={() => setNoticeMsg('')}>
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Track List (Stable Height, Zero Layout Thrashing) */}
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3 pb-3 space-y-1.5">
+            {loading && tracks.length === 0 ? (
+              <div
+                className={`min-h-[220px] py-10 flex items-center justify-center gap-2 text-xs ${
+                  isDark ? 'text-white/60' : 'text-gray-500'
+                }`}
+              >
+                <Loader2
+                  className={`w-5 h-5 animate-spin ${isDark ? 'text-emerald-400' : 'text-rose-500'}`}
+                />
+                <span>
+                  {t('music_lib.common.loading_tracks', { defaultValue: 'Loading audio library...' })}
+                </span>
+              </div>
+            ) : tracks.length === 0 ? (
+              <div className="min-h-[220px] py-8 px-4 text-center flex flex-col items-center justify-center space-y-3">
+                <Music
+                  className={`w-8 h-8 mx-auto ${isDark ? 'text-white/25' : 'text-gray-300'}`}
+                />
+                <p className={`text-xs max-w-xs ${isDark ? 'text-white/55' : 'text-gray-500'}`}>
+                  {scopeTab === 'mine'
+                    ? t('music_lib.empty.my_library', {
+                        defaultValue:
+                          'Your Personal Library is empty. Upload your own songs or import tracks from the Global Library!',
+                      })
+                    : t('music_lib.empty.global_library', {
+                        defaultValue: 'No tracks match your current search or category.',
+                      })}
+                </p>
+                {scopeTab === 'mine' && (
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setUploadDrawerOpen(true);
+                      }}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                        isDark
+                          ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                          : 'bg-rose-500 hover:bg-rose-600 text-white'
+                      }`}
+                    >
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>
+                        {t('music_lib.upload.open_btn_song', { defaultValue: '+ Upload Song' })}
                       </span>
-
-                      {scopeTab === 'mine' && track.is_owned_by_me && (
-                        <span
-                          className={`text-[9px] font-bold px-1.5 py-0.5 rounded inline-flex items-center gap-1 ${
-                            track.visibility === 'personal'
-                              ? isDark
-                                ? 'bg-amber-500/20 text-amber-200'
-                                : 'bg-amber-100 text-amber-800'
-                              : isDark
-                                ? 'bg-sky-500/20 text-sky-200'
-                                : 'bg-sky-100 text-sky-800'
-                          }`}
-                        >
-                          {track.visibility === 'personal' ? (
-                            <>
-                              <Lock className="w-2.5 h-2.5" />
-                              <span>
-                                {t('music_lib.badges.private', { defaultValue: 'Private' })}
-                              </span>
-                            </>
-                          ) : (
-                            <>
-                              <Globe className="w-2.5 h-2.5" />
-                              <span>
-                                {t('music_lib.badges.global', { defaultValue: 'Global' })}
-                              </span>
-                            </>
-                          )}
-                        </span>
-                      )}
-
-                      {scopeTab === 'mine' && !track.is_owned_by_me && track.is_saved_by_me && (
-                        <span
-                          className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
-                            isDark
-                              ? 'bg-purple-500/20 text-purple-200'
-                              : 'bg-purple-100 text-purple-800'
-                          }`}
-                        >
-                          {t('music_lib.badges.imported', { defaultValue: 'Imported' })}
-                        </span>
-                      )}
-
-                      <span
-                        className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded ${
-                          isSfx
-                            ? isDark
-                              ? 'bg-amber-500/25 text-amber-200'
-                              : 'bg-amber-100 text-amber-800'
-                            : isDark
-                              ? 'bg-emerald-500/20 text-emerald-200'
-                              : 'bg-emerald-100 text-emerald-800'
-                        }`}
-                      >
-                        {isSfx
-                          ? t('music_lib.badges.sfx', { defaultValue: 'SFX' })
-                          : licenseLabel(track.license_type)}
-                      </span>
-
-                      <span
-                        className={`text-[10px] tabular-nums ${
-                          isDark ? 'text-white/45' : 'text-gray-500'
-                        }`}
-                      >
-                        {formatTrackDuration(track.duration_sec)}
-                      </span>
-                    </div>
-
-                    {/* Original Source Line */}
-                    {sourceText && (
-                      <div
-                        className={`text-[11px] truncate ${
-                          isDark ? 'text-white/75' : 'text-gray-600'
-                        }`}
-                      >
-                        <span className={isDark ? 'text-white/50' : 'text-gray-500'}>
-                          {t('music_lib.attribution.original_source', {
-                            defaultValue: 'Original Source:',
-                          })}
-                        </span>{' '}
-                        <span className="font-medium">{sourceText}</span>
-                      </div>
-                    )}
-
-                    {/* Original Publisher Credit Line (Community Tracks) */}
-                    {isCommunity && (
-                      <div
-                        className={`text-[11px] flex items-center gap-1.5 truncate pt-0.5 ${
-                          isDark ? 'text-emerald-200/85' : 'text-gray-700'
-                        }`}
-                      >
-                        <span className={isDark ? 'text-white/50' : 'text-gray-500'}>
-                          {t('music_lib.attribution.original_publisher', {
-                            defaultValue: 'Publisher:',
-                          })}
-                        </span>
-                        {track.publisher_avatar ? (
-                          <img
-                            src={track.publisher_avatar}
-                            alt=""
-                            className="w-4 h-4 rounded-full object-cover shrink-0"
-                          />
-                        ) : (
-                          <span
-                            className={`w-4 h-4 rounded-full inline-flex items-center justify-center shrink-0 ${
-                              isDark ? 'bg-white/15' : 'bg-gray-200'
-                            }`}
-                          >
-                            <User className="w-2.5 h-2.5" />
-                          </span>
-                        )}
-                        <span className="font-semibold truncate">
-                          {track.publisher_name ||
-                            t('music_lib.attribution.famo_creator', {
-                              defaultValue: 'Famo Member',
-                            })}
-                        </span>
-                        {track.publisher_username && (
-                          <span
-                            className={`text-[10px] truncate ${
-                              isDark ? 'text-white/50' : 'text-gray-500'
-                            }`}
-                            dir="ltr"
-                          >
-                            @{String(track.publisher_username).replace(/^@/, '')}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="flex items-center gap-1 shrink-0 flex-wrap justify-end">
-                    {/* Import to My Library button (Global tab) */}
-                    {scopeTab === 'global' && !track.isBuiltIn && !track.is_owned_by_me && (
-                      <button
-                        type="button"
-                        disabled={savingImport}
-                        onClick={() => void handleToggleImport(track)}
-                        title={
-                          track.is_saved_by_me
-                            ? t('music_lib.actions.saved_in_mine', {
-                                defaultValue: 'Saved in My Library',
-                              })
-                            : t('music_lib.actions.import_to_mine', {
-                                defaultValue: 'Import to My Library',
-                              })
-                        }
-                        className={`px-2 h-8 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ${
-                          track.is_saved_by_me
-                            ? isDark
-                              ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40'
-                              : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                            : isDark
-                              ? 'bg-white/10 hover:bg-white/20 text-white/85'
-                              : 'bg-gray-100 hover:bg-gray-200 text-gray-800'
-                        }`}
-                      >
-                        {savingImport ? (
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                        ) : track.is_saved_by_me ? (
-                          <Check className="w-3 h-3" />
-                        ) : (
-                          <Bookmark className="w-3 h-3" />
-                        )}
-                        <span className="hidden sm:inline">
-                          {track.is_saved_by_me
-                            ? t('music_lib.actions.saved_short', { defaultValue: 'Saved' })
-                            : t('music_lib.actions.import_short', { defaultValue: 'Import' })}
-                        </span>
-                        {track.save_count > 0 && (
-                          <span className="text-[10px] opacity-80 tabular-nums">
-                            {track.save_count}
-                          </span>
-                        )}
-                      </button>
-                    )}
-
-                    {/* Share Private Track to Global (My Library tab) */}
-                    {scopeTab === 'mine' &&
-                      track.is_owned_by_me &&
-                      track.visibility === 'personal' && (
-                        <button
-                          type="button"
-                          onClick={() => openPublishDrawer(track)}
-                          title={t('music_lib.actions.share_to_global', {
-                            defaultValue: 'Share to Global Library',
-                          })}
-                          className={`px-2 h-8 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ${
-                            isDark
-                              ? 'bg-sky-500/20 hover:bg-sky-500/30 text-sky-200'
-                              : 'bg-sky-100 hover:bg-sky-200 text-sky-800'
-                          }`}
-                        >
-                          <Globe className="w-3 h-3" />
-                          <span className="hidden sm:inline">
-                            {t('music_lib.actions.share_short', { defaultValue: 'Share' })}
-                          </span>
-                        </button>
-                      )}
-
-                    {/* Primary Action (Play in Room / Broadcast Live / Use in Post) */}
-                    {canUsePrimaryAction && onPrimaryAction && (
-                      <button
-                        type="button"
-                        onClick={() => handlePrimaryClick(track)}
-                        className={`px-2.5 h-8 rounded-xl text-xs font-bold flex items-center gap-1 transition cursor-pointer ${
-                          isActivePrimary
-                            ? isDark
-                              ? 'bg-emerald-400 text-slate-950'
-                              : 'bg-rose-600 text-white'
-                            : isDark
-                              ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                              : 'bg-rose-500 hover:bg-rose-600 text-white'
-                        }`}
-                      >
-                        {surface !== 'posts' &&
-                          (isActivePrimary && isPrimaryPlaying ? (
-                            <Pause className="w-3.5 h-3.5" />
-                          ) : (
-                            <Play className="w-3.5 h-3.5" />
-                          ))}
-                        {surface === 'posts' && isActivePrimary && (
-                          <Check className="w-3.5 h-3.5" />
-                        )}
-                        <span>
-                          {isActivePrimary ? defaultPrimaryActiveText : defaultPrimaryText}
-                        </span>
-                      </button>
-                    )}
-
-                    {/* Add to Room Playlist button (`+`) */}
-                    {canUsePrimaryAction && onAddToQueue && !isSfx && (
-                      <button
-                        type="button"
-                        disabled={isQueued || Boolean(isAddingQueue)}
-                        onClick={() => void onAddToQueue(track)}
-                        title={
-                          isQueued
-                            ? t('music_lib.actions.in_playlist', {
-                                defaultValue: 'Already in Room Playlist',
-                              })
-                            : t('music_lib.actions.add_to_playlist', {
-                                defaultValue: 'Add to Room Playlist',
-                              })
-                        }
-                        className={`w-8 h-8 rounded-xl flex items-center justify-center transition ${
-                          isQueued
-                            ? isDark
-                              ? 'bg-emerald-500/20 text-emerald-300 cursor-default'
-                              : 'bg-emerald-100 text-emerald-700 cursor-default'
-                            : isDark
-                              ? 'bg-white/10 hover:bg-white/20 text-white cursor-pointer'
-                              : 'bg-gray-100 hover:bg-gray-200 text-gray-800 cursor-pointer'
-                        }`}
-                      >
-                        {isAddingQueue ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : isQueued ? (
-                          <Check className="w-3.5 h-3.5" />
-                        ) : (
-                          <Plus className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                    )}
-
-                    {/* Remove Imported Track from My Library */}
-                    {scopeTab === 'mine' && !track.is_owned_by_me && track.is_saved_by_me && (
-                      <button
-                        type="button"
-                        disabled={savingImport}
-                        onClick={() => void handleToggleImport(track)}
-                        title={t('music_lib.actions.remove_from_mine', {
-                          defaultValue: 'Remove from My Library',
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setScopeTab('global');
+                      }}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                        isDark
+                          ? 'bg-white/10 hover:bg-white/15 text-white'
+                          : 'bg-gray-100 hover:bg-gray-200 text-gray-800'
+                      }`}
+                    >
+                      <Globe className="w-3.5 h-3.5" />
+                      <span>
+                        {t('music_lib.empty.browse_global_btn', {
+                          defaultValue: 'Browse Global Library',
                         })}
-                        className={`w-8 h-8 rounded-xl flex items-center justify-center transition cursor-pointer ${
-                          isDark
-                            ? 'bg-white/10 hover:bg-rose-500/30 text-white/70 hover:text-rose-200'
-                            : 'bg-gray-100 hover:bg-rose-100 text-gray-600 hover:text-rose-700'
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              tracks.map((track) => {
+                const trackUrl = track.audio_url || track.file_url;
+                const trackKey = track.id || trackUrl;
+                const isPreviewing = previewId === trackKey;
+                const isActivePrimary =
+                  (activeTrackId && track.id === activeTrackId) ||
+                  (activeTrackUrl && trackUrl && activeTrackUrl === trackUrl);
+                const isQueued = queuedUrls instanceof Set ? queuedUrls.has(trackUrl) : false;
+                const isAddingQueue = addingQueueUrl && addingQueueUrl === trackUrl;
+                const isSfx = track.track_kind === 'sfx' || track.category === 'sfx';
+                const isCommunity = Boolean(
+                  track.uploaded_by || track.publisher_name || track.publisher_username
+                );
+                const sourceText = track.original_source || track.artist_name || '';
+                const savingImport = savingIds.has(track.id);
+
+                return (
+                  <div
+                    key={trackKey}
+                    className={`p-2.5 rounded-2xl border transition ${
+                      isActivePrimary
+                        ? isDark
+                          ? 'bg-emerald-900/35 border-emerald-400/50'
+                          : 'bg-rose-50/80 border-rose-400'
+                        : isDark
+                          ? 'bg-white/5 hover:bg-white/10 border-white/10'
+                          : 'bg-white hover:bg-gray-50 border-gray-200'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      {/* Preview Button */}
+                      <button
+                        type="button"
+                        disabled={!trackUrl}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleTogglePreview(track);
+                        }}
+                        title={
+                          isPreviewing
+                            ? t('music_lib.actions.stop_preview', { defaultValue: 'Stop preview' })
+                            : t('music_lib.actions.preview', { defaultValue: 'Preview locally' })
+                        }
+                        className={`w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center shrink-0 transition cursor-pointer ${
+                          isPreviewing
+                            ? isDark
+                              ? 'bg-sky-400 text-slate-950 shadow'
+                              : 'bg-rose-500 text-white shadow'
+                            : isDark
+                              ? 'bg-white/10 hover:bg-white/20 text-white/80 hover:text-white'
+                              : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
                         }`}
                       >
-                        <X className="w-3.5 h-3.5" />
+                        {isPreviewing ? (
+                          <Pause className="w-3.5 h-3.5" />
+                        ) : surface === 'live' ? (
+                          <Headphones className="w-3.5 h-3.5" />
+                        ) : (
+                          <Play className="w-3.5 h-3.5" />
+                        )}
                       </button>
-                    )}
 
-                    {/* Delete Owned Track (with 2-step inline confirm) */}
-                    {scopeTab === 'mine' && track.is_owned_by_me && !track.isBuiltIn && (
-                      <>
-                        {confirmDeleteId === track.id ? (
+                      {/* Metadata Column */}
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span
+                            className={`text-xs font-bold truncate ${
+                              isDark ? 'text-white' : 'text-gray-900'
+                            }`}
+                          >
+                            {trackDisplayTitle(track, i18n.language)}
+                          </span>
+
+                          <span
+                            className={`text-[10px] tabular-nums shrink-0 ${
+                              isDark ? 'text-white/45' : 'text-gray-500'
+                            }`}
+                          >
+                            {formatTrackDuration(track.duration_sec)}
+                          </span>
+                        </div>
+
+                        {/* Compact Subline: Source + Badges */}
+                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                          {sourceText && (
+                            <span
+                              className={`text-[11px] truncate max-w-[140px] sm:max-w-[220px] ${
+                                isDark ? 'text-white/70' : 'text-gray-600'
+                              }`}
+                            >
+                              {sourceText}
+                            </span>
+                          )}
+
+                          {scopeTab === 'mine' && track.is_owned_by_me && (
+                            <span
+                              className={`text-[9px] font-bold px-1.5 py-0.5 rounded inline-flex items-center gap-0.5 shrink-0 ${
+                                track.visibility === 'personal'
+                                  ? isDark
+                                    ? 'bg-amber-500/20 text-amber-200'
+                                  : 'bg-amber-100 text-amber-800'
+                                  : isDark
+                                    ? 'bg-sky-500/20 text-sky-200'
+                                    : 'bg-sky-100 text-sky-800'
+                              }`}
+                            >
+                              {track.visibility === 'personal' ? (
+                                <>
+                                  <Lock className="w-2.5 h-2.5" />
+                                  <span>
+                                    {t('music_lib.badges.private', { defaultValue: 'Private' })}
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <Globe className="w-2.5 h-2.5" />
+                                  <span>
+                                    {t('music_lib.badges.global', { defaultValue: 'Global' })}
+                                  </span>
+                                </>
+                              )}
+                            </span>
+                          )}
+
+                          {scopeTab === 'mine' && !track.is_owned_by_me && track.is_saved_by_me && (
+                            <span
+                              className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
+                                isDark
+                                  ? 'bg-purple-500/20 text-purple-200'
+                                  : 'bg-purple-100 text-purple-800'
+                              }`}
+                            >
+                              {t('music_lib.badges.imported', { defaultValue: 'Imported' })}
+                            </span>
+                          )}
+
+                          <span
+                            className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded shrink-0 ${
+                              isSfx
+                                ? isDark
+                                  ? 'bg-amber-500/25 text-amber-200'
+                                  : 'bg-amber-100 text-amber-800'
+                                : isDark
+                                  ? 'bg-emerald-500/20 text-emerald-200'
+                                  : 'bg-emerald-100 text-emerald-800'
+                            }`}
+                          >
+                            {isSfx
+                              ? t('music_lib.badges.sfx', { defaultValue: 'SFX' })
+                              : licenseLabel(track.license_type)}
+                          </span>
+                        </div>
+
+                        {/* Original Publisher Credit Line (Community Tracks) */}
+                        {isCommunity && (
+                          <div
+                            className={`text-[10px] flex items-center gap-1 truncate ${
+                              isDark ? 'text-emerald-200/85' : 'text-gray-700'
+                            }`}
+                          >
+                            <span className={isDark ? 'text-white/50' : 'text-gray-500'}>
+                              {t('music_lib.attribution.original_publisher', {
+                                defaultValue: 'Publisher:',
+                              })}
+                            </span>
+                            <span className="font-semibold truncate">
+                              {track.publisher_name ||
+                                t('music_lib.attribution.famo_creator', {
+                                  defaultValue: 'Famo Member',
+                                })}
+                            </span>
+                            {track.publisher_username && (
+                              <span
+                                className={`text-[10px] truncate ${
+                                  isDark ? 'text-white/50' : 'text-gray-500'
+                                }`}
+                                dir="ltr"
+                              >
+                                @{String(track.publisher_username).replace(/^@/, '')}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Action Buttons (Always visible on mobile, no horizontal overflow) */}
+                      <div className="flex items-center gap-1 shrink-0">
+                        {/* Import to My Library button (Global tab) */}
+                        {scopeTab === 'global' && !track.isBuiltIn && !track.is_owned_by_me && (
                           <button
                             type="button"
-                            disabled={deletingId === track.id}
-                            onClick={() => void handleDeleteOwnedTrack(track)}
-                            className="px-2 h-8 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                            disabled={savingImport}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleToggleImport(track);
+                            }}
+                            title={
+                              track.is_saved_by_me
+                                ? t('music_lib.actions.saved_in_mine', {
+                                    defaultValue: 'Saved in My Library',
+                                  })
+                                : t('music_lib.actions.import_to_mine', {
+                                    defaultValue: 'Import to My Library',
+                                  })
+                            }
+                            className={`px-2 h-8 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ${
+                              track.is_saved_by_me
+                                ? isDark
+                                  ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40'
+                                  : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                : isDark
+                                  ? 'bg-white/10 hover:bg-white/20 text-white/85'
+                                  : 'bg-gray-100 hover:bg-gray-200 text-gray-800'
+                            }`}
                           >
-                            {deletingId === track.id ? (
+                            {savingImport ? (
                               <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : track.is_saved_by_me ? (
+                              <Check className="w-3 h-3" />
                             ) : (
-                              <Trash2 className="w-3 h-3" />
+                              <Bookmark className="w-3 h-3" />
                             )}
-                            <span>
-                              {t('music_lib.actions.confirm_delete', { defaultValue: 'Delete' })}
+                            <span className="hidden sm:inline">
+                              {track.is_saved_by_me
+                                ? t('music_lib.actions.saved_short', { defaultValue: 'Saved' })
+                                : t('music_lib.actions.import_short', { defaultValue: 'Import' })}
                             </span>
                           </button>
-                        ) : (
+                        )}
+
+                        {/* Share Private Track to Global (My Library tab) */}
+                        {scopeTab === 'mine' &&
+                          track.is_owned_by_me &&
+                          track.visibility === 'personal' && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openPublishDrawer(track);
+                              }}
+                              title={t('music_lib.actions.share_to_global', {
+                                defaultValue: 'Share to Global Library',
+                              })}
+                              className={`px-2 h-8 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer ${
+                                isDark
+                                  ? 'bg-sky-500/20 hover:bg-sky-500/30 text-sky-200'
+                                  : 'bg-sky-100 hover:bg-sky-200 text-sky-800'
+                              }`}
+                            >
+                              <Globe className="w-3 h-3" />
+                              <span className="hidden sm:inline">
+                                {t('music_lib.actions.share_short', { defaultValue: 'Share' })}
+                              </span>
+                            </button>
+                          )}
+
+                        {/* Primary Action (Play in Room / Broadcast Live / Use in Post) */}
+                        {canUsePrimaryAction && onPrimaryAction && (
                           <button
                             type="button"
-                            onClick={() => setConfirmDeleteId(track.id)}
-                            title={t('music_lib.actions.delete_track', {
-                              defaultValue: 'Delete track',
-                            })}
-                            className={`w-8 h-8 rounded-xl flex items-center justify-center transition cursor-pointer ${
-                              isDark
-                                ? 'bg-white/5 hover:bg-rose-500/30 text-white/55 hover:text-rose-200'
-                                : 'bg-gray-100 hover:bg-rose-100 text-gray-500 hover:text-rose-700'
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handlePrimaryClick(track);
+                            }}
+                            className={`px-3 h-8 rounded-xl text-xs font-bold flex items-center gap-1 whitespace-nowrap transition cursor-pointer shadow-sm ${
+                              isActivePrimary
+                                ? isDark
+                                  ? 'bg-emerald-400 text-slate-950'
+                                  : 'bg-rose-600 text-white'
+                                : isDark
+                                  ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                                  : 'bg-rose-500 hover:bg-rose-600 text-white'
                             }`}
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            {surface !== 'posts' &&
+                              (isActivePrimary && isPrimaryPlaying ? (
+                                <Pause className="w-3.5 h-3.5" />
+                              ) : (
+                                <Play className="w-3.5 h-3.5" />
+                              ))}
+                            {surface === 'posts' && isActivePrimary && (
+                              <Check className="w-3.5 h-3.5" />
+                            )}
+                            <span>
+                              {isActivePrimary ? defaultPrimaryActiveText : defaultPrimaryText}
+                            </span>
                           </button>
                         )}
-                      </>
-                    )}
 
-                    {/* DMCA / Report Copyright */}
-                    {onReportTrack && (
-                      <button
-                        type="button"
-                        onClick={() => onReportTrack(track)}
-                        title={t('music_lib.dmca.report_btn_title', {
-                          defaultValue: 'Report Copyright / DMCA',
-                        })}
-                        className={`w-8 h-8 rounded-xl flex items-center justify-center transition cursor-pointer ${
-                          isDark
-                            ? 'bg-white/5 hover:bg-amber-500/30 text-white/55 hover:text-amber-200'
-                            : 'bg-gray-100 hover:bg-amber-100 text-gray-500 hover:text-amber-800'
-                        }`}
-                      >
-                        <Flag className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                        {/* Add to Room Playlist button (`+`) */}
+                        {canUsePrimaryAction && onAddToQueue && !isSfx && (
+                          <button
+                            type="button"
+                            disabled={isQueued || Boolean(isAddingQueue)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void onAddToQueue(track);
+                            }}
+                            title={
+                              isQueued
+                                ? t('music_lib.actions.in_playlist', {
+                                    defaultValue: 'Already in Room Playlist',
+                                  })
+                                : t('music_lib.actions.add_to_playlist', {
+                                    defaultValue: 'Add to Room Playlist',
+                                  })
+                            }
+                            className={`w-8 h-8 rounded-xl flex items-center justify-center transition ${
+                              isQueued
+                                ? isDark
+                                  ? 'bg-emerald-500/20 text-emerald-300 cursor-default'
+                                  : 'bg-emerald-100 text-emerald-700 cursor-default'
+                                : isDark
+                                  ? 'bg-white/10 hover:bg-white/20 text-white cursor-pointer'
+                                  : 'bg-gray-100 hover:bg-gray-200 text-gray-800 cursor-pointer'
+                            }`}
+                          >
+                            {isAddingQueue ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : isQueued ? (
+                              <Check className="w-3.5 h-3.5" />
+                            ) : (
+                              <Plus className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        )}
+
+                        {/* Remove Imported Track from My Library */}
+                        {scopeTab === 'mine' && !track.is_owned_by_me && track.is_saved_by_me && (
+                          <button
+                            type="button"
+                            disabled={savingImport}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleToggleImport(track);
+                            }}
+                            title={t('music_lib.actions.remove_from_mine', {
+                              defaultValue: 'Remove from My Library',
+                            })}
+                            className={`w-7 h-7 rounded-xl flex items-center justify-center transition cursor-pointer ${
+                              isDark
+                                ? 'bg-white/10 hover:bg-rose-500/30 text-white/70 hover:text-rose-200'
+                                : 'bg-gray-100 hover:bg-rose-100 text-gray-600 hover:text-rose-700'
+                            }`}
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+
+                        {/* Delete Owned Track (with 2-step inline confirm) */}
+                        {scopeTab === 'mine' && track.is_owned_by_me && !track.isBuiltIn && (
+                          <>
+                            {confirmDeleteId === track.id ? (
+                              <button
+                                type="button"
+                                disabled={deletingId === track.id}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleDeleteOwnedTrack(track);
+                                }}
+                                className="px-2 h-8 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                              >
+                                {deletingId === track.id ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  <Trash2 className="w-3 h-3" />
+                                )}
+                                <span>
+                                  {t('music_lib.actions.confirm_delete', { defaultValue: 'Delete' })}
+                                </span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setConfirmDeleteId(track.id);
+                                }}
+                                title={t('music_lib.actions.delete_track', {
+                                  defaultValue: 'Delete track',
+                                })}
+                                className={`w-7 h-7 rounded-xl flex items-center justify-center transition cursor-pointer ${
+                                  isDark
+                                    ? 'bg-white/5 hover:bg-rose-500/30 text-white/55 hover:text-rose-200'
+                                    : 'bg-gray-100 hover:bg-rose-100 text-gray-500 hover:text-rose-700'
+                                }`}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </>
+                        )}
+
+                        {/* DMCA / Report Copyright (only on non-built-in, non-owned tracks) */}
+                        {onReportTrack && !track.isBuiltIn && !track.is_owned_by_me && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              onReportTrack(track);
+                            }}
+                            title={t('music_lib.dmca.report_btn_title', {
+                              defaultValue: 'Report Copyright / DMCA',
+                            })}
+                            className={`w-7 h-7 rounded-xl flex items-center justify-center transition cursor-pointer ${
+                              isDark
+                                ? 'bg-white/5 hover:bg-amber-500/30 text-white/45 hover:text-amber-200'
+                                : 'bg-gray-100 hover:bg-amber-100 text-gray-400 hover:text-amber-800'
+                            }`}
+                          >
+                            <Flag className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-            );
-          })
-        )}
-      </div>
+                );
+              })
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }

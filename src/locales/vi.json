@@ -432,7 +432,16 @@
       "dramatic": "Kịch tính",
       "dreamy": "Mơ màng",
       "sunset": "Hoàng hôn",
-      "mint": "Bạc hà"
+      "mint": "Bạc hà",
+      "tab_all": "Tất cả",
+      "tab_ai_beauty": "AI & Làm đẹp",
+      "tab_classic": "Cổ điển",
+      "ai_beauty": "Làm đẹp AI",
+      "ai_makeup": "Trang điểm",
+      "ai_porcelain": "Làn da sứ",
+      "ai_barbie": "Barbie Glam",
+      "ai_cartoon": "Hoạt hình",
+      "ai_anime": "Anime"
     },
     "text": {
       "add": "Thêm văn bản",
@@ -691,7 +700,8 @@
       "mute": "Tắt tiếng",
       "unmute": "Bật tiếng",
       "muted_voice_room": "Đã tắt tiếng – phòng thoại đang hoạt động. Chạm để bật tiếng",
-      "tap_to_unmute": "Chạm để bật tiếng"
+      "tap_to_unmute": "Chạm để bật tiếng",
+      "seek": "Tua video"
     },
     "refresh": "Làm mới",
     "unavailable_title": "Bảng tin chưa khả dụng",
@@ -911,7 +921,8 @@
       "visibility_global_title": "Công khai trong Thư viện chung",
       "visibility_label": "Phạm vi hiển thị",
       "visibility_personal_desc": "Chỉ mình bạn thấy để dùng cho phòng, phát trực tiếp & video của bạn",
-      "visibility_personal_title": "Riêng tư trong Thư viện của tôi"
+      "visibility_personal_title": "Riêng tư trong Thư viện của tôi",
+      "back_to_library": "Quay lại thư viện"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Tạo Moment",
-      "default_description": "Chia sẻ câu chuyện, tham gia phòng thoại và gặp gỡ những người hợp gu.",
-      "default_kicker": "Chào mừng đến với Famo",
-      "default_title": "Cuộc sống tuyệt vời hơn khi có nhau",
+      "default_description": "Quay Moments dọc, chia sẻ video dài và kết nối trong phòng trực tiếp.",
+      "default_kicker": "Không gian Famo",
+      "default_title": "Thế giới của bạn, sống động & chân thật",
       "location_moments": "Moments",
       "location_welcome": "Chào mừng",
       "new_post": "Bài viết mới",
@@ -1100,7 +1111,9 @@
       "slide_aria": "Moment của {{name}}",
       "title": "Moments",
       "unlike": "Bỏ thích",
-      "unsave": "Bỏ lưu"
+      "unsave": "Bỏ lưu",
+      "videos_title": "Video",
+      "new_post_btn": "Bài đăng mới"
     },
     "post_card": {
       "actions_toolbar_aria": "Thao tác bài viết",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "Kể chuyện",
       "use_video_btn": "Mở trong Trình chỉnh sửa Studio",
       "voiceover_hint": "Thêm lời dẫn AI tự nhiên đồng bộ với các cảnh của bạn",
-      "voiceover_label": "Lời bình AI"
+      "voiceover_label": "Lời bình AI",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "Đặc quyền gói cao nhất",
+      "vip_gate_title": "Dành riêng cho thành viên VIP Diamond Elite",
+      "vip_gate_desc": "Studio Video AI được mở khóa độc quyền cho gói cao cấp nhất: VIP Diamond Elite.",
+      "vip_gate_error": "Studio Video AI chỉ dành riêng cho gói VIP Diamond Elite.",
+      "vip_upgrade_btn": "Nâng cấp lên VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "Áp dụng nền cho clip",
@@ -2688,7 +2708,10 @@
       "vis_friends": "Bạn bè",
       "vis_private": "Riêng tư",
       "vis_public": "Công khai",
-      "visibility_label": "Hiển thị: {{visibility}}"
+      "visibility_label": "Hiển thị: {{visibility}}",
+      "filter_posts": "Bài đăng",
+      "filter_moments": "Moments",
+      "filter_stories": "Tin 24h"
     },
     "video_sound": {
       "mute": "Tắt tiếng video",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "Cổ điển",
       "intensity": "Cường độ",
       "filter_intensity_aria": "Cường độ bộ lọc",
-      "reset": "Đặt lại"
+      "reset": "Đặt lại",
+      "filter_ai_beauty": "Làm đẹp AI",
+      "filter_ai_makeup": "Trang điểm",
+      "filter_ai_porcelain": "Làn da sứ",
+      "filter_ai_barbie": "Barbie Glam",
+      "filter_ai_cartoon": "Hoạt hình",
+      "filter_ai_anime": "Anime"
     },
     "welcomeEditor": {
       "saved": "Đã lưu lời chào cho kênh này.",

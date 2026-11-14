@@ -12,7 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { formatCount, safeMediaUrl } from '@/lib/postsService';
-import { getFilterCss } from '@/lib/postFilters';
+import { ensureStudioSvgFilters, getFilterCss } from '@/lib/postFilters';
 
 function MomentPreviewCard({ moment, language, onSelect }) {
   const { t } = useTranslation();
@@ -175,6 +175,10 @@ export default function HomeMomentsShelf({
   const [edges, setEdges] = useState({ start: true, end: false });
 
   useEffect(() => {
+    ensureStudioSvgFilters();
+  }, []);
+
+  useEffect(() => {
     const el = railRef.current;
     if (!el) return undefined;
     const update = () => {
@@ -276,7 +280,7 @@ export default function HomeMomentsShelf({
           <button
             type="button"
             onClick={onCreateMoment}
-            className="group relative flex aspect-[9/16] w-[124px] shrink-0 snap-start flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border-2 border-dashed border-rose-300 bg-gradient-to-b from-rose-50/90 via-white to-pink-50/90 p-3 text-center transition hover:border-rose-400 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 sm:w-[140px]"
+            className="group sticky start-0 z-20 flex aspect-[9/16] w-[124px] shrink-0 snap-start flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border-2 border-dashed border-rose-300 bg-gradient-to-b from-rose-50 via-white to-pink-50 p-3 text-center shadow-[8px_0_18px_-6px_rgba(15,23,42,0.16)] transition hover:border-rose-400 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 rtl:shadow-[-8px_0_18px_-6px_rgba(15,23,42,0.16)] sm:w-[140px]"
           >
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-pink-500 text-white shadow-md shadow-rose-200 transition group-hover:scale-105">
               <Plus className="h-6 w-6" />

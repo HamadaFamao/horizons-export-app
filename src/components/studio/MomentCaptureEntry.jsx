@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Camera, ImagePlus, Sparkles, Upload } from 'lucide-react';
 import MusicRecorder from './MusicRecorder';
 import DeviceCompositionEditor from './DeviceCompositionEditor';
-import AiVideoGeneratorModal from './AiVideoGeneratorModal';
+import AiVideoGeneratorModal, { VipDiamondAiBadge } from './AiVideoGeneratorModal';
 import { cn } from '@/lib/utils';
 
 export default function MomentCaptureEntry({
@@ -22,12 +22,12 @@ export default function MomentCaptureEntry({
   const [busy, setBusy] = useState(false);
 
   return (
-    <div className="mb-4 space-y-3">
-      {/* 3 Primary Clear Source Entry Cards */}
+    <div className="famo-studio-modern mb-2.5 space-y-2">
+      {/* Compact 3-Column Source Dock (Fits Side-by-Side on Mobile — Zero Long Scrolling) */}
       <div
         role="group"
         aria-label={t('studio_ai.moment_entry.source_group_aria')}
-        className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+        className="grid grid-cols-3 gap-1.5 sm:gap-2.5"
       >
         <button
           type="button"
@@ -35,16 +35,18 @@ export default function MomentCaptureEntry({
           aria-pressed={mode === 'record'}
           onClick={() => setMode((m) => (m === 'record' ? 'none' : 'record'))}
           className={cn(
-            'flex flex-col items-center justify-center gap-1.5 rounded-2xl border p-4 text-center transition',
+            'flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2.5 text-center transition',
             mode === 'record'
-              ? 'border-purple-600 bg-purple-600 text-white shadow-md'
-              : 'border-purple-200 bg-purple-50/70 text-purple-900 hover:bg-purple-100'
+              ? 'border-purple-600 bg-purple-600 text-white shadow-sm'
+              : 'border-purple-200 bg-purple-50/80 text-purple-900 hover:bg-purple-100'
           )}
         >
-          <Camera className="h-6 w-6" aria-hidden="true" />
-          <span className="text-sm font-bold">{t('studio_ai.moment_entry.record_camera_btn')}</span>
-          <span className={cn('text-[11px]', mode === 'record' ? 'text-purple-100' : 'text-purple-700/80')}>
-            {t('studio_ai.moment_entry.record_camera_hint')}
+          <Camera className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+          <span className="line-clamp-1 text-[11px] font-bold sm:text-xs">
+            {t('studio_ai.moment_entry.record_camera_btn')}
+          </span>
+          <span className={cn('text-[10px] font-semibold', mode === 'record' ? 'text-purple-100' : 'text-purple-700')}>
+            9:16
           </span>
         </button>
 
@@ -55,40 +57,47 @@ export default function MomentCaptureEntry({
             setMode('none');
             onOpenDeviceUpload?.();
           }}
-          className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-sky-200 bg-sky-50/70 p-4 text-center text-sky-900 transition hover:bg-sky-100 disabled:opacity-50"
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50/80 px-2 py-2.5 text-center text-sky-900 transition hover:bg-sky-100 disabled:opacity-50"
         >
-          <Upload className="h-6 w-6" aria-hidden="true" />
-          <span className="text-sm font-bold">{t('studio_ai.moment_entry.upload_device_btn')}</span>
-          <span className="text-[11px] text-sky-700/80">{t('studio_ai.moment_entry.upload_device_hint')}</span>
+          <Upload className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+          <span className="line-clamp-1 text-[11px] font-bold sm:text-xs">
+            {t('studio_ai.moment_entry.upload_device_btn')}
+          </span>
+          <span className="line-clamp-1 text-[10px] text-sky-700/90">
+            {t('studio_ai.moment_entry.upload_device_hint')}
+          </span>
         </button>
 
         <button
           type="button"
           disabled={busy || !draftSaved}
           onClick={() => setAiOpen(true)}
-          className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-600 via-purple-600 to-fuchsia-600 p-4 text-center text-white shadow-md transition hover:opacity-95 disabled:opacity-50"
+          className="flex flex-col items-center justify-center gap-1 rounded-xl border border-indigo-200 bg-gradient-to-br from-indigo-600 via-purple-600 to-fuchsia-600 px-2 py-2 text-center text-white shadow-sm transition hover:opacity-95 disabled:opacity-50"
         >
-          <Sparkles className="h-6 w-6" aria-hidden="true" />
-          <span className="text-sm font-bold">{t('studio_ai.moment_entry.ai_studio_btn')}</span>
-          <span className="text-[11px] text-indigo-100">{t('studio_ai.moment_entry.ai_studio_hint')}</span>
+          <Sparkles className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+          <span className="line-clamp-1 text-[11px] font-bold sm:text-xs">
+            {t('studio_ai.moment_entry.ai_studio_btn')}
+          </span>
+          <VipDiamondAiBadge compact className="max-w-full truncate" />
         </button>
       </div>
 
-      {/* Secondary Photo Slideshow Composer Toggle */}
-      <div className="flex justify-end">
+      {/* Slim Photo Slideshow Pill */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-medium text-slate-500">9:16 · ≤ 3m</span>
         <button
           type="button"
           disabled={busy}
           aria-pressed={mode === 'photos'}
           onClick={() => setMode((m) => (m === 'photos' ? 'none' : 'photos'))}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition',
+            'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition',
             mode === 'photos'
               ? 'border-amber-600 bg-amber-600 text-white'
               : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
           )}
         >
-          <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+          <ImagePlus className="h-3 w-3" aria-hidden="true" />
           {t('studio_ai.moment_entry.photos_slideshow_btn')}
         </button>
       </div>
@@ -103,6 +112,8 @@ export default function MomentCaptureEntry({
           reviewTools={false}
           mixOnDevice
           autoOpenCamera
+          compact
+          lockAspectRatio
           maxDurationSec={180}
           defaultAspectRatio="9:16"
           onBusyChange={setBusy}
@@ -123,6 +134,7 @@ export default function MomentCaptureEntry({
         open={aiOpen}
         onOpenChange={setAiOpen}
         defaultAspectRatio="9:16"
+        lockAspectRatio
         initialPrompt={initialPrompt}
         onGenerated={async (gen) => {
           if (onAiGenerated) {

@@ -432,7 +432,16 @@
       "dramatic": "Dramatyczny",
       "dreamy": "Rozmarzony",
       "sunset": "Zachód słońca",
-      "mint": "Miętowy"
+      "mint": "Miętowy",
+      "tab_all": "Wszystkie",
+      "tab_ai_beauty": "AI i Uroda",
+      "tab_classic": "Klasyczne",
+      "ai_beauty": "Uroda AI",
+      "ai_makeup": "Makijaż",
+      "ai_porcelain": "Porcelana",
+      "ai_barbie": "Barbie Glam",
+      "ai_cartoon": "Kreskówka",
+      "ai_anime": "Anime"
     },
     "text": {
       "add": "Dodaj tekst",
@@ -691,7 +700,8 @@
       "mute": "Wycisz",
       "unmute": "Włącz dźwięk",
       "muted_voice_room": "Wyciszono – pokój głosowy jest aktywny. Dotknij, aby włączyć dźwięk",
-      "tap_to_unmute": "Dotknij, aby włączyć dźwięk"
+      "tap_to_unmute": "Dotknij, aby włączyć dźwięk",
+      "seek": "Przewiń film"
     },
     "refresh": "Odśwież",
     "unavailable_title": "Aktualności nie są jeszcze dostępne",
@@ -911,7 +921,8 @@
       "visibility_global_title": "Publiczny w Bibliotece globalnej",
       "visibility_label": "Widoczność w bibliotece",
       "visibility_personal_desc": "Widoczne tylko dla Ciebie w Twoich pokojach, transmisjach i filmach",
-      "visibility_personal_title": "Prywatny w Mojej bibliotece"
+      "visibility_personal_title": "Prywatny w Mojej bibliotece",
+      "back_to_library": "Powrót do biblioteki"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Utwórz Moment",
-      "default_description": "Dziel się historiami, dołączaj do pokojów głosowych i poznawaj ludzi o podobnym klimacie.",
-      "default_kicker": "Witamy w Famo",
-      "default_title": "Razem żyje się lepiej",
+      "default_description": "Twórz pionowe Moments, udostępniaj długie filmy i rozmawiaj w pokojach na żywo.",
+      "default_kicker": "Przestrzeń Famo",
+      "default_title": "Twój świat, na żywo i autentycznie",
       "location_moments": "Moments",
       "location_welcome": "Witamy",
       "new_post": "Nowy post",
@@ -1100,7 +1111,9 @@
       "slide_aria": "Moment użytkownika {{name}}",
       "title": "Moments",
       "unlike": "Cofnij polubienie",
-      "unsave": "Usuń z zapisanych"
+      "unsave": "Usuń z zapisanych",
+      "videos_title": "Filmy",
+      "new_post_btn": "Nowy post"
     },
     "post_card": {
       "actions_toolbar_aria": "Akcje posta",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "Narracyjny",
       "use_video_btn": "Otwórz w edytorze Studio",
       "voiceover_hint": "Dodaje naturalną narrację AI zsynchronizowaną ze scenami",
-      "voiceover_label": "Lektor AI"
+      "voiceover_label": "Lektor AI",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "Ekskluzywny przywilej najwyższego pakietu",
+      "vip_gate_title": "Tylko dla członków VIP Diamond Elite",
+      "vip_gate_desc": "Studio Wideo AI jest dostępne wyłącznie dla naszego najwyższego pakietu: VIP Diamond Elite.",
+      "vip_gate_error": "Studio Wideo AI jest dostępne wyłącznie dla subskrybentów VIP Diamond Elite.",
+      "vip_upgrade_btn": "Przejdź na VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "Zastosuj tło do klipu",
@@ -2688,7 +2708,10 @@
       "vis_friends": "Znajomi",
       "vis_private": "Prywatny",
       "vis_public": "Publiczny",
-      "visibility_label": "Widoczność: {{visibility}}"
+      "visibility_label": "Widoczność: {{visibility}}",
+      "filter_posts": "Posty",
+      "filter_moments": "Moments",
+      "filter_stories": "Relacje"
     },
     "video_sound": {
       "mute": "Wycisz wideo",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "Vintage",
       "intensity": "Intensywność",
       "filter_intensity_aria": "Intensywność filtra",
-      "reset": "Resetuj"
+      "reset": "Resetuj",
+      "filter_ai_beauty": "Uroda AI",
+      "filter_ai_makeup": "Makijaż",
+      "filter_ai_porcelain": "Porcelana",
+      "filter_ai_barbie": "Barbie Glam",
+      "filter_ai_cartoon": "Kreskówka",
+      "filter_ai_anime": "Anime"
     },
     "welcomeEditor": {
       "saved": "Powitanie zapisane dla tego kanału.",

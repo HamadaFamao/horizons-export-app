@@ -432,7 +432,16 @@
       "dramatic": "Drammatico",
       "dreamy": "Sognante",
       "sunset": "Tramonto",
-      "mint": "Menta"
+      "mint": "Menta",
+      "tab_all": "Tutti",
+      "tab_ai_beauty": "IA & Bellezza",
+      "tab_classic": "Classico",
+      "ai_beauty": "Bellezza IA",
+      "ai_makeup": "Make-up",
+      "ai_porcelain": "Porcellana",
+      "ai_barbie": "Barbie Glam",
+      "ai_cartoon": "Cartoon",
+      "ai_anime": "Anime"
     },
     "text": {
       "add": "Aggiungi testo",
@@ -691,7 +700,8 @@
       "mute": "Disattiva audio",
       "unmute": "Attiva audio",
       "muted_voice_room": "Audio disattivato – stanza vocale attiva. Tocca per attivare l'audio",
-      "tap_to_unmute": "Tocca per attivare l'audio"
+      "tap_to_unmute": "Tocca per attivare l'audio",
+      "seek": "Scorri video"
     },
     "refresh": "Aggiorna",
     "unavailable_title": "Il feed non è ancora disponibile",
@@ -911,7 +921,8 @@
       "visibility_global_title": "Pubblico nella Libreria globale",
       "visibility_label": "Visibilità nella libreria",
       "visibility_personal_desc": "Visibile solo a te per stanze, dirette e video",
-      "visibility_personal_title": "Privato nella Mia libreria"
+      "visibility_personal_title": "Privato nella Mia libreria",
+      "back_to_library": "Torna alla libreria"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Crea un Moment",
-      "default_description": "Condividi storie, entra nelle stanze vocali e conosci persone affini a te.",
-      "default_kicker": "Benvenuto su Famo",
-      "default_title": "Insieme la vita è più bella",
+      "default_description": "Crea Moments verticali, condividi video lunghi e connettiti nelle stanze live.",
+      "default_kicker": "Spazio Famo",
+      "default_title": "Il tuo mondo, dal vivo e autentico",
       "location_moments": "Moments",
       "location_welcome": "Benvenuto",
       "new_post": "Nuovo post",
@@ -1100,7 +1111,9 @@
       "slide_aria": "Moment di {{name}}",
       "title": "Moments",
       "unlike": "Rimuovi Mi piace",
-      "unsave": "Rimuovi dai salvati"
+      "unsave": "Rimuovi dai salvati",
+      "videos_title": "Video",
+      "new_post_btn": "Nuovo post"
     },
     "post_card": {
       "actions_toolbar_aria": "Azioni del post",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "Narrativo",
       "use_video_btn": "Apri in Studio Editor",
       "voiceover_hint": "Aggiunge una narrazione IA naturale sincronizzata con le tue scene",
-      "voiceover_label": "Voce fuori campo IA"
+      "voiceover_label": "Voce fuori campo IA",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "Vantaggio esclusivo top tier",
+      "vip_gate_title": "Riservato ai membri VIP Diamond Elite",
+      "vip_gate_desc": "Lo Studio Video IA è sbloccato esclusivamente per il nostro livello più alto: VIP Diamond Elite.",
+      "vip_gate_error": "Lo Studio Video IA è esclusivo per gli abbonati VIP Diamond Elite.",
+      "vip_upgrade_btn": "Passa a VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "Applica sfondo alla clip",
@@ -2688,7 +2708,10 @@
       "vis_friends": "Amici",
       "vis_private": "Privato",
       "vis_public": "Pubblico",
-      "visibility_label": "Visibilità: {{visibility}}"
+      "visibility_label": "Visibilità: {{visibility}}",
+      "filter_posts": "Post",
+      "filter_moments": "Moments",
+      "filter_stories": "Storie"
     },
     "video_sound": {
       "mute": "Disattiva audio video",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "Vintage",
       "intensity": "Intensità",
       "filter_intensity_aria": "Intensità filtro",
-      "reset": "Ripristina"
+      "reset": "Ripristina",
+      "filter_ai_beauty": "Bellezza IA",
+      "filter_ai_makeup": "Make-up",
+      "filter_ai_porcelain": "Porcellana",
+      "filter_ai_barbie": "Barbie Glam",
+      "filter_ai_cartoon": "Cartoon",
+      "filter_ai_anime": "Anime"
     },
     "welcomeEditor": {
       "saved": "Messaggio di benvenuto salvato per questo canale.",

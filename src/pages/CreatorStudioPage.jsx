@@ -28,7 +28,7 @@ import {
 import ManagedCreatorHero from '@/components/visual/ManagedCreatorHero';
 import PostUploader from '@/components/PostUploader';
 import CreatorEnrollment from '@/components/collaboration/CreatorEnrollment';
-import AiVideoGeneratorModal from '@/components/studio/AiVideoGeneratorModal';
+import AiVideoGeneratorModal, { VipDiamondAiBadge } from '@/components/studio/AiVideoGeneratorModal';
 import { useAuth } from '@/contexts/AuthContext';
 import { creatorStudios, studioById } from '@/lib/creatorStudios';
 import './creator-studio.css';
@@ -198,10 +198,11 @@ export default function CreatorStudioPage() {
           <button
             type="button"
             onClick={() => setAiModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:opacity-95"
+            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-sm transition hover:opacity-95"
           >
             <Wand2 size={15} aria-hidden="true" />
-            {t('studio_ai.creator_studio.ai_video_studio_btn')}
+            <span>{t('studio_ai.creator_studio.ai_video_studio_btn')}</span>
+            <VipDiamondAiBadge compact />
           </button>
         )}
       </div>

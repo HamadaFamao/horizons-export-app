@@ -99,23 +99,51 @@ function Workspace({
       aria-label={t('studio_ai.moment_draft.section_aria')}
       dir={isRtl ? 'rtl' : 'ltr'}
     >
-      <header className="studio-draft-heading space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span className="studio-eyebrow">{t('studio_ai.moment_draft.eyebrow')}</span>
-            <h2 className="text-xl font-bold text-slate-900">
-              {studioMode === 'story'
-                ? t('studio_ai.moment_draft.heading_story')
-                : t('studio_ai.moment_draft.heading_moment')}
-            </h2>
+      <header className="famo-studio-modern mb-2.5 space-y-2 border-b border-slate-200/80 pb-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="truncate text-base font-bold text-slate-900 sm:text-lg">
+            {studioMode === 'story'
+              ? t('studio_ai.moment_draft.heading_story')
+              : t('studio_ai.moment_draft.heading_moment')}
+          </h2>
+
+          <div className="flex shrink-0 items-center gap-1.5 text-[11px]">
+            <span
+              role="status"
+              className={cn(
+                'rounded-full px-2 py-0.5 font-medium',
+                status.error
+                  ? 'bg-red-50 text-red-600'
+                  : status.saved
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-slate-100 text-slate-600'
+              )}
+            >
+              {status.error
+                ? t('studio_ai.moment_draft.status_not_saved')
+                : status.saved
+                  ? t('studio_ai.moment_draft.status_saved')
+                  : t('studio_ai.moment_draft.status_loading')}
+            </span>
+            <button
+              type="button"
+              disabled={!loaded}
+              onClick={() => void session.current?.retry().catch(() => {})}
+              title={t('studio_ai.moment_draft.save_draft_btn')}
+              aria-label={t('studio_ai.moment_draft.save_draft_btn')}
+              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <span aria-hidden="true">💾</span>
+              <span className="hidden sm:inline">{t('studio_ai.moment_draft.save_draft_btn')}</span>
+            </button>
           </div>
         </div>
 
-        {/* Clear Top Mode Switcher Pill: Moment vs Story */}
+        {/* Sleek Single-Line Mode Switcher Pill: Moment (9:16) vs Story (24h) */}
         <div
           role="tablist"
           aria-label={t('studio_ai.moment_draft.mode_switcher_aria')}
-          className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5"
+          className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1"
         >
           <button
             type="button"
@@ -126,19 +154,15 @@ function Workspace({
               onModeChange?.('moment');
             }}
             className={cn(
-              'flex flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-2.5 text-center transition',
+              'inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition',
               studioMode === 'moment'
                 ? 'bg-white text-purple-700 shadow-sm ring-1 ring-purple-200'
                 : 'text-slate-600 hover:text-slate-900'
             )}
           >
-            <span className="inline-flex items-center gap-1.5 text-sm font-bold">
-              <Film className="h-4 w-4" aria-hidden="true" />
-              {t('studio_ai.moment_draft.mode_moment_label')}
-            </span>
-            <span className="text-[11px] text-slate-500">
-              {t('studio_ai.moment_draft.mode_moment_sub')}
-            </span>
+            <Film className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{t('studio_ai.moment_draft.mode_moment_label')}</span>
+            <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-bold text-purple-800">9:16</span>
           </button>
 
           <button
@@ -150,31 +174,32 @@ function Workspace({
               onModeChange?.('story');
             }}
             className={cn(
-              'flex flex-col items-center justify-center gap-0.5 rounded-xl px-3 py-2.5 text-center transition',
+              'inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition',
               studioMode === 'story'
                 ? 'bg-white text-rose-600 shadow-sm ring-1 ring-rose-200'
                 : 'text-slate-600 hover:text-slate-900'
             )}
           >
-            <span className="inline-flex items-center gap-1.5 text-sm font-bold">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
-              {t('studio_ai.moment_draft.mode_story_label')}
-            </span>
-            <span className="text-[11px] text-slate-500">
-              {t('studio_ai.moment_draft.mode_story_sub')}
-            </span>
+            <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{t('studio_ai.moment_draft.mode_story_label')}</span>
+            <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">24h</span>
           </button>
         </div>
+        {status.error && (
+          <p role="alert" className="text-xs text-red-600">
+            {status.error}
+          </p>
+        )}
       </header>
 
       {publishedResult && (
         <div
           role="status"
-          className="my-4 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-emerald-950 shadow-sm"
+          className="famo-studio-modern my-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-3 text-emerald-950 shadow-sm"
         >
           <div className="flex items-start gap-2.5">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
-            <div className="min-w-0 flex-1 space-y-2">
+            <div className="min-w-0 flex-1 space-y-1.5">
               <h3 className="text-sm font-bold">
                 {publishedResult.contentKind === 'story'
                   ? t('studio_ai.moment_draft.story_published_title')
@@ -188,14 +213,14 @@ function Workspace({
               <div className="flex flex-wrap gap-2 pt-1">
                 <Link
                   to="/"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
                 >
                   <Home className="h-3.5 w-3.5" aria-hidden="true" />
                   {t('studio_ai.moment_draft.view_home_btn')}
                 </Link>
                 <Link
                   to={publishedResult.contentKind === 'story' ? '/profile?tab=stories' : '/profile'}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
                 >
                   <User className="h-3.5 w-3.5" aria-hidden="true" />
                   {publishedResult.contentKind === 'story'
@@ -207,37 +232,6 @@ function Workspace({
           </div>
         </div>
       )}
-
-      <details className="my-2 text-xs text-slate-600">
-        <summary className="cursor-pointer font-semibold text-slate-700">
-          {t('studio_ai.moment_draft.about_draft_summary')}
-        </summary>
-        <p className="mt-1">{t('studio_ai.moment_draft.about_draft_p1')}</p>
-        <p className="mt-1">{t('studio_ai.moment_draft.about_draft_p2')}</p>
-      </details>
-
-      <div className="moment-save-row mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <p role="status" className="text-slate-600">
-          {status.error
-            ? t('studio_ai.moment_draft.status_not_saved')
-            : status.saved
-              ? t('studio_ai.moment_draft.status_saved')
-              : t('studio_ai.moment_draft.status_loading')}
-        </p>
-        {status.error && (
-          <p role="alert" className="text-red-600">
-            {status.error}
-          </p>
-        )}
-        <button
-          type="button"
-          disabled={!loaded}
-          onClick={() => void session.current?.retry().catch(() => {})}
-          className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-        >
-          <span aria-hidden="true">💾</span> {t('studio_ai.moment_draft.save_draft_btn')}
-        </button>
-      </div>
 
       {loaded && (
         <PostUploader

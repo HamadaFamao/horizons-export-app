@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
@@ -224,6 +224,22 @@ export default function RoomMusicPanel({
       }
     }
   };
+
+  const handleTracksLoaded = useCallback(() => {
+    setCatalogVersion((v) => v + 1);
+  }, []);
+
+  const handleUploadOpenChange = useCallback((isOpen) => {
+    if (isOpen) {
+      setReportTarget(null);
+    }
+  }, []);
+
+  const handleReportTrack = useCallback((track) => {
+    setErrorMsg('');
+    setNotice('');
+    setReportTarget(track);
+  }, []);
 
   const nowPlayingSource =
     nowPlayingMeta?.original_source ||
@@ -554,7 +570,8 @@ export default function RoomMusicPanel({
             queuedUrls={playlistUrls}
             addingQueueUrl={addingTrackUrl}
             previewVolume={musicVolume}
-            onTracksLoaded={() => setCatalogVersion((v) => v + 1)}
+            onTracksLoaded={handleTracksLoaded}
+            onUploadOpenChange={handleUploadOpenChange}
             onTrackUploaded={(createdTrack) => {
               setCatalogVersion((v) => v + 1);
               if (
@@ -565,11 +582,7 @@ export default function RoomMusicPanel({
                 void addLicensedTrackToPlaylist(createdTrack);
               }
             }}
-            onReportTrack={(track) => {
-              setErrorMsg('');
-              setNotice('');
-              setReportTarget(track);
-            }}
+            onReportTrack={handleReportTrack}
           />
         ) : (
           /* TAB 2: ROOM PLAYLIST */

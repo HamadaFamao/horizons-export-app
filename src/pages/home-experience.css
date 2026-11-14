@@ -1315,6 +1315,8 @@ body:has([role=dialog]) .home-continue {display:none;}
 .famo-home .home-brand-entrance .home-toolbar__actions>.home-icon {color:#45484d;background:#fff;border-color:#45484d20;}
 .famo-home .home-brand-entrance .home-ribbon-band {max-width:720px;margin:auto;padding:0 20px 16px;border:1px solid #45484d16;border-top:0;border-radius:0 0 24px 24px;background:linear-gradient(120deg,#fffaf4,#f5f7f8 65%,#eaf8fb);}
 .famo-home .home-ribbon {border-top:1px solid #45484d16;padding-top:10px;}
+.famo-home .home-welcome-card .home-ribbon {border:0;padding:0;min-height:26px;}
+.famo-home .home-brand-entrance .home-welcome-card h1 {font-size:18px;line-height:1.25;letter-spacing:-.35px;max-width:none;}
 .famo-home .home-ribbon__label {color:#45484d;font-size:10px;letter-spacing:.04em;border-color:#45484d20;white-space:nowrap;}
 .famo-home .home-ribbon__label span {color:#946020;}
 .famo-home .home-ribbon__moment {color:#5c6266;font-size:12px;}

@@ -432,7 +432,16 @@
       "dramatic": "Драматичный",
       "dreamy": "Мечтательный",
       "sunset": "Закат",
-      "mint": "Мята"
+      "mint": "Мята",
+      "tab_all": "Все",
+      "tab_ai_beauty": "ИИ и красота",
+      "tab_classic": "Классика",
+      "ai_beauty": "ИИ-бьюти",
+      "ai_makeup": "Макияж",
+      "ai_porcelain": "Фарфор",
+      "ai_barbie": "Барби Глэм",
+      "ai_cartoon": "Мультфильм",
+      "ai_anime": "Аниме"
     },
     "text": {
       "add": "Добавить текст",
@@ -691,7 +700,8 @@
       "mute": "Выключить звук",
       "unmute": "Включить звук",
       "muted_voice_room": "Звук выключен – идёт голосовая комната. Нажмите, чтобы включить",
-      "tap_to_unmute": "Нажмите, чтобы включить звук"
+      "tap_to_unmute": "Нажмите, чтобы включить звук",
+      "seek": "Перемотка видео"
     },
     "refresh": "Обновить",
     "unavailable_title": "Лента пока недоступна",
@@ -911,7 +921,8 @@
       "visibility_global_title": "Публично в Общей библиотеке",
       "visibility_label": "Доступность в библиотеке",
       "visibility_personal_desc": "Доступно только вам для ваших комнат, эфиров и видео",
-      "visibility_personal_title": "Личное в Моей библиотеке"
+      "visibility_personal_title": "Личное в Моей библиотеке",
+      "back_to_library": "Назад в библиотеку"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Создать Moment",
-      "default_description": "Делитесь историями, заходите в голосовые комнаты и знакомьтесь с близкими по духу людьми.",
-      "default_kicker": "Добро пожаловать в Famo",
-      "default_title": "Вместе жизнь ярче",
+      "default_description": "Снимайте вертикальные Moments, делитесь длинными видео и общайтесь в прямом эфире.",
+      "default_kicker": "Пространство Famo",
+      "default_title": "Твой мир — живой и настоящий",
       "location_moments": "Moments",
       "location_welcome": "Главная",
       "new_post": "Новый пост",
@@ -1100,7 +1111,9 @@
       "slide_aria": "Moment от {{name}}",
       "title": "Moments",
       "unlike": "Убрать лайк",
-      "unsave": "Удалить из сохранённого"
+      "unsave": "Удалить из сохранённого",
+      "videos_title": "Видео",
+      "new_post_btn": "Новый пост"
     },
     "post_card": {
       "actions_toolbar_aria": "Действия с постом",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "Повествование",
       "use_video_btn": "Открыть в редакторе студии",
       "voiceover_hint": "Добавляет естественную ИИ-озвучку, синхронизированную со сценами",
-      "voiceover_label": "ИИ-озвучка"
+      "voiceover_label": "ИИ-озвучка",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "Эксклюзив высшего уровня",
+      "vip_gate_title": "Только для участников VIP Diamond Elite",
+      "vip_gate_desc": "AI-видеостудия доступна исключительно на максимальном тарифе подписки — VIP Diamond Elite.",
+      "vip_gate_error": "AI-видеостудия доступна только подписчикам VIP Diamond Elite.",
+      "vip_upgrade_btn": "Перейти на VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "Применить фон к клипу",
@@ -2688,7 +2708,10 @@
       "vis_friends": "Друзья",
       "vis_private": "Личное",
       "vis_public": "Публичное",
-      "visibility_label": "Видимость: {{visibility}}"
+      "visibility_label": "Видимость: {{visibility}}",
+      "filter_posts": "Посты",
+      "filter_moments": "Moments",
+      "filter_stories": "Истории"
     },
     "video_sound": {
       "mute": "Выключить звук видео",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "Винтаж",
       "intensity": "Интенсивность",
       "filter_intensity_aria": "Интенсивность фильтра",
-      "reset": "Сбросить"
+      "reset": "Сбросить",
+      "filter_ai_beauty": "ИИ-бьюти",
+      "filter_ai_makeup": "Макияж",
+      "filter_ai_porcelain": "Фарфор",
+      "filter_ai_barbie": "Барби Глэм",
+      "filter_ai_cartoon": "Мультфильм",
+      "filter_ai_anime": "Аниме"
     },
     "welcomeEditor": {
       "saved": "Приветствие сохранено для этого канала.",

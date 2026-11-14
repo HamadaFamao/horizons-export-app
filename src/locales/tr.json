@@ -432,7 +432,16 @@
       "dramatic": "Dramatik",
       "dreamy": "Rüya gibi",
       "sunset": "Gün batımı",
-      "mint": "Nane"
+      "mint": "Nane",
+      "tab_all": "Tümü",
+      "tab_ai_beauty": "YZ ve Güzellik",
+      "tab_classic": "Klasik",
+      "ai_beauty": "YZ Güzellik",
+      "ai_makeup": "Makyaj",
+      "ai_porcelain": "Porselen",
+      "ai_barbie": "Barbie Glam",
+      "ai_cartoon": "Çizgi Film",
+      "ai_anime": "Anime"
     },
     "text": {
       "add": "Metin ekle",
@@ -691,7 +700,8 @@
       "mute": "Sesi kapat",
       "unmute": "Sesi aç",
       "muted_voice_room": "Sessize alındı – sesli oda etkin. Sesi açmak için dokunun",
-      "tap_to_unmute": "Sesi açmak için dokunun"
+      "tap_to_unmute": "Sesi açmak için dokunun",
+      "seek": "Videoyu sar"
     },
     "refresh": "Yenile",
     "unavailable_title": "Akış henüz kullanılamıyor",
@@ -911,7 +921,8 @@
       "visibility_global_title": "Genel Kütüphanede Herkese Açık",
       "visibility_label": "Kütüphane Görünürlüğü",
       "visibility_personal_desc": "Yalnızca odalarınız, canlı yayınlarınız ve videolarınız için size görünür",
-      "visibility_personal_title": "Kütüphanemde Özel"
+      "visibility_personal_title": "Kütüphanemde Özel",
+      "back_to_library": "Kütüphaneye dön"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Moment Oluştur",
-      "default_description": "Hikayeler paylaş, sesli odalara katıl ve enerjine uyan insanlarla tanış.",
-      "default_kicker": "Famo’ya Hoş Geldin",
-      "default_title": "Hayat birlikte daha güzel",
+      "default_description": "Dikey Moments çek, uzun videolar paylaş ve canlı odalarda buluş.",
+      "default_kicker": "Famo Alanı",
+      "default_title": "Senin dünyan, canlı ve doğal",
       "location_moments": "Moments",
       "location_welcome": "Hoş Geldin",
       "new_post": "Yeni Gönderi",
@@ -1100,7 +1111,9 @@
       "slide_aria": "{{name}} kişisinin Moment’ı",
       "title": "Moments",
       "unlike": "Beğenmekten vazgeç",
-      "unsave": "Kaydedilenlerden çıkar"
+      "unsave": "Kaydedilenlerden çıkar",
+      "videos_title": "Videolar",
+      "new_post_btn": "Yeni gönderi"
     },
     "post_card": {
       "actions_toolbar_aria": "Gönderi işlemleri",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "Hikaye Anlatımı",
       "use_video_btn": "Stüdyo Düzenleyicide Aç",
       "voiceover_hint": "Sahnelerinizle uyumlu doğal yapay zeka anlatımı ekler",
-      "voiceover_label": "Yapay Zeka Seslendirmesi"
+      "voiceover_label": "Yapay Zeka Seslendirmesi",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "En Üst Paket Ayrıcalığı",
+      "vip_gate_title": "VIP Diamond Elite Üyelerine Özel",
+      "vip_gate_desc": "Yapay Zeka Video Stüdyosu yalnızca en üst abonelik paketimiz VIP Diamond Elite için açıktır.",
+      "vip_gate_error": "YZ Video Stüdyosu yalnızca VIP Diamond Elite abonelerine özeldir.",
+      "vip_upgrade_btn": "VIP Diamond Elite'e Yükselt"
     },
     "bg": {
       "bake_btn": "Arka Planı Klibe Uygula",
@@ -2688,7 +2708,10 @@
       "vis_friends": "Arkadaşlar",
       "vis_private": "Gizli",
       "vis_public": "Herkese Açık",
-      "visibility_label": "Görünürlük: {{visibility}}"
+      "visibility_label": "Görünürlük: {{visibility}}",
+      "filter_posts": "Gönderiler",
+      "filter_moments": "Moments",
+      "filter_stories": "Hikayeler"
     },
     "video_sound": {
       "mute": "Videonun sesini kapat",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "Vintage",
       "intensity": "Yoğunluk",
       "filter_intensity_aria": "Filtre yoğunluğu",
-      "reset": "Sıfırla"
+      "reset": "Sıfırla",
+      "filter_ai_beauty": "YZ Güzellik",
+      "filter_ai_makeup": "Makyaj",
+      "filter_ai_porcelain": "Porselen",
+      "filter_ai_barbie": "Barbie Glam",
+      "filter_ai_cartoon": "Çizgi Film",
+      "filter_ai_anime": "Anime"
     },
     "welcomeEditor": {
       "saved": "Karşılama mesajı bu Kanal için kaydedildi.",

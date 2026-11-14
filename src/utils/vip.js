@@ -51,8 +51,11 @@ export function getVipInfo(profile) {
     case 4:
       label = "VIP Platinum";
       break;
+    case 5:
+      label = "VIP Diamond Elite";
+      break;
     default:
-      label = "VIP";
+      label = tier >= 5 ? "VIP Diamond Elite" : "VIP";
   }
 
   // Generate expiry label
@@ -111,10 +114,37 @@ export function getVipStyle(vipNumber) {
         avatarRingClassName: 'ring-4 ring-purple-400',
       };
 
+    case 5: // VIP Diamond Elite - Highest Subscription Tier
+      return {
+        badgeClassName: 'bg-gradient-to-r from-cyan-500 via-indigo-600 to-fuchsia-600 text-white shadow-sm',
+        avatarRingClassName: 'ring-4 ring-cyan-400',
+      };
+
     default:
       return {
         badgeClassName: 'bg-yellow-50 text-yellow-700',
         avatarRingClassName: 'ring-4 ring-yellow-400',
       };
   }
+}
+
+/**
+ * Checks whether a user profile holds the highest subscription tier (`VIP Diamond Elite`, tier 5).
+ */
+export function isVipDiamondElite(profile) {
+  if (!profile) return false;
+  const now = new Date();
+  const hasUnexpiredVip =
+    Boolean(profile.is_vip) &&
+    (!profile.vip_until || (!isNaN(new Date(profile.vip_until).getTime()) && new Date(profile.vip_until) > now));
+
+  const tierNum = Number(profile.vip_number) || 0;
+  const planSlug = String(profile.plan || profile.subscription_plan || '').toLowerCase();
+  const badgeSlug = String(profile.public_badge || '').toLowerCase();
+
+  if (hasUnexpiredVip && (tierNum >= 5 || planSlug.includes('diamond') || badgeSlug.includes('diamond'))) {
+    return true;
+  }
+
+  return false;
 }

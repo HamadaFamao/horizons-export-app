@@ -432,7 +432,16 @@
       "dramatic": "Dramático",
       "dreamy": "Sonhador",
       "sunset": "Pôr do sol",
-      "mint": "Menta"
+      "mint": "Menta",
+      "tab_all": "Todos",
+      "tab_ai_beauty": "IA e Beleza",
+      "tab_classic": "Clássico",
+      "ai_beauty": "Beleza IA",
+      "ai_makeup": "Maquiagem",
+      "ai_porcelain": "Porcelana",
+      "ai_barbie": "Barbie Glam",
+      "ai_cartoon": "Cartoon",
+      "ai_anime": "Anime"
     },
     "text": {
       "add": "Adicionar texto",
@@ -691,7 +700,8 @@
       "mute": "Silenciar",
       "unmute": "Ativar som",
       "muted_voice_room": "Sem som – sala de voz ativa. Toque para ativar o som",
-      "tap_to_unmute": "Toque para ativar o som"
+      "tap_to_unmute": "Toque para ativar o som",
+      "seek": "Avançar vídeo"
     },
     "refresh": "Atualizar",
     "unavailable_title": "O feed ainda não está disponível",
@@ -911,7 +921,8 @@
       "visibility_global_title": "Público na Biblioteca global",
       "visibility_label": "Visibilidade na biblioteca",
       "visibility_personal_desc": "Visível apenas para você em suas salas, lives e vídeos",
-      "visibility_personal_title": "Privado na Minha biblioteca"
+      "visibility_personal_title": "Privado na Minha biblioteca",
+      "back_to_library": "Voltar à biblioteca"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Criar um Moment",
-      "default_description": "Compartilhe histórias, entre em salas de voz e conheça pessoas com a sua vibe.",
-      "default_kicker": "Bem-vindo ao Famo",
-      "default_title": "A vida é melhor juntos",
+      "default_description": "Crie Moments verticais, compartilhe vídeos longos e conecte-se ao vivo.",
+      "default_kicker": "Espaço Famo",
+      "default_title": "Seu mundo, ao vivo e autêntico",
       "location_moments": "Moments",
       "location_welcome": "Boas-vindas",
       "new_post": "Nova publicação",
@@ -1100,7 +1111,9 @@
       "slide_aria": "Moment de {{name}}",
       "title": "Moments",
       "unlike": "Descurtir",
-      "unsave": "Remover salvo"
+      "unsave": "Remover salvo",
+      "videos_title": "Vídeos",
+      "new_post_btn": "Nova publicação"
     },
     "post_card": {
       "actions_toolbar_aria": "Ações da publicação",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "Narrativo",
       "use_video_btn": "Abrir no Studio Editor",
       "voiceover_hint": "Adiciona narração natural com IA sincronizada com suas cenas",
-      "voiceover_label": "Narração com IA"
+      "voiceover_label": "Narração com IA",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "Benefício exclusivo de topo",
+      "vip_gate_title": "Exclusivo para membros VIP Diamond Elite",
+      "vip_gate_desc": "O Estúdio de Vídeo IA é desbloqueado exclusivamente para o nosso nível mais alto: VIP Diamond Elite.",
+      "vip_gate_error": "O Estúdio de Vídeo IA é exclusivo para assinantes VIP Diamond Elite.",
+      "vip_upgrade_btn": "Atualizar para VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "Aplicar fundo ao clipe",
@@ -2688,7 +2708,10 @@
       "vis_friends": "Amigos",
       "vis_private": "Privado",
       "vis_public": "Público",
-      "visibility_label": "Visibilidade: {{visibility}}"
+      "visibility_label": "Visibilidade: {{visibility}}",
+      "filter_posts": "Publicações",
+      "filter_moments": "Moments",
+      "filter_stories": "Stories"
     },
     "video_sound": {
       "mute": "Silenciar vídeo",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "Vintage",
       "intensity": "Intensidade",
       "filter_intensity_aria": "Intensidade do filtro",
-      "reset": "Redefinir"
+      "reset": "Redefinir",
+      "filter_ai_beauty": "Beleza IA",
+      "filter_ai_makeup": "Maquiagem",
+      "filter_ai_porcelain": "Porcelana",
+      "filter_ai_barbie": "Barbie Glam",
+      "filter_ai_cartoon": "Cartoon",
+      "filter_ai_anime": "Anime"
     },
     "welcomeEditor": {
       "saved": "Boas-vindas salvas para este canal.",

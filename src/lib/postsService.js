@@ -667,6 +667,8 @@ export async function recordShare(postId) {
 }
 
 export async function recordViewProgress(postId, { watchMs = 0, durationMs = 0, completed = false } = {}) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData?.session?.user) return { success: false, skipped: true };
   const res = await callRpc('record_post_view_progress', {
     p_post_id: toInt(postId),
     p_watch_ms: Math.max(0, toInt(watchMs)),

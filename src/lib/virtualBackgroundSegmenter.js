@@ -18,11 +18,14 @@ let maskImageData = null;
 let personCanvas = null;
 let personCtx = null;
 
-// Temporal hold state so brief single-frame misses never flicker
+// Temporal & spatial stabilization buffers so background colors never ripple onto the presenter's face
 let hasValidMask = false;
 let emptyMaskStreak = 0;
 let lastSegmentedSource = null;
 let lastSegmentedVideoTime = -1;
+let temporalMaskBuf = null;
+let spatialScratchBuf = null;
+let temporalMaskLen = 0;
 
 const SEG_SIZE = 256;
 
@@ -48,11 +51,17 @@ function ensureScratchCanvases(dstW, dstH) {
 }
 
 function ensureMaskCanvas(mw, mh) {
+  const neededLen = mw * mh;
   if (!maskCanvas || maskCanvas.width !== mw || maskCanvas.height !== mh) {
     const m = createCanvas2D(mw, mh, false);
     maskCanvas = m.canvas;
     maskCtx = m.ctx;
     maskImageData = maskCtx.createImageData(mw, mh);
+  }
+  if (!temporalMaskBuf || temporalMaskLen !== neededLen) {
+    temporalMaskBuf = new Float32Array(neededLen);
+    spatialScratchBuf = new Float32Array(neededLen);
+    temporalMaskLen = neededLen;
   }
 }
 
@@ -62,8 +71,14 @@ function nextMonotonicMs() {
   return lastTimestampMs;
 }
 
+function smoothstep(edge0, edge1, x) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 /**
- * Lazily loads and initializes the singleton MediaPipe ImageSegmenter.
+ * Lazily loads and initializes the singleton MediaPipe ImageSegmenter
+ * with continuous confidence masks enabled for rock-solid temporal stabilization.
  */
 export function ensurePersonSegmenter() {
   if (segmenterInstance) return Promise.resolve(segmenterInstance);
@@ -74,15 +89,28 @@ export function ensurePersonSegmenter() {
     try {
       const vision = await import('@mediapipe/tasks-vision');
       const fileset = await vision.FilesetResolver.forVisionTasks('/meeting-backgrounds/wasm');
-      const segmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
-        baseOptions: {
-          modelAssetPath: '/meeting-backgrounds/selfie_segmenter.tflite',
-          delegate: 'CPU',
-        },
-        runningMode: 'VIDEO',
-        outputCategoryMask: true,
-        outputConfidenceMasks: false,
-      });
+      let segmenter = null;
+      try {
+        segmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath: '/meeting-backgrounds/selfie_segmenter.tflite',
+            delegate: 'CPU',
+          },
+          runningMode: 'VIDEO',
+          outputCategoryMask: true,
+          outputConfidenceMasks: true,
+        });
+      } catch {
+        segmenter = await vision.ImageSegmenter.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath: '/meeting-backgrounds/selfie_segmenter.tflite',
+            delegate: 'CPU',
+          },
+          runningMode: 'VIDEO',
+          outputCategoryMask: true,
+          outputConfidenceMasks: false,
+        });
+      }
       segmenterInstance = segmenter;
       return segmenter;
     } catch (err) {
@@ -102,12 +130,88 @@ export function isPersonSegmenterReady() {
 }
 
 /**
+ * Extracts per-pixel person foreground probability [0..1] from MediaPipe result,
+ * auto-calibrating confidence mask channel polarity against `categoryMask === 0`.
+ */
+function extractPersonConfidence(result) {
+  const catMask = result?.categoryMask;
+  const confMasks = result?.confidenceMasks;
+  const hasCat = Boolean(catMask && typeof catMask.hasUint8Array === 'function' && catMask.hasUint8Array());
+  const catRaw = hasCat ? catMask.getAsUint8Array() : null;
+
+  if (Array.isArray(confMasks) && confMasks.length > 0) {
+    const m0 = confMasks[0];
+    if (m0 && typeof m0.hasFloat32Array === 'function' && m0.hasFloat32Array()) {
+      const mw = m0.width;
+      const mh = m0.height;
+      const f0 = m0.getAsFloat32Array();
+      const f1 =
+        confMasks.length > 1 &&
+        confMasks[1] &&
+        typeof confMasks[1].hasFloat32Array === 'function' &&
+        confMasks[1].hasFloat32Array()
+          ? confMasks[1].getAsFloat32Array()
+          : null;
+
+      if (f0 && f0.length === mw * mh) {
+        // Calibrate polarity against categoryMask (where category 0 === person)
+        let invert0 = false;
+        let prefer1 = false;
+        if (catRaw && catRaw.length === f0.length) {
+          let sum0Person = 0;
+          let sum0Bg = 0;
+          let cntPerson = 0;
+          let cntBg = 0;
+          const step = Math.max(1, Math.floor(f0.length / 512));
+          for (let i = 0; i < f0.length; i += step) {
+            if (catRaw[i] === 0) {
+              sum0Person += f0[i];
+              cntPerson += 1;
+            } else {
+              sum0Bg += f0[i];
+              cntBg += 1;
+            }
+          }
+          if (cntPerson > 4 && cntBg > 4) {
+            const avgP = sum0Person / cntPerson;
+            const avgB = sum0Bg / cntBg;
+            if (avgB > avgP) {
+              if (f1 && f1.length === f0.length) {
+                prefer1 = true;
+              } else {
+                invert0 = true;
+              }
+            }
+          }
+        }
+        return {
+          mw,
+          mh,
+          floatArr: prefer1 ? f1 : f0,
+          invert: invert0,
+          catRaw,
+        };
+      }
+    }
+  }
+
+  if (catRaw && catRaw.length) {
+    return {
+      mw: catMask.width,
+      mh: catMask.height,
+      floatArr: null,
+      invert: false,
+      catRaw,
+    };
+  }
+
+  return null;
+}
+
+/**
  * Draws `mediaEl` onto `personCanvas` (cover-cropped to `dstW x dstH` with optional mirror & filter),
- * runs person segmentation on the `256x256` downsampled frame, and composites the feathered
- * foreground person onto `targetCtx` (which already contains the desired background).
- *
- * Returns `true` if segmented person compositing succeeded, or `false` if no person / segmenter unavailable
- * so the caller can render a fallback frame.
+ * runs temporally stabilized person segmentation with interior hole-filling so background colors
+ * never ripple or bleed onto the presenter's face, and composites onto `targetCtx`.
  */
 export function compositeSegmentedPerson(
   targetCtx,
@@ -123,7 +227,6 @@ export function compositeSegmentedPerson(
     return false;
   }
 
-  // Ensure video has decoded frame pixels
   if (typeof HTMLVideoElement !== 'undefined' && mediaEl instanceof HTMLVideoElement) {
     if (mediaEl.readyState < 2) return false;
   }
@@ -162,10 +265,12 @@ export function compositeSegmentedPerson(
     (isVideo && Math.abs(currentVideoTime - lastSegmentedVideoTime) > 0.012);
 
   if (shouldRunInference) {
+    const isFreshSource = mediaEl !== lastSegmentedSource || !hasValidMask;
     if (mediaEl !== lastSegmentedSource) {
       hasValidMask = false;
       emptyMaskStreak = 0;
       lastSegmentedSource = mediaEl;
+      if (temporalMaskBuf) temporalMaskBuf.fill(0);
     }
     lastSegmentedVideoTime = currentVideoTime;
 
@@ -175,27 +280,100 @@ export function compositeSegmentedPerson(
     try {
       segmenterInstance.segmentForVideo(segInputCanvas, nextMonotonicMs(), (result) => {
         try {
-          const catMask = result?.categoryMask;
-          if (!catMask || !catMask.hasUint8Array()) return;
-          const mw = catMask.width;
-          const mh = catMask.height;
-          const raw = catMask.getAsUint8Array();
-          if (!raw || !raw.length) return;
+          const parsed = extractPersonConfidence(result);
+          if (!parsed) return;
+          const { mw, mh, floatArr, invert, catRaw } = parsed;
+          const len = mw * mh;
+          if (!len) return;
 
           ensureMaskCanvas(mw, mh);
+
+          // Step A: Build spatially stabilized raw foreground confidence into spatialScratchBuf
+          for (let i = 0; i < len; i += 1) {
+            let conf = 0;
+            if (floatArr) {
+              conf = invert ? 1 - floatArr[i] : floatArr[i];
+              if (catRaw && catRaw[i] === 0 && conf < 0.62) {
+                conf = Math.max(conf, 0.62);
+              }
+            } else if (catRaw) {
+              conf = catRaw[i] === 0 ? 1 : 0;
+            }
+            spatialScratchBuf[i] = conf;
+          }
+
+          // Step B: 3x3 morphological hole-fill + interior solidification so skin/face highlights
+          // inside the silhouette NEVER dip transparent or shimmer with background colors
           const rgba = maskImageData.data;
           let personCount = 0;
-          const len = raw.length;
 
-          // In selfie_segmenter.tflite, category 0 = person (foreground), >0 = background
-          for (let i = 0; i < len; i += 1) {
-            const isPerson = raw[i] === 0;
-            if (isPerson) personCount += 1;
-            const p = i * 4;
-            rgba[p] = 255;
-            rgba[p + 1] = 255;
-            rgba[p + 2] = 255;
-            rgba[p + 3] = isPerson ? 255 : 0;
+          for (let y = 0; y < mh; y += 1) {
+            const yPrev = y > 0 ? (y - 1) * mw : y * mw;
+            const yCurr = y * mw;
+            const yNext = y < mh - 1 ? (y + 1) * mw : y * mw;
+
+            for (let x = 0; x < mw; x += 1) {
+              const xPrev = x > 0 ? x - 1 : x;
+              const xNext = x < mw - 1 ? x + 1 : x;
+              const idx = yCurr + x;
+
+              const cCenter = spatialScratchBuf[idx];
+              const cTop = spatialScratchBuf[yPrev + x];
+              const cBot = spatialScratchBuf[yNext + x];
+              const cLeft = spatialScratchBuf[yCurr + xPrev];
+              const cRight = spatialScratchBuf[yCurr + xNext];
+              const cTL = spatialScratchBuf[yPrev + xPrev];
+              const cTR = spatialScratchBuf[yPrev + xNext];
+              const cBL = spatialScratchBuf[yNext + xPrev];
+              const cBR = spatialScratchBuf[yNext + xNext];
+
+              // Weighted neighborhood average + local max dilation to seal micro-holes on face
+              const neighborAvg =
+                (cCenter * 4 + (cTop + cBot + cLeft + cRight) * 2 + cTL + cTR + cBL + cBR) / 16;
+              const strongNeighbors =
+                (cTop > 0.48 ? 1 : 0) +
+                (cBot > 0.48 ? 1 : 0) +
+                (cLeft > 0.48 ? 1 : 0) +
+                (cRight > 0.48 ? 1 : 0);
+
+              let targetConf = strongNeighbors >= 3 ? Math.max(cCenter, neighborAvg, 0.85) : neighborAvg;
+
+              // Asymmetric temporal EMA hysteresis:
+              // - Fast lock-on when presenter enters pixel
+              // - Slow, damped release on interior foreground so face/cheeks never flicker
+              const prev = isFreshSource ? targetConf : temporalMaskBuf[idx];
+              const delta = Math.abs(targetConf - prev);
+              let blendRate;
+              if (isFreshSource || delta > 0.55) {
+                blendRate = 0.72;
+              } else if (targetConf >= prev) {
+                blendRate = 0.52;
+              } else if (prev > 0.65 && targetConf > 0.24) {
+                // Hold solid interior presenter pixels steady against lighting noise
+                blendRate = 0.14;
+              } else {
+                blendRate = 0.28;
+              }
+
+              const smoothed = prev + (targetConf - prev) * blendRate;
+              temporalMaskBuf[idx] = smoothed;
+
+              // Hard opaque clamp at >= 0.35 guarantees 100% solid presenter face (zero color bleed)
+              let alphaByte = 0;
+              if (smoothed >= 0.35) {
+                alphaByte = 255;
+                personCount += 1;
+              } else if (smoothed > 0.17) {
+                alphaByte = Math.round(smoothstep(0.17, 0.35, smoothed) * 255);
+                if (alphaByte >= 128) personCount += 1;
+              }
+
+              const p = idx * 4;
+              rgba[p] = 255;
+              rgba[p + 1] = 255;
+              rgba[p + 2] = 255;
+              rgba[p + 3] = alphaByte;
+            }
           }
 
           const personRatio = personCount / len;
@@ -205,7 +383,7 @@ export function compositeSegmentedPerson(
             emptyMaskStreak = 0;
           } else {
             emptyMaskStreak += 1;
-            if (emptyMaskStreak > 10) {
+            if (emptyMaskStreak > 12) {
               hasValidMask = false;
             }
           }
@@ -222,10 +400,10 @@ export function compositeSegmentedPerson(
     return false;
   }
 
-  // 3. Apply feathered alpha mask to isolate the person and composite over targetCtx
+  // 3. Apply tight anti-aliased edge mask (1.2px instead of 4px so background never bleeds inward onto face)
   personCtx.save();
   personCtx.globalCompositeOperation = 'destination-in';
-  personCtx.filter = 'blur(4px)';
+  personCtx.filter = 'blur(1.2px)';
   personCtx.drawImage(maskCanvas, 0, 0, dstW, dstH);
   personCtx.restore();
 

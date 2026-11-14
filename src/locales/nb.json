@@ -432,7 +432,16 @@
       "dramatic": "Dramatisk",
       "dreamy": "Drømmende",
       "sunset": "Solnedgang",
-      "mint": "Mint"
+      "mint": "Mint",
+      "tab_all": "Alle",
+      "tab_ai_beauty": "AI & Skjønnhet",
+      "tab_classic": "Klassisk",
+      "ai_beauty": "AI Skjønnhet",
+      "ai_makeup": "Makeup",
+      "ai_porcelain": "Porselen",
+      "ai_barbie": "Barbie Glam",
+      "ai_cartoon": "Tegneserie",
+      "ai_anime": "Anime"
     },
     "text": {
       "add": "Legg til tekst",
@@ -691,7 +700,8 @@
       "mute": "Demp lyd",
       "unmute": "Slå på lyd",
       "muted_voice_room": "Dempet – talerom er aktivt. Trykk for å slå på lyd",
-      "tap_to_unmute": "Trykk for å slå på lyd"
+      "tap_to_unmute": "Trykk for å slå på lyd",
+      "seek": "Spol i video"
     },
     "refresh": "Oppdater",
     "unavailable_title": "Feeden er ikke tilgjengelig ennå",
@@ -911,7 +921,8 @@
       "visibility_global_title": "Offentlig i Globalt bibliotek",
       "visibility_label": "Synlighet i bibliotek",
       "visibility_personal_desc": "Kun synlig for deg i dine rom, direktesendinger og videoer",
-      "visibility_personal_title": "Privat i Mitt bibliotek"
+      "visibility_personal_title": "Privat i Mitt bibliotek",
+      "back_to_library": "Tilbake til biblioteket"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Lag et Moment",
-      "default_description": "Del historier, bli med i stemmerom og møt folk som passer kjemien din.",
-      "default_kicker": "Velkommen til Famo",
-      "default_title": "Livet er bedre sammen",
+      "default_description": "Skap vertikale Moments, del lengre videoer og møt folk i direkte-rom.",
+      "default_kicker": "Famo Space",
+      "default_title": "Din verden, levende og ekte",
       "location_moments": "Moments",
       "location_welcome": "Velkommen",
       "new_post": "Nytt innlegg",
@@ -1100,7 +1111,9 @@
       "slide_aria": "Moment fra {{name}}",
       "title": "Moments",
       "unlike": "Fjern likerklikk",
-      "unsave": "Fjern lagring"
+      "unsave": "Fjern lagring",
+      "videos_title": "Videoer",
+      "new_post_btn": "Nytt innlegg"
     },
     "post_card": {
       "actions_toolbar_aria": "Innleggshandlinger",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "Historiefortelling",
       "use_video_btn": "Åpne i Studio-redigering",
       "voiceover_hint": "Legger til naturlig AI-fortelling synkronisert med scenene dine",
-      "voiceover_label": "AI-fortellerstemme"
+      "voiceover_label": "AI-fortellerstemme",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "Eksklusiv toppfordel",
+      "vip_gate_title": "Kun for VIP Diamond Elite-medlemmer",
+      "vip_gate_desc": "AI Video Studio med flersceners dreiebok, kamerabevegelse og AI-stemme er eksklusivt for vårt høyeste nivå: VIP Diamond Elite.",
+      "vip_gate_error": "AI Video Studio er eksklusivt for VIP Diamond Elite-abonnenter.",
+      "vip_upgrade_btn": "Oppgrader til VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "Bruk bakgrunn på klipp",
@@ -2688,7 +2708,10 @@
       "vis_friends": "Venner",
       "vis_private": "Privat",
       "vis_public": "Offentlig",
-      "visibility_label": "Synlighet: {{visibility}}"
+      "visibility_label": "Synlighet: {{visibility}}",
+      "filter_posts": "Innlegg",
+      "filter_moments": "Moments",
+      "filter_stories": "Stories"
     },
     "video_sound": {
       "mute": "Demp video",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "Vintage",
       "intensity": "Intensitet",
       "filter_intensity_aria": "Filterintensitet",
-      "reset": "Tilbakestill"
+      "reset": "Tilbakestill",
+      "filter_ai_beauty": "AI Skjønnhet",
+      "filter_ai_makeup": "Makeup",
+      "filter_ai_porcelain": "Porselen",
+      "filter_ai_barbie": "Barbie Glam",
+      "filter_ai_cartoon": "Tegneserie",
+      "filter_ai_anime": "Anime"
     },
     "welcomeEditor": {
       "saved": "Velkomstmelding lagret for denne kanalen.",

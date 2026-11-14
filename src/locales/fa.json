@@ -432,7 +432,16 @@
       "dramatic": "دراماتیک",
       "dreamy": "رویایی",
       "sunset": "غروب",
-      "mint": "نعنایی"
+      "mint": "نعنایی",
+      "tab_all": "همه",
+      "tab_ai_beauty": "هوش مصنوعی و زیبایی",
+      "tab_classic": "کلاسیک",
+      "ai_beauty": "زیبایی هوشمند",
+      "ai_makeup": "آرایش درخشان",
+      "ai_porcelain": "پوست مخملی",
+      "ai_barbie": "باربی گلم",
+      "ai_cartoon": "کارتونی",
+      "ai_anime": "انیمه"
     },
     "text": {
       "add": "افزودن متن",
@@ -691,7 +700,8 @@
       "mute": "بی‌صدا",
       "unmute": "باصدا",
       "muted_voice_room": "بی‌صدا – اتاق صوتی فعال است. برای باصدا کردن ضربه بزنید",
-      "tap_to_unmute": "برای باصدا کردن ضربه بزنید"
+      "tap_to_unmute": "برای باصدا کردن ضربه بزنید",
+      "seek": "جلو و عقب بردن ویدیو"
     },
     "refresh": "به‌روزرسانی",
     "unavailable_title": "فید هنوز در دسترس نیست",
@@ -911,7 +921,8 @@
       "visibility_global_title": "عمومی در کتابخانه عمومی",
       "visibility_label": "سطح نمایش در کتابخانه",
       "visibility_personal_desc": "فقط برای خودتان در اتاق‌ها، پخش زنده و ویدیوها قابل مشاهده است",
-      "visibility_personal_title": "خصوصی در کتابخانه من"
+      "visibility_personal_title": "خصوصی در کتابخانه من",
+      "back_to_library": "بازگشت به کتابخانه"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ ساخت Moment",
-      "default_description": "داستان‌ها را به اشتراک بگذارید، به اتاق‌های صوتی بپیوندید و با افرادی هم‌سلیقه آشنا شوید.",
-      "default_kicker": "به فامو خوش آمدید",
-      "default_title": "زندگی در کنار هم زیباتر است",
+      "default_description": "لحظه‌های عمودی بسازید، ویدیوهای بلند منتشر کنید و در اتاق‌های زنده گفتگو کنید.",
+      "default_kicker": "فضای فامو",
+      "default_title": "دنیای تو، زنده و واقعی",
       "location_moments": "Moments",
       "location_welcome": "خوش آمدید",
       "new_post": "پست جدید",
@@ -1100,7 +1111,9 @@
       "slide_aria": "Moment از {{name}}",
       "title": "Moments",
       "unlike": "لغو پسند",
-      "unsave": "حذف از ذخیره‌شده‌ها"
+      "unsave": "حذف از ذخیره‌شده‌ها",
+      "videos_title": "ویدیوها",
+      "new_post_btn": "پست جدید"
     },
     "post_card": {
       "actions_toolbar_aria": "اقدامات پست",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "داستان‌گویی",
       "use_video_btn": "باز کردن در ویرایشگر استودیو",
       "voiceover_hint": "روایت طبیعی هوش مصنوعی را هماهنگ با صحنه‌های شما اضافه می‌کند",
-      "voiceover_label": "صداگذاری هوش مصنوعی"
+      "voiceover_label": "صداگذاری هوش مصنوعی",
+      "vip_badge_short": "الماس الیت",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "امتیاز انحصاری بالاترین سطح اشتراک",
+      "vip_gate_title": "ویژه اعضای VIP Diamond Elite",
+      "vip_gate_desc": "استودیو ویدیوی هوش مصنوعی منحصراً برای بالاترین سطح اشتراک یعنی VIP Diamond Elite فعال است.",
+      "vip_gate_error": "استودیو ویدیوی هوش مصنوعی ویژه مشترکین VIP Diamond Elite است.",
+      "vip_upgrade_btn": "ارتقا به VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "اعمال پس‌زمینه روی کلیپ",
@@ -2688,7 +2708,10 @@
       "vis_friends": "دوستان",
       "vis_private": "خصوصی",
       "vis_public": "عمومی",
-      "visibility_label": "نمایان بودن: {{visibility}}"
+      "visibility_label": "نمایان بودن: {{visibility}}",
+      "filter_posts": "پست‌ها",
+      "filter_moments": "لحظه‌ها",
+      "filter_stories": "استوری‌ها"
     },
     "video_sound": {
       "mute": "بی‌صدا کردن ویدیو",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "قدیمی",
       "intensity": "شدت",
       "filter_intensity_aria": "شدت فیلتر",
-      "reset": "بازنشانی"
+      "reset": "بازنشانی",
+      "filter_ai_beauty": "زیبایی هوشمند",
+      "filter_ai_makeup": "آرایش درخشان",
+      "filter_ai_porcelain": "پوست مخملی",
+      "filter_ai_barbie": "باربی گلم",
+      "filter_ai_cartoon": "کارتونی",
+      "filter_ai_anime": "انیمه"
     },
     "welcomeEditor": {
       "saved": "پیام خوش‌آمدگویی برای این کانال ذخیره شد.",

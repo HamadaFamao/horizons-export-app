@@ -109,170 +109,89 @@ const AudioPickerContent = ({
 
   return (
     <div
-      className="space-y-3"
+      className="flex flex-col flex-1 min-h-0 max-h-[88dvh] w-full overflow-hidden"
       onClick={(e) => e.stopPropagation()}
     >
-      <DialogHeader className="text-start">
-        <DialogTitle className="flex items-center gap-2 text-gray-900">
-          <Music className="h-5 w-5 text-rose-500" aria-hidden="true" />
-          {t('music_lib.picker.title', {
-            defaultValue: 'Famo Music & Sound Library',
-          })}
-        </DialogTitle>
-        <DialogDescription className="text-gray-500">
-          {t('music_lib.picker.description', {
-            defaultValue:
-              'Pick from My Library, explore Global Library, or upload your own sound for Posts, Moments & Stories.',
-          })}
-        </DialogDescription>
-      </DialogHeader>
-
-      {typeof onLocalFileSelect === 'function' && (
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-indigo-950">
-              {t('music_lib.picker.device_audio_label', {
-                defaultValue: 'Import audio file from your device',
-              })}
-            </p>
-            <p className="text-[11px] text-indigo-700/80">
-              MP3, M4A, WAV, AAC, OGG, FLAC, WebM
-            </p>
-          </div>
-          <input
-            ref={localAudioInputRef}
-            type="file"
-            hidden
-            accept={AUDIO_FILE_ACCEPT}
-            onClick={(e) => e.stopPropagation()}
-            onChange={handleLocalFileChange}
-          />
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              localAudioInputRef.current?.click();
-            }}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700"
-          >
-            <FolderOpen className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>
-              {t('music_lib.picker.choose_audio_btn', {
-                defaultValue: 'Import Audio',
+      {/* Compact Mobile-First Header + Optional Device Audio Import */}
+      <div className="px-3.5 pt-3 pb-2 pr-10 border-b border-gray-100 shrink-0 space-y-1.5">
+        <DialogHeader className="text-start space-y-0.5">
+          <DialogTitle className="flex items-center gap-1.5 text-sm sm:text-base font-bold text-gray-900">
+            <Music className="h-4 w-4 text-rose-500 shrink-0" aria-hidden="true" />
+            <span className="truncate">
+              {t('music_lib.picker.title', {
+                defaultValue: 'Famo Music & Sound Library',
               })}
             </span>
-          </button>
-        </div>
-      )}
+          </DialogTitle>
+          <DialogDescription className="text-[11px] text-gray-500 line-clamp-1">
+            {t('music_lib.picker.description', {
+              defaultValue:
+                'Pick from My Library, explore Global Library, or upload your own sound.',
+            })}
+          </DialogDescription>
+        </DialogHeader>
 
-      <CopyrightNotice />
-
-      {isBusiness && (
-        <p className="text-xs text-sky-700">
-          {t('music_lib.picker.business_note', {
-            defaultValue:
-              'Showing commercially cleared tracks and your own uploads for business accounts.',
-          })}
-        </p>
-      )}
-
-      {selectedTrack && !hideMixControls && (
-        <div className="space-y-2.5 rounded-xl border border-rose-200 bg-rose-50/70 p-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 space-y-1">
-              <p className="truncate text-sm font-semibold text-gray-900">
-                {trackDisplayTitle(selectedTrack, i18n.language)}
-                {selectedSource ? ` — ${selectedSource}` : ''}
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <LicenseBadge track={selectedTrack} />
-                {selectedHasPublisher && (
-                  <span className="inline-flex items-center gap-1 text-[11px] text-gray-600">
-                    {selectedTrack.publisher_avatar ? (
-                      <img
-                        src={selectedTrack.publisher_avatar}
-                        alt=""
-                        className="h-3.5 w-3.5 rounded-full object-cover"
-                      />
-                    ) : (
-                      <User className="h-3 w-3" aria-hidden="true" />
-                    )}
-                    <span className="font-medium">
-                      {selectedTrack.publisher_name ||
-                        t('music_lib.attribution.famo_creator', {
-                          defaultValue: 'Famo Member',
-                        })}
-                    </span>
-                    {selectedTrack.publisher_username && (
-                      <span className="text-gray-500" dir="ltr">
-                        @{String(selectedTrack.publisher_username).replace(/^@/, '')}
-                      </span>
-                    )}
-                  </span>
-                )}
-              </div>
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={() => emitSelect(null)}
-              aria-label={t('music_lib.picker.remove_selected', {
-                defaultValue: 'Remove selected track',
-              })}
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <p className="text-[10px] text-amber-800 bg-amber-50 border border-amber-200/70 rounded-lg px-2 py-1 flex-1 min-w-0 truncate">
+            <AlertTriangle
+              className="me-1 inline h-3 w-3 align-text-bottom text-amber-600 shrink-0"
+              aria-hidden="true"
+            />
+            {t('music_lib.picker.copyright_notice_short', {
+              defaultValue: 'Use licensed library audio or tracks you hold rights to.',
+            })}{' '}
+            <Link
+              to="/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold underline"
             >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </div>
+              {t('music_lib.picker.terms_link', { defaultValue: 'Terms' })}
+            </Link>
+          </p>
 
-          {onVolume && (
-            <div className="space-y-1">
-              <label
-                htmlFor="studio-audio-volume"
-                className="flex justify-between text-xs font-medium text-gray-700"
+          {typeof onLocalFileSelect === 'function' && (
+            <>
+              <input
+                ref={localAudioInputRef}
+                type="file"
+                hidden
+                accept={AUDIO_FILE_ACCEPT}
+                onClick={(e) => e.stopPropagation()}
+                onChange={handleLocalFileChange}
+              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  localAudioInputRef.current?.click();
+                }}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm transition hover:bg-indigo-700 cursor-pointer"
               >
+                <FolderOpen className="h-3 w-3" aria-hidden="true" />
                 <span>
-                  {t('music_lib.picker.volume_label', {
-                    defaultValue: 'Music volume',
+                  {t('music_lib.picker.choose_audio_btn', {
+                    defaultValue: 'Import Audio',
                   })}
                 </span>
-                <span>{Math.round(volume * 100)}%</span>
-              </label>
-              <input
-                id="studio-audio-volume"
-                type="range"
-                min={0}
-                max={1}
-                step={0.05}
-                value={volume}
-                onChange={(event) => onVolume(Number(event.target.value))}
-                className="w-full accent-rose-500"
-              />
-            </div>
-          )}
-
-          {hasVideo && onMixOriginal && (
-            <div className="flex items-center justify-between gap-3">
-              <label
-                htmlFor="studio-audio-mix"
-                className="text-xs font-medium text-gray-700"
-              >
-                {t('music_lib.picker.keep_original', {
-                  defaultValue: 'Keep original video audio',
-                })}
-              </label>
-              <Switch
-                id="studio-audio-mix"
-                checked={mixOriginal}
-                onCheckedChange={onMixOriginal}
-              />
-            </div>
+              </button>
+            </>
           )}
         </div>
-      )}
 
-      <div className="rounded-2xl border border-gray-200 bg-white flex flex-col min-h-[340px] max-h-[54vh] overflow-hidden">
+        {isBusiness && (
+          <p className="text-[10px] text-sky-700 truncate">
+            {t('music_lib.picker.business_note', {
+              defaultValue:
+                'Showing commercially cleared tracks and your own uploads for business accounts.',
+            })}
+          </p>
+        )}
+      </div>
+
+      {/* Scrollable Library Body */}
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-white">
         <MusicLibraryManager
           surface="posts"
           variant="light"
@@ -292,9 +211,94 @@ const AudioPickerContent = ({
         />
       </div>
 
-      <Button type="button" className="w-full" onClick={onClose}>
-        {t('music_lib.picker.done_btn', { defaultValue: 'Done' })}
-      </Button>
+      {/* Pinned Mobile Footer: Selected Track Mix + Always-Visible Done Button */}
+      <div className="px-3.5 py-2.5 border-t border-gray-200 bg-gray-50/95 shrink-0 space-y-2">
+        {selectedTrack && !hideMixControls && (
+          <div className="space-y-1.5 rounded-xl border border-rose-200 bg-rose-50/80 px-2.5 py-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0 flex-1 flex items-center gap-1.5">
+                <span className="truncate text-xs font-bold text-gray-900">
+                  {trackDisplayTitle(selectedTrack, i18n.language)}
+                  {selectedSource ? ` — ${selectedSource}` : ''}
+                </span>
+                {selectedHasPublisher && (
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] text-gray-600 shrink-0">
+                    <User className="h-2.5 w-2.5" aria-hidden="true" />
+                    <span className="truncate max-w-[90px]">
+                      {selectedTrack.publisher_name ||
+                        t('music_lib.attribution.famo_creator', {
+                          defaultValue: 'Famo Member',
+                        })}
+                    </span>
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => emitSelect(null)}
+                aria-label={t('music_lib.picker.remove_selected', {
+                  defaultValue: 'Remove selected track',
+                })}
+                className="h-6 w-6 rounded-full bg-white/80 hover:bg-rose-100 flex items-center justify-center text-gray-600 hover:text-rose-600 shrink-0"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {onVolume && (
+                <div className="flex items-center gap-2 flex-1 min-w-[140px]">
+                  <label
+                    htmlFor="studio-audio-volume"
+                    className="text-[11px] font-medium text-gray-700 whitespace-nowrap"
+                  >
+                    {t('music_lib.picker.volume_label', {
+                      defaultValue: 'Music volume',
+                    })}{' '}
+                    ({Math.round(volume * 100)}%)
+                  </label>
+                  <input
+                    id="studio-audio-volume"
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={volume}
+                    onChange={(event) => onVolume(Number(event.target.value))}
+                    className="flex-1 h-1.5 accent-rose-500 cursor-pointer"
+                  />
+                </div>
+              )}
+
+              {hasVideo && onMixOriginal && (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <label
+                    htmlFor="studio-audio-mix"
+                    className="text-[11px] font-medium text-gray-700 whitespace-nowrap"
+                  >
+                    {t('music_lib.picker.keep_original', {
+                      defaultValue: 'Keep original video audio',
+                    })}
+                  </label>
+                  <Switch
+                    id="studio-audio-mix"
+                    checked={mixOriginal}
+                    onCheckedChange={onMixOriginal}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        <Button
+          type="button"
+          className="w-full h-10 rounded-xl font-bold text-sm bg-rose-500 hover:bg-rose-600 text-white shadow-sm"
+          onClick={onClose}
+        >
+          {t('music_lib.picker.done_btn', { defaultValue: 'Done' })}
+        </Button>
+      </div>
     </div>
   );
 };
@@ -311,7 +315,7 @@ const AudioPickerSheet = ({ open, onOpenChange, ...props }) => {
       <DialogContent
         dir={isRtl ? 'rtl' : 'ltr'}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[88vh] overflow-y-auto bg-white text-gray-900 sm:max-w-lg"
+        className="w-[calc(100vw-1rem)] max-w-lg max-h-[88dvh] p-0 gap-0 overflow-hidden flex flex-col rounded-2xl bg-white text-gray-900"
       >
         {open && <AudioPickerContent {...props} onClose={() => onOpenChange?.(false)} />}
       </DialogContent>

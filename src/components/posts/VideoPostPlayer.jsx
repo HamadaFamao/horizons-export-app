@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Play, Volume2, VolumeX, Loader2 } from 'lucide-react';
-import { getFilterCss, overlayFontPx } from '@/lib/postFilters';
+import { ensureStudioSvgFilters, getFilterCss, overlayFontPx } from '@/lib/postFilters';
 import { recordViewProgress, safeMediaUrl } from '@/lib/postsService';
 import {
   claimPlayback,
@@ -18,6 +18,13 @@ const MUSIC_MIX_VIDEO_VOLUME = 0.35;
 const FIRST_REPORT_MS = 3000;
 const REPORT_EVERY_MS = 10000;
 const MIN_FINAL_REPORT_MS = 1500;
+
+function formatClock(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const mins = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${mins}:${String(rem).padStart(2, '0')}`;
+}
 
 function MediaOverlayBox({ aspect, fit = 'contain', overlays = [], children }) {
   const [setRef, size] = useElementSize();
@@ -93,6 +100,13 @@ export default function VideoPostPlayer({
   const [aspect, setAspect] = useState(null);
   const [buffering, setBuffering] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [scrubTime, setScrubTime] = useState({ current: 0, duration: 0 });
+  const [isScrubbing, setIsScrubbing] = useState(false);
+  const lastClockSyncRef = useRef(0);
+
+  useEffect(() => {
+    ensureStudioSvgFilters();
+  }, []);
 
   const src = safeMediaUrl(post.mediaUrl ?? post.media_url);
   const poster = safeMediaUrl(post.thumbnailUrl ?? post.thumbnail_url) || undefined;
@@ -103,7 +117,8 @@ export default function VideoPostPlayer({
   const trimStart = Math.max(0, Number(rawTrimStart) || 0);
   const filterCss = getFilterCss(post.filterPreset ?? post.filter_preset);
   const overlays = Array.isArray(post.textOverlays) ? post.textOverlays : Array.isArray(post.text_overlays) ? post.text_overlays : [];
-  const effectiveFit = fit || (overlays.length > 0 || (aspect && aspect > 0.8) ? 'contain' : 'cover');
+  const isMoment = (post.contentKind ?? post.content_kind) === 'moment';
+  const effectiveFit = fit || (isMoment ? 'cover' : overlays.length > 0 || (aspect && aspect > 0.8) ? 'contain' : 'cover');
   const shouldPlay = Boolean(active && !userPaused && pageVisible && src && !failed);
   const effectiveSoundOn = soundOn && !voiceActive;
   const originalAudio = post.originalAudio ?? post.original_audio ?? true;
@@ -226,6 +241,11 @@ export default function VideoPostPlayer({
     const video = event.currentTarget;
     if (video.videoWidth && video.videoHeight) setAspect(video.videoWidth / video.videoHeight);
     if (trimStart > 0 && video.currentTime < trimStart) video.currentTime = trimStart;
+    const trimEnd = rawTrimEnd != null && Number(rawTrimEnd) > trimStart ? Number(rawTrimEnd) : null;
+    const end = trimEnd ?? video.duration;
+    if (Number.isFinite(end) && end > trimStart) {
+      setScrubTime({ current: 0, duration: end - trimStart });
+    }
   };
 
   const handleTimeUpdate = (event) => {
@@ -250,12 +270,34 @@ export default function VideoPostPlayer({
       if (!video.paused) video.play().catch(() => {});
     }
 
-    if (progressRef.current && Number.isFinite(end) && end > trimStart) {
-      const pct = Math.min(1, Math.max(0, (current - trimStart) / (end - trimStart)));
-      progressRef.current.style.transform = `scaleX(${pct})`;
+    if (Number.isFinite(end) && end > trimStart) {
+      const clipDur = end - trimStart;
+      const clipCur = Math.min(clipDur, Math.max(0, current - trimStart));
+      const pct = Math.min(1, Math.max(0, clipCur / clipDur));
+      if (progressRef.current) {
+        progressRef.current.style.transform = `scaleX(${pct})`;
+      }
       if (pct > 0.9) state.completed = true;
+      const now = Date.now();
+      if (!isScrubbing && now - lastClockSyncRef.current >= 250) {
+        lastClockSyncRef.current = now;
+        setScrubTime({ current: clipCur, duration: clipDur });
+      }
     }
     if (active) flushWatch(false);
+  };
+
+  const handleSeekChange = (event) => {
+    event.stopPropagation();
+    const video = videoRef.current;
+    if (!video || scrubTime.duration <= 0) return;
+    const nextOffset = Math.min(scrubTime.duration, Math.max(0, Number(event.target.value) || 0));
+    video.currentTime = trimStart + nextOffset;
+    setScrubTime((prev) => ({ ...prev, current: nextOffset }));
+    if (progressRef.current) {
+      const pct = Math.min(1, Math.max(0, nextOffset / scrubTime.duration));
+      progressRef.current.style.transform = `scaleX(${pct})`;
+    }
   };
 
   const handleEnded = (event) => {
@@ -382,13 +424,55 @@ export default function VideoPostPlayer({
         </span>
       )}
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-white/20" aria-hidden="true">
+      {isReel && scrubTime.duration > 0 ? (
         <div
-          ref={progressRef}
-          className="h-full w-full origin-left bg-white/90 rtl:origin-right"
-          style={{ transform: 'scaleX(0)' }}
-        />
-      </div>
+          className="group/seek absolute inset-x-0 bottom-0 z-20 flex flex-col justify-end px-2 pb-1 pt-3"
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {(isScrubbing || !isMoment || scrubTime.duration >= 30) && (
+            <span className="pointer-events-none mb-1 self-start rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-white/90 backdrop-blur-sm">
+              {formatClock(scrubTime.current)} / {formatClock(scrubTime.duration)}
+            </span>
+          )}
+          <div className="relative flex h-3 items-center">
+            <div className="pointer-events-none relative h-1 w-full overflow-hidden rounded-full bg-white/25 transition-all group-hover/seek:h-1.5">
+              <div
+                ref={progressRef}
+                className="h-full w-full origin-left bg-rose-500 rtl:origin-right"
+                style={{ transform: 'scaleX(0)' }}
+              />
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={Math.max(0.1, scrubTime.duration)}
+              step={0.1}
+              value={Math.min(scrubTime.duration, scrubTime.current)}
+              onChange={handleSeekChange}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                setIsScrubbing(true);
+              }}
+              onPointerUp={(e) => {
+                e.stopPropagation();
+                setIsScrubbing(false);
+              }}
+              onPointerCancel={() => setIsScrubbing(false)}
+              aria-label={t('feed.video.seek', 'Seek video')}
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-white/20" aria-hidden="true">
+          <div
+            ref={progressRef}
+            className="h-full w-full origin-left bg-white/90 rtl:origin-right"
+            style={{ transform: 'scaleX(0)' }}
+          />
+        </div>
+      )}
     </div>
   );
 }

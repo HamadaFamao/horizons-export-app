@@ -42,17 +42,19 @@ import useCommentViewport from '@/hooks/useCommentViewport';
 import ProfileIdentity from '@/components/ProfileIdentity';
 import useSharedIdentities from '@/hooks/useSharedIdentities';
 import PostPrivacySettings from '@/components/profile/PostPrivacySettings';
-import { getFilterCss, overlayFontPx } from '@/lib/postFilters';
+import { ensureStudioSvgFilters, getFilterCss, overlayFontPx } from '@/lib/postFilters';
 import {
   deleteMyPost,
   formatTimeAgo,
   normalizeAudio,
+  normalizePost,
   normalizeTextOverlays,
   recordShare,
   recordViewProgress,
   updateMyPost,
 } from '@/lib/postsService';
 import PostAudioBadge from '@/components/posts/PostAudioBadge';
+import ReelsFeed from '@/components/posts/ReelsFeed';
 import ReportPostDialog from '@/components/posts/ReportPostDialog';
 import {
   claimPlayback,
@@ -218,6 +220,11 @@ export default function PostCard({
   const ownerMenuRef = useRef(null);
   const [playing, setPlaying] = useState(false);
   const [showLightbox, setShowLightbox] = useState(false);
+  const [showVideoReel, setShowVideoReel] = useState(false);
+
+  useEffect(() => {
+    ensureStudioSvgFilters();
+  }, []);
 
   const setCardElementRefs = useCallback(
     (node) => {
@@ -227,7 +234,7 @@ export default function PostCard({
     [setInViewRef]
   );
 
-  useSilentPreview(videoRef, silentPreview, previewBlocked || showComments, previewMuted);
+  useSilentPreview(videoRef, silentPreview, previewBlocked || showComments || showVideoReel, previewMuted);
 
   // ---- Watch progress reporting (`record_post_view_progress`) -------------------------
   const watchRef = useRef({ watched: 0, lastTime: null, sent: 0, lastSentAt: 0, completed: false });
@@ -309,6 +316,7 @@ export default function PostCard({
       !voiceActive &&
       !previewBlocked &&
       !showLightbox &&
+      !showVideoReel &&
       !showComments;
 
     if (!shouldPlayLicensed) {
@@ -342,6 +350,7 @@ export default function PostCard({
     voiceActive,
     previewBlocked,
     showLightbox,
+    showVideoReel,
     showComments,
     originalAudio,
     audioVolume,
@@ -385,8 +394,13 @@ export default function PostCard({
     playbackBridge.current = bridge;
     inline?.pause();
     postAudioPlayer.pause();
-    if (onOpenMedia) onOpenMedia(post.id, bridge);
-    else setShowLightbox(true);
+    if (onOpenMedia) {
+      onOpenMedia(post.id, bridge, postType);
+    } else if (postType === 'video') {
+      setShowVideoReel(true);
+    } else {
+      setShowLightbox(true);
+    }
   };
 
   useEffect(() => {
@@ -1542,6 +1556,22 @@ export default function PostCard({
           )}
         </div>
       )}
+
+      {showVideoReel &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <ReelsFeed
+            open={showVideoReel}
+            momentsOnly={(post.content_kind ?? post.contentKind) === 'moment'}
+            initialPosts={[normalizePost(post) || post]}
+            initialPostId={post.id}
+            onClose={() => {
+              setShowVideoReel(false);
+              onUpdate?.();
+            }}
+          />,
+          document.body
+        )}
 
       <MediaViewer
         onActionHost={setLocalActionHost}

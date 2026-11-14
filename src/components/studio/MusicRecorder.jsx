@@ -168,6 +168,8 @@ export default function MusicRecorder({
   maxDurationSec = 180,
   maxSizeBytes = RECORDING_STOP_BYTES,
   defaultAspectRatio = '9:16',
+  lockAspectRatio = false,
+  compact = false,
   autoOpenCamera = false,
 }) {
   const { t } = useTranslation();
@@ -179,7 +181,8 @@ export default function MusicRecorder({
     editorState?.sound ? Boolean(editorState?.mix?.original ?? true) : true
   );
   const [facing, setFacing] = useState('user');
-  const [aspectRatio, setAspectRatio] = useState(defaultAspectRatio);
+  const [aspectRatioState, setAspectRatio] = useState(lockAspectRatio ? '9:16' : defaultAspectRatio);
+  const aspectRatio = lockAspectRatio ? '9:16' : aspectRatioState;
   const [countdownEnabled, setCountdownEnabled] = useState(false);
   const [countdownRemaining, setCountdownRemaining] = useState(0);
 
@@ -381,7 +384,7 @@ export default function MusicRecorder({
           canvas.height,
           bgPresetRef.current,
           customBgImgRef.current,
-          getFilterCss(liveFilterRef.current),
+          getFilterCss(liveFilterRef.current, { forCanvas: true }),
           {
             mirror: facingRef.current === 'user',
             timeSec: (performance.now() - startTs) / 1000,
@@ -811,64 +814,69 @@ export default function MusicRecorder({
 
   return (
     <section
-      className="audio-draft panel space-y-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"
+      className={cn(
+        'famo-studio-modern panel rounded-2xl border border-gray-200 bg-white shadow-sm',
+        compact ? 'space-y-2 p-2.5 sm:p-3' : 'space-y-3 p-3.5'
+      )}
       aria-label={t('studio_ai.recorder.section_aria')}
     >
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-purple-100 text-purple-700">
-            <Video className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div>
-            <h2 className="text-sm font-bold text-gray-900">
-              {t('studio_ai.recorder.title')}
-              {reviewTools ? ` · ${t('studio_ai.recorder.local_review_badge')}` : ''}
-            </h2>
-            <p className="text-[11px] text-gray-500">
-              {t('studio_ai.recorder.subtitle', { minutes: maxMinutesLabel })}
-            </p>
+      {/* Compact Header (hidden while camera viewfinder is active in compact mode to save height) */}
+      {(!compact || !cameraVisible) && (
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-purple-100 text-purple-700">
+              <Video className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="truncate text-xs font-bold text-gray-900 sm:text-sm">
+                {t('studio_ai.recorder.title')}
+                {reviewTools ? ` · ${t('studio_ai.recorder.local_review_badge')}` : ''}
+              </h2>
+              {!compact && (
+                <p className="truncate text-[11px] text-gray-500">
+                  {t('studio_ai.recorder.subtitle', { minutes: maxMinutesLabel })}
+                </p>
+              )}
+            </div>
           </div>
+          {onCancel && phase === 'idle' && (
+            <button
+              type="button"
+              onClick={() => {
+                release();
+                onCancel();
+              }}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('studio_ai.recorder.close_btn')}
+            </button>
+          )}
         </div>
-        {onCancel && phase === 'idle' && (
-          <button
-            type="button"
-            onClick={() => {
-              release();
-              onCancel();
-            }}
-            className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('studio_ai.recorder.close_btn')}
-          </button>
-        )}
-      </div>
+      )}
 
       {!supported && (
-        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
           {t('studio_ai.recorder.unsupported_browser')}
         </p>
       )}
 
-      {/* Pre-Camera & Live Creative Controls */}
-      {phase !== 'take' && (
-        <div className="space-y-3">
-          {/* Quick Tool Pills: Music (Optional), Filters, Virtual Backgrounds, Aspect Ratio, 3s Timer */}
+      {/* Pre-Camera Controls (when camera viewfinder is NOT open yet) */}
+      {phase !== 'take' && !cameraVisible && (
+        <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              disabled={['recording', 'paused', 'countdown'].includes(phase)}
               onClick={() => setLicensedOpen(true)}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition',
+                'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition',
                 sound
                   ? 'border-rose-500 bg-rose-500 text-white'
                   : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
               )}
             >
               <Music className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="max-w-[9rem] truncate">
+              <span className="max-w-[8rem] truncate">
                 {sound ? sound.name : t('studio_ai.recorder.pick_music_optional')}
               </span>
             </button>
@@ -878,7 +886,7 @@ export default function MusicRecorder({
               onClick={() => setActiveTool((v) => (v === 'filters' ? 'none' : 'filters'))}
               aria-pressed={activeTool === 'filters'}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition',
+                'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition',
                 activeTool === 'filters' || liveFilter !== 'none'
                   ? 'border-purple-600 bg-purple-600 text-white'
                   : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
@@ -893,23 +901,22 @@ export default function MusicRecorder({
               onClick={() => setActiveTool((v) => (v === 'bg' ? 'none' : 'bg'))}
               aria-pressed={activeTool === 'bg'}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition',
+                'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition',
                 activeTool === 'bg' || bgPreset !== 'none'
                   ? 'border-indigo-600 bg-indigo-600 text-white'
                   : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
               )}
             >
-              <span>🌌</span>
+              <span aria-hidden="true">🌌</span>
               {t('studio_ai.recorder.backgrounds_btn')}
             </button>
 
             <button
               type="button"
-              disabled={['recording', 'paused', 'countdown'].includes(phase)}
               onClick={() => setCountdownEnabled((v) => !v)}
               aria-pressed={countdownEnabled}
               className={cn(
-                'inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition',
+                'inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-semibold transition',
                 countdownEnabled
                   ? 'border-amber-500 bg-amber-500 text-white'
                   : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
@@ -919,29 +926,33 @@ export default function MusicRecorder({
               3s
             </button>
 
-            <button
-              type="button"
-              disabled={['recording', 'paused', 'countdown'].includes(phase)}
-              onClick={() => setAspectRatio((r) => (r === '9:16' ? '16:9' : '9:16'))}
-              className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50"
-            >
-              {aspectRatio}
-            </button>
+            {lockAspectRatio ? (
+              <span className="inline-flex items-center rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-[11px] font-bold text-purple-800">
+                9:16
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAspectRatio((r) => (r === '9:16' ? '16:9' : '9:16'))}
+                className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-100"
+              >
+                {aspectRatio}
+              </button>
+            )}
           </div>
 
-          {/* Expandable Live Filters */}
           {activeTool === 'filters' && (
-            <div className="rounded-xl border border-purple-100 bg-purple-50/40 p-2.5">
+            <div className="rounded-xl border border-purple-100 bg-purple-50/40 p-2">
               <FilterPicker
+                compact
                 value={liveFilter}
                 onChange={(val) => setLiveFilter(FILTER_PRESETS.some((p) => p.id === val) ? val : 'none')}
               />
             </div>
           )}
 
-          {/* Expandable Live Virtual Backgrounds */}
           {activeTool === 'bg' && (
-            <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-2.5">
+            <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-2">
               <VirtualBackgroundPicker
                 compact
                 value={bgPreset}
@@ -952,89 +963,13 @@ export default function MusicRecorder({
             </div>
           )}
 
-          {/* Optional Selected Music Trim & Level Controls */}
-          {sound && !['recording', 'paused', 'countdown'].includes(phase) && (
-            <div className="space-y-2 rounded-xl border border-rose-100 bg-rose-50/50 p-3 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <p className="truncate font-semibold text-gray-900">
-                  🎵 {sound.name}
-                  {sound.provenance?.source === 'famo_licensed'
-                    ? ` · ✓ ${licenseLabel(sound.provenance.licenseType)}`
-                    : ''}
-                </p>
-                <button
-                  type="button"
-                  onClick={clearSelectedSound}
-                  className="rounded-full p-1 text-gray-500 hover:bg-rose-100 hover:text-rose-700"
-                  aria-label={t('studio_ai.recorder.remove_sound_aria')}
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <label className="block text-gray-700">
-                  {t('studio_ai.recorder.music_start', { seconds: offset.toFixed(1) })}
-                  <input
-                    aria-label={t('studio_ai.recorder.music_start_aria')}
-                    type="range"
-                    min="0"
-                    max={Math.max(0, sound.duration - 0.1)}
-                    step="0.1"
-                    value={offset}
-                    onChange={(e) => void configureSoundTiming(Number(e.target.value), level)}
-                    className="mt-1 w-full accent-rose-500"
-                  />
-                </label>
-                <label className="block text-gray-700">
-                  {t('studio_ai.recorder.music_level', { percent: Math.round(level * 100) })}
-                  <input
-                    aria-label={t('studio_ai.recorder.music_level_aria')}
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.05"
-                    value={level}
-                    onChange={(e) => void configureSoundTiming(offset, Number(e.target.value))}
-                    className="mt-1 w-full accent-rose-500"
-                  />
-                </label>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!music.current) return;
-                    music.current.currentTime = offset;
-                    music.current.volume = level;
-                    void music.current.play().catch(() => setError(t('studio_ai.recorder.err_music_preview')));
-                  }}
-                  className="rounded-lg border border-rose-200 bg-white px-2.5 py-1 font-medium text-rose-700 hover:bg-rose-50"
-                >
-                  ▶ {t('studio_ai.recorder.preview_music_btn')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!music.current) return;
-                    music.current.pause();
-                    void configureSoundTiming(Math.min(music.current.currentTime, sound.duration - 0.1), level);
-                  }}
-                  className="rounded-lg border border-gray-200 bg-white px-2.5 py-1 font-medium text-gray-700 hover:bg-gray-50"
-                >
-                  📍 {t('studio_ai.recorder.use_current_start_btn')}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Open Camera CTA when idle */}
           {phase === 'idle' && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={!supported || !draftSaved}
                 onClick={() => void openCamera(facing, mic)}
-                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-50"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 disabled:opacity-50"
               >
                 <Camera className="h-4 w-4" aria-hidden="true" />
                 {sound ? t('studio_ai.recorder.open_camera_with_music') : t('studio_ai.recorder.open_camera_btn')}
@@ -1054,78 +989,194 @@ export default function MusicRecorder({
         aria-hidden="true"
       />
 
-      {/* Live Studio Viewfinder */}
+      {/* Live Studio Viewfinder with Docked Side Controls (No Up/Down Scrolling Needed) */}
       {cameraVisible && (
-        <div className="relative overflow-hidden rounded-2xl bg-gray-950">
+        <div className="relative mx-auto overflow-hidden rounded-2xl bg-gray-950">
           <canvas
             ref={renderCanvasRef}
             aria-label={t('studio_ai.recorder.live_preview_aria')}
             className={cn(
-              'mx-auto block w-full object-contain',
-              aspectRatio === '9:16' ? 'max-h-[56vh]' : 'max-h-[46vh]'
+              'mx-auto block',
+              aspectRatio === '9:16'
+                ? 'aspect-[9/16] max-h-[52dvh] w-auto object-cover'
+                : 'max-h-[46dvh] w-full object-contain'
             )}
           />
 
-          {/* Top HUD: REC indicator + timer + camera flip + mic toggle */}
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 bg-gradient-to-b from-black/70 to-transparent p-3 text-white">
-            <div className="flex items-center gap-2">
+          {/* Top HUD: REC indicator + timer + camera flip + mic + close */}
+          <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-2 bg-gradient-to-b from-black/75 to-transparent p-2.5 text-white">
+            <div className="flex min-w-0 items-center gap-1.5">
               {['recording', 'paused'].includes(phase) ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1 text-xs font-bold backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-xs font-bold backdrop-blur-sm">
                   <span
                     className={cn(
-                      'h-2.5 w-2.5 rounded-full',
+                      'h-2 w-2 rounded-full',
                       phase === 'recording' ? 'animate-pulse bg-red-500' : 'bg-amber-400'
                     )}
                   />
                   {formatDuration(elapsedSec)} / {formatDuration(maxDurationSec)}
                 </span>
               ) : (
-                <span className="rounded-full bg-black/55 px-2.5 py-1 text-xs font-medium backdrop-blur-sm">
-                  {t('studio_ai.recorder.status_ready')}
+                <span className="rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold backdrop-blur-sm">
+                  {t('studio_ai.recorder.status_ready')} · {aspectRatio}
+                </span>
+              )}
+              {sound && (
+                <span className="max-w-[7.5rem] truncate rounded-full bg-rose-600/85 px-2 py-0.5 text-[11px] font-medium backdrop-blur-sm">
+                  🎵 {sound.name}
                 </span>
               )}
             </div>
 
             {phase === 'ready' && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => void toggleMicWhileReady()}
                   aria-pressed={mic}
                   aria-label={t('studio_ai.recorder.toggle_mic_aria')}
                   className={cn(
-                    'flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-sm transition',
+                    'flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-sm transition',
                     mic ? 'bg-emerald-500/85 text-white' : 'bg-black/60 text-white/80'
                   )}
                 >
-                  {mic ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
+                  {mic ? <Mic className="h-3.5 w-3.5" /> : <MicOff className="h-3.5 w-3.5" />}
                 </button>
                 <button
                   type="button"
                   onClick={() => void openCamera(facing === 'user' ? 'environment' : 'user', mic)}
                   aria-label={t('studio_ai.recorder.switch_camera_btn')}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm hover:bg-black/80"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm hover:bg-black/80"
                 >
-                  <FlipHorizontal2 className="h-4 w-4" />
+                  <FlipHorizontal2 className="h-3.5 w-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     release();
                     setPhase('idle');
+                    onCancel?.();
                   }}
                   aria-label={t('studio_ai.recorder.close_camera_btn')}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm hover:bg-black/80"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm hover:bg-black/80"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-3.5 w-3.5" />
                 </button>
               </div>
             )}
           </div>
 
+          {/* Right/End Floating Quick Settings Rail Directly Beside Video Screen */}
+          <div className="absolute end-2.5 top-12 z-10 flex flex-col items-end gap-1.5">
+            {!['recording', 'paused', 'countdown'].includes(phase) && (
+              <button
+                type="button"
+                onClick={() => setLicensedOpen(true)}
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold shadow backdrop-blur-md transition',
+                  sound ? 'bg-rose-500 text-white' : 'bg-black/60 text-white hover:bg-black/80'
+                )}
+              >
+                <Music className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t('studio_ai.uploader.tab_music', 'Music')}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setActiveTool((v) => (v === 'filters' ? 'none' : 'filters'))}
+              aria-pressed={activeTool === 'filters'}
+              className={cn(
+                'inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold shadow backdrop-blur-md transition',
+                activeTool === 'filters' || liveFilter !== 'none'
+                  ? 'bg-purple-600 text-white'
+                  : 'bg-black/60 text-white hover:bg-black/80'
+              )}
+            >
+              <Palette className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t('studio_ai.recorder.filters_btn')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTool((v) => (v === 'bg' ? 'none' : 'bg'))}
+              aria-pressed={activeTool === 'bg'}
+              className={cn(
+                'inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold shadow backdrop-blur-md transition',
+                activeTool === 'bg' || bgPreset !== 'none'
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-black/60 text-white hover:bg-black/80'
+              )}
+            >
+              <span aria-hidden="true">🌌</span>
+              <span>{t('studio_ai.recorder.backgrounds_btn')}</span>
+            </button>
+
+            {!['recording', 'paused', 'countdown'].includes(phase) && (
+              <button
+                type="button"
+                onClick={() => setCountdownEnabled((v) => !v)}
+                aria-pressed={countdownEnabled}
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-bold shadow backdrop-blur-md transition',
+                  countdownEnabled ? 'bg-amber-500 text-white' : 'bg-black/60 text-white hover:bg-black/80'
+                )}
+              >
+                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                3s
+              </button>
+            )}
+
+            {!lockAspectRatio && !['recording', 'paused', 'countdown'].includes(phase) && (
+              <button
+                type="button"
+                onClick={() => setAspectRatio((r) => (r === '9:16' ? '16:9' : '9:16'))}
+                className="inline-flex items-center rounded-full bg-black/60 px-2.5 py-1.5 text-[11px] font-bold text-white shadow backdrop-blur-md hover:bg-black/80"
+              >
+                {aspectRatio}
+              </button>
+            )}
+          </div>
+
+          {/* Floating In-Screen Tool Drawer (Filters / Backgrounds) */}
+          {(activeTool === 'filters' || activeTool === 'bg') && (
+            <div className="absolute inset-x-2 bottom-16 z-20 max-h-[44%] overflow-y-auto rounded-xl border border-white/25 bg-white/95 p-2 shadow-xl backdrop-blur-md">
+              <div className="mb-1 flex items-center justify-between">
+                <span className="text-[11px] font-bold text-gray-800">
+                  {activeTool === 'filters'
+                    ? t('studio_ai.recorder.filters_btn')
+                    : t('studio_ai.recorder.backgrounds_btn')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveTool('none')}
+                  className="rounded-full p-0.5 text-gray-500 hover:bg-gray-200 hover:text-gray-800"
+                  aria-label={t('common.close', 'Close')}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              {activeTool === 'filters' ? (
+                <FilterPicker
+                  compact
+                  value={liveFilter}
+                  onChange={(val) => setLiveFilter(FILTER_PRESETS.some((p) => p.id === val) ? val : 'none')}
+                />
+              ) : (
+                <VirtualBackgroundPicker
+                  compact
+                  value={bgPreset}
+                  onChange={setBgPreset}
+                  customBgUrl={customBgUrl}
+                  onCustomBgChange={handleCustomBgSelect}
+                />
+              )}
+            </div>
+          )}
+
           {/* 3-2-1 Countdown Overlay */}
           {phase === 'countdown' && countdownRemaining > 0 && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/45 text-white backdrop-blur-[2px]">
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/45 text-white backdrop-blur-[2px]">
               <span className="text-7xl font-black drop-shadow-lg">{countdownRemaining}</span>
               <button
                 type="button"
@@ -1143,15 +1194,15 @@ export default function MusicRecorder({
           )}
 
           {/* Bottom Camera Shutter Controls */}
-          <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-4 bg-gradient-to-t from-black/80 to-transparent p-4">
+          <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-center gap-3 bg-gradient-to-t from-black/80 to-transparent p-3">
             {phase === 'ready' && (
               <button
                 type="button"
                 disabled={!draftSaved}
                 onClick={handleStartClick}
-                className="inline-flex items-center gap-2 rounded-full bg-rose-600 px-6 py-3 text-sm font-bold text-white shadow-lg ring-4 ring-white/30 transition hover:bg-rose-500 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-full bg-rose-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg ring-4 ring-white/30 transition hover:bg-rose-500 disabled:opacity-50"
               >
-                <span className="h-3 w-3 rounded-full bg-white" aria-hidden="true" />
+                <span className="h-2.5 w-2.5 rounded-full bg-white" aria-hidden="true" />
                 {sound ? t('studio_ai.recorder.start_with_music_btn') : t('studio_ai.recorder.start_btn')}
               </button>
             )}
@@ -1161,16 +1212,16 @@ export default function MusicRecorder({
                 <button
                   type="button"
                   onClick={() => void handlePauseResume()}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-md hover:bg-white/30"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-md hover:bg-white/30"
                 >
                   {phase === 'paused' ? (
                     <>
-                      <Play className="h-4 w-4" aria-hidden="true" />
+                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
                       {t('studio_ai.recorder.resume_btn')}
                     </>
                   ) : (
                     <>
-                      <Pause className="h-4 w-4" aria-hidden="true" />
+                      <Pause className="h-3.5 w-3.5" aria-hidden="true" />
                       {t('studio_ai.recorder.pause_btn')}
                     </>
                   )}
@@ -1178,9 +1229,9 @@ export default function MusicRecorder({
                 <button
                   type="button"
                   onClick={stop}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg ring-2 ring-white/40 hover:bg-rose-500"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-lg ring-2 ring-white/40 hover:bg-rose-500"
                 >
-                  <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                  <Square className="h-3 w-3 fill-current" aria-hidden="true" />
                   {t('studio_ai.recorder.stop_btn')}
                 </button>
               </>
@@ -1189,8 +1240,58 @@ export default function MusicRecorder({
         </div>
       )}
 
+      {/* Compact Optional Selected Music Trim Bar (collapsible/compact below viewfinder when ready) */}
+      {sound && !['recording', 'paused', 'countdown', 'take'].includes(phase) && (
+        <div className="space-y-1.5 rounded-xl border border-rose-100 bg-rose-50/60 p-2 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <p className="truncate font-semibold text-gray-900">
+              🎵 {sound.name}
+              {sound.provenance?.source === 'famo_licensed'
+                ? ` · ✓ ${licenseLabel(sound.provenance.licenseType)}`
+                : ''}
+            </p>
+            <button
+              type="button"
+              onClick={clearSelectedSound}
+              className="rounded-full p-1 text-gray-500 hover:bg-rose-100 hover:text-rose-700"
+              aria-label={t('studio_ai.recorder.remove_sound_aria')}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block text-[11px] text-gray-700">
+              {t('studio_ai.recorder.music_start', { seconds: offset.toFixed(1) })}
+              <input
+                aria-label={t('studio_ai.recorder.music_start_aria')}
+                type="range"
+                min="0"
+                max={Math.max(0, sound.duration - 0.1)}
+                step="0.1"
+                value={offset}
+                onChange={(e) => void configureSoundTiming(Number(e.target.value), level)}
+                className="mt-0.5 w-full accent-rose-500"
+              />
+            </label>
+            <label className="block text-[11px] text-gray-700">
+              {t('studio_ai.recorder.music_level', { percent: Math.round(level * 100) })}
+              <input
+                aria-label={t('studio_ai.recorder.music_level_aria')}
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                value={level}
+                onChange={(e) => void configureSoundTiming(offset, Number(e.target.value))}
+                className="mt-0.5 w-full accent-rose-500"
+              />
+            </label>
+          </div>
+        </div>
+      )}
+
       {phase === 'opening' && (
-        <div className="flex items-center justify-between rounded-xl bg-gray-50 p-3 text-xs text-gray-700">
+        <div className="flex items-center justify-between rounded-xl bg-gray-50 p-2.5 text-xs text-gray-700">
           <span role="status">{t('studio_ai.recorder.status_opening')}</span>
           <button
             type="button"
@@ -1210,22 +1311,21 @@ export default function MusicRecorder({
         ref={music}
         src={soundUrl || undefined}
         preload="auto"
-        controls={Boolean(sound && phase === 'idle')}
+        hidden
         onTimeUpdate={(e) => {
           if (phase !== 'recording') setMusicTime(e.target.currentTime);
         }}
-        className="w-full"
       />
 
       {sound && ['recording', 'paused'].includes(phase) && (
-        <p className="text-xs text-gray-600" aria-label={t('studio_ai.recorder.music_time_aria')}>
+        <p className="text-[11px] text-gray-600" aria-label={t('studio_ai.recorder.music_time_aria')}>
           🎵 {musicTime.toFixed(1)} / {sound.duration.toFixed(1)}s
         </p>
       )}
 
       {/* Recorded Take Review */}
       {phase === 'take' && take && (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <div className="overflow-hidden rounded-2xl bg-gray-950">
             <video
               aria-label={t('studio_ai.recorder.recorded_preview_aria')}
@@ -1233,11 +1333,15 @@ export default function MusicRecorder({
               controls
               playsInline
               preload="auto"
-              className="mx-auto max-h-[52vh] w-full object-contain"
+              className={cn(
+                'mx-auto block',
+                aspectRatio === '9:16'
+                  ? 'aspect-[9/16] max-h-[46dvh] w-auto object-cover'
+                  : 'max-h-[46dvh] w-full object-contain'
+              )}
             />
           </div>
-          <p className="text-xs text-gray-600">{t('studio_ai.recorder.take_ready_hint')}</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-2">
             <button
               type="button"
               disabled={busy}
@@ -1245,16 +1349,16 @@ export default function MusicRecorder({
                 setTake(null);
                 void openCamera(facing, mic);
               }}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-50"
             >
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               {t('studio_ai.recorder.retake_btn')}
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => void keepTake()}
-              className="inline-flex flex-[2] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-50"
+              className="inline-flex flex-[2] items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-50"
             >
               <Check className="h-4 w-4" aria-hidden="true" />
               {t('studio_ai.recorder.use_clip_btn')}

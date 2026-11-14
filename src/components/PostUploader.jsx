@@ -34,7 +34,7 @@ import StudioTimeline from '@/components/studio/StudioTimeline';
 import CoverFramePicker from '@/components/studio/CoverFramePicker';
 import StudioPreview from '@/components/studio/StudioPreview';
 import VirtualBackgroundPicker from '@/components/studio/VirtualBackgroundPicker';
-import AiVideoGeneratorModal from '@/components/studio/AiVideoGeneratorModal';
+import AiVideoGeneratorModal, { VipDiamondAiBadge } from '@/components/studio/AiVideoGeneratorModal';
 import MusicRecorder from '@/components/studio/MusicRecorder';
 import { bakeMediaWithStudioBackground } from '@/lib/aiVideoRenderer';
 import {
@@ -863,6 +863,16 @@ export default function PostUploader({
           p_thumbnail_url: thumbnailUrl,
           p_visibility: visibility,
           p_is_public: postData.is_public,
+          p_content_kind: effectiveContentKind,
+          p_duration_seconds: effectiveDuration,
+          p_audio_track_id: selectedTrack?.id || null,
+          p_audio_volume: audioVolume,
+          p_original_audio: mixOriginal,
+          p_filter_preset: activeFilterForRpc,
+          p_text_overlays: textOverlays,
+          p_trim_start_sec: isTrimStartSet ? trimStart : null,
+          p_trim_end_sec: isTrimEndSet ? trimEnd : null,
+          p_hashtags: extractHashtags(caption),
         });
         if (error) throw error;
         if (!result?.success) throw new Error(t('studio_ai.uploader.err_admin_create_failed'));
@@ -1110,11 +1120,9 @@ export default function PostUploader({
             },
           })}
 
-        {type === 'video' && (
+        {type === 'video' && !(draftMode && renderRecorder && !preview) && !isShortMode && (
           <p className="mb-2.5 text-xs text-gray-500">
-            {isShortMode
-              ? t('studio_ai.uploader.video_limit_short', { maxMb: maxVideoMb, minutes: maxDurationMin })
-              : t('studio_ai.uploader.video_limit_long', { maxMb: maxVideoMb, minutes: maxDurationMin })}
+            {t('studio_ai.uploader.video_limit_long', { maxMb: maxVideoMb, minutes: maxDurationMin })}
           </p>
         )}
 
@@ -1134,7 +1142,7 @@ export default function PostUploader({
         {/* Standard Video Source Area: Live Camera Studio + Device Upload + AI Video Studio */}
         {type !== 'text' && !preview && !(draftMode && renderRecorder && type === 'video') && (
           type === 'video' ? (
-            <div className="space-y-3">
+            <div className="famo-studio-modern space-y-3">
               {!cameraStudioOpen && (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <button
@@ -1167,10 +1175,11 @@ export default function PostUploader({
                     type="button"
                     disabled={draftMode && !localDraftSaved}
                     onClick={() => setAiModalOpen(true)}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 py-3 px-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-95"
+                    className="flex flex-wrap items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 py-2.5 px-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-95"
                   >
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{t('studio_ai.uploader.generate_ai_video_btn')}</span>
+                    <VipDiamondAiBadge compact />
                   </button>
                 </div>
               )}
@@ -1196,6 +1205,8 @@ export default function PostUploader({
                     reviewTools={false}
                     mixOnDevice
                     autoOpenCamera
+                    compact={isShortMode}
+                    lockAspectRatio={isShortMode}
                     maxDurationSec={maxDurationSec}
                     maxSizeBytes={draftMode ? RECORDING_STOP_BYTES : MAX_STANDARD_VIDEO_BYTES - 4 * 1024 * 1024}
                     defaultAspectRatio={isShortMode ? '9:16' : '16:9'}
@@ -1224,19 +1235,17 @@ export default function PostUploader({
           )
         )}
 
-        {/* Media Preview + Live AI Virtual Background Compositing */}
-        {type !== 'text' && preview && (
+        {/* COMPACT SIDE-BY-SIDE MOMENT / STORY STUDIO DOCK (No Up/Down Scrolling Needed) */}
+        {isShortMode && (type === 'photo' || type === 'video') && preview ? (
           <div
             ref={momentPreviewRef}
             tabIndex={momentLayout ? -1 : undefined}
             aria-label={momentLayout ? t('studio_ai.uploader.saved_preview_aria') : undefined}
-            className={cn(
-              'relative mb-3 overflow-hidden rounded-2xl transition-all',
-              momentLayout && 'moment-preview'
-            )}
+            className="famo-studio-modern mb-2.5 space-y-2"
           >
-            <div className="relative z-[1]">
-              {showInteractiveStudioPreview ? (
+            <div className="flex items-stretch gap-2.5">
+              {/* Strict 9:16 Mobile Screen Preview */}
+              <div className="relative w-[138px] shrink-0 overflow-hidden rounded-2xl bg-black sm:w-[180px]">
                 <StudioPreview
                   kind={type === 'video' ? 'video' : 'image'}
                   mediaUrl={preview}
@@ -1244,7 +1253,8 @@ export default function PostUploader({
                   filterPreset={filterPreset}
                   bgPreset={bgPreset}
                   customBgUrl={customBgUrl}
-                  aspectClass={isShortMode ? 'aspect-[9/16] max-w-[320px]' : 'aspect-video max-w-[560px]'}
+                  aspectClass="aspect-[9/16] w-full"
+                  fit="cover"
                   overlays={textOverlays}
                   selectedOverlayId={selectedOverlayId}
                   onSelectOverlay={setSelectedOverlayId}
@@ -1255,193 +1265,237 @@ export default function PostUploader({
                   audioVolume={audioVolume}
                   mixOriginal={mixOriginal}
                 />
-              ) : type === 'photo' ? (
-                <img src={preview} alt={t('studio_ai.uploader.media_preview_alt')} className="max-h-72 w-full object-cover" />
-              ) : (
-                <video
-                  src={preview}
-                  className={momentLayout ? 'w-full object-contain' : 'max-h-72 w-full object-cover'}
-                  controls
-                  playsInline
-                />
-              )}
-            </div>
-
-            <button
-              type="button"
-              aria-label={t('studio_ai.uploader.remove_media_aria')}
-              onClick={handleRemoveFile}
-              className="absolute end-2.5 top-2.5 z-10 rounded-full bg-black/65 p-1.5 text-white hover:bg-black/85"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-
-        {/* Pro Visual Editor Toolbar — Unlocked for ALL modes (New Post, Moment, Story) */}
-        {(type === 'photo' || type === 'video') && preview && (
-          <div className="mb-3 rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50/60 via-white to-indigo-50/40 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setEnhanceOpen((v) => !v)}
-                aria-expanded={enhanceOpen}
-                className="inline-flex items-center gap-2 text-start text-xs font-bold text-gray-800 hover:text-rose-600 focus-visible:outline-none"
-              >
-                <Sparkles className="h-4 w-4 text-rose-500" aria-hidden="true" />
-                <span>{t('studio_ai.uploader.pro_editor_title')}</span>
-                <ChevronDown
-                  className={cn('h-4 w-4 text-gray-500 transition-transform', enhanceOpen && 'rotate-180')}
-                  aria-hidden="true"
-                />
-              </button>
-
-              {!enhanceOpen && (
-                <button
-                  type="button"
-                  onClick={() => setAudioSheetOpen(true)}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition',
-                    selectedTrack
-                      ? 'bg-rose-500 text-white shadow-sm hover:bg-rose-600'
-                      : 'border border-rose-200 bg-white text-rose-600 hover:bg-rose-50'
-                  )}
-                >
-                  <Music className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="max-w-[10rem] truncate">
-                    {selectedTrack
-                      ? preferArMeta && selectedTrack.title_ar
-                        ? selectedTrack.title_ar
-                        : selectedTrack.title
-                      : t('studio_ai.uploader.choose_music_btn')}
-                  </span>
-                </button>
-              )}
-            </div>
-
-            {selectedTrack && !enhanceOpen && (
-              <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-rose-100 bg-white/80 px-2.5 py-1.5 text-xs text-gray-700">
-                <span className="truncate font-medium">
-                  🎵 {preferArMeta && selectedTrack.title_ar ? selectedTrack.title_ar : selectedTrack.title} ·{' '}
-                  {licenseLabel(selectedTrack.license_type)}
+                <span className="pointer-events-none absolute start-2 top-2 z-10 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+                  9:16
                 </span>
                 <button
                   type="button"
-                  onClick={() => setSelectedTrack(null)}
-                  className="text-gray-400 hover:text-rose-600"
-                  aria-label={t('studio_ai.uploader.remove_music_aria')}
+                  aria-label={t('studio_ai.uploader.remove_media_aria')}
+                  onClick={handleRemoveFile}
+                  className="absolute end-1.5 top-1.5 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black/90"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
-            )}
 
-            {enhanceOpen && (
-              <div className="mt-3 space-y-3 border-t border-rose-100 pt-3">
-                <div className="flex flex-wrap gap-1.5">
+              {/* Right/End Column: Settings Buttons Directly Next to Video + Compact Caption */}
+              <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+                <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setEnhanceTab('filters')}
+                    onClick={() => {
+                      if (enhanceOpen && enhanceTab === 'filters') {
+                        setEnhanceOpen(false);
+                      } else {
+                        setEnhanceTab('filters');
+                        setEnhanceOpen(true);
+                      }
+                    }}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
-                      enhanceTab === 'filters'
-                        ? 'bg-gray-900 text-white'
-                        : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                      'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition',
+                      enhanceOpen && enhanceTab === 'filters'
+                        ? 'border-purple-600 bg-purple-600 text-white'
+                        : filterPreset !== 'none'
+                          ? 'border-purple-300 bg-purple-50 text-purple-800'
+                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
                     )}
                   >
-                    <Palette className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t('studio_ai.uploader.tab_filters')}
-                    {filterPreset !== 'none' ? ' •' : ''}
+                    <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t('studio_ai.uploader.tab_filters')}</span>
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => setEnhanceTab('bg')}
+                    onClick={() => {
+                      if (enhanceOpen && enhanceTab === 'bg') {
+                        setEnhanceOpen(false);
+                      } else {
+                        setEnhanceTab('bg');
+                        setEnhanceOpen(true);
+                      }
+                    }}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
-                      enhanceTab === 'bg'
-                        ? 'bg-gray-900 text-white'
-                        : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                      'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition',
+                      enhanceOpen && enhanceTab === 'bg'
+                        ? 'border-indigo-600 bg-indigo-600 text-white'
+                        : bgPreset !== 'none'
+                          ? 'border-indigo-300 bg-indigo-50 text-indigo-800'
+                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
                     )}
                   >
-                    <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t('studio_ai.uploader.tab_backgrounds')}
-                    {bgPreset !== 'none' ? ' •' : ''}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setEnhanceTab('text')}
-                    className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
-                      enhanceTab === 'text'
-                        ? 'bg-gray-900 text-white'
-                        : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-                    )}
-                  >
-                    <Type className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t('studio_ai.uploader.tab_overlays')}
-                    {textOverlays.length > 0 ? ` (${textOverlays.length})` : ''}
+                    <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t('studio_ai.uploader.tab_backgrounds')}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setAudioSheetOpen(true)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                      'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition',
                       selectedTrack
-                        ? 'bg-rose-600 text-white'
-                        : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                        ? 'border-rose-600 bg-rose-600 text-white'
+                        : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
                     )}
                   >
-                    <Music className="h-3.5 w-3.5" aria-hidden="true" />
-                    {t('studio_ai.uploader.tab_music')}
-                    {selectedTrack ? ' •' : ''}
+                    <Music className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">
+                      {selectedTrack
+                        ? preferArMeta && selectedTrack.title_ar
+                          ? selectedTrack.title_ar
+                          : selectedTrack.title
+                        : t('studio_ai.uploader.tab_music')}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (enhanceOpen && enhanceTab === 'text') {
+                        setEnhanceOpen(false);
+                      } else {
+                        setEnhanceTab('text');
+                        setEnhanceOpen(true);
+                      }
+                    }}
+                    className={cn(
+                      'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition',
+                      enhanceOpen && enhanceTab === 'text'
+                        ? 'border-amber-600 bg-amber-600 text-white'
+                        : textOverlays.length > 0
+                          ? 'border-amber-300 bg-amber-50 text-amber-800'
+                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                    )}
+                  >
+                    <Type className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t('studio_ai.uploader.tab_overlays')}</span>
                   </button>
 
                   {type === 'video' && videoDuration > 0 && (
                     <>
                       <button
                         type="button"
-                        onClick={() => setEnhanceTab('trim')}
+                        onClick={() => {
+                          if (enhanceOpen && enhanceTab === 'trim') {
+                            setEnhanceOpen(false);
+                          } else {
+                            setEnhanceTab('trim');
+                            setEnhanceOpen(true);
+                          }
+                        }}
                         className={cn(
-                          'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
-                          enhanceTab === 'trim'
-                            ? 'bg-gray-900 text-white'
-                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                          'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition',
+                          enhanceOpen && enhanceTab === 'trim'
+                            ? 'border-gray-900 bg-gray-900 text-white'
+                            : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
                         )}
                       >
-                        <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t('studio_ai.uploader.tab_trim')}
-                        {trimStart > 0.05 || (trimEnd != null && trimEnd < videoDuration - 0.05)
-                          ? ` (${formatDuration(Math.max(0, (trimEnd ?? videoDuration) - trimStart))})`
-                          : ''}
+                        <Scissors className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{t('studio_ai.uploader.tab_trim')}</span>
                       </button>
 
                       <button
                         type="button"
-                        onClick={() => setEnhanceTab('cover')}
+                        onClick={() => {
+                          if (enhanceOpen && enhanceTab === 'cover') {
+                            setEnhanceOpen(false);
+                          } else {
+                            setEnhanceTab('cover');
+                            setEnhanceOpen(true);
+                          }
+                        }}
                         className={cn(
-                          'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
-                          enhanceTab === 'cover'
-                            ? 'bg-gray-900 text-white'
-                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                          'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-bold transition',
+                          enhanceOpen && enhanceTab === 'cover'
+                            ? 'border-gray-900 bg-gray-900 text-white'
+                            : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
                         )}
                       >
-                        <Film className="h-3.5 w-3.5" aria-hidden="true" />
-                        {t('studio_ai.uploader.tab_cover')}
+                        <Film className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{t('studio_ai.uploader.tab_cover')}</span>
                       </button>
                     </>
                   )}
                 </div>
 
+                {selectedTrack && (
+                  <div className="flex items-center justify-between gap-1 rounded-lg border border-rose-100 bg-rose-50/70 px-2 py-1 text-[11px] text-rose-900">
+                    <span className="truncate font-medium">
+                      🎵 {preferArMeta && selectedTrack.title_ar ? selectedTrack.title_ar : selectedTrack.title}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTrack(null)}
+                      className="shrink-0 text-rose-500 hover:text-rose-700"
+                      aria-label={t('studio_ai.uploader.remove_music_aria')}
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                )}
+
+                {/* Compact Caption Input Right Next to Preview */}
+                <div className="space-y-1">
+                  <textarea
+                    id={draftMode ? 'local-post-caption' : undefined}
+                    aria-label={t('studio_ai.uploader.caption_aria')}
+                    value={caption}
+                    onChange={(e) => setCaption(e.target.value)}
+                    placeholder={
+                      draftMode
+                        ? t('studio_ai.uploader.caption_placeholder_draft')
+                        : t('studio_ai.uploader.caption_placeholder')
+                    }
+                    maxLength={captionLimit}
+                    rows={2}
+                    dir="auto"
+                    className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-2.5 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-300"
+                  />
+                  <div className="flex items-center gap-1">
+                    <input
+                      id="post-hashtags"
+                      value={tagDraft}
+                      onChange={(e) => {
+                        setTagDraft(e.target.value);
+                        setTagError('');
+                      }}
+                      placeholder="#hashtags"
+                      maxLength={200}
+                      className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2 py-1 text-[11px]"
+                    />
+                    {tagDraft.trim() && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          try {
+                            setCaption(addHashtags(caption, tagDraft));
+                            setTagDraft('');
+                            setTagError('');
+                          } catch (e) {
+                            setTagError(e.message);
+                          }
+                        }}
+                        className="shrink-0 rounded-lg bg-indigo-600 px-2 py-1 text-[11px] font-bold text-white"
+                      >
+                        +
+                      </button>
+                    )}
+                  </div>
+                  {tagError && <p role="alert" className="text-[11px] text-red-600">{tagError}</p>}
+                </div>
+              </div>
+            </div>
+
+            {/* Compact Docked Active Tool Panel Right Below Preview */}
+            {enhanceOpen && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2">
                 {enhanceTab === 'filters' && (
-                  <FilterPicker value={filterPreset} onChange={setFilterPreset} />
+                  <FilterPicker compact value={filterPreset} onChange={setFilterPreset} />
                 )}
 
                 {enhanceTab === 'bg' && (
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <VirtualBackgroundPicker
+                      compact
                       value={bgPreset}
                       onChange={setBgPreset}
                       customBgUrl={customBgUrl}
@@ -1467,84 +1521,48 @@ export default function PostUploader({
                 )}
 
                 {enhanceTab === 'text' && (
-                  <div className="space-y-3">
-                    {/* Quick Sticker & Smart Badge Bar */}
-                    <div className="rounded-xl border border-indigo-100 bg-white/90 p-2.5">
-                      <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-gray-600">
-                        <Sticker className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
-                        <span>{t('studio_ai.uploader.quick_stickers_label')}</span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        {QUICK_EMOJI_STICKERS.map((emoji) => (
-                          <button
-                            key={emoji}
-                            type="button"
-                            onClick={() => handleAddQuickOverlay(emoji, { size: 0.11, bg: false })}
-                            className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-base transition hover:scale-105 hover:bg-indigo-50"
-                            aria-label={`${t('studio_ai.uploader.add_sticker_aria')} ${emoji}`}
-                          >
-                            {emoji}
-                          </button>
-                        ))}
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-1">
+                      {QUICK_EMOJI_STICKERS.map((emoji) => (
                         <button
+                          key={emoji}
                           type="button"
-                          onClick={() =>
-                            handleAddQuickOverlay(t('studio_ai.uploader.badge_mood_default'), {
-                              size: 0.055,
-                              color: '#fbbf24',
-                              bg: true,
-                              y: 0.18,
-                            })
-                          }
-                          className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+                          onClick={() => handleAddQuickOverlay(emoji, { size: 0.11, bg: false })}
+                          className="rounded-lg border border-gray-200 bg-white px-2 py-0.5 text-sm hover:bg-indigo-50"
+                          aria-label={`${t('studio_ai.uploader.add_sticker_aria')} ${emoji}`}
                         >
-                          {t('studio_ai.uploader.badge_mood_btn')}
+                          {emoji}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAddQuickOverlay(t('studio_ai.uploader.badge_poll_default'), {
-                              size: 0.05,
-                              color: '#38bdf8',
-                              bg: true,
-                              y: 0.28,
-                            })
-                          }
-                          className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800 transition hover:bg-sky-100"
-                        >
-                          {t('studio_ai.uploader.badge_poll_btn')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAddQuickOverlay(t('studio_ai.uploader.badge_location_default'), {
-                              size: 0.05,
-                              color: '#34d399',
-                              bg: true,
-                              y: 0.78,
-                            })
-                          }
-                          className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
-                        >
-                          {t('studio_ai.uploader.badge_location_btn')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAddQuickOverlay(t('studio_ai.uploader.badge_banner_default'), {
-                              size: 0.058,
-                              color: '#ffffff',
-                              bg: true,
-                              y: 0.84,
-                            })
-                          }
-                          className="rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-800 transition hover:bg-purple-100"
-                        >
-                          {t('studio_ai.uploader.badge_banner_btn')}
-                        </button>
-                      </div>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleAddQuickOverlay(t('studio_ai.uploader.badge_mood_default'), {
+                            size: 0.055,
+                            color: '#fbbf24',
+                            bg: true,
+                            y: 0.18,
+                          })
+                        }
+                        className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800"
+                      >
+                        {t('studio_ai.uploader.badge_mood_btn')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleAddQuickOverlay(t('studio_ai.uploader.badge_location_default'), {
+                            size: 0.05,
+                            color: '#34d399',
+                            bg: true,
+                            y: 0.78,
+                          })
+                        }
+                        className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800"
+                      >
+                        {t('studio_ai.uploader.badge_location_btn')}
+                      </button>
                     </div>
-
                     <TextOverlayEditor
                       overlays={textOverlays}
                       selectedId={selectedOverlayId}
@@ -1555,9 +1573,9 @@ export default function PostUploader({
                 )}
 
                 {enhanceTab === 'trim' && type === 'video' && videoDuration > 0 && (
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     {videoDuration > maxDurationSec && (
-                      <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">
+                      <p className="rounded-lg bg-amber-50 px-2 py-1 text-[11px] text-amber-800">
                         {t('studio_ai.uploader.auto_trimmed_notice', { minutes: maxDurationMin })}
                       </p>
                     )}
@@ -1589,6 +1607,374 @@ export default function PostUploader({
               </div>
             )}
           </div>
+        ) : (
+          <>
+            {/* Standard Media Preview + Live AI Virtual Background Compositing */}
+            {type !== 'text' && preview && (
+              <div
+                ref={momentPreviewRef}
+                tabIndex={momentLayout ? -1 : undefined}
+                aria-label={momentLayout ? t('studio_ai.uploader.saved_preview_aria') : undefined}
+                className={cn(
+                  'relative mb-3 overflow-hidden rounded-2xl transition-all',
+                  momentLayout && 'moment-preview'
+                )}
+              >
+                <div className="relative z-[1]">
+                  {showInteractiveStudioPreview ? (
+                    <StudioPreview
+                      kind={type === 'video' ? 'video' : 'image'}
+                      mediaUrl={preview}
+                      videoRef={studioVideoRef}
+                      filterPreset={filterPreset}
+                      bgPreset={bgPreset}
+                      customBgUrl={customBgUrl}
+                      aspectClass={isShortMode ? 'aspect-[9/16] max-w-[320px]' : 'aspect-video max-w-[560px]'}
+                      overlays={textOverlays}
+                      selectedOverlayId={selectedOverlayId}
+                      onSelectOverlay={setSelectedOverlayId}
+                      onMoveOverlay={handleMoveOverlay}
+                      trimStart={trimStart}
+                      trimEnd={trimEnd ?? (videoDuration || undefined)}
+                      audioTrack={selectedTrack}
+                      audioVolume={audioVolume}
+                      mixOriginal={mixOriginal}
+                    />
+                  ) : type === 'photo' ? (
+                    <img src={preview} alt={t('studio_ai.uploader.media_preview_alt')} className="max-h-72 w-full object-cover" />
+                  ) : (
+                    <video
+                      src={preview}
+                      className={momentLayout ? 'w-full object-contain' : 'max-h-72 w-full object-cover'}
+                      controls
+                      playsInline
+                    />
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  aria-label={t('studio_ai.uploader.remove_media_aria')}
+                  onClick={handleRemoveFile}
+                  className="absolute end-2.5 top-2.5 z-10 rounded-full bg-black/65 p-1.5 text-white hover:bg-black/85"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+
+            {/* Pro Visual Editor Toolbar — Standard Post Mode */}
+            {(type === 'photo' || type === 'video') && preview && (
+              <div className="mb-3 rounded-2xl border border-rose-100 bg-gradient-to-br from-rose-50/60 via-white to-indigo-50/40 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEnhanceOpen((v) => !v)}
+                    aria-expanded={enhanceOpen}
+                    className="inline-flex items-center gap-2 text-start text-xs font-bold text-gray-800 hover:text-rose-600 focus-visible:outline-none"
+                  >
+                    <Sparkles className="h-4 w-4 text-rose-500" aria-hidden="true" />
+                    <span>{t('studio_ai.uploader.pro_editor_title')}</span>
+                    <ChevronDown
+                      className={cn('h-4 w-4 text-gray-500 transition-transform', enhanceOpen && 'rotate-180')}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {!enhanceOpen && (
+                    <button
+                      type="button"
+                      onClick={() => setAudioSheetOpen(true)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition',
+                        selectedTrack
+                          ? 'bg-rose-500 text-white shadow-sm hover:bg-rose-600'
+                          : 'border border-rose-200 bg-white text-rose-600 hover:bg-rose-50'
+                      )}
+                    >
+                      <Music className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="max-w-[10rem] truncate">
+                        {selectedTrack
+                          ? preferArMeta && selectedTrack.title_ar
+                            ? selectedTrack.title_ar
+                            : selectedTrack.title
+                          : t('studio_ai.uploader.choose_music_btn')}
+                      </span>
+                    </button>
+                  )}
+                </div>
+
+                {selectedTrack && !enhanceOpen && (
+                  <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-rose-100 bg-white/80 px-2.5 py-1.5 text-xs text-gray-700">
+                    <span className="truncate font-medium">
+                      🎵 {preferArMeta && selectedTrack.title_ar ? selectedTrack.title_ar : selectedTrack.title} ·{' '}
+                      {licenseLabel(selectedTrack.license_type)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTrack(null)}
+                      className="text-gray-400 hover:text-rose-600"
+                      aria-label={t('studio_ai.uploader.remove_music_aria')}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {enhanceOpen && (
+                  <div className="mt-3 space-y-3 border-t border-rose-100 pt-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setEnhanceTab('filters')}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                          enhanceTab === 'filters'
+                            ? 'bg-gray-900 text-white'
+                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                        )}
+                      >
+                        <Palette className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('studio_ai.uploader.tab_filters')}
+                        {filterPreset !== 'none' ? ' •' : ''}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setEnhanceTab('bg')}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                          enhanceTab === 'bg'
+                            ? 'bg-gray-900 text-white'
+                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                        )}
+                      >
+                        <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('studio_ai.uploader.tab_backgrounds')}
+                        {bgPreset !== 'none' ? ' •' : ''}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setEnhanceTab('text')}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                          enhanceTab === 'text'
+                            ? 'bg-gray-900 text-white'
+                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                        )}
+                      >
+                        <Type className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('studio_ai.uploader.tab_overlays')}
+                        {textOverlays.length > 0 ? ` (${textOverlays.length})` : ''}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setAudioSheetOpen(true)}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                          selectedTrack
+                            ? 'bg-rose-600 text-white'
+                            : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                        )}
+                      >
+                        <Music className="h-3.5 w-3.5" aria-hidden="true" />
+                        {t('studio_ai.uploader.tab_music')}
+                        {selectedTrack ? ' •' : ''}
+                      </button>
+
+                      {type === 'video' && videoDuration > 0 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setEnhanceTab('trim')}
+                            className={cn(
+                              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                              enhanceTab === 'trim'
+                                ? 'bg-gray-900 text-white'
+                                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                            )}
+                          >
+                            <Scissors className="h-3.5 w-3.5" aria-hidden="true" />
+                            {t('studio_ai.uploader.tab_trim')}
+                            {trimStart > 0.05 || (trimEnd != null && trimEnd < videoDuration - 0.05)
+                              ? ` (${formatDuration(Math.max(0, (trimEnd ?? videoDuration) - trimStart))})`
+                              : ''}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setEnhanceTab('cover')}
+                            className={cn(
+                              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                              enhanceTab === 'cover'
+                                ? 'bg-gray-900 text-white'
+                                : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                            )}
+                          >
+                            <Film className="h-3.5 w-3.5" aria-hidden="true" />
+                            {t('studio_ai.uploader.tab_cover')}
+                          </button>
+                        </>
+                      )}
+                    </div>
+
+                    {enhanceTab === 'filters' && (
+                      <FilterPicker value={filterPreset} onChange={setFilterPreset} />
+                    )}
+
+                    {enhanceTab === 'bg' && (
+                      <div className="space-y-2">
+                        <VirtualBackgroundPicker
+                          value={bgPreset}
+                          onChange={setBgPreset}
+                          customBgUrl={customBgUrl}
+                          onCustomBgChange={handleCustomBgChange}
+                          canBake={type === 'video'}
+                          onBakeToVideo={handleBakeBackground}
+                          baking={bakingBg}
+                        />
+                        {bakingBg && (
+                          <div className="space-y-1">
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-indigo-100">
+                              <div
+                                className="h-full bg-indigo-600 transition-all"
+                                style={{ width: `${Math.round(bakingProgress * 100)}%` }}
+                              />
+                            </div>
+                            <p className="text-[11px] text-indigo-700">
+                              {t('studio_ai.uploader.baking_progress', { percent: Math.round(bakingProgress * 100) })}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {enhanceTab === 'text' && (
+                      <div className="space-y-3">
+                        <div className="rounded-xl border border-indigo-100 bg-white/90 p-2.5">
+                          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-gray-600">
+                            <Sticker className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
+                            <span>{t('studio_ai.uploader.quick_stickers_label')}</span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {QUICK_EMOJI_STICKERS.map((emoji) => (
+                              <button
+                                key={emoji}
+                                type="button"
+                                onClick={() => handleAddQuickOverlay(emoji, { size: 0.11, bg: false })}
+                                className="rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-base transition hover:scale-105 hover:bg-indigo-50"
+                                aria-label={`${t('studio_ai.uploader.add_sticker_aria')} ${emoji}`}
+                              >
+                                {emoji}
+                              </button>
+                            ))}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleAddQuickOverlay(t('studio_ai.uploader.badge_mood_default'), {
+                                  size: 0.055,
+                                  color: '#fbbf24',
+                                  bg: true,
+                                  y: 0.18,
+                                })
+                              }
+                              className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+                            >
+                              {t('studio_ai.uploader.badge_mood_btn')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleAddQuickOverlay(t('studio_ai.uploader.badge_poll_default'), {
+                                  size: 0.05,
+                                  color: '#38bdf8',
+                                  bg: true,
+                                  y: 0.28,
+                                })
+                              }
+                              className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-800 transition hover:bg-sky-100"
+                            >
+                              {t('studio_ai.uploader.badge_poll_btn')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleAddQuickOverlay(t('studio_ai.uploader.badge_location_default'), {
+                                  size: 0.05,
+                                  color: '#34d399',
+                                  bg: true,
+                                  y: 0.78,
+                                })
+                              }
+                              className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                            >
+                              {t('studio_ai.uploader.badge_location_btn')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleAddQuickOverlay(t('studio_ai.uploader.badge_banner_default'), {
+                                  size: 0.058,
+                                  color: '#ffffff',
+                                  bg: true,
+                                  y: 0.84,
+                                })
+                              }
+                              className="rounded-full border border-purple-200 bg-purple-50 px-2.5 py-1 text-xs font-semibold text-purple-800 transition hover:bg-purple-100"
+                            >
+                              {t('studio_ai.uploader.badge_banner_btn')}
+                            </button>
+                          </div>
+                        </div>
+
+                        <TextOverlayEditor
+                          overlays={textOverlays}
+                          selectedId={selectedOverlayId}
+                          onSelect={setSelectedOverlayId}
+                          onChange={setTextOverlays}
+                        />
+                      </div>
+                    )}
+
+                    {enhanceTab === 'trim' && type === 'video' && videoDuration > 0 && (
+                      <div className="space-y-2">
+                        {videoDuration > maxDurationSec && (
+                          <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">
+                            {t('studio_ai.uploader.auto_trimmed_notice', { minutes: maxDurationMin })}
+                          </p>
+                        )}
+                        <StudioTimeline
+                          duration={videoDuration}
+                          start={trimStart}
+                          end={trimEnd ?? videoDuration}
+                          onChange={(s, e) => {
+                            setTrimStart(s);
+                            setTrimEnd(Math.min(e, s + maxDurationSec));
+                          }}
+                          onScrub={(sec) => {
+                            if (studioVideoRef.current) studioVideoRef.current.currentTime = sec;
+                          }}
+                          isRtl={isRtl}
+                        />
+                      </div>
+                    )}
+
+                    {enhanceTab === 'cover' && type === 'video' && videoDuration > 0 && (
+                      <CoverFramePicker
+                        videoUrl={preview}
+                        trimStart={trimStart}
+                        trimEnd={trimEnd ?? videoDuration}
+                        coverTime={coverTime}
+                        onChange={handleCoverChange}
+                      />
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
 
         {/* Custom Media Editor Slot (e.g. RecordedVideoResult or optional DeviceCompositionEditor) */}
@@ -1662,74 +2048,76 @@ export default function PostUploader({
           </a>
         )}
 
-        {/* Caption */}
-        {draftMode && (
-          <label htmlFor="local-post-caption" className="mt-2 block text-sm font-medium text-gray-700">
-            {t('studio_ai.uploader.caption_label')}{' '}
-            {!momentLayout && (
-              <small id="local-caption-help" className="block text-xs font-normal text-gray-500">
-                {t('studio_ai.uploader.caption_help')}
-              </small>
+        {/* Standalone Caption & Hashtags (shown when NOT in compact short-mode preview dock) */}
+        {!(isShortMode && (type === 'photo' || type === 'video') && preview) && (
+          <>
+            {draftMode && !momentLayout && (
+              <label htmlFor="local-post-caption" className="mt-2 block text-sm font-medium text-gray-700">
+                {t('studio_ai.uploader.caption_label')}{' '}
+                <small id="local-caption-help" className="block text-xs font-normal text-gray-500">
+                  {t('studio_ai.uploader.caption_help')}
+                </small>
+              </label>
             )}
-          </label>
-        )}
-        <textarea
-          id={draftMode ? 'local-post-caption' : undefined}
-          aria-describedby={draftMode && !momentLayout ? 'local-caption-help' : undefined}
-          aria-label={t('studio_ai.uploader.caption_aria')}
-          value={caption}
-          onChange={(e) => setCaption(e.target.value)}
-          placeholder={
-            draftMode
-              ? t('studio_ai.uploader.caption_placeholder_draft')
-              : t('studio_ai.uploader.caption_placeholder')
-          }
-          maxLength={captionLimit}
-          rows={2}
-          dir="auto"
-          className="mt-3 w-full resize-none rounded-xl bg-gray-50 px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-indigo-300"
-        />
-        <p className="text-end text-xs text-gray-400">
-          {caption.length}/{captionLimit}
-        </p>
-
-        <TagsContainer className="mb-3 mt-3">
-          {momentLayout && <summary className="cursor-pointer text-xs font-semibold text-gray-600">{t('studio_ai.uploader.hashtags_optional_summary')}</summary>}
-          <label className="text-sm font-medium" htmlFor="post-hashtags">
-            {t('studio_ai.uploader.hashtags_label')}
-          </label>
-          <div className="mt-1 flex gap-2">
-            <input
-              id="post-hashtags"
-              value={tagDraft}
-              onChange={(e) => {
-                setTagDraft(e.target.value);
-                setTagError('');
-              }}
-              placeholder={t('studio_ai.uploader.hashtags_placeholder')}
-              maxLength={500}
-              className="min-w-0 flex-1 rounded-xl border bg-transparent p-2 text-sm"
+            <textarea
+              id={draftMode ? 'local-post-caption' : undefined}
+              aria-describedby={draftMode && !momentLayout ? 'local-caption-help' : undefined}
+              aria-label={t('studio_ai.uploader.caption_aria')}
+              value={caption}
+              onChange={(e) => setCaption(e.target.value)}
+              placeholder={
+                draftMode
+                  ? t('studio_ai.uploader.caption_placeholder_draft')
+                  : t('studio_ai.uploader.caption_placeholder')
+              }
+              maxLength={captionLimit}
+              rows={2}
+              dir="auto"
+              className="mt-2 w-full resize-none rounded-xl bg-gray-50 px-3.5 py-2.5 text-sm outline-none focus:ring-2 focus:ring-indigo-300"
             />
-            <button
-              type="button"
-              disabled={!tagDraft.trim()}
-              className="rounded-xl border px-3 text-xs font-semibold disabled:opacity-50"
-              onClick={() => {
-                try {
-                  setCaption(addHashtags(caption, tagDraft));
-                  setTagDraft('');
-                  setTagError('');
-                } catch (e) {
-                  setTagError(e.message);
-                }
-              }}
-            >
-              {t('studio_ai.uploader.add_hashtags_btn')}
-            </button>
-          </div>
-          <p className="mt-1 text-xs text-gray-500">{t('studio_ai.uploader.hashtags_hint')}</p>
-          {tagError && <p role="alert" className="mt-1 text-xs text-red-600">{tagError}</p>}
-        </TagsContainer>
+            <p className="text-end text-[11px] text-gray-400">
+              {caption.length}/{captionLimit}
+            </p>
+
+            <TagsContainer className="mb-2 mt-2">
+              {momentLayout && <summary className="cursor-pointer text-xs font-semibold text-gray-600">{t('studio_ai.uploader.hashtags_optional_summary')}</summary>}
+              <label className="text-sm font-medium" htmlFor="post-hashtags">
+                {t('studio_ai.uploader.hashtags_label')}
+              </label>
+              <div className="mt-1 flex gap-2">
+                <input
+                  id="post-hashtags"
+                  value={tagDraft}
+                  onChange={(e) => {
+                    setTagDraft(e.target.value);
+                    setTagError('');
+                  }}
+                  placeholder={t('studio_ai.uploader.hashtags_placeholder')}
+                  maxLength={500}
+                  className="min-w-0 flex-1 rounded-xl border bg-transparent p-2 text-sm"
+                />
+                <button
+                  type="button"
+                  disabled={!tagDraft.trim()}
+                  className="rounded-xl border px-3 text-xs font-semibold disabled:opacity-50"
+                  onClick={() => {
+                    try {
+                      setCaption(addHashtags(caption, tagDraft));
+                      setTagDraft('');
+                      setTagError('');
+                    } catch (e) {
+                      setTagError(e.message);
+                    }
+                  }}
+                >
+                  {t('studio_ai.uploader.add_hashtags_btn')}
+                </button>
+              </div>
+              <p className="mt-1 text-xs text-gray-500">{t('studio_ai.uploader.hashtags_hint')}</p>
+              {tagError && <p role="alert" className="mt-1 text-xs text-red-600">{tagError}</p>}
+            </TagsContainer>
+          </>
+        )}
 
         {/* Visibility */}
         <div className={momentLayout ? 'moment-privacy' : 'mt-3 flex flex-wrap gap-2'} aria-label={t('studio_ai.uploader.audience_aria')}>
@@ -1865,6 +2253,8 @@ export default function PostUploader({
       open={aiModalOpen}
       onOpenChange={setAiModalOpen}
       defaultAspectRatio={isShortMode ? '9:16' : '16:9'}
+      lockAspectRatio={isShortMode}
+      bypassVipGate={isAdminOperation}
       initialPrompt={initialAiPrompt}
       onGenerated={handleAiVideoGenerated}
     />

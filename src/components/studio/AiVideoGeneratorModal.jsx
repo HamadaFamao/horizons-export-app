@@ -1,10 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
   Clock,
+  Crown,
   Film,
+  Gem,
   Loader2,
+  Lock,
   Mic,
   RotateCcw,
   Sparkles,
@@ -20,12 +24,34 @@ import {
 } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/contexts/AuthContext';
+import { isVipDiamondElite } from '@/utils/vip';
 import {
   AI_ASPECT_RATIOS,
   AI_VIDEO_DURATIONS,
   AI_VIDEO_STYLES,
   generateAiVideo,
 } from '@/lib/aiVideoRenderer';
+
+export function VipDiamondAiBadge({ className = '', compact = false }) {
+  const { t } = useTranslation();
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full border border-cyan-300/60 bg-gradient-to-r from-cyan-500 via-indigo-600 to-fuchsia-600 font-extrabold text-white shadow-sm whitespace-nowrap',
+        compact ? 'px-1.5 py-0.5 text-[9px] leading-none' : 'px-2 py-0.5 text-[10px] leading-tight',
+        className
+      )}
+    >
+      <Gem className={cn(compact ? 'h-2.5 w-2.5' : 'h-3 w-3', 'shrink-0 text-cyan-100')} aria-hidden="true" />
+      <span>
+        {compact
+          ? t('studio_ai.ai.vip_badge_short', { defaultValue: 'Diamond Elite' })
+          : t('studio_ai.ai.vip_badge_label', { defaultValue: 'VIP Diamond Elite' })}
+      </span>
+    </span>
+  );
+}
 
 const PROMPT_CHIP_KEYS = [
   'studio_ai.ai.chip_1',
@@ -38,15 +64,20 @@ export default function AiVideoGeneratorModal({
   open,
   onOpenChange,
   defaultAspectRatio = '9:16',
+  lockAspectRatio = false,
+  bypassVipGate = false,
   initialPrompt = '',
   onGenerated,
 }) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const isRtl = typeof i18n.dir === 'function' ? i18n.dir() === 'rtl' : /^(ar|ur|fa)\b/i.test(i18n.language || '');
+  const hasDiamondAccess = Boolean(bypassVipGate || isVipDiamondElite(user));
 
   const [prompt, setPrompt] = useState(initialPrompt || '');
   const [style, setStyle] = useState('cinematic');
-  const [aspectRatio, setAspectRatio] = useState(defaultAspectRatio);
+  const [aspectRatio, setAspectRatio] = useState(lockAspectRatio ? '9:16' : defaultAspectRatio);
   const [durationSec, setDurationSec] = useState(9);
   const [includeVoiceover, setIncludeVoiceover] = useState(true);
 
@@ -60,10 +91,10 @@ export default function AiVideoGeneratorModal({
 
   useEffect(() => {
     if (open) {
-      setAspectRatio(defaultAspectRatio);
+      setAspectRatio(lockAspectRatio ? '9:16' : defaultAspectRatio);
       if (initialPrompt) setPrompt(initialPrompt);
     }
-  }, [open, defaultAspectRatio, initialPrompt]);
+  }, [open, defaultAspectRatio, lockAspectRatio, initialPrompt]);
 
   useEffect(() => {
     if (!result?.file) {
@@ -91,6 +122,14 @@ export default function AiVideoGeneratorModal({
   };
 
   const handleGenerate = async () => {
+    if (!hasDiamondAccess) {
+      setError(
+        t('studio_ai.ai.vip_gate_error', {
+          defaultValue: 'AI Video Studio is exclusive to VIP Diamond Elite subscribers.',
+        })
+      );
+      return;
+    }
     if (generating || !prompt.trim()) return;
     setError('');
     setResult(null);
@@ -105,7 +144,7 @@ export default function AiVideoGeneratorModal({
       const generated = await generateAiVideo({
         prompt: prompt.trim(),
         style,
-        aspectRatio,
+        aspectRatio: lockAspectRatio ? '9:16' : aspectRatio,
         durationSec,
         language: i18n.language || 'en',
         includeVoiceover,
@@ -146,21 +185,76 @@ export default function AiVideoGeneratorModal({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent
         dir={isRtl ? 'rtl' : 'ltr'}
-        className="max-h-[90vh] overflow-y-auto border-indigo-100 bg-white p-5 text-gray-900 sm:max-w-xl"
+        className="w-[calc(100vw-1rem)] max-h-[90dvh] overflow-y-auto border-indigo-100 bg-white p-4 sm:p-5 text-gray-900 sm:max-w-xl rounded-2xl"
       >
         <DialogHeader className="text-start">
-          <DialogTitle className="flex items-center gap-2 text-lg font-bold text-gray-900">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white shadow-sm">
+          <DialogTitle className="flex flex-wrap items-center gap-2 text-base sm:text-lg font-bold text-gray-900 pr-7">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white shadow-sm shrink-0">
               <Sparkles className="h-4 w-4" aria-hidden="true" />
             </span>
-            {t('studio_ai.ai.modal_title')}
+            <span>{t('studio_ai.ai.modal_title')}</span>
+            <VipDiamondAiBadge />
           </DialogTitle>
           <DialogDescription className="text-xs text-gray-500">
             {t('studio_ai.ai.modal_subtitle')}
           </DialogDescription>
         </DialogHeader>
 
-        {!result ? (
+        {!hasDiamondAccess ? (
+          <div className="mt-3 rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950 p-5 text-white shadow-xl space-y-4">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 text-white shadow-lg">
+                <Gem className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-cyan-400/15 border border-cyan-300/30 px-2.5 py-0.5 text-[11px] font-bold text-cyan-200">
+                  <Crown className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                  <span>
+                    {t('studio_ai.ai.vip_gate_kicker', {
+                      defaultValue: 'Exclusive Top-Tier Benefit',
+                    })}
+                  </span>
+                </div>
+                <h3 className="text-base font-extrabold text-white">
+                  {t('studio_ai.ai.vip_gate_title', {
+                    defaultValue: 'Reserved for VIP Diamond Elite Members',
+                  })}
+                </h3>
+                <p className="text-xs leading-relaxed text-indigo-100/85">
+                  {t('studio_ai.ai.vip_gate_desc', {
+                    defaultValue:
+                      'AI Video Studio — multi-scene storyboards, cinematic camera motion, and AI narration — is exclusively unlocked for our highest tier: VIP Diamond Elite.',
+                  })}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenChange?.(false);
+                  navigate('/plans');
+                }}
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 via-indigo-500 to-fuchsia-500 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md transition hover:opacity-95 cursor-pointer"
+              >
+                <Gem className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {t('studio_ai.ai.vip_upgrade_btn', {
+                    defaultValue: 'Upgrade to VIP Diamond Elite',
+                  })}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenChange?.(false)}
+                className="rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white/85 transition hover:bg-white/15 cursor-pointer"
+              >
+                {t('studio_ai.ai.cancel_btn')}
+              </button>
+            </div>
+          </div>
+        ) : !result ? (
           <div className="mt-2 space-y-4">
             {/* Prompt Input */}
             <div className="space-y-2">
@@ -247,25 +341,32 @@ export default function AiVideoGeneratorModal({
                   <Film className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
                   {t('studio_ai.ai.ratio_label')}
                 </span>
-                <div className="flex gap-1.5">
-                  {AI_ASPECT_RATIOS.map((ratio) => (
-                    <button
-                      key={ratio.id}
-                      type="button"
-                      disabled={generating}
-                      aria-pressed={aspectRatio === ratio.id}
-                      onClick={() => setAspectRatio(ratio.id)}
-                      className={cn(
-                        'flex-1 rounded-xl border px-2 py-2 text-xs font-semibold transition',
-                        aspectRatio === ratio.id
-                          ? 'border-indigo-600 bg-indigo-600 text-white'
-                          : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
-                      )}
-                    >
-                      {t(ratio.labelKey)}
-                    </button>
-                  ))}
-                </div>
+                {lockAspectRatio ? (
+                  <div className="flex items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-800">
+                    <Lock className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
+                    <span>9:16 {t('studio_ai.ai.ratio_vertical')}</span>
+                  </div>
+                ) : (
+                  <div className="flex gap-1.5">
+                    {AI_ASPECT_RATIOS.map((ratio) => (
+                      <button
+                        key={ratio.id}
+                        type="button"
+                        disabled={generating}
+                        aria-pressed={aspectRatio === ratio.id}
+                        onClick={() => setAspectRatio(ratio.id)}
+                        className={cn(
+                          'flex-1 rounded-xl border px-2 py-2 text-xs font-semibold transition',
+                          aspectRatio === ratio.id
+                            ? 'border-indigo-600 bg-indigo-600 text-white'
+                            : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                        )}
+                      >
+                        {t(ratio.labelKey)}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="space-y-1.5">

@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/components/ui/use-toast';
-import { Loader2, Trash2, Eye, MessageCircle, Heart, Share2, Bookmark } from 'lucide-react';
+import { Loader2, Trash2, Eye, MessageCircle, Heart, Share2, Bookmark, Music2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DEFAULT_AVATAR } from '@/lib/constants';
+import { ensureStudioSvgFilters, getFilterCss } from '@/lib/postFilters';
 
 const VISIBILITY_KEYS = {
   public: 's1.user_posts.vis_public',
@@ -21,7 +22,12 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
   const { toast } = useToast();
 
   useEffect(() => {
+    ensureStudioSvgFilters();
+  }, []);
+
+  useEffect(() => {
     fetchUserPosts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, filter]);
 
   const fetchUserPosts = async () => {
@@ -33,11 +39,17 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
       });
 
       if (error) throw error;
+      const rows = data || [];
       setPosts(
-        (data || []).filter(
-          (post) =>
-            filter === 'all' || post.type === (filter === 'photos' ? 'photo' : 'video')
-        )
+        rows.filter((post) => {
+          if (filter === 'all') return true;
+          if (filter === 'moments') return post.content_kind === 'moment';
+          if (filter === 'stories') return post.content_kind === 'story';
+          if (filter === 'standard') return !post.content_kind;
+          if (filter === 'photos') return post.type === 'photo';
+          if (filter === 'videos') return post.type === 'video';
+          return true;
+        })
       );
     } catch (err) {
       toast({
@@ -79,37 +91,28 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-2">
-        <button
-          onClick={() => setFilter('all')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-            filter === 'all'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-          }`}
-        >
-          {t('s1.user_posts.filter_all')}
-        </button>
-        <button
-          onClick={() => setFilter('photos')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-            filter === 'photos'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-          }`}
-        >
-          {t('s1.user_posts.filter_photos')}
-        </button>
-        <button
-          onClick={() => setFilter('videos')}
-          className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-            filter === 'videos'
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-          }`}
-        >
-          {t('s1.user_posts.filter_videos')}
-        </button>
+      <div className="flex flex-wrap gap-1.5">
+        {[
+          { id: 'all', label: t('s1.user_posts.filter_all') },
+          { id: 'standard', label: t('s1.user_posts.filter_posts', '📝 Posts') },
+          { id: 'moments', label: t('s1.user_posts.filter_moments', '🎬 Moments') },
+          { id: 'stories', label: t('s1.user_posts.filter_stories', '✨ Stories') },
+          { id: 'photos', label: t('s1.user_posts.filter_photos') },
+          { id: 'videos', label: t('s1.user_posts.filter_videos') },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setFilter(tab.id)}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+              filter === tab.id
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {loading ? (
@@ -125,15 +128,42 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
           {posts.map((post) => {
             const visKey = VISIBILITY_KEYS[post.visibility];
             const visibilityLabel = visKey ? t(visKey) : post.visibility;
+            const filterCss = getFilterCss(post.filter_preset);
+            const isVerticalShort =
+              post.content_kind === 'moment' || post.content_kind === 'story';
             return (
               <div
                 key={post.id}
                 className="bg-white rounded-lg border border-gray-200 overflow-hidden"
               >
-                <div className="p-3 border-b border-gray-100 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div>
-                      <p className="text-sm font-semibold text-gray-900">{userName}</p>
+                <div className="p-3 border-b border-gray-100 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="text-sm font-semibold text-gray-900 truncate">{userName}</p>
+                        {post.content_kind === 'moment' && (
+                          <span className="inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                            🎬 Moment 9:16
+                          </span>
+                        )}
+                        {post.content_kind === 'story' && (
+                          <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                            ✨ Story 24h
+                          </span>
+                        )}
+                        {post.filter_preset && post.filter_preset !== 'none' && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-semibold text-purple-700">
+                            <Sparkles className="h-2.5 w-2.5" />
+                            {post.filter_preset}
+                          </span>
+                        )}
+                        {post.audio_track_id && (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-cyan-100 px-2 py-0.5 text-[10px] font-semibold text-cyan-800">
+                            <Music2 className="h-2.5 w-2.5" />
+                            Audio
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-gray-500">
                         {t('s1.user_posts.date_at_time', {
                           date: new Date(post.created_at).toLocaleDateString(lang),
@@ -142,7 +172,7 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
                       </p>
                     </div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 shrink-0">
                     <Button
                       variant="outline"
                       size="sm"
@@ -164,18 +194,25 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
                 </div>
 
                 {post.media_url && (
-                  <div className="relative bg-gray-100 aspect-square overflow-hidden">
+                  <div
+                    className={`relative bg-gray-900 overflow-hidden mx-auto ${
+                      isVerticalShort ? 'aspect-[9/16] max-h-80' : 'aspect-video max-h-80'
+                    }`}
+                  >
                     {post.type === 'video' ? (
                       <video
                         src={post.media_url}
-                        className="w-full h-full object-cover"
+                        poster={post.thumbnail_url || undefined}
+                        style={filterCss !== 'none' ? { filter: filterCss } : undefined}
+                        className={`w-full h-full ${isVerticalShort ? 'object-cover' : 'object-contain'}`}
                         controls
                       />
                     ) : (
                       <img
                         src={post.media_url}
                         alt={t('s1.user_posts.post_alt')}
-                        className="w-full h-full object-cover"
+                        style={filterCss !== 'none' ? { filter: filterCss } : undefined}
+                        className="w-full h-full object-contain"
                         onError={(e) => {
                           e.target.src = DEFAULT_AVATAR;
                         }}

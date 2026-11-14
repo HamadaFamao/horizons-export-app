@@ -432,7 +432,16 @@
       "dramatic": "戏剧",
       "dreamy": "梦幻",
       "sunset": "日落",
-      "mint": "薄荷"
+      "mint": "薄荷",
+      "tab_all": "全部",
+      "tab_ai_beauty": "AI 美颜特效",
+      "tab_classic": "经典",
+      "ai_beauty": "AI 美颜",
+      "ai_makeup": "精致美妆",
+      "ai_porcelain": "奶油瓷肌",
+      "ai_barbie": "芭比粉耀",
+      "ai_cartoon": "卡通漫画",
+      "ai_anime": "日系动漫"
     },
     "text": {
       "add": "添加文字",
@@ -691,7 +700,8 @@
       "mute": "静音",
       "unmute": "取消静音",
       "muted_voice_room": "已静音 – 语音房间进行中。点按取消静音",
-      "tap_to_unmute": "点按取消静音"
+      "tap_to_unmute": "点按取消静音",
+      "seek": "拖动视频进度"
     },
     "refresh": "刷新",
     "unavailable_title": "动态功能暂未开放",
@@ -911,7 +921,8 @@
       "visibility_global_title": "在公共音乐库中公开",
       "visibility_label": "音乐库可见范围",
       "visibility_personal_desc": "仅自己可见，可用于你的语音房、直播和视频",
-      "visibility_personal_title": "在我的音乐库中私密保存"
+      "visibility_personal_title": "在我的音乐库中私密保存",
+      "back_to_library": "返回音乐库"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ 创建 Moment",
-      "default_description": "分享故事，加入语音房，结识与你同频的人。",
-      "default_kicker": "欢迎来到 Famo",
-      "default_title": "相伴让生活更精彩",
+      "default_description": "拍摄竖屏 Moments，分享长视频，并在直播语音房畅聊互动。",
+      "default_kicker": "Famo 空间",
+      "default_title": "你的世界，鲜活而真实",
       "location_moments": "Moments",
       "location_welcome": "欢迎",
       "new_post": "新帖子",
@@ -1100,7 +1111,9 @@
       "slide_aria": "{{name}} 的 Moment",
       "title": "Moments",
       "unlike": "取消点赞",
-      "unsave": "取消收藏"
+      "unsave": "取消收藏",
+      "videos_title": "视频",
+      "new_post_btn": "发布动态"
     },
     "post_card": {
       "actions_toolbar_aria": "帖子操作",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "叙事",
       "use_video_btn": "在工作室编辑器中打开",
       "voiceover_hint": "添加与画面同步的自然 AI 旁白",
-      "voiceover_label": "AI 配音"
+      "voiceover_label": "AI 配音",
+      "vip_badge_short": "至尊钻耀",
+      "vip_badge_label": "VIP 至尊钻耀",
+      "vip_gate_kicker": "最高等级专属权益",
+      "vip_gate_title": "VIP Diamond Elite 会员专享",
+      "vip_gate_desc": "AI 视频工作室（多镜头分镜、电影运镜与 AI 配音）仅对最高订阅等级 VIP Diamond Elite 开放。",
+      "vip_gate_error": "AI 视频工作室仅限 VIP Diamond Elite 会员使用。",
+      "vip_upgrade_btn": "升级至 VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "将背景应用到片段",
@@ -2688,7 +2708,10 @@
       "vis_friends": "好友",
       "vis_private": "私密",
       "vis_public": "公开",
-      "visibility_label": "可见性：{{visibility}}"
+      "visibility_label": "可见性：{{visibility}}",
+      "filter_posts": "动态",
+      "filter_moments": "Moments",
+      "filter_stories": "快拍"
     },
     "video_sound": {
       "mute": "静音视频",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "复古",
       "intensity": "强度",
       "filter_intensity_aria": "滤镜强度",
-      "reset": "重置"
+      "reset": "重置",
+      "filter_ai_beauty": "AI 美颜",
+      "filter_ai_makeup": "精致美妆",
+      "filter_ai_porcelain": "奶油瓷肌",
+      "filter_ai_barbie": "芭比粉耀",
+      "filter_ai_cartoon": "卡通漫画",
+      "filter_ai_anime": "日系动漫"
     },
     "welcomeEditor": {
       "saved": "已保存此频道的欢迎语。",

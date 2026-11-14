@@ -432,7 +432,16 @@
       "dramatic": "Dramatique",
       "dreamy": "Onirique",
       "sunset": "Coucher de soleil",
-      "mint": "Menthe"
+      "mint": "Menthe",
+      "tab_all": "Tous",
+      "tab_ai_beauty": "IA & Beauté",
+      "tab_classic": "Classique",
+      "ai_beauty": "Beauté IA",
+      "ai_makeup": "Maquillage",
+      "ai_porcelain": "Porcelaine",
+      "ai_barbie": "Barbie Glam",
+      "ai_cartoon": "Cartoon",
+      "ai_anime": "Anime"
     },
     "text": {
       "add": "Ajouter du texte",
@@ -691,7 +700,8 @@
       "mute": "Couper le son",
       "unmute": "Réactiver le son",
       "muted_voice_room": "Son coupé – salon vocal actif. Appuyez pour réactiver le son",
-      "tap_to_unmute": "Appuyez pour réactiver le son"
+      "tap_to_unmute": "Appuyez pour réactiver le son",
+      "seek": "Avancer dans la vidéo"
     },
     "refresh": "Actualiser",
     "unavailable_title": "Le fil d'actualité n'est pas encore disponible",
@@ -911,7 +921,8 @@
       "visibility_global_title": "Public dans la Bibliothèque globale",
       "visibility_label": "Visibilité dans la bibliothèque",
       "visibility_personal_desc": "Visible uniquement par vous pour vos salons, directs et vidéos",
-      "visibility_personal_title": "Privé dans Ma bibliothèque"
+      "visibility_personal_title": "Privé dans Ma bibliothèque",
+      "back_to_library": "Retour à la bibliothèque"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Créer un Moment",
-      "default_description": "Partagez vos histoires, rejoignez des salons vocaux et rencontrez des personnes qui vous ressemblent.",
-      "default_kicker": "Bienvenue sur Famo",
-      "default_title": "La vie est plus belle ensemble",
+      "default_description": "Créez des Moments verticaux, partagez de longues vidéos et échangez en direct.",
+      "default_kicker": "Espace Famo",
+      "default_title": "Votre univers, en direct et vrai",
       "location_moments": "Moments",
       "location_welcome": "Bienvenue",
       "new_post": "Nouvelle publication",
@@ -1100,7 +1111,9 @@
       "slide_aria": "Moment de {{name}}",
       "title": "Moments",
       "unlike": "Retirer J’aime",
-      "unsave": "Retirer des favoris"
+      "unsave": "Retirer des favoris",
+      "videos_title": "Vidéos",
+      "new_post_btn": "Nouvelle publication"
     },
     "post_card": {
       "actions_toolbar_aria": "Actions de la publication",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "Narratif",
       "use_video_btn": "Ouvrir dans l'éditeur Studio",
       "voiceover_hint": "Ajoute une narration IA naturelle synchronisée avec vos scènes",
-      "voiceover_label": "Voix off IA"
+      "voiceover_label": "Voix off IA",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "Avantage exclusif haut de gamme",
+      "vip_gate_title": "Réservé aux membres VIP Diamond Elite",
+      "vip_gate_desc": "Le Studio Vidéo IA est exclusivement débloqué pour notre formule supérieure : VIP Diamond Elite.",
+      "vip_gate_error": "Le Studio Vidéo IA est réservé aux abonnés VIP Diamond Elite.",
+      "vip_upgrade_btn": "Passer à VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "Appliquer l'arrière-plan au clip",
@@ -2688,7 +2708,10 @@
       "vis_friends": "Amis",
       "vis_private": "Privé",
       "vis_public": "Public",
-      "visibility_label": "Visibilité : {{visibility}}"
+      "visibility_label": "Visibilité : {{visibility}}",
+      "filter_posts": "Publications",
+      "filter_moments": "Moments",
+      "filter_stories": "Stories"
     },
     "video_sound": {
       "mute": "Couper le son de la vidéo",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "Vintage",
       "intensity": "Intensité",
       "filter_intensity_aria": "Intensité du filtre",
-      "reset": "Réinitialiser"
+      "reset": "Réinitialiser",
+      "filter_ai_beauty": "Beauté IA",
+      "filter_ai_makeup": "Maquillage",
+      "filter_ai_porcelain": "Porcelaine",
+      "filter_ai_barbie": "Barbie Glam",
+      "filter_ai_cartoon": "Cartoon",
+      "filter_ai_anime": "Anime"
     },
     "welcomeEditor": {
       "saved": "Accueil enregistré pour cette chaîne.",

@@ -432,7 +432,16 @@
       "dramatic": "ڈرامائی",
       "dreamy": "خوابناک",
       "sunset": "غروب آفتاب",
-      "mint": "منٹ"
+      "mint": "منٹ",
+      "tab_all": "سب",
+      "tab_ai_beauty": "اے آئی اور بیوٹی",
+      "tab_classic": "کلاسک",
+      "ai_beauty": "اے آئی بیوٹی",
+      "ai_makeup": "میک اپ",
+      "ai_porcelain": "پورسلین گلو",
+      "ai_barbie": "باربی گلیم",
+      "ai_cartoon": "کارٹون",
+      "ai_anime": "اینیمے"
     },
     "text": {
       "add": "متن شامل کریں",
@@ -691,7 +700,8 @@
       "mute": "آواز بند کریں",
       "unmute": "آواز چالو کریں",
       "muted_voice_room": "آواز بند – وائس روم فعال ہے۔ آواز چالو کرنے کے لیے ٹیپ کریں",
-      "tap_to_unmute": "آواز چالو کرنے کے لیے ٹیپ کریں"
+      "tap_to_unmute": "آواز چالو کرنے کے لیے ٹیپ کریں",
+      "seek": "ویڈیو آگے پیچھے کریں"
     },
     "refresh": "ریفریش کریں",
     "unavailable_title": "فیڈ ابھی دستیاب نہیں ہے",
@@ -911,7 +921,8 @@
       "visibility_global_title": "گلوبل لائبریری میں سب کے لیے دستیاب",
       "visibility_label": "لائبریری میں نمائش",
       "visibility_personal_desc": "صرف آپ کے رومز، لائیو اسٹریمز اور ویڈیوز کے لیے آپ کو نظر آئے گا",
-      "visibility_personal_title": "میری لائبریری میں ذاتی"
+      "visibility_personal_title": "میری لائبریری میں ذاتی",
+      "back_to_library": "لائبریری پر واپس"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Moment بنائیں",
-      "default_description": "کہانیاں شیئر کریں، وائس رومز میں شامل ہوں اور اپنے مزاج کے لوگوں سے ملیں۔",
-      "default_kicker": "فامو میں خوش آمدید",
-      "default_title": "ساتھ مل کر زندگی بہتر ہے",
+      "default_description": "عمودی Moments بنائیں، طویل ویڈیوز شیئر کریں اور لائیو رومز میں جڑیں۔",
+      "default_kicker": "فامو اسپیس",
+      "default_title": "آپ کی دنیا، لائیو اور حقیقی",
       "location_moments": "Moments",
       "location_welcome": "خوش آمدید",
       "new_post": "نئی پوسٹ",
@@ -1100,7 +1111,9 @@
       "slide_aria": "{{name}} کا Moment",
       "title": "Moments",
       "unlike": "ناپسند کریں",
-      "unsave": "محفوظ سے ہٹائیں"
+      "unsave": "محفوظ سے ہٹائیں",
+      "videos_title": "ویڈیوز",
+      "new_post_btn": "نئی پوسٹ"
     },
     "post_card": {
       "actions_toolbar_aria": "پوسٹ کے اقدامات",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "کہانی گوئی",
       "use_video_btn": "اسٹوڈیو ایڈیٹر میں کھولیں",
       "voiceover_hint": "آپ کے مناظر کے ساتھ ہم آہنگ فطری AI بیانیہ شامل کرتا ہے",
-      "voiceover_label": "AI وائس اوور"
+      "voiceover_label": "AI وائس اوور",
+      "vip_badge_short": "ڈائمنڈ ایلیٹ",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "اعلیٰ ترین پیکج کی خصوصی سہولت",
+      "vip_gate_title": "صرف VIP Diamond Elite ممبرز کے لیے",
+      "vip_gate_desc": "اے آئی ویڈیو اسٹوڈیو صرف ہمارے سب سے اعلیٰ سبسکرپشن VIP Diamond Elite کے لیے مخصوص ہے۔",
+      "vip_gate_error": "اے آئی ویڈیو اسٹوڈیو صرف VIP Diamond Elite صارفین کے لیے ہے۔",
+      "vip_upgrade_btn": "VIP Diamond Elite میں اپ گریڈ کریں"
     },
     "bg": {
       "bake_btn": "کلپ پر پس منظر لگائیں",
@@ -2688,7 +2708,10 @@
       "vis_friends": "دوست",
       "vis_private": "نجی",
       "vis_public": "عوامی",
-      "visibility_label": "مرئیت: {{visibility}}"
+      "visibility_label": "مرئیت: {{visibility}}",
+      "filter_posts": "پوسٹس",
+      "filter_moments": "Moments",
+      "filter_stories": "اسٹوریز"
     },
     "video_sound": {
       "mute": "ویڈیو کی آواز بند کریں",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "ونٹیج",
       "intensity": "شدت",
       "filter_intensity_aria": "فلٹر کی شدت",
-      "reset": "ری سیٹ کریں"
+      "reset": "ری سیٹ کریں",
+      "filter_ai_beauty": "اے آئی بیوٹی",
+      "filter_ai_makeup": "میک اپ",
+      "filter_ai_porcelain": "پورسلین گلو",
+      "filter_ai_barbie": "باربی گلیم",
+      "filter_ai_cartoon": "کارٹون",
+      "filter_ai_anime": "اینیمے"
     },
     "welcomeEditor": {
       "saved": "اس چینل کے لیے خیرمقدمی پیغام محفوظ ہو گیا۔",

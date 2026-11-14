@@ -432,7 +432,16 @@
       "dramatic": "드라마틱",
       "dreamy": "드리미",
       "sunset": "선셋",
-      "mint": "민트"
+      "mint": "민트",
+      "tab_all": "전체",
+      "tab_ai_beauty": "AI & 뷰티",
+      "tab_classic": "클래식",
+      "ai_beauty": "AI 뷰티",
+      "ai_makeup": "메이크업",
+      "ai_porcelain": "도자기 피부",
+      "ai_barbie": "바비 글램",
+      "ai_cartoon": "카툰",
+      "ai_anime": "애니메"
     },
     "text": {
       "add": "텍스트 추가",
@@ -691,7 +700,8 @@
       "mute": "음소거",
       "unmute": "음소거 해제",
       "muted_voice_room": "음소거됨 – 음성 룸 사용 중. 탭하면 음소거 해제",
-      "tap_to_unmute": "탭하여 음소거 해제"
+      "tap_to_unmute": "탭하여 음소거 해제",
+      "seek": "동영상 탐색"
     },
     "refresh": "새로고침",
     "unavailable_title": "아직 피드를 사용할 수 없습니다",
@@ -911,7 +921,8 @@
       "visibility_global_title": "공용 라이브러리에 전체 공개",
       "visibility_label": "보관함 공개 범위",
       "visibility_personal_desc": "내 룸, 라이브 방송 및 동영상에서만 나에게 표시됨",
-      "visibility_personal_title": "내 보관함에 비공개 저장"
+      "visibility_personal_title": "내 보관함에 비공개 저장",
+      "back_to_library": "라이브러리로 돌아가기"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Moment 만들기",
-      "default_description": "스토리를 공유하고, 보이스 룸에 참여하며, 나와 잘 맞는 사람들을 만나보세요.",
-      "default_kicker": "Famo에 오신 것을 환영합니다",
-      "default_title": "함께할 때 삶이 더 빛납니다",
+      "default_description": "세로형 Moments 촬영, 긴 영상 공유, 라이브 룸 소통을 한곳에서 즐기세요.",
+      "default_kicker": "Famo 스페이스",
+      "default_title": "생생하고 솔직한 나만의 세상",
       "location_moments": "Moments",
       "location_welcome": "환영",
       "new_post": "새 게시물",
@@ -1100,7 +1111,9 @@
       "slide_aria": "{{name}}님의 Moment",
       "title": "Moments",
       "unlike": "좋아요 취소",
-      "unsave": "저장 취소"
+      "unsave": "저장 취소",
+      "videos_title": "동영상",
+      "new_post_btn": "새 게시물"
     },
     "post_card": {
       "actions_toolbar_aria": "게시물 작업",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "스토리텔링",
       "use_video_btn": "스튜디오 편집기에서 열기",
       "voiceover_hint": "장면에 맞춰 자연스러운 AI 내레이션을 추가합니다",
-      "voiceover_label": "AI 보이스오버"
+      "voiceover_label": "AI 보이스오버",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "최상위 멤버십 전용 혜택",
+      "vip_gate_title": "VIP Diamond Elite 전용 기능",
+      "vip_gate_desc": "AI 비디오 스튜디오는 최고 등급인 VIP Diamond Elite 구독자에게만 제공됩니다.",
+      "vip_gate_error": "AI 비디오 스튜디오는 VIP Diamond Elite 전용입니다.",
+      "vip_upgrade_btn": "VIP Diamond Elite로 업그레이드"
     },
     "bg": {
       "bake_btn": "클립에 배경 적용",
@@ -2688,7 +2708,10 @@
       "vis_friends": "친구",
       "vis_private": "비공개",
       "vis_public": "공개",
-      "visibility_label": "공개 범위: {{visibility}}"
+      "visibility_label": "공개 범위: {{visibility}}",
+      "filter_posts": "게시물",
+      "filter_moments": "Moments",
+      "filter_stories": "스토리"
     },
     "video_sound": {
       "mute": "동영상 음소거",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "빈티지",
       "intensity": "강도",
       "filter_intensity_aria": "필터 강도",
-      "reset": "초기화"
+      "reset": "초기화",
+      "filter_ai_beauty": "AI 뷰티",
+      "filter_ai_makeup": "메이크업",
+      "filter_ai_porcelain": "도자기 피부",
+      "filter_ai_barbie": "바비 글램",
+      "filter_ai_cartoon": "카툰",
+      "filter_ai_anime": "애니메"
     },
     "welcomeEditor": {
       "saved": "이 채널의 환영 메시지가 저장되었어요.",

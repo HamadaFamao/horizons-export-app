@@ -432,7 +432,16 @@
       "dramatic": "Dramatic",
       "dreamy": "Dreamy",
       "sunset": "Sunset",
-      "mint": "Mint"
+      "mint": "Mint",
+      "tab_all": "All",
+      "tab_ai_beauty": "AI & Beauty",
+      "tab_classic": "Classic",
+      "ai_beauty": "AI Beauty",
+      "ai_makeup": "Makeup",
+      "ai_porcelain": "Porcelain",
+      "ai_barbie": "Barbie Glam",
+      "ai_cartoon": "Cartoon",
+      "ai_anime": "Anime"
     },
     "text": {
       "add": "Add text",
@@ -691,7 +700,8 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "muted_voice_room": "Muted – voice room active. Tap to unmute",
-      "tap_to_unmute": "Tap to unmute"
+      "tap_to_unmute": "Tap to unmute",
+      "seek": "Seek video"
     },
     "refresh": "Refresh",
     "unavailable_title": "The feed is not available yet",
@@ -911,7 +921,8 @@
       "visibility_global_title": "Public in Global Library",
       "visibility_label": "Library Visibility",
       "visibility_personal_desc": "Only visible to you for your rooms, live streams & videos",
-      "visibility_personal_title": "Private in My Library"
+      "visibility_personal_title": "Private in My Library",
+      "back_to_library": "Back to Library"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Create a moment",
-      "default_description": "Share stories, join voice rooms, and meet people who match your vibe.",
-      "default_kicker": "Welcome to Famo",
-      "default_title": "Life is better together",
+      "default_description": "Capture vertical Moments, share long stories, and connect in live rooms.",
+      "default_kicker": "Famo Space",
+      "default_title": "Your world, live & unfiltered",
       "location_moments": "Moments",
       "location_welcome": "Welcome",
       "new_post": "New Post",
@@ -1100,7 +1111,9 @@
       "slide_aria": "Moment by {{name}}",
       "title": "Moments",
       "unlike": "Unlike",
-      "unsave": "Unsave"
+      "unsave": "Unsave",
+      "videos_title": "Videos",
+      "new_post_btn": "New post"
     },
     "post_card": {
       "actions_toolbar_aria": "Post actions",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "Storytelling",
       "use_video_btn": "Open in Studio Editor",
       "voiceover_hint": "Adds natural AI narration synced to your scenes",
-      "voiceover_label": "AI Voiceover"
+      "voiceover_label": "AI Voiceover",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "Exclusive Top-Tier Benefit",
+      "vip_gate_title": "Reserved for VIP Diamond Elite Members",
+      "vip_gate_desc": "AI Video Studio — multi-scene storyboards, cinematic camera motion, and AI narration — is exclusively unlocked for our highest tier: VIP Diamond Elite.",
+      "vip_gate_error": "AI Video Studio is exclusive to VIP Diamond Elite subscribers.",
+      "vip_upgrade_btn": "Upgrade to VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "Apply Background to Clip",
@@ -2688,7 +2708,10 @@
       "vis_friends": "Friends",
       "vis_private": "Private",
       "vis_public": "Public",
-      "visibility_label": "Visibility: {{visibility}}"
+      "visibility_label": "Visibility: {{visibility}}",
+      "filter_posts": "Posts",
+      "filter_moments": "Moments",
+      "filter_stories": "Stories"
     },
     "video_sound": {
       "mute": "Mute video",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "Vintage",
       "intensity": "Intensity",
       "filter_intensity_aria": "Filter intensity",
-      "reset": "Reset"
+      "reset": "Reset",
+      "filter_ai_beauty": "AI Beauty",
+      "filter_ai_makeup": "Makeup",
+      "filter_ai_porcelain": "Porcelain",
+      "filter_ai_barbie": "Barbie Glam",
+      "filter_ai_cartoon": "Cartoon",
+      "filter_ai_anime": "Anime"
     },
     "welcomeEditor": {
       "saved": "Welcome saved for this Channel.",

@@ -13,7 +13,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import CreativeWorldArt from '@/components/CreativeWorldArt';
-import AiVideoGeneratorModal from '@/components/studio/AiVideoGeneratorModal';
+import AiVideoGeneratorModal, { VipDiamondAiBadge } from '@/components/studio/AiVideoGeneratorModal';
 import { creativeWorldById } from '@/lib/creativeWorlds';
 import {
   buildStoryAiPrompt,
@@ -211,10 +211,11 @@ export default function StoryWorldPage() {
                 <button
                   type="button"
                   onClick={() => setAiModalOpen(true)}
-                  className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 px-4 py-3 text-sm font-bold text-white shadow-md transition hover:opacity-95"
+                  className="flex flex-wrap items-center justify-center gap-1.5 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 px-4 py-2.5 text-sm font-bold text-white shadow-md transition hover:opacity-95"
                 >
                   <Wand2 size={17} aria-hidden="true" />
-                  {t('studio_ai.story_world.generate_ai_story_btn')}
+                  <span>{t('studio_ai.story_world.generate_ai_story_btn')}</span>
+                  <VipDiamondAiBadge compact />
                 </button>
 
                 <Link

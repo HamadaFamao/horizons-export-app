@@ -432,7 +432,16 @@
       "dramatic": "Dramatisch",
       "dreamy": "Dromerig",
       "sunset": "Zonsondergang",
-      "mint": "Munt"
+      "mint": "Munt",
+      "tab_all": "Alle",
+      "tab_ai_beauty": "AI & Beauty",
+      "tab_classic": "Klassiek",
+      "ai_beauty": "AI Beauty",
+      "ai_makeup": "Make-up",
+      "ai_porcelain": "Porselein",
+      "ai_barbie": "Barbie Glam",
+      "ai_cartoon": "Cartoon",
+      "ai_anime": "Anime"
     },
     "text": {
       "add": "Tekst toevoegen",
@@ -691,7 +700,8 @@
       "mute": "Dempen",
       "unmute": "Demping opheffen",
       "muted_voice_room": "Gedempt – spraakkamer actief. Tik om het geluid aan te zetten",
-      "tap_to_unmute": "Tik om het geluid aan te zetten"
+      "tap_to_unmute": "Tik om het geluid aan te zetten",
+      "seek": "Video spoelen"
     },
     "refresh": "Vernieuwen",
     "unavailable_title": "De feed is nog niet beschikbaar",
@@ -911,7 +921,8 @@
       "visibility_global_title": "Openbaar in Globale bibliotheek",
       "visibility_label": "Zichtbaarheid in bibliotheek",
       "visibility_personal_desc": "Alleen zichtbaar voor jou in je kamers, livestreams en video’s",
-      "visibility_personal_title": "Privé in Mijn bibliotheek"
+      "visibility_personal_title": "Privé in Mijn bibliotheek",
+      "back_to_library": "Terug naar bibliotheek"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Moment maken",
-      "default_description": "Deel verhalen, neem deel aan spraakkamers en ontmoet mensen die bij je passen.",
-      "default_kicker": "Welkom bij Famo",
-      "default_title": "Het leven is beter samen",
+      "default_description": "Maak verticale Moments, deel lange video’s en ontmoet elkaar in live kamers.",
+      "default_kicker": "Famo Space",
+      "default_title": "Jouw wereld, live & puur",
       "location_moments": "Moments",
       "location_welcome": "Welkom",
       "new_post": "Nieuw bericht",
@@ -1100,7 +1111,9 @@
       "slide_aria": "Moment van {{name}}",
       "title": "Moments",
       "unlike": "Niet meer leuk vinden",
-      "unsave": "Verwijderen uit opgeslagen"
+      "unsave": "Verwijderen uit opgeslagen",
+      "videos_title": "Video's",
+      "new_post_btn": "Nieuw bericht"
     },
     "post_card": {
       "actions_toolbar_aria": "Berichtacties",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "Storytelling",
       "use_video_btn": "Openen in Studio-editor",
       "voiceover_hint": "Voegt een natuurlijke AI-vertelstem toe gesynchroniseerd met je scènes",
-      "voiceover_label": "AI-voice-over"
+      "voiceover_label": "AI-voice-over",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "Exclusief topvoordeel",
+      "vip_gate_title": "Exclusief voor VIP Diamond Elite-leden",
+      "vip_gate_desc": "AI Video Studio is exclusief beschikbaar voor ons hoogste abonnement: VIP Diamond Elite.",
+      "vip_gate_error": "AI Video Studio is exclusief voor VIP Diamond Elite-abonnees.",
+      "vip_upgrade_btn": "Upgrade naar VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "Achtergrond toepassen op clip",
@@ -2688,7 +2708,10 @@
       "vis_friends": "Vrienden",
       "vis_private": "Privé",
       "vis_public": "Openbaar",
-      "visibility_label": "Zichtbaarheid: {{visibility}}"
+      "visibility_label": "Zichtbaarheid: {{visibility}}",
+      "filter_posts": "Berichten",
+      "filter_moments": "Moments",
+      "filter_stories": "Stories"
     },
     "video_sound": {
       "mute": "Videogeluid dempen",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "Vintage",
       "intensity": "Intensiteit",
       "filter_intensity_aria": "Filterintensiteit",
-      "reset": "Resetten"
+      "reset": "Resetten",
+      "filter_ai_beauty": "AI Beauty",
+      "filter_ai_makeup": "Make-up",
+      "filter_ai_porcelain": "Porselein",
+      "filter_ai_barbie": "Barbie Glam",
+      "filter_ai_cartoon": "Cartoon",
+      "filter_ai_anime": "Anime"
     },
     "welcomeEditor": {
       "saved": "Welkomstbericht opgeslagen voor dit kanaal.",

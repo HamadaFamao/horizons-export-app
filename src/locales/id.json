@@ -432,7 +432,16 @@
       "dramatic": "Dramatis",
       "dreamy": "Mimpi",
       "sunset": "Senja",
-      "mint": "Mint"
+      "mint": "Mint",
+      "tab_all": "Semua",
+      "tab_ai_beauty": "AI & Kecantikan",
+      "tab_classic": "Klasik",
+      "ai_beauty": "Kecantikan AI",
+      "ai_makeup": "Makeup",
+      "ai_porcelain": "Porselen",
+      "ai_barbie": "Barbie Glam",
+      "ai_cartoon": "Kartun",
+      "ai_anime": "Anime"
     },
     "text": {
       "add": "Tambah teks",
@@ -691,7 +700,8 @@
       "mute": "Bisukan",
       "unmute": "Aktifkan suara",
       "muted_voice_room": "Dibisukan – ruang suara aktif. Ketuk untuk mengaktifkan suara",
-      "tap_to_unmute": "Ketuk untuk mengaktifkan suara"
+      "tap_to_unmute": "Ketuk untuk mengaktifkan suara",
+      "seek": "Geser waktu video"
     },
     "refresh": "Segarkan",
     "unavailable_title": "Feed belum tersedia",
@@ -911,7 +921,8 @@
       "visibility_global_title": "Publik di Pustaka Global",
       "visibility_label": "Visibilitas Pustaka",
       "visibility_personal_desc": "Hanya terlihat oleh Anda untuk ruangan, siaran langsung & video Anda",
-      "visibility_personal_title": "Pribadi di Pustaka Saya"
+      "visibility_personal_title": "Pribadi di Pustaka Saya",
+      "back_to_library": "Kembali ke Perpustakaan"
     }
   },
   "feed_moments": {
@@ -925,9 +936,9 @@
     },
     "entrance": {
       "create_moment": "+ Buat Moment",
-      "default_description": "Bagikan cerita, gabung ke ruang suara, dan temui orang-orang yang sefrekuensi.",
-      "default_kicker": "Selamat datang di Famo",
-      "default_title": "Hidup lebih indah bersama",
+      "default_description": "Rekam Moments vertikal, bagikan video panjang, dan terhubung di ruang live.",
+      "default_kicker": "Ruang Famo",
+      "default_title": "Duniamu, langsung & autentik",
       "location_moments": "Moments",
       "location_welcome": "Selamat datang",
       "new_post": "Postingan Baru",
@@ -1100,7 +1111,9 @@
       "slide_aria": "Moment oleh {{name}}",
       "title": "Moments",
       "unlike": "Batal suka",
-      "unsave": "Hapus dari tersimpan"
+      "unsave": "Hapus dari tersimpan",
+      "videos_title": "Video",
+      "new_post_btn": "Postingan baru"
     },
     "post_card": {
       "actions_toolbar_aria": "Tindakan postingan",
@@ -1385,7 +1398,14 @@
       "style_storytelling": "Bercerita",
       "use_video_btn": "Buka di Editor Studio",
       "voiceover_hint": "Menambahkan narasi AI alami yang tersinkronisasi dengan adegan Anda",
-      "voiceover_label": "Sulih Suara AI"
+      "voiceover_label": "Sulih Suara AI",
+      "vip_badge_short": "Diamond Elite",
+      "vip_badge_label": "VIP Diamond Elite",
+      "vip_gate_kicker": "Keuntungan Eksklusif Paket Tertinggi",
+      "vip_gate_title": "Khusus Anggota VIP Diamond Elite",
+      "vip_gate_desc": "Studio Video AI dibuka secara eksklusif untuk paket tertinggi kami: VIP Diamond Elite.",
+      "vip_gate_error": "Studio Video AI khusus untuk pelanggan VIP Diamond Elite.",
+      "vip_upgrade_btn": "Upgrade ke VIP Diamond Elite"
     },
     "bg": {
       "bake_btn": "Terapkan Latar Belakang ke Klip",
@@ -2688,7 +2708,10 @@
       "vis_friends": "Teman",
       "vis_private": "Privat",
       "vis_public": "Publik",
-      "visibility_label": "Visibilitas: {{visibility}}"
+      "visibility_label": "Visibilitas: {{visibility}}",
+      "filter_posts": "Postingan",
+      "filter_moments": "Moments",
+      "filter_stories": "Cerita"
     },
     "video_sound": {
       "mute": "Bisukan video",
@@ -5399,7 +5422,13 @@
       "filter_vintage": "Vintage",
       "intensity": "Intensitas",
       "filter_intensity_aria": "Intensitas filter",
-      "reset": "Atur ulang"
+      "reset": "Atur ulang",
+      "filter_ai_beauty": "Kecantikan AI",
+      "filter_ai_makeup": "Makeup",
+      "filter_ai_porcelain": "Porselen",
+      "filter_ai_barbie": "Barbie Glam",
+      "filter_ai_cartoon": "Kartun",
+      "filter_ai_anime": "Anime"
     },
     "welcomeEditor": {
       "saved": "Sambutan disimpan untuk Channel ini.",
