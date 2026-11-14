@@ -439,6 +439,9 @@ export default defineConfig({
 				],
 			},
 			workbox: {
+				cleanupOutdatedCaches: true,
+				clientsClaim: true,
+				skipWaiting: true,
 				globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,gif,webp,woff,woff2,ttf,eot}'],
 				// Oversized, non-critical assets (marketing branding art, an unoptimized
 				// favicon.svg) are excluded from eager precaching so the SW install stays
@@ -476,14 +479,14 @@ export default defineConfig({
 					},
 					{
 						urlPattern: ({ request }) => request.destination === 'style',
-						handler: 'StaleWhileRevalidate',
+						handler: 'NetworkFirst',
 						options: {
 							cacheName: 'css-cache',
 						},
 					},
 					{
 						urlPattern: ({ request }) => request.destination === 'script',
-						handler: 'StaleWhileRevalidate',
+						handler: 'NetworkFirst',
 						options: {
 							cacheName: 'js-cache',
 						},

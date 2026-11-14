@@ -89,42 +89,6 @@ function easeInOutSine(t) {
   return -(Math.cos(Math.PI * Math.min(1, Math.max(0, t))) - 1) / 2;
 }
 
-function buildLocalAiStoryboard(cleanPrompt, durationSec, language) {
-  const isAr = /^ar\b/i.test(String(language || ''));
-  const cleanTitle = cleanPrompt.slice(0, 90);
-  const parts = cleanPrompt
-    .split(/[.!؟،,;|\n]+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length > 2);
-
-  const perSceneSec = Math.max(2, Math.round(((Number(durationSec) || 9) / 3) * 10) / 10);
-  const suffixes = isAr
-    ? ['بداية المشهد والأجواء الملهمة', 'تفاصيل اللحظة بلمسة سينمائية', 'ختام ساحر لا يُنسى']
-    : ['The story begins', 'Captured in vivid motion', 'An unforgettable finale'];
-
-  const captions = [
-    (parts[0] || cleanTitle).slice(0, 120),
-    (parts[1] || `${cleanTitle} — ${suffixes[1]}`).slice(0, 120),
-    (parts[2] || suffixes[2]).slice(0, 120),
-  ];
-
-  const motions = ['zoom-in', 'pan-right', 'zoom-out'];
-  return {
-    ok: true,
-    mode: 'client_procedural',
-    title: cleanTitle,
-    hashtags: ['Famo', 'AIVideo', 'VIPDiamondElite'],
-    scenes: [0, 1, 2].map((idx) => ({
-      imageDataUrl: null,
-      isProcedural: true,
-      caption: captions[idx],
-      motion: motions[idx],
-      durationSec: perSceneSec,
-    })),
-    voiceoverDataUrl: null,
-  };
-}
-
 function drawFallbackSceneArt(ctx, width, height, index, style, progress = 0) {
   const palettes = {
     cinematic: ['#090d16', '#1e293b', '#c2410c', '#fbbf24'],
@@ -419,10 +383,47 @@ export async function generateAiVideo({
     return err;
   };
 
+  const waitAbortable = (ms) =>
+    new Promise((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(new Error(i18n.t('studio_ai.ai.err_cancelled')));
+        return;
+      }
+      const timer = setTimeout(() => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve();
+      }, ms);
+      const onAbort = () => {
+        clearTimeout(timer);
+        reject(new Error(i18n.t('studio_ai.ai.err_cancelled')));
+      };
+      signal?.addEventListener('abort', onAbort, { once: true });
+    });
+
+  const buildStudioError = (code, detail = '') => {
+    let msg;
+    if (code === 'gemini_not_configured') {
+      msg = i18n.t('studio_ai.ai.err_gemini_not_configured', {
+        defaultValue:
+          'مفتاح Google Gemini API (GEMINI_API_KEY) غير مفعّل بعد في إعدادات السيرفر. لم يتم خصم أي كوينز أو رصيد من باقتك.',
+      });
+    } else {
+      msg = i18n.t('studio_ai.ai.err_gemini_failed_no_charge', {
+        defaultValue:
+          'تعذّر توليد المشاهد المصورة من Google Gemini حالياً. اطمئن: لم يتم خصم أي كوينز أو رصيد من اشتراكك.',
+      });
+    }
+    const err = new Error(msg);
+    err.code = code;
+    err.detail = detail;
+    return err;
+  };
+
   let payload;
   try {
     const { data, error } = await supabase.functions.invoke('ai-video-studio', {
       body: {
+        action: 'start',
         prompt: cleanPrompt,
         style,
         aspectRatio,
@@ -440,47 +441,92 @@ export async function generateAiVideo({
       throw buildBillingError(data.error, data.requiredCoins || 300, data.walletCoins ?? 0);
     }
 
+    if (data?.error === 'gemini_not_configured') {
+      throw buildStudioError('gemini_not_configured');
+    }
+
     if (error || !data || data.ok === false) {
-      // Ensure credit/coins are verified & consumed via DB RPC if Edge invocation failed prior to billing
-      const { data: creditRes, error: creditErr } = await supabase.rpc('consume_ai_video_credit', {
-        p_style: style,
-        p_admin_context: Boolean(adminContext),
-        p_prefer_coins: Boolean(preferCoins),
-      });
-      if (creditErr || !creditRes?.success) {
-        const errCode = creditRes?.error || 'insufficient_coins';
-        if (errCode === 'insufficient_coins' || errCode === 'authentication_required') {
-          throw buildBillingError(errCode, creditRes?.required_coins || 300, creditRes?.wallet_coins ?? 0);
+      throw buildStudioError(
+        data?.error || 'gemini_generation_failed',
+        data?.detail || error?.message || ''
+      );
+    }
+
+    // Google Veo async full-motion video polling
+    if (data.status === 'processing' && data.operationName) {
+      onStep?.('scenes');
+      onProgress?.(0.24);
+      let completedData = null;
+      const maxPolls = 36; // Up to ~3 minutes for HD Veo video generation
+
+      for (let attemptIdx = 0; attemptIdx < maxPolls; attemptIdx += 1) {
+        await waitAbortable(5000);
+        onProgress?.(Math.min(0.86, 0.26 + ((attemptIdx + 1) / maxPolls) * 0.6));
+
+        const { data: pollRes, error: pollErr } = await supabase.functions.invoke(
+          'ai-video-studio',
+          {
+            body: {
+              action: 'poll',
+              operationName: data.operationName,
+              prompt: cleanPrompt,
+              style,
+              adminContext: Boolean(adminContext),
+              preferCoins: Boolean(preferCoins),
+            },
+          }
+        );
+
+        if (pollRes?.error === 'insufficient_coins' || pollRes?.error === 'authentication_required') {
+          throw buildBillingError(
+            pollRes.error,
+            pollRes.requiredCoins || 300,
+            pollRes.walletCoins ?? 0
+          );
+        }
+
+        if (pollErr || !pollRes || pollRes.ok === false) {
+          throw buildStudioError(
+            pollRes?.error || 'gemini_generation_failed',
+            pollRes?.detail || pollErr?.message || ''
+          );
+        }
+
+        if (pollRes.status === 'completed') {
+          completedData = {
+            ...data,
+            ...pollRes,
+          };
+          break;
         }
       }
-      console.warn('[generateAiVideo] Edge fallback activated:', error?.message || data?.error);
-      payload = {
-        ...buildLocalAiStoryboard(cleanPrompt, durationSec, language),
-        billing: creditRes || null,
-      };
+
+      if (!completedData) {
+        throw buildStudioError('gemini_generation_failed', 'Veo generation timed out');
+      }
+      payload = completedData;
     } else {
       payload = data;
     }
   } catch (err) {
     if (stepAdvanceTimer) clearTimeout(stepAdvanceTimer);
-    if (err?.code === 'insufficient_coins' || err?.code === 'authentication_required') {
-      throw err;
-    }
-    console.warn('[generateAiVideo] Switching to local procedural AI video studio:', err?.message || err);
-    payload = buildLocalAiStoryboard(cleanPrompt, durationSec, language);
+    throw err;
   }
 
   if (signal?.aborted) throw new Error(i18n.t('studio_ai.ai.err_cancelled'));
 
-  // Direct video URL fast-path if backend ever returns a pre-encoded video
+  // Direct MP4 fast-path returned by Google Veo
   if (payload.videoDataUrl || payload.videoUrl) {
     onStep?.('render');
-    onProgress?.(0.85);
+    onProgress?.(0.9);
     const resp = await fetch(payload.videoDataUrl || payload.videoUrl);
+    if (!resp.ok) {
+      throw buildStudioError('gemini_generation_failed', `Video fetch HTTP ${resp.status}`);
+    }
     const blob = await resp.blob();
     const mime = blob.type && blob.type.startsWith('video/') ? blob.type : 'video/mp4';
     const ext = mime.includes('webm') ? 'webm' : 'mp4';
-    const file = new File([blob], `ai-video-${Date.now()}.${ext}`, { type: mime });
+    const file = new File([blob], `famo-gemini-veo-${Date.now()}.${ext}`, { type: mime });
     const tags = (payload.hashtags || [])
       .map((tag) => `#${String(tag).replace(/^#+/, '').trim()}`)
       .filter((tag) => tag.length > 1);
@@ -491,20 +537,26 @@ export async function generateAiVideo({
       title: payload.title || '',
       hashtags: payload.hashtags || [],
       suggestedCaption,
-      durationSec: Number(durationSec) || 9,
+      durationSec: Number(durationSec) || 8,
       aspectRatio,
+      engine: payload.engine || 'gemini_veo',
+      billing: payload.billing || null,
     };
   }
 
-  const rawScenes = Array.isArray(payload.scenes) && payload.scenes.length > 0
-    ? payload.scenes
-    : [{ imageDataUrl: null, caption: payload.title || cleanPrompt.slice(0, 90), motion: 'zoom-in', durationSec }];
+  const rawScenes = Array.isArray(payload.scenes) ? payload.scenes.filter((s) => s?.imageDataUrl || s?.imageUrl) : [];
+  if (rawScenes.length === 0) {
+    throw buildStudioError('gemini_generation_failed', 'No AI scene images returned');
+  }
 
   onStep?.('render');
   onProgress?.(0.52);
 
-  // Preload all scene images in parallel
+  // Preload all real AI scene images in parallel
   const loadedImages = await Promise.all(rawScenes.map((s) => loadImageSafe(s.imageDataUrl || s.imageUrl)));
+  if (loadedImages.filter(Boolean).length === 0) {
+    throw buildStudioError('gemini_generation_failed', 'Failed to decode AI scene images');
+  }
   if (signal?.aborted) throw new Error(i18n.t('studio_ai.ai.err_cancelled'));
 
   const audioCtx = new AudioCtx();

@@ -51,8 +51,21 @@ function setupServiceWorkerLifecycle() {
   }
 
   if (import.meta.env.PROD && !LOOPBACK_HOSTNAMES.includes(hostname)) {
+    let refreshing = false;
+    const hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadControllerAtBoot || refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+
     const registerProdSw = () => {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      navigator.serviceWorker
+        .register('/sw.js', { scope: '/', updateViaCache: 'none' })
+        .then((reg) => {
+          reg.update().catch(() => {});
+        })
+        .catch(() => {});
     };
     if (document.readyState === 'complete') {
       registerProdSw();

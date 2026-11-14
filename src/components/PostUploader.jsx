@@ -64,6 +64,7 @@ import {
   LayoutGrid,
   Loader2,
   Maximize2,
+  Mic,
   Music,
   Palette,
   Scissors,
@@ -141,6 +142,8 @@ export default function PostUploader({
   // Pro Visual Editor Toolbar & Fullscreen Studio Editor state
   const [fullscreenEditorOpen, setFullscreenEditorOpen] = useState(false);
   const [fullscreenTool, setFullscreenTool] = useState('none');
+  const [fullscreenFit, setFullscreenFit] = useState('cover'); // 'cover' (9:16 fill) | 'contain' (original aspect)
+  const [voiceoverRecordedFlag, setVoiceoverRecordedFlag] = useState(false);
   const [enhanceOpen, setEnhanceOpen] = useState(Boolean(momentLayout || isShortMode));
   const [enhanceTab, setEnhanceTab] = useState('filters'); // 'ar' | 'filters' | 'bg' | 'text' | 'composition' | 'trim' | 'cover'
   const [audioSheetOpen, setAudioSheetOpen] = useState(false);
@@ -325,6 +328,8 @@ export default function PostUploader({
   const resetEnhancements = useCallback(() => {
     setFullscreenEditorOpen(false);
     setFullscreenTool('none');
+    setFullscreenFit('cover');
+    setVoiceoverRecordedFlag(false);
     setEnhanceOpen(Boolean(momentLayout || isShortMode));
     setEnhanceTab('filters');
     setAudioSheetOpen(false);
@@ -557,7 +562,7 @@ export default function PostUploader({
           setSelectedTrack(res.track);
           setAudioSheetOpen(false);
           toast({ title: res.track.title });
-          return;
+          return res.track;
         }
         throw new Error(res?.error?.message || res?.error || t('studio_ai.uploader.err_share_generic'));
       } catch (err) {
@@ -566,10 +571,24 @@ export default function PostUploader({
           description: err?.message || String(err),
           variant: 'destructive',
         });
+        return null;
       }
     },
     [t, toast]
   );
+
+  const handleVoiceoverRecorded = useCallback(
+    async (audioFile) => {
+      const saved = await handleLocalAudioImport(audioFile);
+      if (saved) {
+        setVoiceoverRecordedFlag(true);
+        setFullscreenTool('none');
+      }
+    },
+    [handleLocalAudioImport]
+  );
+
+  const effectiveStudioAspect = !isShortMode && fullscreenFit === 'contain' ? '16:9' : '9:16';
 
   const buildFinalOverlays = useCallback(() => {
     const cleanText = textOverlays.filter(
@@ -580,7 +599,7 @@ export default function PostUploader({
       const srcOv = buildSourcePostOverlay(
         sourceVideoPost,
         compositionConfig,
-        isShortMode ? '9:16' : '16:9'
+        effectiveStudioAspect
       );
       if (srcOv) extra.push(srcOv);
     }
@@ -592,7 +611,7 @@ export default function PostUploader({
       if (replyOv) extra.push(replyOv);
     }
     return [...cleanText, ...extra];
-  }, [textOverlays, sourceVideoPost, compositionConfig, isShortMode, replyToComment, replyStickerPos]);
+  }, [textOverlays, sourceVideoPost, compositionConfig, effectiveStudioAspect, replyToComment, replyStickerPos]);
 
   const linkPublishedVideoComment = useCallback(
     async (newPostId) => {
@@ -649,7 +668,7 @@ export default function PostUploader({
         playbackSpeed,
         trimStart,
         trimEnd,
-        aspectRatio: isShortMode ? '9:16' : '16:9',
+        aspectRatio: effectiveStudioAspect,
         onProgress: (p) => setBakingProgress(p),
       });
       if (!validateVideoFileSize(bakedFile) && type === 'video') {
@@ -946,7 +965,7 @@ export default function PostUploader({
           playbackSpeed,
           trimStart,
           trimEnd,
-          aspectRatio: isShortMode ? '9:16' : '16:9',
+          aspectRatio: effectiveStudioAspect,
           onProgress: (p) => setUploadProgress(Math.round(5 + p * 35)),
         });
         activeFilterForRpc = 'none';
@@ -1240,6 +1259,9 @@ export default function PostUploader({
   );
   const showInteractiveStudioPreview = enhanceOpen || hasActiveEnhancements;
   const captionLimit = draftMode ? 500 : MAX_CAPTION_LENGTH;
+  const useCompactStudioDock = Boolean(
+    (isShortMode || type === 'video') && (type === 'photo' || type === 'video') && preview
+  );
 
   const showTypeToggle =
     !momentLayout || effectiveContentKind === 'story' || type !== 'video';
@@ -1501,11 +1523,11 @@ export default function PostUploader({
                     reviewTools={false}
                     mixOnDevice
                     autoOpenCamera
-                    compact={isShortMode}
+                    compact
                     lockAspectRatio={isShortMode}
                     maxDurationSec={maxDurationSec}
                     maxSizeBytes={draftMode ? RECORDING_STOP_BYTES : MAX_STANDARD_VIDEO_BYTES - 4 * 1024 * 1024}
-                    defaultAspectRatio={isShortMode ? '9:16' : '16:9'}
+                    defaultAspectRatio="9:16"
                     sourceVideoPost={sourceVideoPost}
                     compositionConfig={compositionConfig}
                     onCompositionChange={setCompositionConfig}
@@ -1537,8 +1559,8 @@ export default function PostUploader({
           )
         )}
 
-        {/* MOMENT / STORY STUDIO DOCK + FULLSCREEN LAUNCHER */}
-        {isShortMode && (type === 'photo' || type === 'video') && preview ? (
+        {/* UNIFIED VIDEO / MOMENT / STORY STUDIO DOCK + FULLSCREEN LAUNCHER */}
+        {useCompactStudioDock ? (
           <div
             ref={momentPreviewRef}
             tabIndex={momentLayout ? -1 : undefined}
@@ -1750,30 +1772,58 @@ export default function PostUploader({
                   </button>
 
                   {type === 'video' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (enhanceOpen && enhanceTab === 'speed_voice') {
-                          setEnhanceOpen(false);
-                        } else {
-                          setEnhanceTab('speed_voice');
-                          setEnhanceOpen(true);
-                        }
-                      }}
-                      className={cn(
-                        'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
-                        enhanceOpen && enhanceTab === 'speed_voice'
-                          ? 'border-rose-600 bg-rose-600 text-white'
-                          : hasActiveSpeed
-                            ? 'border-rose-300 bg-rose-50 text-rose-800'
-                            : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
-                      )}
-                    >
-                      <Gauge className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">
-                        {t('studio_ai.uploader.tab_speed_voice', { defaultValue: 'سرعة وتعليق 🎙' })}
-                      </span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (enhanceOpen && enhanceTab === 'voiceover') {
+                            setEnhanceOpen(false);
+                          } else {
+                            setEnhanceTab('voiceover');
+                            setEnhanceOpen(true);
+                          }
+                        }}
+                        className={cn(
+                          'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
+                          enhanceOpen && enhanceTab === 'voiceover'
+                            ? 'border-rose-600 bg-rose-600 text-white'
+                            : voiceoverRecordedFlag
+                              ? 'border-rose-300 bg-rose-50 text-rose-800'
+                              : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                        )}
+                      >
+                        <Mic className="h-3.5 w-3.5 shrink-0 text-rose-500" aria-hidden="true" />
+                        <span className="truncate">
+                          {t('studio_ai.uploader.tab_voiceover', { defaultValue: 'تعليق صوتي 🎙' })}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (enhanceOpen && enhanceTab === 'speed') {
+                            setEnhanceOpen(false);
+                          } else {
+                            setEnhanceTab('speed');
+                            setEnhanceOpen(true);
+                          }
+                        }}
+                        className={cn(
+                          'inline-flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-bold transition',
+                          enhanceOpen && enhanceTab === 'speed'
+                            ? 'border-cyan-600 bg-cyan-600 text-white'
+                            : hasActiveSpeed
+                              ? 'border-cyan-300 bg-cyan-50 text-cyan-800'
+                              : 'border-gray-200 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                        )}
+                      >
+                        <Gauge className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">
+                          {t('studio_ai.uploader.tab_speed', { defaultValue: 'السرعة' })}
+                          {hasActiveSpeed ? ` (${playbackSpeed}x)` : ''}
+                        </span>
+                      </button>
+                    </>
                   )}
 
                   {sourceVideoPost?.id && !bakedVisualsRef.current && (
@@ -2030,21 +2080,29 @@ export default function PostUploader({
                   </div>
                 )}
 
-                {enhanceTab === 'speed_voice' && type === 'video' && (
-                  <VoiceoverRecorderPanel
-                    compact
-                    videoRef={studioVideoRef}
-                    trimStart={trimStart}
-                    trimEnd={trimEnd ?? (videoDuration || null)}
-                    playbackSpeed={playbackSpeed}
-                    onPlaybackSpeedChange={setPlaybackSpeed}
-                    onVoiceoverRecorded={handleLocalAudioImport}
-                    mixOriginal={mixOriginal}
-                    onMixOriginalChange={setMixOriginal}
-                    audioVolume={audioVolume}
-                    onAudioVolumeChange={setAudioVolume}
-                  />
-                )}
+                {(enhanceTab === 'voiceover' || enhanceTab === 'speed' || enhanceTab === 'speed_voice') &&
+                  type === 'video' && (
+                    <VoiceoverRecorderPanel
+                      compact
+                      mode={
+                        enhanceTab === 'voiceover'
+                          ? 'voiceover'
+                          : enhanceTab === 'speed'
+                            ? 'speed'
+                            : 'all'
+                      }
+                      videoRef={studioVideoRef}
+                      trimStart={trimStart}
+                      trimEnd={trimEnd ?? (videoDuration || null)}
+                      playbackSpeed={playbackSpeed}
+                      onPlaybackSpeedChange={setPlaybackSpeed}
+                      onVoiceoverRecorded={handleVoiceoverRecorded}
+                      mixOriginal={mixOriginal}
+                      onMixOriginalChange={setMixOriginal}
+                      audioVolume={audioVolume}
+                      onAudioVolumeChange={setAudioVolume}
+                    />
+                  )}
 
                 {enhanceTab === 'trim' && type === 'video' && videoDuration > 0 && (
                   <div className="space-y-1.5">
@@ -2676,8 +2734,8 @@ export default function PostUploader({
           </a>
         )}
 
-        {/* Standalone Caption & Hashtags (shown when NOT in compact short-mode preview dock) */}
-        {!(isShortMode && (type === 'photo' || type === 'video') && preview) && (
+        {/* Standalone Caption & Hashtags (shown when NOT in compact studio preview dock) */}
+        {!useCompactStudioDock && (
           <>
             {draftMode && !momentLayout && (
               <label htmlFor="local-post-caption" className="mt-2 block text-sm font-medium text-gray-700">
@@ -2881,7 +2939,7 @@ export default function PostUploader({
             <div
               className={cn(
                 'relative h-full w-full overflow-hidden',
-                isShortMode ? 'mx-auto max-w-[520px]' : 'w-full'
+                isShortMode || fullscreenFit === 'cover' ? 'mx-auto max-w-[520px]' : 'w-full'
               )}
             >
               <StudioPreview
@@ -2893,7 +2951,7 @@ export default function PostUploader({
                 bgPreset={bgPreset}
                 customBgUrl={customBgUrl}
                 arEffects={arEffects}
-                fit={isShortMode ? 'cover' : 'contain'}
+                fit={isShortMode ? 'cover' : fullscreenFit}
                 overlays={textOverlays}
                 selectedOverlayId={selectedOverlayId}
                 onSelectOverlay={setSelectedOverlayId}
@@ -2964,9 +3022,26 @@ export default function PostUploader({
                     </span>
                   </button>
                 )}
-                <span className="rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white/90 backdrop-blur-md">
-                  {isShortMode ? '9:16' : '16:9'}
-                </span>
+                {isShortMode ? (
+                  <span className="rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white/90 backdrop-blur-md">
+                    9:16
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFullscreenFit((prev) => (prev === 'cover' ? 'contain' : 'cover'))
+                    }
+                    className="rounded-full border border-white/25 bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white/95 backdrop-blur-md transition hover:bg-black/85 cursor-pointer"
+                    title={t('studio_ai.uploader.toggle_fit_hint', {
+                      defaultValue: 'تبديل بين ملء الشاشة والأبعاد الأصلية',
+                    })}
+                  >
+                    {fullscreenFit === 'cover'
+                      ? t('studio_ai.uploader.fit_fullscreen_badge', { defaultValue: '9:16 ملء الشاشة' })
+                      : t('studio_ai.uploader.fit_contain_badge', { defaultValue: '16:9 كامل' })}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -2998,6 +3073,18 @@ export default function PostUploader({
                   active: Boolean(selectedTrack),
                   onClick: () => setAudioSheetOpen(true),
                 },
+                ...(type === 'video'
+                  ? [
+                      {
+                        id: 'voiceover',
+                        icon: Mic,
+                        label: t('studio_ai.uploader.rail_voiceover', {
+                          defaultValue: 'تعليق صوتي',
+                        }),
+                        active: voiceoverRecordedFlag,
+                      },
+                    ]
+                  : []),
                 {
                   id: 'text',
                   icon: Type,
@@ -3007,10 +3094,10 @@ export default function PostUploader({
                 ...(type === 'video'
                   ? [
                       {
-                        id: 'speed_voice',
+                        id: 'speed',
                         icon: Gauge,
-                        label: t('studio_ai.uploader.rail_speed_voice', {
-                          defaultValue: 'سرعة وصوت',
+                        label: t('studio_ai.uploader.rail_speed', {
+                          defaultValue: 'السرعة',
                         }),
                         active: hasActiveSpeed,
                       },
@@ -3089,11 +3176,13 @@ export default function PostUploader({
                             ? t('studio_ai.uploader.tab_composition', { defaultValue: 'تنسيق الفيديو المستورد (Composition)' })
                             : fullscreenTool === 'text'
                               ? t('studio_ai.uploader.tab_layers', { defaultValue: 'طبقات الصور والفيديو والنصوص' })
-                              : fullscreenTool === 'speed_voice'
-                                ? t('studio_ai.uploader.tab_speed_voice', { defaultValue: 'سرعة الفيديو والتعليق الصوتي 🎙' })
-                                : fullscreenTool === 'trim'
-                                  ? t('studio_ai.uploader.tab_trim')
-                                  : t('studio_ai.uploader.tab_cover')}
+                              : fullscreenTool === 'voiceover'
+                                ? t('studio_ai.uploader.tab_voiceover', { defaultValue: 'تسجيل تعليق صوتي بالميكروفون 🎙' })
+                                : fullscreenTool === 'speed' || fullscreenTool === 'speed_voice'
+                                  ? t('studio_ai.uploader.tab_speed', { defaultValue: 'سرعة تشغيل الفيديو ⚡' })
+                                  : fullscreenTool === 'trim'
+                                    ? t('studio_ai.uploader.tab_trim')
+                                    : t('studio_ai.uploader.tab_cover')}
                   </span>
                   <button
                     type="button"
@@ -3190,22 +3279,32 @@ export default function PostUploader({
                   </div>
                 )}
 
-                {fullscreenTool === 'speed_voice' && type === 'video' && (
-                  <VoiceoverRecorderPanel
-                    dark
-                    compact
-                    videoRef={studioVideoRef}
-                    trimStart={trimStart}
-                    trimEnd={trimEnd ?? (videoDuration || null)}
-                    playbackSpeed={playbackSpeed}
-                    onPlaybackSpeedChange={setPlaybackSpeed}
-                    onVoiceoverRecorded={handleLocalAudioImport}
-                    mixOriginal={mixOriginal}
-                    onMixOriginalChange={setMixOriginal}
-                    audioVolume={audioVolume}
-                    onAudioVolumeChange={setAudioVolume}
-                  />
-                )}
+                {(fullscreenTool === 'voiceover' ||
+                  fullscreenTool === 'speed' ||
+                  fullscreenTool === 'speed_voice') &&
+                  type === 'video' && (
+                    <VoiceoverRecorderPanel
+                      dark
+                      compact
+                      mode={
+                        fullscreenTool === 'voiceover'
+                          ? 'voiceover'
+                          : fullscreenTool === 'speed'
+                            ? 'speed'
+                            : 'all'
+                      }
+                      videoRef={studioVideoRef}
+                      trimStart={trimStart}
+                      trimEnd={trimEnd ?? (videoDuration || null)}
+                      playbackSpeed={playbackSpeed}
+                      onPlaybackSpeedChange={setPlaybackSpeed}
+                      onVoiceoverRecorded={handleVoiceoverRecorded}
+                      mixOriginal={mixOriginal}
+                      onMixOriginalChange={setMixOriginal}
+                      audioVolume={audioVolume}
+                      onAudioVolumeChange={setAudioVolume}
+                    />
+                  )}
 
                 {fullscreenTool === 'trim' && type === 'video' && videoDuration > 0 && (
                   <div className="rounded-xl bg-white p-2.5 text-slate-900">
@@ -3290,7 +3389,7 @@ export default function PostUploader({
     <AiVideoGeneratorModal
       open={aiModalOpen}
       onOpenChange={setAiModalOpen}
-      defaultAspectRatio={isShortMode ? '9:16' : '16:9'}
+      defaultAspectRatio="9:16"
       lockAspectRatio={isShortMode}
       bypassVipGate={isAdminOperation}
       initialPrompt={initialAiPrompt}

@@ -1429,7 +1429,9 @@
       "generate_free_btn": "Generate AI Video (Free Quota)",
       "topup_coins_btn": "Recharge Coins",
       "upgrade_vip_short": "Upgrade VIP",
-      "vip_tiers_summary": "Monthly free AI videos: VIP 1 (2) · VIP 2 (4) · VIP 3 (10) · VIP 4 (25) · VIP 5 (Unlimited ∞)"
+      "vip_tiers_summary": "Monthly free AI videos: VIP 1 (2) · VIP 2 (4) · VIP 3 (10) · VIP 4 (25) · VIP 5 (Unlimited ∞)",
+      "err_gemini_not_configured": "Google Gemini API key (GEMINI_API_KEY) is not configured yet on the server. No coins or VIP credits were deducted.",
+      "err_gemini_failed_no_charge": "Google Gemini visual generation could not complete right now. Rest assured: 0 coins and 0 VIP credits were deducted."
     },
     "bg": {
       "bake_btn": "Aplicar fundo ao clipe",
@@ -2016,7 +2018,14 @@
       "rail_layers": "Layers",
       "rail_speed_voice": "Speed & Mic",
       "tab_layers": "Layers (Photo · Video · Text)",
-      "tab_speed_voice": "Speed & Voiceover 🎙"
+      "tab_speed_voice": "Speed & Voiceover 🎙",
+      "tab_voiceover": "Voiceover 🎙",
+      "tab_speed": "Speed",
+      "rail_voiceover": "Voiceover",
+      "rail_speed": "Speed",
+      "toggle_fit_hint": "Toggle fullscreen fill vs original aspect ratio",
+      "fit_fullscreen_badge": "9:16 Fullscreen",
+      "fit_contain_badge": "16:9 Fit"
     },
     "ar": {
       "bake_effects_btn": "Apply AR & Style Effects to Video",
@@ -2088,7 +2097,8 @@
       "keep_original_audio": "Keep original video audio with my voiceover",
       "recording_hint": "Recording your voice while syncing video playback...",
       "start_btn": "Record Voiceover",
-      "title": "Microphone Voiceover Recorder"
+      "title": "Microphone Voiceover Recorder",
+      "steps_guide": "1️⃣ Tap \"Start Voiceover\" — the video plays muted for timing · 2️⃣ Speak into your mic while watching · 3️⃣ Tap \"Apply\" to mix your voice with the video."
     }
   },
   "s1": {

@@ -277,6 +277,9 @@ export default function AiVideoGeneratorModal({
               <Sparkles className="h-4 w-4" aria-hidden="true" />
             </span>
             <span>{t('studio_ai.ai.modal_title')}</span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-sm">
+              ✦ Gemini Veo
+            </span>
             <VipDiamondAiBadge />
           </DialogTitle>
           <DialogDescription className="text-xs text-gray-500">

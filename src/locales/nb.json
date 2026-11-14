@@ -1429,7 +1429,9 @@
       "generate_free_btn": "Lag AI-video (Gratis kvote)",
       "topup_coins_btn": "Kjøp mynter",
       "upgrade_vip_short": "Oppgrader VIP",
-      "vip_tiers_summary": "Månedlige gratis AI-videoer: VIP 1 (2) · VIP 2 (4) · VIP 3 (10) · VIP 4 (25) · VIP 5 (Ubegrenset ∞)"
+      "vip_tiers_summary": "Månedlige gratis AI-videoer: VIP 1 (2) · VIP 2 (4) · VIP 3 (10) · VIP 4 (25) · VIP 5 (Ubegrenset ∞)",
+      "err_gemini_not_configured": "Google Gemini API key (GEMINI_API_KEY) is not configured yet on the server. No coins or VIP credits were deducted.",
+      "err_gemini_failed_no_charge": "Google Gemini visual generation could not complete right now. Rest assured: 0 coins and 0 VIP credits were deducted."
     },
     "bg": {
       "bake_btn": "Bruk bakgrunn på klipp",
@@ -2016,7 +2018,14 @@
       "rail_layers": "Lag",
       "rail_speed_voice": "Fart og lyd",
       "tab_layers": "Lag (Bilde · Video · Tekst)",
-      "tab_speed_voice": "Hastighet og fortellerstemme 🎙"
+      "tab_speed_voice": "Hastighet og fortellerstemme 🎙",
+      "tab_voiceover": "Voiceover 🎙",
+      "tab_speed": "Speed",
+      "rail_voiceover": "Voiceover",
+      "rail_speed": "Speed",
+      "toggle_fit_hint": "Toggle fullscreen fill vs original aspect ratio",
+      "fit_fullscreen_badge": "9:16 Fullscreen",
+      "fit_contain_badge": "16:9 Fit"
     },
     "ar": {
       "bake_effects_btn": "Bruk AR- og stileffekter på video",
@@ -2088,7 +2097,8 @@
       "keep_original_audio": "Behold original videolyd sammen med stemmen min",
       "recording_hint": "Tar opp stemmen din synkronisert med videoen...",
       "start_btn": "Start stemmeopptak",
-      "title": "Fortellerstemme med mikrofon (Voiceover)"
+      "title": "Fortellerstemme med mikrofon (Voiceover)",
+      "steps_guide": "1️⃣ Tap \"Start Voiceover\" — the video plays muted for timing · 2️⃣ Speak into your mic while watching · 3️⃣ Tap \"Apply\" to mix your voice with the video."
     }
   },
   "s1": {
