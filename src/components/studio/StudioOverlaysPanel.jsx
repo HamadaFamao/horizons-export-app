@@ -4,10 +4,12 @@ import {
   AlignVerticalJustifyCenter,
   ArrowDownToLine,
   ArrowUpToLine,
+  Check,
   Eye,
   EyeOff,
   Film,
   ImagePlus,
+  Minus,
   Pause,
   Play,
   Plus,
@@ -48,31 +50,56 @@ export default function StudioOverlaysPanel({
   allowVideoLayer = true,
   liveMode = false,
   defaultTab = 'images',
-  // Image layers
+  // Image layers (+ PostUploader alias support)
   imageLayers = [],
-  onImageLayersChange,
+  onImageLayersChange: onImageLayersChangeProp,
+  onChangeImageLayers,
   selectedImageId = null,
-  onSelectImage,
-  // Imported device video overlay OR post video comment
-  videoOverlay = null,
-  onVideoOverlayChange,
+  onSelectImage: onSelectImageProp,
+  onSelectImageId,
+  // Imported device video overlay OR post video comment (+ PostUploader alias support)
+  videoOverlay: videoOverlayProp = null,
+  customVideoOverlay = null,
+  onVideoOverlayChange: onVideoOverlayChangeProp,
+  onChangeCustomVideo,
   sourceVideoPost = null,
   compositionConfig = null,
-  onCompositionChange,
-  // Live imported-video playback transport (works during setup, recording & post-editing!)
-  videoPlaying = false,
-  videoCurrentTime = 0,
-  videoDuration = 0,
-  onToggleVideoPlay,
-  onRestartVideo,
-  onSeekVideo,
-  // Text overlays
+  onCompositionChange: onCompositionChangeProp,
+  onChangeCompositionConfig,
+  // Live imported-video playback transport (+ PostUploader alias support)
+  videoPlaying: videoPlayingProp,
+  videoCurrentTime: videoCurrentTimeProp,
+  videoDuration: videoDurationProp,
+  importedVideoStatus = null,
+  onToggleVideoPlay: onToggleVideoPlayProp,
+  onToggleImportedVideoPlay,
+  onRestartVideo: onRestartVideoProp,
+  onRestartImportedVideo,
+  onSeekVideo: onSeekVideoProp,
+  onScrubImportedVideo,
+  // Text overlays (+ PostUploader alias support)
   textOverlays = [],
-  onTextOverlaysChange,
+  onTextOverlaysChange: onTextOverlaysChangeProp,
+  onChangeTextOverlays,
   selectedTextId = null,
-  onSelectText,
+  onSelectText: onSelectTextProp,
+  onSelectTextId,
 }) {
   const { t } = useTranslation();
+  const onImageLayersChange = onImageLayersChangeProp || onChangeImageLayers;
+  const onSelectImage = onSelectImageProp || onSelectImageId;
+  const videoOverlay = videoOverlayProp ?? customVideoOverlay;
+  const onVideoOverlayChange = onVideoOverlayChangeProp || onChangeCustomVideo;
+  const onCompositionChange = onCompositionChangeProp || onChangeCompositionConfig;
+  const videoPlaying = videoPlayingProp ?? Boolean(importedVideoStatus?.playing);
+  const videoCurrentTime = videoCurrentTimeProp ?? (Number(importedVideoStatus?.currentTime) || 0);
+  const videoDuration = videoDurationProp ?? (Number(importedVideoStatus?.duration) || 0);
+  const onToggleVideoPlay = onToggleVideoPlayProp || onToggleImportedVideoPlay;
+  const onRestartVideo = onRestartVideoProp || onRestartImportedVideo;
+  const onSeekVideo = onSeekVideoProp || onScrubImportedVideo;
+  const onTextOverlaysChange = onTextOverlaysChangeProp || onChangeTextOverlays;
+  const onSelectText = onSelectTextProp || onSelectTextId;
+
   const [tab, setTab] = useState(() => {
     if (defaultTab) return defaultTab;
     if (videoOverlay || sourceVideoPost) return 'video';
@@ -82,6 +109,7 @@ export default function StudioOverlaysPanel({
 
   const imgInputRef = useRef(null);
   const vidInputRef = useRef(null);
+  const textInputRef = useRef(null);
 
   const selectedImage = imageLayers.find((l) => l.id === selectedImageId) || imageLayers[imageLayers.length - 1] || null;
   const visibleTexts = (textOverlays || []).filter(
@@ -434,25 +462,59 @@ export default function StudioOverlaysPanel({
                 </div>
               </div>
 
-              {/* Size & Opacity sliders */}
-              <div className="grid grid-cols-2 gap-2.5">
-                <label className="block space-y-1">
+              {/* Interactive Scale (− / Slider / +) & Opacity */}
+              <div className="space-y-2">
+                <div className="space-y-1">
                   <span className="flex justify-between text-[11px] font-semibold opacity-85">
-                    <span>{t('studio_ai.layers.size_label', { defaultValue: 'الحجم' })}</span>
-                    <span>{Math.round((selectedImage.scale ?? 0.36) * 100)}%</span>
+                    <span>{t('studio_ai.layers.size_label', { defaultValue: 'الحجم (Scale)' })}</span>
+                    <span className="font-mono font-bold text-indigo-400">
+                      {Math.round((selectedImage.scale ?? 0.36) * 100)}%
+                    </span>
                   </span>
-                  <input
-                    type="range"
-                    min="0.14"
-                    max="0.82"
-                    step="0.02"
-                    value={selectedImage.scale ?? 0.36}
-                    onChange={(e) =>
-                      updateImage(selectedImage.id, { scale: Number(e.target.value) })
-                    }
-                    className="h-1.5 w-full accent-indigo-500"
-                  />
-                </label>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateImage(selectedImage.id, {
+                          scale: Number(Math.max(0.12, (selectedImage.scale ?? 0.36) - 0.05).toFixed(2)),
+                        })
+                      }
+                      aria-label={t('studio_ai.layers.scale_down', { defaultValue: 'تصغير الطبقة' })}
+                      className={cn(
+                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border cursor-pointer',
+                        dark ? 'border-white/15 bg-white/10 text-white hover:bg-white/20' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                      )}
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <input
+                      type="range"
+                      min="0.12"
+                      max="0.90"
+                      step="0.02"
+                      value={selectedImage.scale ?? 0.36}
+                      onChange={(e) =>
+                        updateImage(selectedImage.id, { scale: Number(e.target.value) })
+                      }
+                      className="h-1.5 w-full accent-indigo-500 cursor-pointer"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateImage(selectedImage.id, {
+                          scale: Number(Math.min(0.9, (selectedImage.scale ?? 0.36) + 0.05).toFixed(2)),
+                        })
+                      }
+                      aria-label={t('studio_ai.layers.scale_up', { defaultValue: 'تكبير الطبقة' })}
+                      className={cn(
+                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border cursor-pointer',
+                        dark ? 'border-white/15 bg-white/10 text-white hover:bg-white/20' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                      )}
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
 
                 <label className="block space-y-1">
                   <span className="flex justify-between text-[11px] font-semibold opacity-85">
@@ -468,7 +530,7 @@ export default function StudioOverlaysPanel({
                     onChange={(e) =>
                       updateImage(selectedImage.id, { opacity: Number(e.target.value) })
                     }
-                    className="h-1.5 w-full accent-indigo-500"
+                    className="h-1.5 w-full accent-indigo-500 cursor-pointer"
                   />
                 </label>
               </div>
@@ -657,18 +719,257 @@ export default function StudioOverlaysPanel({
       {/* ===================== TAB 3: TEXT & BROADCAST BANNERS ===================== */}
       {tab === 'text' && (
         <div className="space-y-2.5">
-          {/* Quick 1-Tap Broadcast Templates + Emojis */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* TOP-PINNED KEYBOARD-SAFE TEXT INPUT BAR */}
+          <div
+            className={cn(
+              'flex items-center gap-1.5 rounded-xl border p-1.5',
+              dark ? 'border-amber-400/40 bg-black/60' : 'border-amber-200 bg-amber-50/50'
+            )}
+          >
+            <input
+              ref={textInputRef}
+              type="text"
+              dir="auto"
+              maxLength={140}
+              value={selectedText ? selectedText.text : ''}
+              onFocus={(e) => {
+                e.currentTarget.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+              }}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (selectedText) {
+                  updateText(selectedText.id, { text: val });
+                } else {
+                  addTextLayer(val, { stylePreset: 'glass', y: 0.46 });
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+              }}
+              placeholder={t('studio.text.placeholder', { defaultValue: 'اكتب النص هنا مباشرة...' })}
+              className={cn(
+                'min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-amber-400',
+                dark
+                  ? 'border-white/20 bg-white/10 text-white placeholder:text-white/55'
+                  : 'border-slate-300 bg-white text-slate-900'
+              )}
+            />
+
             <button
               type="button"
-              disabled={visibleTexts.length >= MAX_TEXT_OVERLAYS}
-              onClick={() => addTextLayer('', { stylePreset: 'glass', y: 0.48 })}
-              className="inline-flex items-center gap-1 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-white shadow hover:bg-amber-400 disabled:opacity-45 cursor-pointer"
+              onClick={() => textInputRef.current?.blur()}
+              title={t('common.done', { defaultValue: 'تم' })}
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-amber-500 px-2.5 text-xs font-extrabold text-white shadow hover:bg-amber-400 cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" />
-              <span>{t('studio.text.add', { defaultValue: 'إضافة نص' })}</span>
+              <Check className="h-3.5 w-3.5" />
+              <span>{t('common.done', { defaultValue: 'تم' })}</span>
             </button>
 
+            {selectedText && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateText(selectedText.id, { visible: selectedText.visible === false })
+                  }
+                  title={t('studio_ai.layers.toggle_visibility', { defaultValue: 'إظهار / إخفاء النص الآن' })}
+                  className={cn(
+                    'inline-flex h-8 shrink-0 items-center justify-center rounded-lg border px-2 text-[11px] font-bold cursor-pointer',
+                    selectedText.visible !== false
+                      ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-400'
+                      : 'border-amber-400/50 bg-amber-500/20 text-amber-300'
+                  )}
+                >
+                  {selectedText.visible !== false ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => removeTextLayer(selectedText.id)}
+                  aria-label={t('studio_ai.layers.delete_layer', { defaultValue: 'حذف الطبقة' })}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500/35 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Layer Chips */}
+          {visibleTexts.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {visibleTexts.map((ov, idx) => (
+                <button
+                  key={ov.id}
+                  type="button"
+                  onClick={() => {
+                    onSelectText?.(ov.id);
+                    setTimeout(() => textInputRef.current?.focus(), 30);
+                  }}
+                  className={cn(
+                    'inline-flex max-w-[9.5rem] items-center gap-1 truncate rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer',
+                    selectedText?.id === ov.id
+                      ? 'border-amber-400 bg-amber-500/20 text-amber-400 ring-1 ring-amber-400'
+                      : dark
+                        ? 'border-white/15 bg-white/5 text-white/80'
+                        : 'border-slate-200 bg-white text-slate-700'
+                  )}
+                >
+                  <span className="truncate">{ov.text || `#${idx + 1}`}</span>
+                  {ov.visible === false && <EyeOff className="h-3 w-3 shrink-0 opacity-70" />}
+                </button>
+              ))}
+              {visibleTexts.length < MAX_TEXT_OVERLAYS && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    addTextLayer('', { stylePreset: 'glass', y: 0.48 });
+                    setTimeout(() => textInputRef.current?.focus(), 40);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-400/50 px-2.5 py-1 text-[11px] font-extrabold text-amber-300 hover:bg-amber-500/30 cursor-pointer"
+                >
+                  <Plus className="h-3 w-3" />
+                  <span>{t('studio.text.add', { defaultValue: 'نص جديد' })}</span>
+                </button>
+              )}
+            </div>
+          )}
+
+          {selectedText && (
+            <div
+              className={cn(
+                'space-y-2 rounded-xl border p-2.5',
+                dark ? 'border-white/15 bg-black/40' : 'border-slate-200 bg-slate-50/80'
+              )}
+            >
+              {/* Interactive Scale (− / Slider / +) for Text Layer */}
+              <div className="space-y-1">
+                <span className="flex justify-between text-[11px] font-semibold opacity-85">
+                  <span>{t('studio_ai.layers.size_label', { defaultValue: 'حجم النص (Scale)' })}</span>
+                  <span className="font-mono font-bold text-amber-400">
+                    {Math.round(((selectedText.size || 0.065) / 0.065) * 100)}%
+                  </span>
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateText(selectedText.id, {
+                        size: Number(Math.max(0.03, (selectedText.size || 0.065) - 0.008).toFixed(3)),
+                      })
+                    }
+                    aria-label={t('studio_ai.layers.scale_down', { defaultValue: 'تصغير الطبقة' })}
+                    className={cn(
+                      'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border cursor-pointer',
+                      dark ? 'border-white/15 bg-white/10 text-white hover:bg-white/20' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                    )}
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <input
+                    type="range"
+                    min="0.03"
+                    max="0.16"
+                    step="0.005"
+                    value={selectedText.size || 0.065}
+                    onChange={(e) => updateText(selectedText.id, { size: Number(e.target.value) })}
+                    aria-label={t('studio.text.size', 'Size')}
+                    className="h-1.5 w-full accent-amber-500 cursor-pointer"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateText(selectedText.id, {
+                        size: Number(Math.min(0.16, (selectedText.size || 0.065) + 0.008).toFixed(3)),
+                      })
+                    }
+                    aria-label={t('studio_ai.layers.scale_up', { defaultValue: 'تكبير الطبقة' })}
+                    className={cn(
+                      'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border cursor-pointer',
+                      dark ? 'border-white/15 bg-white/10 text-white hover:bg-white/20' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                    )}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Style Presets */}
+              <div className="flex flex-wrap gap-1">
+                {TEXT_STYLE_PRESETS.map((st) => {
+                  const active = resolveTextStylePreset(selectedText) === st.id;
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() =>
+                        updateText(selectedText.id, {
+                          stylePreset: st.id,
+                          bg: st.id !== 'classic',
+                        })
+                      }
+                      className={cn(
+                        'rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer',
+                        active
+                          ? 'border-amber-400 bg-amber-500 text-white'
+                          : dark
+                            ? 'border-white/15 bg-white/10 text-white/80'
+                            : 'border-slate-200 bg-white text-slate-700'
+                      )}
+                    >
+                      {t(st.labelKey, { defaultValue: st.fallback })}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Colors + Quick Position */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {OVERLAY_COLORS.map((color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      onClick={() => updateText(selectedText.id, { color })}
+                      className={cn(
+                        'h-6 w-6 rounded-full border-2 transition cursor-pointer',
+                        selectedText.color === color
+                          ? 'scale-110 border-amber-400 ring-2 ring-amber-400/40'
+                          : 'border-white/40'
+                      )}
+                      style={{ backgroundColor: color }}
+                      aria-label={color}
+                    />
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-1">
+                  {POSITIONS.map(({ id, y, Icon, labelKey, fallback }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => updateText(selectedText.id, { x: 0.5, y })}
+                      title={t(labelKey, fallback)}
+                      className={cn(
+                        'rounded-lg border p-1.5 cursor-pointer',
+                        dark
+                          ? 'border-white/15 bg-white/10 text-white/85 hover:bg-white/20'
+                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                      )}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Quick 1-Tap Broadcast Templates + Emojis */}
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               disabled={visibleTexts.length >= MAX_TEXT_OVERLAYS}
@@ -722,160 +1023,6 @@ export default function StudioOverlaysPanel({
               </button>
             ))}
           </div>
-
-          {/* Layer Chips */}
-          {visibleTexts.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {visibleTexts.map((ov, idx) => (
-                <button
-                  key={ov.id}
-                  type="button"
-                  onClick={() => onSelectText?.(ov.id)}
-                  className={cn(
-                    'inline-flex max-w-[9.5rem] items-center gap-1 truncate rounded-full border px-2.5 py-1 text-[11px] font-bold cursor-pointer',
-                    selectedText?.id === ov.id
-                      ? 'border-amber-400 bg-amber-500/20 text-amber-500 ring-1 ring-amber-400'
-                      : dark
-                        ? 'border-white/15 bg-white/5 text-white/80'
-                        : 'border-slate-200 bg-white text-slate-700'
-                  )}
-                >
-                  <span className="truncate">{ov.text || `#${idx + 1}`}</span>
-                  {ov.visible === false && <EyeOff className="h-3 w-3 shrink-0 opacity-70" />}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {selectedText && (
-            <div
-              className={cn(
-                'space-y-2.5 rounded-xl border p-2.5',
-                dark ? 'border-white/15 bg-black/40' : 'border-slate-200 bg-slate-50/80'
-              )}
-            >
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="text"
-                  dir="auto"
-                  maxLength={140}
-                  value={selectedText.text}
-                  onChange={(e) => updateText(selectedText.id, { text: e.target.value })}
-                  placeholder={t('studio.text.placeholder', { defaultValue: 'اكتب النص هنا...' })}
-                  className={cn(
-                    'min-w-0 flex-1 rounded-xl border px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-amber-400',
-                    dark
-                      ? 'border-white/20 bg-white/10 text-white placeholder:text-white/50'
-                      : 'border-slate-300 bg-white text-slate-900'
-                  )}
-                />
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateText(selectedText.id, { visible: selectedText.visible === false })
-                  }
-                  title={t('studio_ai.layers.toggle_visibility', { defaultValue: 'إظهار / إخفاء النص الآن' })}
-                  className={cn(
-                    'inline-flex h-8 items-center gap-1 rounded-xl border px-2 text-[11px] font-bold cursor-pointer',
-                    selectedText.visible !== false
-                      ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-400'
-                      : 'border-amber-400/50 bg-amber-500/20 text-amber-300'
-                  )}
-                >
-                  {selectedText.visible !== false ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => removeTextLayer(selectedText.id)}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-500/20 text-rose-400 hover:bg-rose-500/35 cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-
-              {/* Style Presets */}
-              <div className="flex flex-wrap gap-1">
-                {TEXT_STYLE_PRESETS.map((st) => {
-                  const active = resolveTextStylePreset(selectedText) === st.id;
-                  return (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() =>
-                        updateText(selectedText.id, {
-                          stylePreset: st.id,
-                          bg: st.id !== 'classic',
-                        })
-                      }
-                      className={cn(
-                        'rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer',
-                        active
-                          ? 'border-amber-400 bg-amber-500 text-white'
-                          : dark
-                            ? 'border-white/15 bg-white/10 text-white/80'
-                            : 'border-slate-200 bg-white text-slate-700'
-                      )}
-                    >
-                      {t(st.labelKey, { defaultValue: st.fallback })}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Colors + Size + Quick Position */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {OVERLAY_COLORS.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      onClick={() => updateText(selectedText.id, { color })}
-                      className={cn(
-                        'h-6 w-6 rounded-full border-2 transition cursor-pointer',
-                        selectedText.color === color
-                          ? 'scale-110 border-amber-400 ring-2 ring-amber-400/40'
-                          : 'border-white/40'
-                      )}
-                      style={{ backgroundColor: color }}
-                      aria-label={color}
-                    />
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-1">
-                  {POSITIONS.map(({ id, y, Icon, labelKey, fallback }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => updateText(selectedText.id, { x: 0.5, y })}
-                      title={t(labelKey, fallback)}
-                      className={cn(
-                        'rounded-lg border p-1.5 cursor-pointer',
-                        dark
-                          ? 'border-white/15 bg-white/10 text-white/85 hover:bg-white/20'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                      )}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <input
-                type="range"
-                min="0.035"
-                max="0.14"
-                step="0.005"
-                value={selectedText.size || 0.065}
-                onChange={(e) => updateText(selectedText.id, { size: Number(e.target.value) })}
-                aria-label={t('studio.text.size', 'Size')}
-                className="h-1.5 w-full accent-amber-500"
-              />
-            </div>
-          )}
         </div>
       )}
     </div>

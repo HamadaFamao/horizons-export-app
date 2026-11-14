@@ -1531,7 +1531,17 @@
       "scrub_source": "Scrub imported video",
       "tap_pip_hint": "Or tap clip to pause/play",
       "mute_source": "Mute clip audio",
-      "unmute_source": "Unmute clip audio"
+      "unmute_source": "Unmute clip audio",
+      "fullscreen_intro": "Select 1–12 photos to assemble a 9:16 vertical video with music and resizable text, sticker, and video layers.",
+      "select_photos_cta": "Choose photos from device (1–12)",
+      "slides_unit": "photos",
+      "rail_photos": "Photos",
+      "drawer_photos": "Slide order & duration",
+      "add_more_photos": "Add photos",
+      "music_volume_label": "Music volume",
+      "preparing_music": "Preparing track...",
+      "preparing_pct": "Rendering slideshow video {{percent}}%",
+      "assemble_continue_cta": "Render Video & Continue"
     },
     "creative_worlds": {
       "back_home": "Torna a Famo",
@@ -2025,7 +2035,10 @@
       "rail_speed": "Speed",
       "toggle_fit_hint": "Toggle fullscreen fill vs original aspect ratio",
       "fit_fullscreen_badge": "9:16 Fullscreen",
-      "fit_contain_badge": "16:9 Fit"
+      "fit_contain_badge": "16:9 Fit",
+      "photo_tab_slideshow_cta": "Or combine multiple photos + music into a video (Slideshow)",
+      "fit_contain_btn": "Fit",
+      "fit_cover_btn": "9:16 Fill"
     },
     "ar": {
       "bake_effects_btn": "Apply AR & Style Effects to Video",
@@ -2077,7 +2090,11 @@
       "toggle_visibility": "Show / Hide layer live",
       "video_empty_hint": "Import any video from your device as a PiP or split-screen layer with independent Play, Pause, and Scrub controls during filming or editing.",
       "visible_off": "Hidden",
-      "visible_on": "Visible"
+      "visible_on": "Visible",
+      "scale_label": "Layer scale",
+      "scale_up": "Scale up layer",
+      "scale_down": "Scale down layer",
+      "drag_to_scale": "Drag or pinch to resize layer"
     },
     "speed": {
       "title": "Video Playback Speed"

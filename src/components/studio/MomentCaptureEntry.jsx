@@ -24,7 +24,6 @@ export default function MomentCaptureEntry({
 }) {
   const { t } = useTranslation();
   const [mode, setMode] = useState(() => {
-    if (editorState?.composition) return 'photos';
     if (sourceVideoPost || replyToComment) return 'record';
     return 'none';
   });
@@ -145,7 +144,11 @@ export default function MomentCaptureEntry({
         <DeviceCompositionEditor
           initialEditorState={editorState}
           commitEditorState={onChange}
-          onCommit={onRecorded}
+          onCancel={() => setMode('none')}
+          onCommit={async (file, meta) => {
+            setMode('none');
+            await onRecorded?.(file, meta);
+          }}
           draftSaved={draftSaved}
           onBusyChange={setBusy}
         />

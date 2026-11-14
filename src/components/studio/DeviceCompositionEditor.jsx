@@ -1,158 +1,418 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import PhotoTimeline from './PhotoTimeline';
-import LiveMixPreview from './LiveMixPreview';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Clock,
+  Film,
+  ImagePlus,
+  Layers,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Music,
+  Pause,
+  Play,
+  Plus,
+  Sparkles,
+  Trash2,
+  Upload,
+  Volume2,
+  X,
+} from 'lucide-react';
 import {
   composeOnDevice,
   deviceCompositionSupported,
+  drawSlideshowSlideFrame,
+  photoTimeline,
   validatePhotos,
 } from '../../lib/audioStudio/deviceComposition.mjs';
 import AudioPickerSheet from '@/components/studio/AudioPickerSheet';
+import StudioOverlaysPanel from '@/components/studio/StudioOverlaysPanel';
 import { materializeLicensedTrackFile, licenseLabel } from '@/lib/studioService';
-
-function ObjectPreview({ file, kind = 'image', nodeRef, downloadLabel, ...props }) {
-  const [url, setUrl] = useState('');
-  useEffect(() => {
-    if (!file) return undefined;
-    const u = URL.createObjectURL(file);
-    setUrl(u);
-    return () => URL.revokeObjectURL(u);
-  }, [file]);
-
-  if (kind === 'download') {
-    return (
-      <a href={url || undefined} download={file.name}>
-        {downloadLabel}
-      </a>
-    );
-  }
-  if (kind === 'image') return <img src={url || undefined} alt={props.alt || ''} {...props} />;
-  if (kind === 'audio') return <audio ref={nodeRef} src={url || undefined} {...props} />;
-  return <video src={url || undefined} {...props} />;
-}
+import {
+  drawImageLayersOnCanvas,
+  drawTextOverlaysOnCanvas,
+  hitTestLayerBoxes,
+} from '@/lib/studioLayersEngine';
+import {
+  DEFAULT_COMPOSITION_CONFIG,
+  drawSourceVideoComposition,
+  resolveCompositionBox,
+} from '@/lib/videoComposition';
+import { formatDuration } from '@/lib/mediaProcessing';
+import { useVisualViewportKeyboard } from '@/hooks/useVisualViewportKeyboard';
+import { cn } from '@/lib/utils';
 
 export default function DeviceCompositionEditor({
   sourceFile,
   initialEditorState,
   commitEditorState,
   onCommit,
+  onCancel,
   draftSaved = true,
   onBusyChange = () => {},
+  inline = false,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isRtl = i18n.dir() === 'rtl';
+  const { keyboardHeight, viewportHeight, isKeyboardOpen } = useVisualViewportKeyboard();
+
   const initial = initialEditorState?.composition;
-  const [photos, setPhotos] = useState(initial?.photos || []);
-  const [seconds, setSeconds] = useState(initial?.seconds || 3);
-  const [sound, setSound] = useState(initial?.sound || initialEditorState?.sound?.originalBlob || null);
-  const [mix, setMix] = useState(
-    initial?.mix || { original: sourceFile ? 0.8 : 0, added: 0.5, offset: initialEditorState?.mix?.offset || 0 }
+  const [photos, setPhotos] = useState(() => initial?.photos || []);
+  const [seconds, setSeconds] = useState(() => initial?.seconds || 3);
+  const [fitMode, setFitMode] = useState(() => initial?.fitMode || 'cover');
+  const [sound, setSound] = useState(
+    () => initial?.sound || initialEditorState?.sound?.originalBlob || null
   );
-  const [duration, setDuration] = useState(0);
+  const [soundName, setSoundName] = useState(
+    () => initial?.soundName || initialEditorState?.sound?.name || ''
+  );
+  const [mix, setMix] = useState(
+    () =>
+      initial?.mix || {
+        original: sourceFile ? 0.8 : 0,
+        added: 0.8,
+        offset: initialEditorState?.mix?.offset || 0,
+      }
+  );
+  const [audioDuration, setAudioDuration] = useState(0);
+  const [segments, setSegments] = useState(() => initial?.segments || []);
+
+  // Live Studio Layers inside Slideshow Editor (Images, Video Overlay, Text Overlays)
+  const [imageLayers, setImageLayers] = useState([]);
+  const [selectedImageId, setSelectedImageId] = useState(null);
+  const [customVideoOverlay, setCustomVideoOverlay] = useState(null);
+  const [compositionConfig, setCompositionConfig] = useState(DEFAULT_COMPOSITION_CONFIG);
+  const [textOverlays, setTextOverlays] = useState([]);
+  const [selectedTextId, setSelectedTextId] = useState(null);
+
+  // Imported Video Overlay live status
+  const [overlayVidPlaying, setOverlayVidPlaying] = useState(false);
+  const [overlayVidTime, setOverlayVidTime] = useState(0);
+  const [overlayVidDuration, setOverlayVidDuration] = useState(0);
+
+  // UI & Playback State
+  const [activeTool, setActiveTool] = useState('none'); // 'none' | 'photos' | 'music' | 'layers'
+  const [previewPlaying, setPreviewPlaying] = useState(true);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
-  const [result, setResult] = useState(null);
-  const [saved, setSaved] = useState(true);
-
   const [licensedOpen, setLicensedOpen] = useState(false);
   const [selectedLicensed, setSelectedLicensed] = useState(null);
   const [loadingLicensed, setLoadingLicensed] = useState(false);
-  const [segments, setSegments] = useState(initial?.segments || []);
-  const [previewPhoto, setPreviewPhoto] = useState(null);
-  const [separate, setSeparate] = useState(
-    initial?.separate ?? Boolean(initial?.segments?.some((item) => item.audioStart !== undefined))
-  );
 
-  const segmentEnd = useRef(null);
-  const liveStop = useRef();
-  const controller = useRef();
-  const alive = useRef(true);
-  const lock = useRef(false);
-  const audio = useRef();
-  const photosInput = useRef();
-  const soundInput = useRef();
+  const stageCanvasRef = useRef(null);
+  const audioElRef = useRef(null);
+  const overlayVideoElRef = useRef(null);
+  const photosInputRef = useRef(null);
+  const soundInputRef = useRef(null);
+  const controllerRef = useRef(null);
+  const aliveRef = useRef(true);
+  const lockRef = useRef(false);
 
-  const timeline = () => {
-    let cursor = 0;
-    return photos.map((_, i) => {
-      const item = {
-        duration: segments[i]?.duration ?? seconds,
-        audioStart: segments[i]?.audioStart ?? mix.offset + cursor,
-      };
-      cursor += item.duration;
-      return item;
-    });
-  };
+  // Decoded HTMLImageElement caches for smooth 30fps preview
+  const slideImagesRef = useRef([]);
+  const [slideThumbs, setSlideThumbs] = useState([]);
+  const layerImageMapRef = useRef(new Map());
+  const lastTextBoxesRef = useRef([]);
+  const lastImageBoxesRef = useRef([]);
+  const dragRef = useRef(null);
+  const pointersRef = useRef(new Map());
+  const pinchRef = useRef(null);
 
-  const change = (callback) => {
-    setResult(null);
-    setError('');
-    audio.current?.pause();
-    segmentEnd.current = null;
-    setPreviewPhoto(null);
-    liveStop.current?.();
-    callback();
-  };
-
-  const updateSegment = (index, field, value) =>
-    change(() =>
-      setSegments(
-        timeline().map((item, i) => ({
-          duration: item.duration,
-          audioStart: item.audioStart,
-          ...(i === index ? { [field]: value } : {}),
-        }))
-      )
-    );
-
-  const snapshot = () => ({
-    ...initialEditorState,
-    composition: { photos, seconds, sound, mix, segments, separate },
-    pendingJob: null,
-  });
-
-  const persist = useRef(commitEditorState);
-  persist.current = commitEditorState;
+  // Lock body scroll in fullscreen studio mode
+  useEffect(() => {
+    if (inline || typeof document === 'undefined') return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [inline]);
 
   useEffect(() => {
-    alive.current = true;
+    aliveRef.current = true;
     return () => {
-      alive.current = false;
-      controller.current?.abort();
+      aliveRef.current = false;
+      controllerRef.current?.abort();
     };
   }, []);
 
+  // Build object URLs & preloaded HTMLImageElements for selected slide photos
   useEffect(() => {
-    if (!persist.current) {
-      setSaved(true);
+    if (!photos.length) {
+      slideImagesRef.current = [];
+      setSlideThumbs([]);
       return undefined;
     }
-    setSaved(false);
-    let active = true;
-    Promise.resolve(persist.current(snapshot()))
-      .then(() => {
-        if (active) setSaved(true);
-      })
-      .catch(() => {
-        if (active) setError(t('studio_ai.composition.err_save_settings'));
-      });
+    const urls = photos.map((f) => URL.createObjectURL(f));
+    setSlideThumbs(urls);
+    const imgs = urls.map((u) => {
+      const im = new Image();
+      im.src = u;
+      return im;
+    });
+    slideImagesRef.current = imgs;
     return () => {
-      active = false;
+      urls.forEach((u) => URL.revokeObjectURL(u));
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [photos, seconds, sound, mix, segments, separate]);
+  }, [photos]);
 
+  // Preload image overlay layers into HTMLImageElement Map
   useEffect(() => {
-    if (!busy) return undefined;
-    const warn = (e) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [busy]);
+    const activeIds = new Set(imageLayers.map((l) => l.id));
+    for (const k of layerImageMapRef.current.keys()) {
+      if (!activeIds.has(k)) layerImageMapRef.current.delete(k);
+    }
+    for (const layer of imageLayers) {
+      if (!layer?.url || layerImageMapRef.current.has(layer.id)) continue;
+      const im = new Image();
+      if (/^https?:\/\//i.test(layer.url)) im.crossOrigin = 'anonymous';
+      im.onload = () => {
+        layerImageMapRef.current.set(layer.id, im);
+      };
+      im.src = layer.url;
+    }
+  }, [imageLayers]);
 
-  async function handleLicensedSelect(track) {
+  // Sound object URL for live preview `<audio>`
+  const [soundUrl, setSoundUrl] = useState('');
+  useEffect(() => {
+    if (!(sound instanceof Blob)) {
+      setSoundUrl('');
+      setAudioDuration(0);
+      return undefined;
+    }
+    const u = URL.createObjectURL(sound);
+    setSoundUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [sound]);
+
+  // Persist optional draft state
+  const persistRef = useRef(commitEditorState);
+  persistRef.current = commitEditorState;
+  useEffect(() => {
+    if (!persistRef.current) return;
+    Promise.resolve(
+      persistRef.current({
+        ...initialEditorState,
+        composition: { photos, seconds, fitMode, sound, soundName, mix, segments },
+        pendingJob: null,
+      })
+    ).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photos, seconds, fitMode, sound, soundName, mix, segments]);
+
+  const computedTimeline = useMemo(() => {
+    if (!photos.length) return [];
+    let cursor = 0;
+    return photos.map((_, i) => {
+      const dur = Math.max(1, Math.min(10, Number(segments[i]?.duration ?? seconds) || 3));
+      const audioStart = Math.max(0, Number(segments[i]?.audioStart ?? (mix.offset || 0) + cursor) || 0);
+      const entry = { start: cursor, duration: dur, audioStart };
+      cursor += dur;
+      return entry;
+    });
+  }, [photos, segments, seconds, mix.offset]);
+
+  const totalDuration = useMemo(
+    () => computedTimeline.reduce((acc, item) => acc + item.duration, 0),
+    [computedTimeline]
+  );
+
+  // Sync live preview audio with `previewPlaying`
+  useEffect(() => {
+    const a = audioElRef.current;
+    if (!a || !soundUrl) return;
+    a.volume = Math.max(0, Math.min(1, Number(mix.added ?? 0.8)));
+    if (previewPlaying && photos.length > 0 && !busy) {
+      a.play().catch(() => {});
+    } else {
+      a.pause();
+    }
+  }, [previewPlaying, soundUrl, photos.length, busy, mix.added]);
+
+  // Sync imported video overlay element
+  useEffect(() => {
+    const v = overlayVideoElRef.current;
+    if (!v || !customVideoOverlay?.url) return;
+    v.muted = Boolean(customVideoOverlay.sourceMuted) || busy;
+    if (previewPlaying && !busy && customVideoOverlay.visible !== false) {
+      v.play().catch(() => {});
+    } else {
+      v.pause();
+    }
+  }, [customVideoOverlay?.url, customVideoOverlay?.sourceMuted, customVideoOverlay?.visible, previewPlaying, busy]);
+
+  // Keep latest layer refs for live animation loop & final `composeOnDevice` callback
+  const imageLayersRef = useRef(imageLayers);
+  imageLayersRef.current = imageLayers;
+  const textOverlaysRef = useRef(textOverlays);
+  textOverlaysRef.current = textOverlays;
+  const customVideoRef = useRef(customVideoOverlay);
+  customVideoRef.current = customVideoOverlay;
+  const compConfigRef = useRef(compositionConfig);
+  compConfigRef.current = compositionConfig;
+
+  const drawLiveOverlaysOnCanvas = useCallback(
+    (ctx, w, h, includeText = true) => {
+      const cv = customVideoRef.current;
+      if (cv?.url && cv.visible !== false && overlayVideoElRef.current) {
+        drawSourceVideoComposition(
+          ctx,
+          overlayVideoElRef.current,
+          null,
+          w,
+          h,
+          cv || compConfigRef.current,
+          { authorName: '' }
+        );
+      }
+      if (imageLayersRef.current?.length > 0) {
+        lastImageBoxesRef.current = drawImageLayersOnCanvas(
+          ctx,
+          imageLayersRef.current,
+          layerImageMapRef.current,
+          w,
+          h
+        );
+      } else {
+        lastImageBoxesRef.current = [];
+      }
+      if (includeText && textOverlaysRef.current?.length > 0) {
+        lastTextBoxesRef.current = drawTextOverlaysOnCanvas(
+          ctx,
+          textOverlaysRef.current,
+          w,
+          h
+        );
+      } else if (includeText) {
+        lastTextBoxesRef.current = [];
+      }
+    },
+    []
+  );
+
+  // Continuous 30fps Live 9:16 Stage Canvas Loop
+  useEffect(() => {
+    if (!photos.length) return undefined;
+    const canvas = stageCanvasRef.current;
+    if (!canvas) return undefined;
+    if (canvas.width !== 540 || canvas.height !== 960) {
+      canvas.width = 540;
+      canvas.height = 960;
+    }
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) return undefined;
+
+    let rafId = 0;
+    let accumSec = 0;
+    let lastTs = performance.now();
+
+    const paint = (ts) => {
+      const dt = Math.min(0.1, Math.max(0, (ts - lastTs) / 1000));
+      lastTs = ts;
+      if (previewPlaying && !busy && totalDuration > 0) {
+        accumSec = (accumSec + dt) % totalDuration;
+      }
+      const imgs = slideImagesRef.current;
+      const idx = Math.max(
+        0,
+        computedTimeline.findLastIndex((seg) => accumSec >= seg.start)
+      );
+      const seg = computedTimeline[idx] || computedTimeline[0];
+      const slideProg = seg ? (accumSec - seg.start) / Math.max(0.1, seg.duration) : 0;
+      const activeImg = imgs[idx] || imgs[0];
+
+      if (activeImg && (activeImg.naturalWidth || activeImg.width)) {
+        drawSlideshowSlideFrame(ctx, activeImg, canvas.width, canvas.height, slideProg, fitMode);
+      } else {
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      drawLiveOverlaysOnCanvas(ctx, canvas.width, canvas.height, true);
+      rafId = requestAnimationFrame(paint);
+    };
+
+    rafId = requestAnimationFrame(paint);
+    return () => cancelAnimationFrame(rafId);
+  }, [photos.length, computedTimeline, totalDuration, fitMode, previewPlaying, busy, drawLiveOverlaysOnCanvas]);
+
+  const handleAddPhotos = (e) => {
+    const incoming = Array.from(e.target.files || []).filter((f) =>
+      ['image/jpeg', 'image/png', 'image/webp'].includes(f.type)
+    );
+    e.target.value = '';
+    if (!incoming.length) return;
+    setError('');
+    setPhotos((prev) => {
+      const combined = [...prev, ...incoming].slice(0, 12);
+      try {
+        validatePhotos(combined, Math.min(seconds, Math.max(1, Math.floor(60 / combined.length))));
+      } catch (err) {
+        setError(err.message);
+        return prev;
+      }
+      if (combined.length * seconds > 60) {
+        setSeconds(Math.max(1, Math.floor(60 / combined.length)));
+      }
+      return combined;
+    });
+  };
+
+  const removeSlide = (idx) => {
+    setPhotos((prev) => prev.filter((_, i) => i !== idx));
+    setSegments((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const moveSlide = (idx, dir) => {
+    const target = idx + dir;
+    if (target < 0 || target >= photos.length) return;
+    setPhotos((prev) => {
+      const copy = [...prev];
+      [copy[idx], copy[target]] = [copy[target], copy[idx]];
+      return copy;
+    });
+    setSegments((prev) => {
+      if (!prev.length) return prev;
+      const copy = computedTimeline.map((s) => ({ duration: s.duration, audioStart: s.audioStart }));
+      [copy[idx], copy[target]] = [copy[target], copy[idx]];
+      return copy;
+    });
+  };
+
+  const updateSlideDuration = (idx, nextDur) => {
+    const safeDur = Math.max(1, Math.min(10, Number(nextDur) || 3));
+    setSegments(
+      computedTimeline.map((s, i) => ({
+        duration: i === idx ? safeDur : s.duration,
+        audioStart: s.audioStart,
+      }))
+    );
+  };
+
+  const applyGlobalSeconds = (val) => {
+    const safe = Math.max(1, Math.min(10, Number(val) || 3));
+    setSeconds(safe);
+    setSegments([]);
+  };
+
+  const handleLocalAudioFile = (e) => {
+    const picked = e.target.files?.[0];
+    e.target.value = '';
+    if (!picked) return;
+    setError('');
+    setSelectedLicensed(null);
+    setSound(picked);
+    setSoundName(picked.name || t('studio_ai.composition.audio_file_btn', 'ملف صوتي'));
+    setMix((m) => ({ ...m, offset: 0 }));
+  };
+
+  const handleLicensedSelect = async (track) => {
     if (!track) {
       setSelectedLicensed(null);
       return;
@@ -161,583 +421,989 @@ export default function DeviceCompositionEditor({
     setLoadingLicensed(true);
     setError('');
     try {
-      const rawFile = await materializeLicensedTrackFile(track);
-      if (!alive.current) return;
-      const file = new File(
-        [rawFile],
-        `${track.title || 'Famo'} — ${track.artist_name || 'Famo'} (${licenseLabel(track.license_type)})`,
-        { type: rawFile.type }
-      );
-      change(() => {
-        setSound(file);
-        setDuration(0);
-        setMix((m) => ({ ...m, offset: 0 }));
-      });
-    } catch {
-      if (alive.current) setError(t('studio_ai.composition.err_prepare_licensed'));
+      const file = await materializeLicensedTrackFile(track);
+      if (!aliveRef.current) return;
+      setSound(file);
+      setSoundName(track.title || file.name);
+      setMix((m) => ({ ...m, offset: 0 }));
+      setLicensedOpen(false);
+    } catch (err) {
+      if (aliveRef.current) {
+        setError(err?.message || t('studio_ai.composition.err_licensed_prepare'));
+      }
     } finally {
-      if (alive.current) setLoadingLicensed(false);
+      if (aliveRef.current) setLoadingLicensed(false);
     }
-  }
+  };
 
-  async function prepare() {
-    if (lock.current) return;
-    lock.current = true;
-    setBusy(true);
-    onBusyChange(true);
+  // Interactive Pointer Drag + 2-Finger Pinch-to-Scale + Corner Scale Handles on Stage Canvas
+  const startCornerScale = (e, targetKind, id, baseVal) => {
+    e.stopPropagation();
+    e.preventDefault();
+    dragRef.current = {
+      kind: targetKind,
+      id,
+      startX: e.clientX,
+      startY: e.clientY,
+      baseVal,
+      moved: true,
+    };
+    stageCanvasRef.current?.setPointerCapture?.(e.pointerId);
+  };
+
+  const handleStagePointerDown = (e) => {
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 2) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      if (dist >= 12) {
+        const selText =
+          textOverlays.find((o) => o.id === selectedTextId && o.visible !== false) ||
+          textOverlays[textOverlays.length - 1];
+        const selImg =
+          imageLayers.find((l) => l.id === selectedImageId && l.visible !== false) ||
+          imageLayers[imageLayers.length - 1];
+        if (selText) {
+          pinchRef.current = { kind: 'text', id: selText.id, startDist: dist, baseVal: selText.size || 0.065 };
+        } else if (selImg) {
+          pinchRef.current = { kind: 'image', id: selImg.id, startDist: dist, baseVal: selImg.scale ?? 0.36 };
+        } else if (customVideoOverlay?.url && customVideoOverlay.visible !== false) {
+          const box = resolveCompositionBox(customVideoOverlay, '9:16');
+          pinchRef.current = { kind: 'video', startDist: dist, baseVal: Number(customVideoOverlay.scale) || box.rw || 0.34 };
+        }
+        dragRef.current = null;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        return;
+      }
+    }
+
+    const canvas = stageCanvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+
+    const hitText = hitTestLayerBoxes(lastTextBoxesRef.current, nx, ny, 0.035);
+    if (hitText) {
+      setSelectedTextId(hitText.id);
+      dragRef.current = { kind: 'text', id: hitText.id, startX: e.clientX, startY: e.clientY, startAt: Date.now(), moved: false };
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      return;
+    }
+
+    const hitImg = hitTestLayerBoxes(lastImageBoxesRef.current, nx, ny, 0.035);
+    if (hitImg) {
+      setSelectedImageId(hitImg.id);
+      dragRef.current = { kind: 'image', id: hitImg.id, startX: e.clientX, startY: e.clientY, startAt: Date.now(), moved: false };
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      return;
+    }
+
+    if (customVideoOverlay?.url && customVideoOverlay.visible !== false) {
+      const box = resolveCompositionBox(customVideoOverlay, '9:16');
+      if (nx >= box.rx - 0.03 && nx <= box.rx + box.rw + 0.03 && ny >= box.ry - 0.03 && ny <= box.ry + box.rh + 0.03) {
+        dragRef.current = { kind: box.isSplit ? 'split_vid' : 'pip_vid', startX: e.clientX, startY: e.clientY, startAt: Date.now(), moved: false };
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        return;
+      }
+    }
+
+    dragRef.current = { kind: 'stage_tap', startX: e.clientX, startY: e.clientY, startAt: Date.now(), moved: false };
+  };
+
+  const handleStagePointerMove = (e) => {
+    if (pointersRef.current.has(e.pointerId)) {
+      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (pinchRef.current && pointersRef.current.size >= 2) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const factor = Math.max(0.35, Math.min(2.8, dist / Math.max(12, pinchRef.current.startDist)));
+      const p = pinchRef.current;
+      if (p.kind === 'text') {
+        const nextSize = Number(Math.max(0.03, Math.min(0.16, p.baseVal * factor)).toFixed(3));
+        setTextOverlays((prev) => prev.map((o) => (o.id === p.id ? { ...o, size: nextSize } : o)));
+      } else if (p.kind === 'image') {
+        const nextScale = Number(Math.max(0.12, Math.min(0.9, p.baseVal * factor)).toFixed(2));
+        setImageLayers((prev) => prev.map((l) => (l.id === p.id ? { ...l, scale: nextScale } : l)));
+      } else if (p.kind === 'video') {
+        const nextScale = Number(Math.max(0.16, Math.min(0.85, p.baseVal * factor)).toFixed(2));
+        setCustomVideoOverlay((prev) => (prev ? { ...prev, scale: nextScale } : prev));
+        setCompositionConfig((prev) => ({ ...prev, scale: nextScale }));
+      }
+      return;
+    }
+
+    const drag = dragRef.current;
+    if (!drag) return;
+
+    if (drag.kind === 'scale_text' || drag.kind === 'scale_image' || drag.kind === 'scale_video') {
+      const rectW = Math.max(220, stageCanvasRef.current?.clientWidth || 340);
+      const delta = ((e.clientX - drag.startX) + (e.clientY - drag.startY)) / rectW;
+      if (drag.kind === 'scale_text') {
+        const nextSize = Number(Math.max(0.03, Math.min(0.16, drag.baseVal * (1 + delta * 1.45))).toFixed(3));
+        setTextOverlays((prev) => prev.map((o) => (o.id === drag.id ? { ...o, size: nextSize } : o)));
+      } else if (drag.kind === 'scale_image') {
+        const nextScale = Number(Math.max(0.12, Math.min(0.9, drag.baseVal + delta * 0.95)).toFixed(2));
+        setImageLayers((prev) => prev.map((l) => (l.id === drag.id ? { ...l, scale: nextScale } : l)));
+      } else if (drag.kind === 'scale_video') {
+        const nextScale = Number(Math.max(0.16, Math.min(0.85, drag.baseVal + delta * 0.95)).toFixed(2));
+        setCustomVideoOverlay((prev) => (prev ? { ...prev, scale: nextScale } : prev));
+        setCompositionConfig((prev) => ({ ...prev, scale: nextScale }));
+      }
+      return;
+    }
+
+    if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) <= 7 && !drag.moved) return;
+    drag.moved = true;
+    if (drag.kind === 'split_vid' || drag.kind === 'stage_tap') return;
+
+    const canvas = stageCanvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const nx = Math.max(0.06, Math.min(0.94, (e.clientX - rect.left) / rect.width));
+    const ny = Math.max(0.06, Math.min(0.88, (e.clientY - rect.top) / rect.height));
+
+    if (drag.kind === 'text') {
+      setTextOverlays((prev) => prev.map((o) => (o.id === drag.id ? { ...o, x: nx, y: ny } : o)));
+    } else if (drag.kind === 'image') {
+      setImageLayers((prev) => prev.map((l) => (l.id === drag.id ? { ...l, x: nx, y: ny } : l)));
+    } else if (drag.kind === 'pip_vid') {
+      setCustomVideoOverlay((prev) => (prev ? { ...prev, customX: nx, customY: ny } : prev));
+      setCompositionConfig((prev) => ({ ...prev, customX: nx, customY: ny }));
+    }
+  };
+
+  const handleStagePointerUp = (e) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) pinchRef.current = null;
+    const drag = dragRef.current;
+    dragRef.current = null;
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    stageCanvasRef.current?.releasePointerCapture?.(e.pointerId);
+    if (!drag) return;
+    if ((drag.kind === 'pip_vid' || drag.kind === 'split_vid') && !drag.moved && Date.now() - drag.startAt < 380) {
+      const v = overlayVideoElRef.current;
+      if (v) {
+        if (v.paused) v.play().catch(() => {});
+        else v.pause();
+      }
+    } else if (drag.kind === 'stage_tap' && !drag.moved && Date.now() - drag.startAt < 320) {
+      if (activeTool !== 'none') setActiveTool('none');
+      else setPreviewPlaying((p) => !p);
+    }
+  };
+
+  const handleAssembleAndContinue = async () => {
+    if (lockRef.current || !photos.length) return;
+    if (!deviceCompositionSupported()) {
+      setError(t('studio_ai.composition.unsupported_notice', 'متصفحك لا يدعم تجميع الفيديو محلياً.'));
+      return;
+    }
+    try {
+      photoTimeline(photos, segments.length ? segments : undefined, seconds, mix.offset || 0);
+    } catch (err) {
+      setError(err.message);
+      return;
+    }
+
+    lockRef.current = true;
     setError('');
-    setResult(null);
-    setProgress(0);
-    audio.current?.pause();
-    liveStop.current?.();
-    controller.current = new AbortController();
-    try {
-      if (persist.current) await persist.current(snapshot());
-      if (!alive.current) return;
-      const output = await composeOnDevice({
-        videoFile: sourceFile,
-        photos,
-        photoSegments: separate ? segments : segments.map((item) => ({ duration: item.duration })),
-        secondsPerPhoto: seconds,
-        soundFile: sound,
-        mix,
-        signal: controller.current.signal,
-        onProgress: (p) => {
-          if (alive.current) setProgress(p);
-        },
-      });
-      if (alive.current) setResult(output);
-    } catch (e) {
-      if (alive.current) setError(e.message);
-    } finally {
-      lock.current = false;
-      if (alive.current) {
-        setBusy(false);
-        onBusyChange(false);
-      }
-    }
-  }
-
-  async function save() {
-    if (!result || lock.current) return;
-    lock.current = true;
+    setActiveTool('none');
+    audioElRef.current?.pause();
+    controllerRef.current = new AbortController();
     setBusy(true);
     onBusyChange(true);
+    setProgress(0.02);
+
+    // Restart overlay video from startOffset if present so it records cleanly
+    if (overlayVideoElRef.current && customVideoOverlay?.url && customVideoOverlay.visible !== false) {
+      overlayVideoElRef.current.currentTime = Number(customVideoOverlay.startOffset) || 0;
+      overlayVideoElRef.current.muted = true;
+      overlayVideoElRef.current.play().catch(() => {});
+    }
+
     try {
-      await onCommit(result, {
-        ...snapshot(),
-        embeddedAudio: true,
-        composition: undefined,
-        mix: { original: 1, added: 0, offset: 0, sound: false },
-        pendingJob: null,
+      const videoFile = await composeOnDevice({
+        photos,
+        photoSegments: segments.length ? segments : undefined,
+        secondsPerPhoto: seconds,
+        soundFile: sound instanceof Blob ? sound : null,
+        mix,
+        fitMode,
+        // Bake Image Layers & Video Overlay directly onto the 720x1280 video frames,
+        // while handing `textOverlays` forward as crisp editable overlays in PostUploader!
+        onDrawOverlay: (painter, cw, ch) => {
+          drawLiveOverlaysOnCanvas(painter, cw, ch, false);
+        },
+        signal: controllerRef.current.signal,
+        onProgress: setProgress,
       });
-    } catch {
-      if (alive.current) setError(t('studio_ai.composition.err_save_prepared'));
+
+      if (!aliveRef.current) return;
+      overlayVideoElRef.current?.pause?.();
+
+      const nextMeta = {
+        embeddedAudio: Boolean(sound),
+        composition: { photos, seconds, fitMode, sound, soundName, mix, segments },
+        initialLayers: {
+          textOverlays: textOverlays.filter((o) => String(o?.text || '').trim().length > 0),
+        },
+        pendingJob: null,
+      };
+
+      await onCommit?.(videoFile, nextMeta);
+    } catch (err) {
+      if (aliveRef.current) {
+        setError(err?.message || t('studio_ai.ai.err_generation_failed', 'تعذر تجهيز الفيديو، حاول مرة أخرى.'));
+      }
     } finally {
-      lock.current = false;
-      if (alive.current) {
+      lockRef.current = false;
+      if (aliveRef.current) {
         setBusy(false);
         onBusyChange(false);
       }
     }
-  }
+  };
 
-  function selectPhotos(files) {
-    try {
-      const next = [...files];
-      validatePhotos(next, seconds);
-      change(() => {
-        setPhotos(next);
-        setSegments([]);
-        setSeparate(false);
-      });
-    } catch (e) {
-      setError(e.message);
-    }
-  }
+  const layersCount =
+    imageLayers.length + (customVideoOverlay?.url ? 1 : 0) + textOverlays.length;
 
-  const supported = deviceCompositionSupported();
-
-  return (
-    <section
-      className="audio-draft panel device-composition"
-      aria-label={
-        sourceFile
-          ? t('studio_ai.composition.aria_video_music')
-          : t('studio_ai.composition.aria_photos_music')
-      }
+  const studioContent = (
+    <div
+      dir={isRtl ? 'rtl' : 'ltr'}
+      className={cn(
+        'flex items-center justify-center bg-black text-white select-none overflow-hidden',
+        inline ? 'relative h-[88dvh] w-full rounded-3xl' : 'fixed inset-0 z-[85]'
+      )}
+      role="dialog"
+      aria-modal={!inline}
+      aria-label={t('studio_ai.composition.title', { defaultValue: 'استوديو صور + موسيقى بشاشة كاملة' })}
     >
-      <h2>
-        {sourceFile
-          ? `🎵 ${t('studio_ai.composition.heading_video_music')}`
-          : `🖼️ ${t('studio_ai.composition.heading_photos_music')}`}
-      </h2>
-      <p>{t('studio_ai.composition.subtitle')}</p>
-      {!supported && <p role="alert">{t('studio_ai.composition.unsupported_browser')}</p>}
-
-      <fieldset disabled={busy || loadingLicensed}>
-        {sourceFile && (
-          <button
-            type="button"
-            disabled={!draftSaved}
-            onClick={() =>
-              onCommit(sourceFile, {
-                embeddedAudio: true,
-                mix: { original: 1, added: 0, offset: 0, sound: false },
-              }).catch(() => setError(t('studio_ai.composition.err_save_original')))
-            }
-          >
-            {t('studio_ai.composition.use_original_btn')}
-          </button>
-        )}
-
-        {!sourceFile && (
-          <>
-            <button type="button" onClick={() => photosInput.current.click()}>
-              🖼️ {t('studio_ai.composition.choose_photos_btn')}
-            </button>
-            <input
-              ref={photosInput}
-              hidden
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              aria-label={t('studio_ai.composition.choose_photos_aria')}
-              onChange={(e) => {
-                selectPhotos(e.target.files);
-                e.target.value = '';
-              }}
-            />
-            {separate && (
-              <button
-                type="button"
-                onClick={() =>
-                  change(() => {
-                    setSeparate(false);
-                    setSegments(photos.map((_, i) => ({ duration: segments[i]?.duration ?? seconds })));
-                  })
-                }
-              >
-                🎞 {t('studio_ai.composition.continuous_track_btn')}
-              </button>
-            )}
-            {!separate && (
-              <PhotoTimeline
-                photos={photos}
-                segments={segments}
-                seconds={seconds}
-                sound={sound}
-                mix={mix}
-                stopRef={liveStop}
-                disabled={busy}
-                onDurations={(values) => change(() => setSegments(values.map((d) => ({ duration: d }))))}
-                onMove={(index) =>
-                  change(() => {
-                    const next = [...photos];
-                    const times = photos.map((_, i) => ({ duration: segments[i]?.duration ?? seconds }));
-                    [next[index - 1], next[index]] = [next[index], next[index - 1]];
-                    [times[index - 1], times[index]] = [times[index], times[index - 1]];
-                    setPhotos(next);
-                    setSegments(times);
-                  })
-                }
-                onRemove={(index) =>
-                  change(() => {
-                    setSegments(
-                      photos
-                        .map((_, i) => ({ duration: segments[i]?.duration ?? seconds }))
-                        .filter((_, i) => i !== index)
-                    );
-                    setPhotos(photos.filter((_, i) => i !== index));
-                  })
-                }
-              />
-            )}
-            <details>
-              <summary>{t('studio_ai.composition.advanced_separate_summary')}</summary>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={separate}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    change(() => {
-                      setSeparate(checked);
-                      if (!checked) {
-                        setSegments(photos.map((_, i) => ({ duration: segments[i]?.duration ?? seconds })));
-                      }
-                    });
-                  }}
-                />
-                {t('studio_ai.composition.separate_starts_checkbox')}
-              </label>
-              {separate && (
-                <>
-                  <div className="moment-photo-list">
-                    {photos.map((file, index) => (
-                      <div key={index}>
-                        <ObjectPreview
-                          file={file}
-                          alt={t('studio_ai.composition.photo_alt', { index: index + 1 })}
-                          style={{ width: 80, height: 80, objectFit: 'contain' }}
-                        />
-                        <span>
-                          {index + 1}. {file.name}
-                        </span>
-                        <button
-                          type="button"
-                          aria-label={t('studio_ai.composition.move_photo_earlier_aria', { index: index + 1 })}
-                          disabled={!index}
-                          onClick={() =>
-                            change(() =>
-                              setPhotos((list) => {
-                                const times = timeline();
-                                [times[index - 1], times[index]] = [times[index], times[index - 1]];
-                                setSegments(times);
-                                const next = [...list];
-                                [next[index - 1], next[index]] = [next[index], next[index - 1]];
-                                return next;
-                              })
-                            )
-                          }
-                        >
-                          ←
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={t('studio_ai.composition.remove_photo_aria', { index: index + 1 })}
-                          onClick={() =>
-                            change(() =>
-                              setPhotos((list) => {
-                                setSegments(timeline().filter((_, i) => i !== index));
-                                return list.filter((_, i) => i !== index);
-                              })
-                            )
-                          }
-                        >
-                          ✕
-                        </button>
-                        <div style={{ gridColumn: '1 / -1' }}>
-                          <label>
-                            {t('studio_ai.composition.photo_duration_label')}
-                            <input
-                              aria-label={t('studio_ai.composition.photo_duration_aria', { index: index + 1 })}
-                              type="number"
-                              min="1"
-                              max="10"
-                              step=".1"
-                              value={segments[index]?.duration ?? seconds}
-                              onChange={(e) => updateSegment(index, 'duration', Number(e.target.value))}
-                            />
-                          </label>
-                          <label>
-                            {t('studio_ai.composition.music_starts_at_label')}
-                            <input
-                              aria-label={t('studio_ai.composition.music_starts_at_aria', { index: index + 1 })}
-                              type="number"
-                              min="0"
-                              step=".1"
-                              value={
-                                segments[index]?.audioStart ??
-                                mix.offset +
-                                  photos
-                                    .slice(0, index)
-                                    .reduce((sum, _, i) => sum + (segments[i]?.duration ?? seconds), 0)
-                              }
-                              onChange={(e) => updateSegment(index, 'audioStart', Number(e.target.value))}
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            disabled={!duration}
-                            onClick={() => {
-                              try {
-                                const item = timeline()[index];
-                                if (item.audioStart + item.duration > duration + 0.01) {
-                                  throw new Error(t('studio_ai.composition.err_segment_beyond_music'));
-                                }
-                                audio.current.pause();
-                                audio.current.currentTime = item.audioStart;
-                                audio.current.volume = mix.added;
-                                segmentEnd.current = item.audioStart + item.duration;
-                                setPreviewPhoto(index);
-                                void audio.current
-                                  .play()
-                                  .catch(() => setError(t('studio_ai.composition.err_tap_preview_again')));
-                              } catch (e) {
-                                setError(e.message);
-                              }
-                            }}
-                          >
-                            ▶ {t('studio_ai.composition.preview_photo_music', { index: index + 1 })}
-                          </button>
-                          {previewPhoto === index && (
-                            <ObjectPreview
-                              file={file}
-                              alt={t('studio_ai.composition.selected_photo_preview_alt')}
-                              style={{ width: '100%', height: 200, objectFit: 'contain' }}
-                            />
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <label>
-                    {t('studio_ai.composition.seconds_per_photo_label')}
-                    <input
-                      aria-label={t('studio_ai.composition.seconds_per_photo_label')}
-                      type="number"
-                      min="1"
-                      max="10"
-                      value={seconds}
-                      onChange={(e) =>
-                        change(() => {
-                          const val = Number(e.target.value);
-                          setSeconds(val);
-                          setSegments((items) => items.map((item) => ({ ...item, duration: val })));
-                        })
-                      }
-                    />
-                  </label>
-                  <p>
-                    {t('studio_ai.composition.total_duration_summary', {
-                      total: photos
-                        .reduce((sum, _, i) => sum + (segments[i]?.duration ?? seconds), 0)
-                        .toFixed(1),
-                    })}
-                  </p>
-                </>
-              )}
-            </details>
-          </>
-        )}
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <button type="button" onClick={() => soundInput.current.click()}>
-            🎵 {t('studio_ai.composition.upload_sound_btn')}
-          </button>
-          <button type="button" onClick={() => setLicensedOpen(true)}>
-            🎶 {t('studio_ai.composition.choose_licensed_btn')}
-          </button>
-        </div>
-        <input
+      {/* Hidden File Inputs & Media Elements */}
+      <input
+        ref={photosInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+        onChange={handleAddPhotos}
+        className="hidden"
+      />
+      <input
+        ref={soundInputRef}
+        type="file"
+        accept="audio/*"
+        onChange={handleLocalAudioFile}
+        className="hidden"
+      />
+      {soundUrl && (
+        <audio
+          ref={audioElRef}
+          src={soundUrl}
+          loop
           hidden
-          ref={soundInput}
-          type="file"
-          accept="audio/*"
-          aria-label={t('studio_ai.composition.composition_sound_aria')}
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f && f.size <= 25 * 1024 * 1024) {
-              change(() => {
-                setSelectedLicensed(null);
-                setSound(f);
-                setDuration(0);
-                setMix((m) => ({ ...m, offset: 0 }));
-              });
-            } else if (f) {
-              setError(t('studio_ai.composition.err_sound_size'));
-            }
-            e.target.value = '';
+          onLoadedMetadata={(e) => {
+            const d = Number(e.currentTarget.duration);
+            if (Number.isFinite(d) && d > 0) setAudioDuration(d);
           }}
         />
-        {loadingLicensed && <p role="status">{t('studio_ai.composition.preparing_licensed')}</p>}
-        {sound && (
-          <>
-            <p>{sound.name}</p>
-            <ObjectPreview
-              file={sound}
-              kind="audio"
-              controls
-              nodeRef={audio}
-              onPlay={() => liveStop.current?.()}
-              onTimeUpdate={(e) => {
-                if (segmentEnd.current !== null && e.target.currentTime >= segmentEnd.current) {
-                  e.target.pause();
-                  segmentEnd.current = null;
-                  setPreviewPhoto(null);
-                }
-              }}
-              onLoadedMetadata={(e) =>
-                setDuration(Number.isFinite(e.target.duration) ? e.target.duration : 0)
-              }
-              onError={() => setError(t('studio_ai.composition.err_sound_unplayable'))}
-              style={{ width: '100%' }}
-            />
-            <label>
-              {sourceFile || !separate
-                ? t('studio_ai.composition.music_start_label', {
-                    offset: mix.offset.toFixed(1),
-                    duration: duration.toFixed(1),
-                  })
-                : t('studio_ai.composition.default_music_start_label', {
-                    offset: mix.offset.toFixed(1),
-                    duration: duration.toFixed(1),
+      )}
+      {customVideoOverlay?.url && (
+        <video
+          key={customVideoOverlay.url}
+          ref={overlayVideoElRef}
+          src={customVideoOverlay.url}
+          loop={customVideoOverlay.loop !== false}
+          muted
+          playsInline
+          preload="auto"
+          hidden
+          onPlay={() => setOverlayVidPlaying(true)}
+          onPause={() => setOverlayVidPlaying(false)}
+          onLoadedMetadata={(e) => {
+            const d = Number(e.currentTarget.duration);
+            if (Number.isFinite(d) && d > 0) setOverlayVidDuration(d);
+          }}
+          onTimeUpdate={(e) => setOverlayVidTime(e.currentTarget.currentTime || 0)}
+        />
+      )}
+
+      {/* Fullscreen 9:16 Stage Frame */}
+      <div className="relative flex h-[100dvh] w-[100vw] items-center justify-center overflow-hidden bg-black sm:h-[96dvh] sm:w-auto sm:aspect-[9/16] sm:rounded-3xl sm:border sm:border-white/15 sm:shadow-2xl">
+        {/* Stage Content: Either Empty Launcher or Live 9:16 Slideshow Canvas */}
+        {photos.length === 0 ? (
+          <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-b from-slate-950 via-indigo-950/50 to-slate-950 px-6 text-center">
+            <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-3xl border border-indigo-400/30 bg-indigo-500/20 text-indigo-300 shadow-2xl shadow-indigo-600/20">
+              <ImagePlus className="h-10 w-10" />
+            </div>
+            <h2 className="text-xl font-black text-white">
+              {t('studio_ai.entry.mode_photos', { defaultValue: 'صور + موسيقى (Slideshow)' })}
+            </h2>
+            <p className="mt-2 max-w-xs text-xs leading-relaxed text-white/70">
+              {t('studio_ai.composition.fullscreen_intro', {
+                defaultValue:
+                  'اختر من 1 إلى 12 صورة لإنشاء فيديو طولي احترافي بمقاس 9:16 مع موسيقى وطبقات نصوص وملصقات قابلة للتكبير والتحريك.',
+              })}
+            </p>
+
+            <div className="mt-6 flex w-full max-w-xs flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={() => photosInputRef.current?.click()}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-5 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-indigo-600/30 transition hover:brightness-110 active:scale-[0.99] cursor-pointer"
+              >
+                <ImagePlus className="h-5 w-5" />
+                <span>
+                  {t('studio_ai.composition.select_photos_cta', {
+                    defaultValue: 'اختيار الصور من الجهاز (1–12)',
                   })}
-              <input
-                aria-label={t('studio_ai.composition.composition_music_start_aria')}
-                type="range"
-                min="0"
-                max={Math.max(0, duration - 0.1)}
-                step=".1"
-                value={mix.offset}
-                onChange={(e) => change(() => setMix((m) => ({ ...m, offset: Number(e.target.value) })))}
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => {
-                liveStop.current?.();
-                audio.current.currentTime = mix.offset;
-                void audio.current
-                  .play()
-                  .catch(() => setError(t('studio_ai.composition.err_tap_play_preview')));
-              }}
-            >
-              ▶ {t('studio_ai.composition.preview_selected_start_btn')}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                change(() =>
-                  setMix((m) => ({
-                    ...m,
-                    offset: Math.max(0, Math.min(audio.current.currentTime, duration - 0.1)),
-                  }))
-                )
-              }
-            >
-              📍 {t('studio_ai.composition.use_current_time_btn')}
-            </button>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setLicensedOpen(true)}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/15 cursor-pointer"
+              >
+                <Music className="h-4 w-4 text-rose-400" />
+                <span>
+                  {soundName
+                    ? `🎵 ${soundName}`
+                    : t('studio_ai.composition.music_library_btn', {
+                        defaultValue: 'اختيار موسيقى من المكتبة (اختياري)',
+                      })}
+                </span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <canvas
+              ref={stageCanvasRef}
+              onPointerDown={handleStagePointerDown}
+              onPointerMove={handleStagePointerMove}
+              onPointerUp={handleStagePointerUp}
+              onPointerCancel={handleStagePointerUp}
+              className="block h-full w-full object-cover touch-none"
+            />
+
+            {/* On-Screen Interactive Scale Handles (`⤡`) for Layers */}
+            {!busy && (() => {
+              const selText =
+                textOverlays.find((o) => o.id === selectedTextId && o.visible !== false) ||
+                (textOverlays.filter((o) => o.visible !== false).length === 1
+                  ? textOverlays.find((o) => o.visible !== false)
+                  : null);
+              const selImg =
+                imageLayers.find((l) => l.id === selectedImageId && l.visible !== false) ||
+                (imageLayers.filter((l) => l.visible !== false).length === 1
+                  ? imageLayers.find((l) => l.visible !== false)
+                  : null);
+              const pipBox =
+                customVideoOverlay?.url && customVideoOverlay.visible !== false
+                  ? resolveCompositionBox(customVideoOverlay, '9:16')
+                  : null;
+
+              return (
+                <>
+                  {selText && (
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      title={t('studio_ai.layers.drag_to_scale', { defaultValue: 'اسحب لتكبير أو تصغير النص' })}
+                      onPointerDown={(e) =>
+                        startCornerScale(e, 'scale_text', selText.id, selText.size || 0.065)
+                      }
+                      onPointerMove={handleStagePointerMove}
+                      onPointerUp={handleStagePointerUp}
+                      style={{
+                        left: `${Math.min(92, (selText.x ?? 0.5) * 100 + 18)}%`,
+                        top: `${Math.min(86, (selText.y ?? 0.48) * 100 + 4)}%`,
+                        transform: 'translate(-50%, -50%)',
+                      }}
+                      className="absolute z-15 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-amber-500 text-white shadow-lg touch-none cursor-nwse-resize"
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+
+                  {selImg && (
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      title={t('studio_ai.layers.drag_to_scale', { defaultValue: 'اسحب لتكبير أو تصغير الصورة' })}
+                      onPointerDown={(e) =>
+                        startCornerScale(e, 'scale_image', selImg.id, selImg.scale ?? 0.36)
+                      }
+                      onPointerMove={handleStagePointerMove}
+                      onPointerUp={handleStagePointerUp}
+                      style={{
+                        left: `${Math.min(94, ((selImg.x ?? 0.5) + (selImg.scale ?? 0.36) * 0.45) * 100)}%`,
+                        top: `${Math.min(86, ((selImg.y ?? 0.36) + (selImg.scale ?? 0.36) * 0.35) * 100)}%`,
+                        transform: 'translate(-50%, -50%)',
+                      }}
+                      className="absolute z-15 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-indigo-600 text-white shadow-lg touch-none cursor-nwse-resize"
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+
+                  {pipBox && !pipBox.isSplit && (
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      title={t('studio_ai.layers.drag_to_scale', { defaultValue: 'اسحب لتكبير أو تصغير الفيديو' })}
+                      onPointerDown={(e) =>
+                        startCornerScale(
+                          e,
+                          'scale_video',
+                          'pip',
+                          Number(customVideoOverlay?.scale) || pipBox.rw || 0.34
+                        )
+                      }
+                      onPointerMove={handleStagePointerMove}
+                      onPointerUp={handleStagePointerUp}
+                      style={{
+                        left: `${Math.min(95, (pipBox.rx + pipBox.rw) * 100)}%`,
+                        top: `${Math.min(88, (pipBox.ry + pipBox.rh) * 100)}%`,
+                        transform: 'translate(-50%, -50%)',
+                      }}
+                      className="absolute z-15 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-fuchsia-600 text-white shadow-lg touch-none cursor-nwse-resize"
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </>
+              );
+            })()}
           </>
         )}
 
-        {sourceFile && sound && (
-          <LiveMixPreview
-            key={sourceFile.name + sourceFile.lastModified}
-            file={sourceFile}
-            sound={sound}
-            mix={mix}
-            disabled={busy}
-            stopRef={liveStop}
-            onError={setError}
-          />
-        )}
+        {/* TOP FLOATING STUDIO HEADER */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-2 bg-gradient-to-b from-black/85 via-black/40 to-transparent px-3.5 pb-6 pt-[max(0.85rem,env(safe-area-inset-top))]">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 min-w-0">
+            {onCancel && !busy && (
+              <button
+                type="button"
+                onClick={onCancel}
+                aria-label={t('common.close', 'إغلاق')}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/65 text-white backdrop-blur-md hover:bg-white/20 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
 
-        {['original', 'added']
-          .filter((k) => sourceFile || k === 'added')
-          .map((k) => (
-            <label key={k}>
-              {k === 'original'
-                ? t('studio_ai.composition.original_audio_level', { percent: Math.round(mix[k] * 100) })
-                : t('studio_ai.composition.added_music_level', { percent: Math.round(mix[k] * 100) })}
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step=".05"
-                aria-label={
-                  k === 'original'
-                    ? t('studio_ai.composition.original_audio_aria')
-                    : t('studio_ai.composition.added_music_aria')
-                }
-                value={mix[k]}
-                onChange={(e) => {
-                  setResult(null);
-                  setError('');
-                  setMix((m) => ({ ...m, [k]: Number(e.target.value) }));
-                }}
-              />
-            </label>
-          ))}
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-3 py-1 text-xs font-extrabold text-white backdrop-blur-md">
+              <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
+              <span>
+                {photos.length > 0
+                  ? `${photos.length} ${t('studio_ai.composition.slides_unit', { defaultValue: 'صور' })} · ${totalDuration}s · 9:16`
+                  : '9:16 Studio'}
+              </span>
+            </span>
 
-        <small>{t('studio_ai.composition.mix_proportional_note')}</small>
-        <button
-          type="button"
-          className="moment-prepare"
-          disabled={!supported || !sound || !saved || !draftSaved || (!sourceFile && !photos.length)}
-          onClick={prepare}
-        >
-          🎬 {error ? t('studio_ai.composition.retry_prepare_btn') : t('studio_ai.composition.prepare_btn')}
-        </button>
+            {sound && (
+              <button
+                type="button"
+                onClick={() => setActiveTool((cur) => (cur === 'music' ? 'none' : 'music'))}
+                className="inline-flex max-w-[10.5rem] items-center gap-1 truncate rounded-full bg-rose-600/90 px-2.5 py-1 text-[11px] font-bold text-white shadow backdrop-blur-md cursor-pointer"
+              >
+                <Music className="h-3 w-3 shrink-0" />
+                <span className="truncate">{soundName || t('studio_ai.uploader.tab_music', 'موسيقى')}</span>
+              </button>
+            )}
+          </div>
 
-        {((busy && !result) || result) && (
-          <div className="moment-preparation-status">
-            <div
-              className="moment-progress-ring"
-              role="progressbar"
-              aria-label={t('studio_ai.composition.progress_aria')}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={result ? 100 : Math.min(99, Math.floor(progress * 100))}
-            >
-              <svg viewBox="0 0 100 100" aria-hidden="true">
-                <circle className="moment-progress-track" cx="50" cy="50" r="42" />
-                <circle
-                  className="moment-progress-value"
-                  cx="50"
-                  cy="50"
-                  r="42"
-                  pathLength="100"
-                  strokeDasharray="100"
-                  strokeDashoffset={100 - (result ? 100 : Math.min(99, Math.floor(progress * 100)))}
-                />
-              </svg>
-              <strong>{result ? 100 : Math.min(99, Math.floor(progress * 100))}%</strong>
+          {photos.length > 0 && !busy && (
+            <div className="pointer-events-auto flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setPreviewPlaying((p) => !p)}
+                aria-label={previewPlaying ? 'Pause' : 'Play'}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white backdrop-blur-md hover:bg-white/20 cursor-pointer"
+              >
+                {previewPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFitMode((m) => (m === 'cover' ? 'contain_blur' : 'cover'))}
+                className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/65 px-2.5 py-1.5 text-[11px] font-bold text-white backdrop-blur-md hover:bg-white/15 cursor-pointer"
+              >
+                {fitMode === 'cover' ? (
+                  <>
+                    <Minimize2 className="h-3.5 w-3.5 text-indigo-300" />
+                    <span>{t('studio_ai.uploader.fit_contain_btn', { defaultValue: 'احتواء' })}</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="h-3.5 w-3.5 text-indigo-300" />
+                    <span>{t('studio_ai.uploader.fit_cover_btn', { defaultValue: 'ملء 9:16' })}</span>
+                  </>
+                )}
+              </button>
             </div>
-            <p role="status">
-              {result
-                ? busy
-                  ? t('studio_ai.composition.saving_video')
-                  : `✓ ${t('studio_ai.composition.ready_to_publish')}`
-                : t('studio_ai.composition.preparing_video')}
-            </p>
-            <p>
-              {result
-                ? t('studio_ai.composition.save_continue_hint')
-                : t('studio_ai.composition.keep_page_open_hint')}
-            </p>
+          )}
+        </div>
+
+        {/* ERROR BANNER */}
+        {error && (
+          <div
+            role="alert"
+            className="absolute inset-x-3 top-16 z-30 flex items-center justify-between gap-2 rounded-xl border border-rose-400/50 bg-rose-950/90 px-3 py-2 text-xs font-semibold text-rose-100 shadow-lg backdrop-blur-md"
+          >
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => setError('')}
+              className="rounded-lg bg-white/10 px-2 py-0.5 text-[11px] hover:bg-white/20 cursor-pointer"
+            >
+              ✕
+            </button>
           </div>
         )}
 
-        {result && (
-          <>
-            <ObjectPreview
-              file={result}
-              kind="video"
-              controls
-              playsInline
-              aria-label={t('studio_ai.composition.prepared_video_aria')}
-              style={{ width: '100%', maxHeight: '48svh', objectFit: 'contain' }}
-            />
-            <ObjectPreview
-              file={result}
-              kind="download"
-              downloadLabel={t('studio_ai.composition.download_prepared_btn')}
-            />
-            <button type="button" onClick={save}>
-              ✓ {t('studio_ai.composition.save_continue_btn')}
+        {/* RIGHT FLOATING VERTICAL PRO TOOL RAIL */}
+        {photos.length > 0 && !busy && (
+          <div className="pointer-events-auto absolute end-3 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-2">
+            {/* 1. Photos & Order */}
+            <button
+              type="button"
+              onClick={() => setActiveTool((v) => (v === 'photos' ? 'none' : 'photos'))}
+              className={cn(
+                'relative flex flex-col items-center gap-0.5 rounded-2xl border px-2.5 py-2 min-w-[58px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
+                activeTool === 'photos'
+                  ? 'border-indigo-400 bg-indigo-600/90 text-white'
+                  : 'border-white/15 bg-black/65 text-white hover:bg-black/80'
+              )}
+            >
+              <ImagePlus className="h-4 w-4" />
+              <span>{t('studio_ai.composition.rail_photos', { defaultValue: 'الصور' })}</span>
+              <span className="absolute -top-1.5 -end-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-500 px-1 text-[9px] font-black text-white">
+                {photos.length}
+              </span>
             </button>
-          </>
-        )}
-      </fieldset>
 
+            {/* 2. Music */}
+            <button
+              type="button"
+              onClick={() => setActiveTool((v) => (v === 'music' ? 'none' : 'music'))}
+              className={cn(
+                'relative flex flex-col items-center gap-0.5 rounded-2xl border px-2.5 py-2 min-w-[58px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
+                activeTool === 'music' || sound
+                  ? 'border-rose-400 bg-rose-600/90 text-white'
+                  : 'border-white/15 bg-black/65 text-white hover:bg-black/80'
+              )}
+            >
+              <Music className="h-4 w-4" />
+              <span>{t('studio_ai.uploader.tab_music', { defaultValue: 'موسيقى' })}</span>
+            </button>
+
+            {/* 3. Layers (Images + Video + Text + Scale!) */}
+            <button
+              type="button"
+              onClick={() => setActiveTool((v) => (v === 'layers' ? 'none' : 'layers'))}
+              className={cn(
+                'relative flex flex-col items-center gap-0.5 rounded-2xl border px-2.5 py-2 min-w-[58px] text-[10px] font-bold shadow-lg backdrop-blur-md transition cursor-pointer',
+                activeTool === 'layers' || layersCount > 0
+                  ? 'border-amber-300 bg-gradient-to-b from-amber-500/90 to-orange-600/90 text-white'
+                  : 'border-white/15 bg-black/65 text-white hover:bg-black/80'
+              )}
+            >
+              <Layers className="h-4 w-4" />
+              <span>{t('studio_ai.layers.rail_btn', { defaultValue: 'طبقات' })}</span>
+              {layersCount > 0 && (
+                <span className="absolute -top-1.5 -end-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-white px-1 text-[9px] font-black text-orange-700">
+                  {layersCount}
+                </span>
+              )}
+            </button>
+
+            {/* 4. Quick Slide Speed Cycle */}
+            <button
+              type="button"
+              onClick={() => {
+                const steps = [2, 3, 4, 5];
+                const next = steps[(steps.indexOf(seconds) + 1) % steps.length] || 3;
+                applyGlobalSeconds(next);
+              }}
+              title={t('studio_ai.composition.seconds_per_photo', { defaultValue: 'مدة كل صورة' })}
+              className="flex flex-col items-center gap-0.5 rounded-2xl border border-white/15 bg-black/65 px-2.5 py-2 min-w-[58px] text-[10px] font-extrabold text-white shadow-lg backdrop-blur-md hover:bg-black/80 cursor-pointer"
+            >
+              <Clock className="h-4 w-4 text-cyan-300" />
+              <span>{seconds}s/صورة</span>
+            </button>
+          </div>
+        )}
+
+        {/* KEYBOARD-SAFE FLOATING TOOL DRAWER */}
+        {photos.length > 0 && !busy && activeTool !== 'none' && (
+          <div
+            style={
+              isKeyboardOpen
+                ? {
+                    bottom: `${keyboardHeight + 10}px`,
+                    maxHeight: `${Math.max(175, viewportHeight - 68)}px`,
+                  }
+                : undefined
+            }
+            className="pointer-events-auto absolute inset-x-3 bottom-24 z-30 max-h-[50dvh] overflow-y-auto rounded-2xl border border-white/20 bg-slate-950/94 p-3 text-white shadow-2xl backdrop-blur-xl transition-[bottom,max-height] duration-150"
+          >
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-extrabold text-white/95">
+                {activeTool === 'photos'
+                  ? t('studio_ai.composition.drawer_photos', {
+                      defaultValue: 'ترتيب الصور ومدة عرض كل شريحة',
+                    })
+                  : activeTool === 'music'
+                    ? t('studio_ai.uploader.tab_music', { defaultValue: 'موسيقى وموازنة الصوت' })
+                    : t('studio_ai.layers.drawer_title', {
+                        defaultValue: 'طبقات الفيديو (صور · فيديو · نصوص مع تحكم بالحجم)',
+                      })}
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTool('none')}
+                className="rounded-full bg-white/10 p-1 text-white/80 hover:bg-white/20 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* PHOTOS & TIMING DRAWER */}
+            {activeTool === 'photos' && (
+              <div className="space-y-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={photos.length >= 12}
+                    onClick={() => photosInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-extrabold text-white shadow hover:bg-indigo-500 disabled:opacity-45 cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>
+                      {t('studio_ai.composition.add_more_photos', {
+                        defaultValue: 'إضافة صور',
+                      })}{' '}
+                      ({photos.length}/12)
+                    </span>
+                  </button>
+
+                  <div className="flex items-center gap-1">
+                    <span className="text-[11px] text-white/70">
+                      {t('studio_ai.composition.seconds_per_photo', { defaultValue: 'الكل:' })}
+                    </span>
+                    {[2, 3, 4, 5].map((sec) => (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => applyGlobalSeconds(sec)}
+                        className={cn(
+                          'rounded-lg px-2 py-1 text-[11px] font-bold cursor-pointer',
+                          seconds === sec && !segments.length
+                            ? 'bg-indigo-500 text-white'
+                            : 'bg-white/10 text-white/75 hover:bg-white/20'
+                        )}
+                      >
+                        {sec}s
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Horizontal Reorderable Slide Strip */}
+                <div className="flex gap-2.5 overflow-x-auto pb-1">
+                  {photos.map((_, idx) => {
+                    const segDur = computedTimeline[idx]?.duration ?? seconds;
+                    return (
+                      <div
+                        key={idx}
+                        className="flex w-24 shrink-0 flex-col gap-1.5 rounded-xl border border-white/15 bg-white/5 p-1.5"
+                      >
+                        <div className="relative aspect-[9/12] w-full overflow-hidden rounded-lg bg-black">
+                          {slideThumbs[idx] && (
+                            <img
+                              src={slideThumbs[idx]}
+                              alt=""
+                              className="h-full w-full object-cover"
+                            />
+                          )}
+                          <span className="absolute start-1 top-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-black text-white">
+                            #{idx + 1}
+                          </span>
+                          {photos.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => removeSlide(idx)}
+                              aria-label={t('common.delete', 'حذف')}
+                              className="absolute end-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600/90 text-white hover:bg-rose-500 cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Duration stepper per slide */}
+                        <div className="flex items-center justify-between gap-1 text-[10px]">
+                          <button
+                            type="button"
+                            onClick={() => updateSlideDuration(idx, segDur - 1)}
+                            className="rounded bg-white/10 px-1.5 py-0.5 font-bold hover:bg-white/20 cursor-pointer"
+                          >
+                            −
+                          </button>
+                          <span className="font-mono font-bold text-indigo-300">{segDur}s</span>
+                          <button
+                            type="button"
+                            onClick={() => updateSlideDuration(idx, segDur + 1)}
+                            className="rounded bg-white/10 px-1.5 py-0.5 font-bold hover:bg-white/20 cursor-pointer"
+                          >
+                            +
+                          </button>
+                        </div>
+
+                        {/* Reorder Left/Right */}
+                        {photos.length > 1 && (
+                          <div className="flex items-center justify-between gap-1">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() => moveSlide(idx, -1)}
+                              className="flex flex-1 items-center justify-center rounded bg-white/10 py-0.5 disabled:opacity-30 hover:bg-white/20 cursor-pointer"
+                            >
+                              <ArrowLeft className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === photos.length - 1}
+                              onClick={() => moveSlide(idx, 1)}
+                              className="flex flex-1 items-center justify-center rounded bg-white/10 py-0.5 disabled:opacity-30 hover:bg-white/20 cursor-pointer"
+                            >
+                              <ArrowRight className="h-3 w-3" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* MUSIC DRAWER */}
+            {activeTool === 'music' && (
+              <div className="space-y-3 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setLicensedOpen(true)}
+                    disabled={loadingLicensed}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-extrabold text-white shadow hover:bg-rose-500 cursor-pointer"
+                  >
+                    <Music className="h-3.5 w-3.5" />
+                    <span>
+                      {loadingLicensed
+                        ? t('studio_ai.composition.preparing_music', { defaultValue: 'جاري تجهيز المقطع...' })
+                        : t('studio_ai.composition.music_library_btn', { defaultValue: 'مكتبة الموسيقى' })}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => soundInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20 cursor-pointer"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    <span>
+                      {t('studio_ai.composition.audio_file_btn', { defaultValue: 'رفع صوت من الجهاز' })}
+                    </span>
+                  </button>
+
+                  {sound && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSound(null);
+                        setSoundName('');
+                        setSelectedLicensed(null);
+                      }}
+                      className="rounded-xl bg-rose-500/20 px-2.5 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/35 cursor-pointer"
+                    >
+                      {t('common.remove', { defaultValue: 'إزالة' })}
+                    </button>
+                  )}
+                </div>
+
+                {selectedLicensed && (
+                  <p className="text-[11px] font-semibold text-emerald-300">
+                    ✓ {selectedLicensed.title} · {licenseLabel(selectedLicensed.license_type)}
+                  </p>
+                )}
+
+                {sound && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-white/10 bg-black/40 p-2.5">
+                    <label className="block space-y-1">
+                      <span className="flex justify-between text-[11px] text-white/80">
+                        <span>{t('studio_ai.composition.music_volume_label', { defaultValue: 'مستوى الموسيقى' })}</span>
+                        <span className="font-mono font-bold text-rose-300">
+                          {Math.round((mix.added ?? 0.8) * 100)}%
+                        </span>
+                      </span>
+                      <input
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.05"
+                        value={mix.added ?? 0.8}
+                        onChange={(e) => setMix((m) => ({ ...m, added: Number(e.target.value) }))}
+                        className="h-1.5 w-full accent-rose-500 cursor-pointer"
+                      />
+                    </label>
+
+                    {audioDuration > 1 && (
+                      <label className="block space-y-1">
+                        <span className="flex justify-between text-[11px] text-white/80">
+                          <span>{t('studio_ai.composition.music_start_label', { defaultValue: 'بداية المقطع' })}</span>
+                          <span className="font-mono font-bold text-rose-300">
+                            {formatDuration(mix.offset || 0)}
+                          </span>
+                        </span>
+                        <input
+                          type="range"
+                          min="0"
+                          max={Math.max(0, audioDuration - 1)}
+                          step="0.5"
+                          value={Math.min(mix.offset || 0, Math.max(0, audioDuration - 1))}
+                          onChange={(e) => setMix((m) => ({ ...m, offset: Number(e.target.value) }))}
+                          className="h-1.5 w-full accent-rose-500 cursor-pointer"
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* LAYERS DRAWER (Images + Video Overlay + Keyboard-Safe Text + Scale!) */}
+            {activeTool === 'layers' && (
+              <StudioOverlaysPanel
+                dark
+                liveMode
+                allowVideoLayer
+                imageLayers={imageLayers}
+                onImageLayersChange={setImageLayers}
+                selectedImageId={selectedImageId}
+                onSelectImage={setSelectedImageId}
+                videoOverlay={customVideoOverlay}
+                onVideoOverlayChange={setCustomVideoOverlay}
+                compositionConfig={compositionConfig}
+                onCompositionChange={setCompositionConfig}
+                videoPlaying={overlayVidPlaying}
+                videoCurrentTime={overlayVidTime}
+                videoDuration={overlayVidDuration}
+                onToggleVideoPlay={() => {
+                  const v = overlayVideoElRef.current;
+                  if (!v) return;
+                  if (v.paused) v.play().catch(() => {});
+                  else v.pause();
+                }}
+                onRestartVideo={() => {
+                  const v = overlayVideoElRef.current;
+                  if (!v) return;
+                  v.currentTime = 0;
+                  v.play().catch(() => {});
+                }}
+                onSeekVideo={(sec) => {
+                  const v = overlayVideoElRef.current;
+                  if (!v) return;
+                  v.currentTime = Math.max(0, Number(sec) || 0);
+                  setOverlayVidTime(v.currentTime);
+                }}
+                textOverlays={textOverlays}
+                onTextOverlaysChange={setTextOverlays}
+                selectedTextId={selectedTextId}
+                onSelectText={setSelectedTextId}
+              />
+            )}
+          </div>
+        )}
+
+        {/* BOTTOM FLOATING ACTION BAR */}
+        {photos.length > 0 && (
+          <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col gap-2 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-3.5 pb-[max(0.9rem,env(safe-area-inset-bottom))] pt-5">
+            {busy ? (
+              <div className="space-y-2 rounded-2xl border border-indigo-400/40 bg-slate-950/90 p-3 backdrop-blur-md">
+                <div className="flex items-center justify-between text-xs font-extrabold text-white">
+                  <span className="inline-flex items-center gap-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
+                    {t('studio_ai.composition.preparing_pct', {
+                      percent: Math.round(progress * 100),
+                      defaultValue: `جاري دمج الصور وإنشاء الفيديو ${Math.round(progress * 100)}%`,
+                    })}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => controllerRef.current?.abort()}
+                    className="rounded-lg bg-rose-500/25 px-2.5 py-1 text-[11px] font-bold text-rose-200 hover:bg-rose-500/40 cursor-pointer"
+                  >
+                    {t('studio_ai.composition.stop_btn', { defaultValue: 'إيقاف' })}
+                  </button>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-white/15">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 transition-all duration-150"
+                    style={{ width: `${Math.max(4, Math.round(progress * 100))}%` }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => photosInputRef.current?.click()}
+                  disabled={photos.length >= 12}
+                  title={t('studio_ai.composition.add_more_photos', 'إضافة صور')}
+                  className="flex h-11 shrink-0 items-center justify-center gap-1 rounded-2xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white backdrop-blur-md hover:bg-white/20 disabled:opacity-40 cursor-pointer"
+                >
+                  <ImagePlus className="h-4 w-4 text-indigo-300" />
+                  <span>+{photos.length}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!draftSaved || photos.length === 0}
+                  onClick={handleAssembleAndContinue}
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 px-4 text-sm font-extrabold text-white shadow-xl shadow-indigo-600/30 transition hover:brightness-110 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+                >
+                  <Film className="h-4 w-4 shrink-0" />
+                  <span className="truncate">
+                    {t('studio_ai.composition.assemble_continue_cta', {
+                      defaultValue: 'إنشاء الفيديو والمتابعة للنشر',
+                    })}
+                  </span>
+                  <Check className="h-4 w-4 shrink-0" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Licensed Music Library Sheet */}
       <AudioPickerSheet
         open={licensedOpen}
         onOpenChange={setLicensedOpen}
         selectedTrack={selectedLicensed}
-        hideMixControls
-        autoCloseOnSelect
         onSelect={handleLicensedSelect}
-        onSelectTrack={handleLicensedSelect}
       />
-
-      {busy && !result && (
-        <button type="button" onClick={() => controller.current?.abort()}>
-          ✕ {t('studio_ai.composition.cancel_prepare_btn')}
-        </button>
-      )}
-      {error && <p role="alert">{error}</p>}
-    </section>
+    </div>
   );
+
+  if (inline || typeof document === 'undefined') {
+    return studioContent;
+  }
+
+  return createPortal(studioContent, document.body);
 }

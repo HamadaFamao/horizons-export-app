@@ -295,13 +295,13 @@ export function drawImageLayersOnCanvas(ctx, imageLayers = [], imageMap = null, 
     if (!layer || layer.visible === false) continue;
     const img =
       imageMap instanceof Map
-        ? imageMap.get(layer.id)
-        : imageMap?.[layer.id] || null;
+        ? imageMap.get(layer.id) || imageMap.get(layer.url)
+        : imageMap?.[layer.id] || imageMap?.[layer.url] || null;
     const iw = img?.naturalWidth || img?.width || 0;
     const ih = img?.naturalHeight || img?.height || 0;
     if (!img || !iw || !ih) continue;
 
-    const scale = clamp(layer.scale ?? 0.36, 0.12, 0.88);
+    const scale = clamp(layer.scale ?? 0.36, 0.1, 0.92);
     const opacity = clamp(layer.opacity ?? 1, 0.15, 1);
     const shape = layer.shape || 'rounded';
 

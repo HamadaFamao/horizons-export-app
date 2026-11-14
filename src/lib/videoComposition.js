@@ -23,6 +23,7 @@ export const COMPOSITION_SIZES = [
 export const DEFAULT_COMPOSITION_CONFIG = {
   layout: 'pip-tr',
   size: 'md',
+  scale: null,
   customX: null,
   customY: null,
   sourceMuted: false,
@@ -39,17 +40,19 @@ function clamp(v, min, max) {
 export function resolveCompositionBox(config = DEFAULT_COMPOSITION_CONFIG, aspectRatio = '9:16') {
   const layout = config?.layout || 'pip-tr';
   const sizeObj = COMPOSITION_SIZES.find((s) => s.id === config?.size) || COMPOSITION_SIZES[1];
+  const customScale = Number(config?.scale);
+  const hasCustomScale = Number.isFinite(customScale) && customScale > 0.08;
 
   if (layout === 'split-top') {
     const rw = 1;
-    const rh = 0.44;
+    const rh = hasCustomScale ? clamp(customScale, 0.25, 0.68) : 0.44;
     const rx = 0;
     const ry = 0;
     return { rx, ry, rw, rh, x: 0.5, y: rh / 2, w: rw, h: rh, isSplit: true, layout };
   }
 
   if (layout === 'split-side') {
-    const rw = 0.48;
+    const rw = hasCustomScale ? clamp(customScale, 0.28, 0.68) : 0.48;
     const rh = 0.72;
     const rx = 0.02;
     const ry = 0.11;
@@ -57,8 +60,11 @@ export function resolveCompositionBox(config = DEFAULT_COMPOSITION_CONFIG, aspec
   }
 
   const isLandscape = aspectRatio === '16:9';
-  const rw = isLandscape ? clamp(sizeObj.widthFrac * 0.82, 0.18, 0.38) : sizeObj.widthFrac;
-  const rh = isLandscape ? clamp(rw * 1.15, 0.22, 0.52) : clamp(rw * 0.96, 0.22, 0.44);
+  const baseWidthFrac = hasCustomScale
+    ? clamp(customScale, 0.16, 0.86)
+    : sizeObj.widthFrac;
+  const rw = isLandscape ? clamp(baseWidthFrac * 0.82, 0.15, 0.65) : baseWidthFrac;
+  const rh = isLandscape ? clamp(rw * 1.15, 0.18, 0.76) : clamp(rw * 0.96, 0.16, 0.78);
 
   const marginX = 0.045;
   const topMarginY = 0.095;

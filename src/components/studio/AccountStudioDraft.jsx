@@ -11,7 +11,6 @@ import { readDraft, writeDraft } from '@/lib/audioStudio/draftStore.mjs';
 import { useAuth } from '@/contexts/AuthContext';
 import PostUploader from '@/components/PostUploader';
 import MomentCaptureEntry from './MomentCaptureEntry';
-import DeviceCompositionEditor from './DeviceCompositionEditor';
 import RecordedVideoResult from './RecordedVideoResult';
 import { cn } from '@/lib/utils';
 import './compact-studio.css';
@@ -280,14 +279,6 @@ function Workspace({
                   {...p}
                   previewOnly={!publishEnabled}
                   file={p.sourceFile}
-                />
-              );
-            }
-            if (p.initialEditorState?.composition?.sound) {
-              return (
-                <DeviceCompositionEditor
-                  key={`${p.sourceFile.name}:${p.sourceFile.size}`}
-                  {...p}
                 />
               );
             }

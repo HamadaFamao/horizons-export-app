@@ -41,6 +41,8 @@ import StudioPreview from '@/components/studio/StudioPreview';
 import VirtualBackgroundPicker from '@/components/studio/VirtualBackgroundPicker';
 import AiVideoGeneratorModal, { VipDiamondAiBadge } from '@/components/studio/AiVideoGeneratorModal';
 import MusicRecorder from '@/components/studio/MusicRecorder';
+import DeviceCompositionEditor from '@/components/studio/DeviceCompositionEditor';
+import { useVisualViewportKeyboard } from '@/hooks/useVisualViewportKeyboard';
 import { bakeMediaWithStudioBackground } from '@/lib/aiVideoRenderer';
 import { DEFAULT_AR_EFFECTS, hasActiveArEffects } from '@/lib/faceArEngine';
 import {
@@ -60,6 +62,7 @@ import {
   Film,
   Gauge,
   Image,
+  ImagePlus,
   Layers,
   LayoutGrid,
   Loader2,
@@ -135,9 +138,11 @@ export default function PostUploader({
   const [editorState, setEditorState] = useState(draftMode ? localDraft?.editorState || null : null);
   const [draftTransition, setDraftTransition] = useState(false);
 
-  // Live Camera Studio & AI Video Generator state
+  // Live Camera Studio, Slideshow Studio & AI Video Generator state
   const [cameraStudioOpen, setCameraStudioOpen] = useState(Boolean(defaultOpenCamera));
+  const [slideshowStudioOpen, setSlideshowStudioOpen] = useState(false);
   const [aiModalOpen, setAiModalOpen] = useState(Boolean(defaultOpenAiModal));
+  const { keyboardHeight, viewportHeight, isKeyboardOpen } = useVisualViewportKeyboard();
 
   // Pro Visual Editor Toolbar & Fullscreen Studio Editor state
   const [fullscreenEditorOpen, setFullscreenEditorOpen] = useState(false);
@@ -474,10 +479,17 @@ export default function PostUploader({
           bakedInVideo: Boolean(nextEditorState.replyStickerBaked),
         });
       }
+      if (Array.isArray(nextEditorState?.initialLayers?.textOverlays) && nextEditorState.initialLayers.textOverlays.length > 0) {
+        setTextOverlays(nextEditorState.initialLayers.textOverlays);
+      }
       setEnhanceOpen(true);
       setCameraStudioOpen(false);
+      setSlideshowStudioOpen(false);
       requestIdRef.current = newRequestId();
-      const mergedState = { ...(nextEditorState || {}), embeddedAudio: true };
+      const mergedState = {
+        ...(nextEditorState || {}),
+        embeddedAudio: nextEditorState?.embeddedAudio !== false,
+      };
       if (draftMode) {
         await onLocalDraftChange?.({
           type: 'video',
@@ -759,8 +771,21 @@ export default function PostUploader({
     setTextOverlays((prev) => prev.map((o) => (o.id === id ? { ...o, x, y } : o)));
   }, []);
 
+  const handleScaleOverlay = useCallback((id, size) => {
+    setTextOverlays((prev) => prev.map((o) => (o.id === id ? { ...o, size } : o)));
+  }, []);
+
   const handleMoveImageLayer = useCallback((id, x, y) => {
     setImageLayers((prev) => prev.map((l) => (l.id === id ? { ...l, x, y } : l)));
+  }, []);
+
+  const handleScaleImageLayer = useCallback((id, scale) => {
+    setImageLayers((prev) => prev.map((l) => (l.id === id ? { ...l, scale } : l)));
+  }, []);
+
+  const handleScaleVideoOverlay = useCallback((scale) => {
+    setCustomVideoOverlay((prev) => (prev ? { ...prev, scale } : prev));
+    setCompositionConfig((prev) => ({ ...prev, scale }));
   }, []);
 
   const handleCoverChange = useCallback((sec, blob) => {
@@ -1418,6 +1443,9 @@ export default function PostUploader({
                   bakedInVideo: Boolean(value.replyStickerBaked),
                 });
               }
+              if (Array.isArray(value?.initialLayers?.textOverlays) && value.initialLayers.textOverlays.length > 0) {
+                setTextOverlays(value.initialLayers.textOverlays);
+              }
               await onLocalDraftChange({
                 type,
                 file: next,
@@ -1457,20 +1485,20 @@ export default function PostUploader({
           />
         )}
 
-        {/* Standard Video Source Area: Live Camera Studio + Device Upload + AI Video Studio */}
+        {/* Standard Video Source Area: Live Camera Studio + Device Upload + Photos+Music Slideshow + AI Video Studio */}
         {type !== 'text' && !preview && !(draftMode && renderRecorder && type === 'video') && (
           type === 'video' ? (
             <div className="famo-studio-modern space-y-3">
               {!cameraStudioOpen && (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <button
                     type="button"
                     disabled={draftMode && !localDraftSaved}
                     onClick={() => setCameraStudioOpen(true)}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-purple-100 py-3 px-3 text-sm font-semibold text-purple-800 transition hover:bg-purple-200"
+                    className="flex items-center justify-center gap-2 rounded-xl bg-purple-100 py-3 px-3 text-sm font-semibold text-purple-800 transition hover:bg-purple-200 cursor-pointer"
                   >
-                    <Camera className="h-4 w-4" aria-hidden="true" />
-                    <span>{t('studio_ai.uploader.record_video_btn')}</span>
+                    <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t('studio_ai.uploader.record_video_btn')}</span>
                   </button>
 
                   <label className="cursor-pointer">
@@ -1484,19 +1512,33 @@ export default function PostUploader({
                       className="hidden"
                     />
                     <span className="flex h-full items-center justify-center gap-2 rounded-xl bg-gray-100 py-3 px-3 text-sm font-semibold text-gray-700 transition hover:bg-gray-200">
-                      <Upload className="h-4 w-4" aria-hidden="true" />
-                      <span>{t('studio_ai.uploader.upload_video_btn')}</span>
+                      <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{t('studio_ai.uploader.upload_video_btn')}</span>
                     </span>
                   </label>
 
                   <button
                     type="button"
                     disabled={draftMode && !localDraftSaved}
+                    onClick={() => setSlideshowStudioOpen(true)}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 py-3 px-3 text-sm font-semibold text-amber-900 transition hover:bg-amber-100 cursor-pointer"
+                  >
+                    <ImagePlus className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+                    <span className="truncate">
+                      {t('studio_ai.moment_entry.photos_slideshow_btn', {
+                        defaultValue: 'صور + موسيقى',
+                      })}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={draftMode && !localDraftSaved}
                     onClick={() => setAiModalOpen(true)}
-                    className="flex flex-wrap items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 py-2.5 px-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-95"
+                    className="flex flex-wrap items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 py-2.5 px-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-95 cursor-pointer"
                   >
                     <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{t('studio_ai.uploader.generate_ai_video_btn')}</span>
+                    <span className="truncate">{t('studio_ai.uploader.generate_ai_video_btn')}</span>
                     <VipDiamondAiBadge compact />
                   </button>
                 </div>
@@ -1555,6 +1597,20 @@ export default function PostUploader({
                   <p className="mt-1 text-xs text-gray-400">{t('studio_ai.uploader.upload_photo_hint')}</p>
                 </div>
               </label>
+
+              <button
+                type="button"
+                disabled={draftMode && !localDraftSaved}
+                onClick={() => setSlideshowStudioOpen(true)}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 px-4 py-2.5 text-xs font-bold text-amber-900 transition hover:brightness-95 cursor-pointer"
+              >
+                <ImagePlus className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                <span>
+                  {t('studio_ai.uploader.photo_tab_slideshow_cta', {
+                    defaultValue: 'أو اجمع عدة صور مع موسيقى في فيديو واحد (Photos + Music Slideshow)',
+                  })}
+                </span>
+              </button>
             </div>
           )
         )}
@@ -1594,10 +1650,14 @@ export default function PostUploader({
                     selectedOverlayId={selectedOverlayId}
                     onSelectOverlay={setSelectedOverlayId}
                     onMoveOverlay={handleMoveOverlay}
+                    onScaleOverlay={handleScaleOverlay}
                     imageLayers={imageLayers}
+                    selectedImageId={selectedImageId}
                     onMoveImageLayer={handleMoveImageLayer}
                     onSelectImageLayer={setSelectedImageId}
+                    onScaleImageLayer={handleScaleImageLayer}
                     customVideoOverlay={customVideoOverlay}
+                    onScaleVideoOverlay={handleScaleVideoOverlay}
                     onMoveCustomVideo={(nx, ny) =>
                       setCustomVideoOverlay((prev) =>
                         prev ? { ...prev, customX: nx, customY: ny } : prev
@@ -2071,7 +2131,7 @@ export default function PostUploader({
                       importedVideoStatus={importedVideoStatus}
                       onToggleImportedVideoPlay={() => sourceControlRef.current?.togglePlay?.()}
                       onRestartImportedVideo={() => sourceControlRef.current?.restart?.()}
-                      onScrubImportedVideo={(sec) => sourceControlRef.current?.seekTo?.(sec)}
+                      onScrubImportedVideo={(sec) => sourceControlRef.current?.seek?.(sec)}
                       textOverlays={textOverlays}
                       selectedTextId={selectedOverlayId}
                       onSelectTextId={setSelectedOverlayId}
@@ -2176,10 +2236,14 @@ export default function PostUploader({
                       selectedOverlayId={selectedOverlayId}
                       onSelectOverlay={setSelectedOverlayId}
                       onMoveOverlay={handleMoveOverlay}
+                      onScaleOverlay={handleScaleOverlay}
                       imageLayers={imageLayers}
+                      selectedImageId={selectedImageId}
                       onMoveImageLayer={handleMoveImageLayer}
                       onSelectImageLayer={setSelectedImageId}
+                      onScaleImageLayer={handleScaleImageLayer}
                       customVideoOverlay={customVideoOverlay}
+                      onScaleVideoOverlay={handleScaleVideoOverlay}
                       onMoveCustomVideo={(nx, ny) =>
                         setCustomVideoOverlay((prev) =>
                           prev ? { ...prev, customX: nx, customY: ny } : prev
@@ -2600,7 +2664,7 @@ export default function PostUploader({
                           importedVideoStatus={importedVideoStatus}
                           onToggleImportedVideoPlay={() => sourceControlRef.current?.togglePlay?.()}
                           onRestartImportedVideo={() => sourceControlRef.current?.restart?.()}
-                          onScrubImportedVideo={(sec) => sourceControlRef.current?.seekTo?.(sec)}
+                          onScrubImportedVideo={(sec) => sourceControlRef.current?.seek?.(sec)}
                           textOverlays={textOverlays}
                           selectedTextId={selectedOverlayId}
                           onSelectTextId={setSelectedOverlayId}
@@ -2956,10 +3020,14 @@ export default function PostUploader({
                 selectedOverlayId={selectedOverlayId}
                 onSelectOverlay={setSelectedOverlayId}
                 onMoveOverlay={handleMoveOverlay}
+                onScaleOverlay={handleScaleOverlay}
                 imageLayers={imageLayers}
+                selectedImageId={selectedImageId}
                 onMoveImageLayer={handleMoveImageLayer}
                 onSelectImageLayer={setSelectedImageId}
+                onScaleImageLayer={handleScaleImageLayer}
                 customVideoOverlay={customVideoOverlay}
+                onScaleVideoOverlay={handleScaleVideoOverlay}
                 onMoveCustomVideo={(nx, ny) =>
                   setCustomVideoOverlay((prev) =>
                     prev ? { ...prev, customX: nx, customY: ny } : prev
@@ -3161,9 +3229,19 @@ export default function PostUploader({
               })}
             </div>
 
-            {/* Floating Dark-Glass Active Tool Drawer */}
+            {/* Floating Dark-Glass Active Tool Drawer (Keyboard-Safe!) */}
             {fullscreenTool !== 'none' && (
-              <div className="pointer-events-auto absolute inset-x-2.5 bottom-20 z-30 mx-auto max-h-[48dvh] max-w-lg overflow-y-auto rounded-2xl border border-white/15 bg-slate-950/92 p-3 text-white shadow-2xl backdrop-blur-xl">
+              <div
+                style={
+                  isKeyboardOpen
+                    ? {
+                        bottom: `${keyboardHeight + 8}px`,
+                        maxHeight: `${Math.max(175, viewportHeight - 66)}px`,
+                      }
+                    : undefined
+                }
+                className="pointer-events-auto absolute inset-x-2.5 bottom-20 z-30 mx-auto max-h-[48dvh] max-w-lg overflow-y-auto rounded-2xl border border-white/15 bg-slate-950/94 p-3 text-white shadow-2xl backdrop-blur-xl transition-[bottom,max-height] duration-150"
+              >
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-bold text-fuchsia-300">
                     {fullscreenTool === 'ar'
@@ -3241,42 +3319,28 @@ export default function PostUploader({
                 )}
 
                 {fullscreenTool === 'text' && (
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap gap-1">
-                      {QUICK_EMOJI_STICKERS.map((emoji) => (
-                        <button
-                          key={emoji}
-                          type="button"
-                          onClick={() => handleAddQuickOverlay(emoji, { size: 0.11, bg: false })}
-                          className="rounded-lg border border-white/15 bg-white/10 px-2 py-0.5 text-base hover:bg-white/20"
-                        >
-                          {emoji}
-                        </button>
-                      ))}
-                    </div>
-                    <StudioOverlaysPanel
-                      dark
-                      compact
-                      imageLayers={imageLayers}
-                      selectedImageId={selectedImageId}
-                      onSelectImageId={setSelectedImageId}
-                      onChangeImageLayers={setImageLayers}
-                      allowVideoLayer={type === 'video'}
-                      customVideoOverlay={customVideoOverlay}
-                      onChangeCustomVideo={setCustomVideoOverlay}
-                      sourceVideoPost={!bakedVisualsRef.current ? sourceVideoPost : null}
-                      compositionConfig={compositionConfig}
-                      onChangeCompositionConfig={setCompositionConfig}
-                      importedVideoStatus={importedVideoStatus}
-                      onToggleImportedVideoPlay={() => sourceControlRef.current?.togglePlay?.()}
-                      onRestartImportedVideo={() => sourceControlRef.current?.restart?.()}
-                      onScrubImportedVideo={(sec) => sourceControlRef.current?.seekTo?.(sec)}
-                      textOverlays={textOverlays}
-                      selectedTextId={selectedOverlayId}
-                      onSelectTextId={setSelectedOverlayId}
-                      onChangeTextOverlays={setTextOverlays}
-                    />
-                  </div>
+                  <StudioOverlaysPanel
+                    dark
+                    compact
+                    imageLayers={imageLayers}
+                    selectedImageId={selectedImageId}
+                    onSelectImageId={setSelectedImageId}
+                    onChangeImageLayers={setImageLayers}
+                    allowVideoLayer={type === 'video'}
+                    customVideoOverlay={customVideoOverlay}
+                    onChangeCustomVideo={setCustomVideoOverlay}
+                    sourceVideoPost={!bakedVisualsRef.current ? sourceVideoPost : null}
+                    compositionConfig={compositionConfig}
+                    onChangeCompositionConfig={setCompositionConfig}
+                    importedVideoStatus={importedVideoStatus}
+                    onToggleImportedVideoPlay={() => sourceControlRef.current?.togglePlay?.()}
+                    onRestartImportedVideo={() => sourceControlRef.current?.restart?.()}
+                    onScrubImportedVideo={(sec) => sourceControlRef.current?.seek?.(sec)}
+                    textOverlays={textOverlays}
+                    selectedTextId={selectedOverlayId}
+                    onSelectTextId={setSelectedOverlayId}
+                    onChangeTextOverlays={setTextOverlays}
+                  />
                 )}
 
                 {(fullscreenTool === 'voiceover' ||
@@ -3338,8 +3402,15 @@ export default function PostUploader({
               </div>
             )}
 
-            {/* Bottom Floating Caption + Done/Continue Bar */}
-            <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 bg-gradient-to-t from-black/90 via-black/65 to-transparent px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-5">
+            {/* Bottom Floating Caption + Done/Continue Bar (Keyboard-Safe!) */}
+            <div
+              style={
+                isKeyboardOpen && fullscreenTool === 'none'
+                  ? { bottom: `${keyboardHeight}px` }
+                  : undefined
+              }
+              className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex items-center gap-2 bg-gradient-to-t from-black/90 via-black/65 to-transparent px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-5 transition-[bottom] duration-150"
+            >
               <input
                 type="text"
                 value={caption}
@@ -3370,7 +3441,7 @@ export default function PostUploader({
         document.body
       )}
 
-    {/* Audio Picker & AI Video Studio Modals (outside <form> so nested actions never submit post form) */}
+    {/* Audio Picker, Slideshow Studio & AI Video Studio Modals (outside <form> so nested actions never submit post form) */}
     <AudioPickerSheet
       open={audioSheetOpen}
       onOpenChange={setAudioSheetOpen}
@@ -3385,6 +3456,16 @@ export default function PostUploader({
       hasVideo={type === 'video'}
       isBusiness={isBusiness}
     />
+
+    {slideshowStudioOpen && (
+      <DeviceCompositionEditor
+        initialEditorState={editorState}
+        commitEditorState={changeEditorState}
+        draftSaved={localDraftSaved}
+        onCancel={() => setSlideshowStudioOpen(false)}
+        onCommit={handleCameraRecorded}
+      />
+    )}
 
     <AiVideoGeneratorModal
       open={aiModalOpen}

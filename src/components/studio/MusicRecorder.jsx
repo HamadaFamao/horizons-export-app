@@ -12,6 +12,7 @@ import {
   Layers,
   LayoutGrid,
   Lightbulb,
+  Maximize2,
   Mic,
   MicOff,
   Music,
@@ -59,6 +60,7 @@ import {
   resolveCompositionBox,
 } from '@/lib/videoComposition';
 import { formatDuration } from '@/lib/mediaProcessing';
+import { useVisualViewportKeyboard } from '@/hooks/useVisualViewportKeyboard';
 import { cn } from '@/lib/utils';
 
 function pickSupportedRecorderMime() {
@@ -367,6 +369,9 @@ export default function MusicRecorder({
   const canvasStreamRef = useRef(null);
   const customBgImgRef = useRef(null);
   const canvasDragRef = useRef(null);
+  const pointersRef = useRef(new Map());
+  const pinchRef = useRef(null);
+  const { keyboardHeight, viewportHeight, isKeyboardOpen } = useVisualViewportKeyboard();
 
   const music = useRef(null);
   const soundLoadingRef = useRef(false);
@@ -1321,8 +1326,44 @@ export default function MusicRecorder({
     }
   }
 
-  // Interactive pointer drag or quick-tap Play/Pause on canvas for Text, Image, Reply Sticker, or Imported Video PiP/Split box
+  const startLiveCornerScale = (e, targetKind, id, baseVal) => {
+    e.stopPropagation();
+    e.preventDefault();
+    canvasDragRef.current = {
+      kind: targetKind,
+      id,
+      startX: e.clientX,
+      startY: e.clientY,
+      baseVal,
+      moved: true,
+    };
+    renderCanvasRef.current?.setPointerCapture?.(e.pointerId);
+  };
+
+  // Interactive pointer drag, 2-finger pinch-to-scale, or quick-tap Play/Pause on canvas for Text, Image, Reply Sticker, or Imported Video PiP/Split box
   const handleCanvasPointerDown = (e) => {
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 2) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      if (dist >= 12) {
+        const selText = liveTextOverlays.find((o) => o.id === selectedTextId && o.visible !== false) || liveTextOverlays[liveTextOverlays.length - 1];
+        const selImg = imageLayers.find((l) => l.id === selectedImageId && l.visible !== false) || imageLayers[imageLayers.length - 1];
+        const hasVid = (customVideoOverlay?.url && customVideoOverlay.visible !== false) || Boolean(sourceVideoPost);
+        if (selText) {
+          pinchRef.current = { kind: 'text', id: selText.id, startDist: dist, baseVal: selText.size || 0.065 };
+        } else if (selImg) {
+          pinchRef.current = { kind: 'image', id: selImg.id, startDist: dist, baseVal: selImg.scale ?? 0.36 };
+        } else if (hasVid) {
+          const box = resolveCompositionBox(activeOverlayComp, aspectRatio);
+          pinchRef.current = { kind: 'video', startDist: dist, baseVal: Number(activeOverlayComp?.scale) || box.rw || 0.34 };
+        }
+        canvasDragRef.current = null;
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        return;
+      }
+    }
+
     const canvas = renderCanvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -1401,8 +1442,52 @@ export default function MusicRecorder({
   };
 
   const handleCanvasPointerMove = (e) => {
+    if (pointersRef.current.has(e.pointerId)) {
+      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (pinchRef.current && pointersRef.current.size >= 2) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const factor = Math.max(0.35, Math.min(2.8, dist / Math.max(12, pinchRef.current.startDist)));
+      const p = pinchRef.current;
+      if (p.kind === 'text') {
+        const nextSize = Number(Math.max(0.03, Math.min(0.16, p.baseVal * factor)).toFixed(3));
+        setLiveTextOverlays((prev) => prev.map((o) => (o.id === p.id ? { ...o, size: nextSize } : o)));
+      } else if (p.kind === 'image') {
+        const nextScale = Number(Math.max(0.12, Math.min(0.9, p.baseVal * factor)).toFixed(2));
+        setImageLayers((prev) => prev.map((l) => (l.id === p.id ? { ...l, scale: nextScale } : l)));
+      } else if (p.kind === 'video') {
+        const nextScale = Number(Math.max(0.16, Math.min(0.85, p.baseVal * factor)).toFixed(2));
+        if (customVideoOverlay) {
+          setCustomVideoOverlay((prev) => (prev ? { ...prev, scale: nextScale } : prev));
+        }
+        updateComposition({ ...effectiveComposition, scale: nextScale });
+      }
+      return;
+    }
+
     const drag = canvasDragRef.current;
     if (!drag) return;
+
+    if (drag.kind === 'scale_text' || drag.kind === 'scale_image' || drag.kind === 'scale_video') {
+      const rectW = Math.max(220, renderCanvasRef.current?.clientWidth || 340);
+      const delta = ((e.clientX - drag.startX) + (e.clientY - drag.startY)) / rectW;
+      if (drag.kind === 'scale_text') {
+        const nextSize = Number(Math.max(0.03, Math.min(0.16, drag.baseVal * (1 + delta * 1.45))).toFixed(3));
+        setLiveTextOverlays((prev) => prev.map((o) => (o.id === drag.id ? { ...o, size: nextSize } : o)));
+      } else if (drag.kind === 'scale_image') {
+        const nextScale = Number(Math.max(0.12, Math.min(0.9, drag.baseVal + delta * 0.95)).toFixed(2));
+        setImageLayers((prev) => prev.map((l) => (l.id === drag.id ? { ...l, scale: nextScale } : l)));
+      } else if (drag.kind === 'scale_video') {
+        const nextScale = Number(Math.max(0.16, Math.min(0.85, drag.baseVal + delta * 0.95)).toFixed(2));
+        if (customVideoOverlay) {
+          setCustomVideoOverlay((prev) => (prev ? { ...prev, scale: nextScale } : prev));
+        }
+        updateComposition({ ...effectiveComposition, scale: nextScale });
+      }
+      return;
+    }
+
     if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) <= 8 && !drag.moved) {
       return;
     }
@@ -1435,10 +1520,15 @@ export default function MusicRecorder({
   };
 
   const handleCanvasPointerUp = (e) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) {
+      pinchRef.current = null;
+    }
     const drag = canvasDragRef.current;
     if (!drag) return;
     canvasDragRef.current = null;
     e.currentTarget.releasePointerCapture?.(e.pointerId);
+    renderCanvasRef.current?.releasePointerCapture?.(e.pointerId);
     if ((drag.kind === 'pip' || drag.kind === 'split_source') && !drag.moved && Date.now() - drag.startAt < 400) {
       toggleSourceVideoPlayback();
     }
@@ -1884,9 +1974,108 @@ export default function MusicRecorder({
                 </div>
               )}
 
-              {/* Floating Dark-Glass Tool Sheet Above Bottom Shutter */}
+              {/* On-Screen Interactive Corner Scale Handles for Live Layers */}
+              {cameraVisible && (() => {
+                const selText =
+                  liveTextOverlays.find((o) => o.id === selectedTextId && o.visible !== false) ||
+                  (liveTextOverlays.filter((o) => o.visible !== false).length === 1
+                    ? liveTextOverlays.find((o) => o.visible !== false)
+                    : null);
+                const selImg =
+                  imageLayers.find((l) => l.id === selectedImageId && l.visible !== false) ||
+                  (imageLayers.filter((l) => l.visible !== false).length === 1
+                    ? imageLayers.find((l) => l.visible !== false)
+                    : null);
+                const hasVid =
+                  (customVideoOverlay?.url && customVideoOverlay.visible !== false) || Boolean(sourceVideoPost);
+                const pipBox = hasVid ? resolveCompositionBox(activeOverlayComp, aspectRatio) : null;
+
+                return (
+                  <>
+                    {selText && (
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        title={t('studio_ai.layers.drag_to_scale', { defaultValue: 'اسحب لتكبير أو تصغير النص' })}
+                        onPointerDown={(e) =>
+                          startLiveCornerScale(e, 'scale_text', selText.id, selText.size || 0.065)
+                        }
+                        onPointerMove={handleCanvasPointerMove}
+                        onPointerUp={handleCanvasPointerUp}
+                        style={{
+                          left: `${Math.min(92, (selText.x ?? 0.5) * 100 + 18)}%`,
+                          top: `${Math.min(86, (selText.y ?? 0.48) * 100 + 4)}%`,
+                          transform: 'translate(-50%, -50%)',
+                        }}
+                        className="absolute z-15 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-amber-500 text-white shadow-lg touch-none cursor-nwse-resize"
+                      >
+                        <Maximize2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+
+                    {selImg && (
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        title={t('studio_ai.layers.drag_to_scale', { defaultValue: 'اسحب لتكبير أو تصغير الصورة' })}
+                        onPointerDown={(e) =>
+                          startLiveCornerScale(e, 'scale_image', selImg.id, selImg.scale ?? 0.36)
+                        }
+                        onPointerMove={handleCanvasPointerMove}
+                        onPointerUp={handleCanvasPointerUp}
+                        style={{
+                          left: `${Math.min(94, ((selImg.x ?? 0.5) + (selImg.scale ?? 0.36) * 0.45) * 100)}%`,
+                          top: `${Math.min(86, ((selImg.y ?? 0.36) + (selImg.scale ?? 0.36) * 0.35) * 100)}%`,
+                          transform: 'translate(-50%, -50%)',
+                        }}
+                        className="absolute z-15 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-indigo-600 text-white shadow-lg touch-none cursor-nwse-resize"
+                      >
+                        <Maximize2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+
+                    {pipBox && !pipBox.isSplit && (
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        title={t('studio_ai.layers.drag_to_scale', { defaultValue: 'اسحب لتكبير أو تصغير الفيديو' })}
+                        onPointerDown={(e) =>
+                          startLiveCornerScale(
+                            e,
+                            'scale_video',
+                            'pip',
+                            Number(activeOverlayComp?.scale) || pipBox.rw || 0.34
+                          )
+                        }
+                        onPointerMove={handleCanvasPointerMove}
+                        onPointerUp={handleCanvasPointerUp}
+                        style={{
+                          left: `${Math.min(95, (pipBox.rx + pipBox.rw) * 100)}%`,
+                          top: `${Math.min(88, (pipBox.ry + pipBox.rh) * 100)}%`,
+                          transform: 'translate(-50%, -50%)',
+                        }}
+                        className="absolute z-15 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-fuchsia-600 text-white shadow-lg touch-none cursor-nwse-resize"
+                      >
+                        <Maximize2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
+
+              {/* Floating Dark-Glass Tool Sheet Above Bottom Shutter (Keyboard-Safe!) */}
               {cameraVisible && activeTool !== 'none' && (
-                <div className="absolute inset-x-3 bottom-24 z-30 max-h-[48dvh] overflow-y-auto rounded-2xl border border-white/20 bg-slate-950/94 p-3 text-white shadow-2xl backdrop-blur-xl">
+                <div
+                  style={
+                    isKeyboardOpen
+                      ? {
+                          bottom: `${keyboardHeight + 10}px`,
+                          maxHeight: `${Math.max(175, viewportHeight - 68)}px`,
+                        }
+                      : undefined
+                  }
+                  className="absolute inset-x-3 bottom-24 z-30 max-h-[48dvh] overflow-y-auto rounded-2xl border border-white/20 bg-slate-950/94 p-3 text-white shadow-2xl backdrop-blur-xl transition-[bottom,max-height] duration-150"
+                >
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-xs font-extrabold text-white/95">
                       {activeTool === 'layers'

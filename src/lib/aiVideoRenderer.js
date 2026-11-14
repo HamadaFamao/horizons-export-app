@@ -852,7 +852,10 @@ export async function bakeMediaWithStudioBackground({
         .filter((l) => l && l.url && l.visible !== false)
         .map(async (layer) => {
           const loaded = await loadImageSafe(layer.url);
-          if (loaded) loadedImgMap.set(layer.url, loaded);
+          if (loaded) {
+            if (layer.id) loadedImgMap.set(layer.id, loaded);
+            loadedImgMap.set(layer.url, loaded);
+          }
         })
     );
   }

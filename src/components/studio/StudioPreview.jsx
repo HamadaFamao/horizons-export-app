@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { Maximize2, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { ensureStudioSvgFilters, getFilterCss } from '@/lib/postFilters';
 import { createLicensedPostPlayer } from '@/lib/studioService';
 import {
@@ -47,10 +47,13 @@ const StudioPreview = ({
   customBgUrl = '',
   arEffects = null,
   imageLayers = [],
+  selectedImageId = null,
   onMoveImageLayer,
   onSelectImageLayer,
+  onScaleImageLayer,
   customVideoOverlay = null,
   onMoveCustomVideo,
+  onScaleVideoOverlay,
   sourceVideoPost = null,
   compositionConfig = null,
   onMoveComposition,
@@ -65,6 +68,7 @@ const StudioPreview = ({
   selectedOverlayId,
   onSelectOverlay,
   onMoveOverlay,
+  onScaleOverlay,
   playbackSpeed = 1,
   trimStart,
   trimEnd,
@@ -88,6 +92,8 @@ const StudioPreview = ({
   const playerRef = useRef(null);
   const wantAudioRef = useRef(false);
   const dragRef = useRef(null);
+  const pointersRef = useRef(new Map());
+  const pinchRef = useRef(null);
   const [width, setWidth] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [sourcePlaying, setSourcePlaying] = useState(false);
@@ -337,7 +343,8 @@ const StudioPreview = ({
 
       const srcW = kind === 'video' ? mediaEl.videoWidth : mediaEl.naturalWidth;
       const srcH = kind === 'video' ? mediaEl.videoHeight : mediaEl.naturalHeight;
-      const isPortraitFrame = fit === 'cover' && String(aspectClass).includes('9/16');
+      const isPortraitFrame =
+        fit === 'cover' && (fullscreen || String(aspectClass).includes('9/16'));
       const targetW = 540;
       const targetH = isPortraitFrame
         ? Math.round((targetW * 16) / 9)
@@ -555,7 +562,46 @@ const StudioPreview = ({
     };
   };
 
+  const resolvedAspectClass =
+    fullscreen && aspectClass === 'aspect-[9/16] max-w-[320px]' ? 'w-full h-full' : aspectClass;
+
+  const beginPinchIfReady = () => {
+    if (pointersRef.current.size !== 2) return false;
+    const pts = Array.from(pointersRef.current.values());
+    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    if (dist < 12) return false;
+
+    const selText = (overlays || []).find((o) => o.id === selectedOverlayId && o.visible !== false);
+    if (selText && onScaleOverlay) {
+      pinchRef.current = { kind: 'overlay', id: selText.id, startDist: dist, baseVal: selText.size || 0.065 };
+      dragRef.current = null;
+      return true;
+    }
+    const selImg =
+      (imageLayers || []).find((l) => l.id === selectedImageId && l.visible !== false) ||
+      [...(imageLayers || [])].reverse().find((l) => l && l.visible !== false);
+    if (selImg && onScaleImageLayer) {
+      pinchRef.current = { kind: 'image', id: selImg.id, startDist: dist, baseVal: selImg.scale ?? 0.36 };
+      dragRef.current = null;
+      return true;
+    }
+    if (activeImportedVideoUrl && isImportedVideoVisible && onScaleVideoOverlay) {
+      const ratio = String(aspectClass).includes('16/9') ? '16:9' : '9:16';
+      const box = resolveCompositionBox(activeImportedComp, ratio);
+      pinchRef.current = { kind: 'video', startDist: dist, baseVal: Number(activeImportedComp?.scale) || box.rw || 0.34 };
+      dragRef.current = null;
+      return true;
+    }
+    return false;
+  };
+
   const handleContainerPointerDown = (event) => {
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (beginPinchIfReady()) {
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      return;
+    }
+
     onSelectOverlay?.(null);
     const point = pointerToNormalized(event);
     if (!point) return;
@@ -612,14 +658,68 @@ const StudioPreview = ({
 
   const handlePointerDown = (event, overlay) => {
     event.stopPropagation();
+    pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     onSelectOverlay?.(overlay.id);
+    if (beginPinchIfReady()) {
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      return;
+    }
     dragRef.current = { kind: 'overlay', id: overlay.id, startX: event.clientX, startY: event.clientY, startAt: Date.now(), moved: true };
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
 
+  const startCornerScale = (event, targetKind, id, baseVal) => {
+    event.stopPropagation();
+    event.preventDefault();
+    dragRef.current = {
+      kind: targetKind,
+      id,
+      startX: event.clientX,
+      startY: event.clientY,
+      baseVal,
+      moved: true,
+    };
+    containerRef.current?.setPointerCapture?.(event.pointerId);
+  };
+
   const handlePointerMove = (event) => {
+    if (pointersRef.current.has(event.pointerId)) {
+      pointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+    if (pinchRef.current && pointersRef.current.size >= 2) {
+      const pts = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const factor = Math.max(0.35, Math.min(2.8, dist / Math.max(12, pinchRef.current.startDist)));
+      const p = pinchRef.current;
+      if (p.kind === 'overlay') {
+        onScaleOverlay?.(p.id, Number(Math.max(0.03, Math.min(0.16, p.baseVal * factor)).toFixed(3)));
+      } else if (p.kind === 'image') {
+        onScaleImageLayer?.(p.id, Number(Math.max(0.12, Math.min(0.9, p.baseVal * factor)).toFixed(2)));
+      } else if (p.kind === 'video') {
+        onScaleVideoOverlay?.(Number(Math.max(0.16, Math.min(0.85, p.baseVal * factor)).toFixed(2)));
+      }
+      return;
+    }
+
     const drag = dragRef.current;
     if (!drag) return;
+
+    if (drag.kind === 'scale_overlay' || drag.kind === 'scale_image' || drag.kind === 'scale_video') {
+      const rectW = Math.max(220, containerRef.current?.clientWidth || 320);
+      const delta = ((event.clientX - drag.startX) + (event.clientY - drag.startY)) / rectW;
+      if (drag.kind === 'scale_overlay') {
+        const nextSize = Math.max(0.03, Math.min(0.16, drag.baseVal * (1 + delta * 1.45)));
+        onScaleOverlay?.(drag.id, Number(nextSize.toFixed(3)));
+      } else if (drag.kind === 'scale_image') {
+        const nextScale = Math.max(0.12, Math.min(0.9, drag.baseVal + delta * 0.95));
+        onScaleImageLayer?.(drag.id, Number(nextScale.toFixed(2)));
+      } else if (drag.kind === 'scale_video') {
+        const nextScale = Math.max(0.16, Math.min(0.85, drag.baseVal + delta * 0.95));
+        onScaleVideoOverlay?.(Number(nextScale.toFixed(2)));
+      }
+      return;
+    }
+
     if (drag.startX != null && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) <= 7 && !drag.moved) {
       return;
     }
@@ -643,9 +743,14 @@ const StudioPreview = ({
   };
 
   const handlePointerUp = (event) => {
+    pointersRef.current.delete(event.pointerId);
+    if (pointersRef.current.size < 2) {
+      pinchRef.current = null;
+    }
     const drag = dragRef.current;
     dragRef.current = null;
     event.currentTarget.releasePointerCapture?.(event.pointerId);
+    containerRef.current?.releasePointerCapture?.(event.pointerId);
     if (drag && (drag.kind === 'pip' || drag.kind === 'split_source') && !drag.moved && Date.now() - drag.startAt < 400) {
       toggleSourcePlay();
     }
@@ -668,11 +773,23 @@ const StudioPreview = ({
     (o) => o.kind !== 'source_post' && o.kind !== 'comment_reply' && o.visible !== false
   );
 
+  const activeSelectedImg =
+    (imageLayers || []).find((l) => l && l.id === selectedImageId && l.visible !== false) ||
+    ((imageLayers || []).filter((l) => l && l.visible !== false).length === 1
+      ? (imageLayers || []).find((l) => l && l.visible !== false)
+      : null);
+
+  const pipRatio = String(aspectClass).includes('16/9') ? '16:9' : '9:16';
+  const activePipBox =
+    activeImportedVideoUrl && isImportedVideoVisible
+      ? resolveCompositionBox(activeImportedComp, pipRatio)
+      : null;
+
   return (
     <div
       ref={containerRef}
       className={`relative mx-auto w-full overflow-hidden bg-black touch-none ${
-        fullscreen ? `h-full ${aspectClass}` : `max-h-[72vh] rounded-2xl ${aspectClass}`
+        fullscreen ? `h-full ${resolvedAspectClass}` : `max-h-[72vh] rounded-2xl ${resolvedAspectClass}`
       }`}
       onPointerDown={handleContainerPointerDown}
       onPointerMove={handlePointerMove}
@@ -693,6 +810,7 @@ const StudioPreview = ({
           aria-hidden="true"
           onPlay={() => setSourcePlaying(true)}
           onPause={() => setSourcePlaying(false)}
+          onLoadedData={() => setSegmenterTick((n) => n + 1)}
           onLoadedMetadata={(e) => {
             const d = Number(e.currentTarget.duration);
             if (Number.isFinite(d) && d > 0) setSourceDuration(d);
@@ -754,6 +872,64 @@ const StudioPreview = ({
         />
       )}
 
+      {/* On-Screen Interactive Scale Handle for Selected Image Layer */}
+      {activeSelectedImg && onScaleImageLayer && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute z-10 rounded-xl border border-dashed border-indigo-400/80"
+          style={{
+            left: `${(activeSelectedImg.x ?? 0.5) * 100}%`,
+            top: `${(activeSelectedImg.y ?? 0.36) * 100}%`,
+            width: `${Math.round((activeSelectedImg.scale ?? 0.36) * 100)}%`,
+            aspectRatio: activeSelectedImg.shape === 'circle' ? '1 / 1' : '4 / 4',
+            transform: 'translate(-50%, -50%)',
+          }}
+        >
+          <button
+            type="button"
+            tabIndex={-1}
+            title={t('studio_ai.layers.drag_to_scale', { defaultValue: 'اسحب لتكبير أو تصغير الطبقة' })}
+            onPointerDown={(e) =>
+              startCornerScale(e, 'scale_image', activeSelectedImg.id, activeSelectedImg.scale ?? 0.36)
+            }
+            className="pointer-events-auto absolute -bottom-3 -right-3 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-indigo-600 text-white shadow-lg touch-none cursor-nwse-resize"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* On-Screen Interactive Scale Handle for Imported Video PiP Layer */}
+      {activePipBox && !activePipBox.isSplit && onScaleVideoOverlay && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute z-10 rounded-xl border border-dashed border-fuchsia-400/75"
+          style={{
+            left: `${activePipBox.rx * 100}%`,
+            top: `${activePipBox.ry * 100}%`,
+            width: `${activePipBox.rw * 100}%`,
+            height: `${activePipBox.rh * 100}%`,
+          }}
+        >
+          <button
+            type="button"
+            tabIndex={-1}
+            title={t('studio_ai.layers.drag_to_scale', { defaultValue: 'اسحب لتكبير أو تصغير الطبقة' })}
+            onPointerDown={(e) =>
+              startCornerScale(
+                e,
+                'scale_video',
+                'pip',
+                Number(activeImportedComp?.scale) || activePipBox.rw || 0.34
+              )
+            }
+            className="pointer-events-auto absolute -bottom-3 -right-3 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-fuchsia-600 text-white shadow-lg touch-none cursor-nwse-resize"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       {visibleTextOverlays.map((overlay) => {
         const selected = overlay.id === selectedOverlayId;
         const domStyle = getTextOverlayDomStyle(overlay, width || 300);
@@ -773,11 +949,24 @@ const StudioPreview = ({
             onKeyDown={(event) => handleOverlayKey(event, overlay)}
             onFocus={() => onSelectOverlay?.(overlay.id)}
             className={`absolute cursor-grab touch-none select-none whitespace-pre-wrap break-words focus-visible:outline-none active:cursor-grabbing ${
-              selected ? 'outline outline-2 outline-dashed outline-rose-400' : ''
+              selected ? 'outline outline-2 outline-dashed outline-amber-400' : ''
             }`}
             style={domStyle}
           >
             {overlay.text || t('studio.text.placeholder', 'Text')}
+            {selected && onScaleOverlay && (
+              <button
+                type="button"
+                tabIndex={-1}
+                title={t('studio_ai.layers.drag_to_scale', { defaultValue: 'اسحب لتكبير أو تصغير الطبقة' })}
+                onPointerDown={(e) =>
+                  startCornerScale(e, 'scale_overlay', overlay.id, overlay.size || 0.065)
+                }
+                className="absolute -bottom-3.5 -right-3.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-amber-500 text-white shadow-lg touch-none cursor-nwse-resize"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         );
       })}

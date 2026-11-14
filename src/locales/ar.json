@@ -1531,7 +1531,17 @@
       "scrub_source": "تقديم أو إرجاع الفيديو المستورد",
       "tap_pip_hint": "أو المس المقطع للإيقاف/التشغيل",
       "mute_source": "كتم صوت المقطع",
-      "unmute_source": "تشغيل صوت المقطع"
+      "unmute_source": "تشغيل صوت المقطع",
+      "fullscreen_intro": "اختر من 1 إلى 12 صورة لإنشاء فيديو طولي احترافي بمقاس 9:16 مع موسيقى وطبقات نصوص وملصقات قابلة للتكبير والتحريك.",
+      "select_photos_cta": "اختيار الصور من الجهاز (1–12)",
+      "slides_unit": "صور",
+      "rail_photos": "الصور",
+      "drawer_photos": "ترتيب الصور ومدة عرض كل شريحة",
+      "add_more_photos": "إضافة صور",
+      "music_volume_label": "مستوى الموسيقى",
+      "preparing_music": "جاري تجهيز المقطع...",
+      "preparing_pct": "جاري دمج الصور وإنشاء الفيديو {{percent}}%",
+      "assemble_continue_cta": "إنشاء الفيديو والمتابعة للنشر"
     },
     "creative_worlds": {
       "back_home": "العودة إلى Famo",
@@ -2025,7 +2035,10 @@
       "rail_speed": "السرعة",
       "toggle_fit_hint": "تبديل بين ملء الشاشة والأبعاد الأصلية",
       "fit_fullscreen_badge": "9:16 ملء الشاشة",
-      "fit_contain_badge": "16:9 كامل"
+      "fit_contain_badge": "16:9 كامل",
+      "photo_tab_slideshow_cta": "أو اجمع عدة صور مع موسيقى في فيديو واحد (Photos + Music Slideshow)",
+      "fit_contain_btn": "احتواء",
+      "fit_cover_btn": "ملء 9:16"
     },
     "ar": {
       "bake_effects_btn": "تطبيق المؤثرات والمكياج على الفيديو",
@@ -2077,7 +2090,11 @@
       "toggle_visibility": "إظهار / إخفاء الطبقة الآن",
       "video_empty_hint": "استورد أي فيديو من جهازك ليظهر كطبقة تفاعلية (PiP أو شاشة مقسومة) مع تحكم مستقل في الإيقاف والتشغيل والتقديم أثناء التصوير أو إعداد الفيديو.",
       "visible_off": "مخفي",
-      "visible_on": "ظاهر"
+      "visible_on": "ظاهر",
+      "scale_label": "حجم الطبقة",
+      "scale_up": "تكبير الطبقة",
+      "scale_down": "تصغير الطبقة",
+      "drag_to_scale": "اسحب لتكبير أو تصغير الطبقة"
     },
     "speed": {
       "title": "سرعة تشغيل الفيديو"
