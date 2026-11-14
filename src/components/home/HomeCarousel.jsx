@@ -15,6 +15,7 @@ import {
 import CountryDisplay from '@/components/CountryDisplay';
 import { profileLocations } from '@/lib/profileLocation';
 import { homePresence, homeCarouselRecords } from '@/lib/homeExperience';
+import HomeCrushShelf from './HomeCrushShelf';
 
 function PersonSlide({ person, now }) {
   const { t, i18n } = useTranslation();
@@ -32,6 +33,15 @@ function PersonSlide({ person, now }) {
       </div>
     );
   }
+
+  const reasonLabel =
+    person.reason_kind === 'mutual' && person.mutual_count > 0
+      ? t('feed_moments.carousel.reason_mutual', { count: person.mutual_count })
+      : person.reason_kind === 'nearby'
+        ? t('feed_moments.carousel.reason_nearby')
+        : person.reason_kind === 'community'
+          ? t('feed_moments.carousel.reason_community')
+          : null;
 
   return (
     <Link className="home-person-slide" to={`/user/${person.profile_id}`}>
@@ -56,6 +66,7 @@ function PersonSlide({ person, now }) {
           {person.name || t('feed_moments.common.famo_member')}
         </strong>
         <CountryDisplay code={profileLocations(person).living} />
+        {reasonLabel && <span className="home-person-reason-pill">{reasonLabel}</span>}
         <small>{status.text}</small>
       </div>
     </Link>
@@ -120,7 +131,14 @@ function RoomSlide({ room }) {
   );
 }
 
-export default function HomeCarousel({ type, people, rooms, seed = 0 }) {
+export default function HomeCarousel({
+  type,
+  people,
+  rooms,
+  crush,
+  seed = 0,
+  onExplorePeople,
+}) {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
   const isPeople = type === 'people';
@@ -158,6 +176,10 @@ export default function HomeCarousel({ type, people, rooms, seed = 0 }) {
     return () => clearInterval(timer);
   }, []);
 
+  if (type === 'crush') {
+    return <HomeCrushShelf items={crush} seed={seed} />;
+  }
+
   if (!records.length) return null;
 
   const move = (direction) =>
@@ -191,17 +213,24 @@ export default function HomeCarousel({ type, people, rooms, seed = 0 }) {
               : t('feed_moments.carousel.heading_rooms')}
           </h2>
         </div>
-        <Link
-          className="home-icon home-carousel-explore"
-          to={isPeople ? '/search' : '/rooms'}
-          aria-label={
-            isPeople
-              ? t('feed_moments.carousel.explore_people')
-              : t('feed_moments.carousel.explore_rooms')
-          }
-        >
-          <ArrowUpRight size={18} />
-        </Link>
+        {isPeople ? (
+          <button
+            type="button"
+            className="home-icon home-carousel-explore"
+            onClick={() => onExplorePeople?.()}
+            aria-label={t('feed_moments.carousel.explore_people')}
+          >
+            <ArrowUpRight size={18} />
+          </button>
+        ) : (
+          <Link
+            className="home-icon home-carousel-explore"
+            to="/rooms"
+            aria-label={t('feed_moments.carousel.explore_rooms')}
+          >
+            <ArrowUpRight size={18} />
+          </Link>
+        )}
         <button
           type="button"
           className="home-icon home-carousel-arrow"

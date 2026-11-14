@@ -193,7 +193,7 @@ function HomeExperience() {
   }, [searchParams, setSearchParams]);
 
   if (posts.length && invitations && frozenTypes.current === null) {
-    frozenTypes.current = ['people', 'rooms'].filter(
+    frozenTypes.current = ['people', 'crush', 'rooms'].filter(
       (type) => invitations?.[type]?.length
     );
   }
@@ -310,7 +310,7 @@ function HomeExperience() {
     busy.current = false;
     offset.current = 0;
     frozenTypes.current = invitations
-      ? ['people', 'rooms'].filter((type) => invitations?.[type]?.length)
+      ? ['people', 'crush', 'rooms'].filter((type) => invitations?.[type]?.length)
       : null;
 
     if (typeof window !== 'undefined') {
@@ -871,6 +871,7 @@ function HomeExperience() {
                         key={`${slot.after}-${slot.type}`}
                         type={slot.type}
                         seed={numericSeed + slot.after}
+                        onExplorePeople={() => setSearch(true)}
                         {...invitations}
                       />
                     ))}
@@ -965,9 +966,9 @@ function HomeExperience() {
                     {t('feed_moments.home.share_first_post')}
                   </button>
                 )}
-                <Link to="/search">
+                <button type="button" onClick={() => setSearch(true)}>
                   {t('feed_moments.home.meet_new_people')}
-                </Link>
+                </button>
               </div>
             )}
 

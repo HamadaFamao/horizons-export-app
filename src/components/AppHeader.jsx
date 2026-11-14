@@ -19,8 +19,7 @@ import {
   Settings,
   LogOut,
   Mail,
-  Heart,
-  Search,
+  Flame,
   Home,
   Users,
   Mic,
@@ -215,8 +214,7 @@ const AppHeader = () => {
   const navLinks = [
     { name: t('s1.header.home'), href: '/', icon: Home },
     { name: t('s1.header.rooms'), href: '/rooms', icon: Mic },
-    { name: t('s1.header.search'), href: '/search', icon: Search },
-    { name: t('s1.header.matches'), href: '/matches', icon: Heart },
+    { name: t('s1.header.crush'), href: '/crush', icon: Flame },
     { name: t('s1.header.messages'), href: '/messages', icon: Mail, badge: totalUnread },
   ];
 
@@ -363,9 +361,9 @@ const AppHeader = () => {
                       <span>{t('s1.header.profile')}</span>
                     </DropdownMenuItem>
 
-                    <DropdownMenuItem onClick={() => navigate('/matches')} className="cursor-pointer">
-                      <Heart className="me-2 h-4 w-4" />
-                      <span>{t('s1.header.matches')}</span>
+                    <DropdownMenuItem onClick={() => navigate('/crush')} className="cursor-pointer">
+                      <Flame className="me-2 h-4 w-4 text-rose-500" />
+                      <span>{t('s1.header.crush')}</span>
                     </DropdownMenuItem>
 
                     <DropdownMenuItem onClick={() => navigate('/messages')} className="cursor-pointer">

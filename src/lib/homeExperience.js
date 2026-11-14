@@ -13,6 +13,7 @@ export const HOME_CONTEXT_KEYS = [
 ];
 export const HOME_MODULE_TYPES = [
   'people',
+  'crush',
   'rooms',
   'live',
   'championship',
@@ -111,7 +112,7 @@ export function homeCarouselRecords(records, seed = 0) {
   if (!Array.isArray(records) || !records.length) return [];
   const numericSeed = hashSessionSeed(seed);
   const decorated = records.map((record, idx) => {
-    const key = String(record.id ?? record.profile_id ?? idx);
+    const key = String(record.id ?? record.player_id ?? record.profile_id ?? idx);
     const weight = hashSessionSeed(`${numericSeed}:${key}:${idx}`);
     return { record, weight };
   });

@@ -1357,3 +1357,37 @@ body:has([role=dialog]) .home-continue {display:none;}
     bottom: calc(150px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+.home-district--crush { --district-accent:#c83e63; --district-wash:#fdebf0; }
+.home-invitation--crush {
+  --home-accent:#c83e63;
+  --showcase-wash:#fdf0f3;
+  --showcase-edge:#f5d5de45;
+  --showcase-mark:#fbe0e7;
+}
+.home-crush-pill {
+  background: rgba(190, 18, 60, 0.84);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.home-person-reason-pill {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 11px;
+  font-weight: 600;
+}
+.dark .home-invitation--crush {
+  --showcase-wash:#2d1920;
+  --showcase-edge:#4f243140;
+  --showcase-mark:#45202b;
+}
+.dark .home-person-reason-pill {
+  background: #1e293b;
+  color: #93c5fd;
+}

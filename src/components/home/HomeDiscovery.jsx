@@ -6,8 +6,8 @@ import { useReducedMotion } from 'framer-motion';
 import {
   ArrowUpRight,
   ChevronRight,
+  Flame,
   Mic,
-  Users,
   Search,
   X,
   Pause,
@@ -46,10 +46,10 @@ export function LiveRibbon({
 
   const defaults = [
     {
-      id: 'people',
-      title: t('feed_moments.discovery.default_people_ribbon'),
-      href: '/search',
-      icon: Users,
+      id: 'crush',
+      title: t('crush.home_shelf.ribbon_cta'),
+      href: '/crush',
+      icon: Flame,
     },
     {
       id: 'rooms',
@@ -383,14 +383,9 @@ export function HomeSearch({ open, onOpenChange }) {
               </p>
             )}
           </div>
-          {type !== 'content' && (
-            <Link
-              className="home-search__more"
-              to={type !== 'rooms' ? '/search' : '/rooms'}
-            >
-              {type !== 'rooms'
-                ? t('feed_moments.discovery.explore_more_people')
-                : t('feed_moments.discovery.explore_all_rooms')}
+          {type === 'rooms' && (
+            <Link className="home-search__more" to="/rooms">
+              {t('feed_moments.discovery.explore_all_rooms')}
               <ArrowUpRight size={16} />
             </Link>
           )}

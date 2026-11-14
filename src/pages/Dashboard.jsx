@@ -20,9 +20,9 @@ const Dashboard = () => {
   ];
 
   const quickActions = [
-    { label: t('discover'), icon: Heart, path: '/discover', color: 'bg-gradient-to-r from-rose-500 to-pink-500' },
+    { label: t('discover'), icon: Heart, path: '/', color: 'bg-gradient-to-r from-rose-500 to-pink-500' },
     { label: t('messages'), icon: MessageCircle, path: '/messages', color: 'bg-gradient-to-r from-purple-500 to-indigo-500' },
-    { label: t('matches'), icon: Users, path: '/matches', color: 'bg-gradient-to-r from-blue-500 to-cyan-500' },
+    { label: t('matches'), icon: Users, path: '/crush', color: 'bg-gradient-to-r from-blue-500 to-cyan-500' },
     { label: t('profile'), icon: Users, path: '/profile', color: 'bg-gradient-to-r from-green-500 to-emerald-500' }
   ];
 

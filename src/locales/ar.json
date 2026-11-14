@@ -103,7 +103,12 @@
     "loading_language": "جاري تحميل اللغة...",
     "unknown_error": "حدث خطأ غير متوقع.",
     "messages": "الرسائل",
-    "settings": "الإعدادات"
+    "settings": "الإعدادات",
+    "clear": "مسح",
+    "done": "تم",
+    "next": "التالي",
+    "previous": "السابق",
+    "send": "إرسال"
   },
   "nav": {
     "home": "الرئيسية",
@@ -128,7 +133,8 @@
     "feed": "المنشورات",
     "store": "المتجر",
     "goLive": "بث مباشر",
-    "family": "العائلة"
+    "family": "العائلة",
+    "crush": "نبض فامو"
   },
   "header": {
     "home": "الرئيسية",
@@ -982,7 +988,10 @@
       "rooms_carousel": "شريط الغرف",
       "unknown": "غير معروف",
       "voice": "صوتية",
-      "voice_room": "غرفة صوتية"
+      "voice_room": "غرفة صوتية",
+      "reason_mutual": "{{count}} أصدقاء مشتركون",
+      "reason_nearby": "قريب منك جغرافياً",
+      "reason_community": "من نفس المجتمع"
     },
     "discovery": {
       "cat_content": "المنشورات والوسوم",
@@ -2283,7 +2292,8 @@
       "rooms": "الغرف",
       "search": "بحث",
       "settings": "الإعدادات",
-      "store": "المتجر"
+      "store": "المتجر",
+      "crush": "نبض فامو"
     },
     "invite_room": {
       "chat_message": "انضم إليّ في غرفتي على Famo: {{url}}",
@@ -8055,6 +8065,265 @@
           "alreadyVerifiedDesc": "حسابك موثّق بالفعل."
         }
       }
+    }
+  },
+  "crush": {
+    "brand_name": "نبض فامو",
+    "privacy_badge": "هوية مستقلة وسرية 100%",
+    "tabs": {
+      "discover": "اكتشف",
+      "matches": "التطابقات والشات",
+      "my_card": "بطاقتي"
+    },
+    "home_shelf": {
+      "aria": "بطاقات لعبة التعارف نبض فامو",
+      "eyebrow": "لعبة تعارف بسرية تامة",
+      "heading": "نبض فامو — العب وتعرّف",
+      "play_free_cta": "العب مجاناً",
+      "ribbon_cta": "جرّب نبض فامو الآن — بطاقة مستقلة وسرية 100%"
+    },
+    "gender": {
+      "male": "رجل",
+      "female": "امرأة"
+    },
+    "marital": {
+      "single": "أعزب / عزباء",
+      "divorced": "مطلق / مطلقة",
+      "widowed": "أرمل / أرملة",
+      "separated": "منفصل / منفصلة"
+    },
+    "goals": {
+      "marriage": "زواج",
+      "serious": "تعارف جاد",
+      "friendship": "صداقة راقية",
+      "chat": "دردشة خفيفة"
+    },
+    "common": {
+      "primary": "رئيسية",
+      "make_primary": "تعيين كرئيسية",
+      "uploading": "جاري الرفع..."
+    },
+    "fields": {
+      "nickname": "الاسم المستعار داخل اللعبة",
+      "nickname_placeholder": "اختر اسماً خاصاً باللعبة منفصلاً عن حسابك",
+      "gender": "النوع",
+      "opposite_gender_note": "حفاظاً على الخصوصية، يرى الرجال بطاقات النساء فقط وترى النساء بطاقات الرجال فقط.",
+      "age": "العمر",
+      "country": "البلد",
+      "city": "المدينة",
+      "city_placeholder": "مثال: القاهرة، الرياض، أوسلو",
+      "marital_status": "الحالة الاجتماعية",
+      "looking_for": "الهدف من التعارف",
+      "bio": "نبذة عنك",
+      "bio_placeholder": "اكتب كلمات لطيفة تعبّر عن شخصيتك وما تحبه...",
+      "interests": "الاهتمامات",
+      "icebreaker_label": "سؤال كسر الجليد",
+      "icebreaker_q": "سؤال كسر الجليد",
+      "icebreaker_q_placeholder": "مثال: كيف تفضّل قضاء عطلتك؟",
+      "icebreaker_a": "إجابتك",
+      "icebreaker_a_placeholder": "أضف إجابة لطيفة لتسهيل بداية المحادثة"
+    },
+    "onboarding": {
+      "hero_copy": "أنشئ بطاقة لعب مستقلة تماماً عن حسابك في فامو؛ لا يظهر اسمك الأساسي أو متابعوك أو منشوراتك داخل اللعبة مطلقاً.",
+      "pillar_isolated": "معرّف ومخزن صور منفصل تماماً",
+      "pillar_photo_control": "تحكم في إظهار صورك لكل شخص على حدة",
+      "pillar_free": "دخول وتطابق مجاني مع مزايا اختيارية",
+      "photos_title": "صور البطاقة (صورة واحدة على الأقل إلزامية)",
+      "photos_hint": "أضف صورة واحدة على الأقل لإكمال التسجيل وحتى 6 صور. لا يمكن مسح آخر صورة متبقية في الحساب.",
+      "add_photo_btn": "إضافة صورة",
+      "submit_btn": "ابدأ اللعب مجاناً الآن"
+    },
+    "privacy": {
+      "lock_extra_photos_label": "إخفاء الصور الإضافية تلقائياً حتى أسمح لشخص محدد بمشاهدتها"
+    },
+    "photo_privacy": {
+      "hidden_title": "الصور مخفية لك فقط",
+      "locked_extra_title": "الصور الإضافية مقفلة حالياً",
+      "locked_discover_hint": "بعد التطابق يتحكم كل طرف بإظهار صوره للشخص الآخر.",
+      "locked_short": "صورة مقفلة",
+      "per_person_label": "ظهور صورك لهذا الشخص فقط:",
+      "state_allow": "سماح بالكل",
+      "state_default": "افتراضي",
+      "state_hide": "إخفاء الكل",
+      "toast_allow": "تم السماح لهذا الشخص فقط بمشاهدة كل صور ألبومك.",
+      "toast_default": "تمت استعادة الإعداد الافتراضي لهذا الشخص.",
+      "toast_hide": "تم إخفاء جميع صورك عن هذا الشخص فقط.",
+      "peer_hid_from_you": "هذا الشخص اختار إخفاء صوره عنك حالياً.",
+      "peer_album_label": "الصور المتاحة لك ({{visible}} من {{total}})",
+      "your_setting_for_peer": "التحكم بظهور صورك لـ {{name}} فقط دون غيره"
+    },
+    "discover": {
+      "filters_btn": "فلتر البحث المخصص",
+      "smart_auto_badge": "ترشيح ذكي تلقائي (الأقرب جغرافياً وعمراً)",
+      "reset_smart_btn": "العودة للترشيح التلقائي الذكي",
+      "boost_active": "الترويج مفعّل (24 ساعة)",
+      "boost_free": "ترويج مجاني",
+      "boost_btn": "ترقية الظهور",
+      "custom_filter_title": "بحث مخصص حسب المواصفات",
+      "custom_filter_subtitle": "حدّد العمر والبلد والمدينة والحالة أو الاهتمامات، أو صفّر الفلاتر للعودة للترشيح التلقائي.",
+      "filter_age_range": "نطاق العمر",
+      "any_country": "كل الدول (الأقرب جغرافياً أولاً)",
+      "any_city": "أي مدينة",
+      "any_option": "الكل",
+      "interest_placeholder": "مثال: قهوة، سفر...",
+      "apply_filters_btn": "تطبيق الفلتر",
+      "paused_banner": "بطاقتك متوقفة مؤقتاً ولا تظهر للآخرين.",
+      "resume_card_btn": "تفعيل البطاقة",
+      "loading": "جاري البحث عن أنسب البطاقات القريبة منك...",
+      "empty_filtered_title": "لا توجد نتائج مطابقة لهذا الفلتر",
+      "empty_filtered_desc": "جرّب توسيع نطاق العمر أو البلد أو العودة للترشيح التلقائي.",
+      "empty_all_title": "تصفحت جميع البطاقات المتاحة حالياً!",
+      "empty_all_desc": "يمكنك العودة لمراجعة البطاقات التي تخطيتها أو انتظار لاعبين جدد.",
+      "review_passed_btn": "مراجعة البطاقات المتخطاة",
+      "reset_passes": "إعادة عرض المتخطاة",
+      "stamp_like": "إعجاب",
+      "stamp_pass": "تخطي",
+      "featured_badge": "مميز",
+      "geo_same_city": "في نفس مدينتك",
+      "geo_same_country": "في نفس بلدك",
+      "geo_nearby_region": "في منطقتك القريبة",
+      "geo_global": "مجتمع فامو العالمي",
+      "rewind_free": "تراجع عن آخر تخطي (مجاناً)",
+      "rewind_coins": "تراجع عن آخر تخطي ({{coins}} عملة)",
+      "pass_btn": "تخطي",
+      "super_like_btn": "إعجاب فائق",
+      "super_like_free": "إعجاب فائق (مجاناً)",
+      "super_like_coins": "إعجاب فائق ({{coins}} عملة)",
+      "like_btn": "إعجاب"
+    },
+    "matches": {
+      "likes_you_title": "أشخاص أعجبوا بك ({{count}})",
+      "likes_you_clear_hint": "اضغط إعجاب للمطابقة وبدء الدردشة فوراً.",
+      "likes_you_vip_hint": "اشترك في VIP لكشف كل المعجبين بك بوضوح.",
+      "list_title": "التطابقات ({{count}})",
+      "empty_title": "لا توجد تطابقات بعد",
+      "empty_desc": "أرسل إعجاباً للبطاقات المناسبة وسيظهر التطابق هنا للدردشة الخاصة."
+    },
+    "chat": {
+      "isolated_badge": "دردشة نصية آمنة فقط",
+      "say_hi_preview": "ابدأ المحادثة بتحية لطيفة!",
+      "select_match_title": "اختر تطابقاً لبدء المحادثة",
+      "no_attachments_notice": "للحفاظ على الخصوصية، الدردشة هنا نصوص وإيموجي فقط. ويمكنك السماح بمشاهدة صور بطاقتك أو إخفاؤها لكل شخص على حدة من الأعلى.",
+      "view_card_btn": "عرض البطاقة",
+      "vip_unlimited_active": "VIP الماسي / الإدارة — رسائل مجانية بلا حدود",
+      "thread_unlocked_active": "هذه المحادثة مفتوحة لك بالكامل",
+      "quota_remaining": "الرسائل المجانية المتبقية اليوم: {{remaining}} من {{limit}}",
+      "unlock_thread_link": "فتح هذه المحادثة ({{coins}} عملة)",
+      "send_icebreaker": "سؤال كسر الجليد",
+      "input_placeholder": "اكتب رسالة مهذبة ولطيفة...",
+      "unlock_modal_title": "توسيع رصيد المحادثات",
+      "option_thread_title": "فتح هذه المحادثة للأبد",
+      "option_thread_desc": "مراسلة بلا حدود داخل هذا التطابق تحديداً.",
+      "option_pack_title": "شراء +{{amount}} رسالة إضافية اليوم",
+      "option_pack_desc": "تُستخدم في أي تطابق لديك طوال اليوم.",
+      "option_vip_title": "باقات VIP وعضوية VIP الماسي بلا حدود"
+    },
+    "match_modal": {
+      "title": "تطابق متبادل! ✨",
+      "subtitle": "أنت و{{name}} أعجبتما ببعضكما!",
+      "message_now": "ابدأ الدردشة الآن",
+      "keep_playing": "مواصلة اللعب"
+    },
+    "unlock": {
+      "likes_title": "انتهى الحد اليومي للإعجابات المجانية",
+      "likes_desc": "افتح +{{amount}} إعجاباً إضافياً اليوم مقابل {{coins}} عملة أو فعّل VIP.",
+      "boost_title": "ترويج بطاقتك لمدة 24 ساعة",
+      "boost_desc": "اظهر في مقدمة الترشيحات القريبة مقابل {{coins}} عملة.",
+      "generic_title": "ترقية الميزة",
+      "generic_desc": "افتح هذه الميزة مقابل {{coins}} عملة.",
+      "your_balance": "رصيدك الحالي: {{coins}} عملة",
+      "confirm_coins_btn": "فتح مقابل {{coins}} عملة",
+      "topup_or_vip_btn": "شحن عملات أو الترقية إلى VIP"
+    },
+    "vip": {
+      "unlimited_short": "مجاناً بلا حدود",
+      "vip_badge": "VIP الفئة {{tier}}",
+      "free_badge": "مجاني",
+      "wallet_hint": "اشحن عملاتك أو اشترك في VIP",
+      "upgrade_banner": "تمنحك باقات VIP رسائل مجانية أكثر وكشف المعجبين، وأعلى فئة VIP (الماسية) تتيح كل الخواص مجاناً وبلا حدود!",
+      "unlock_likes_vip": "كشف عبر VIP"
+    },
+    "safety": {
+      "report_block_btn": "حظر / إبلاغ",
+      "unmatch_btn": "إلغاء التطابق",
+      "block_btn": "حظر",
+      "report_btn": "إبلاغ وحظر",
+      "confirm_title": "تأكيد إجراء الأمان",
+      "confirm_desc": "هل تريد إبعاد وحظر {{name}} عن بطاقتك داخل اللعبة؟",
+      "reason_inappropriate": "سلوك غير لائق",
+      "reason_fake": "بطاقة وهمية أو مضللة",
+      "reason_harassment": "مضايقة وإساءة",
+      "reason_spam": "رسائل مزعجة أو ترويج",
+      "action_done": "تم تنفيذ الإجراء وحماية بطاقتك."
+    },
+    "settings": {
+      "photos_title": "صور البطاقة ({{count}} / 6)",
+      "edit_card_title": "تعديل بيانات البطاقة",
+      "controls_title": "الخصوصية وإدارة البطاقة",
+      "pause_card": "إيقاف البطاقة مؤقتاً",
+      "resume_card": "إعادة تفعيل البطاقة",
+      "delete_game_card": "حذف بطاقة اللعبة نهائياً",
+      "delete_confirm_title": "حذف بطاقتك من نبض فامو نهائياً؟",
+      "delete_confirm_desc": "سيتم حذف كل صورك وتطابقاتك ورسائلك داخل اللعبة بالكامل دون أي تأثير على حسابك الأساسي في فامو."
+    },
+    "errors": {
+      "min_one_photo_register": "لا يمكن إكمال التسجيل بدون إضافة صورة واحدة على الأقل.",
+      "min_one_photo_title": "يجب الاحتفاظ بصورة واحدة على الأقل",
+      "min_one_photo_desc": "لا يُسمح بحذف جميع الصور؛ ارفع صورة بديلة أولاً إذا رغبت في تغيير صورتك الحالية.",
+      "max_photos_reached": "الحد الأقصى 6 صور لكل بطاقة.",
+      "invalid_name": "يرجى إدخال اسم مستعار من حرفين على الأقل.",
+      "invalid_age": "يجب أن يكون العمر بين 18 و80 عاماً.",
+      "invalid_country": "يرجى اختيار البلد.",
+      "insufficient_coins": "رصيد العملات غير كافٍ",
+      "need_coins_hint": "تحتاج {{coins}} عملة أو باقة VIP الماسي غير المحدودة."
+    },
+    "toasts": {
+      "photo_uploaded": "تمت إضافة الصورة لبطاقتك.",
+      "primary_updated": "تم تعيين الصورة الرئيسية.",
+      "photo_deleted": "تم حذف الصورة.",
+      "card_created": "أهلاً بك في نبض فامو!",
+      "card_created_desc": "تم إنشاء بطاقتك المستقلة بنجاح.",
+      "card_saved": "تم حفظ تعديلات بطاقتك.",
+      "card_paused": "تم إيقاف بطاقتك مؤقتاً.",
+      "card_resumed": "تمت إعادة تفعيل بطاقتك!",
+      "card_deleted": "تم حذف بطاقتك وكل محادثاتها نهائياً.",
+      "feature_unlocked": "تم التفعيل بنجاح!",
+      "nothing_to_rewind": "لا يوجد تخطي سابق للتراجع عنه.",
+      "rewound": "تمت استعادة البطاقة السابقة!",
+      "passed_reset": "تمت إعادة {{count}} بطاقة متخطاة للمراجعة.",
+      "passes_reset": "تمت استعادة البطاقات المتخطاة.",
+      "boost_activated": "تم تفعيل ترويج البطاقة لمدة 24 ساعة!"
+    },
+    "admin": {
+      "title": "نبض فامو — إدارة الحسابات التجريبية والمحاكاة",
+      "subtitle": "أضف أو حدّث 20 حساباً تجريبياً، وفعّل حسابات فامو التجريبية بضغطة زر لتجربة المطابقة والرسائل بسهولة.",
+      "refresh_btn": "تحديث",
+      "reset_swipes_btn": "تصفير التخطي والإعجاب",
+      "seed_demos_btn": "توليد / تحديث 20 بطاقة تجريبية",
+      "demos_seeded_title": "الحسابات التجريبية جاهزة",
+      "demos_seeded_desc": "{{total}} بطاقة تجريبية نشطة ({{created}} بطاقة جديدة).",
+      "swipes_reset_done": "تم تصفير سجل التمرير لتجربة البطاقات من جديد.",
+      "stat_players": "إجمالي البطاقات",
+      "stat_real_vs_demo": "الحسابات الحقيقية مقابل التجريبية",
+      "demos_label": "تجريبية",
+      "stat_matches": "التطابقات النشطة",
+      "pending_reports": "بلاغات معلقة",
+      "stat_messages": "رسائل اللعبة",
+      "enroll_panel_title": "تفعيل اشتراك حسابات فامو التجريبية داخل اللعبة",
+      "enroll_panel_desc": "ابحث عن أي حساب في فامو وفعّله فوراً كرجل أو امرأة داخل نبض فامو مع صور وبطاقة جاهزة للاختبار.",
+      "search_placeholder": "ابحث بالاسم أو رقم المعرّف Profile ID...",
+      "search_btn": "بحث",
+      "account_enrolled_title": "تم تفعيل الحساب داخل نبض فامو",
+      "activate_male": "تفعيل كـ رجل",
+      "activate_female": "تفعيل كـ امرأة",
+      "cards_directory_title": "دليل البطاقات داخل اللعبة ({{count}})",
+      "filter_all": "الكل",
+      "filter_real": "حسابات حقيقية",
+      "filter_demo": "بطاقات تجريبية",
+      "badge_demo": "تجريبي",
+      "badge_real": "حقيقي",
+      "badge_paused": "متوقف",
+      "card_removed": "تم حذف البطاقة من اللعبة."
     }
   }
 }

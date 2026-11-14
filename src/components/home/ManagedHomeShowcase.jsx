@@ -16,12 +16,14 @@ import {
   HeartHandshake,
   ArrowUpRight,
   Compass,
+  Flame,
 } from 'lucide-react';
 import useDisplayLocation from '@/hooks/useDisplayLocation';
 import { visualDestination, visualText } from '@/lib/visualContent';
 import './managed-showcase.css';
 
 const icons = {
+  crush: Flame,
   games: Gamepad2,
   rooms: Mic,
   live: Radio,

@@ -665,9 +665,37 @@ export async function findHomeRooms(query = '') {
   return checked(await request);
 }
 
+export async function loadRecommendedFamoPeople(limit = 18) {
+  try {
+    const { data, error } = await supabase.rpc('get_recommended_famo_people', {
+      p_limit: limit,
+    });
+    if (!error && Array.isArray(data) && data.length > 0) {
+      return data;
+    }
+  } catch {
+    /* Fall back to public people search */
+  }
+  return findHomePeople();
+}
+
+export async function loadHomeCrushShowcase(limit = 12) {
+  try {
+    const { data, error } = await supabase.rpc('dating_home_showcase', {
+      p_limit: limit,
+    });
+    if (!error && Array.isArray(data)) {
+      return data;
+    }
+  } catch {
+    /* Optional showcase shelf */
+  }
+  return [];
+}
+
 export async function loadHomeInvitations(userId) {
   const results = await Promise.allSettled([
-    findHomePeople(),
+    loadRecommendedFamoPeople(18),
     loadDiscoveryRooms(userId),
     userId
       ? supabase
@@ -678,14 +706,17 @@ export async function loadHomeInvitations(userId) {
           .then(checked)
       : Promise.resolve([]),
     loadActiveHomeStories(30),
+    loadHomeCrushShowcase(12),
   ]);
   const ownProfileId =
     results[2].status === 'fulfilled' ? results[2].value[0]?.profile_id : null;
   const people = results[0].status === 'fulfilled' ? results[0].value : [];
   const stories = results[3].status === 'fulfilled' ? results[3].value : [];
+  const crush = results[4].status === 'fulfilled' ? results[4].value : [];
   return {
     people: userId && !ownProfileId ? [] : eligibleHomePeople(people, ownProfileId),
     rooms: results[1].status === 'fulfilled' ? results[1].value : [],
+    crush,
     stories,
     moments: [],
     context: { mode: 'latest-public' },

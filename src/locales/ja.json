@@ -103,7 +103,12 @@
     "loading_language": "言語を読み込み中...",
     "unknown_error": "予期しないエラーが発生しました。",
     "messages": "メッセージ",
-    "settings": "設定"
+    "settings": "設定",
+    "clear": "Clear",
+    "done": "Done",
+    "next": "Next",
+    "previous": "Previous",
+    "send": "Send"
   },
   "nav": {
     "home": "ホーム",
@@ -128,7 +133,8 @@
     "feed": "フィード",
     "store": "ストア",
     "goLive": "ライブ配信",
-    "family": "ファミリー"
+    "family": "ファミリー",
+    "crush": "クラッシュ"
   },
   "header": {
     "home": "ホーム",
@@ -982,7 +988,10 @@
       "rooms_carousel": "ルームカルーセル",
       "unknown": "不明",
       "voice": "ボイス",
-      "voice_room": "ボイスルーム"
+      "voice_room": "ボイスルーム",
+      "reason_mutual": "{{count}} mutual connections",
+      "reason_nearby": "Near your location",
+      "reason_community": "Shared community"
     },
     "discovery": {
       "cat_content": "投稿とハッシュタグ",
@@ -2283,7 +2292,8 @@
       "rooms": "ルーム",
       "search": "検索",
       "settings": "設定",
-      "store": "ストア"
+      "store": "ストア",
+      "crush": "Famo クラッシュ"
     },
     "invite_room": {
       "chat_message": "私の Famo ルームに参加しませんか: {{url}}",
@@ -8055,6 +8065,265 @@
           "alreadyVerifiedDesc": "アカウントは既に認証されています。"
         }
       }
+    }
+  },
+  "crush": {
+    "brand_name": "Famo Crush",
+    "privacy_badge": "100% Isolated Private Identity",
+    "tabs": {
+      "discover": "Discover",
+      "matches": "Matches & Chat",
+      "my_card": "My Game Card"
+    },
+    "home_shelf": {
+      "aria": "Famo Crush private dating game cards",
+      "eyebrow": "Isolated Dating Game",
+      "heading": "Famo Crush — Play & Meet",
+      "play_free_cta": "Play Free",
+      "ribbon_cta": "Play Famo Crush — 100% private separate card"
+    },
+    "gender": {
+      "male": "Male",
+      "female": "Female"
+    },
+    "marital": {
+      "single": "Single",
+      "divorced": "Divorced",
+      "widowed": "Widowed",
+      "separated": "Separated"
+    },
+    "goals": {
+      "marriage": "Marriage",
+      "serious": "Serious relationship",
+      "friendship": "New friendship",
+      "chat": "Casual chat"
+    },
+    "common": {
+      "primary": "Primary",
+      "make_primary": "Set Main",
+      "uploading": "Uploading..."
+    },
+    "fields": {
+      "nickname": "Game Nickname",
+      "nickname_placeholder": "Choose a separate nickname for the game",
+      "gender": "Your Gender",
+      "opposite_gender_note": "For privacy and clear matching, men see women’s cards and women see men’s cards.",
+      "age": "Age",
+      "country": "Country",
+      "city": "City",
+      "city_placeholder": "e.g. Oslo, Cairo, Dubai",
+      "marital_status": "Marital Status",
+      "looking_for": "Looking For",
+      "bio": "About You",
+      "bio_placeholder": "Write a short, genuine intro about what makes you smile...",
+      "interests": "Interests",
+      "icebreaker_label": "Icebreaker",
+      "icebreaker_q": "Icebreaker Prompt",
+      "icebreaker_q_placeholder": "e.g. Best weekend plan?",
+      "icebreaker_a": "Your Answer",
+      "icebreaker_a_placeholder": "Share a fun detail to start conversations easily"
+    },
+    "onboarding": {
+      "hero_copy": "Create a completely separate game card. Your main Famo account, followers, and posts are never exposed inside the game.",
+      "pillar_isolated": "Separate card ID & photo storage",
+      "pillar_photo_control": "Per-person photo visibility control",
+      "pillar_free": "Free to join, browse & match",
+      "photos_title": "Game Photos (at least 1 required)",
+      "photos_hint": "Upload at least 1 photo to join, and up to 6 photos. You cannot delete your last remaining photo while enrolled.",
+      "add_photo_btn": "Add Photo",
+      "submit_btn": "Enter Famo Crush Free"
+    },
+    "privacy": {
+      "lock_extra_photos_label": "Keep extra album photos locked by default until I allow someone specifically"
+    },
+    "photo_privacy": {
+      "hidden_title": "Photos hidden for you",
+      "locked_extra_title": "Extra photos are locked",
+      "locked_discover_hint": "Unlock mutual chat to view photos the owner allows for you.",
+      "locked_short": "Private photo",
+      "per_person_label": "Your photos for this person:",
+      "state_allow": "Allow All",
+      "state_default": "Default",
+      "state_hide": "Hide All",
+      "toast_allow": "All your album photos are now visible to this person only.",
+      "toast_default": "Default photo privacy restored for this person.",
+      "toast_hide": "Your game photos are now hidden from this person only.",
+      "peer_hid_from_you": "This player has hidden their photos for you.",
+      "peer_album_label": "Visible album photos ({{visible}} / {{total}})",
+      "your_setting_for_peer": "Who can see your photos — {{name}} only"
+    },
+    "discover": {
+      "filters_btn": "Custom Filter",
+      "smart_auto_badge": "Smart Auto-Match (Nearby & Close Age)",
+      "reset_smart_btn": "Reset to Smart Auto-Match",
+      "boost_active": "Boost Active (24h)",
+      "boost_free": "Free Boost",
+      "boost_btn": "Boost Card",
+      "custom_filter_title": "Custom Search Filters",
+      "custom_filter_subtitle": "Filter by age, country, city, status, goal, or interests — or clear to return to automatic nearby matching.",
+      "filter_age_range": "Age Range",
+      "any_country": "Any country (Smart nearby first)",
+      "any_city": "Any city",
+      "any_option": "Any",
+      "interest_placeholder": "e.g. Coffee, Travel...",
+      "apply_filters_btn": "Apply Filters",
+      "paused_banner": "Your card is currently paused and hidden from others.",
+      "resume_card_btn": "Resume Card",
+      "loading": "Finding best matches near you...",
+      "empty_filtered_title": "No cards match these filters",
+      "empty_filtered_desc": "Try widening your age or location filters, or return to Smart Auto-Match.",
+      "empty_all_title": "You’ve explored everyone nearby!",
+      "empty_all_desc": "New players join every day, or you can review cards you previously passed on.",
+      "review_passed_btn": "Review Passed Cards",
+      "reset_passes": "Reset Passed Cards",
+      "stamp_like": "LIKE",
+      "stamp_pass": "PASS",
+      "featured_badge": "Featured",
+      "geo_same_city": "Same city",
+      "geo_same_country": "Same country",
+      "geo_nearby_region": "Nearby region",
+      "geo_global": "Global community",
+      "rewind_free": "Rewind last pass (Free)",
+      "rewind_coins": "Rewind last pass ({{coins}} coins)",
+      "pass_btn": "Pass",
+      "super_like_btn": "Super Like",
+      "super_like_free": "Super Like (Free)",
+      "super_like_coins": "Super Like ({{coins}} coins)",
+      "like_btn": "Like"
+    },
+    "matches": {
+      "likes_you_title": "People Who Liked You ({{count}})",
+      "likes_you_clear_hint": "Tap Like Back to start an instant chat.",
+      "likes_you_vip_hint": "Upgrade to VIP to reveal everyone who liked you clearly.",
+      "list_title": "Your Matches ({{count}})",
+      "empty_title": "No matches yet",
+      "empty_desc": "Swipe Like on cards in Discover to match and start chatting privately!"
+    },
+    "chat": {
+      "isolated_badge": "Text & Emoji Only · Private",
+      "say_hi_preview": "Say hello to break the ice!",
+      "select_match_title": "Select a match to chat",
+      "no_attachments_notice": "For privacy, game chat supports text & emojis only. Manage photo visibility for each person individually above.",
+      "view_card_btn": "View Card",
+      "vip_unlimited_active": "VIP Diamond / Staff — Unlimited Free Messaging",
+      "thread_unlocked_active": "This chat thread is permanently unlocked",
+      "quota_remaining": "Free daily messages left: {{remaining}} / {{limit}}",
+      "unlock_thread_link": "Unlock this chat ({{coins}} coins)",
+      "send_icebreaker": "Ask Icebreaker",
+      "input_placeholder": "Write a friendly message...",
+      "unlock_modal_title": "Unlock More Messaging",
+      "option_thread_title": "Unlock This Match Forever",
+      "option_thread_desc": "Unlimited messaging inside this specific conversation.",
+      "option_pack_title": "+{{amount}} Extra Daily Messages",
+      "option_pack_desc": "Use across any of your matches today.",
+      "option_vip_title": "VIP Tiers & Diamond Unlimited"
+    },
+    "match_modal": {
+      "title": "It’s a Match! ✨",
+      "subtitle": "You and {{name}} liked each other!",
+      "message_now": "Send a Message Now",
+      "keep_playing": "Keep Discovering"
+    },
+    "unlock": {
+      "likes_title": "Out of Daily Free Likes",
+      "likes_desc": "Unlock +{{amount}} more likes today for {{coins}} coins, or upgrade to VIP.",
+      "boost_title": "Boost Your Card for 24 Hours",
+      "boost_desc": "Appear at the top of nearby decks for {{coins}} coins.",
+      "generic_title": "Unlock Feature",
+      "generic_desc": "Unlock this game boost using {{coins}} coins.",
+      "your_balance": "Your balance: {{coins}} coins",
+      "confirm_coins_btn": "Unlock for {{coins}} Coins",
+      "topup_or_vip_btn": "Get Coins or Upgrade VIP"
+    },
+    "vip": {
+      "unlimited_short": "Unlimited Free",
+      "vip_badge": "VIP {{tier}}",
+      "free_badge": "Free Tier",
+      "wallet_hint": "Top up coins or upgrade VIP",
+      "upgrade_banner": "VIP members get expanded daily messages & Likes reveal; VIP Diamond (Tier 5) unlocks everything free & unlimited!",
+      "unlock_likes_vip": "Reveal with VIP"
+    },
+    "safety": {
+      "report_block_btn": "Block / Report",
+      "unmatch_btn": "Unmatch",
+      "block_btn": "Block",
+      "report_btn": "Report & Block",
+      "confirm_title": "Safety Action",
+      "confirm_desc": "Remove and block {{name}} from seeing or messaging your game card?",
+      "reason_inappropriate": "Inappropriate behavior",
+      "reason_fake": "Fake or misleading profile",
+      "reason_harassment": "Harassment",
+      "reason_spam": "Spam / solicitation",
+      "action_done": "Action completed safely."
+    },
+    "settings": {
+      "photos_title": "My Game Photos ({{count}} / 6)",
+      "edit_card_title": "Edit My Game Card",
+      "controls_title": "Privacy & Card Controls",
+      "pause_card": "Pause My Card",
+      "resume_card": "Resume My Card",
+      "delete_game_card": "Delete Game Card",
+      "delete_confirm_title": "Delete Famo Crush Card Permanently?",
+      "delete_confirm_desc": "This deletes all your game photos, matches, and chats without affecting your main Famo profile."
+    },
+    "errors": {
+      "min_one_photo_register": "Please upload at least 1 photo before entering Famo Crush.",
+      "min_one_photo_title": "At least 1 photo is required",
+      "min_one_photo_desc": "Every game card must keep at least 1 active photo. Upload another photo first if you want to replace this one.",
+      "max_photos_reached": "Maximum 6 photos per card.",
+      "invalid_name": "Please enter a valid nickname (at least 2 characters).",
+      "invalid_age": "Age must be between 18 and 80.",
+      "invalid_country": "Please select your country.",
+      "insufficient_coins": "Not enough coins",
+      "need_coins_hint": "You need {{coins}} coins or a VIP Diamond plan."
+    },
+    "toasts": {
+      "photo_uploaded": "Photo added to your game card.",
+      "primary_updated": "Main card photo updated.",
+      "photo_deleted": "Photo removed.",
+      "card_created": "Welcome to Famo Crush!",
+      "card_created_desc": "Your separate private card is live.",
+      "card_saved": "Your game card was updated.",
+      "card_paused": "Your game card is now paused.",
+      "card_resumed": "Your game card is active again!",
+      "card_deleted": "Your game card and game chats have been permanently deleted.",
+      "feature_unlocked": "Unlocked successfully!",
+      "nothing_to_rewind": "No recent pass to rewind.",
+      "rewound": "Previous card restored!",
+      "passed_reset": "{{count}} passed cards restored to your deck.",
+      "passes_reset": "Passed cards restored for review.",
+      "boost_activated": "24-hour Boost activated!"
+    },
+    "admin": {
+      "title": "Famo Crush — Demo & Test Accounts Manager",
+      "subtitle": "Manage the 20 demo players and instantly enroll or activate test Famo accounts inside the dating game.",
+      "refresh_btn": "Refresh",
+      "reset_swipes_btn": "Reset Swipes",
+      "seed_demos_btn": "Seed / Refresh 20 Demos",
+      "demos_seeded_title": "Demo Players Ready",
+      "demos_seeded_desc": "{{total}} demo cards active ({{created}} newly created).",
+      "swipes_reset_done": "All swipes cleared for fresh testing.",
+      "stat_players": "Active Cards",
+      "stat_real_vs_demo": "Enrolled Real vs Demo",
+      "demos_label": "Demos",
+      "stat_matches": "Active Matches",
+      "pending_reports": "Pending reports",
+      "stat_messages": "Game Messages",
+      "enroll_panel_title": "Activate Existing Famo Test Accounts in Crush",
+      "enroll_panel_desc": "Search any real/test Famo account and enroll it in 1 click as Male or Female for immediate cross-testing.",
+      "search_placeholder": "Search by Famo name or Profile ID...",
+      "search_btn": "Search",
+      "account_enrolled_title": "Account enrolled in Famo Crush",
+      "activate_male": "Activate Male",
+      "activate_female": "Activate Female",
+      "cards_directory_title": "Game Cards Directory ({{count}})",
+      "filter_all": "All",
+      "filter_real": "Real Accounts",
+      "filter_demo": "Demo Bot Cards",
+      "badge_demo": "Demo",
+      "badge_real": "Real",
+      "badge_paused": "Paused",
+      "card_removed": "Game card removed."
     }
   }
 }

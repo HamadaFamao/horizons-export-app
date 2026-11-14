@@ -2,7 +2,7 @@ import { useFamilyActivity } from '@/context/FamilyActivityContext.js';
 import { unreadActivity } from '@/lib/familyActivity';
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Search, Plus, MessageCircle, User, Mic } from 'lucide-react';
+import { Home, Flame, Plus, MessageCircle, User, Mic } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUnreadMessages } from '@/hooks/useUnreadMessages';
@@ -19,11 +19,9 @@ export default function MobileBottomNav() {
     const baseRoutes = [
       '/',
       '/home',
-      '/discover',
-      '/matches',
+      '/crush',
       '/messages',
       '/profile',
-      '/search',
       '/rooms',
     ];
 
@@ -51,10 +49,10 @@ export default function MobileBottomNav() {
       match: (path) => path === '/rooms' || path.startsWith('/rooms/'),
     },
     {
-      path: '/search',
-      icon: Search,
-      label: t('nav.search', 'Search'),
-      match: (path) => path === '/search',
+      path: '/crush',
+      icon: Flame,
+      label: t('nav.crush', 'Crush'),
+      match: (path) => path.startsWith('/crush'),
     },
     {
       path: '/live?create=1',

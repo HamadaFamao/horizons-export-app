@@ -47,7 +47,7 @@ const CreativeWorldsPage = lazy(() => import('@/pages/CreativeWorldsPage'));
 const MessagesPage = lazy(() => import('@/pages/MessagesPage'));
 const ChatPage = lazy(() => import('@/pages/ChatPage'));
 const SystemChatPage = lazy(() => import('@/pages/SystemChatPage'));
-const MatchesPage = lazy(() => import('@/pages/MatchesPage'));
+const FamoCrushPage = lazy(() => import('@/pages/FamoCrushPage'));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
 const PlansPage = lazy(() => import('@/pages/PlansPage'));
 const WalletPage = lazy(() => import('@/pages/WalletPage'));
@@ -62,7 +62,6 @@ const RechargeAgentPage = lazy(() => import('@/pages/recharge/RechargeAgentPage'
 const RechargeAgentActivityPage = lazy(() => import('@/pages/recharge-agent/RechargeAgentActivityPage'));
 const AgentWithdrawals = lazy(() => import('@/pages/recharge-agent/AgentWithdrawals'));
 
-const SearchPage = lazy(() => import('@/pages/SearchPage'));
 const InboxPage = lazy(() => import('@/pages/InboxPage'));
 const SavedPostsPage = lazy(() => import('@/pages/SavedPostsPage'));
 const PostPage = lazy(() => import('@/pages/PostPage'));
@@ -322,7 +321,7 @@ function AppContent() {
                 }
               />
               <Route path="/plans" element={<PlansPage />} />
-              <Route path="/search" element={<SearchPage />} />
+              <Route path="/search" element={<Navigate to="/" replace />} />
               <Route path="/hashtags/:tag" element={<HashtagPage />} />
               <Route path="/user/:profileId" element={<UserProfilePage />} />
               <Route path="/user/:profileId/connections/:kind" element={<SocialConnectionsPage />} />
@@ -395,11 +394,12 @@ function AppContent() {
                   </ProtectedRoute>
                 }
               />
+              <Route path="/matches" element={<Navigate to="/crush" replace />} />
               <Route
-                path="/matches"
+                path="/crush"
                 element={
                   <ProtectedRoute>
-                    <MatchesPage />
+                    <FamoCrushPage />
                   </ProtectedRoute>
                 }
               />

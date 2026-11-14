@@ -13,11 +13,9 @@ const Layout = ({ children }) => {
   const navVisibleRoutes = [
     '/',
     '/home',
-    '/discover',
-    '/matches',
+    '/crush',
     '/messages',
     '/profile',
-    '/search',
     '/saved'
   ];
 

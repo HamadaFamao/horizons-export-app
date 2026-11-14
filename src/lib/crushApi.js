@@ -1,0 +1,220 @@
+import { supabase } from '@/lib/supabaseClient';
+
+const BUCKET = 'dating-game-photos';
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+
+function extractErrorCode(err) {
+  if (!err) return 'unknown_error';
+  const msg = String(err.message || err.details || err.hint || err.error || '');
+  if (msg.includes('min_one_photo_required')) return 'min_one_photo_required';
+  return msg || 'unknown_error';
+}
+
+async function compressGamePhoto(file) {
+  if (!file) throw new Error('invalid_file');
+  const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+  if (file.type && !validTypes.includes(file.type.toLowerCase()) && !file.type.startsWith('image/')) {
+    throw new Error('invalid_photo_format');
+  }
+  if (file.size > 15 * 1024 * 1024) {
+    throw new Error('photo_too_large');
+  }
+
+  // Client-side Canvas normalization to max 1080px WebP/JPEG (never leaks original EXIF metadata!)
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxDim = 1080;
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width || 1, bitmap.height || 1));
+    const width = Math.max(1, Math.round((bitmap.width || 800) * scale));
+    const height = Math.max(1, Math.round((bitmap.height || 800) * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.drawImage(bitmap, 0, 0, width, height);
+    }
+    bitmap.close();
+
+    const blob = await new Promise((resolve) => {
+      canvas.toBlob(
+        (b) => {
+          if (b) return resolve(b);
+          canvas.toBlob((fb) => resolve(fb), 'image/jpeg', 0.86);
+        },
+        'image/webp',
+        0.86
+      );
+    });
+
+    if (blob) {
+      const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+      return { blob, ext, contentType: blob.type || 'image/jpeg' };
+    }
+  } catch {
+    // Fallback if createImageBitmap fails on exotic format
+  }
+
+  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+  return { blob: file, ext, contentType: file.type || 'image/jpeg' };
+}
+
+export async function uploadGamePhoto(playerId, file) {
+  if (!playerId) throw new Error('missing_player_id');
+  const { blob, ext, contentType } = await compressGamePhoto(file);
+  const rand =
+    typeof globalThis !== 'undefined' && globalThis.crypto?.randomUUID
+      ? globalThis.crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  // Storage path uses isolated dating player_id ONLY (NEVER user_id!)
+  const storagePath = `cards/${playerId}/${rand}.${ext}`;
+
+  const { error } = await supabase.storage.from(BUCKET).upload(storagePath, blob, {
+    contentType,
+    cacheControl: '31536000',
+    upsert: false,
+  });
+  if (error) {
+    throw new Error(extractErrorCode(error));
+  }
+
+  const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${storagePath}`;
+  return { photo_url: publicUrl, storage_path: storagePath };
+}
+
+export async function getCrushState() {
+  const { data, error } = await supabase.rpc('dating_get_my_state');
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export async function prepareCrushOnboarding() {
+  const { data, error } = await supabase.rpc('dating_prepare_onboarding');
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export async function upsertCrushProfile(payload) {
+  const { data, error } = await supabase.rpc('dating_upsert_my_profile', {
+    p_payload: payload,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  if (data && data.success === false) throw new Error(data.error || 'save_failed');
+  return data;
+}
+
+export async function manageCrushPhoto(action, { photoId = null, photoUrl = null, storagePath = null } = {}) {
+  const { data, error } = await supabase.rpc('dating_manage_photo', {
+    p_action: action,
+    p_photo_id: photoId,
+    p_photo_url: photoUrl,
+    p_storage_path: storagePath,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  if (data && data.success === false) throw new Error(data.error || 'photo_action_failed');
+  return data;
+}
+
+export async function discoverCrushCards(filters = {}) {
+  const { data, error } = await supabase.rpc('dating_discover_cards', {
+    p_filters: filters,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  if (data && data.success === false) throw new Error(data.error || 'discover_failed');
+  return data;
+}
+
+export async function swipeCrushCard(targetPlayerId, direction) {
+  const { data, error } = await supabase.rpc('dating_swipe_card', {
+    p_target_player_id: targetPlayerId,
+    p_direction: direction,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export async function rewindCrushPass() {
+  const { data, error } = await supabase.rpc('dating_rewind_last_pass');
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export async function resetCrushPassedCards() {
+  const { data, error } = await supabase.rpc('dating_reset_passed_cards');
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export async function listCrushMatchesAndLikes() {
+  const { data, error } = await supabase.rpc('dating_list_matches_and_likes');
+  if (error) throw new Error(extractErrorCode(error));
+  if (data && data.success === false) throw new Error(data.error || 'matches_failed');
+  return data;
+}
+
+export async function getCrushMessages(matchId) {
+  const { data, error } = await supabase.rpc('dating_get_messages', {
+    p_match_id: matchId,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  if (data && data.success === false) throw new Error(data.error || 'messages_failed');
+  return data;
+}
+
+export async function sendCrushMessage(matchId, body, kind = 'text') {
+  const { data, error } = await supabase.rpc('dating_send_message', {
+    p_match_id: matchId,
+    p_body: body,
+    p_kind: kind,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export async function unlockCrushFeature(feature, matchId = null) {
+  const { data, error } = await supabase.rpc('dating_unlock_feature', {
+    p_feature: feature,
+    p_match_id: matchId,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export async function setCrushPersonPhotoPermission(targetPlayerId, accessState) {
+  const { data, error } = await supabase.rpc('dating_set_person_photo_permission', {
+    p_target_player_id: targetPlayerId,
+    p_access_state: accessState,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  if (data && data.success === false) throw new Error(data.error || 'permission_failed');
+  return data;
+}
+
+export async function blockOrReportCrushPlayer(targetPlayerId, action, reason = '', details = '') {
+  const { data, error } = await supabase.rpc('dating_block_or_report', {
+    p_target_player_id: targetPlayerId,
+    p_action: action,
+    p_reason: reason,
+    p_details: details,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export async function pauseOrDeleteCrushCard(action) {
+  const { data, error } = await supabase.rpc('dating_pause_or_delete', {
+    p_action: action,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
+
+export async function adminManageCrushGame(action, payload = {}) {
+  const { data, error } = await supabase.rpc('admin_dating_game_manage', {
+    p_action: action,
+    p_payload: payload,
+  });
+  if (error) throw new Error(extractErrorCode(error));
+  return data;
+}
