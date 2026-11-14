@@ -136,7 +136,7 @@ Given the user's idea, return ONLY valid JSON matching this exact schema:
   ]
 }`;
 
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+  const models = ['gemini-3.5-flash', 'gemini-2.5-flash', 'gemini-flash-latest'];
   for (const model of models) {
     try {
       const resp = await fetch(`${GEMINI_API_BASE}/models/${model}:generateContent`, {
@@ -264,8 +264,10 @@ async function generateGeminiSceneImage(
 
   // 1. Try Gemini Native Image Generation models (:generateContent)
   const flashImageModels = [
+    'gemini-3.1-flash-image',
     'gemini-2.5-flash-image',
-    'gemini-2.0-flash-exp-image-generation',
+    'gemini-3.1-flash-lite-image',
+    'gemini-3-pro-image',
   ];
 
   for (const model of flashImageModels) {
@@ -282,9 +284,7 @@ async function generateGeminiSceneImage(
         ],
         generationConfig: {
           responseModalities: ['TEXT', 'IMAGE'],
-          ...(model === 'gemini-2.5-flash-image'
-            ? { imageConfig: { aspectRatio } }
-            : {}),
+          imageConfig: { aspectRatio },
         },
       };
 
@@ -364,10 +364,14 @@ async function generateGeminiVoiceoverDataUrl(
   narrationScript: string
 ): Promise<string | null> {
   if (!narrationScript.trim()) return null;
-  try {
-    const resp = await fetch(
-      `${GEMINI_API_BASE}/models/gemini-2.5-flash-preview-tts:generateContent`,
-      {
+  const ttsModels = [
+    'gemini-3.8-flash-tts',
+    'gemini-2.5-flash-preview-tts',
+    'gemini-3.1-flash-tts-preview',
+  ];
+  for (const ttsModel of ttsModels) {
+    try {
+      const resp = await fetch(`${GEMINI_API_BASE}/models/${ttsModel}:generateContent`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -386,27 +390,28 @@ async function generateGeminiVoiceoverDataUrl(
             },
           },
         }),
+      });
+      if (!resp.ok) continue;
+      const data = await resp.json();
+      const inline =
+        data?.candidates?.[0]?.content?.parts?.[0]?.inlineData ||
+        data?.candidates?.[0]?.content?.parts?.[0]?.inline_data;
+      if (!inline?.data) continue;
+
+      const mime = String(inline.mimeType || inline.mime_type || 'audio/L16;rate=24000');
+      if (mime.includes('wav') || mime.includes('mpeg') || mime.includes('mp3')) {
+        return `data:${mime};base64,${inline.data}`;
       }
-    );
-    if (!resp.ok) return null;
-    const data = await resp.json();
-    const inline =
-      data?.candidates?.[0]?.content?.parts?.[0]?.inlineData ||
-      data?.candidates?.[0]?.content?.parts?.[0]?.inline_data;
-    if (!inline?.data) return null;
 
-    const mime = String(inline.mimeType || inline.mime_type || 'audio/L16;rate=24000');
-    if (mime.includes('wav') || mime.includes('mpeg') || mime.includes('mp3')) {
-      return `data:${mime};base64,${inline.data}`;
+      const rateMatch = mime.match(/rate=(\d+)/i);
+      const sampleRate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
+      const pcmBytes = base64ToBytes(inline.data);
+      return wrapPcm16InWavBase64(pcmBytes, sampleRate, 1);
+    } catch {
+      // Try next TTS model
     }
-
-    const rateMatch = mime.match(/rate=(\d+)/i);
-    const sampleRate = rateMatch ? Number(rateMatch[1]) || 24000 : 24000;
-    const pcmBytes = base64ToBytes(inline.data);
-    return wrapPcm16InWavBase64(pcmBytes, sampleRate, 1);
-  } catch {
-    return null;
   }
+  return null;
 }
 
 Deno.serve(async (req: Request) => {
