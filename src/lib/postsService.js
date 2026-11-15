@@ -245,6 +245,10 @@ export function normalizeAuthor(raw, fallback = {}) {
   const verified = asBool(a.verified, false);
   const isVip = asBool(pickFirst(a.is_vip, a.isVip), false);
   const isBusiness = asBool(pickFirst(a.is_business, a.isBusiness), false);
+  const canReceivePostGifts =
+    a.can_receive_post_gifts === undefined && a.canReceivePostGifts === undefined
+      ? true
+      : asBool(pickFirst(a.can_receive_post_gifts, a.canReceivePostGifts), true);
   return {
     id,
     profileId,
@@ -253,6 +257,8 @@ export function normalizeAuthor(raw, fallback = {}) {
     verified,
     isVip,
     isBusiness,
+    can_receive_post_gifts: canReceivePostGifts,
+    canReceivePostGifts,
   };
 }
 
@@ -471,6 +477,11 @@ export function normalizePost(input) {
       following,
       isMine,
     },
+    business_page_id: pickFirst(raw.business_page_id, raw.businessPageId, raw.business_page?.id) ?? null,
+    businessPageId: pickFirst(raw.business_page_id, raw.businessPageId, raw.business_page?.id) ?? null,
+    business_page: asObject(raw.business_page) || asObject(raw.businessPage) || null,
+    is_promoted: asBool(pickFirst(raw.is_promoted, raw.isPromoted), false) || Boolean(raw.promotion),
+    promotion: asObject(raw.promotion) || null,
     author,
     audio,
     score: toNumOrNull(raw.score),

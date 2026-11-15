@@ -26,6 +26,7 @@ import { Loader2, RefreshCw, Upload } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
+import { getWithdrawalGroupItems } from '@/lib/phase6Service';
 
 export default function AgentWithdrawals() {
   const { t, i18n } = useTranslation();
@@ -35,6 +36,7 @@ export default function AgentWithdrawals() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [groupDialog, setGroupDialog] = useState({ open: false, requestId: null, items: [], loading: false });
 
   const [submitDialog, setSubmitDialog] = useState({ open: false, splitId: null });
   const [proofFile, setProofFile] = useState(null);
@@ -72,6 +74,16 @@ export default function AgentWithdrawals() {
     setSubmitDialog({ open: true, splitId: split.split_id });
     setProofFile(null);
     setProofNote('');
+  };
+
+  const openGroupDialog = async (requestId) => {
+    setGroupDialog({ open: true, requestId, items: [], loading: true });
+    try {
+      const items = await getWithdrawalGroupItems(requestId);
+      setGroupDialog({ open: true, requestId, items: items || [], loading: false });
+    } catch {
+      setGroupDialog({ open: true, requestId, items: [], loading: false });
+    }
   };
 
   const handleFileChange = (e) => {
@@ -221,24 +233,33 @@ export default function AgentWithdrawals() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-end">
-                        {req.status === 'approved' ? (
+                        <div className="inline-flex items-center justify-end gap-2 flex-wrap">
                           <Button
                             size="sm"
-                            className="bg-indigo-600 hover:bg-indigo-700"
-                            onClick={() => openSubmitDialog(req)}
+                            variant="outline"
+                            onClick={() => openGroupDialog(req.request_id)}
                           >
-                            <Upload className="w-4 h-4 me-2" />
-                            {t('s4.agency.agentWithdrawals.submitProof')}
+                            {t('phase6.withdrawals.view_family_breakdown', { defaultValue: 'تفاصيل العائلة' })}
                           </Button>
-                        ) : req.status === 'proof_submitted' ? (
-                          <Button size="sm" variant="secondary" disabled className="opacity-70">
-                            {t('s4.agency.agentWithdrawals.underReview')}
-                          </Button>
-                        ) : (
-                          <Button size="sm" variant="secondary" disabled className="opacity-70">
-                            {t('s4.agency.agentWithdrawals.completed')}
-                          </Button>
-                        )}
+                          {req.status === 'approved' ? (
+                            <Button
+                              size="sm"
+                              className="bg-indigo-600 hover:bg-indigo-700"
+                              onClick={() => openSubmitDialog(req)}
+                            >
+                              <Upload className="w-4 h-4 me-2" />
+                              {t('s4.agency.agentWithdrawals.submitProof')}
+                            </Button>
+                          ) : req.status === 'proof_submitted' ? (
+                            <Button size="sm" variant="secondary" disabled className="opacity-70">
+                              {t('s4.agency.agentWithdrawals.underReview')}
+                            </Button>
+                          ) : (
+                            <Button size="sm" variant="secondary" disabled className="opacity-70">
+                              {t('s4.agency.agentWithdrawals.completed')}
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -282,6 +303,57 @@ export default function AgentWithdrawals() {
             <Button onClick={handleSubmitProof} disabled={isSubmitting || !proofFile}>
               {isSubmitting && <Loader2 className="w-4 h-4 me-2 animate-spin" />}
               {t('s4.agency.agentWithdrawals.submitProof')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={groupDialog.open} onOpenChange={(open) => !open && setGroupDialog({ open: false, requestId: null, items: [], loading: false })}>
+        <DialogContent dir={i18n.dir()}>
+          <DialogHeader>
+            <DialogTitle>
+              {t('phase6.withdrawals.family_breakdown_modal_title', {
+                defaultValue: `توزيع السحب الموحّد للطلب #${groupDialog.requestId || ''}`,
+                id: groupDialog.requestId || '',
+              })}
+            </DialogTitle>
+            <DialogDescription>
+              {t('phase6.withdrawals.family_breakdown_modal_desc', {
+                defaultValue: 'الأعضاء المفوّضون المشمولون في هذا السحب الجماعي (الحد الأدنى الموحد $100.00).',
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 max-h-72 overflow-y-auto py-2">
+            {groupDialog.loading ? (
+              <div className="py-8 text-center">
+                <Loader2 className="w-6 h-6 animate-spin mx-auto text-indigo-600" />
+              </div>
+            ) : groupDialog.items.length === 0 ? (
+              <p className="text-sm text-slate-500 text-center py-6">
+                {t('phase6.withdrawals.no_delegated_members_in_request', {
+                  defaultValue: 'لا يوجد أعضاء مفوّضون إضافيون (سحب فردي أو عمولة قائد فقط).',
+                })}
+              </p>
+            ) : (
+              groupDialog.items.map((it) => (
+                <div key={it.id || it.member_user_id} className="flex items-center justify-between gap-2 rounded-lg border p-2.5 text-xs">
+                  <div>
+                    <div className="font-semibold text-slate-900">
+                      {it.member_name || '—'} <span className="text-slate-400">#{it.member_profile_id || '—'}</span>
+                    </div>
+                    <div className="text-slate-500">{it.state}</div>
+                  </div>
+                  <div className="text-end font-semibold">
+                    <div>💎 {Number(it.withdrawable_gems || 0).toLocaleString(locale)}</div>
+                    <div className="text-emerald-700">${Number(it.payout_usd || 0).toFixed(2)}</div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setGroupDialog({ open: false, requestId: null, items: [], loading: false })}>
+              {t('s4.agency.agentWithdrawals.dialog.cancel')}
             </Button>
           </DialogFooter>
         </DialogContent>

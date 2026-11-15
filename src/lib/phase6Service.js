@@ -1,0 +1,495 @@
+import { supabase } from '@/lib/supabaseClient';
+
+export const BUSINESS_CATEGORIES = [
+  { id: 'restaurant_cafe', icon: 'Utensils', color: 'from-orange-500/20 to-amber-500/10 text-amber-300 border-amber-500/30', labelAr: 'مطعم وكافيه', labelEn: 'Restaurant & Cafe' },
+  { id: 'store', icon: 'ShoppingBag', color: 'from-emerald-500/20 to-teal-500/10 text-emerald-300 border-emerald-500/30', labelAr: 'متجر وتجارة', labelEn: 'Store & Retail' },
+  { id: 'creative_content', icon: 'Sparkles', color: 'from-fuchsia-500/20 to-pink-500/10 text-pink-300 border-pink-500/30', labelAr: 'محتوى إبداعي', labelEn: 'Creative Content' },
+  { id: 'services', icon: 'Briefcase', color: 'from-sky-500/20 to-blue-500/10 text-sky-300 border-sky-500/30', labelAr: 'خدمات مهنية', labelEn: 'Services' },
+  { id: 'real_estate', icon: 'Building2', color: 'from-indigo-500/20 to-violet-500/10 text-indigo-300 border-indigo-500/30', labelAr: 'عقارات', labelEn: 'Real Estate' },
+  { id: 'tech', icon: 'Cpu', color: 'from-cyan-500/20 to-blue-500/10 text-cyan-300 border-cyan-500/30', labelAr: 'تقنية وبرمجيات', labelEn: 'Technology' },
+  { id: 'fashion', icon: 'Shirt', color: 'from-rose-500/20 to-pink-500/10 text-rose-300 border-rose-500/30', labelAr: 'أزياء وموضة', labelEn: 'Fashion' },
+  { id: 'beauty', icon: 'Wand2', color: 'from-purple-500/20 to-fuchsia-500/10 text-purple-300 border-purple-500/30', labelAr: 'تجميل وعناية', labelEn: 'Beauty & Care' },
+  { id: 'education', icon: 'GraduationCap', color: 'from-lime-500/20 to-emerald-500/10 text-lime-300 border-lime-500/30', labelAr: 'تعليم وتدريب', labelEn: 'Education' },
+  { id: 'entertainment', icon: 'Clapperboard', color: 'from-amber-500/20 to-red-500/10 text-amber-300 border-amber-500/30', labelAr: 'ترفيه وفعاليات', labelEn: 'Entertainment' },
+  { id: 'other', icon: 'Store', color: 'from-slate-500/20 to-slate-600/10 text-slate-300 border-slate-500/30', labelAr: 'نشاط آخر', labelEn: 'Other Business' },
+];
+
+export const BUSINESS_CATEGORY_MAP = Object.fromEntries(BUSINESS_CATEGORIES.map((c) => [c.id, c]));
+
+export function getBusinessCategoryMeta(categoryId, lang = 'ar') {
+  const cat = BUSINESS_CATEGORY_MAP[categoryId] || BUSINESS_CATEGORY_MAP.other;
+  const isEn = String(lang || 'ar').toLowerCase().startsWith('en');
+  return {
+    ...cat,
+    label: isEn ? cat.labelEn : cat.labelAr,
+  };
+}
+
+export const DOCUMENT_TYPES = [
+  { id: 'national_id', labelAr: 'بطاقة الهوية الوطنية', labelEn: 'National ID Card' },
+  { id: 'passport', labelAr: 'جواز السفر', labelEn: 'Passport' },
+  { id: 'driver_license', labelAr: 'رخصة القيادة', labelEn: 'Driver License' },
+  { id: 'commercial_register', labelAr: 'السجل التجاري / ترخيص العمل', labelEn: 'Commercial Register / License' },
+];
+
+export const AD_FORMATS = [
+  {
+    id: 'promoted_post',
+    defaultDailyCoins: 1500,
+    labelAr: 'ترويج منشور أو لحظة',
+    labelEn: 'Promoted Post / Moment',
+    descAr: 'دفع منشورك ليصل إلى المزيد من المستخدمين داخل الصفحة الرئيسية مع شارة عرض شريك.',
+    descEn: 'Boost your post or moment across the main feed with a subtle partner label.',
+  },
+  {
+    id: 'promoted_room_live',
+    defaultDailyCoins: 2500,
+    labelAr: 'ترويج غرفة صوتية أو بث مباشر',
+    labelEn: 'Promoted Voice Room / Live',
+    descAr: 'تثبيت غرفتك الصوتية أو بثك المباشر في أعلى قوائم الاكتشاف لجلب المزيد من الزوار.',
+    descEn: 'Pin your voice room or live stream at the top of discovery directories.',
+  },
+  {
+    id: 'banner',
+    defaultDailyCoins: 3000,
+    labelAr: 'بانر إعلاني بصري',
+    labelEn: 'Visual Feed Banner',
+    descAr: 'مساحة إعلانية واضحة وسط المنشورات بتصميم هادئ وزر إجراء مباشر لموقعك أو متجرك.',
+    descEn: 'Clean visual banner inside the feed with a direct call-to-action.',
+  },
+  {
+    id: 'carousel_shelf',
+    defaultDailyCoins: 4000,
+    labelAr: 'شريط كروت تفاعلي (من 2 إلى 6 كروت)',
+    labelEn: 'Interactive Carousel Shelf (2–6 Cards)',
+    descAr: 'شريط سحب جانبي مماثل لشريط اللحظات لعرض منتجاتك أو عروضك المتعددة باحترافية.',
+    descEn: 'Swipeable multi-card shelf between feed posts showcasing 2 to 6 offers.',
+  },
+];
+
+export const GEO_SCOPES = [
+  { id: 'single_country', multiplier: 1.0, labelAr: 'دولة واحدة (1.0x)', labelEn: 'Single Country (1.0x)' },
+  { id: 'multi_country', multiplier: 1.4, labelAr: 'عدة دول مختارة (1.4x)', labelEn: 'Multi-Country (1.4x)' },
+  { id: 'global', multiplier: 1.8, labelAr: 'عالمي لكل المستخدمين (1.8x)', labelEn: 'Global All Users (1.8x)' },
+];
+
+export const PDF_WITHDRAWAL_TABLE = [
+  { gems: 10000, usd: 5, coinsValue: 5000, label: '10K', eligibleDirect: false },
+  { gems: 20000, usd: 10, coinsValue: 10000, label: '20K', eligibleDirect: false },
+  { gems: 50000, usd: 25, coinsValue: 25000, label: '50K', eligibleDirect: false },
+  { gems: 100000, usd: 55, coinsValue: 55000, label: '100K', eligibleDirect: false },
+  { gems: 150000, usd: 100, coinsValue: 100000, label: '150K', eligibleDirect: true, isMinimumThreshold: true },
+  { gems: 200000, usd: 130, coinsValue: 130000, label: '200K', eligibleDirect: true },
+  { gems: 300000, usd: 200, coinsValue: 200000, label: '300K', eligibleDirect: true },
+  { gems: 500000, usd: 340, coinsValue: 340000, label: '500K', eligibleDirect: true },
+  { gems: 700000, usd: 480, coinsValue: 480000, label: '700K', eligibleDirect: true },
+  { gems: 1000000, usd: 700, coinsValue: 700000, label: '1M', eligibleDirect: true },
+];
+
+function inferExtension(fileOrBlob, fallback = 'jpg') {
+  const mime = String(fileOrBlob?.type || '').toLowerCase();
+  if (mime.includes('png')) return 'png';
+  if (mime.includes('webp')) return 'webp';
+  if (mime.includes('gif')) return 'gif';
+  if (mime.includes('pdf')) return 'pdf';
+  if (mime.includes('jpeg') || mime.includes('jpg')) return 'jpg';
+  const name = String(fileOrBlob?.name || '');
+  const parts = name.split('.');
+  if (parts.length > 1) {
+    const ext = parts.pop().toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (ext) return ext;
+  }
+  return fallback;
+}
+
+export async function uploadBusinessAsset(userId, file, folder = 'general') {
+  if (!userId) throw new Error('not_authenticated');
+  if (!file) throw new Error('file_required');
+  const ext = inferExtension(file, 'jpg');
+  const rand = Math.random().toString(36).slice(2, 8);
+  const path = `${userId}/${folder}/${Date.now()}-${rand}.${ext}`;
+  const { error } = await supabase.storage
+    .from('business-assets')
+    .upload(path, file, {
+      contentType: file.type || 'image/jpeg',
+      upsert: false,
+    });
+  if (error) throw error;
+  const { data: pub } = supabase.storage.from('business-assets').getPublicUrl(path);
+  return {
+    path,
+    publicUrl: pub?.publicUrl || '',
+  };
+}
+
+export async function uploadKycPrivateFile(userId, fileOrBlob, prefix = 'doc') {
+  if (!userId) throw new Error('not_authenticated');
+  if (!fileOrBlob) throw new Error('file_required');
+  const ext = inferExtension(fileOrBlob, 'jpg');
+  const rand = Math.random().toString(36).slice(2, 8);
+  const path = `${userId}/${prefix}/${Date.now()}-${rand}.${ext}`;
+  const { error } = await supabase.storage
+    .from('kyc-verifications')
+    .upload(path, fileOrBlob, {
+      contentType: fileOrBlob.type || 'image/jpeg',
+      upsert: false,
+    });
+  if (error) throw error;
+  return { path };
+}
+
+export async function getKycSignedUrl(path, expiresInSeconds = 600) {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  const { data, error } = await supabase.storage
+    .from('kyc-verifications')
+    .createSignedUrl(path, expiresInSeconds);
+  if (error) {
+    console.warn('[KYC] Signed URL error:', error);
+    return null;
+  }
+  return data?.signedUrl || null;
+}
+
+export async function getPhase6Config() {
+  const { data, error } = await supabase.rpc('get_phase6_config');
+  if (error) throw error;
+  return data || {};
+}
+
+export async function adminUpdatePhase6Config(patch) {
+  const { data, error } = await supabase.rpc('admin_update_phase6_config', { p_patch: patch });
+  if (error) throw error;
+  return data;
+}
+
+export async function saveBusinessPage(payload) {
+  const { data, error } = await supabase.rpc('save_business_page', { p_payload: payload });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'save_business_page_failed');
+  }
+  return data;
+}
+
+export async function listBusinessPages({ ownerId = null, category = null, search = null, limit = 50 } = {}) {
+  const { data, error } = await supabase.rpc('list_business_pages', {
+    p_owner_id: ownerId || null,
+    p_category: category || null,
+    p_search: search || null,
+    p_limit: limit,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getBusinessPageDetail(slugOrId) {
+  const { data, error } = await supabase.rpc('get_business_page_detail', {
+    p_slug_or_id: String(slugOrId || ''),
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function toggleFollowBusinessPage(pageId) {
+  const { data, error } = await supabase.rpc('toggle_follow_business_page', {
+    p_page_id: pageId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function recordBusinessPageEvent(pageId, eventType = 'view') {
+  if (!pageId) return null;
+  try {
+    const { data } = await supabase.rpc('record_business_page_event', {
+      p_page_id: pageId,
+      p_event_type: eventType,
+    });
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function listBusinessPagePosts(pageId, limit = 24) {
+  if (!pageId) return [];
+  const { data, error } = await supabase.rpc('list_business_page_posts', {
+    p_page_id: pageId,
+    p_limit: limit,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function attachPostBusinessPage(postId, businessPageId) {
+  if (!postId || !businessPageId) return null;
+  const { data, error } = await supabase.rpc('attach_post_business_page', {
+    p_post_id: Number(postId),
+    p_business_page_id: businessPageId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function setBroadcastBusinessPage(broadcastId, businessPageId) {
+  if (!broadcastId || !businessPageId) return null;
+  const { data, error } = await supabase.rpc('set_broadcast_business_page', {
+    p_broadcast_id: broadcastId,
+    p_business_page_id: businessPageId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function getRoomsBusinessMeta(roomIds) {
+  const valid = (roomIds || []).filter(Boolean);
+  if (valid.length === 0) return {};
+  try {
+    const { data, error } = await supabase.rpc('get_rooms_business_meta', {
+      p_room_ids: valid,
+    });
+    if (error || !Array.isArray(data)) return {};
+    return Object.fromEntries(data.map((row) => [row.room_id, row]));
+  } catch {
+    return {};
+  }
+}
+
+export async function getBroadcastsBusinessMeta(broadcastIds) {
+  const valid = (broadcastIds || []).filter(Boolean);
+  if (valid.length === 0) return {};
+  try {
+    const { data, error } = await supabase.rpc('get_broadcasts_business_meta', {
+      p_broadcast_ids: valid,
+    });
+    if (error || !Array.isArray(data)) return {};
+    return Object.fromEntries(data.map((row) => [row.broadcast_id, row]));
+  } catch {
+    return {};
+  }
+}
+
+export async function submitKycVerificationRequest(payload) {
+  const { data, error } = await supabase.rpc('submit_kyc_verification_request', {
+    p_payload: payload,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    const err = new Error(data.error || 'kyc_submit_failed');
+    err.code = data.error;
+    err.requiredCoins = data.required_coins;
+    throw err;
+  }
+  return data;
+}
+
+export async function submitFamilyCreationRequest({ proposedName, description, countryCode, logoUrl }) {
+  const { data, error } = await supabase.rpc('submit_family_creation_request', {
+    p_proposed_name: proposedName,
+    p_description: description || null,
+    p_country_code: countryCode || null,
+    p_logo_url: logoUrl || null,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    const err = new Error(data.error || 'family_request_failed');
+    err.code = data.error;
+    err.requiredCoins = data.required_coins;
+    throw err;
+  }
+  return data;
+}
+
+export async function getMyKycAndFamilyRequests() {
+  const { data, error } = await supabase.rpc('get_my_kyc_and_family_requests');
+  if (error) throw error;
+  return data || { kyc_requests: [], family_requests: [] };
+}
+
+export async function calculateAdCampaignQuote(format, durationDays, geoScope) {
+  const { data, error } = await supabase.rpc('calculate_ad_campaign_quote', {
+    p_format: format,
+    p_duration_days: Number(durationDays || 7),
+    p_geo_scope: geoScope || 'single_country',
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function createAdCampaign(payload) {
+  const { data, error } = await supabase.rpc('create_ad_campaign', { p_payload: payload });
+  if (error) throw error;
+  if (data && data.success === false) {
+    const err = new Error(data.error || 'create_ad_campaign_failed');
+    err.code = data.error;
+    err.requiredCoins = data.required_coins;
+    throw err;
+  }
+  return data;
+}
+
+export async function listMyAdCampaigns() {
+  const { data, error } = await supabase.rpc('list_my_ad_campaigns');
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function getActiveAdsBundle(countryCode = null) {
+  try {
+    const { data, error } = await supabase.rpc('get_active_ads_bundle', {
+      p_country_code: countryCode || null,
+    });
+    if (error) return { carousel_shelves: [], banners: [], promoted_room_ids: [], promoted_broadcast_ids: [], adsense: null };
+    return data || { carousel_shelves: [], banners: [], promoted_room_ids: [], promoted_broadcast_ids: [], adsense: null };
+  } catch {
+    return { carousel_shelves: [], banners: [], promoted_room_ids: [], promoted_broadcast_ids: [], adsense: null };
+  }
+}
+
+export async function recordAdCampaignEvent(campaignId, eventType = 'impression', cardId = null) {
+  if (!campaignId) return null;
+  try {
+    const { data } = await supabase.rpc('record_ad_campaign_event', {
+      p_campaign_id: campaignId,
+      p_event_type: eventType,
+      p_card_id: cardId || null,
+    });
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function getCreatorMonetizationStatus(userId) {
+  const args = userId ? { p_user_id: userId } : {};
+  const { data, error } = await supabase.rpc('get_creator_monetization_status', args);
+  if (error) throw error;
+  return data;
+}
+
+export async function canUserReceivePostGifts(userId) {
+  if (!userId) return false;
+  try {
+    const { data, error } = await supabase.rpc('can_user_receive_post_gifts', { p_user_id: userId });
+    if (error) return false;
+    return Boolean(data);
+  } catch {
+    return false;
+  }
+}
+
+export async function canUserReceiveProfileGifts(userId) {
+  if (!userId) return false;
+  try {
+    const { data, error } = await supabase.rpc('can_user_receive_profile_gifts', { p_user_id: userId });
+    if (error) return false;
+    return Boolean(data);
+  } catch {
+    return false;
+  }
+}
+
+export async function claimCreatorVideoViewRewards() {
+  const { data, error } = await supabase.rpc('claim_creator_video_view_rewards');
+  if (error) throw error;
+  if (data && data.success === false) {
+    const err = new Error(data.error || 'claim_view_rewards_failed');
+    err.code = data.error;
+    throw err;
+  }
+  return data;
+}
+
+export async function setMyFamilyWithdrawalMethod(method, note = null) {
+  const { data, error } = await supabase.rpc('set_my_family_withdrawal_method', {
+    p_method: method,
+    p_note: note,
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'set_withdrawal_method_failed');
+  }
+  return data;
+}
+
+export async function getWithdrawalGroupItems(requestId) {
+  if (!requestId) return [];
+  try {
+    const { data, error } = await supabase.rpc('get_withdrawal_group_items', {
+      p_request_id: Number(requestId),
+    });
+    if (error) return [];
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function adminGetPhase6Overview() {
+  const { data, error } = await supabase.rpc('admin_get_phase6_overview');
+  if (error) throw error;
+  return data || {};
+}
+
+export async function adminReviewKycRequest(requestId, decision, note = null) {
+  const { data, error } = await supabase.rpc('admin_review_kyc_request', {
+    p_request_id: requestId,
+    p_decision: decision,
+    p_note: note || null,
+  });
+  if (error) throw error;
+  if (data && data.success === false) throw new Error(data.error || 'admin_review_kyc_failed');
+  return data;
+}
+
+export async function adminReviewFamilyCreationRequest(requestId, decision, note = null) {
+  const { data, error } = await supabase.rpc('admin_review_family_creation_request', {
+    p_request_id: requestId,
+    p_decision: decision,
+    p_note: note || null,
+  });
+  if (error) throw error;
+  if (data && data.success === false) throw new Error(data.error || 'admin_review_family_failed');
+  return data;
+}
+
+export async function adminReviewAdCampaign(campaignId, decision, note = null) {
+  const { data, error } = await supabase.rpc('admin_review_ad_campaign', {
+    p_campaign_id: campaignId,
+    p_decision: decision,
+    p_note: note || null,
+  });
+  if (error) throw error;
+  if (data && data.success === false) throw new Error(data.error || 'admin_review_ad_failed');
+  return data;
+}
+
+export async function adminToggleBusinessPage(pageId, isActive, isVerified) {
+  const { data, error } = await supabase.rpc('admin_toggle_business_page', {
+    p_page_id: pageId,
+    p_is_active: isActive,
+    p_is_verified: isVerified,
+  });
+  if (error) throw error;
+  if (data && data.success === false) throw new Error(data.error || 'admin_toggle_business_failed');
+  return data;
+}
+
+export async function adminSetCreatorMonetizationOverride(userId, { forceTier1 = null, forceTier2 = null, forceTier3 = null, note = null } = {}) {
+  const { data, error } = await supabase.rpc('admin_set_creator_monetization_override', {
+    p_target_user_id: userId,
+    p_force_tier1: forceTier1,
+    p_force_tier2: forceTier2,
+    p_force_tier3: forceTier3,
+    p_note: note || null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminSeedPhase6DemoShowcase() {
+  const { data, error } = await supabase.rpc('admin_seed_phase6_demo_showcase');
+  if (error) throw error;
+  return data;
+}

@@ -8380,5 +8380,43 @@
     },
     "country_search_placeholder": "Type first letters of country...",
     "country_no_results": "No matching results found"
+  },
+  "phase6": {
+    "admin_nav": "Entreprises, KYC & Publicités",
+    "family": {
+      "request_create_btn": "Demander une nouvelle famille"
+    },
+    "kyc": {
+      "request_verify_btn": "Vérifier par caméra en direct",
+      "verified_badge_label": "Vérifié officiellement"
+    },
+    "links": {
+      "ads_center": "Centre publicitaire",
+      "ads_center_desc": "Promouvoir publications, salons et carrousels avec des pièces",
+      "business_pages": "Pages professionnelles",
+      "business_pages_desc": "Créez une vitrine sans modifier votre compte personnel"
+    },
+    "recharge": {
+      "bulk_tiers_subtitle": "Base rate: 1,000 Coins = $1.00 USD. Top-up agents earn instant bonus Coins by volume tier:",
+      "bulk_tiers_title": "Recharge Agent Bulk Bonus Tiers"
+    },
+    "studio": {
+      "commercial_audio_reset_desc": "Business pages only allow commercially licensed tracks. Please choose a commercial track.",
+      "commercial_audio_reset_title": "Audio track cleared for commercial policy"
+    },
+    "withdrawals": {
+      "badge_delegated": "Delegated to Family Leader",
+      "badge_self": "Self Payout ($100+)",
+      "delegated_members_label": "Delegated Members Payouts (via Agent)",
+      "family_breakdown_modal_desc": "Delegated family members pooled into this group payout ($100.00 unified minimum).",
+      "family_breakdown_modal_title": "Unified Family Breakdown — Request #{{id}}",
+      "family_breakdown_title": "Unified Family Breakdown (Leader Commission + Delegated Members)",
+      "leader_commission_label": "Family Leader Commission (20%)",
+      "leader_rate_label": "Leader Rate: $0.0005 / Gem",
+      "min_payout_desc": "Your current withdrawable balance is ${{current}} out of the required $100.00 minimum (150,000 Gems individually, or combined Family Leader + delegated members).",
+      "min_payout_title": "Unified external minimum payout is $100.00",
+      "no_delegated_members_in_request": "No additional delegated members in this request.",
+      "view_family_breakdown": "Family Breakdown"
+    }
   }
 }

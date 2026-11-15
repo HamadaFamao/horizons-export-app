@@ -39,6 +39,7 @@ import ProfileCollection from '@/components/profile/ProfileCollection';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import UserWall from '@/components/UserWall';
 import MediaViewer from '@/components/MediaViewer';
+import KycVerificationModal from '@/components/verification/KycVerificationModal';
 import { useToast } from '@/components/ui/use-toast';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import {
@@ -131,6 +132,7 @@ export default function ProfilePage() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const [isRechargeAgent, setIsRechargeAgent] = useState(false);
+  const [kycModalOpen, setKycModalOpen] = useState(false);
 
   // Conversion States
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
@@ -790,6 +792,25 @@ export default function ProfilePage() {
                   />
                   <div className="owner-profile__wallet-actions">
                     <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setKycModalOpen(true)}
+                      className="self-center rounded-xl border-sky-200 text-sky-700"
+                    >
+                      <Sparkles className="me-1.5 h-4 w-4 text-sky-500" />
+                      {profile?.verified
+                        ? t('phase6.kyc.verified_badge_label', { defaultValue: 'حساب موثّق رسمياً' })
+                        : t('phase6.kyc.request_verify_btn', { defaultValue: 'توثيق الحساب بالكاميرا' })}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => navigate('/business')}
+                      className="self-center rounded-xl border-amber-200 text-amber-700"
+                    >
+                      {t('phase6.links.business_pages', { defaultValue: 'صفحات الأعمال' })}
+                    </Button>
+                    <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => navigate('/wallet-activity')}
@@ -811,6 +832,12 @@ export default function ProfilePage() {
                     )}
                   </div>
                 </details>
+                <KycVerificationModal
+                  open={kycModalOpen}
+                  onClose={() => setKycModalOpen(false)}
+                  targetType="user"
+                  onSubmitted={() => refreshUserProfile?.()}
+                />
                 <OwnerProfileLinks profileId={profile.profile_id} />
                 <ProfileCollectionsEntry />
               </div>

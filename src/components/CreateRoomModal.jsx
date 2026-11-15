@@ -6,6 +6,7 @@ import { useQualityGate } from '@/contexts/QualityGateContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Loader2, X, Image as ImageIcon } from 'lucide-react';
+import BusinessIdentitySelector from '@/components/business/BusinessIdentitySelector';
 
 const ROOM_AVATAR_BUCKET = 'room_avatars';
 
@@ -38,6 +39,7 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
   const [isLocked, setIsLocked] = useState(false);
   const [pin, setPin] = useState('');
   const [maxMics, setMaxMics] = useState(6);
+  const [businessPageId, setBusinessPageId] = useState(null);
 
   const [loading, setLoading] = useState(false);
   const [errorCode, setErrorCode] = useState('');
@@ -154,6 +156,7 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
           pin_hash: isLocked ? pinHash : null,
           max_mics: mm,
           is_active: true,
+          ...(businessPageId ? { business_page_id: businessPageId } : {}),
         })
         .select('id, max_mics')
         .single();
@@ -244,10 +247,17 @@ export default function CreateRoomModal({ open, onClose, onCreated }) {
             </button>
           </div>
 
-          <div className="p-5 space-y-4">
+          <div className="p-5 space-y-4 max-h-[75dvh] overflow-y-auto">
             {resolvedError ? (
               <div className="text-sm text-red-600 whitespace-pre-line">{resolvedError}</div>
             ) : null}
+
+            <BusinessIdentitySelector
+              value={businessPageId}
+              onChange={(id) => setBusinessPageId(id)}
+              showCommercialNotice={false}
+              compact
+            />
 
             <div className="space-y-2">
               <div className="text-sm font-medium">{t('s2.roomsLobby.roomTitleLabel')}</div>

@@ -12,6 +12,8 @@ import ChannelCollections from '@/components/broadcast/ChannelCollections';
 import LivePreparation from '@/components/broadcast/LivePreparation';
 import LiveAppearance from '@/components/broadcast/LiveAppearance';
 import LivePreviewCard from '@/components/broadcast/LivePreviewCard';
+import BusinessIdentitySelector from '@/components/business/BusinessIdentitySelector';
+import { getBroadcastsBusinessMeta, setBroadcastBusinessPage } from '@/lib/phase6Service';
 
 export default function BroadcastDirectory(){
  const {t}=useTranslation();
@@ -28,12 +30,25 @@ function ClassicBroadcastDirectory(){
  const [mine,setMine]=useState([]),[publicLive,setPublic]=useState([]),[title,setTitle]=useState(''),[visibility,setVisibility]=useState('public');
  const [channelId,setChannelId]=useState(null),[cover,setCover]=useState(null),[background,setBackground]=useState('none');
  const [category,setCategory]=useState(''),[facing,setFacing]=useState('user'),[moderators,setModerators]=useState([]),[setupReady,setSetupReady]=useState(false),[setupAttempt,setSetupAttempt]=useState(0);
+ const [businessPageId,setBusinessPageId]=useState(null);
  const [error,setError]=useState(''),[createError,setCreateError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
  const lock=useRef(false),requestId=useRef(crypto.randomUUID()),generation=useRef(0),fetching=useRef(false),loadPending=useRef(false),loadMounted=useRef(false);
  const invalidate=useCallback(()=>{generation.current++;},[]);
  const load=useCallback(async()=>{
   if(fetching.current){loadPending.current=true;return;}fetching.current=true;const ticket=generation.current;
-  try{const [a,b]=await Promise.all([broadcast('mine'),broadcast('discover')]);if(ticket===generation.current){setMine(a.broadcasts||[]);setPublic(b.broadcasts||[]);setError('');}}
+  try{
+   const [a,b]=await Promise.all([broadcast('mine'),broadcast('discover')]);
+   const rawPublic=b.broadcasts||[];
+   const metaMap=await getBroadcastsBusinessMeta(rawPublic.map(x=>x.id));
+   const enrichedPublic=rawPublic
+    .map(item=>({
+     ...item,
+     business_page:metaMap[item.id]?.business_page||null,
+     is_promoted:Boolean(metaMap[item.id]?.is_promoted),
+    }))
+    .sort((x,y)=>Number(y.is_promoted)-Number(x.is_promoted));
+   if(ticket===generation.current){setMine(a.broadcasts||[]);setPublic(enrichedPublic);setError('');}
+  }
   catch(e){if(ticket===generation.current){setPublic([]);setError(broadcastMessage(e));}}
   finally{fetching.current=false;if(ticket===generation.current)setLoading(false);if(loadPending.current&&loadMounted.current){loadPending.current=false;void load();}}
  },[]);
@@ -53,6 +68,7 @@ function ClassicBroadcastDirectory(){
    const saved=await broadcast('setup_save',{title:title.trim(),category,visibility,cameraFacing:devices.facing||facing,moderatorIds:moderators.map(p=>p.id)});
    await broadcast('presentation_save',{channelId:saved.setup.id,coverUrl:cover,background});
    const s=await broadcast('create',{title:title.trim(),visibility,requestId:requestId.current});
+   if(businessPageId&&s?.broadcast?.id){try{await setBroadcastBusinessPage(s.broadcast.id,businessPageId);}catch{}}
    navigate(s.broadcast.channel_id?'/live/channel/'+s.broadcast.channel_id:'/live/'+s.broadcast.id,{state:{studioStart:{broadcastId:s.broadcast.id,...devices}}});
   }catch(e){setCreateError(broadcastMessage(e));}finally{lock.current=false;setBusy(false);}
  };
@@ -61,6 +77,7 @@ function ClassicBroadcastDirectory(){
   {creating?<>
    <div className="live-directory-intro"><span className="live-eyebrow">{t('s3.directory.yourMoment')}</span><h1>{t('s3.directory.makeItALive')}</h1><p>{t('s3.directory.createSubtitle')}</p></div>
    {current?<section className="live-resume"><h2>{t('s3.directory.yourLiveIsWaiting')}</h2><p>{current.title}</p><Link to={'/live/'+current.id}>{t('s3.directory.returnToYourLive')} <ArrowUpRight size={18}/></Link></section>:<LivePreparation userId={user.id} title={title} visibility={visibility} facing={facing} ready={setupReady&&!loading} busy={busy} error={createError} avatar={user.avatar_url} onStart={create} onClose={()=>setParams({})}><div className="live-prepare-form" aria-busy={busy}>
+    <BusinessIdentitySelector value={businessPageId} onChange={(id)=>setBusinessPageId(id)} showCommercialNotice={false} compact className="mb-2"/>
     {!setupReady&&<p role="status">{t('s3.directory.loadingSetup')} {createError&&<button type="button" onClick={()=>setSetupAttempt(n=>n+1)}>{t('s3.directory.retrySetup')}</button>}</p>}<label>{t('s3.directory.titleLabel')}<input required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)} placeholder={t('s3.directory.titlePlaceholder')} disabled={busy||!setupReady}/></label>
     <label>{t('s3.directory.categoryLabel')}<input maxLength={60} value={category} onChange={e=>setCategory(e.target.value)} disabled={busy} placeholder={t('s3.directory.categoryPlaceholder')}/></label>
     <p>{t('s3.directory.flipCameraHint')}</p>

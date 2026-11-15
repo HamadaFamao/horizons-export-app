@@ -58,6 +58,7 @@ import {
   loadProfileFamilyIdentity,
   profileFamilyIdentity,
 } from '@/lib/familyIdentity';
+import { canUserReceiveProfileGifts } from '@/lib/phase6Service';
 
 export default function UserProfilePage() {
   const { profileId } = useParams();
@@ -83,6 +84,18 @@ export default function UserProfilePage() {
   const [sectionAccess, setSectionAccess] = useState(null);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [creatingThread, setCreatingThread] = useState(false);
+  const [canReceiveGifts, setCanReceiveGifts] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    if (!profile?.id) return undefined;
+    canUserReceiveProfileGifts(profile.id).then((ok) => {
+      if (active) setCanReceiveGifts(Boolean(ok));
+    });
+    return () => {
+      active = false;
+    };
+  }, [profile?.id]);
 
   // Social state
   const [socialStats, setSocialStats] = useState(null);
@@ -801,19 +814,21 @@ export default function UserProfilePage() {
                       </span>
                     </button>
 
-                    {/* Gift */}
-                    <button
-                      type="button"
-                      onClick={() => setShowGiftPanel(true)}
-                      className="group flex flex-col items-center gap-1.5"
-                    >
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-pink-600 shadow-lg shadow-rose-200 transition-all duration-300 group-hover:scale-110 group-hover:shadow-rose-300">
-                        <Gift className="h-6 w-6 text-white" />
-                      </div>
-                      <span className="text-[11px] font-bold text-gray-500 transition-colors group-hover:text-rose-500">
-                        {t('feed_moments.profile_visitor.action_gift')}
-                      </span>
-                    </button>
+                    {/* Gift (unlocked at Creator Tier 3) */}
+                    {canReceiveGifts && (
+                      <button
+                        type="button"
+                        onClick={() => setShowGiftPanel(true)}
+                        className="group flex flex-col items-center gap-1.5"
+                      >
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-rose-400 to-pink-600 shadow-lg shadow-rose-200 transition-all duration-300 group-hover:scale-110 group-hover:shadow-rose-300">
+                          <Gift className="h-6 w-6 text-white" />
+                        </div>
+                        <span className="text-[11px] font-bold text-gray-500 transition-colors group-hover:text-rose-500">
+                          {t('feed_moments.profile_visitor.action_gift')}
+                        </span>
+                      </button>
+                    )}
 
                     {/* Follow */}
                     <button

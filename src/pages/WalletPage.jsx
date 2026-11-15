@@ -6,6 +6,7 @@ import { ArrowLeft, Gem, ShoppingCart, Gift, Award } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useNavigate } from 'react-router-dom';
 import { useCoins } from '@/contexts/CoinsContext';
+import CreatorMonetizationPanel from '@/components/monetization/CreatorMonetizationPanel';
 import { toast } from '@/components/ui/use-toast';
 import {
   Dialog,
@@ -142,6 +143,8 @@ const WalletPage = () => {
                 </Button>
               </div>
             </div>
+
+            <CreatorMonetizationPanel compact />
 
             <div className="card-gradient p-6 rounded-2xl shadow-lg">
               <h2 className="text-xl font-bold mb-4">

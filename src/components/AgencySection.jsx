@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2 } from 'lucide-react';
+import { Loader2, PlusCircle } from 'lucide-react';
+import CreateFamilyRequestModal from '@/components/family/CreateFamilyRequestModal';
 
 const TABLE_CANDIDATES = ['agencies', 'families'];
 
@@ -33,6 +34,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
   const [agencyNameMap, setAgencyNameMap] = useState({});
 
   const [cancelingId, setCancelingId] = useState(null);
+  const [createFamilyOpen, setCreateFamilyOpen] = useState(false);
   const [acceptingInviteId, setAcceptingInviteId] = useState(null);
   const [rejectingInviteId, setRejectingInviteId] = useState(null);
 
@@ -335,7 +337,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
 
   return (
     <div dir={i18n.dir()} className="agency-layout bg-white rounded-2xl shadow-lg p-8 mb-10">
-      <div className="flex items-start justify-between gap-4 mb-6">
+      <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
         <div>
           <h2 className="text-2xl font-bold text-gray-900">{t('s4.agency.familySection.title')}</h2>
           <p className="text-sm text-gray-600 mt-1">
@@ -343,12 +345,34 @@ export default function AgencySection({ profile, onProfileUpdate }) {
           </p>
         </div>
 
-        {pendingFamilyRequest && !isInFamily && (
-          <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-            {t('s4.agency.familySection.pendingBadge')}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {!isInFamily && (
+            <Button
+              type="button"
+              onClick={() => setCreateFamilyOpen(true)}
+              className="bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white text-xs sm:text-sm"
+            >
+              <PlusCircle className="w-4 h-4 me-1.5" />
+              {t('phase6.family.request_create_btn', { defaultValue: 'طلب إنشاء عائلة جديدة' })}
+            </Button>
+          )}
+          {pendingFamilyRequest && !isInFamily && (
+            <span className="inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+              {t('s4.agency.familySection.pendingBadge')}
+            </span>
+          )}
+        </div>
       </div>
+
+      <CreateFamilyRequestModal
+        open={createFamilyOpen}
+        onClose={() => setCreateFamilyOpen(false)}
+        isVerified={Boolean(profile?.verified)}
+        onSubmitted={() => {
+          loadInbox();
+          onProfileUpdate?.({});
+        }}
+      />
 
       {inlineError ? (
         <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 whitespace-pre-line">

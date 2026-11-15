@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Loader2, Mic, Lock, Unlock, Plus, Sparkles, RefreshCw, Heart, Users } from 'lucide-react';
 import DisplayLocation from '@/components/visual/DisplayLocation';
 import CreateRoomModal from '@/components/CreateRoomModal';
+import { BusinessCategoryChip, PromotedDisclosureChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import { getRoomsBusinessMeta } from '@/lib/phase6Service';
 
 const DEFAULT_ROOMS_ERROR = '__DEFAULT_ROOMS_LOAD_ERROR__';
 
@@ -31,7 +33,7 @@ export default function RoomsLobby() {
     try {
       const { data, error } = await supabase
         .from('live_rooms')
-        .select('id,title,topic,avatar_url,is_locked,max_mics,is_active,created_at,owner_user_id,public_room_id')
+        .select('id,title,topic,avatar_url,is_locked,max_mics,is_active,created_at,owner_user_id,public_room_id,business_page_id')
         .eq('is_active', true)
         .order('created_at', { ascending: false })
         .limit(50);
@@ -46,16 +48,18 @@ export default function RoomsLobby() {
 
       const roomIds = baseRooms.map((r) => r.id).filter(Boolean);
 
-      const { data: participantCounts } = await supabase
-        .from('live_room_participants')
-        .select('room_id, user_id')
-        .in('room_id', roomIds)
-        .is('left_at', null);
-
-      const { data: followsCounts } = await supabase
-        .from('live_room_follows')
-        .select('room_id')
-        .in('room_id', roomIds);
+      const [{ data: participantCounts }, { data: followsCounts }, metaMap] = await Promise.all([
+        supabase
+          .from('live_room_participants')
+          .select('room_id, user_id')
+          .in('room_id', roomIds)
+          .is('left_at', null),
+        supabase
+          .from('live_room_follows')
+          .select('room_id')
+          .in('room_id', roomIds),
+        getRoomsBusinessMeta(roomIds),
+      ]);
 
       const countsByRoomId = (participantCounts || []).reduce((acc, row) => {
         const roomId = String(row.room_id);
@@ -73,6 +77,8 @@ export default function RoomsLobby() {
         ...room,
         participant_count: countsByRoomId[String(room.id)] || 0,
         follows_count: followsByRoomId[String(room.id)] || 0,
+        business_page: metaMap[room.id]?.business_page || null,
+        is_promoted: Boolean(metaMap[room.id]?.is_promoted),
       }));
 
       setRooms(mergedRooms);
@@ -204,15 +210,28 @@ export default function RoomsLobby() {
           ) : (
             <Mic className="w-8 h-8 text-slate-400" />
           )}
+          {room.is_promoted && (
+            <div className="absolute top-2 start-2 z-10">
+              <PromotedDisclosureChip />
+            </div>
+          )}
         </div>
 
         <div className="p-2 flex flex-col flex-1">
           <div className="mb-1 flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <h3 className="font-semibold text-slate-900 line-clamp-1 text-xs">
-                {room.title}
+              <h3 className="font-semibold text-slate-900 line-clamp-1 text-xs flex items-center gap-1">
+                <span className="truncate">{room.title}</span>
+                {room.business_page?.is_verified && <VerifiedCheckBadge verified size="sm" />}
               </h3>
-              {room.topic ? (
+              {room.business_page ? (
+                <div className="mt-0.5 flex items-center gap-1 flex-wrap">
+                  <span className="text-[10px] font-medium text-amber-700 truncate max-w-[110px]">
+                    {room.business_page.name}
+                  </span>
+                  <BusinessCategoryChip category={room.business_page.category} compact />
+                </div>
+              ) : room.topic ? (
                 <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">
                   📌 {room.topic}
                 </p>
@@ -281,6 +300,9 @@ export default function RoomsLobby() {
   const popularRooms = useMemo(
     () =>
       [...rooms].sort((a, b) => {
+        if (Boolean(b.is_promoted) !== Boolean(a.is_promoted)) {
+          return b.is_promoted ? 1 : -1;
+        }
         const aCount = Number(a.participant_count || 0);
         const bCount = Number(b.participant_count || 0);
         if (bCount !== aCount) return bCount - aCount;

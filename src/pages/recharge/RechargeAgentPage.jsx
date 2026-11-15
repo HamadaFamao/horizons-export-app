@@ -144,7 +144,34 @@ export default function RechargeAgentPage() {
           isProcessing={isProcessing}
         />
 
-        <div className="mt-12 bg-blue-50 border border-blue-100 rounded-xl p-6 text-center max-w-3xl mx-auto">
+        <div className="mt-8 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 max-w-4xl mx-auto">
+          <h3 className="text-base font-bold text-amber-950 mb-2">
+            {t('phase6.recharge.bulk_tiers_title', {
+              defaultValue: 'جدول خصومات ومكافآت وكلاء الشحن الكبار (العملات الإضافية)',
+            })}
+          </h3>
+          <p className="text-xs text-amber-800 mb-3">
+            {t('phase6.recharge.bulk_tiers_subtitle', {
+              defaultValue: 'كل 1,000 عملة أساسية = 1 دولار أمريكي، ويُمنح وكيل الشحن بونص عملات إضافي فوري حسب حجم الباقة:',
+            })}
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            {[
+              { range: '$1,000 – $4,999', bonus: '+10%', example: '1,000,000 + 100,000' },
+              { range: '$5,000 – $9,999', bonus: '+15%', example: '5,000,000 + 750,000' },
+              { range: '$10,000 – $19,999', bonus: '+20%', example: '10,000,000 + 2,000,000' },
+              { range: '$20,000+', bonus: '+25%', example: '20,000,000 + 5,000,000' },
+            ].map((tier) => (
+              <div key={tier.range} className="rounded-xl bg-white/90 border border-amber-200/80 p-3 text-center">
+                <div className="text-base font-black text-amber-600">{tier.bonus}</div>
+                <div className="font-bold text-slate-900 mt-0.5" dir="ltr">{tier.range}</div>
+                <div className="text-[11px] text-slate-500 mt-1" dir="ltr">{tier.example} Coins</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-8 bg-blue-50 border border-blue-100 rounded-xl p-6 text-center max-w-3xl mx-auto">
           <h3 className="text-lg font-bold text-blue-900 mb-2">
             {t('s4.agency.rechargePage.howItWorksTitle')}
           </h3>

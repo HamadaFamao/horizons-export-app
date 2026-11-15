@@ -14,6 +14,7 @@ import { Loader2 } from 'lucide-react';
 import { FamilyLeaderBadge, FamilyModeratorBadge, FamilyBelonging } from '@/components/family/FamilyBadge';
 import useFamilyChatContext from '@/hooks/useFamilyChatContext';
 import { leaderFirst } from '@/lib/familyIdentity';
+import { setMyFamilyWithdrawalMethod } from '@/lib/phase6Service';
 
 export default function AgencyMembersSection({
   profile,
@@ -253,19 +254,22 @@ export default function AgencyMembersSection({
       setSavingMethod(true);
       setErr('');
 
-      const payload = {
-        withdrawal_method: methodChoice,
-        withdrawal_note: methodChoice === 'self' ? String(methodNote || '').trim() : null,
-      };
-
-      const { error } = await supabase
-        .from('agency_memberships')
-        .update(payload)
-        .eq('user_id', currentUserId)
-        .eq('agency_id', agencyId)
-        .is('left_at', null);
-
-      if (error) throw error;
+      const noteValue = methodChoice === 'self' ? String(methodNote || '').trim() : null;
+      try {
+        await setMyFamilyWithdrawalMethod(methodChoice, noteValue);
+      } catch (rpcErr) {
+        const payload = {
+          withdrawal_method: methodChoice,
+          withdrawal_note: noteValue,
+        };
+        const { error } = await supabase
+          .from('agency_memberships')
+          .update(payload)
+          .eq('user_id', currentUserId)
+          .eq('agency_id', agencyId)
+          .is('left_at', null);
+        if (error) throw rpcErr || error;
+      }
 
       await fetchMembers();
       setEditingMethodMember(null);
@@ -536,6 +540,19 @@ export default function AgencyMembersSection({
               <div className="flex flex-wrap gap-2 text-sm mt-3 text-slate-600">
                 <FamilyBelonging name={familyName} isLeader={member.user_id === ownerUserId} />
                 {member.gems != null && <span>💎 {Number(member.gems).toLocaleString(locale)}</span>}
+                {member.user_id !== ownerUserId && (
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                      member.withdrawal_method === 'self'
+                        ? 'bg-sky-50 text-sky-700 border border-sky-200'
+                        : 'bg-purple-50 text-purple-700 border border-purple-200'
+                    }`}
+                  >
+                    {member.withdrawal_method === 'self'
+                      ? t('phase6.withdrawals.badge_self', { defaultValue: 'سحب شخصي مستقل ($100+)' })
+                      : t('phase6.withdrawals.badge_delegated', { defaultValue: 'مفوّض لقائد العائلة' })}
+                  </span>
+                )}
               </div>
               <div className="flex flex-wrap gap-2 mt-3">
                 {isOwner && member.user_id !== ownerUserId && (

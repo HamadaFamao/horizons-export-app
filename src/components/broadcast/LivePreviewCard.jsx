@@ -10,6 +10,7 @@ import {livePreviewLease} from '@/lib/livePreviewLease';
 import {livePreviewIdentity} from '@/lib/livePreviewParticipant';
 import {liveArtwork} from '@/lib/broadcastEntry';
 import BroadcastVideo from './BroadcastVideo';
+import { BusinessCategoryChip, PromotedDisclosureChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import './live-preview.css';
 
 const visibleCards=new Map();let chosen=null,chosenEpoch=null;
@@ -66,7 +67,7 @@ export default function LivePreviewCard({item,allowRetained=false}){
  },[item.id,allowRetained,user?.id]);
  const toggle=async()=>{if(silent)return;const next=!muted;try{if(!next)await room.current?.startAudio();mutedRef.current=next;for(const el of audio.current.values())el.muted=next;setMuted(next);}catch{mutedRef.current=true;for(const el of audio.current.values())el.muted=true;setMuted(true);}};
  return <article ref={element} className="live-discovery-card live-preview-card" data-preview-silent={silent||undefined}><Link to={item.channel_id?'/live/channel/'+item.channel_id:'/live/'+item.id} onClick={()=>void livePreviewLease.stop()} aria-label={t('s3.previewCard.join_title',{title:item.title})}>
- <div className="live-discovery-art">{track?<BroadcastVideo track={track}/>:<img src={liveArtwork(item)} alt="" loading="lazy"/>}<span className="live-discovery-badge">{t('s3.previewCard.live_badge')}</span></div>
- <div className="live-discovery-copy"><img src={item.avatar_url||'/default-avatar.svg'} alt="" className="broadcast-avatar"/><div><strong>{item.title}</strong><span>{item.name}</span></div></div></Link>
+ <div className="live-discovery-art">{track?<BroadcastVideo track={track}/>:<img src={liveArtwork(item)} alt="" loading="lazy"/>}<span className="live-discovery-badge">{t('s3.previewCard.live_badge')}</span>{item.is_promoted&&<PromotedDisclosureChip className="absolute bottom-2 start-2"/>}</div>
+ <div className="live-discovery-copy"><img src={item.business_page?.logo_url||item.avatar_url||'/default-avatar.svg'} alt="" className="broadcast-avatar"/><div><strong className="flex items-center gap-1">{item.title}{item.business_page?.is_verified&&<VerifiedCheckBadge verified size="sm"/>}</strong><span>{item.business_page?.name||item.name}</span>{item.business_page?.category&&<div className="mt-1"><BusinessCategoryChip category={item.business_page.category} compact/></div>}</div></div></Link>
  {track&&!silent&&<button className="live-preview-sound" aria-label={muted?t('s3.previewCard.unmute_preview'):t('s3.previewCard.mute_preview')} onClick={toggle}>{muted?<VolumeX size={18}/>:<Volume2 size={18}/>}</button>}</article>;
 }

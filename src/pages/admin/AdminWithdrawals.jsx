@@ -42,6 +42,7 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import OpenWithdrawalCycleModal from '@/components/admin/OpenWithdrawalCycleModal';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
+import { getWithdrawalGroupItems } from '@/lib/phase6Service';
 
 const FILTERS = [
   { label: 'All', value: 'all' },
@@ -50,6 +51,70 @@ const FILTERS = [
   { label: 'Rejected', value: 'rejected' },
   { label: 'Paid', value: 'paid' },
 ];
+
+function WithdrawalGroupBreakdown({ requestId }) {
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    getWithdrawalGroupItems(requestId)
+      .then((rows) => {
+        if (active) setItems(Array.isArray(rows) ? rows : []);
+      })
+      .catch(() => {
+        if (active) setItems([]);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [requestId]);
+
+  if (loading) {
+    return (
+      <div className="text-xs text-slate-400 flex items-center gap-1.5 pt-2">
+        <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading delegated family allocations...
+      </div>
+    );
+  }
+  if (!items.length) return null;
+
+  return (
+    <div className="mt-3 pt-3 border-t border-slate-200 md:col-span-3">
+      <p className="text-xs font-semibold text-purple-700 uppercase mb-2">
+        Pooled Delegated Family Members ({items.length})
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        {items.map((it) => (
+          <div
+            key={it.id || it.member_user_id}
+            className="rounded-lg border border-purple-100 bg-white px-3 py-2 text-xs flex items-center justify-between gap-2"
+          >
+            <div className="min-w-0">
+              <div className="font-semibold text-slate-900 truncate">
+                {it.member_name || '—'}{' '}
+                <span className="text-slate-400">#{it.member_profile_id || '—'}</span>
+              </div>
+              <div className="text-[11px] text-slate-500">State: {it.state}</div>
+            </div>
+            <div className="text-end shrink-0">
+              <div className="font-bold text-slate-900">
+                💎 {Number(it.withdrawable_gems || 0).toLocaleString()}
+              </div>
+              <div className="font-semibold text-emerald-700">
+                ${Number(it.payout_usd || 0).toFixed(2)}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function AdminWithdrawals() {
   const { toast } = useToast();
@@ -794,6 +859,7 @@ export default function AdminWithdrawals() {
                                   </span>
                                 </div>
                               </div>
+                              <WithdrawalGroupBreakdown requestId={req.id} />
                             </div>
                           </TableCell>
                         </TableRow>

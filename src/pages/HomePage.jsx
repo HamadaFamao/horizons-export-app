@@ -62,6 +62,12 @@ import './home-experience.css';
 import HomeStories from '@/components/home/HomeStories';
 import HomeLivePreviews from '@/components/broadcast/HomeLivePreviews';
 import ExploreFamoShowcase from '@/components/home/ManagedHomeShowcase';
+import { getActiveAdsBundle } from '@/lib/phase6Service';
+import {
+  HomeCampaignCarouselShelf,
+  HomeBannerAdSlot,
+  AdSenseFeedSlot,
+} from '@/components/ads/HomeAdPlacements';
 import { readPlayback } from '@/lib/mediaResume';
 import { cn } from '@/lib/utils';
 
@@ -118,6 +124,11 @@ function HomeExperience() {
   const [posts, setPosts] = useState(initial?.posts || []);
   const [moments, setMoments] = useState(initial?.moments || []);
   const [invitations, setInvitations] = useState(initial?.invitations || null);
+  const [adsBundle, setAdsBundle] = useState({
+    carousel_shelves: [],
+    banners: [],
+    adsense: null,
+  });
   const [loading, setLoading] = useState(!initial);
   const [refreshing, setRefreshing] = useState(false);
   const [pullDistance, setPullDistance] = useState(0);
@@ -295,6 +306,25 @@ function HomeExperience() {
     [user?.id, i18n.language]
   );
 
+  const refreshAdsBundle = useCallback(
+    async (expectedRun = generation.current) => {
+      try {
+        const countryCode = user?.living_in_code || user?.country_code || null;
+        const bundle = await getActiveAdsBundle(countryCode);
+        if (bundle && expectedRun === generation.current) {
+          setAdsBundle(bundle);
+        }
+      } catch {
+        /* Promotional shelves are optional */
+      }
+    },
+    [user?.living_in_code, user?.country_code]
+  );
+
+  useEffect(() => {
+    void refreshAdsBundle(generation.current);
+  }, [refreshAdsBundle]);
+
   const handleRefreshFeed = useCallback(async () => {
     stopAllPostPlayback();
     await flushImpressions();
@@ -320,12 +350,13 @@ function HomeExperience() {
     const currentKind = feedKindRef.current;
     void fetchPosts(true, currentKind, freshSeed);
     void fetchMomentsForFeed(currentKind, freshSeed, run);
+    void refreshAdsBundle(run);
     loadHomeInvitations(user?.id).then((value) => {
       if (run === generation.current) {
         setInvitations(value);
       }
     });
-  }, [flushImpressions, invitations, fetchPosts, fetchMomentsForFeed, user?.id]);
+  }, [flushImpressions, invitations, fetchPosts, fetchMomentsForFeed, refreshAdsBundle, user?.id]);
 
   const selectFeedTab = useCallback(
     async (nextKind) => {
@@ -875,6 +906,35 @@ function HomeExperience() {
                         {...invitations}
                       />
                     ))}
+
+                  {adsBundle?.carousel_shelves?.length > 0 &&
+                    (index + 1 === 2 || (index + 1 > 2 && (index + 1 - 2) % 6 === 0)) && (
+                      <HomeCampaignCarouselShelf
+                        campaign={
+                          adsBundle.carousel_shelves[
+                            Math.floor(Math.max(0, index - 1) / 6) %
+                              adsBundle.carousel_shelves.length
+                          ]
+                        }
+                      />
+                    )}
+
+                  {adsBundle?.banners?.length > 0 &&
+                    (index + 1 === 5 || (index + 1 > 5 && (index + 1 - 5) % 8 === 0)) && (
+                      <HomeBannerAdSlot
+                        campaign={
+                          adsBundle.banners[
+                            Math.floor(Math.max(0, index - 4) / 8) %
+                              adsBundle.banners.length
+                          ]
+                        }
+                      />
+                    )}
+
+                  {adsBundle?.adsense?.enabled &&
+                    (index + 1) %
+                      Math.max(4, Number(adsBundle.adsense.feed_interval || 9)) ===
+                      0 && <AdSenseFeedSlot adsenseConfig={adsBundle.adsense} />}
                 </React.Fragment>
               );
             })}

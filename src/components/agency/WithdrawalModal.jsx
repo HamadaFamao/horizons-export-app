@@ -415,6 +415,9 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
   const isOverLimit = remaining < 0;
   const splitCents = splitQuoteCents(pricing.quote, splits.map(s => Number(s.gems)));
   const quoteReady = pricing.status === 'ready' && !!splitCents;
+  const belowMinimum =
+    pricing.status === 'ready' &&
+    (pricing.quote?.meets_minimum === false || Number(pricing.quote?.usd_cents || 0) < 10000);
 
   const hasActiveRequestForThisCycle = !!existingRequest;
 
@@ -670,6 +673,89 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
               className="min-h-[60px] pointer-events-auto"
             />
           </div>
+
+          {belowMinimum && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-amber-600" />
+              <div className="space-y-0.5">
+                <p className="font-semibold">
+                  {t('phase6.withdrawals.min_payout_title', {
+                    defaultValue: 'الحد الأدنى الموحد للسحب الخارجي هو $100.00',
+                  })}
+                </p>
+                <p className="text-xs text-amber-800">
+                  {t('phase6.withdrawals.min_payout_desc', {
+                    defaultValue:
+                      'رصيدك القابل للسحب حالياً ${{current}} من أصل $100.00 مطلوبة (150,000 جوهرة للحساب الفردي، أو تجميع عمولة قائد العائلة مع الأعضاء المفوّضين).',
+                    current: quoteUsd(pricing.quote?.usd_cents),
+                  })}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {pricing.quote?.source === 'family' && (
+            <div className="rounded-xl border border-purple-200 bg-purple-50/70 p-3.5 space-y-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-purple-900">
+                  {t('phase6.withdrawals.family_breakdown_title', {
+                    defaultValue: 'تفصيل السحب الموحّد للعائلة (عمولة القائد + الأعضاء المفوّضون)',
+                  })}
+                </span>
+                <span className="font-semibold text-purple-700">
+                  {t('phase6.withdrawals.leader_rate_label', {
+                    defaultValue: 'تسعير عمولة القائد: $0.0005 / جوهرة',
+                  })}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div className="rounded-lg bg-white border border-purple-100 p-2.5">
+                  <div className="text-[11px] text-slate-500">
+                    {t('phase6.withdrawals.leader_commission_label', {
+                      defaultValue: 'عمولة قائد العائلة (20%)',
+                    })}
+                  </div>
+                  <div className="mt-0.5 font-bold text-slate-900">
+                    💎 {Number(pricing.quote.leader_commission_gems || 0).toLocaleString(locale)} = $
+                    {Number(pricing.quote.leader_commission_usd || 0).toFixed(2)}
+                  </div>
+                </div>
+                <div className="rounded-lg bg-white border border-purple-100 p-2.5">
+                  <div className="text-[11px] text-slate-500">
+                    {t('phase6.withdrawals.delegated_members_label', {
+                      defaultValue: 'مسحوبات الأعضاء المفوّضين (عن طريق الوكيل)',
+                    })}
+                  </div>
+                  <div className="mt-0.5 font-bold text-slate-900">
+                    💎 {Number(pricing.quote.delegated_members_gems || 0).toLocaleString(locale)} = $
+                    {Number(pricing.quote.delegated_members_usd || 0).toFixed(2)}
+                  </div>
+                </div>
+              </div>
+
+              {Array.isArray(pricing.quote.delegated_members) &&
+                pricing.quote.delegated_members.length > 0 && (
+                  <div className="space-y-1 max-h-36 overflow-y-auto pt-1">
+                    {pricing.quote.delegated_members.map((dm) => (
+                      <div
+                        key={dm.user_id}
+                        className="flex items-center justify-between gap-2 rounded-lg bg-white/90 px-2.5 py-1.5 border border-purple-100"
+                      >
+                        <div className="min-w-0 truncate font-medium text-slate-800">
+                          {dm.name || '—'}{' '}
+                          <span className="text-[11px] text-slate-400">#{dm.profile_id || '—'}</span>
+                        </div>
+                        <div className="shrink-0 font-semibold text-emerald-700">
+                          💎 {Number(dm.withdrawable_gems || 0).toLocaleString(locale)} · $
+                          {Number(dm.payout_usd || 0).toFixed(2)}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+            </div>
+          )}
         </div>
 
         <DialogFooter className="px-6 py-4 border-t bg-slate-50 shrink-0 flex items-center justify-between sm:justify-end gap-2 pointer-events-auto">
@@ -687,6 +773,7 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
             onClick={handleSubmit}
             disabled={
               !quoteReady ||
+              belowMinimum ||
               isSubmitting ||
               checkingExisting ||
               hasActiveRequestForThisCycle ||

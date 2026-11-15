@@ -102,6 +102,9 @@ const AdminCoins = lazy(() => import('@/pages/admin/AdminCoins'));
 const AdminPremiumIds = lazy(() => import('@/pages/admin/AdminPremiumIds'));
 const AdminCompetitions = lazy(() => import('@/features/competitions/AdminCompetitions'));
 const AdminMessages = lazy(() => import('@/pages/admin/AdminMessages'));
+const BusinessPagesHub = lazy(() => import('@/pages/BusinessPagesHub'));
+const AdsCenterPage = lazy(() => import('@/pages/AdsCenterPage'));
+const AdminPhase6Hub = lazy(() => import('@/pages/admin/AdminPhase6Hub'));
 
 const RouteLoadingFallback = () => (
   <div
@@ -232,6 +235,16 @@ function AppContent() {
               <Route path="/championships/:competitionId" element={<WeeklyChampionship />} />
               <Route path="/create" element={<CreativeWorldsPage />} />
               <Route path="/creator" element={<CreatorStudioPage />} />
+              <Route path="/business" element={<BusinessPagesHub />} />
+              <Route path="/business/:slugOrId" element={<BusinessPagesHub />} />
+              <Route
+                path="/ads"
+                element={
+                  <ProtectedRoute>
+                    <AdsCenterPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/create-moment"
                 element={
@@ -553,6 +566,7 @@ function AppContent() {
               <Route path="rooms" element={<AdminRooms />} />
               <Route path="visual-content" element={<AdminVisualContent />} />
               <Route path="/admin/agencies" element={<AdminAgencies />} />
+              <Route path="business-ads" element={<AdminPhase6Hub />} />
               <Route path="reports" element={<AdminReports />} />
               <Route path="seed" element={<AdminSeed />} />
               <Route path="tools/profile-id" element={<ProfileIdTool />} />

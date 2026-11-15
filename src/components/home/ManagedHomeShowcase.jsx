@@ -17,6 +17,8 @@ import {
   ArrowUpRight,
   Compass,
   Flame,
+  Building2,
+  Megaphone,
 } from 'lucide-react';
 import useDisplayLocation from '@/hooks/useDisplayLocation';
 import { visualDestination, visualText } from '@/lib/visualContent';
@@ -32,6 +34,8 @@ const icons = {
   championships: Trophy,
   rewards: Gift,
   families: HeartHandshake,
+  business: Building2,
+  ads: Megaphone,
 };
 
 export default function ManagedHomeShowcase({ arabic = false }) {
@@ -53,7 +57,38 @@ export function HomeShowcaseView({
   const isAr =
     Boolean(arabic) ||
     String(i18n.resolvedLanguage || i18n.language || '').startsWith('ar');
-  const ordered = layoutItems(items);
+  const baseOrdered = layoutItems(items);
+  const existingKeys = new Set(baseOrdered.map((item) => item?.key).filter(Boolean));
+  const phase6QuickCards =
+    !preview && !onSelect
+      ? [
+          !existingKeys.has('business') && {
+            id: 'phase6-business-pages',
+            key: 'business',
+            destination: '/business',
+            accent: '#F59E0B',
+            title_ar: 'صفحات الأعمال',
+            title_en: 'Business Pages',
+            description_ar: 'أنشئ واجهة مشروعك أو تصفح الصفحات الموثقة',
+            description_en: 'Create a storefront page or browse verified businesses',
+            cta_ar: 'تصفح الأعمال',
+            cta_en: 'Explore',
+          },
+          !existingKeys.has('ads') && {
+            id: 'phase6-ads-center',
+            key: 'ads',
+            destination: '/ads',
+            accent: '#EC4899',
+            title_ar: 'مركز الإعلانات',
+            title_en: 'Ads & Promotion',
+            description_ar: 'روّج منشوراتك وغرفك وبثك المباشر بالعملات',
+            description_en: 'Promote posts, voice rooms & live broadcasts with Coins',
+            cta_ar: 'ابدأ حملة',
+            cta_en: 'Promote',
+          },
+        ].filter(Boolean)
+      : [];
+  const ordered = [...baseOrdered, ...phase6QuickCards];
   const row = useRef(null);
 
   useEffect(() => {

@@ -344,14 +344,20 @@ export async function createPost(input) {
     p_original_audio: validTrackId ? input.originalAudio !== false : true,
   };
 
+  const rawBizId = String(input.businessPageId || '').trim();
+  const safeBusinessPageId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawBizId)
+    ? rawBizId
+    : null;
+
   const extendedArgs = {
     ...baseArgs,
     ...(safeContentKind ? { p_content_kind: safeContentKind } : {}),
     ...(input.expiresAt ? { p_expires_at: input.expiresAt } : {}),
+    ...(safeBusinessPageId ? { p_business_page_id: safeBusinessPageId } : {}),
   };
 
   let { data, error } = await supabase.rpc('create_post', extendedArgs);
-  if (error && (safeContentKind || input.expiresAt) && /p_content_kind|p_expires_at|function public\.create_post/i.test(error.message || '')) {
+  if (error && (safeContentKind || input.expiresAt || safeBusinessPageId) && /p_content_kind|p_expires_at|p_business_page_id|function public\.create_post/i.test(error.message || '')) {
     const retry = await supabase.rpc('create_post', baseArgs);
     data = retry.data;
     error = retry.error;

@@ -138,6 +138,14 @@ const AdminLayout = () => {
       permission: 'can_manage_agencies',
     },
     {
+      id: 'businessAds',
+      label: t('phase6.admin_nav', { defaultValue: 'الأعمال والتوثيق والإعلانات' }),
+      href: 'business-ads',
+      icon: Shield,
+      iconEmoji: '🪪',
+      permission: 'can_manage_tools',
+    },
+    {
       id: 'staff',
       label: t('s4.admin.layout.nav.staff'),
       href: 'staff',

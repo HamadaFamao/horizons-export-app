@@ -29,6 +29,7 @@ import ManagedCreatorHero from '@/components/visual/ManagedCreatorHero';
 import PostUploader from '@/components/PostUploader';
 import CreatorEnrollment from '@/components/collaboration/CreatorEnrollment';
 import AiVideoGeneratorModal, { VipDiamondAiBadge } from '@/components/studio/AiVideoGeneratorModal';
+import CreatorMonetizationPanel from '@/components/monetization/CreatorMonetizationPanel';
 import { useAuth } from '@/contexts/AuthContext';
 import { creatorStudios, studioById } from '@/lib/creatorStudios';
 import './creator-studio.css';
@@ -206,6 +207,12 @@ export default function CreatorStudioPage() {
           </button>
         )}
       </div>
+
+      {user && (
+        <div className="mb-4">
+          <CreatorMonetizationPanel />
+        </div>
+      )}
 
       <PublisherShell>
         {compactReview && <summary>{t('studio_ai.creator_studio.other_tools_summary')}</summary>}

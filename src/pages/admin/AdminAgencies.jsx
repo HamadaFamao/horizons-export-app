@@ -10,6 +10,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import CycleCountdown from '@/components/CycleCountdown';
 import { Loader2, RefreshCw, Search } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import {
   Select,
   SelectContent,
@@ -423,6 +424,12 @@ export default function AdminAgencies() {
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-2xl font-bold">Agencies Management</h1>
         <div className="flex items-center gap-2">
+          <Button asChild variant="outline" size="sm"
+            className="text-emerald-700 border-emerald-200 hover:bg-emerald-50">
+            <Link to="/admin/business-ads?tab=families">
+              🛡️ طلبات تأسيس العائلات
+            </Link>
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setShowCreateAgent(true)}
             className="text-purple-600 border-purple-200 hover:bg-purple-50">
             ➕ Recharge Agent

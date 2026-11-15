@@ -43,6 +43,8 @@ import * as Dialog from '@radix-ui/react-dialog';
 import './wall-experience.css';
 import useCommentViewport from '@/hooks/useCommentViewport';
 import ProfileIdentity from '@/components/ProfileIdentity';
+import { BusinessCategoryChip, PromotedDisclosureChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import { recordAdCampaignEvent } from '@/lib/phase6Service';
 import useSharedIdentities from '@/hooks/useSharedIdentities';
 import PostPrivacySettings from '@/components/profile/PostPrivacySettings';
 import { ensureStudioSvgFilters, getFilterCss } from '@/lib/postFilters';
@@ -712,14 +714,16 @@ export default function PostCard({
               <Repeat2 />
               <span>{t('feed_moments.post_card.repost')}</span>
             </button>
-            <button
-              aria-label={t('feed_moments.post_card.gift')}
-              disabled={postType !== 'video' || !currentUserId || currentUserId === post.user_id}
-              onClick={() => openFromMedia(() => setShowGiftPanel(true))}
-            >
-              <Gift />
-              <span>{t('feed_moments.post_card.gift')}</span>
-            </button>
+            {post?.author?.can_receive_post_gifts !== false && (
+              <button
+                aria-label={t('feed_moments.post_card.gift')}
+                disabled={postType !== 'video' || !currentUserId || currentUserId === post.user_id}
+                onClick={() => openFromMedia(() => setShowGiftPanel(true))}
+              >
+                <Gift />
+                <span>{t('feed_moments.post_card.gift')}</span>
+              </button>
+            )}
             <button
               aria-label={saved ? t('feed_moments.post_card.unsave') : t('feed_moments.post_card.save')}
               aria-pressed={saved}
@@ -735,12 +739,57 @@ export default function PostCard({
       {/* Header */}
       <div className="flex items-center gap-3 p-4">
         <div className="min-w-0 flex-1">
-          <ProfileIdentity
-            compact
-            profile={identityFor(author)}
-            subtitle={post.created_at ? formatTimeAgo(post.created_at, activeLocale) : ''}
-          />
+          {post.business_page ? (
+            <button
+              type="button"
+              onClick={() => navigate(`/business/${post.business_page.slug || post.business_page.id}`)}
+              className="flex items-center gap-2.5 min-w-0 text-start group"
+            >
+              <img
+                src={post.business_page.logo_url || author?.avatar_url || '/default-avatar.svg'}
+                alt={post.business_page.name}
+                className="h-10 w-10 rounded-xl object-cover border border-amber-300/40 shrink-0"
+              />
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-bold text-sm text-gray-900 group-hover:underline truncate">
+                    {post.business_page.name}
+                  </span>
+                  <VerifiedCheckBadge verified={post.business_page.is_verified} size="sm" />
+                  <BusinessCategoryChip category={post.business_page.category} compact />
+                </div>
+                <div className="text-[11px] text-gray-500">
+                  {post.created_at ? formatTimeAgo(post.created_at, activeLocale) : ''}
+                </div>
+              </div>
+            </button>
+          ) : (
+            <ProfileIdentity
+              compact
+              profile={identityFor(author)}
+              subtitle={post.created_at ? formatTimeAgo(post.created_at, activeLocale) : ''}
+            />
+          )}
         </div>
+
+        {post.promotion && (
+          <button
+            type="button"
+            onClick={() => {
+              recordAdCampaignEvent(post.promotion.campaign_id, 'click', null);
+              if (post.business_page) {
+                navigate(`/business/${post.business_page.slug || post.business_page.id}`);
+              } else if (post.promotion.cta_target) {
+                const target = post.promotion.cta_target;
+                if (/^https?:\/\//i.test(target)) window.open(target, '_blank', 'noopener,noreferrer');
+                else navigate(target.startsWith('/') ? target : `/${target}`);
+              }
+            }}
+            className="shrink-0"
+          >
+            <PromotedDisclosureChip label={post.promotion.disclosure_label} />
+          </button>
+        )}
 
         {post.is_pinned && (
           <span className="flex items-center gap-1 text-xs font-medium text-amber-500">
@@ -1250,7 +1299,7 @@ export default function PostCard({
             </button>
 
             {/* Gift (video posts) */}
-            {postType === 'video' && currentUserId && currentUserId !== post.user_id && (
+            {postType === 'video' && currentUserId && currentUserId !== post.user_id && post?.author?.can_receive_post_gifts !== false && (
               <button
                 aria-label={t('feed_moments.post_card.gift')}
                 onClick={() => setShowGiftPanel(true)}

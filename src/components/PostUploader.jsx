@@ -43,6 +43,7 @@ import VirtualBackgroundPicker from '@/components/studio/VirtualBackgroundPicker
 import AiVideoGeneratorModal, { VipDiamondAiBadge } from '@/components/studio/AiVideoGeneratorModal';
 import MusicRecorder from '@/components/studio/MusicRecorder';
 import DeviceCompositionEditor from '@/components/studio/DeviceCompositionEditor';
+import BusinessIdentitySelector from '@/components/business/BusinessIdentitySelector';
 import { useVisualViewportKeyboard } from '@/hooks/useVisualViewportKeyboard';
 import { bakeMediaWithStudioBackground } from '@/lib/aiVideoRenderer';
 import { DEFAULT_AR_EFFECTS, hasActiveArEffects } from '@/lib/faceArEngine';
@@ -193,7 +194,23 @@ export default function PostUploader({
   const [coverTime, setCoverTime] = useState(0);
   const [coverBlob, setCoverBlob] = useState(null);
   const [isBusiness, setIsBusiness] = useState(false);
+  const [selectedBusinessPageId, setSelectedBusinessPageId] = useState(null);
   const [countryCode, setCountryCode] = useState(null);
+
+  const handleBusinessPageChange = useCallback((pageId) => {
+    setSelectedBusinessPageId(pageId || null);
+    if (pageId && selectedTrack && !selectedTrack.allowed_for_commercial) {
+      setSelectedTrack(null);
+      toast({
+        title: t('phase6.studio.commercial_audio_reset_title', {
+          defaultValue: 'تمت تصفية المقطع الصوتي الترويجي',
+        }),
+        description: t('phase6.studio.commercial_audio_reset_desc', {
+          defaultValue: 'صفحات الأعمال تدعم المقاطع المرخّصة للاستخدام التجاري فقط، يرجى اختيار مقطع تجاري.',
+        }),
+      });
+    }
+  }, [selectedTrack, toast, t]);
   const studioVideoRef = useRef(null);
   const requestIdRef = useRef(null);
   const loadedInitialFileRef = useRef(null);
@@ -1257,6 +1274,7 @@ export default function PostUploader({
           trimStartSec: rpcTrimStart,
           trimEndSec: rpcTrimEnd,
           requestId: requestIdRef.current,
+          businessPageId: selectedBusinessPageId || null,
         });
 
         if (!createRes.success) {
@@ -3059,6 +3077,13 @@ export default function PostUploader({
           </>
         )}
 
+        <BusinessIdentitySelector
+          value={selectedBusinessPageId}
+          onChange={handleBusinessPageChange}
+          compact={useCompactStudioDock}
+          className="mt-3 mb-2"
+        />
+
         {/* Visibility */}
         <div className={momentLayout ? 'moment-privacy' : 'mt-3 flex flex-wrap gap-2'} aria-label={t('studio_ai.uploader.audience_aria')}>
           {[
@@ -3659,7 +3684,7 @@ export default function PostUploader({
       mixOriginal={mixOriginal}
       onMixOriginal={setMixOriginal}
       hasVideo={type === 'video'}
-      isBusiness={isBusiness}
+      isBusiness={Boolean(isBusiness || selectedBusinessPageId)}
     />
 
     {slideshowStudioOpen && (
