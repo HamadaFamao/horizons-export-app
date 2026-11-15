@@ -8372,7 +8372,11 @@
       "action_ban_game_card": "Ban Game Card",
       "action_ban_famo_account": "Ban Original Famo Account",
       "report_moderated_toast": "Moderation decision saved.",
-      "messages_evidence_badge": "{{count}} msgs"
+      "messages_evidence_badge": "{{count}} msgs",
+      "create_standalone_demo_btn": "+ Hồ sơ demo mới",
+      "real_user_supervision_only": "Chỉ giám sát — Người dùng thật",
+      "standalone_demo_card_badge": "Thẻ demo độc lập (không có tài khoản Famo)",
+      "real_account_protected_err": "Quản trị viên không thể chỉnh sửa hồ sơ trò chơi của người dùng thật có email. Chỉ được kiểm duyệt."
     },
     "country_search_placeholder": "Type first letters of country...",
     "country_no_results": "No matching results found"

@@ -8372,7 +8372,11 @@
       "action_ban_game_card": "Ban Game Card",
       "action_ban_famo_account": "Ban Original Famo Account",
       "report_moderated_toast": "Moderation decision saved.",
-      "messages_evidence_badge": "{{count}} msgs"
+      "messages_evidence_badge": "{{count}} msgs",
+      "create_standalone_demo_btn": "+ 新しいデモプロフィールを作成",
+      "real_user_supervision_only": "監視のみ — 実ユーザー",
+      "standalone_demo_card_badge": "独立デモカード（Famoアカウントなし）",
+      "real_account_protected_err": "管理者はメールアドレス登録済みの実ユーザーのゲームプロフィールを編集できません。監視のみ可能です。"
     },
     "country_search_placeholder": "Type first letters of country...",
     "country_no_results": "No matching results found"

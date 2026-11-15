@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Ban,
-  Bot,
   Check,
   Coins,
   Crown,
@@ -26,11 +25,13 @@ import {
   X,
 } from 'lucide-react';
 import CountryDisplay from '@/components/CountryDisplay';
-import ConfirmDialog from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
 import { useCoins } from '@/contexts/CoinsContext';
-import { useVisualViewportKeyboard } from '@/hooks/useVisualViewportKeyboard';
+import {
+  useVisualViewportKeyboard,
+  useKeepFocusedInputVisible,
+} from '@/hooks/useVisualViewportKeyboard';
 import {
   blockOrReportCrushPlayer,
   getCrushMessages,
@@ -42,6 +43,19 @@ import {
   unlockCrushFeature,
 } from '@/lib/crushApi';
 import { QUICK_EMOJIS, SAFE_FALLBACK_PHOTO } from './crushConstants';
+
+// Two-stage human-paced AI turn coordinator per match_id:
+// 1) "Reading" delay before showing typing indicator (burst messages coalesce)
+// 2) Typing indicator while server completes proportional typing & commits reply
+const pendingAiStages = new Map();
+
+function cancelPendingAiStage(matchId) {
+  const existing = pendingAiStages.get(matchId);
+  if (!existing) return;
+  if (existing.readTimer) clearTimeout(existing.readTimer);
+  existing.cancelled = true;
+  pendingAiStages.delete(matchId);
+}
 
 function resolvePrimaryPhotoUrl(photoBundle) {
   const photos = Array.isArray(photoBundle?.photos) ? photoBundle.photos : [];
@@ -100,15 +114,31 @@ export default function CrushMatchesAndChat({
     isKeyboardOpen,
     isTextInputFocused,
     viewportHeight,
+    offsetTop,
+    keyboardHeight,
   } = useVisualViewportKeyboard();
   const keyboardActive = isMobileViewport && isKeyboardOpen && isTextInputFocused;
 
   const messagesEndRef = useRef(null);
+  const messagesFeedRef = useRef(null);
+  const safetyScrollRef = useRef(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  useKeepFocusedInputVisible(safetyScrollRef, { enabled: Boolean(safetyAction) });
+
   const loadedMatchIdRef = useRef(null);
   const activeMatchRef = useRef(selectedMatchId);
   activeMatchRef.current = selectedMatchId;
   const matchesListRef = useRef([]);
   matchesListRef.current = matches;
+  const langRef = useRef(i18n.language || 'ar');
+  langRef.current = i18n.language || 'ar';
+  const loadThreadRef = useRef(null);
 
   const isUnlimited = Boolean(entitlements?.is_unlimited);
   const messagesRemaining = Number(entitlements?.messages_remaining ?? 0);
@@ -148,52 +178,120 @@ export default function CrushMatchesAndChat({
     loadInbox({ silent: false });
   }, [loadInbox]);
 
-  const loadThread = useCallback(async (matchId, { background = false } = {}) => {
-    if (!matchId) {
-      loadedMatchIdRef.current = null;
-      setThreadData(null);
-      setThreadLoading(false);
-      return;
-    }
+  const scheduleHumanAiTurn = useCallback(
+    (targetMatchId, { isWelcome = false } = {}) => {
+      if (!targetMatchId) return;
 
-    const switchingMatch = loadedMatchIdRef.current !== matchId;
-    if (!background && switchingMatch) {
-      setThreadLoading(true);
-    }
+      if (isWelcome && pendingAiStages.has(targetMatchId)) {
+        return;
+      }
 
-    try {
-      const res = await getCrushMessages(matchId);
-      if (res && res.success !== false && res.peer) {
-        loadedMatchIdRef.current = matchId;
-        setThreadData(res);
-        if (res.entitlements) {
-          callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
+      cancelPendingAiStage(targetMatchId);
+      if (mountedRef.current && activeMatchRef.current === targetMatchId) {
+        setAiTyping(false);
+      }
+
+      const readDelayMs = isWelcome
+        ? 2000 + Math.floor(Math.random() * 2200)
+        : 3400 + Math.floor(Math.random() * 4800);
+
+      const stage = { cancelled: false, typing: false, readTimer: null };
+      pendingAiStages.set(targetMatchId, stage);
+
+      stage.readTimer = setTimeout(async () => {
+        if (stage.cancelled) return;
+        stage.typing = true;
+        if (mountedRef.current && activeMatchRef.current === targetMatchId) {
+          setAiTyping(true);
         }
-        const hadUnread = matchesListRef.current.some(
-          (m) => m.match_id === matchId && Number(m.unread_count || 0) > 0
-        );
-        if (hadUnread) {
-          setMatches((prev) =>
-            prev.map((m) => (m.match_id === matchId ? { ...m, unread_count: 0 } : m))
+
+        try {
+          const aiRes = await requestCrushAiReply(targetMatchId, langRef.current || 'ar');
+          if (stage.cancelled || aiRes?.superseded) return;
+
+          if (mountedRef.current && activeMatchRef.current === targetMatchId) {
+            await loadThreadRef.current?.(targetMatchId, { background: true });
+          }
+          if (mountedRef.current && aiRes?.replied) {
+            await loadInbox({ silent: true });
+            callbacksRef.current.onCountersRefresh?.();
+          }
+        } catch {
+          // Silently ignore background AI failures
+        } finally {
+          if (pendingAiStages.get(targetMatchId) === stage) {
+            pendingAiStages.delete(targetMatchId);
+          }
+          if (
+            !stage.cancelled &&
+            mountedRef.current &&
+            activeMatchRef.current === targetMatchId &&
+            !pendingAiStages.has(targetMatchId)
+          ) {
+            setAiTyping(false);
+          }
+        }
+      }, readDelayMs);
+    },
+    [loadInbox]
+  );
+
+  const loadThread = useCallback(
+    async (matchId, { background = false } = {}) => {
+      if (!matchId) {
+        loadedMatchIdRef.current = null;
+        setThreadData(null);
+        setThreadLoading(false);
+        return;
+      }
+
+      const switchingMatch = loadedMatchIdRef.current !== matchId;
+      if (!background && switchingMatch) {
+        setThreadLoading(true);
+      }
+
+      try {
+        const res = await getCrushMessages(matchId);
+        if (res && res.success !== false && res.peer) {
+          loadedMatchIdRef.current = matchId;
+          setThreadData(res);
+          if (res.entitlements) {
+            callbacksRef.current.onEntitlementsUpdate?.(res.entitlements);
+          }
+          const hadUnread = matchesListRef.current.some(
+            (m) => m.match_id === matchId && Number(m.unread_count || 0) > 0
           );
-          callbacksRef.current.onCountersRefresh?.();
+          if (hadUnread) {
+            setMatches((prev) =>
+              prev.map((m) => (m.match_id === matchId ? { ...m, unread_count: 0 } : m))
+            );
+            callbacksRef.current.onCountersRefresh?.();
+          }
+          if (
+            res.peer?.ai_reply_enabled &&
+            (!Array.isArray(res.messages) || res.messages.length === 0)
+          ) {
+            scheduleHumanAiTurn(matchId, { isWelcome: true });
+          }
         }
+      } catch (err) {
+        if (!background) {
+          toast({
+            title: callbacksRef.current.t('common.error'),
+            description: err.message,
+            variant: 'destructive',
+          });
+        }
+      } finally {
+        setThreadLoading(false);
       }
-    } catch (err) {
-      if (!background) {
-        toast({
-          title: callbacksRef.current.t('common.error'),
-          description: err.message,
-          variant: 'destructive',
-        });
-      }
-    } finally {
-      setThreadLoading(false);
-    }
-  }, []);
+    },
+    [scheduleHumanAiTurn]
+  );
+  loadThreadRef.current = loadThread;
 
   useEffect(() => {
-    setAiTyping(false);
+    setAiTyping(Boolean(selectedMatchId && pendingAiStages.get(selectedMatchId)?.typing));
     if (selectedMatchId) {
       loadThread(selectedMatchId, { background: false });
     } else {
@@ -203,11 +301,31 @@ export default function CrushMatchesAndChat({
     }
   }, [selectedMatchId, loadThread]);
 
+  const msgCount = threadData?.messages?.length || 0;
   useEffect(() => {
-    if (threadData?.messages?.length || aiTyping) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [threadData?.messages?.length, aiTyping, viewportHeight]);
+    if (!selectedMatchId) return;
+    const syncBottom = () => {
+      const feed = messagesFeedRef.current;
+      if (feed) {
+        feed.scrollTop = feed.scrollHeight;
+      }
+    };
+    syncBottom();
+    const t1 = setTimeout(syncBottom, 90);
+    const t2 = setTimeout(syncBottom, 260);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [
+    selectedMatchId,
+    msgCount,
+    aiTyping,
+    viewportHeight,
+    keyboardHeight,
+    isKeyboardOpen,
+    isTextInputFocused,
+  ]);
 
   const handleLikeBack = async (playerId, direction) => {
     if (busyLikeId) return;
@@ -276,23 +394,7 @@ export default function CrushMatchesAndChat({
       callbacksRef.current.onCountersRefresh?.();
 
       if (res?.needs_ai_reply) {
-        setAiTyping(true);
-        requestCrushAiReply(targetMatchId, i18n.language || 'ar')
-          .then(async (aiRes) => {
-            if (activeMatchRef.current === targetMatchId) {
-              await loadThread(targetMatchId, { background: true });
-            }
-            if (aiRes?.replied) {
-              await loadInbox({ silent: true });
-              callbacksRef.current.onCountersRefresh?.();
-            }
-          })
-          .catch(() => {})
-          .finally(() => {
-            if (activeMatchRef.current === targetMatchId) {
-              setAiTyping(false);
-            }
-          });
+        scheduleHumanAiTurn(targetMatchId, { isWelcome: false });
       }
     } catch (err) {
       toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
@@ -730,42 +832,49 @@ export default function CrushMatchesAndChat({
               </div>
 
               {/* Message Quota Notice Banner */}
-              <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 bg-gray-50 px-3 py-1 text-[11px] text-gray-600 border-b border-gray-100">
-                <span>
-                  {isThreadOpenUnlimited ? (
-                    <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-                      <Unlock className="h-3 w-3" />
-                      {isUnlimited
-                        ? t('crush.chat.vip_unlimited_active')
-                        : t('crush.chat.thread_unlocked_active')}
-                    </span>
-                  ) : (
-                    t('crush.chat.quota_remaining', {
-                      remaining: messagesRemaining,
-                      limit: messagesLimit,
-                    })
-                  )}
-                </span>
+              {!keyboardActive && (
+                <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 bg-gray-50 px-3 py-1 text-[11px] text-gray-600 border-b border-gray-100">
+                  <span>
+                    {isThreadOpenUnlimited ? (
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                        <Unlock className="h-3 w-3" />
+                        {isUnlimited
+                          ? t('crush.chat.vip_unlimited_active')
+                          : t('crush.chat.thread_unlocked_active')}
+                      </span>
+                    ) : (
+                      t('crush.chat.quota_remaining', {
+                        remaining: messagesRemaining,
+                        limit: messagesLimit,
+                      })
+                    )}
+                  </span>
 
-                {!isThreadOpenUnlimited && (
-                  <button
-                    type="button"
-                    onClick={() => setQuotaModalOpen(true)}
-                    className="font-semibold text-rose-600 hover:underline flex items-center gap-1"
-                  >
-                    <Coins className="h-3 w-3" />
-                    {t('crush.chat.unlock_thread_link', {
-                      coins: prices.thread_unlock_coins || 40,
-                    })}
-                  </button>
-                )}
-              </div>
+                  {!isThreadOpenUnlimited && (
+                    <button
+                      type="button"
+                      onClick={() => setQuotaModalOpen(true)}
+                      className="font-semibold text-rose-600 hover:underline flex items-center gap-1"
+                    >
+                      <Coins className="h-3 w-3" />
+                      {t('crush.chat.unlock_thread_link', {
+                        coins: prices.thread_unlock_coins || 40,
+                      })}
+                    </button>
+                  )}
+                </div>
+              )}
 
               {/* Scrollable Messages Feed */}
-              <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 bg-gradient-to-b from-white to-rose-50/20">
-                <div className="mx-auto max-w-sm rounded-xl bg-rose-50/80 px-2.5 py-1.5 text-center text-[10px] text-rose-700 border border-rose-100">
-                  {t('crush.chat.no_attachments_notice')}
-                </div>
+              <div
+                ref={messagesFeedRef}
+                className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 bg-gradient-to-b from-white to-rose-50/20"
+              >
+                {!keyboardActive && (
+                  <div className="mx-auto max-w-sm rounded-xl bg-rose-50/80 px-2.5 py-1.5 text-center text-[10px] text-rose-700 border border-rose-100">
+                    {t('crush.chat.no_attachments_notice')}
+                  </div>
+                )}
 
                 {(threadData.messages || []).map((msg) => (
                   <div
@@ -792,7 +901,6 @@ export default function CrushMatchesAndChat({
                 {aiTyping && (
                   <div className="flex justify-start">
                     <div className="inline-flex items-center gap-2 rounded-2xl rounded-bs-sm bg-gray-100 px-3 py-2 text-xs text-gray-600 shadow-2xs">
-                      <Bot className="h-3.5 w-3.5 text-rose-500 animate-pulse shrink-0" />
                       <span>{t('crush.chat.ai_typing', { name: activePeer.display_name })}</span>
                       <span className="inline-flex items-center gap-0.5">
                         <span className="h-1.5 w-1.5 rounded-full bg-rose-400 animate-bounce" />
@@ -1162,51 +1270,114 @@ export default function CrushMatchesAndChat({
         </div>
       )}
 
-      {/* Safety Confirm Dialog */}
-      <ConfirmDialog
-        open={Boolean(safetyAction)}
-        onOpenChange={(open) => {
-          if (!open) {
-            setSafetyAction(null);
-            setReportDetails('');
-          }
-        }}
-        title={t('crush.safety.confirm_title')}
-        description={
-          safetyAction ? (
-            <div className="space-y-3">
-              <p>{t('crush.safety.confirm_desc', { name: safetyAction.name })}</p>
-              {safetyAction.action.includes('report') && (
-                <div className="space-y-2.5">
-                  <select
-                    value={reportReason}
-                    onChange={(e) => setReportReason(e.target.value)}
-                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm"
-                  >
-                    <option value="inappropriate">{t('crush.safety.reason_inappropriate')}</option>
-                    <option value="fake">{t('crush.safety.reason_fake')}</option>
-                    <option value="harassment">{t('crush.safety.reason_harassment')}</option>
-                    <option value="spam">{t('crush.safety.reason_spam')}</option>
-                  </select>
-                  <textarea
-                    rows={3}
-                    maxLength={500}
-                    value={reportDetails}
-                    onChange={(e) => setReportDetails(e.target.value)}
-                    placeholder={t('crush.safety.report_details_placeholder')}
-                    className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
-                  />
+      {/* Keyboard-Safe Safety & Report Confirm Modal */}
+      {safetyAction && (
+        <>
+          <div
+            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs"
+            onClick={() => {
+              if (!busySafety) {
+                setSafetyAction(null);
+                setReportDetails('');
+              }
+            }}
+          />
+          <div
+            dir={isRtl ? 'rtl' : 'ltr'}
+            style={
+              isMobileViewport
+                ? {
+                    top: `${offsetTop}px`,
+                    height: `${viewportHeight}px`,
+                    maxHeight: 'calc(100dvh - env(keyboard-inset-height, 0px))',
+                  }
+                : undefined
+            }
+            className={`fixed inset-x-0 z-50 md:inset-0 flex ${
+              isMobileViewport && (isKeyboardOpen || isTextInputFocused)
+                ? 'items-start'
+                : 'items-center'
+            } justify-center p-2 sm:p-4 pointer-events-none`}
+          >
+            <div
+              ref={safetyScrollRef}
+              className={`pointer-events-auto w-full max-w-md max-h-full sm:max-h-[88dvh] overflow-y-auto rounded-3xl border border-rose-100 bg-white p-4 sm:p-5 shadow-2xl space-y-4 ${
+                isMobileViewport && (isKeyboardOpen || isTextInputFocused) ? 'pb-32' : ''
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Shield className="h-5 w-5 text-rose-600 shrink-0" />
+                  <h3 className="text-base sm:text-lg font-extrabold text-gray-900">
+                    {t('crush.safety.confirm_title')}
+                  </h3>
                 </div>
-              )}
+                <button
+                  type="button"
+                  disabled={busySafety}
+                  onClick={() => {
+                    setSafetyAction(null);
+                    setReportDetails('');
+                  }}
+                  className="rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="space-y-3 text-sm text-gray-700">
+                <p>{t('crush.safety.confirm_desc', { name: safetyAction.name })}</p>
+                {safetyAction.action.includes('report') && (
+                  <div className="space-y-2.5">
+                    <select
+                      value={reportReason}
+                      onChange={(e) => setReportReason(e.target.value)}
+                      className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm"
+                    >
+                      <option value="inappropriate">{t('crush.safety.reason_inappropriate')}</option>
+                      <option value="fake">{t('crush.safety.reason_fake')}</option>
+                      <option value="harassment">{t('crush.safety.reason_harassment')}</option>
+                      <option value="spam">{t('crush.safety.reason_spam')}</option>
+                    </select>
+                    <textarea
+                      rows={3}
+                      maxLength={500}
+                      value={reportDetails}
+                      onChange={(e) => setReportDetails(e.target.value)}
+                      placeholder={t('crush.safety.report_details_placeholder')}
+                      className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-rose-400 focus:outline-none"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busySafety}
+                  onClick={() => {
+                    setSafetyAction(null);
+                    setReportDetails('');
+                  }}
+                >
+                  {t('common.cancel')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={busySafety}
+                  onClick={handleConfirmSafety}
+                  className="gap-1.5"
+                >
+                  {busySafety && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {t('common.confirm')}
+                </Button>
+              </div>
             </div>
-          ) : null
-        }
-        confirmLabel={t('common.confirm')}
-        cancelLabel={t('common.cancel')}
-        variant="destructive"
-        loading={busySafety}
-        onConfirm={handleConfirmSafety}
-      />
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
 
+const maxViewportByOrientation = {
+  portrait: 0,
+  landscape: 0,
+};
+
 function isEditableElement(el) {
   if (!el) return false;
   const tag = el.tagName?.toLowerCase();
@@ -11,84 +16,141 @@ function isEditableElement(el) {
   return Boolean(el.isContentEditable);
 }
 
-/**
- * Tracks mobile virtual keyboard height and visible viewport height via `window.visualViewport`.
- * Used across Famo Crush forms, search comboboxes, modals, and chat composers so typing bars
- * stay visible above the software keyboard on iOS Safari and Android Chrome.
- */
-export function useVisualViewportKeyboard() {
-  const [metrics, setMetrics] = useState(() => {
-    const w = typeof window !== 'undefined' ? window.innerWidth : 1024;
-    const h = typeof window !== 'undefined' ? window.innerHeight : 800;
+function ensureVirtualKeyboardOverlay() {
+  if (typeof window === 'undefined') return;
+  try {
+    if (window.navigator?.virtualKeyboard) {
+      window.navigator.virtualKeyboard.overlaysContent = true;
+      return;
+    }
+  } catch {
+    /* ignore unsupported virtualKeyboard */
+  }
+
+  try {
+    if (window.innerWidth < 768 && typeof document !== 'undefined') {
+      const meta = document.querySelector('meta[name="viewport"]');
+      const content = meta?.getAttribute('content') || '';
+      if (content.includes('interactive-widget=overlays-content')) {
+        meta.setAttribute(
+          'content',
+          content.replace('interactive-widget=overlays-content', 'interactive-widget=resizes-visual')
+        );
+      }
+    }
+  } catch {
+    /* ignore viewport meta access errors */
+  }
+}
+
+function measureViewportKeyboard() {
+  if (typeof window === 'undefined') {
     return {
       keyboardHeight: 0,
-      viewportHeight: h,
+      viewportHeight: 800,
       offsetTop: 0,
       isKeyboardOpen: false,
       isTextInputFocused: false,
-      isMobileViewport: w < 768,
-      isSmallViewport: w < 640,
+      isMobileViewport: false,
+      isSmallViewport: false,
     };
-  });
+  }
+
+  const innerW = window.innerWidth || document.documentElement.clientWidth || 1024;
+  const layoutH = window.innerHeight || document.documentElement.clientHeight || 800;
+  const isMobile = innerW < 768;
+  const isSmall = innerW < 640;
+
+  const vv = window.visualViewport;
+  const vvH = vv ? vv.height : layoutH;
+  const vvTop = vv ? vv.offsetTop : 0;
+
+  const vkRect = window.navigator?.virtualKeyboard?.boundingRect;
+  const vkH = Math.round(vkRect?.height || 0);
+  const vkTop =
+    vkH > 0 && Number.isFinite(vkRect?.top) && vkRect.top > 0 ? Math.round(vkRect.top) : null;
+
+  const visibleH =
+    vkH > 0
+      ? Math.min(
+          vvH,
+          vkTop !== null ? Math.max(160, vkTop - vvTop) : Math.max(160, vvH - vkH)
+        )
+      : vvH;
+
+  const textFocused = isEditableElement(document.activeElement);
+  const orientKey = innerW >= layoutH ? 'landscape' : 'portrait';
+
+  if (!textFocused && vkH === 0) {
+    const candidate = Math.max(layoutH, visibleH + vvTop);
+    if (!isMobile || candidate > maxViewportByOrientation[orientKey] || maxViewportByOrientation[orientKey] === 0) {
+      maxViewportByOrientation[orientKey] = candidate;
+    }
+  }
+
+  const baseline = isMobile
+    ? Math.max(layoutH, maxViewportByOrientation[orientKey] || 0, visibleH + vvTop)
+    : layoutH;
+
+  const keyboardHeight = Math.max(vkH, Math.round(baseline - (visibleH + vvTop)), 0);
+  const isKeyboardOpen =
+    keyboardHeight > 80 || vkH > 60 || (textFocused && isMobile && keyboardHeight > 40);
+
+  return {
+    keyboardHeight,
+    viewportHeight: Math.round(visibleH),
+    offsetTop: Math.round(vvTop),
+    isKeyboardOpen,
+    isTextInputFocused: textFocused,
+    isMobileViewport: isMobile,
+    isSmallViewport: isSmall,
+  };
+}
+
+/**
+ * Tracks mobile virtual keyboard height and unobstructed viewport height via both
+ * `navigator.virtualKeyboard` (when `<meta name="viewport">` sets `interactive-widget=overlays-content`)
+ * and `window.visualViewport` on iOS Safari / Android Chrome / WebViews.
+ */
+export function useVisualViewportKeyboard() {
+  const [metrics, setMetrics] = useState(() => measureViewportKeyboard());
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
 
+    ensureVirtualKeyboardOverlay();
     const vv = window.visualViewport;
-    let maxLayoutH = window.innerHeight || document.documentElement.clientHeight || 800;
 
     const updateMetrics = () => {
-      const innerW = window.innerWidth || document.documentElement.clientWidth || 1024;
-      const layoutH = window.innerHeight || document.documentElement.clientHeight || 800;
-      const isMobile = innerW < 768;
-      const isSmall = innerW < 640;
-
-      if (!isMobile || layoutH > maxLayoutH) {
-        maxLayoutH = layoutH;
-      }
-
-      const visibleH = vv ? vv.height : layoutH;
-      const offsetTop = vv ? vv.offsetTop : 0;
-      const baseline = Math.max(layoutH, maxLayoutH);
-      const vkRectH = window.navigator?.virtualKeyboard?.boundingRect?.height || 0;
-      const rawDiff = Math.max(vkRectH, Math.round(baseline - (visibleH + offsetTop)), 0);
-      const textFocused = isEditableElement(document.activeElement);
-      const isKeyboardOpen = rawDiff > 80 || (textFocused && isMobile && rawDiff > 40);
-
+      const next = measureViewportKeyboard();
       setMetrics((prev) => {
-        const roundedH = Math.round(visibleH);
-        const roundedTop = Math.round(offsetTop);
         if (
-          prev.keyboardHeight === rawDiff &&
-          Math.abs(prev.viewportHeight - roundedH) <= 1 &&
-          Math.abs(prev.offsetTop - roundedTop) <= 1 &&
-          prev.isKeyboardOpen === isKeyboardOpen &&
-          prev.isTextInputFocused === textFocused &&
-          prev.isMobileViewport === isMobile &&
-          prev.isSmallViewport === isSmall
+          prev.keyboardHeight === next.keyboardHeight &&
+          Math.abs(prev.viewportHeight - next.viewportHeight) <= 1 &&
+          Math.abs(prev.offsetTop - next.offsetTop) <= 1 &&
+          prev.isKeyboardOpen === next.isKeyboardOpen &&
+          prev.isTextInputFocused === next.isTextInputFocused &&
+          prev.isMobileViewport === next.isMobileViewport &&
+          prev.isSmallViewport === next.isSmallViewport
         ) {
           return prev;
         }
-        return {
-          keyboardHeight: rawDiff,
-          viewportHeight: roundedH,
-          offsetTop: roundedTop,
-          isKeyboardOpen,
-          isTextInputFocused: textFocused,
-          isMobileViewport: isMobile,
-          isSmallViewport: isSmall,
-        };
+        return next;
       });
     };
 
-    let focusTimer1 = null;
-    let focusTimer2 = null;
+    const focusTimers = [];
+    const clearFocusTimers = () => {
+      while (focusTimers.length) clearTimeout(focusTimers.pop());
+    };
+
     const handleFocusChange = () => {
+      ensureVirtualKeyboardOverlay();
       updateMetrics();
-      if (focusTimer1) clearTimeout(focusTimer1);
-      if (focusTimer2) clearTimeout(focusTimer2);
-      focusTimer1 = setTimeout(updateMetrics, 160);
-      focusTimer2 = setTimeout(updateMetrics, 360);
+      clearFocusTimers();
+      for (const delay of [80, 200, 380, 650]) {
+        focusTimers.push(setTimeout(updateMetrics, delay));
+      }
     };
 
     updateMetrics();
@@ -100,8 +162,7 @@ export function useVisualViewportKeyboard() {
     document.addEventListener('focusout', handleFocusChange);
 
     return () => {
-      if (focusTimer1) clearTimeout(focusTimer1);
-      if (focusTimer2) clearTimeout(focusTimer2);
+      clearFocusTimers();
       vv?.removeEventListener('resize', updateMetrics);
       vv?.removeEventListener('scroll', updateMetrics);
       window.navigator?.virtualKeyboard?.removeEventListener('geometrychange', updateMetrics);
@@ -116,16 +177,18 @@ export function useVisualViewportKeyboard() {
 
 /**
  * Automatically scrolls `scrollContainerRef` so whichever `<input>` / `<textarea>` has focus
- * remains cleanly above the mobile virtual keyboard inside the visible viewport.
+ * stays cleanly above the mobile virtual keyboard inside the unobstructed viewport.
  */
 export function useKeepFocusedInputVisible(
   scrollContainerRef,
-  { enabled = true, extraOffset = 28 } = {}
+  { enabled = true, extraOffset = 36 } = {}
 ) {
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return undefined;
 
+    ensureVirtualKeyboardOverlay();
     const vv = window.visualViewport;
+    let rafId = null;
 
     const ensureFocusedVisible = () => {
       const container = scrollContainerRef?.current;
@@ -138,11 +201,10 @@ export function useKeepFocusedInputVisible(
         window.scrollTo(0, 0);
       }
 
-      const vvTop = vv ? vv.offsetTop : 0;
-      const vvHeight = vv ? vv.height : window.innerHeight;
-      const vvBottom = vvTop + vvHeight;
+      const { offsetTop: vvTop, viewportHeight: visibleH } = measureViewportKeyboard();
+      const vvBottom = vvTop + visibleH;
       const containerRect = container.getBoundingClientRect();
-      const safeBottom = Math.min(vvBottom, containerRect.bottom) - extraOffset;
+      const safeBottom = Math.min(vvBottom, containerRect.bottom) - (extraOffset + 20);
       const safeTop = Math.max(vvTop, containerRect.top) + 12;
       const rect = el.getBoundingClientRect();
 
@@ -158,19 +220,33 @@ export function useKeepFocusedInputVisible(
     const timers = [];
     const scheduleEnsure = () => {
       ensureFocusedVisible();
-      timers.push(setTimeout(ensureFocusedVisible, 140));
-      timers.push(setTimeout(ensureFocusedVisible, 340));
+      while (timers.length) clearTimeout(timers.pop());
+      for (const delay of [80, 200, 380, 650]) {
+        timers.push(setTimeout(ensureFocusedVisible, delay));
+      }
+    };
+
+    const handleInput = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(ensureFocusedVisible);
     };
 
     vv?.addEventListener('resize', ensureFocusedVisible);
     vv?.addEventListener('scroll', ensureFocusedVisible);
+    window.navigator?.virtualKeyboard?.addEventListener('geometrychange', scheduleEnsure);
+    window.addEventListener('resize', ensureFocusedVisible);
     document.addEventListener('focusin', scheduleEnsure);
+    document.addEventListener('input', handleInput);
 
     return () => {
-      timers.forEach((id) => clearTimeout(id));
+      if (rafId) cancelAnimationFrame(rafId);
+      while (timers.length) clearTimeout(timers.pop());
       vv?.removeEventListener('resize', ensureFocusedVisible);
       vv?.removeEventListener('scroll', ensureFocusedVisible);
+      window.navigator?.virtualKeyboard?.removeEventListener('geometrychange', scheduleEnsure);
+      window.removeEventListener('resize', ensureFocusedVisible);
       document.removeEventListener('focusin', scheduleEnsure);
+      document.removeEventListener('input', handleInput);
     };
   }, [scrollContainerRef, enabled, extraOffset]);
 }

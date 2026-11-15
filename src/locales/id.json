@@ -8372,7 +8372,11 @@
       "action_ban_game_card": "Ban Game Card",
       "action_ban_famo_account": "Ban Original Famo Account",
       "report_moderated_toast": "Moderation decision saved.",
-      "messages_evidence_badge": "{{count}} msgs"
+      "messages_evidence_badge": "{{count}} msgs",
+      "create_standalone_demo_btn": "+ Profil Game Demo Baru",
+      "real_user_supervision_only": "Hanya pengawasan — Pengguna asli",
+      "standalone_demo_card_badge": "Kartu demo mandiri (tanpa akun Famo)",
+      "real_account_protected_err": "Admin tidak dapat mengedit profil game milik pengguna asli dengan email. Hanya moderasi."
     },
     "country_search_placeholder": "Type first letters of country...",
     "country_no_results": "No matching results found"

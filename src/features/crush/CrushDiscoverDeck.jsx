@@ -833,16 +833,24 @@ export default function CrushDiscoverDeck({
           <div
             style={
               isMobileViewport
-                ? { top: `${offsetTop}px`, height: `${viewportHeight}px` }
+                ? {
+                    top: `${offsetTop}px`,
+                    height: `${viewportHeight}px`,
+                    maxHeight: 'calc(100dvh - env(keyboard-inset-height, 0px))',
+                  }
                 : undefined
             }
-            className="fixed inset-x-0 z-50 md:inset-0 flex items-end sm:items-center justify-center p-2 sm:p-3 pointer-events-none"
+            className={`fixed inset-x-0 z-50 md:inset-0 flex ${
+              isMobileViewport && (isKeyboardOpen || isTextInputFocused)
+                ? 'items-start'
+                : 'items-end sm:items-center'
+            } justify-center p-2 sm:p-3 pointer-events-none`}
           >
             <form
               ref={filterFormScrollRef}
               onSubmit={handleApplyFilters}
               className={`pointer-events-auto w-full max-w-lg max-h-full sm:max-h-[88dvh] overflow-y-auto rounded-3xl border border-rose-100 bg-white p-4 sm:p-5 shadow-2xl space-y-4 ${
-                isMobileViewport && isKeyboardOpen && isTextInputFocused ? 'pb-20' : ''
+                isMobileViewport && (isKeyboardOpen || isTextInputFocused) ? 'pb-32' : ''
               }`}
             >
               <div className="flex items-center justify-between">

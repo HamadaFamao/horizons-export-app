@@ -194,7 +194,11 @@ export default function FamoCrushPage() {
       dir={isRtl ? 'rtl' : 'ltr'}
       style={
         isMobileViewport
-          ? { top: `${offsetTop}px`, height: `${viewportHeight}px` }
+          ? {
+              top: `${offsetTop}px`,
+              height: `${viewportHeight}px`,
+              maxHeight: 'calc(100dvh - env(keyboard-inset-height, 0px))',
+            }
           : undefined
       }
       className={`fixed inset-x-0 z-30 md:static md:z-auto md:h-[100dvh] overflow-hidden flex flex-col bg-gradient-to-b from-rose-50/80 via-white to-amber-50/30 ${
@@ -203,7 +207,13 @@ export default function FamoCrushPage() {
     >
       <div className="mx-auto w-full max-w-5xl flex-1 min-h-0 flex flex-col px-2.5 sm:px-4 pt-2 pb-1.5">
         {/* Compact Single-Bar Brand + Tabs + VIP Header */}
-        <header className="shrink-0 rounded-2xl border border-rose-100 bg-white/95 px-2.5 py-2 shadow-sm">
+        <header
+          className={`shrink-0 rounded-2xl border border-rose-100 bg-white/95 px-2.5 py-2 shadow-sm ${
+            keyboardActive && ((activeTab === 'matches' && selectedMatchId) || viewportHeight < 460)
+              ? 'hidden'
+              : ''
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <button
@@ -339,7 +349,9 @@ export default function FamoCrushPage() {
         {!state?.enrolled ? (
           <div
             ref={mainScrollRef}
-            className={`flex-1 min-h-0 overflow-y-auto pt-2.5 ${keyboardActive ? 'pb-24' : 'pb-4'}`}
+            className={`flex-1 min-h-0 overflow-y-auto pt-2.5 ${
+              isMobileViewport && (isKeyboardOpen || isTextInputFocused) ? 'pb-44' : 'pb-12'
+            }`}
           >
             <CrushOnboarding
               initialOnboarding={state?.onboarding}
@@ -355,7 +367,9 @@ export default function FamoCrushPage() {
             className={
               isViewportLocked
                 ? 'flex-1 min-h-0 flex flex-col pt-1.5 overflow-hidden'
-                : `flex-1 min-h-0 overflow-y-auto pt-2.5 ${keyboardActive ? 'pb-24' : 'pb-4'}`
+                : `flex-1 min-h-0 overflow-y-auto pt-2.5 ${
+                    isMobileViewport && (isKeyboardOpen || isTextInputFocused) ? 'pb-44' : 'pb-12'
+                  }`
             }
           >
             {activeTab === 'discover' && (

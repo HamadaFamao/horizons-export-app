@@ -8372,7 +8372,11 @@
       "action_ban_game_card": "Ban Game Card",
       "action_ban_famo_account": "Ban Original Famo Account",
       "report_moderated_toast": "Moderation decision saved.",
-      "messages_evidence_badge": "{{count}} msgs"
+      "messages_evidence_badge": "{{count}} msgs",
+      "create_standalone_demo_btn": "+ Новый демо-профиль",
+      "real_user_supervision_only": "Только надзор — Реальный пользователь",
+      "standalone_demo_card_badge": "Автономная демо-карта (без аккаунта Famo)",
+      "real_account_protected_err": "Администраторы не могут редактировать игровые профили реальных пользователей с email. Доступна только модерация."
     },
     "country_search_placeholder": "Type first letters of country...",
     "country_no_results": "No matching results found"

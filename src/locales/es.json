@@ -8372,7 +8372,11 @@
       "action_ban_game_card": "Ban Game Card",
       "action_ban_famo_account": "Ban Original Famo Account",
       "report_moderated_toast": "Moderation decision saved.",
-      "messages_evidence_badge": "{{count}} msgs"
+      "messages_evidence_badge": "{{count}} msgs",
+      "create_standalone_demo_btn": "+ Nuevo perfil demo",
+      "real_user_supervision_only": "Solo supervisión — Usuario real",
+      "standalone_demo_card_badge": "Tarjeta demo independiente (sin cuenta Famo)",
+      "real_account_protected_err": "Los administradores no pueden editar perfiles de usuarios reales con correo. Solo moderación."
     },
     "country_search_placeholder": "Type first letters of country...",
     "country_no_results": "No matching results found"

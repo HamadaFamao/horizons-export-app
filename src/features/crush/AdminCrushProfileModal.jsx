@@ -68,6 +68,10 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
   const isRtl = i18n.dir() === 'rtl';
   const fileRef = useRef(null);
   const formScrollRef = useRef(null);
+  const tRef = useRef(t);
+  tRef.current = t;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const [initializing, setInitializing] = useState(true);
   const [playerId, setPlayerId] = useState(target?.playerId || null);
@@ -115,6 +119,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
         const res = await adminManageCrushGame('prepare_card', {
           user_id: target?.userId || null,
           player_id: target?.playerId || null,
+          create_standalone_demo: Boolean(target?.createStandaloneDemo),
         });
         if (!active) return;
         if (res?.success === false) {
@@ -160,11 +165,15 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
           setGender(res.suggested_gender || 'male');
           setAge(String(res.suggested_age || 26));
           setCountryCode(res.suggested_country || 'NO');
-          setAiReplyEnabled(Boolean(target?.isDemo));
+          setAiReplyEnabled(Boolean(target?.isDemo ?? target?.createStandaloneDemo));
         }
       } catch (err) {
-        toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
-        onClose?.();
+        const desc =
+          err.message === 'real_account_profile_protected'
+            ? tRef.current('crush.admin.real_account_protected_err')
+            : err.message;
+        toast({ title: tRef.current('common.error'), description: desc, variant: 'destructive' });
+        onCloseRef.current?.();
       } finally {
         if (active) setInitializing(false);
       }
@@ -173,7 +182,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
     return () => {
       active = false;
     };
-  }, [target?.userId, target?.playerId, t, onClose]);
+  }, [target?.userId, target?.playerId, target?.createStandaloneDemo]);
 
   const handleGenerateIndependentPersona = () => {
     const g = gender === 'female' ? 'female' : 'male';
@@ -305,7 +314,11 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
       onSaved?.();
       onClose?.();
     } catch (err) {
-      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
+      const desc =
+        err.message === 'real_account_profile_protected'
+          ? t('crush.admin.real_account_protected_err')
+          : err.message;
+      toast({ title: t('common.error'), description: desc, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -326,10 +339,18 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
         dir={isRtl ? 'rtl' : 'ltr'}
         style={
           isMobileViewport
-            ? { top: `${offsetTop}px`, height: `${viewportHeight}px` }
+            ? {
+                top: `${offsetTop}px`,
+                height: `${viewportHeight}px`,
+                maxHeight: 'calc(100dvh - env(keyboard-inset-height, 0px))',
+              }
             : undefined
         }
-        className="fixed inset-x-0 z-50 md:inset-0 flex items-center justify-center p-2 sm:p-4 pointer-events-none"
+        className={`fixed inset-x-0 z-50 md:inset-0 flex ${
+          isMobileViewport && (isKeyboardOpen || isTextInputFocused)
+            ? 'items-start'
+            : 'items-center'
+        } justify-center p-2 sm:p-4 pointer-events-none`}
       >
         <div className="pointer-events-auto w-full max-w-2xl max-h-full sm:max-h-[92dvh] flex flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
           {/* Header + Linked Original Famo Account */}
@@ -421,7 +442,7 @@ export default function AdminCrushProfileModal({ target, onClose, onSaved }) {
               ref={formScrollRef}
               onSubmit={handleSubmit}
               className={`flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4 ${
-                isMobileViewport && isKeyboardOpen && isTextInputFocused ? 'pb-24' : ''
+                isMobileViewport && (isKeyboardOpen || isTextInputFocused) ? 'pb-32' : 'pb-6'
               }`}
             >
             {/* Privacy Notice + 1-Click Random Persona Helper */}

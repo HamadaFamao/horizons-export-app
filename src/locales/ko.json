@@ -8372,7 +8372,11 @@
       "action_ban_game_card": "Ban Game Card",
       "action_ban_famo_account": "Ban Original Famo Account",
       "report_moderated_toast": "Moderation decision saved.",
-      "messages_evidence_badge": "{{count}} msgs"
+      "messages_evidence_badge": "{{count}} msgs",
+      "create_standalone_demo_btn": "+ 새 데모 게임 프로필",
+      "real_user_supervision_only": "감독 전용 — 실제 사용자",
+      "standalone_demo_card_badge": "독립 데모 카드 (Famo 계정 없음)",
+      "real_account_protected_err": "관리자는 이메일이 등록된 실제 사용자의 게임 프로필을 수정할 수 없습니다. 감독만 가능합니다."
     },
     "country_search_placeholder": "Type first letters of country...",
     "country_no_results": "No matching results found"

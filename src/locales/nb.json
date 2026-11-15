@@ -8372,7 +8372,11 @@
       "action_ban_game_card": "Utesteng spillkort",
       "action_ban_famo_account": "Utesteng opprinnelig Famo-konto",
       "report_moderated_toast": "Modereringsavgjørelsen er lagret.",
-      "messages_evidence_badge": "{{count}} meld."
+      "messages_evidence_badge": "{{count}} meld.",
+      "create_standalone_demo_btn": "+ Ny demo-spillprofil",
+      "real_user_supervision_only": "Kun tilsyn — Ekte bruker",
+      "standalone_demo_card_badge": "Frittstående demokort (uten Famo-bruker)",
+      "real_account_protected_err": "Administratorer kan ikke redigere spillprofiler til ekte brukere med e-post. Kun moderering."
     },
     "country_search_placeholder": "Skriv de første bokstavene i landet...",
     "country_no_results": "Ingen treff funnet"

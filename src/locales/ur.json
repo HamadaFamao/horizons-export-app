@@ -8372,7 +8372,11 @@
       "action_ban_game_card": "Ban Game Card",
       "action_ban_famo_account": "Ban Original Famo Account",
       "report_moderated_toast": "Moderation decision saved.",
-      "messages_evidence_badge": "{{count}} msgs"
+      "messages_evidence_badge": "{{count}} msgs",
+      "create_standalone_demo_btn": "+ نیا ڈیمو گیم پروفائل",
+      "real_user_supervision_only": "صرف نگرانی — حقیقی صارف",
+      "standalone_demo_card_badge": "آزاد ڈیمو کارڈ (فامو اکاؤنٹ کے بغیر)",
+      "real_account_protected_err": "منتظمین ای میل والے حقیقی صارفین کے گیم پروفائل میں ترمیم نہیں کر سکتے۔ صرف نگرانی کی اجازت ہے۔"
     },
     "country_search_placeholder": "Type first letters of country...",
     "country_no_results": "No matching results found"

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
+import { useVisualViewportKeyboard, useKeepFocusedInputVisible } from '@/hooks/useVisualViewportKeyboard';
 import { adminManageCrushGame } from '@/lib/crushApi';
 import { SAFE_FALLBACK_PHOTO } from './crushConstants';
 
@@ -168,11 +169,21 @@ function statusPillClasses(status) {
 export default function AdminCrushReportsPanel({ reports = [], loading = false, onModerated }) {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
+  const reviewBodyScrollRef = useRef(null);
 
   const [statusFilter, setStatusFilter] = useState('all');
   const [reviewingReport, setReviewingReport] = useState(null);
   const [adminNote, setAdminNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const {
+    isMobileViewport,
+    viewportHeight,
+    offsetTop,
+    isKeyboardOpen,
+    isTextInputFocused,
+  } = useVisualViewportKeyboard();
+  useKeepFocusedInputVisible(reviewBodyScrollRef, { enabled: Boolean(reviewingReport) });
 
   const counts = useMemo(() => {
     let pending = 0;
@@ -374,9 +385,22 @@ export default function AdminCrushReportsPanel({ reports = [], loading = false, 
           />
           <div
             dir={isRtl ? 'rtl' : 'ltr'}
-            className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 pointer-events-none"
+            style={
+              isMobileViewport
+                ? {
+                    top: `${offsetTop}px`,
+                    height: `${viewportHeight}px`,
+                    maxHeight: 'calc(100dvh - env(keyboard-inset-height, 0px))',
+                  }
+                : undefined
+            }
+            className={`fixed inset-x-0 z-50 md:inset-0 flex ${
+              isMobileViewport && (isKeyboardOpen || isTextInputFocused)
+                ? 'items-start'
+                : 'items-center'
+            } justify-center p-2 sm:p-4 pointer-events-none`}
           >
-            <div className="pointer-events-auto w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+            <div className="pointer-events-auto w-full max-w-3xl max-h-full sm:max-h-[92dvh] flex flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
               {/* Modal Header */}
               <div className="shrink-0 flex items-center justify-between gap-3 border-b border-gray-100 bg-rose-50/50 px-5 py-3.5">
                 <div className="flex items-center gap-2 min-w-0">
@@ -405,7 +429,12 @@ export default function AdminCrushReportsPanel({ reports = [], loading = false, 
               </div>
 
               {/* Modal Body */}
-              <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+              <div
+                ref={reviewBodyScrollRef}
+                className={`flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4 ${
+                  isMobileViewport && (isKeyboardOpen || isTextInputFocused) ? 'pb-32' : ''
+                }`}
+              >
                 {reviewingReport.details && (
                   <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 text-sm text-gray-900">
                     “{reviewingReport.details}”

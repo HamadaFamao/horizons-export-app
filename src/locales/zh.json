@@ -8372,7 +8372,11 @@
       "action_ban_game_card": "Ban Game Card",
       "action_ban_famo_account": "Ban Original Famo Account",
       "report_moderated_toast": "Moderation decision saved.",
-      "messages_evidence_badge": "{{count}} msgs"
+      "messages_evidence_badge": "{{count}} msgs",
+      "create_standalone_demo_btn": "+ 新建演示游戏资料",
+      "real_user_supervision_only": "仅限监管 — 真实用户",
+      "standalone_demo_card_badge": "独立演示卡片（无 Famo 账号关联）",
+      "real_account_protected_err": "管理员不能编辑绑定邮箱的真实用户的游戏资料，仅允许监管操作。"
     },
     "country_search_placeholder": "Type first letters of country...",
     "country_no_results": "No matching results found"

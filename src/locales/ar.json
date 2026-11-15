@@ -8372,7 +8372,11 @@
       "action_ban_game_card": "حظر من اللعبة فقط",
       "action_ban_famo_account": "حظر الحساب الأصلي من فامو",
       "report_moderated_toast": "تم تنفيذ قرار المراجعة وتحديث حالة البلاغ.",
-      "messages_evidence_badge": "{{count}} رسائل"
+      "messages_evidence_badge": "{{count}} رسائل",
+      "create_standalone_demo_btn": "+ إنشاء حساب تجريبي جديد للعبة",
+      "real_user_supervision_only": "رقابة فقط — حساب حقيقي",
+      "standalone_demo_card_badge": "بطاقة تجريبية مستقلة (بدون حساب فامو)",
+      "real_account_protected_err": "لا يمكن للإدارة تعديل بروفايل اللعبة الخاص بالمستخدمين الحقيقيين (الحسابات الموثقة بالبريد). يُسمح بالرقابة فقط."
     },
     "country_search_placeholder": "اكتب أول حروف من اسم الدولة...",
     "country_no_results": "لا توجد نتائج مطابقة"
