@@ -8905,7 +8905,13 @@
       "locked_desc": "بوابة الدفع عبر PayPal والبطاقات غير متاحة حالياً لعدم ربط المفاتيح الحية أو لوجود عطل بالاتصال. لا يتم تحويل الدفع تلقائياً لرصيد المحفظة تحت أي ظرف.",
       "zero_charge_guarantee": "ضمان الأمان: لم يتم خصم أي أموال أو كوينز ولم يُفعّل أي منتج.",
       "close_locked": "إغلاق بدون خصم",
-      "pay_usd_btn": "دفع ${{usd}} (PayPal / بطاقة)"
+      "pay_usd_btn": "دفع ${{usd}} (PayPal / بطاقة)",
+      "open_full_page": "فتح صفحة PayPal / البطاقة كاملة",
+      "full_page_hint": "مُوصى به على الجوال إذا كانت لوحة المفاتيح أو نافذة تسجيل الدخول بطيئة."
+    },
+    "return": {
+      "wait_hint": "يُرجى عدم إغلاق هذه الصفحة أثناء تأكيد عملية الدفع مع PayPal.",
+      "back_to_famo": "العودة إلى Famo"
     },
     "wallet": {
       "bonus_label": "مكافأة الباقة الفورية",
@@ -9021,8 +9027,11 @@
       "paypal_mode_label": "بيئة العمل",
       "mode_live": "Live (دفع فعلي)",
       "mode_sandbox": "Sandbox (تجريبي فقط)",
-      "paypal_client_id": "معرّف العميل PayPal Client ID",
-      "paypal_client_secret": "المفتاح السري PayPal Client Secret",
+      "sandbox_preserve_note": "تُحفظ مفاتيح بيئة التجربة بشكل منفصل لتظل مفاتيح الدفع الفعلي (Live) محفوظة بأمان أثناء الاختبار.",
+      "paypal_sandbox_client_id": "معرّف العميل التجريبي PayPal Sandbox Client ID",
+      "paypal_sandbox_client_secret": "المفتاح السري التجريبي PayPal Sandbox Client Secret",
+      "paypal_client_id": "معرّف العميل الفعلي PayPal Live Client ID",
+      "paypal_client_secret": "المفتاح السري الفعلي PayPal Live Client Secret",
       "secret_saved": "المفتاح محفوظ بأمان",
       "save_settings": "حفظ الإعدادات",
       "test_connection": "اختبار الاتصال بـ PayPal",

@@ -34,6 +34,7 @@ import {
   fetchEconomyConfig,
   giftWalletCoins,
   listPublicRechargeAgents,
+  preloadPayPalSdk,
 } from '@/lib/economyService';
 import { getVipInfo, getVipStyle } from '@/utils/vip';
 
@@ -96,6 +97,7 @@ export default function WalletPage() {
   useEffect(() => {
     loadConfig();
     loadAgents();
+    preloadPayPalSdk();
   }, [loadConfig, loadAgents]);
 
   useEffect(() => {

@@ -25,6 +25,7 @@ import { useToast } from '@/components/ui/use-toast';
 import {
   fetchEconomyConfig,
   fetchVipPlanCatalog,
+  preloadPayPalSdk,
   purchaseOrGiftVipWithCoins,
 } from '@/lib/economyService';
 import { getVipInfo, getVipStyle } from '@/utils/vip';
@@ -69,6 +70,7 @@ export default function PlansPage() {
   }, [location.search]);
 
   useEffect(() => {
+    preloadPayPalSdk();
     let mounted = true;
     (async () => {
       try {

@@ -236,3 +236,10 @@ button:disabled { cursor: not-allowed; }
 [class*="extension_ai_adv_root"] { 
   pointer-events: none !important; 
 }
+
+/* Ensure PayPal Smart Buttons / Checkout iframes & overlays are always interactive on mobile and desktop */
+.paypal-checkout-sandbox,
+.paypal-checkout-sandbox *,
+iframe[name^="__zoid__paypal"] {
+  pointer-events: auto !important;
+}

@@ -17,6 +17,20 @@ function cleanStr(val: unknown): string {
   return String(val ?? '').trim();
 }
 
+function isAllowedRedirectUrl(rawUrl: string): boolean {
+  if (!rawUrl) return false;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol === 'https:') return true;
+    if (parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 interface PayPalCreds {
   enabled: boolean;
   mode: 'live' | 'sandbox';
@@ -24,6 +38,15 @@ interface PayPalCreds {
   clientSecret: string;
   currency: string;
 }
+
+// Warm-instance OAuth2 token cache (~50 minutes TTL vs PayPal 9h expiry)
+let cachedToken: {
+  cacheKey: string;
+  accessToken: string;
+  appId: string;
+  scope: string;
+  expiresAtMs: number;
+} | null = null;
 
 async function resolvePayPalCredentials(serviceClient: ReturnType<typeof createClient>): Promise<PayPalCreds> {
   const { data: dbCfg } = await serviceClient.rpc('service_get_paypal_credentials');
@@ -53,7 +76,18 @@ function getPayPalBaseUrl(mode: 'live' | 'sandbox'): string {
   return mode === 'sandbox' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
 }
 
-async function fetchPayPalAccessToken(creds: PayPalCreds) {
+async function fetchPayPalAccessToken(creds: PayPalCreds, forceRefresh = false) {
+  const cacheKey = `${creds.mode}:${creds.clientId}`;
+  const nowMs = Date.now();
+  if (!forceRefresh && cachedToken && cachedToken.cacheKey === cacheKey && nowMs < cachedToken.expiresAtMs) {
+    return {
+      ok: true as const,
+      accessToken: cachedToken.accessToken,
+      appId: cachedToken.appId,
+      scope: cachedToken.scope,
+    };
+  }
+
   const baseUrl = getPayPalBaseUrl(creds.mode);
   const auth = btoa(`${creds.clientId}:${creds.clientSecret}`);
   const resp = await fetch(`${baseUrl}/v1/oauth2/token`, {
@@ -74,11 +108,20 @@ async function fetchPayPalAccessToken(creds: PayPalCreds) {
     };
   }
 
-  return {
-    ok: true as const,
+  const ttlMs = Math.max(60, Math.min(3000, Number(body.expires_in || 3000) - 300)) * 1000;
+  cachedToken = {
+    cacheKey,
     accessToken: String(body.access_token),
     appId: String(body.app_id || ''),
     scope: String(body.scope || ''),
+    expiresAtMs: nowMs + ttlMs,
+  };
+
+  return {
+    ok: true as const,
+    accessToken: cachedToken.accessToken,
+    appId: cachedToken.appId,
+    scope: cachedToken.scope,
   };
 }
 
@@ -109,7 +152,11 @@ Deno.serve(async (req: Request) => {
   });
   const serviceClient = createClient(supabaseUrl, serviceRoleKey);
 
-  const { data: authData, error: authErr } = await userClient.auth.getUser();
+  const [{ data: authData, error: authErr }, creds] = await Promise.all([
+    userClient.auth.getUser(),
+    resolvePayPalCredentials(serviceClient),
+  ]);
+
   const user = authData?.user;
   if (authErr || !user) {
     return jsonResponse({ ok: false, error: 'unauthorized' }, 401);
@@ -119,11 +166,6 @@ Deno.serve(async (req: Request) => {
   const action = cleanStr(body?.action || 'get-config').toLowerCase();
 
   try {
-    const creds = await resolvePayPalCredentials(serviceClient);
-
-    // -------------------------------------------------------------------------
-    // ACTION: get-config (returns ONLY public Client ID & mode — never secret)
-    // -------------------------------------------------------------------------
     if (action === 'get-config') {
       return jsonResponse({
         ok: true,
@@ -134,9 +176,6 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // -------------------------------------------------------------------------
-    // ACTION: test-connection (admin-only OAuth2 credential verification)
-    // -------------------------------------------------------------------------
     if (action === 'test-connection') {
       const { error: permErr } = await userClient.rpc('admin_get_economy_gateway_settings');
       if (permErr) {
@@ -151,7 +190,7 @@ Deno.serve(async (req: Request) => {
         }, 400);
       }
 
-      const tokenRes = await fetchPayPalAccessToken(creds);
+      const tokenRes = await fetchPayPalAccessToken(creds, true);
       if (!tokenRes.ok) {
         return jsonResponse({
           ok: false,
@@ -177,32 +216,53 @@ Deno.serve(async (req: Request) => {
       }, 400);
     }
 
-    // -------------------------------------------------------------------------
-    // ACTION: create-order
-    // -------------------------------------------------------------------------
     if (action === 'create-order') {
       const orderKind = cleanStr(body?.orderKind);
       const itemKey = cleanStr(body?.itemKey);
       const recipientProfileIdRaw = body?.recipientProfileId;
       const giftMessage = cleanStr(body?.giftMessage).slice(0, 180) || null;
+      const returnUrl = cleanStr(body?.returnUrl);
+      const cancelUrl = cleanStr(body?.cancelUrl);
 
       if (!['coin_pack', 'vip_plan', 'store_item', 'agent_package'].includes(orderKind) || !itemKey) {
         return jsonResponse({ ok: false, error: 'invalid_order_request' }, 400);
       }
 
-      // Resolve target recipient user
-      let recipientUserId = user.id;
-      if (recipientProfileIdRaw !== null && recipientProfileIdRaw !== undefined && cleanStr(recipientProfileIdRaw) !== '') {
-        const recProfId = Number(recipientProfileIdRaw);
-        if (!Number.isFinite(recProfId) || recProfId <= 0) {
-          return jsonResponse({ ok: false, error: 'invalid_recipient_profile_id' }, 400);
-        }
-        const { data: recProf } = await serviceClient
-          .from('profiles')
-          .select('id, is_blocked')
-          .eq('profile_id', recProfId)
-          .maybeSingle();
+      // Parallelize recipient resolution, item catalog lookup, and PayPal OAuth2 token acquisition
+      const recProfId =
+        recipientProfileIdRaw !== null && recipientProfileIdRaw !== undefined && cleanStr(recipientProfileIdRaw) !== ''
+          ? Number(recipientProfileIdRaw)
+          : null;
 
+      if (recProfId !== null && (!Number.isFinite(recProfId) || recProfId <= 0)) {
+        return jsonResponse({ ok: false, error: 'invalid_recipient_profile_id' }, 400);
+      }
+
+      const recipientPromise = recProfId !== null
+        ? serviceClient.from('profiles').select('id, is_blocked').eq('profile_id', recProfId).maybeSingle()
+        : Promise.resolve({ data: null });
+
+      const itemLookupPromise =
+        orderKind === 'coin_pack'
+          ? serviceClient.from('coin_packages').select('*').eq('pack_key', itemKey).eq('is_active', true).maybeSingle()
+          : orderKind === 'vip_plan'
+            ? serviceClient.from('vip_plan_catalog').select('*').eq('plan_key', itemKey).eq('is_active', true).maybeSingle()
+            : orderKind === 'store_item'
+              ? serviceClient.from('store_catalog_items').select('*').eq('item_code', itemKey).eq('acquisition_mode', 'coins').eq('is_active', true).maybeSingle()
+              : Promise.all([
+                  serviceClient.from('recharge_agents').select('id').eq('user_id', user.id).eq('is_active', true).maybeSingle(),
+                  serviceClient.from('recharge_packages').select('*').eq('id', Number(itemKey)).eq('is_active', true).maybeSingle(),
+                ]);
+
+      const [recRes, itemRes, tokenRes] = await Promise.all([
+        recipientPromise,
+        itemLookupPromise,
+        fetchPayPalAccessToken(creds),
+      ]);
+
+      let recipientUserId = user.id;
+      if (recProfId !== null) {
+        const recProf = (recRes as { data: { id?: string; is_blocked?: boolean } | null })?.data;
         if (!recProf?.id || recProf.is_blocked) {
           return jsonResponse({ ok: false, error: 'recipient_not_found' }, 404);
         }
@@ -218,64 +278,34 @@ Deno.serve(async (req: Request) => {
       let agentPackageId: number | null = null;
 
       if (orderKind === 'coin_pack') {
-        const { data: pack } = await serviceClient
-          .from('coin_packages')
-          .select('*')
-          .eq('pack_key', itemKey)
-          .eq('is_active', true)
-          .maybeSingle();
-
+        const pack = (itemRes as { data: Record<string, unknown> | null })?.data;
         if (!pack) return jsonResponse({ ok: false, error: 'coin_pack_not_found' }, 404);
         amountUsd = Number(pack.price_usd);
         coinsToCredit = Number(pack.base_coins) + Number(pack.bonus_coins || 0);
         description = `Famo ${pack.name_en} (${coinsToCredit} Coins)`;
       } else if (orderKind === 'vip_plan') {
-        const { data: plan } = await serviceClient
-          .from('vip_plan_catalog')
-          .select('*')
-          .eq('plan_key', itemKey)
-          .eq('is_active', true)
-          .maybeSingle();
-
+        const plan = (itemRes as { data: Record<string, unknown> | null })?.data;
         if (!plan) return jsonResponse({ ok: false, error: 'vip_plan_not_found' }, 404);
         amountUsd = Number(plan.price_usd);
         vipTier = Number(plan.tier_number);
         vipDays = Number(plan.duration_days);
         description = `Famo ${plan.name_en} (${vipDays} days)`;
       } else if (orderKind === 'store_item') {
-        const { data: item } = await serviceClient
-          .from('store_catalog_items')
-          .select('*')
-          .eq('item_code', itemKey)
-          .eq('acquisition_mode', 'coins')
-          .eq('is_active', true)
-          .maybeSingle();
-
+        const item = (itemRes as { data: Record<string, unknown> | null })?.data;
         if (!item) return jsonResponse({ ok: false, error: 'store_item_not_found' }, 404);
-        amountUsd = Number(item.price_usd || (Number(item.price_coins) / 1000));
-        virtualItemId = item.virtual_item_id;
+        amountUsd = Number(item.price_usd || Number(item.price_coins) / 1000);
+        virtualItemId = String(item.virtual_item_id);
         description = `Famo Store: ${item.name_en}`;
       } else if (orderKind === 'agent_package') {
         if (recipientUserId !== user.id) {
           return jsonResponse({ ok: false, error: 'agent_packages_self_only' }, 400);
         }
-        const { data: agentRow } = await serviceClient
-          .from('recharge_agents')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('is_active', true)
-          .maybeSingle();
-
-        if (!agentRow?.id) return jsonResponse({ ok: false, error: 'not_active_recharge_agent' }, 403);
-
-        const pkgIdNum = Number(itemKey);
-        const { data: pkg } = await serviceClient
-          .from('recharge_packages')
-          .select('*')
-          .eq('id', pkgIdNum)
-          .eq('is_active', true)
-          .maybeSingle();
-
+        const [agentRes, pkgRes] = itemRes as [
+          { data: { id?: number } | null },
+          { data: Record<string, unknown> | null },
+        ];
+        if (!agentRes?.data?.id) return jsonResponse({ ok: false, error: 'not_active_recharge_agent' }, 403);
+        const pkg = pkgRes?.data;
         if (!pkg) return jsonResponse({ ok: false, error: 'agent_package_not_found' }, 404);
         amountUsd = Number(pkg.price_usd);
         const base = Number(pkg.base_coins);
@@ -287,6 +317,10 @@ Deno.serve(async (req: Request) => {
 
       if (!Number.isFinite(amountUsd) || amountUsd <= 0) {
         return jsonResponse({ ok: false, error: 'invalid_amount' }, 400);
+      }
+
+      if (!tokenRes.ok) {
+        return jsonResponse({ ok: false, error: 'paypal_auth_failed', detail: tokenRes.error }, 502);
       }
 
       const { data: orderRow, error: insertErr } = await serviceClient
@@ -314,13 +348,14 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ ok: false, error: insertErr?.message || 'order_create_failed' }, 500);
       }
 
-      const tokenRes = await fetchPayPalAccessToken(creds);
-      if (!tokenRes.ok) {
-        await serviceClient
-          .from('payment_orders')
-          .update({ status: 'failed', metadata: { oauth_error: tokenRes.error } })
-          .eq('id', orderRow.id);
-        return jsonResponse({ ok: false, error: 'paypal_auth_failed', detail: tokenRes.error }, 502);
+      const appContext: Record<string, string> = {
+        brand_name: 'Famo',
+        shipping_preference: 'NO_SHIPPING',
+        user_action: 'PAY_NOW',
+      };
+      if (isAllowedRedirectUrl(returnUrl) && isAllowedRedirectUrl(cancelUrl)) {
+        appContext.return_url = returnUrl;
+        appContext.cancel_url = cancelUrl;
       }
 
       const baseUrl = getPayPalBaseUrl(creds.mode);
@@ -344,11 +379,7 @@ Deno.serve(async (req: Request) => {
               },
             },
           ],
-          application_context: {
-            brand_name: 'Famo',
-            shipping_preference: 'NO_SHIPPING',
-            user_action: 'PAY_NOW',
-          },
+          application_context: appContext,
         }),
       });
 
@@ -370,18 +401,20 @@ Deno.serve(async (req: Request) => {
         .update({ provider_order_id: ppData.id })
         .eq('id', orderRow.id);
 
+      const approveLink = Array.isArray(ppData?.links)
+        ? ppData.links.find((l: { rel?: string; href?: string }) => l.rel === 'approve')?.href || null
+        : null;
+
       return jsonResponse({
         ok: true,
         orderId: ppData.id,
         internalOrderId: orderRow.id,
+        approveUrl: approveLink,
         amountUsd: Number(amountUsd.toFixed(2)),
         currency: creds.currency,
       });
     }
 
-    // -------------------------------------------------------------------------
-    // ACTION: capture-order
-    // -------------------------------------------------------------------------
     if (action === 'capture-order') {
       const providerOrderId = cleanStr(body?.orderId);
       if (!providerOrderId) {
@@ -436,7 +469,6 @@ Deno.serve(async (req: Request) => {
 
       let ppData = await capResp.json().catch(() => ({}));
 
-      // If order was already captured previously (network retry), fetch authoritative order state
       if (
         !capResp.ok &&
         ppData?.details?.some?.((d: { issue?: string }) => d.issue === 'ORDER_ALREADY_CAPTURED')

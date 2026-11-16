@@ -36,6 +36,7 @@ import PayPalCheckoutModal from '@/components/economy/PayPalCheckoutModal';
 import {
   fetchEconomyConfig,
   fetchStoreCatalogItems,
+  preloadPayPalSdk,
   purchaseOrGiftStoreCosmetic,
 } from '@/lib/economyService';
 import { getVipInfo } from '@/utils/vip';
@@ -153,6 +154,7 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
 
   useEffect(() => {
     loadStoreState();
+    preloadPayPalSdk();
   }, [loadStoreState]);
 
   const vipInfo = getVipInfo(profile);

@@ -68,6 +68,9 @@ export default function AdminPlans() {
     paypal_client_id: '',
     paypal_client_secret: '',
     has_paypal_secret: false,
+    paypal_sandbox_client_id: '',
+    paypal_sandbox_client_secret: '',
+    has_paypal_sandbox_secret: false,
   });
 
   // VIP plans & subscribers directory
@@ -122,6 +125,9 @@ export default function AdminPlans() {
           paypal_client_id: gw.paypal_client_id || '',
           paypal_client_secret: '',
           has_paypal_secret: Boolean(gw.has_paypal_secret),
+          paypal_sandbox_client_id: gw.paypal_sandbox_client_id || '',
+          paypal_sandbox_client_secret: '',
+          has_paypal_sandbox_secret: Boolean(gw.has_paypal_sandbox_secret),
         }));
       }
       setVipPlans(Array.isArray(plans) ? plans : []);
@@ -152,7 +158,9 @@ export default function AdminPlans() {
         ...prev,
         ...saved,
         paypal_client_secret: '',
+        paypal_sandbox_client_secret: '',
         has_paypal_secret: Boolean(saved?.has_paypal_secret),
+        has_paypal_sandbox_secret: Boolean(saved?.has_paypal_sandbox_secret),
       }));
       toast({
         title: t('phase7.admin_plans.gateway_saved_title'),
@@ -382,42 +390,98 @@ export default function AdminPlans() {
                     </select>
                   </div>
 
-                  <div className="space-y-1">
-                    <Label>{t('phase7.admin_plans.paypal_client_id')}</Label>
-                    <Input
-                      dir="ltr"
-                      value={gateway.paypal_client_id}
-                      onChange={(e) =>
-                        setGateway((prev) => ({ ...prev, paypal_client_id: e.target.value }))
-                      }
-                      placeholder="A..."
-                    />
-                  </div>
+                  {gateway.paypal_mode === 'sandbox' ? (
+                    <>
+                      <div className="rounded-xl bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-amber-900">
+                        {t('phase7.admin_plans.sandbox_preserve_note')}
+                      </div>
 
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <Label>{t('phase7.admin_plans.paypal_client_secret')}</Label>
-                      {gateway.has_paypal_secret && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
-                          <ShieldCheck className="w-3 h-3" />
-                          {t('phase7.admin_plans.secret_saved')}
-                        </span>
-                      )}
-                    </div>
-                    <Input
-                      dir="ltr"
-                      type="password"
-                      value={gateway.paypal_client_secret}
-                      onChange={(e) =>
-                        setGateway((prev) => ({ ...prev, paypal_client_secret: e.target.value }))
-                      }
-                      placeholder={
-                        gateway.has_paypal_secret
-                          ? '•••••••••••••••• (leave blank to keep current secret)'
-                          : 'E...'
-                      }
-                    />
-                  </div>
+                      <div className="space-y-1">
+                        <Label>{t('phase7.admin_plans.paypal_sandbox_client_id')}</Label>
+                        <Input
+                          dir="ltr"
+                          value={gateway.paypal_sandbox_client_id}
+                          onChange={(e) =>
+                            setGateway((prev) => ({
+                              ...prev,
+                              paypal_sandbox_client_id: e.target.value,
+                            }))
+                          }
+                          placeholder="Sandbox A..."
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <Label>{t('phase7.admin_plans.paypal_sandbox_client_secret')}</Label>
+                          {gateway.has_paypal_sandbox_secret && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                              <ShieldCheck className="w-3 h-3" />
+                              {t('phase7.admin_plans.secret_saved')}
+                            </span>
+                          )}
+                        </div>
+                        <Input
+                          dir="ltr"
+                          type="password"
+                          value={gateway.paypal_sandbox_client_secret}
+                          onChange={(e) =>
+                            setGateway((prev) => ({
+                              ...prev,
+                              paypal_sandbox_client_secret: e.target.value,
+                            }))
+                          }
+                          placeholder={
+                            gateway.has_paypal_sandbox_secret
+                              ? '•••••••••••••••• (leave blank to keep current sandbox secret)'
+                              : 'Sandbox E...'
+                          }
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="space-y-1">
+                        <Label>{t('phase7.admin_plans.paypal_client_id')}</Label>
+                        <Input
+                          dir="ltr"
+                          value={gateway.paypal_client_id}
+                          onChange={(e) =>
+                            setGateway((prev) => ({ ...prev, paypal_client_id: e.target.value }))
+                          }
+                          placeholder="A..."
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <Label>{t('phase7.admin_plans.paypal_client_secret')}</Label>
+                          {gateway.has_paypal_secret && (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                              <ShieldCheck className="w-3 h-3" />
+                              {t('phase7.admin_plans.secret_saved')}
+                            </span>
+                          )}
+                        </div>
+                        <Input
+                          dir="ltr"
+                          type="password"
+                          value={gateway.paypal_client_secret}
+                          onChange={(e) =>
+                            setGateway((prev) => ({
+                              ...prev,
+                              paypal_client_secret: e.target.value,
+                            }))
+                          }
+                          placeholder={
+                            gateway.has_paypal_secret
+                              ? '•••••••••••••••• (leave blank to keep current secret)'
+                              : 'E...'
+                          }
+                        />
+                      </div>
+                    </>
+                  )}
                 </div>
 
                 {testResult && (

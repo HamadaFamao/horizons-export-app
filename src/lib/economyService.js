@@ -168,6 +168,107 @@ async function invokePayPalFunction(payload) {
   return data;
 }
 
+let sdkLoadPromise = null;
+let loadedSdkSrc = '';
+
+export function loadPayPalSdkScript(clientId, currency = 'USD') {
+  return new Promise((resolve, reject) => {
+    if (typeof window === 'undefined' || !clientId) {
+      reject(new Error('PayPal Client ID is missing'));
+      return;
+    }
+
+    const expectedSrc = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(
+      clientId
+    )}&currency=${encodeURIComponent(currency)}&intent=capture&enable-funding=card`;
+
+    if (window.paypal?.Buttons && loadedSdkSrc === expectedSrc) {
+      resolve(window.paypal);
+      return;
+    }
+
+    if (sdkLoadPromise && loadedSdkSrc === expectedSrc) {
+      sdkLoadPromise.then(resolve).catch(reject);
+      return;
+    }
+
+    const existing = document.getElementById('famo-paypal-sdk');
+    if (existing && existing.getAttribute('src') === expectedSrc && window.paypal?.Buttons) {
+      loadedSdkSrc = expectedSrc;
+      resolve(window.paypal);
+      return;
+    }
+
+    if (existing && existing.getAttribute('src') !== expectedSrc) {
+      existing.remove();
+      try {
+        delete window.paypal;
+      } catch {
+        window.paypal = undefined;
+      }
+    }
+
+    loadedSdkSrc = expectedSrc;
+    sdkLoadPromise = new Promise((res, rej) => {
+      const script = existing && existing.getAttribute('src') === expectedSrc ? existing : document.createElement('script');
+      if (!script.id) {
+        script.id = 'famo-paypal-sdk';
+        script.src = expectedSrc;
+        script.async = true;
+        document.head.appendChild(script);
+      }
+      script.onload = () => {
+        if (window.paypal?.Buttons) {
+          res(window.paypal);
+        } else {
+          sdkLoadPromise = null;
+          rej(new Error('PayPal SDK loaded without Buttons API'));
+        }
+      };
+      script.onerror = () => {
+        sdkLoadPromise = null;
+        rej(new Error('Failed to load PayPal Checkout SDK'));
+      };
+    });
+
+    sdkLoadPromise.then(resolve).catch(reject);
+  });
+}
+
+export async function getFastPayPalPublicConfig() {
+  try {
+    const cfg = await fetchEconomyConfig();
+    const mode = String(cfg?.paypal_mode || 'live').toLowerCase() === 'sandbox' ? 'sandbox' : 'live';
+    const clientId = String(
+      mode === 'sandbox' ? cfg?.paypal_sandbox_client_id || '' : cfg?.paypal_client_id || ''
+    ).trim();
+    const enabled = Boolean(cfg?.paypal_enabled && clientId);
+    if (enabled) {
+      return {
+        ok: true,
+        enabled: true,
+        mode,
+        clientId,
+        currency: String(cfg?.paypal_currency || 'USD').toUpperCase(),
+      };
+    }
+  } catch {
+    /* fallback to Edge Function */
+  }
+  return getPayPalPublicConfig();
+}
+
+export async function preloadPayPalSdk() {
+  try {
+    const cfg = await getFastPayPalPublicConfig();
+    if (cfg?.enabled && cfg?.clientId) {
+      await loadPayPalSdkScript(cfg.clientId, cfg.currency);
+    }
+  } catch {
+    /* silent background preload */
+  }
+}
+
 export async function getPayPalPublicConfig() {
   return invokePayPalFunction({ action: 'get-config' });
 }
@@ -176,13 +277,22 @@ export async function testPayPalConnection() {
   return invokePayPalFunction({ action: 'test-connection' });
 }
 
-export async function createPayPalOrder({ orderKind, itemKey, recipientProfileId = null, giftMessage = '' }) {
+export async function createPayPalOrder({
+  orderKind,
+  itemKey,
+  recipientProfileId = null,
+  giftMessage = '',
+  returnUrl = '',
+  cancelUrl = '',
+}) {
   return invokePayPalFunction({
     action: 'create-order',
     orderKind,
     itemKey: String(itemKey),
     recipientProfileId: recipientProfileId ? Number(recipientProfileId) : null,
     giftMessage: giftMessage || '',
+    returnUrl: returnUrl || '',
+    cancelUrl: cancelUrl || '',
   });
 }
 
@@ -215,6 +325,9 @@ export async function adminSaveEconomyGatewaySettings(payload) {
     p_paypal_client_secret: payload.paypal_client_secret || null,
     p_allow_coin_vip_purchase: payload.allow_coin_vip_purchase !== false,
     p_allow_coin_store_purchase: payload.allow_coin_store_purchase !== false,
+    p_paypal_sandbox_client_id:
+      payload.paypal_sandbox_client_id !== undefined ? payload.paypal_sandbox_client_id : null,
+    p_paypal_sandbox_client_secret: payload.paypal_sandbox_client_secret || null,
   });
   if (error) throw error;
   return data;

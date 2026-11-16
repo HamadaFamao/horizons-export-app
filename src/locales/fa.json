@@ -8905,7 +8905,13 @@
       "locked_desc": "Online PayPal / Card payments are unavailable because PayPal Live credentials are not linked or the gateway returned an error. Wallet Coins are NOT deducted automatically.",
       "zero_charge_guarantee": "Security Guarantee: No money or Coins were charged and nothing was activated.",
       "close_locked": "Close Without Charging",
-      "pay_usd_btn": "Pay ${{usd}} (PayPal / Card)"
+      "pay_usd_btn": "Pay ${{usd}} (PayPal / Card)",
+      "open_full_page": "Open Full-Page PayPal / Card Checkout",
+      "full_page_hint": "Recommended on mobile if the embedded keyboard or login sheet feels slow."
+    },
+    "return": {
+      "wait_hint": "Please do not close this page while we confirm your transaction with PayPal.",
+      "back_to_famo": "Return to Famo"
     },
     "wallet": {
       "bonus_label": "Instant Pack Bonus",
@@ -9021,8 +9027,11 @@
       "paypal_mode_label": "Environment Mode",
       "mode_live": "Live (Real Money / Production)",
       "mode_sandbox": "Sandbox (Testing Only)",
-      "paypal_client_id": "PayPal Client ID (Public)",
-      "paypal_client_secret": "PayPal Client Secret (Private, Server-Only)",
+      "sandbox_preserve_note": "Sandbox credentials are stored separately so your Live PayPal keys remain safely saved when testing.",
+      "paypal_sandbox_client_id": "Sandbox Client ID (Testing Only)",
+      "paypal_sandbox_client_secret": "Sandbox Client Secret (Testing Only, Server-Only)",
+      "paypal_client_id": "Live PayPal Client ID (Public)",
+      "paypal_client_secret": "Live PayPal Client Secret (Private, Server-Only)",
       "secret_saved": "Secret saved securely",
       "save_settings": "Save Settings",
       "test_connection": "Test PayPal Connection",
