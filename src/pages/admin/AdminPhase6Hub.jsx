@@ -72,6 +72,7 @@ export default function AdminPhase6Hub() {
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState({
     config: {},
+    verified_users: [],
     kyc_requests: [],
     business_pages: [],
     ad_campaigns: [],
@@ -90,6 +91,8 @@ export default function AdminPhase6Hub() {
   const [badgePageFilter, setBadgePageFilter] = useState('');
   const [badgeNote, setBadgeNote] = useState('');
   const [badgeDurationMonths, setBadgeDurationMonths] = useState(12);
+  const [dirFilterTab, setDirFilterTab] = useState('all');
+  const [dirSearchQuery, setDirSearchQuery] = useState('');
 
   // AdSense + Pricing editable state
   const [adsenseDraft, setAdsenseDraft] = useState({
@@ -169,6 +172,7 @@ export default function AdminPhase6Hub() {
       const data = await adminGetPhase6Overview();
       setOverview({
         config: data?.config || {},
+        verified_users: Array.isArray(data?.verified_users) ? data.verified_users : [],
         kyc_requests: Array.isArray(data?.kyc_requests) ? data.kyc_requests : [],
         business_pages: Array.isArray(data?.business_pages) ? data.business_pages : [],
         ad_campaigns: Array.isArray(data?.ad_campaigns) ? data.ad_campaigns : [],
@@ -245,13 +249,18 @@ export default function AdminPhase6Hub() {
         setBadgeUserResults((prev) =>
           prev.map((u) =>
             u.id === targetId
-              ? { ...u, verified: nextVerified, verified_until: nextVerified ? res?.verified_until || null : null }
+              ? {
+                  ...u,
+                  verified: nextVerified,
+                  verified_until: nextVerified ? res?.verified_until || null : null,
+                  verified_granted_at: res?.verified_granted_at || null,
+                  verified_duration_months: res?.verified_duration_months ?? null,
+                }
               : u
           )
         );
-      } else {
-        await loadOverview();
       }
+      await loadOverview();
     } catch (err) {
       toast({
         title: t('phase6.admin.badge_update_failed', { defaultValue: 'Failed to update verification badge' }),
@@ -275,6 +284,70 @@ export default function AdminPhase6Hub() {
       )
       .slice(0, 20);
   }, [overview.business_pages, badgePageFilter]);
+
+  const verifiedDirectoryEntries = useMemo(() => {
+    const users = (overview.verified_users || []).map((u) => ({
+      key: `user-${u.id}`,
+      id: u.id,
+      targetType: 'user',
+      name: u.name || 'User',
+      subtitle: `#${u.profile_id || '—'}`,
+      searchBlob: `${u.name || ''} ${u.profile_id || ''}`.toLowerCase(),
+      href: u.profile_id ? `/user/${u.profile_id}` : null,
+      avatar: u.avatar_url || null,
+      isActive: Boolean(u.verified),
+      grantedAt: u.verified_granted_at || null,
+      durationMonths: u.verified_duration_months ?? (u.is_permanent ? 0 : 12),
+      verifiedUntil: u.verified_until || null,
+      isPermanent: Boolean(u.is_permanent),
+      daysRemaining: u.days_remaining,
+      validityStatus: u.validity_status || (u.is_permanent ? 'permanent' : u.verified ? 'active' : 'expired'),
+      category: null,
+    }));
+    const pages = (overview.business_pages || [])
+      .filter((bp) => bp.raw_is_verified || bp.is_verified || bp.verified_until)
+      .map((bp) => ({
+        key: `bp-${bp.id}`,
+        id: bp.id,
+        targetType: 'business_page',
+        name: bp.name || 'Business Page',
+        subtitle: `@${bp.slug || bp.id}${bp.owner?.profile_id ? ` • #${bp.owner.profile_id}` : ''}`,
+        searchBlob: `${bp.name || ''} ${bp.slug || ''} ${bp.owner?.name || ''} ${bp.owner?.profile_id || ''}`.toLowerCase(),
+        href: `/business/${bp.slug || bp.id}`,
+        avatar: bp.logo_url || null,
+        isActive: Boolean(bp.is_verified),
+        grantedAt: bp.verified_granted_at || bp.updated_at || bp.created_at || null,
+        durationMonths: bp.verified_duration_months ?? (bp.is_permanent ? 0 : 12),
+        verifiedUntil: bp.verified_until || null,
+        isPermanent: Boolean(bp.is_permanent),
+        daysRemaining: bp.days_remaining,
+        validityStatus: bp.validity_status || (bp.is_permanent ? 'permanent' : bp.is_verified ? 'active' : 'expired'),
+        category: bp.category || null,
+      }));
+    return [...pages, ...users].sort((a, b) => {
+      const aTimed = a.verifiedUntil ? 1 : 0;
+      const bTimed = b.verifiedUntil ? 1 : 0;
+      if (aTimed !== bTimed) return bTimed - aTimed;
+      return new Date(b.grantedAt || 0).getTime() - new Date(a.grantedAt || 0).getTime();
+    });
+  }, [overview.verified_users, overview.business_pages]);
+
+  const filteredDirectoryEntries = useMemo(() => {
+    const q = dirSearchQuery.trim().toLowerCase();
+    return verifiedDirectoryEntries.filter((item) => {
+      if (dirFilterTab === 'users' && item.targetType !== 'user') return false;
+      if (dirFilterTab === 'pages' && item.targetType !== 'business_page') return false;
+      if (
+        dirFilterTab === 'expiring' &&
+        item.validityStatus !== 'expiring_soon' &&
+        item.validityStatus !== 'expired'
+      ) {
+        return false;
+      }
+      if (q && !item.searchBlob.includes(q)) return false;
+      return true;
+    });
+  }, [verifiedDirectoryEntries, dirFilterTab, dirSearchQuery]);
 
   const handleLoadKycProofs = async (req) => {
     setBusyKey(`kyc-view-${req.id}`);
@@ -717,6 +790,229 @@ export default function AdminPhase6Hub() {
                   </div>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Verified Accounts & Pages Directory */}
+          <Card className="border-emerald-200/80 bg-white">
+            <CardHeader className="pb-3">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <BadgeCheck className="w-5 h-5 text-emerald-600" />
+                    {t('phase6.admin.verified_dir_title', {
+                      defaultValue: 'Verified Accounts & Business Pages Directory',
+                    })}
+                    <Badge variant="secondary" className="text-xs">
+                      {verifiedDirectoryEntries.length}
+                    </Badge>
+                  </CardTitle>
+                  <CardDescription className="text-xs mt-1">
+                    {t('phase6.admin.verified_dir_desc', {
+                      defaultValue:
+                        'Inspect all verified user accounts and business pages with grant dates, subscription duration, exact expiration dates, and quick extend/revoke actions.',
+                    })}
+                  </CardDescription>
+                </div>
+
+                <div className="relative w-full md:w-72">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute start-2.5 top-1/2 -translate-y-1/2" />
+                  <Input
+                    value={dirSearchQuery}
+                    onChange={(e) => setDirSearchQuery(e.target.value)}
+                    placeholder={t('phase6.admin.verified_dir_search', {
+                      defaultValue: 'Filter by name, #profile ID, or @slug...',
+                    })}
+                    className="ps-8 h-9 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 pt-2">
+                {[
+                  {
+                    id: 'all',
+                    label: t('phase6.admin.verified_dir_tab_all', { defaultValue: 'All' }),
+                    count: verifiedDirectoryEntries.length,
+                  },
+                  {
+                    id: 'pages',
+                    label: t('phase6.admin.verified_dir_tab_pages', { defaultValue: 'Business Pages' }),
+                    count: verifiedDirectoryEntries.filter((e) => e.targetType === 'business_page').length,
+                  },
+                  {
+                    id: 'users',
+                    label: t('phase6.admin.verified_dir_tab_users', { defaultValue: 'User Accounts' }),
+                    count: verifiedDirectoryEntries.filter((e) => e.targetType === 'user').length,
+                  },
+                  {
+                    id: 'expiring',
+                    label: t('phase6.admin.verified_dir_tab_expiring', { defaultValue: 'Expiring / Expired' }),
+                    count: verifiedDirectoryEntries.filter(
+                      (e) => e.validityStatus === 'expiring_soon' || e.validityStatus === 'expired'
+                    ).length,
+                  },
+                ].map((tabItem) => (
+                  <button
+                    key={tabItem.id}
+                    type="button"
+                    onClick={() => setDirFilterTab(tabItem.id)}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold border transition ${
+                      dirFilterTab === tabItem.id
+                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {tabItem.label} ({tabItem.count})
+                  </button>
+                ))}
+              </div>
+            </CardHeader>
+            <CardContent>
+              {filteredDirectoryEntries.length === 0 ? (
+                <div className="py-8 text-center text-xs text-slate-500">
+                  {t('phase6.admin.verified_dir_empty', {
+                    defaultValue: 'No verified accounts or business pages match your current filter.',
+                  })}
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-[520px] overflow-y-auto pe-1">
+                  {filteredDirectoryEntries.map((item) => {
+                    const durText = item.isPermanent || item.durationMonths === 0
+                      ? t('phase6.admin.dur_permanent', { defaultValue: 'Permanent' })
+                      : item.durationMonths === 1
+                        ? t('phase6.admin.dur_1m', { defaultValue: '1 Month' })
+                        : item.durationMonths === 12
+                          ? t('phase6.admin.dur_1y', { defaultValue: '1 Year (12 mo)' })
+                          : item.durationMonths === 24
+                            ? t('phase6.admin.dur_2y', { defaultValue: '2 Years (24 mo)' })
+                            : item.durationMonths === 36
+                              ? t('phase6.admin.dur_3y', { defaultValue: '3 Years (36 mo)' })
+                              : `${item.durationMonths} ${t('phase6.admin.months_short', { defaultValue: 'mo' })}`;
+
+                    const activeLocale = i18n.resolvedLanguage || i18n.language || 'en';
+                    const grantedDate = item.grantedAt
+                      ? new Date(item.grantedAt).toLocaleDateString(activeLocale)
+                      : '—';
+                    const expiryDate = item.isPermanent
+                      ? t('phase6.admin.dur_permanent', { defaultValue: 'Permanent' })
+                      : item.verifiedUntil
+                        ? new Date(item.verifiedUntil).toLocaleDateString(activeLocale)
+                        : '—';
+
+                    const statusCls =
+                      item.validityStatus === 'permanent'
+                        ? 'border-sky-200 bg-sky-50 text-sky-700'
+                        : item.validityStatus === 'active'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                          : item.validityStatus === 'expiring_soon'
+                            ? 'border-amber-200 bg-amber-50 text-amber-800'
+                            : 'border-rose-200 bg-rose-50 text-rose-700';
+
+                    const statusText =
+                      item.validityStatus === 'permanent'
+                        ? t('phase6.admin.verified_dir_status_permanent', { defaultValue: 'Permanent' })
+                        : item.validityStatus === 'expired'
+                          ? t('phase6.admin.verified_dir_status_expired', { defaultValue: 'Expired' })
+                          : t('phase6.admin.verified_dir_days_left', {
+                              defaultValue: `${Math.max(0, Number(item.daysRemaining || 0))}d left`,
+                              days: Math.max(0, Number(item.daysRemaining || 0)),
+                            });
+
+                    return (
+                      <div
+                        key={item.key}
+                        className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-3 text-xs"
+                      >
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          {item.avatar ? (
+                            <img
+                              src={item.avatar}
+                              alt={item.name}
+                              className={`w-10 h-10 object-cover border shrink-0 ${
+                                item.targetType === 'business_page' ? 'rounded-xl' : 'rounded-full'
+                              }`}
+                            />
+                          ) : (
+                            <div
+                              className={`w-10 h-10 bg-slate-200 shrink-0 ${
+                                item.targetType === 'business_page' ? 'rounded-xl' : 'rounded-full'
+                              }`}
+                            />
+                          )}
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-slate-900 truncate">{item.name}</span>
+                              <VerifiedCheckBadge verified={item.isActive} size="sm" tone="light" />
+                              <Badge variant="outline" className="text-[10px] py-0 px-1.5">
+                                {item.targetType === 'business_page'
+                                  ? t('phase6.admin.verified_dir_type_page', { defaultValue: 'Business Page' })
+                                  : t('phase6.admin.verified_dir_type_user', { defaultValue: 'User' })}
+                              </Badge>
+                              {item.category && <BusinessCategoryChip category={item.category} compact />}
+                              <Badge variant="outline" className={`text-[10px] py-0 px-1.5 ${statusCls}`}>
+                                {statusText}
+                              </Badge>
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600">
+                              <span className="font-medium text-slate-500">{item.subtitle}</span>
+                              <span>
+                                <strong>{t('phase6.admin.verified_dir_granted_at', { defaultValue: 'Granted' })}:</strong>{' '}
+                                {grantedDate}
+                              </span>
+                              <span>
+                                <strong>{t('phase6.admin.verified_dir_duration', { defaultValue: 'Duration' })}:</strong>{' '}
+                                {durText}
+                              </span>
+                              <span>
+                                <strong>{t('phase6.admin.verified_dir_valid_until', { defaultValue: 'Expires' })}:</strong>{' '}
+                                {expiryDate}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          {item.href && (
+                            <Button asChild size="sm" variant="outline" className="h-7 text-[11px] px-2.5 gap-1">
+                              <Link to={item.href} target="_blank" rel="noopener noreferrer">
+                                <ExternalLink className="w-3 h-3" />
+                                {t('phase6.admin.verified_dir_open', { defaultValue: 'Open' })}
+                              </Link>
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={busyKey === `badge-${item.targetType}-${item.id}`}
+                            onClick={() => handleToggleBadge(item.targetType, item.id, true)}
+                            className="h-7 text-[11px] px-2.5 border-sky-300 text-sky-700 hover:bg-sky-50"
+                          >
+                            {badgeDurationMonths === 0
+                              ? t('phase6.admin.verified_dir_set_permanent', { defaultValue: 'Set Permanent' })
+                              : t('phase6.admin.verified_dir_set_months', {
+                                  defaultValue: `Set ${badgeDurationMonths}mo`,
+                                  months: badgeDurationMonths,
+                                })}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="destructive"
+                            disabled={busyKey === `badge-${item.targetType}-${item.id}`}
+                            onClick={() => handleToggleBadge(item.targetType, item.id, false)}
+                            className="h-7 text-[11px] px-2.5"
+                          >
+                            {t('phase6.admin.revoke_badge', { defaultValue: 'Revoke' })}
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </CardContent>
           </Card>
 

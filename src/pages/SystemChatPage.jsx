@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { FAMO_SYSTEM_LOGO, loadFamoMessages, markFamoMessagesRead } from '@/lib/adminMessages';
+import { localizeAdminSystemMessage } from '@/lib/localizeSystemNotification';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 
 const PAGE_SIZE = 50;
@@ -136,58 +137,61 @@ export default function SystemChatPage() {
         {!loading && !error && messages.length === 0 && (
           <p>{t('s2.systemChat.emptyState')}</p>
         )}
-        {messages.map((message) => (
-          <article
-            key={message.id}
-            id={`system-${message.id}`}
-            ref={(element) => {
-              if (
-                element &&
-                targetMessage === message.id &&
-                scrolledTo.current !== targetMessage
-              ) {
-                scrolledTo.current = targetMessage;
-                element.scrollIntoView({ block: 'center' });
-              }
-            }}
-            className="flex items-start gap-3 mb-3"
-          >
-            <img
-              src={FAMO_SYSTEM_LOGO}
-              alt={t('s2.systemChat.famoLogoAlt')}
-              className="w-10 h-10 rounded-full object-contain"
-            />
-            <div className="max-w-[80%] px-4 py-2 rounded-2xl bg-white text-gray-900 border border-gray-100 shadow-sm">
-              <p className="text-sm break-words whitespace-pre-wrap leading-relaxed">
-                {[message.title, message.content].filter(Boolean).join('\n')}
-              </p>
-              {message.mediaUrl &&
-                (/\.(mp4|webm|mov)$/i.test(message.media_path) ? (
-                  <video
-                    src={message.mediaUrl}
-                    controls
-                    playsInline
-                    preload="metadata"
-                    className="max-w-full"
-                  />
-                ) : (
-                  <img
-                    src={message.mediaUrl}
-                    alt={message.title || t('s2.systemChat.attachmentAlt')}
-                    className="max-w-full"
-                  />
-                ))}
-              {message.media_path && !message.mediaUrl && (
-                <button onClick={() => load()}>
-                  {t('s2.systemChat.attachmentLoadFailedRetry')}
-                </button>
-              )}
-              <time className="text-[10px] text-gray-400">
-                {new Date(message.created_at).toLocaleString(i18n.language)}
-              </time>
-            </div>
-          </article>
-        ))}
+        {messages.map((message) => {
+          const localized = localizeAdminSystemMessage(message, t);
+          return (
+            <article
+              key={message.id}
+              id={`system-${message.id}`}
+              ref={(element) => {
+                if (
+                  element &&
+                  targetMessage === message.id &&
+                  scrolledTo.current !== targetMessage
+                ) {
+                  scrolledTo.current = targetMessage;
+                  element.scrollIntoView({ block: 'center' });
+                }
+              }}
+              className="flex items-start gap-3 mb-3"
+            >
+              <img
+                src={FAMO_SYSTEM_LOGO}
+                alt={t('s2.systemChat.famoLogoAlt')}
+                className="w-10 h-10 rounded-full object-contain"
+              />
+              <div className="max-w-[80%] px-4 py-2 rounded-2xl bg-white text-gray-900 border border-gray-100 shadow-sm">
+                <p className="text-sm break-words whitespace-pre-wrap leading-relaxed">
+                  {[localized.title, localized.content].filter(Boolean).join('\n')}
+                </p>
+                {message.mediaUrl &&
+                  (/\.(mp4|webm|mov)$/i.test(message.media_path) ? (
+                    <video
+                      src={message.mediaUrl}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="max-w-full"
+                    />
+                  ) : (
+                    <img
+                      src={message.mediaUrl}
+                      alt={localized.title || t('s2.systemChat.attachmentAlt')}
+                      className="max-w-full"
+                    />
+                  ))}
+                {message.media_path && !message.mediaUrl && (
+                  <button onClick={() => load()}>
+                    {t('s2.systemChat.attachmentLoadFailedRetry')}
+                  </button>
+                )}
+                <time className="text-[10px] text-gray-400">
+                  {new Date(message.created_at).toLocaleString(i18n.resolvedLanguage || i18n.language)}
+                </time>
+              </div>
+            </article>
+          );
+        })}
       </main>
       <p className="text-center text-sm text-gray-500 p-3">{t('s2.systemChat.readOnlyFooter')}</p>
     </div>

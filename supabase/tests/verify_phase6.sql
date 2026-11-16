@@ -1076,4 +1076,123 @@ BEGIN
   RAISE NOTICE 'PASS TEST 10: Subscription quotes, time-limited KYC + instant stacking renewal, expiry enforcement, Following tab & Famo official notifications';
 END $verify_p6_round4$;
 
+DO $verify_p6_round5$
+DECLARE
+  v_admin uuid := '28e8666b-f7b0-434e-92f6-3106267f4663'::uuid;
+  v_admin_sid uuid := gen_random_uuid();
+  v_mod_no_ads uuid := gen_random_uuid();
+  v_sid_mod_no_ads uuid := gen_random_uuid();
+  v_user11 uuid := gen_random_uuid();
+  v_res jsonb;
+  v_dir jsonb;
+  v_entry jsonb;
+  v_ov jsonb;
+  v_blocked boolean;
+BEGIN
+  INSERT INTO auth.users (id, email, is_sso_user, is_anonymous)
+  VALUES
+    (v_mod_no_ads, 'p11_mod_' || replace(v_mod_no_ads::text, '-', '') || '@test.famo', false, false),
+    (v_user11, 'p11_u_' || replace(v_user11::text, '-', '') || '@test.famo', false, false);
+
+  INSERT INTO auth.sessions (id, user_id)
+  VALUES
+    (v_admin_sid, v_admin),
+    (v_sid_mod_no_ads, v_mod_no_ads);
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin, 'session_id', v_admin_sid, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
+
+  INSERT INTO public.profiles (id, name, avatar_url, staff_role, verified, is_blocked)
+  VALUES
+    (v_mod_no_ads, 'NoAdsMod11', 'https://example.com/av11m.jpg', 'moderator', false, false),
+    (v_user11, 'VerifiedDirUser11', 'https://example.com/av11u.jpg', NULL, false, false)
+  ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    staff_role = EXCLUDED.staff_role,
+    verified = false,
+    verified_until = NULL,
+    verified_granted_at = NULL,
+    verified_duration_months = NULL;
+
+  INSERT INTO public.staff_user_permissions (user_id, can_manage_ads_verification, can_manage_business_pages)
+  VALUES (v_mod_no_ads, false, true)
+  ON CONFLICT (user_id) DO UPDATE SET can_manage_ads_verification = false, can_manage_business_pages = true;
+
+  -- Unauthorized moderator blocked from admin_list_verified_accounts()
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_mod_no_ads, 'session_id', v_sid_mod_no_ads, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_mod_no_ads::text, true);
+
+  v_blocked := false;
+  BEGIN
+    PERFORM public.admin_list_verified_accounts();
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'TEST11_FAIL unauthorized moderator accessed admin_list_verified_accounts()!';
+  END IF;
+
+  -- Admin grants 12-month verification badge -> verify metadata in admin_list_verified_accounts + admin_get_phase6_overview
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin, 'session_id', v_admin_sid, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
+
+  v_res := public.admin_set_verification_badge('user', v_user11, true, 'timed 12m', 12);
+  IF NOT COALESCE((v_res->>'success')::boolean, false)
+     OR (v_res->>'verified_duration_months')::int <> 12
+     OR (v_res->>'verified_granted_at') IS NULL THEN
+    RAISE EXCEPTION 'TEST11_FAIL timed grant did not return expected metadata: %', v_res;
+  END IF;
+
+  v_dir := public.admin_list_verified_accounts();
+  SELECT el INTO v_entry
+  FROM jsonb_array_elements(v_dir) el
+  WHERE (el->>'id')::uuid = v_user11;
+
+  IF v_entry IS NULL
+     OR NOT COALESCE((v_entry->>'verified')::boolean, false)
+     OR (v_entry->>'validity_status') <> 'active'
+     OR (v_entry->>'verified_duration_months')::int <> 12
+     OR (v_entry->>'days_remaining')::int < 360 THEN
+    RAISE EXCEPTION 'TEST11_FAIL admin_list_verified_accounts timed entry mismatch: %', v_entry;
+  END IF;
+
+  v_ov := public.admin_get_phase6_overview();
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_ov->'verified_users') el
+    WHERE (el->>'id')::uuid = v_user11 AND (el->>'validity_status') = 'active'
+  ) THEN
+    RAISE EXCEPTION 'TEST11_FAIL admin_get_phase6_overview()->verified_users missing user11';
+  END IF;
+
+  -- Expiring soon (<= 7 days) & Expired states
+  UPDATE public.profiles SET verified_until = now() + interval '3 days' WHERE id = v_user11;
+  SELECT el INTO v_entry FROM jsonb_array_elements(public.admin_list_verified_accounts()) el WHERE (el->>'id')::uuid = v_user11;
+  IF (v_entry->>'validity_status') <> 'expiring_soon' THEN
+    RAISE EXCEPTION 'TEST11_FAIL expected expiring_soon, got %', v_entry;
+  END IF;
+
+  UPDATE public.profiles SET verified_until = now() - interval '1 day' WHERE id = v_user11;
+  SELECT el INTO v_entry FROM jsonb_array_elements(public.admin_list_verified_accounts()) el WHERE (el->>'id')::uuid = v_user11;
+  IF (v_entry->>'validity_status') <> 'expired' OR COALESCE((v_entry->>'verified')::boolean, true) THEN
+    RAISE EXCEPTION 'TEST11_FAIL expected expired & verified=false, got %', v_entry;
+  END IF;
+
+  -- Permanent grant (0 months)
+  v_res := public.admin_set_verification_badge('user', v_user11, true, 'perm', 0);
+  SELECT el INTO v_entry FROM jsonb_array_elements(public.admin_list_verified_accounts()) el WHERE (el->>'id')::uuid = v_user11;
+  IF (v_entry->>'validity_status') <> 'permanent'
+     OR NOT COALESCE((v_entry->>'is_permanent')::boolean, false)
+     OR (v_entry->>'verified_duration_months')::int <> 0 THEN
+    RAISE EXCEPTION 'TEST11_FAIL expected permanent entry, got %', v_entry;
+  END IF;
+
+  -- Revoke clears badge & validity metadata
+  v_res := public.admin_set_verification_badge('user', v_user11, false, 'revoke clean', 12);
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(public.admin_list_verified_accounts()) el WHERE (el->>'id')::uuid = v_user11) THEN
+    RAISE EXCEPTION 'TEST11_FAIL revoked user still listed in admin_list_verified_accounts()';
+  END IF;
+
+  RAISE NOTICE 'PASS TEST 11: Verified Accounts Directory RPC, validity_status (active/expiring_soon/expired/permanent), duration metadata & staff RBAC isolation';
+END $verify_p6_round5$;
+
 ROLLBACK;

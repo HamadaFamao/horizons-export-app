@@ -367,36 +367,70 @@ export default function BusinessPagesHub() {
             </div>
           ) : (
             <>
-              {/* Hero Card: full-bleed cover banner flush to upper page boundary */}
+              {/* Hero Card: uncropped full-visibility cover banner */}
               <div className="sm:rounded-b-3xl overflow-hidden border-b sm:border border-white/10 bg-white/[0.03]">
-                <div className="relative w-full h-56 sm:h-72 md:h-80 bg-gradient-to-r from-amber-900/40 via-slate-900 to-fuchsia-900/40">
-                  {detail.cover_url && (
-                    <img src={detail.cover_url} alt={detail.name} className="w-full h-full object-cover object-center" />
-                  )}
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#08090f] via-[#08090f]/15 to-transparent" />
-                  <button
-                    type="button"
-                    onClick={() => navigate('/business')}
-                    aria-label={isAr ? 'العودة إلى دليل الأعمال' : 'Back to Business Directory'}
-                    className="absolute top-3 start-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 hover:bg-black/80 border border-white/20 px-3 py-1.5 text-xs font-medium text-white backdrop-blur transition"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    <span className="hidden sm:inline">{isAr ? 'الأعمال' : 'Directory'}</span>
-                  </button>
-                  {(detail.is_owner || (user?.id && detail.owner_user_id === user.id)) && (
+                {detail.cover_url ? (
+                  <div className="relative w-full overflow-hidden bg-[#0a0c14]">
+                    <img
+                      src={detail.cover_url}
+                      alt=""
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 h-full w-full object-cover blur-2xl scale-110 opacity-45"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-[#08090f]/75" />
+                    <img
+                      src={detail.cover_url}
+                      alt={detail.name}
+                      className="relative z-10 block w-full h-auto max-h-[360px] sm:max-h-[420px] object-contain mx-auto"
+                    />
                     <button
                       type="button"
-                      onClick={() => openEditModal(detail)}
-                      title={isAr ? 'تعديل الغلاف والشعار' : 'Edit cover & logo'}
-                      className="absolute top-3 end-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/20 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur transition"
+                      onClick={() => navigate('/business')}
+                      aria-label={isAr ? 'العودة إلى دليل الأعمال' : 'Back to Business Directory'}
+                      className="absolute top-3 start-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/20 px-3 py-1.5 text-xs font-medium text-white backdrop-blur transition"
                     >
-                      <Camera className="w-3.5 h-3.5 text-amber-300" />
-                      {isAr ? 'تغيير الغلاف' : 'Edit Cover'}
+                      <ArrowLeft className="w-4 h-4" />
+                      <span className="hidden sm:inline">{isAr ? 'الأعمال' : 'Directory'}</span>
                     </button>
-                  )}
-                </div>
+                    {(detail.is_owner || (user?.id && detail.owner_user_id === user.id)) && (
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(detail)}
+                        title={isAr ? 'تعديل الغلاف والشعار' : 'Edit cover & logo'}
+                        className="absolute top-3 end-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/20 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur transition"
+                      >
+                        <Camera className="w-3.5 h-3.5 text-amber-300" />
+                        {isAr ? 'تغيير الغلاف' : 'Edit Cover'}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="relative w-full h-36 sm:h-48 bg-gradient-to-r from-amber-900/40 via-slate-900 to-fuchsia-900/40 overflow-hidden">
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#08090f] via-[#08090f]/15 to-transparent" />
+                    <button
+                      type="button"
+                      onClick={() => navigate('/business')}
+                      aria-label={isAr ? 'العودة إلى دليل الأعمال' : 'Back to Business Directory'}
+                      className="absolute top-3 start-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/55 hover:bg-black/80 border border-white/20 px-3 py-1.5 text-xs font-medium text-white backdrop-blur transition"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      <span className="hidden sm:inline">{isAr ? 'الأعمال' : 'Directory'}</span>
+                    </button>
+                    {(detail.is_owner || (user?.id && detail.owner_user_id === user.id)) && (
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(detail)}
+                        title={isAr ? 'تعديل الغلاف والشعار' : 'Edit cover & logo'}
+                        className="absolute top-3 end-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/20 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur transition"
+                      >
+                        <Camera className="w-3.5 h-3.5 text-amber-300" />
+                        {isAr ? 'تغيير الغلاف' : 'Edit Cover'}
+                      </button>
+                    )}
+                  </div>
+                )}
 
-                <div className="px-4 sm:px-6 pb-5 -mt-12 relative space-y-4">
+                <div className="px-4 sm:px-6 pt-4 pb-5 relative space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                     <div className="flex items-end gap-3.5">
                       <div className="relative shrink-0">

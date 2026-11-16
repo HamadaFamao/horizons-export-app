@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bell, CheckCircle2, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
+import { localizeAdminSystemMessage } from '@/lib/localizeSystemNotification';
 import { cn } from '@/lib/utils';
 
 const MESSAGE_SELECT = `
@@ -21,6 +23,9 @@ const MESSAGE_SELECT = `
 
 export default function UserNotificationBell() {
   const { user } = useAuth();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.resolvedLanguage || i18n.language || 'en';
+  const dir = typeof i18n.dir === 'function' ? i18n.dir() : 'ltr';
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -112,9 +117,11 @@ export default function UserNotificationBell() {
       return;
     }
 
-    setMessages((current) => current.map((item) => (
-      item.id === messageId ? { ...item, is_read: true, read_at: readAt } : item
-    )));
+    setMessages((current) =>
+      current.map((item) =>
+        item.id === messageId ? { ...item, is_read: true, read_at: readAt } : item
+      )
+    );
     setUnreadCount((count) => Math.max(0, count - 1));
   };
 
@@ -159,12 +166,12 @@ export default function UserNotificationBell() {
   if (!user?.id) return null;
 
   return (
-    <div ref={panelRef} className="relative">
+    <div ref={panelRef} className="relative" dir={dir}>
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         className="relative rounded-lg p-2 transition hover:bg-gray-100"
-        aria-label="Notifications"
+        aria-label={t('s1.notifications.bell_aria')}
         aria-expanded={open}
       >
         <Bell className="h-5 w-5 text-gray-700" />
@@ -176,16 +183,21 @@ export default function UserNotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 flex max-h-96 w-96 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl">
+        <div className="absolute end-0 z-50 mt-2 flex max-h-96 w-96 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white shadow-xl">
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-            <h3 className="font-semibold text-gray-900">الإشعارات والرسائل</h3>
+            <h3 className="font-semibold text-gray-900">{t('s1.notifications.title')}</h3>
             <div className="flex items-center gap-2">
               {unreadCount > 0 && (
                 <button type="button" onClick={markAllAsRead} className="text-xs font-medium text-indigo-600">
-                  تحديد الكل كمقروء
+                  {t('s1.notifications.mark_all_read')}
                 </button>
               )}
-              <button type="button" onClick={() => setOpen(false)} className="text-gray-400" aria-label="Close notifications">
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="text-gray-400"
+                aria-label={t('s1.notifications.close')}
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -193,28 +205,47 @@ export default function UserNotificationBell() {
 
           <div className="flex-1 overflow-y-auto">
             {loading ? (
-              <div className="py-8 text-center text-sm text-gray-400">جاري التحميل...</div>
+              <div className="py-8 text-center text-sm text-gray-400">{t('s1.notifications.loading')}</div>
             ) : messages.length === 0 ? (
-              <div className="py-8 text-center text-sm text-gray-500">لا توجد رسائل</div>
-            ) : messages.map((message) => (
-              <div
-                key={message.id}
-                onClick={() => markAsRead(message.id)}
-                className={cn('flex cursor-pointer items-start gap-3 border-b border-gray-100 px-4 py-3', !message.is_read && 'bg-indigo-50')}
-              >
-                {!message.is_read ? <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-indigo-500" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-gray-300" />}
-                <div className="min-w-0 flex-1">
-                  {message.admin_messages?.title && <h4 className="truncate text-sm font-semibold text-gray-900">{message.admin_messages.title}</h4>}
-                  <p className="line-clamp-2 text-sm text-gray-600">{message.admin_messages?.content}</p>
-                  <time className="mt-1 block text-xs text-gray-400" dateTime={message.created_at}>
-                    {new Date(message.created_at).toLocaleDateString('ar-EG')}
-                  </time>
-                </div>
-                <button type="button" onClick={(event) => deleteMessage(event, message.id)} className="shrink-0 text-gray-400 hover:text-red-500" aria-label="Delete message">
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
+              <div className="py-8 text-center text-sm text-gray-500">{t('s1.notifications.empty')}</div>
+            ) : (
+              messages.map((message) => {
+                const localized = localizeAdminSystemMessage(message.admin_messages, t);
+                return (
+                  <div
+                    key={message.id}
+                    onClick={() => markAsRead(message.id)}
+                    className={cn(
+                      'flex cursor-pointer items-start gap-3 border-b border-gray-100 px-4 py-3',
+                      !message.is_read && 'bg-indigo-50'
+                    )}
+                  >
+                    {!message.is_read ? (
+                      <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-indigo-500" />
+                    ) : (
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-gray-300" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      {localized.title && (
+                        <h4 className="truncate text-sm font-semibold text-gray-900">{localized.title}</h4>
+                      )}
+                      <p className="line-clamp-2 text-sm text-gray-600">{localized.content}</p>
+                      <time className="mt-1 block text-xs text-gray-400" dateTime={message.created_at}>
+                        {new Date(message.created_at).toLocaleDateString(lang)}
+                      </time>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(event) => deleteMessage(event, message.id)}
+                      className="shrink-0 text-gray-400 hover:text-red-500"
+                      aria-label={t('s1.notifications.delete_message')}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       )}

@@ -207,6 +207,7 @@ export default function PostCard({
 
   const videoRef = useRef(null);
   const [videoSize, setVideoSize] = useState(null);
+  const [videoFrameReady, setVideoFrameReady] = useState(false);
   const previewMuted = useRef(true);
   const [cardMuted, setCardMuted] = useState(true);
 
@@ -228,6 +229,8 @@ export default function PostCard({
   useEffect(() => {
     previewMuted.current = true;
     setCardMuted(true);
+    setVideoSize(null);
+    setVideoFrameReady(false);
   }, [mediaUrl, post.id]);
 
   const commentsButton = useRef(null);
@@ -1078,21 +1081,30 @@ export default function PostCard({
             <div
               className="famo-post-video relative mx-auto w-full"
               style={{
-                aspectRatio: videoSize?.url === mediaUrl ? videoSize.ratio : '16/9',
-                '--post-video-ratio': videoSize?.url === mediaUrl ? videoSize.ratio : '16/9',
+                aspectRatio:
+                  videoSize?.url === mediaUrl
+                    ? videoSize.ratio
+                    : post.content_kind === 'moment'
+                      ? '9 / 16'
+                      : '4 / 5',
+                '--post-video-ratio':
+                  videoSize?.url === mediaUrl
+                    ? videoSize.ratio
+                    : post.content_kind === 'moment'
+                      ? '9 / 16'
+                      : '4 / 5',
               }}
             >
               <video
                 ref={videoRef}
                 src={mediaUrl}
-                className="h-full w-full object-contain"
+                className="h-full w-full object-cover"
                 style={filterCss !== 'none' ? { filter: filterCss } : undefined}
                 loop={!hasTrim}
                 controls={!silentPreview && playing}
                 muted={silentPreview}
-                preload="metadata"
+                preload={cardInView ? 'auto' : 'metadata'}
                 playsInline
-                poster={thumbnailUrl || undefined}
                 onLoadedMetadata={(event) => {
                   const video = event.currentTarget;
                   if (video.videoWidth && video.videoHeight) {
@@ -1104,10 +1116,24 @@ export default function PostCard({
                   if (!silentPreview) restorePlayback(video, readPlayback(mediaUrl));
                   if (trimStart > 0 && video.currentTime < trimStart) {
                     video.currentTime = trimStart;
+                  } else if (
+                    !silentPreview &&
+                    video.paused &&
+                    video.currentTime === 0 &&
+                    Number.isFinite(video.duration) &&
+                    video.duration > 0.1
+                  ) {
+                    try {
+                      video.currentTime = 0.01;
+                    } catch {
+                      /* Ignore browsers disallowing pre-play seek. */
+                    }
                   }
                   applyVideoSound(video);
                   setCardMuted(video.muted || video.volume === 0);
                 }}
+                onLoadedData={() => setVideoFrameReady(true)}
+                onSeeked={() => setVideoFrameReady(true)}
                 onVolumeChange={(event) => {
                   const video = event.currentTarget;
                   setCardMuted(video.muted || video.volume === 0);
@@ -1140,7 +1166,10 @@ export default function PostCard({
                   flushWatchProgress(false);
                   if (!silentPreview) savePlayback(mediaUrl, playbackState(video));
                 }}
-                onPlay={() => setPlaying(true)}
+                onPlay={() => {
+                  setVideoFrameReady(true);
+                  setPlaying(true);
+                }}
                 onPause={(event) => {
                   if (!silentPreview) savePlayback(mediaUrl, playbackState(event.currentTarget));
                   watchRef.current.lastTime = null;
@@ -1161,6 +1190,15 @@ export default function PostCard({
                   }
                 }}
               />
+
+              {!videoFrameReady && !playing && thumbnailUrl && (
+                <img
+                  src={thumbnailUrl}
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                />
+              )}
 
               <InteractiveMediaOverlays
                 overlays={overlays}

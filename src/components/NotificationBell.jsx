@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { loadAdminNotifications, FAMO_SYSTEM_LOGO, FAMO_READ_EVENT, markFamoMessagesRead } from '@/lib/adminMessages';
+import { localizeAdminSystemMessage, localizeNotificationRow } from '@/lib/localizeSystemNotification';
 import { useToast } from '@/components/ui/use-toast';
 
 const OFFICIAL_SYSTEM_TYPES = new Set([
@@ -58,6 +59,7 @@ const NOTIFICATION_ICONS = {
   post_comment: { icon: MessageCircle, color: 'text-blue-500', bg: 'bg-blue-50' },
   post_save: { icon: Bookmark, color: 'text-indigo-500', bg: 'bg-indigo-50' },
   post_repost: { icon: Share2, color: 'text-green-500', bg: 'bg-green-50' },
+  post_share: { icon: Share2, color: 'text-sky-500', bg: 'bg-sky-50' },
   post_gift: { icon: Gift, color: 'text-purple-500', bg: 'bg-purple-50' },
   comment_reply: { icon: MessageCircle, color: 'text-green-500', bg: 'bg-green-50' },
   gift_received: { icon: Gift, color: 'text-amber-500', bg: 'bg-amber-50' },
@@ -71,6 +73,7 @@ const NOTIFICATION_MESSAGE_KEYS = {
   post_comment: 's1.notifications.msg_post_comment',
   post_save: 's1.notifications.msg_post_save',
   post_repost: 's1.notifications.msg_post_repost',
+  post_share: 's1.notifications.msg_post_share',
   post_gift: 's1.notifications.msg_post_gift',
   comment_reply: 's1.notifications.msg_comment_reply',
   gift_received: 's1.notifications.msg_gift_received',
@@ -401,7 +404,7 @@ export default function NotificationBell({ className }) {
                     notif.type === 'live_invitation' ? liveInvites[notif.entity_id] : null;
                   const isOfficialSystem =
                     OFFICIAL_SYSTEM_TYPES.has(notif.type) ||
-                    (!notif.actor_profile_id && Boolean(notif.message));
+                    (!notif.actor_profile_id && Boolean(notif.message) && notif.type !== 'post_gift');
                   const msgKey = NOTIFICATION_MESSAGE_KEYS[notif.type];
                   const actorName = notif.actor_name || t('s1.common.someone');
 
@@ -420,12 +423,14 @@ export default function NotificationBell({ className }) {
                             })
                         : t('s1.notifications.live_invite_unavailable')
                       : notif.type === 'admin_system'
-                        ? [notif.title, notif.content].filter(Boolean).join(' — ')
-                        : isOfficialSystem && notif.message
-                          ? notif.message
-                          : msgKey
-                            ? t(msgKey, { name: actorName })
-                            : notif.message || t('s1.notifications.new_notification');
+                        ? localizeAdminSystemMessage(notif, t).combined
+                        : notif.type === 'post_gift'
+                          ? localizeNotificationRow(notif, t)
+                          : isOfficialSystem && notif.message
+                            ? localizeNotificationRow(notif, t)
+                            : msgKey
+                              ? t(msgKey, { name: actorName })
+                              : notif.message || t('s1.notifications.new_notification');
 
                   return (
                     <div

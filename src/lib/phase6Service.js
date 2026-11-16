@@ -568,6 +568,12 @@ export async function adminSearchUsersForVerification(query) {
   return Array.isArray(data) ? data : [];
 }
 
+export async function adminListVerifiedAccounts() {
+  const { data, error } = await supabase.rpc('admin_list_verified_accounts');
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
 export async function adminListFamilyCreationRequests() {
   const { data, error } = await supabase.rpc('admin_list_family_creation_requests');
   if (error) throw error;

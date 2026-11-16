@@ -47,9 +47,9 @@
 }
 @media(prefers-reduced-motion:reduce) { .famo-post { transition:none; } }
 
-/* Natural video dimensions: full post width without portrait letterboxing or cropping. */
-.famo-post:not(.famo-post--typing) .famo-post-video { aspect-ratio:auto!important; background:#000; }
-.famo-post:not(.famo-post--typing) .famo-post-video video { display:block; width:100%; height:auto; max-height:min(72dvh,640px); aspect-ratio:var(--post-video-ratio, 16 / 9); object-fit:contain; margin-inline:auto; }
+/* Natural video dimensions: full-bleed card width without OG poster windowboxing. */
+.famo-post:not(.famo-post--typing) .famo-post-video { width:100%; overflow:hidden; aspect-ratio:auto!important; background:#000; }
+.famo-post:not(.famo-post--typing) .famo-post-video video { display:block; width:100%; height:auto; max-height:min(84dvh,760px); aspect-ratio:var(--post-video-ratio, 4 / 5); object-fit:cover; margin-inline:auto; }
 .famo-post--dark .social-identity__body strong { color:#ffffff; }
 .famo-post--dark .social-identity__body small { color:rgba(255,255,255,0.6); }
 .famo-post--dark .social-identity__avatar { border-color:#111420; }

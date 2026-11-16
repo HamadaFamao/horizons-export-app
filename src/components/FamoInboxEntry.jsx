@@ -4,14 +4,15 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { FAMO_SYSTEM_LOGO, FAMO_READ_EVENT, loadFamoMessages } from '@/lib/adminMessages';
+import { localizeAdminSystemMessage } from '@/lib/localizeSystemNotification';
 
 export default function FamoInboxEntry() {
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
-  const [summary, setSummary] = useState({ unread: 0, content: null, loadFailed: false });
+  const [summary, setSummary] = useState({ unread: 0, latestMsg: null, loadFailed: false });
 
   useEffect(() => {
-    setSummary({ unread: 0, content: null, loadFailed: false });
+    setSummary({ unread: 0, latestMsg: null, loadFailed: false });
     if (!user?.id) return;
     let active = true;
     const refresh = async () => {
@@ -24,13 +25,13 @@ export default function FamoInboxEntry() {
         if (active) {
           setSummary({
             unread: count.data?.unread || 0,
-            content: rows[0]?.content || null,
+            latestMsg: rows[0] || null,
             loadFailed: false,
           });
         }
       } catch {
         if (active) {
-          setSummary((previous) => ({ ...previous, content: null, loadFailed: true }));
+          setSummary((previous) => ({ ...previous, latestMsg: null, loadFailed: true }));
         }
       }
     };
@@ -60,8 +61,12 @@ export default function FamoInboxEntry() {
 
   if (!user) return null;
 
+  const localizedPreview = summary.latestMsg
+    ? localizeAdminSystemMessage(summary.latestMsg, t)
+    : null;
   const previewText =
-    summary.content ||
+    localizedPreview?.content ||
+    localizedPreview?.title ||
     (summary.loadFailed ? t('s2.inbox.famoOpenToLoad') : t('s2.inbox.famoOfficialMessages'));
 
   return (
