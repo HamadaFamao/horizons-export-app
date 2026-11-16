@@ -73,7 +73,7 @@ export default function FriendsPicker({
     return (
       <section
         dir={i18n.dir()}
-        className="famo-share-people"
+        className="famo-share-people w-full max-w-full min-w-0 overflow-hidden"
         aria-label={t('s2.inbox.chooseFriend')}
       >
         <label className="famo-share-search">

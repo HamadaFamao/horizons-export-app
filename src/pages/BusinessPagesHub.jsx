@@ -1135,6 +1135,9 @@ export default function BusinessPagesHub() {
             if (!open) setShareTarget(null);
           }}
           page={shareTarget}
+          onPublished={() => {
+            if (slugOrId) fetchDetail();
+          }}
         />
       )}
     </div>

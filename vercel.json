@@ -36,6 +36,14 @@
       "dest": "/api/social-preview?postId=$1"
     },
     {
+      "src": "/share-image/business/([a-zA-Z0-9_-]{2,120})/([a-f0-9]{16})",
+      "dest": "/api/social-image?businessKey=$1&v=$2"
+    },
+    {
+      "src": "/business/([a-zA-Z0-9_-]{2,120})/?",
+      "dest": "/api/social-preview?businessKey=$1"
+    },
+    {
       "src": "/privacy/?",
       "dest": "/privacy/index.html"
     },

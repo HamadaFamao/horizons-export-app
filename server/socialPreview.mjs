@@ -6,6 +6,7 @@ export const FALLBACK_IMAGE = Object.freeze({
   url: `${ORIGIN}/branding/logo-primary.png`, type: 'image/png', width: 1024, height: 1024,
 });
 const POST_ID = /^[1-9][0-9]{0,17}$/;
+const BUSINESS_KEY = /^[a-zA-Z0-9_-]{2,120}$/;
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const short = (value, max) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
@@ -15,6 +16,14 @@ export function postIdFromRequest(url) {
   if (route) return route[1];
   const id = parsed.pathname === '/api/social-preview' ? parsed.searchParams.get('postId') : null;
   return POST_ID.test(id || '') ? id : null;
+}
+
+export function businessKeyFromRequest(url) {
+  const parsed = new URL(url, ORIGIN);
+  const route = parsed.pathname.match(/^\/business\/([a-zA-Z0-9_-]{2,120})\/?$/);
+  if (route) return BUSINESS_KEY.test(route[1]) ? route[1] : null;
+  const key = parsed.pathname === '/api/social-preview' ? parsed.searchParams.get('businessKey') : null;
+  return BUSINESS_KEY.test(key || '') ? key : null;
 }
 
 export function anonymousConfig(env) {
@@ -54,8 +63,38 @@ export async function fetchPublicPost(id, config, fetcher = fetch) {
   return { post, apiOrigin: url };
 }
 
+export async function fetchPublicBusinessPage(slugOrId, config, fetcher = fetch) {
+  if (!BUSINESS_KEY.test(slugOrId || '')) return null;
+  const { url, key } = anonymousConfig(config);
+  const headers = { apikey: key, 'Content-Type': 'application/json' };
+  if (!key.startsWith('sb_publishable_')) headers.Authorization = `Bearer ${key}`;
+  const response = await fetcher(`${url}/rest/v1/rpc/get_business_page_detail`, {
+    method: 'POST', headers, body: JSON.stringify({ p_slug_or_id: slugOrId }),
+    cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(4000),
+  });
+  if (!response.ok) return null;
+  const data = await response.json();
+  const page = data?.success === true ? data.page : null;
+  if (!page?.id || page.is_active === false) return null;
+  return { page, apiOrigin: url };
+}
+
 export function publicPostImageSource(post, apiOrigin) {
   return safeImageUrl(post.type === 'photo' ? post.media_url : post.thumbnail_url, apiOrigin);
+}
+
+export function publicBusinessStorageImageSource(page, apiOrigin, versionHash = null) {
+  const candidates = [page?.cover_url, page?.logo_url]
+    .map(c => safeImageUrl(c, apiOrigin))
+    .filter(Boolean);
+  if (candidates.length === 0) return null;
+  if (versionHash) {
+    const matched = candidates.find(
+      u => createHash('sha256').update(u).digest('hex').slice(0, 16) === versionHash
+    );
+    if (matched) return matched;
+  }
+  return candidates[0];
 }
 
 export async function readPublicImage(url, fetcher = fetch, prefix = false) {
@@ -75,8 +114,43 @@ async function previewImage(post, apiOrigin, fetcher) {
   } catch { return FALLBACK_IMAGE; }
 }
 
-// Future content types can supply another public-only resolver and the same
-// metadata renderer. No room/session/Live metadata is enabled by this release.
+async function resolveBusinessImage(page, canonicalKey, apiOrigin, fetcher) {
+  const candidates = [page?.cover_url, page?.logo_url];
+  for (const candidate of candidates) {
+    const storageUrl = safeImageUrl(candidate, apiOrigin);
+    if (storageUrl) {
+      try {
+        const { type, width, height } = await readPublicImage(storageUrl, fetcher, true);
+        const version = createHash('sha256').update(storageUrl).digest('hex').slice(0, 16);
+        return {
+          url: `${ORIGIN}/share-image/business/${encodeURIComponent(canonicalKey)}/${version}`,
+          type,
+          width,
+          height,
+        };
+      } catch {
+        continue;
+      }
+    }
+    if (typeof candidate === 'string' && candidate.startsWith('/') && !candidate.startsWith('//')) {
+      const lower = candidate.toLowerCase();
+      const type = lower.endsWith('.webp')
+        ? 'image/webp'
+        : lower.endsWith('.jpg') || lower.endsWith('.jpeg')
+          ? 'image/jpeg'
+          : 'image/png';
+      return { url: `${ORIGIN}${candidate}`, type };
+    }
+    if (
+      typeof candidate === 'string' &&
+      /^https:\/\/images\.unsplash\.com\/photo-[a-zA-Z0-9_-]+(\?[a-zA-Z0-9=&_-]+)?$/.test(candidate)
+    ) {
+      return { url: candidate, type: 'image/jpeg', width: 1200, height: 630 };
+    }
+  }
+  return FALLBACK_IMAGE;
+}
+
 export async function resolvePostPreview(id, config, fetcher = fetch) {
   const generic = { title: 'Famo', description: 'Open Famo to view this post. Access rules apply.', canonical: `${ORIGIN}${POST_ID.test(id || '') ? `/post/${id}` : ''}`, image: FALLBACK_IMAGE, public: false };
   if (!POST_ID.test(id || '')) return generic;
@@ -90,6 +164,35 @@ export async function resolvePostPreview(id, config, fetcher = fetch) {
     const image = await previewImage(post, apiOrigin, fetcher);
     return { ...generic, public: true, title: `${creator} · ${label} on Famo${caption ? ` — ${short(caption, 70)}` : ''}`, description: caption || `${label} by ${creator}. Discover their moments on Famo.`, image };
   } catch { return generic; }
+}
+
+export async function resolveBusinessPreview(slugOrId, config, fetcher = fetch) {
+  const generic = {
+    title: 'Famo Business Pages',
+    description: 'Discover verified businesses and creators on Famo.',
+    canonical: `${ORIGIN}${BUSINESS_KEY.test(slugOrId || '') ? `/business/${slugOrId}` : '/business'}`,
+    image: FALLBACK_IMAGE,
+    public: false,
+  };
+  if (!BUSINESS_KEY.test(slugOrId || '')) return generic;
+  try {
+    const resolved = await fetchPublicBusinessPage(slugOrId, config, fetcher);
+    if (!resolved) return generic;
+    const { page, apiOrigin } = resolved;
+    const canonicalKey = short(page.slug, 120) || String(page.id);
+    const name = short(page.name, 80) || 'Famo Business';
+    const desc = short(page.tagline || page.bio, 180) || `${name} — Official Business Page on Famo.`;
+    const image = await resolveBusinessImage(page, canonicalKey, apiOrigin, fetcher);
+    return {
+      title: `${name} | Famo Business`,
+      description: desc,
+      canonical: `${ORIGIN}/business/${encodeURIComponent(canonicalKey)}`,
+      image,
+      public: true,
+    };
+  } catch {
+    return generic;
+  }
 }
 
 export function renderPreviewHtml(shell, preview) {

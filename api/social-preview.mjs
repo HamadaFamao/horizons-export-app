@@ -1,5 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { postIdFromRequest, resolvePostPreview, renderPreviewHtml } from '../server/socialPreview.mjs';
+import {
+  businessKeyFromRequest,
+  postIdFromRequest,
+  resolveBusinessPreview,
+  resolvePostPreview,
+  renderPreviewHtml,
+} from '../server/socialPreview.mjs';
 
 // Packaged together with the SAME deployment's Vite shell, never fetched from
 // Production (which might already point at a different frontend release).
@@ -13,7 +19,10 @@ export default async function handler(req, res) {
   if (!['GET', 'HEAD'].includes(req.method)) {
     res.setHeader('Allow', 'GET, HEAD'); res.statusCode = 405; res.end(); return;
   }
-  const preview = await resolvePostPreview(postIdFromRequest(req.url), process.env);
+  const bizKey = businessKeyFromRequest(req.url);
+  const preview = bizKey
+    ? await resolveBusinessPreview(bizKey, process.env)
+    : await resolvePostPreview(postIdFromRequest(req.url), process.env);
   res.statusCode = 200;
   res.end(req.method === 'HEAD' ? undefined : renderPreviewHtml(shell, preview));
 }

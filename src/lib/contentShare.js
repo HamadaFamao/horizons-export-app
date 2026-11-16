@@ -23,7 +23,9 @@ export function internalSharePath(value, origin) {
     if (url.username||url.password||url.search||url.hash) return null;
     for (const [kind, route] of Object.entries(routes)) {
       if(url.pathname.startsWith(`/${route}/`)) {
-        const content={kind,id:url.pathname.slice(route.length+2)};
+        const rawId = url.pathname.slice(route.length + 2).replace(/\/+$/, '');
+        if (kind === 'business' && /^[a-zA-Z0-9_-]{2,120}$/.test(rawId)) return `/business/${rawId}`;
+        const content={kind,id:rawId};
         if(sharePath(content)===url.pathname)return url.pathname;
       }
     }

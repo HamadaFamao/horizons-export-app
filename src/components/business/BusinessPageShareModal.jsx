@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -12,8 +13,8 @@ import {
   Send,
   Share2,
   Sparkles,
+  X,
 } from 'lucide-react';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
@@ -21,8 +22,14 @@ import { useAuth } from '@/contexts/AuthContext';
 import FriendsPicker from '@/components/FriendsPicker';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { shareBusinessPageToFeed } from '@/lib/phase6Service';
+import '@/components/famo-share-sheet.css';
 
-export default function BusinessPageShareModal({ open, onOpenChange, page }) {
+export default function BusinessPageShareModal({
+  open,
+  onOpenChange,
+  page,
+  onPublished = null,
+}) {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
   const navigate = useNavigate();
@@ -34,17 +41,36 @@ export default function BusinessPageShareModal({ open, onOpenChange, page }) {
   const [publishingFeed, setPublishingFeed] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  if (!page) return null;
+  useEffect(() => {
+    if (!open || !page) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e) => {
+      if (e.key === 'Escape' && !publishingFeed) {
+        onOpenChange?.(false);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [open, page, publishingFeed, onOpenChange]);
 
-  const pageUrl = `${window.location.origin}/business/${page.slug || page.id}`;
+  if (!open || !page) return null;
+
+  const shareOrigin =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+      ? window.location.origin
+      : 'https://getfamo.com';
+  const pageUrl = `${shareOrigin}/business/${page.slug || page.id}`;
   const shareTitle = page.name || 'Famo Business Page';
-  const shareText = page.tagline
-    ? `${shareTitle} — ${page.tagline}`
-    : shareTitle;
+  const shareText = page.tagline ? `${shareTitle} — ${page.tagline}` : shareTitle;
 
   const handlePublishToFeed = async () => {
     if (!user?.id) {
-      onOpenChange(false);
+      onOpenChange?.(false);
       navigate('/login');
       return;
     }
@@ -56,7 +82,8 @@ export default function BusinessPageShareModal({ open, onOpenChange, page }) {
         description: t('phase7.business_share.published_feed_desc'),
       });
       setFeedCaption('');
-      onOpenChange(false);
+      onPublished?.();
+      onOpenChange?.(false);
     } catch (err) {
       const code = String(err?.message || '');
       toast({
@@ -128,160 +155,208 @@ export default function BusinessPageShareModal({ open, onOpenChange, page }) {
     },
   ];
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+  const visualBannerSrc = page.cover_url || page.logo_url || null;
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[130] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-hidden overscroll-none"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !publishingFeed) {
+          onOpenChange?.(false);
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
         dir={i18n.dir()}
-        className="max-w-lg w-[95vw] max-h-[88dvh] overflow-y-auto bg-[#0f111a] border border-white/15 text-white p-5 space-y-4"
+        className="w-full sm:max-w-md max-w-full max-h-[88dvh] sm:max-h-[85dvh] flex flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl bg-[#0f111a] border-t sm:border border-white/15 text-white shadow-2xl box-border"
       >
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-base font-bold">
-            <Share2 className="w-5 h-5 text-amber-400" />
-            {t('phase7.business_share.modal_title')}
-          </DialogTitle>
-          <DialogDescription className="text-xs text-white/65">
-            {t('phase7.business_share.modal_subtitle')}
-          </DialogDescription>
-        </DialogHeader>
+        {/* Pinned Header */}
+        <div className="shrink-0 px-4 pt-4 pb-3 border-b border-white/10 flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
+            <h2 className="flex items-center gap-2 text-base font-bold text-white truncate">
+              <Share2 className="w-5 h-5 text-amber-400 shrink-0" />
+              <span className="truncate">{t('phase7.business_share.modal_title')}</span>
+            </h2>
+            <p className="text-xs text-white/65 line-clamp-2">
+              {t('phase7.business_share.modal_subtitle')}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={publishingFeed}
+            onClick={() => onOpenChange?.(false)}
+            aria-label={t('s1.share.close')}
+            className="shrink-0 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
-        {/* Preview Strip */}
-        <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3">
-          <div className="w-11 h-11 rounded-xl bg-[#161926] overflow-hidden shrink-0 flex items-center justify-center border border-white/10">
-            {page.logo_url ? (
-              <img src={page.logo_url} alt={page.name} className="w-full h-full object-cover" />
-            ) : (
-              <Building2 className="w-5 h-5 text-amber-400" />
+        {/* Scrollable Vertical-Only Body */}
+        <div className="flex-1 min-h-0 w-full max-w-full overflow-y-auto overflow-x-hidden overscroll-contain touch-pan-y p-4 space-y-3.5">
+          {/* Rich Link & Image Preview Strip */}
+          <div className="rounded-2xl border border-white/10 bg-white/[0.04] overflow-hidden w-full min-w-0">
+            {visualBannerSrc && (
+              <div className="h-24 w-full bg-[#161926] overflow-hidden relative">
+                <img
+                  src={visualBannerSrc}
+                  alt={page.name}
+                  className={
+                    page.cover_url
+                      ? 'w-full h-full object-cover'
+                      : 'w-full h-full object-cover blur-md scale-110 opacity-75'
+                  }
+                />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0f111a]/80 via-transparent to-transparent" />
+              </div>
             )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 font-bold text-sm text-white truncate">
-              <span className="truncate">{page.name}</span>
-              <VerifiedCheckBadge verified={page.is_verified} size="sm" />
+            <div className="p-3 flex items-center gap-3 min-w-0">
+              <div className="w-11 h-11 rounded-xl bg-[#161926] overflow-hidden shrink-0 flex items-center justify-center border border-white/10">
+                {page.logo_url ? (
+                  <img src={page.logo_url} alt={page.name} className="w-full h-full object-cover" />
+                ) : (
+                  <Building2 className="w-5 h-5 text-amber-400" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 font-bold text-sm text-white min-w-0">
+                  <span className="truncate">{page.name}</span>
+                  <VerifiedCheckBadge verified={page.is_verified} size="sm" />
+                </div>
+                {page.tagline && (
+                  <p className="text-[11px] text-white/70 truncate">{page.tagline}</p>
+                )}
+                <div className="text-[11px] text-amber-300/90 truncate" dir="ltr">
+                  {pageUrl}
+                </div>
+              </div>
             </div>
-            <div className="text-[11px] text-amber-300/90 truncate" dir="ltr">
-              {pageUrl}
+          </div>
+
+          {/* 1. Inside Famo — Publish to Public Feed */}
+          <div className="rounded-2xl border border-amber-400/25 bg-amber-500/[0.06] p-3.5 space-y-3 w-full min-w-0">
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-200">
+              <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+              <span>{t('phase7.business_share.publish_feed_heading')}</span>
             </div>
-          </div>
-        </div>
 
-        {/* 1. Inside Famo — Publish to Public Feed */}
-        <div className="rounded-2xl border border-amber-400/25 bg-amber-500/[0.06] p-3.5 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-amber-200">
-            <Sparkles className="w-4 h-4 text-amber-400" />
-            <span>{t('phase7.business_share.publish_feed_heading')}</span>
-          </div>
-
-          <Textarea
-            rows={2}
-            value={feedCaption}
-            onChange={(e) => setFeedCaption(e.target.value)}
-            maxLength={400}
-            placeholder={t('phase7.business_share.caption_placeholder', { name: page.name })}
-            className="bg-black/30 border-white/15 text-white text-xs placeholder:text-white/40"
-          />
-
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <select
-              value={visibility}
-              onChange={(e) => setVisibility(e.target.value)}
-              className="h-9 rounded-xl border border-white/15 bg-[#171a26] px-3 text-xs text-white"
-            >
-              <option value="public">{t('phase7.business_share.vis_public')}</option>
-              <option value="followers">{t('phase7.business_share.vis_followers')}</option>
-              <option value="friends">{t('phase7.business_share.vis_friends')}</option>
-            </select>
-
-            <Button
-              type="button"
-              size="sm"
-              disabled={publishingFeed}
-              onClick={handlePublishToFeed}
-              className="bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-slate-950 font-black"
-            >
-              {publishingFeed ? (
-                <Loader2 className="w-4 h-4 animate-spin me-1.5" />
-              ) : (
-                <Send className="w-3.5 h-3.5 me-1.5" />
-              )}
-              {t('phase7.business_share.publish_feed_btn')}
-            </Button>
-          </div>
-        </div>
-
-        {/* 2. Inside Famo — Direct Chat Share */}
-        {user?.id && (
-          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 space-y-2.5">
-            <div className="flex items-center gap-2 text-xs font-bold text-white/90">
-              <MessageCircle className="w-4 h-4 text-sky-400" />
-              <span>{t('phase7.business_share.send_chat_heading')}</span>
-            </div>
-            <FriendsPicker
-              variant="share"
-              ar={isRtl}
-              actionLabel={t('s1.share.share_with')}
-              onSelect={(person) => {
-                onOpenChange(false);
-                navigate(`/messages/${person.id}`, {
-                  state: {
-                    contentShare: {
-                      kind: 'business',
-                      id: String(page.id),
-                      recipient: person.id,
-                    },
-                  },
-                });
-              }}
+            <Textarea
+              rows={2}
+              value={feedCaption}
+              onChange={(e) => setFeedCaption(e.target.value)}
+              maxLength={400}
+              placeholder={t('phase7.business_share.caption_placeholder', { name: page.name })}
+              className="w-full bg-black/30 border-white/15 text-white text-xs placeholder:text-white/40"
             />
-          </div>
-        )}
 
-        {/* 3. Outside Famo — Copy Link, Native Share & External Social Apps */}
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-white/90">
-            <Globe className="w-4 h-4 text-emerald-400" />
-            <span>{t('phase7.business_share.share_outside_heading')}</span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={handleCopyLink}
-              className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 me-1.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 me-1.5" />}
-              {copied ? t('phase7.business_share.copied_btn') : t('s1.share.copy_link')}
-            </Button>
-
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={handleNativeShare}
-              className="border-amber-400/35 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 hover:text-white"
-            >
-              <Share2 className="w-3.5 h-3.5 me-1.5" />
-              {t('s1.share.share_externally')}
-            </Button>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {externalTargets.map((target) => (
-              <a
-                key={target.id}
-                href={target.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-bold transition ${target.cls}`}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <select
+                value={visibility}
+                onChange={(e) => setVisibility(e.target.value)}
+                className="h-9 rounded-xl border border-white/15 bg-[#171a26] px-3 text-xs text-white"
               >
-                <span>{target.label}</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            ))}
+                <option value="public">{t('phase7.business_share.vis_public')}</option>
+                <option value="followers">{t('phase7.business_share.vis_followers')}</option>
+                <option value="friends">{t('phase7.business_share.vis_friends')}</option>
+              </select>
+
+              <Button
+                type="button"
+                size="sm"
+                disabled={publishingFeed}
+                onClick={handlePublishToFeed}
+                className="bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-slate-950 font-black"
+              >
+                {publishingFeed ? (
+                  <Loader2 className="w-4 h-4 animate-spin me-1.5" />
+                ) : (
+                  <Send className="w-3.5 h-3.5 me-1.5" />
+                )}
+                {t('phase7.business_share.publish_feed_btn')}
+              </Button>
+            </div>
+          </div>
+
+          {/* 2. Inside Famo — Direct Chat Share */}
+          {user?.id && (
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 space-y-2.5 w-full max-w-full min-w-0 overflow-hidden">
+              <div className="flex items-center gap-2 text-xs font-bold text-white/90">
+                <MessageCircle className="w-4 h-4 text-sky-400 shrink-0" />
+                <span>{t('phase7.business_share.send_chat_heading')}</span>
+              </div>
+              <div className="w-full max-w-full min-w-0 overflow-hidden [&_input]:!text-white [&_.famo-share-search]:!bg-black/35 [&_.famo-share-search]:!border-white/15 [&_.famo-share-hint]:!text-white/55 [&_.famo-share-person]:!text-white/90">
+                <FriendsPicker
+                  variant="share"
+                  ar={isRtl}
+                  actionLabel={t('s1.share.share_with')}
+                  onSelect={(person) => {
+                    onOpenChange?.(false);
+                    navigate(`/messages/${person.id}`, {
+                      state: {
+                        contentShare: {
+                          kind: 'business',
+                          id: String(page.id),
+                          recipient: person.id,
+                        },
+                      },
+                    });
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* 3. Outside Famo — Copy Link, Native Share & External Social Apps */}
+          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5 space-y-3 w-full min-w-0">
+            <div className="flex items-center gap-2 text-xs font-bold text-white/90">
+              <Globe className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{t('phase7.business_share.share_outside_heading')}</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handleCopyLink}
+                className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              >
+                {copied ? <Check className="w-3.5 h-3.5 me-1.5 text-emerald-400 shrink-0" /> : <Copy className="w-3.5 h-3.5 me-1.5 shrink-0" />}
+                <span className="truncate">{copied ? t('phase7.business_share.copied_btn') : t('s1.share.copy_link')}</span>
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handleNativeShare}
+                className="border-amber-400/35 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 hover:text-white"
+              >
+                <Share2 className="w-3.5 h-3.5 me-1.5 shrink-0" />
+                <span className="truncate">{t('s1.share.share_externally')}</span>
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {externalTargets.map((target) => (
+                <a
+                  key={target.id}
+                  href={target.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center justify-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-bold transition ${target.cls}`}
+                >
+                  <span className="truncate">{target.label}</span>
+                  <ExternalLink className="w-3 h-3 shrink-0" />
+                </a>
+              ))}
+            </div>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </div>,
+    document.body
   );
 }

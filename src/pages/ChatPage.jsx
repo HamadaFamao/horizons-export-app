@@ -7,6 +7,7 @@ import SharedMessageText from '@/components/SharedMessageText';
 import CompactGiftIcon from '@/components/CompactGiftIcon';
 import { messagePreview, giftMessageIcon } from '@/lib/messagePreview';
 import SharedContentCard from '@/components/SharedContentCard';
+import BusinessPageEmbedCard from '@/components/business/BusinessPageEmbedCard';
 import { sharedContent, messageAttachment, mergeMessage } from '@/lib/sharedContent';
 import {
   readShareAttempt,
@@ -237,11 +238,19 @@ const MessageItem = ({
             <CompactGiftIcon key={giftIcon || 'fallback'} src={giftIcon} />
             <span className="truncate">{giftLabel.slice(3)}</span>
           </p>
-        ) : (
-          <p className="text-sm break-words whitespace-pre-wrap leading-relaxed">
-            <SharedMessageText text={message.body} />
-          </p>
-        )}
+        ) : (() => {
+          const bizMatch = String(message.body || '').match(
+            /(?:https?:\/\/(?:www\.)?getfamo\.com)?\/business\/([a-zA-Z0-9_-]{2,120})/i
+          );
+          return (
+            <>
+              <p className="text-sm break-words whitespace-pre-wrap leading-relaxed">
+                <SharedMessageText text={message.body} />
+              </p>
+              {bizMatch && <BusinessPageEmbedCard slugOrId={bizMatch[1]} compact />}
+            </>
+          );
+        })()}
         <div
           className={`cosmetic-message-meta flex items-center justify-between mt-1 gap-2 ${
             isOwn ? 'text-blue-100' : 'text-gray-400'
@@ -308,6 +317,7 @@ export default function ChatPage() {
     if (kind === 'studio') return t('s2.chatPage.sharedKindPodcast');
     if (kind === 'profile') return t('s2.chatPage.sharedKindProfile');
     if (kind === 'live') return t('s2.chatPage.sharedKindLive');
+    if (kind === 'business') return t('phase7.business_share.kind_label', { defaultValue: 'Business Page' });
     return t('s2.chatPage.sharedKindContent');
   };
 
