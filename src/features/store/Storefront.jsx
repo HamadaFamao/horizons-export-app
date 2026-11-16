@@ -13,10 +13,10 @@ import {
   Crown,
   Gem,
   Hash,
-  Loader2,
   Lock,
   Sparkles,
   Trophy,
+  Wallet,
   X,
 } from 'lucide-react';
 import AvatarFrame from '../accessories/AvatarFrame';
@@ -34,6 +34,7 @@ import { Button } from '@/components/ui/button';
 import RecipientGiftPicker from '@/components/economy/RecipientGiftPicker';
 import PayPalCheckoutModal from '@/components/economy/PayPalCheckoutModal';
 import {
+  fetchEconomyConfig,
   fetchStoreCatalogItems,
   purchaseOrGiftStoreCosmetic,
 } from '@/lib/economyService';
@@ -112,12 +113,12 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
 
   const [dbCatalogMap, setDbCatalogMap] = useState({});
   const [ownedIds, setOwnedIds] = useState(new Set());
-  const [purchasing, setPurchasing] = useState(false);
+  const [allowCoinStore, setAllowCoinStore] = useState(true);
 
   const [isGiftMode, setIsGiftMode] = useState(false);
   const [recipient, setRecipient] = useState(null);
   const [giftMessage, setGiftMessage] = useState('');
-  const [paypalItem, setPaypalItem] = useState(null);
+  const [checkoutState, setCheckoutState] = useState(null); // { item, paymentMode }
 
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -126,9 +127,10 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
 
   const loadStoreState = useCallback(async () => {
     try {
-      const [dbRows, invRes] = await Promise.all([
+      const [dbRows, invRes, cfg] = await Promise.all([
         fetchStoreCatalogItems(),
         user?.id ? supabase.rpc('cosmetic_inventory_read') : Promise.resolve({ data: null }),
+        fetchEconomyConfig(),
       ]);
 
       const nextMap = {};
@@ -137,10 +139,12 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
       });
       setDbCatalogMap(nextMap);
 
+      if (cfg) {
+        setAllowCoinStore(cfg.allow_coin_store_purchase !== false);
+      }
+
       const invItems = invRes?.data?.items || [];
-      const owned = new Set(
-        invItems.filter((x) => x.available).map((x) => x.item_id)
-      );
+      const owned = new Set(invItems.filter((x) => x.available).map((x) => x.item_id));
       setOwnedIds(owned);
     } catch {
       /* keep static presentation registry intact on fallback */
@@ -184,7 +188,7 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
     return false;
   };
 
-  const handleBuyWithCoins = async (item) => {
+  const openItemCheckout = (item, paymentMode) => {
     if (!user) {
       navigate('/auth');
       return;
@@ -193,37 +197,8 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
       toast({ title: t('phase7.gift.select_friend_first'), variant: 'destructive' });
       return;
     }
-    if (Number(balance) < Number(item.price_coins || 0)) {
-      setPaypalItem(item);
-      return;
-    }
-
-    setPurchasing(true);
-    try {
-      await purchaseOrGiftStoreCosmetic({
-        itemCode: item.id,
-        recipientProfileId: isGiftMode ? recipient?.profile_id : null,
-        message: isGiftMode ? giftMessage : null,
-      });
-      await Promise.all([loadStoreState(), fetchWalletData()]);
-      toast({
-        title: isGiftMode ? t('phase7.store.gift_sent_title') : t('phase7.store.purchased_title'),
-        description: isGiftMode
-          ? t('phase7.store.gift_sent_desc', { item: getCatalogItemName(item), name: recipient?.name })
-          : t('phase7.store.purchased_desc', { item: getCatalogItemName(item) }),
-      });
-      if (!isGiftMode) {
-        setSelected(null);
-      }
-    } catch (err) {
-      toast({
-        title: t('phase7.paypal.error_title'),
-        description: err?.message,
-        variant: 'destructive',
-      });
-    } finally {
-      setPurchasing(false);
-    }
+    setSelected(null);
+    setCheckoutState({ item, paymentMode });
   };
 
   const renderAccessoryCard = (item) => {
@@ -441,10 +416,7 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
       <Dialog.Root
         open={Boolean(selected)}
         onOpenChange={(open) => {
-          if (!open) {
-            setSelected(null);
-            setIsGiftMode(false);
-          }
+          if (!open) setSelected(null);
         }}
       >
         <Dialog.Portal>
@@ -490,35 +462,36 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
                         <div className="space-y-2">
                           <Button
                             type="button"
-                            disabled={purchasing || (isGiftMode && !recipient)}
-                            onClick={() => handleBuyWithCoins(selected)}
-                            className="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold"
-                          >
-                            {purchasing ? (
-                              <Loader2 className="w-4 h-4 animate-spin me-2" />
-                            ) : (
-                              <Coins className="w-4 h-4 me-2" />
-                            )}
-                            {isGiftMode
-                              ? t('phase7.store.gift_for_coins', {
-                                  coins: Number(selected.price_coins || 0).toLocaleString(locale),
-                                })
-                              : t('phase7.store.buy_for_coins', {
-                                  coins: Number(selected.price_coins || 0).toLocaleString(locale),
-                                })}
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
                             disabled={isGiftMode && !recipient}
-                            onClick={() => setPaypalItem(selected)}
-                            className="w-full font-bold"
+                            onClick={() => openItemCheckout(selected, 'electronic')}
+                            className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold"
                           >
-                            <CreditCard className="w-4 h-4 me-2 text-blue-600" />
+                            <CreditCard className="w-4 h-4 me-2" />
                             {t('phase7.store.pay_usd', {
-                              usd: Number(selected.price_usd || Number(selected.price_coins) / 1000).toFixed(2),
+                              usd: Number(
+                                selected.price_usd || Number(selected.price_coins) / 1000
+                              ).toFixed(2),
                             })}
                           </Button>
+
+                          {allowCoinStore && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              disabled={isGiftMode && !recipient}
+                              onClick={() => openItemCheckout(selected, 'coins')}
+                              className="w-full border-amber-300 bg-amber-50/70 text-amber-900 hover:bg-amber-100 font-bold"
+                            >
+                              <Wallet className="w-4 h-4 me-2 text-amber-600" />
+                              {isGiftMode
+                                ? t('phase7.store.gift_for_coins', {
+                                    coins: Number(selected.price_coins || 0).toLocaleString(locale),
+                                  })
+                                : t('phase7.store.buy_for_coins', {
+                                    coins: Number(selected.price_coins || 0).toLocaleString(locale),
+                                  })}
+                            </Button>
+                          )}
                         </div>
                       )}
                     </>
@@ -561,26 +534,30 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
         </Dialog.Portal>
       </Dialog.Root>
 
-      {paypalItem && (
+      {checkoutState && (
         <PayPalCheckoutModal
-          open={Boolean(paypalItem)}
+          open={Boolean(checkoutState)}
           onOpenChange={(open) => {
-            if (!open) setPaypalItem(null);
+            if (!open) setCheckoutState(null);
           }}
+          paymentMode={checkoutState.paymentMode}
           orderKind="store_item"
-          itemKey={paypalItem.id}
-          title={getCatalogItemName(paypalItem)}
+          itemKey={checkoutState.item.id}
+          title={getCatalogItemName(checkoutState.item)}
           subtitle={t('s4.store.heroTitle')}
-          amountUsd={paypalItem.price_usd || Number(paypalItem.price_coins) / 1000}
-          amountCoins={paypalItem.price_coins}
+          amountUsd={
+            checkoutState.item.price_usd || Number(checkoutState.item.price_coins) / 1000
+          }
+          amountCoins={checkoutState.item.price_coins}
           walletCoinsBalance={balance}
           recipient={isGiftMode ? recipient : null}
           giftMessage={isGiftMode ? giftMessage : ''}
           onPayWithCoins={async () => {
             const res = await purchaseOrGiftStoreCosmetic({
-              itemCode: paypalItem.id,
+              itemCode: checkoutState.item.id,
               recipientProfileId: isGiftMode ? recipient?.profile_id : null,
               message: isGiftMode ? giftMessage : null,
+              expectedCoins: checkoutState.item.price_coins,
             });
             await Promise.all([loadStoreState(), fetchWalletData()]);
             return res;

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
   AlertCircle,
   CheckCircle2,
@@ -9,15 +10,12 @@ import {
   Gift,
   Globe2,
   Loader2,
+  Lock,
+  ShieldAlert,
   ShieldCheck,
+  Wallet,
+  X,
 } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import {
@@ -71,6 +69,7 @@ function loadPayPalSdk(clientId, currency = 'USD') {
 export default function PayPalCheckoutModal({
   open,
   onOpenChange,
+  paymentMode = 'electronic', // 'electronic' | 'coins' — strictly air-gapped, never auto-fallback
   orderKind,
   itemKey,
   title,
@@ -84,12 +83,15 @@ export default function PayPalCheckoutModal({
   onSuccess,
 }) {
   const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage || i18n.language || 'en';
   const navigate = useNavigate();
   const { toast } = useToast();
   const buttonContainerRef = useRef(null);
 
+  const isCoinsMode = paymentMode === 'coins';
+
   const [configState, setConfigState] = useState({
-    loading: true,
+    loading: !isCoinsMode,
     enabled: false,
     mode: 'live',
     clientId: '',
@@ -97,6 +99,7 @@ export default function PayPalCheckoutModal({
     error: null,
   });
   const [sdkReady, setSdkReady] = useState(false);
+  const [confirmCoinSpend, setConfirmCoinSpend] = useState(false);
   const [processingCoinPay, setProcessingCoinPay] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [completedInfo, setCompletedInfo] = useState(null);
@@ -105,6 +108,16 @@ export default function PayPalCheckoutModal({
     if (!open) {
       setCompletedInfo(null);
       setCapturing(false);
+      setConfirmCoinSpend(false);
+      setProcessingCoinPay(false);
+      return;
+    }
+
+    setConfirmCoinSpend(false);
+    setCompletedInfo(null);
+
+    if (isCoinsMode) {
+      setConfigState((prev) => ({ ...prev, loading: false, error: null }));
       return;
     }
 
@@ -132,7 +145,7 @@ export default function PayPalCheckoutModal({
           mode: 'live',
           clientId: '',
           currency: 'USD',
-          error: err?.message || 'Unable to load PayPal config',
+          error: err?.message || 'Unable to verify PayPal gateway',
         });
       }
     })();
@@ -140,10 +153,17 @@ export default function PayPalCheckoutModal({
     return () => {
       cancelled = true;
     };
-  }, [open, orderKind, itemKey]);
+  }, [open, isCoinsMode, orderKind, itemKey]);
 
   useEffect(() => {
-    if (!open || configState.loading || !configState.enabled || !configState.clientId || completedInfo) {
+    if (
+      !open ||
+      isCoinsMode ||
+      configState.loading ||
+      !configState.enabled ||
+      !configState.clientId ||
+      completedInfo
+    ) {
       return;
     }
 
@@ -164,7 +184,7 @@ export default function PayPalCheckoutModal({
             color: 'gold',
             shape: 'rect',
             label: 'paypal',
-            height: 44,
+            height: 46,
           },
           createOrder: async () => {
             const res = await createPayPalOrder({
@@ -174,7 +194,7 @@ export default function PayPalCheckoutModal({
               giftMessage,
             });
             if (!res?.orderId) {
-              throw new Error('Could not obtain PayPal order ID');
+              throw new Error('Could not initialize PayPal order');
             }
             return res.orderId;
           },
@@ -220,7 +240,8 @@ export default function PayPalCheckoutModal({
         if (!cancelled) {
           setConfigState((prev) => ({
             ...prev,
-            error: err?.message || 'PayPal SDK load failed',
+            enabled: false,
+            error: err?.message || 'PayPal SDK failed to initialize',
           }));
         }
       }
@@ -236,6 +257,7 @@ export default function PayPalCheckoutModal({
     };
   }, [
     open,
+    isCoinsMode,
     configState.loading,
     configState.enabled,
     configState.clientId,
@@ -250,12 +272,21 @@ export default function PayPalCheckoutModal({
     toast,
   ]);
 
-  const handleCoinsClick = async () => {
-    if (!onPayWithCoins) return;
+  const requiredCoins = Number(amountCoins || 0);
+  const currentCoins = Number(walletCoinsBalance || 0);
+  const hasEnoughCoins = currentCoins >= requiredCoins && requiredCoins > 0;
+  const remainingCoins = currentCoins - requiredCoins;
+
+  const handleConfirmCoinsPayment = async () => {
+    if (!isCoinsMode || !onPayWithCoins || !hasEnoughCoins || !confirmCoinSpend) return;
     setProcessingCoinPay(true);
     try {
       const res = await onPayWithCoins();
       setCompletedInfo(res || { ok: true });
+      toast({
+        title: t('phase7.paypal.success_title'),
+        description: t('phase7.paypal.success_desc'),
+      });
       onSuccess?.(res);
     } catch (err) {
       toast({
@@ -269,161 +300,307 @@ export default function PayPalCheckoutModal({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent dir={i18n.dir()} className="sm:max-w-md rounded-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl font-bold">
-            <ShieldCheck className="w-5 h-5 text-emerald-600" />
-            {t('phase7.paypal.modal_title')}
-          </DialogTitle>
-          <DialogDescription>
-            {t('phase7.paypal.modal_subtitle')}
-          </DialogDescription>
-        </DialogHeader>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[210] bg-slate-950/80 backdrop-blur-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Content
+          dir={i18n.dir()}
+          className="fixed left-[50%] top-[50%] z-[220] w-[calc(100vw-24px)] max-w-md translate-x-[-50%] translate-y-[-50%] rounded-3xl overflow-hidden bg-white shadow-2xl border border-slate-200/80 max-h-[calc(100dvh-28px)] overflow-y-auto focus:outline-none"
+        >
+          {/* Obsidian Luxury Checkout Header */}
+          <div className="relative bg-gradient-to-br from-[#090d16] via-[#131b32] to-[#1e1238] px-6 py-5 text-white">
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              aria-label="Close"
+              className="absolute top-4 end-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white/80 hover:text-white transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
 
-        {completedInfo ? (
-          <div className="py-6 text-center space-y-4">
-            <div className="mx-auto w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center">
-              <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1 text-[11px] font-bold text-emerald-300 mb-3">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              {isCoinsMode
+                ? t('phase7.checkout.wallet_badge')
+                : t('phase7.checkout.secure_badge')}
             </div>
-            <div className="space-y-1">
-              <h3 className="text-lg font-bold text-slate-900">{t('phase7.paypal.success_title')}</h3>
-              <p className="text-sm text-slate-600">{t('phase7.paypal.success_desc')}</p>
-            </div>
-            <Button onClick={() => onOpenChange(false)} className="w-full">
-              {t('phase7.paypal.done')}
-            </Button>
+
+            <DialogPrimitive.Title className="text-xl font-black tracking-tight text-white">
+              {isCoinsMode
+                ? t('phase7.checkout.wallet_modal_title')
+                : t('phase7.paypal.modal_title')}
+            </DialogPrimitive.Title>
+            <DialogPrimitive.Description className="text-xs text-slate-300 mt-1">
+              {isCoinsMode
+                ? t('phase7.checkout.wallet_modal_subtitle')
+                : t('phase7.paypal.modal_subtitle')}
+            </DialogPrimitive.Description>
           </div>
-        ) : (
-          <div className="space-y-4 pt-1">
-            {/* Order Summary */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="font-bold text-slate-900">{title}</div>
-                  {subtitle && <div className="text-xs text-slate-500 mt-0.5">{subtitle}</div>}
-                </div>
-                {Number(amountUsd) > 0 && (
-                  <div className="text-xl font-black text-slate-900" dir="ltr">
-                    ${Number(amountUsd).toFixed(2)} USD
-                  </div>
-                )}
-              </div>
 
-              {recipient && (
-                <div className="flex items-center gap-2 pt-2 border-t border-slate-200 text-xs text-rose-700 font-semibold">
-                  <Gift className="w-4 h-4 shrink-0" />
-                  <span>
-                    {t('phase7.paypal.gifting_to', {
-                      name: recipient.name,
-                      id: recipient.profile_id,
-                    })}
-                  </span>
+          <div className="p-6 space-y-5">
+            {completedInfo ? (
+              <div className="py-5 text-center space-y-4">
+                <div className="mx-auto w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center ring-8 ring-emerald-50">
+                  <CheckCircle2 className="w-9 h-9 text-emerald-600" />
                 </div>
-              )}
-            </div>
-
-            {/* Wallet Coins Alternative (when item supports Coins) */}
-            {onPayWithCoins && Number(amountCoins) > 0 && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-amber-900 flex items-center gap-1.5">
-                    <Coins className="w-4 h-4 text-amber-600" />
-                    {t('phase7.paypal.pay_with_wallet_coins')}
-                  </span>
-                  <span className="text-amber-800 font-semibold" dir="ltr">
-                    {Number(amountCoins).toLocaleString()} {t('phase7.common.coins')}
-                  </span>
+                <div className="space-y-1">
+                  <h3 className="text-xl font-black text-slate-900">
+                    {t('phase7.paypal.success_title')}
+                  </h3>
+                  <p className="text-sm text-slate-600">{t('phase7.paypal.success_desc')}</p>
                 </div>
                 <Button
                   type="button"
-                  onClick={handleCoinsClick}
-                  disabled={processingCoinPay || capturing || walletCoinsBalance < Number(amountCoins)}
-                  className="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold"
+                  onClick={() => onOpenChange(false)}
+                  className="w-full h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold"
                 >
-                  {processingCoinPay ? (
-                    <Loader2 className="w-4 h-4 animate-spin me-2" />
-                  ) : (
-                    <Coins className="w-4 h-4 me-2" />
-                  )}
-                  {walletCoinsBalance < Number(amountCoins)
-                    ? t('phase7.paypal.insufficient_wallet_coins', {
-                        balance: Number(walletCoinsBalance || 0).toLocaleString(),
-                      })
-                    : t('phase7.paypal.confirm_coin_purchase', {
-                        amount: Number(amountCoins).toLocaleString(),
-                      })}
+                  {t('phase7.paypal.done')}
                 </Button>
               </div>
-            )}
-
-            {/* PayPal / Card Smart Buttons */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
-                <span className="flex items-center gap-1.5">
-                  <CreditCard className="w-4 h-4 text-blue-600" />
-                  {t('phase7.paypal.electronic_checkout')}
-                </span>
-                {configState.enabled && (
-                  <span className="uppercase tracking-wider text-[10px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
-                    {configState.mode}
-                  </span>
-                )}
-              </div>
-
-              {configState.loading || capturing ? (
-                <div className="rounded-xl border border-slate-200 p-6 flex flex-col items-center justify-center gap-2 text-sm text-slate-600">
-                  <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-                  <span>
-                    {capturing
-                      ? t('phase7.paypal.verifying_payment')
-                      : t('phase7.paypal.loading_gateway')}
-                  </span>
-                </div>
-              ) : configState.enabled && !configState.error ? (
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
-                  {!sdkReady && (
-                    <div className="py-4 flex items-center justify-center gap-2 text-xs text-slate-500">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      {t('phase7.paypal.loading_gateway')}
+            ) : (
+              <>
+                {/* Itemized Invoice Card */}
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/90 p-4 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                        {t('phase7.checkout.order_summary')}
+                      </div>
+                      <div className="font-black text-base text-slate-900 mt-0.5 truncate">
+                        {title}
+                      </div>
+                      {subtitle && (
+                        <div className="text-xs text-slate-500 mt-0.5">{subtitle}</div>
+                      )}
                     </div>
-                  )}
-                  <div ref={buttonContainerRef} />
-                </div>
-              ) : (
-                <div className="rounded-xl border border-amber-200 bg-slate-50 p-4 space-y-2.5 text-xs text-slate-700">
-                  <div className="flex items-start gap-2">
-                    <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                    <div>
-                      <p className="font-bold text-slate-900">
-                        {t('phase7.paypal.gateway_pending_title')}
-                      </p>
-                      <p className="mt-0.5 text-slate-600">
-                        {configState.error || t('phase7.paypal.gateway_pending_desc')}
-                      </p>
+                    <div className="text-end shrink-0" dir="ltr">
+                      {isCoinsMode ? (
+                        <div className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 border border-amber-200 px-3 py-1.5 text-amber-900 font-black text-base">
+                          <Coins className="w-4 h-4 text-amber-600" />
+                          {requiredCoins.toLocaleString(locale)}
+                        </div>
+                      ) : (
+                        <div className="inline-flex items-center rounded-xl bg-slate-900 px-3 py-1.5 text-white font-black text-base">
+                          ${Number(amountUsd || 0).toFixed(2)} USD
+                        </div>
+                      )}
                     </div>
                   </div>
-                  {orderKind !== 'agent_package' && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        onOpenChange(false);
-                        navigate('/wallet?tab=agents');
-                      }}
-                      className="w-full"
-                    >
-                      <Globe2 className="w-4 h-4 me-2 text-indigo-600" />
-                      {t('phase7.paypal.use_country_agent')}
-                    </Button>
+
+                  {recipient && (
+                    <div className="flex items-center gap-2 pt-2.5 border-t border-slate-200 text-xs text-rose-700 font-bold">
+                      <Gift className="w-4 h-4 shrink-0" />
+                      <span>
+                        {t('phase7.paypal.gifting_to', {
+                          name: recipient.name,
+                          id: recipient.profile_id,
+                        })}
+                      </span>
+                    </div>
                   )}
                 </div>
-              )}
-            </div>
+
+                {/* ========================================================= */}
+                {/* MODE A: DEDICATED WALLET COINS CONFIRMATION (NEVER USD)    */}
+                {/* ========================================================= */}
+                {isCoinsMode && (
+                  <div className="space-y-4">
+                    <div className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50/90 to-orange-50/60 p-4 space-y-2.5 text-xs">
+                      <div className="flex items-center justify-between text-slate-700">
+                        <span className="flex items-center gap-1.5 font-semibold">
+                          <Wallet className="w-4 h-4 text-amber-600" />
+                          {t('phase7.checkout.current_wallet')}
+                        </span>
+                        <span className="font-bold text-slate-900" dir="ltr">
+                          {currentCoins.toLocaleString(locale)} {t('phase7.common.coins')}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between text-rose-700">
+                        <span className="font-semibold">{t('phase7.checkout.deduct_amount')}</span>
+                        <span className="font-bold" dir="ltr">
+                          -{requiredCoins.toLocaleString(locale)} {t('phase7.common.coins')}
+                        </span>
+                      </div>
+                      <div className="h-px bg-amber-200/80" />
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="font-bold text-slate-900">
+                          {t('phase7.checkout.balance_after')}
+                        </span>
+                        <span
+                          className={`font-black ${
+                            hasEnoughCoins ? 'text-emerald-700' : 'text-rose-600'
+                          }`}
+                          dir="ltr"
+                        >
+                          {hasEnoughCoins
+                            ? `${remainingCoins.toLocaleString(locale)} ${t('phase7.common.coins')}`
+                            : `-${Math.abs(remainingCoins).toLocaleString(locale)}`}
+                        </span>
+                      </div>
+                    </div>
+
+                    {!hasEnoughCoins ? (
+                      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-3 text-xs text-rose-800">
+                        <div className="flex items-start gap-2">
+                          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                          <p className="font-semibold">
+                            {t('phase7.checkout.insufficient_strict', {
+                              missing: Math.abs(remainingCoins).toLocaleString(locale),
+                            })}
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            onOpenChange(false);
+                            navigate('/wallet?tab=coins');
+                          }}
+                          className="w-full border-rose-300 bg-white text-rose-700 hover:bg-rose-100 font-bold"
+                        >
+                          {t('phase7.checkout.go_recharge_wallet')}
+                        </Button>
+                      </div>
+                    ) : (
+                      <>
+                        <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 cursor-pointer select-none hover:border-amber-300 transition-colors">
+                          <input
+                            type="checkbox"
+                            checked={confirmCoinSpend}
+                            onChange={(e) => setConfirmCoinSpend(e.target.checked)}
+                            className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-amber-600 shrink-0"
+                          />
+                          <span className="text-xs font-semibold text-slate-700 leading-relaxed">
+                            {t('phase7.checkout.confirm_wallet_checkbox', {
+                              amount: requiredCoins.toLocaleString(locale),
+                            })}
+                          </span>
+                        </label>
+
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => onOpenChange(false)}
+                            className="flex-1 h-11 rounded-xl font-bold"
+                          >
+                            {t('phase7.checkout.cancel')}
+                          </Button>
+                          <Button
+                            type="button"
+                            disabled={!confirmCoinSpend || processingCoinPay}
+                            onClick={handleConfirmCoinsPayment}
+                            className="flex-[2] h-11 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold shadow-md disabled:opacity-45"
+                          >
+                            {processingCoinPay ? (
+                              <Loader2 className="w-4 h-4 animate-spin me-2" />
+                            ) : (
+                              <Coins className="w-4 h-4 me-2" />
+                            )}
+                            {t('phase7.paypal.confirm_coin_purchase', {
+                              amount: requiredCoins.toLocaleString(locale),
+                            })}
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {/* ========================================================= */}
+                {/* MODE B: STRICT FAIL-CLOSED ELECTRONIC PAYPAL / CARD        */}
+                {/* ========================================================= */}
+                {!isCoinsMode && (
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between text-xs font-bold text-slate-600">
+                      <span className="flex items-center gap-1.5">
+                        <CreditCard className="w-4 h-4 text-blue-600" />
+                        {t('phase7.paypal.electronic_checkout')}
+                      </span>
+                      <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider">
+                        <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
+                          PayPal
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                          VISA / MC
+                        </span>
+                      </div>
+                    </div>
+
+                    {configState.loading || capturing ? (
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-7 flex flex-col items-center justify-center gap-2.5 text-sm text-slate-600">
+                        <Loader2 className="w-7 h-7 animate-spin text-indigo-600" />
+                        <span className="font-semibold">
+                          {capturing
+                            ? t('phase7.paypal.verifying_payment')
+                            : t('phase7.paypal.loading_gateway')}
+                        </span>
+                      </div>
+                    ) : configState.enabled && !configState.error ? (
+                      <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-inner">
+                        {!sdkReady && (
+                          <div className="py-5 flex items-center justify-center gap-2 text-xs text-slate-500">
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            {t('phase7.paypal.loading_gateway')}
+                          </div>
+                        )}
+                        <div ref={buttonContainerRef} />
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl border-2 border-slate-900/15 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-5 text-white space-y-3 shadow-lg">
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center shrink-0">
+                            {configState.error ? (
+                              <ShieldAlert className="w-5 h-5 text-amber-400" />
+                            ) : (
+                              <Lock className="w-5 h-5 text-amber-400" />
+                            )}
+                          </div>
+                          <div>
+                            <p className="font-bold text-sm text-white">
+                              {t('phase7.checkout.locked_title')}
+                            </p>
+                            <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                              {configState.error || t('phase7.checkout.locked_desc')}
+                            </p>
+                            <p className="text-[11px] font-bold text-emerald-300 mt-2">
+                              {t('phase7.checkout.zero_charge_guarantee')}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-col gap-2 pt-1">
+                          {orderKind === 'coin_pack' && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => {
+                                onOpenChange(false);
+                                navigate('/wallet?tab=agents');
+                              }}
+                              className="w-full bg-white/10 border-white/20 text-white hover:bg-white/20 hover:text-white font-semibold"
+                            >
+                              <Globe2 className="w-4 h-4 me-2 text-amber-300" />
+                              {t('phase7.paypal.use_country_agent')}
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            onClick={() => onOpenChange(false)}
+                            className="w-full bg-white text-slate-950 hover:bg-slate-100 font-bold"
+                          >
+                            {t('phase7.checkout.close_locked')}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
           </div>
-        )}
-      </DialogContent>
-    </Dialog>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

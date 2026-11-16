@@ -2,7 +2,18 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet';
-import { Check, Coins, CreditCard, Crown, Loader2, Shield, Sparkles, Star, Zap } from 'lucide-react';
+import {
+  Check,
+  Coins,
+  CreditCard,
+  Crown,
+  Gem,
+  Shield,
+  Sparkles,
+  Star,
+  Wallet,
+  Zap,
+} from 'lucide-react';
 import CoinPacksSection from '@/components/CoinPacksSection';
 import AppHeader from '@/components/AppHeader';
 import RecipientGiftPicker from '@/components/economy/RecipientGiftPicker';
@@ -11,7 +22,11 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCoins } from '@/contexts/CoinsContext';
 import { useToast } from '@/components/ui/use-toast';
-import { fetchVipPlanCatalog, purchaseOrGiftVipWithCoins } from '@/lib/economyService';
+import {
+  fetchEconomyConfig,
+  fetchVipPlanCatalog,
+  purchaseOrGiftVipWithCoins,
+} from '@/lib/economyService';
 import { getVipInfo, getVipStyle } from '@/utils/vip';
 
 const DEFAULT_VIP_ROWS = [
@@ -32,14 +47,14 @@ export default function PlansPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, profile, refreshUserProfile } = useAuth();
-  const { balance, fetchWalletData } = useCoins();
+  const { balance, gems, fetchWalletData } = useCoins();
   const { toast } = useToast();
 
   const [activeTab, setActiveTab] = useState('subscriptions');
   const [billingPeriod, setBillingPeriod] = useState('monthly');
   const [catalogRows, setCatalogRows] = useState(DEFAULT_VIP_ROWS);
-  const [processingCoinPlan, setProcessingCoinPlan] = useState(null);
-  const [checkoutPlan, setCheckoutPlan] = useState(null);
+  const [allowCoinVip, setAllowCoinVip] = useState(true);
+  const [checkoutTarget, setCheckoutTarget] = useState(null); // { row, title, paymentMode }
 
   const [isGiftMode, setIsGiftMode] = useState(false);
   const [recipient, setRecipient] = useState(null);
@@ -57,9 +72,15 @@ export default function PlansPage() {
     let mounted = true;
     (async () => {
       try {
-        const rows = await fetchVipPlanCatalog();
+        const [rows, cfg] = await Promise.all([
+          fetchVipPlanCatalog(),
+          fetchEconomyConfig(),
+        ]);
         if (mounted && Array.isArray(rows) && rows.length > 0) {
           setCatalogRows(rows);
+        }
+        if (mounted && cfg) {
+          setAllowCoinVip(cfg.allow_coin_vip_purchase !== false);
         }
       } catch {
         /* fallback keeps UI responsive */
@@ -86,7 +107,7 @@ export default function PlansPage() {
   const vipInfo = getVipInfo(profile);
   const vipStyle = getVipStyle(vipInfo.tier);
 
-  const handleCoinPurchase = async (planKey, planTitle) => {
+  const openPlanCheckout = (planKey, planTitle, paymentMode) => {
     if (!user) {
       navigate('/auth');
       return;
@@ -95,53 +116,9 @@ export default function PlansPage() {
       toast({ title: t('phase7.gift.select_friend_first'), variant: 'destructive' });
       return;
     }
-
     const row = catalogByKey[planKey];
     if (!row) return;
-
-    if (balance < Number(row.price_coins)) {
-      setCheckoutPlan({ ...row, title: planTitle });
-      return;
-    }
-
-    setProcessingCoinPlan(planKey);
-    try {
-      const res = await purchaseOrGiftVipWithCoins({
-        planKey,
-        recipientProfileId: isGiftMode ? recipient?.profile_id : null,
-        message: isGiftMode ? giftMessage : null,
-      });
-      await Promise.all([fetchWalletData(), refreshUserProfile(user.id)]);
-      toast({
-        title: res?.is_gift ? t('phase7.plans.vip_gifted_title') : t('phase7.plans.vip_activated_title'),
-        description: res?.is_gift
-          ? t('phase7.plans.vip_gifted_desc', { plan: planTitle, name: res.recipient_name })
-          : t('phase7.plans.vip_activated_desc', { plan: planTitle }),
-      });
-    } catch (err) {
-      toast({
-        title: t('phase7.paypal.error_title'),
-        description: err?.message,
-        variant: 'destructive',
-      });
-    } finally {
-      setProcessingCoinPlan(null);
-    }
-  };
-
-  const handlePayPalOpen = (planKey, planTitle) => {
-    if (!user) {
-      navigate('/auth');
-      return;
-    }
-    if (isGiftMode && !recipient?.profile_id) {
-      toast({ title: t('phase7.gift.select_friend_first'), variant: 'destructive' });
-      return;
-    }
-    const row = catalogByKey[planKey];
-    if (row) {
-      setCheckoutPlan({ ...row, title: planTitle });
-    }
+    setCheckoutTarget({ row, title: planTitle, paymentMode });
   };
 
   const freeTier = {
@@ -233,83 +210,140 @@ export default function PlansPage() {
               100
           )
         : 0;
-    const isBusy = processingCoinPlan === planKey;
     const disabledGift = isGiftMode && !recipient;
 
     return (
       <div
         key={tier.baseKey}
-        className={`relative rounded-2xl transition-all flex flex-col h-full p-6 sm:p-7 ${
-          tier.highlighted
-            ? 'ring-2 ring-blue-500 shadow-xl bg-gradient-to-br from-blue-50 to-indigo-50'
-            : tier.isDiamond
-              ? 'border-2 border-purple-300 bg-gradient-to-br from-purple-50/70 to-fuchsia-50/60 shadow-lg'
-              : 'border-2 border-gray-200 bg-white'
+        className={`relative rounded-3xl transition-all flex flex-col h-full p-6 sm:p-7 ${
+          tier.isDiamond
+            ? 'bg-gradient-to-br from-[#090d16] via-[#131932] to-[#23103a] text-white border-2 border-cyan-400/50 shadow-2xl'
+            : tier.highlighted
+              ? 'ring-2 ring-blue-500 shadow-2xl bg-gradient-to-br from-white via-blue-50/70 to-indigo-50 text-slate-900'
+              : 'border border-slate-200 bg-white text-slate-900 shadow-sm hover:shadow-md'
         }`}
       >
         {tier.badge && (
-          <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-max">
-            <span className="bg-gradient-to-r from-blue-500 to-indigo-600 text-white px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm">
+          <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 w-max">
+            <span className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-4 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-md">
               {tier.badge}
             </span>
           </div>
         )}
 
-        <h3 className="text-xl font-bold text-gray-900 mb-1.5 flex items-center gap-2">
-          {tier.name}
-          {tier.isDiamond && <Sparkles className="w-5 h-5 text-cyan-500" />}
-        </h3>
-        <p className="text-gray-600 text-sm mb-5 min-h-[40px]">{tier.description}</p>
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <h3 className="text-xl font-black flex items-center gap-2">
+            {tier.name}
+            {tier.isDiamond && <Sparkles className="w-5 h-5 text-cyan-400" />}
+          </h3>
+          <Crown
+            className={`w-5 h-5 ${
+              tier.isDiamond
+                ? 'text-cyan-400'
+                : tier.highlighted
+                  ? 'text-blue-600'
+                  : 'text-amber-500'
+            }`}
+          />
+        </div>
 
-        <div className="mb-5">
-          <div className="text-3xl font-black text-gray-900" dir="ltr">
-            ${Number(row.price_usd).toFixed(2)}
+        <p
+          className={`text-xs sm:text-sm mb-5 min-h-[38px] ${
+            tier.isDiamond ? 'text-slate-300' : 'text-slate-600'
+          }`}
+        >
+          {tier.description}
+        </p>
+
+        <div
+          className={`rounded-2xl p-4 mb-5 ${
+            tier.isDiamond
+              ? 'bg-white/5 border border-white/10'
+              : 'bg-slate-50 border border-slate-100'
+          }`}
+        >
+          <div className="flex items-baseline justify-between gap-2" dir="ltr">
+            <span className="text-3xl font-black">${Number(row.price_usd).toFixed(2)}</span>
+            <span
+              className={`text-xs font-semibold ${
+                tier.isDiamond ? 'text-slate-300' : 'text-slate-500'
+              }`}
+            >
+              {billingPeriod === 'monthly'
+                ? t('s4.economy.plans.perMonth')
+                : t('s4.economy.plans.perYear')}
+            </span>
           </div>
-          <div className="text-xs font-bold text-amber-700 flex items-center gap-1 mt-1" dir="ltr">
-            <Coins className="w-3.5 h-3.5 text-amber-500" />
-            {Number(row.price_coins).toLocaleString(locale)} {t('phase7.common.coins')}
-          </div>
-          <p className="text-gray-500 text-xs mt-1">
-            {billingPeriod === 'monthly'
-              ? t('s4.economy.plans.perMonth')
-              : t('s4.economy.plans.perYear')}
-          </p>
+          {allowCoinVip && (
+            <div
+              className={`text-xs font-bold flex items-center gap-1.5 mt-1.5 ${
+                tier.isDiamond ? 'text-amber-300' : 'text-amber-700'
+              }`}
+              dir="ltr"
+            >
+              <Coins className="w-3.5 h-3.5" />
+              {Number(row.price_coins).toLocaleString(locale)} {t('phase7.common.coins')}
+            </div>
+          )}
           {savingsPct > 0 && (
-            <div className="mt-2 inline-block bg-green-100 text-green-800 px-3 py-0.5 rounded-full text-xs font-bold">
+            <div className="mt-2 inline-block bg-emerald-500/15 border border-emerald-400/30 text-emerald-500 px-2.5 py-0.5 rounded-full text-[11px] font-black">
               {t('s4.economy.plans.savePercent', { percent: savingsPct })}
             </div>
           )}
         </div>
 
-        <div className="space-y-2 mb-5">
+        {/* Strictly Separated Electronic vs Wallet Coins Checkout */}
+        <div className="space-y-2 mb-6">
           <Button
             type="button"
-            disabled={isBusy || disabledGift}
-            onClick={() => handleCoinPurchase(planKey, tier.name)}
-            className="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold"
-          >
-            {isBusy ? <Loader2 className="w-4 h-4 animate-spin me-2" /> : <Coins className="w-4 h-4 me-2" />}
-            {isGiftMode
-              ? t('phase7.plans.gift_with_coins')
-              : t('phase7.plans.activate_with_coins')}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
             disabled={disabledGift}
-            onClick={() => handlePayPalOpen(planKey, tier.name)}
-            className="w-full font-bold border-slate-300 bg-white"
+            onClick={() => openPlanCheckout(planKey, tier.name, 'electronic')}
+            className={`w-full h-11 rounded-xl font-bold shadow-sm ${
+              tier.isDiamond
+                ? 'bg-gradient-to-r from-cyan-400 to-indigo-500 hover:from-cyan-500 hover:to-indigo-600 text-slate-950'
+                : 'bg-slate-900 hover:bg-slate-800 text-white'
+            }`}
           >
-            <CreditCard className="w-4 h-4 me-2 text-blue-600" />
+            <CreditCard className="w-4 h-4 me-2" />
             {t('phase7.plans.pay_paypal_card')}
           </Button>
+
+          {allowCoinVip && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={disabledGift}
+              onClick={() => openPlanCheckout(planKey, tier.name, 'coins')}
+              className={`w-full h-10 rounded-xl font-bold text-xs ${
+                tier.isDiamond
+                  ? 'border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white'
+                  : 'border-amber-300 bg-amber-50/70 text-amber-900 hover:bg-amber-100'
+              }`}
+            >
+              <Wallet className="w-3.5 h-3.5 me-1.5" />
+              {isGiftMode
+                ? t('phase7.plans.gift_with_coins')
+                : t('phase7.plans.activate_with_coins')}
+            </Button>
+          )}
         </div>
 
         <ul className="space-y-2.5 flex-1">
           {tier.features.map((feature, idx) => (
             <li key={idx} className="flex items-start gap-2.5">
-              <Check className="w-4 h-4 text-green-500 shrink-0 mt-0.5" strokeWidth={3} />
-              <span className="text-gray-700 text-xs sm:text-sm leading-snug">{feature}</span>
+              <Check
+                className={`w-4 h-4 shrink-0 mt-0.5 ${
+                  tier.isDiamond ? 'text-cyan-400' : 'text-emerald-500'
+                }`}
+                strokeWidth={3}
+              />
+              <span
+                className={`text-xs sm:text-sm leading-snug ${
+                  tier.isDiamond ? 'text-slate-200' : 'text-slate-700'
+                }`}
+              >
+                {feature}
+              </span>
             </li>
           ))}
         </ul>
@@ -327,42 +361,65 @@ export default function PlansPage() {
         </title>
       </Helmet>
 
-      <div dir={i18n.dir()} className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex flex-col">
+      <div dir={i18n.dir()} className="min-h-screen bg-slate-50 flex flex-col">
         <AppHeader />
 
-        <div className="bg-white border-b border-gray-200 sticky top-[60px] z-30">
-          <div className="max-w-6xl mx-auto px-4 py-5 flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
-                {t('s4.economy.plans.headerTitle')}
-              </h1>
-              <p className="text-gray-600 text-sm">{t('s4.economy.plans.headerSubtitle')}</p>
+        {/* Royal Obsidian Top Hero */}
+        <section className="bg-gradient-to-br from-[#090d16] via-[#11182c] to-[#1d1136] text-white border-b border-white/10">
+          <div className="max-w-7xl mx-auto px-4 py-8 sm:py-10 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 px-3 py-1 text-xs font-bold text-amber-300 mb-2">
+                  <Crown className="w-3.5 h-3.5" />
+                  {t('phase7.checkout.secure_badge')}
+                </div>
+                <h1 className="text-2xl sm:text-4xl font-black tracking-tight">
+                  {t('s4.economy.plans.headerTitle')}
+                </h1>
+                <p className="text-slate-300 text-sm mt-1">
+                  {t('s4.economy.plans.headerSubtitle')}
+                </p>
+              </div>
+
+              {user && (
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/wallet')}
+                    className="rounded-2xl bg-white/10 border border-white/15 px-4 py-2 text-xs font-bold flex items-center gap-2 hover:bg-white/15 transition-colors"
+                  >
+                    <Coins className="w-4 h-4 text-amber-400" />
+                    <span dir="ltr">{balance.toLocaleString(locale)}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/wallet?tab=convert')}
+                    className="rounded-2xl bg-white/10 border border-white/15 px-4 py-2 text-xs font-bold flex items-center gap-2 hover:bg-white/15 transition-colors"
+                  >
+                    <Gem className="w-4 h-4 text-cyan-400" />
+                    <span dir="ltr">{gems.toLocaleString(locale)}</span>
+                  </button>
+                  {vipInfo.isVip && (
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-2xl px-3.5 py-2 text-xs font-black ${
+                        vipStyle.badgeClassName || 'bg-amber-400 text-slate-950'
+                      }`}
+                    >
+                      <Crown className="w-3.5 h-3.5" />
+                      {vipInfo.label} • {vipInfo.expiresLabel}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
 
-            {user && (
-              <div className="flex items-center gap-3">
-                <div className="rounded-full bg-amber-50 border border-amber-200 px-3.5 py-1.5 text-xs font-bold text-amber-800 flex items-center gap-1.5">
-                  <Coins className="w-4 h-4 text-amber-500" />
-                  <span dir="ltr">{balance.toLocaleString(locale)}</span>
-                </div>
-                {vipInfo.isVip && (
-                  <span className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold ${vipStyle.badgeClassName || 'bg-amber-100 text-amber-800'}`}>
-                    <Crown className="w-3.5 h-3.5" />
-                    {vipInfo.label} • {vipInfo.expiresLabel}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="max-w-6xl mx-auto px-4">
-            <div className="flex gap-2 pb-4">
+            <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => handleTabChange('subscriptions')}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg font-semibold transition-all ${
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
                   activeTab === 'subscriptions'
-                    ? 'bg-blue-600 text-white shadow-md'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-lg'
+                    : 'bg-white/10 text-slate-200 hover:bg-white/15'
                 }`}
               >
                 <Shield className="w-4 h-4" />
@@ -370,10 +427,10 @@ export default function PlansPage() {
               </button>
               <button
                 onClick={() => handleTabChange('coins')}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-lg font-semibold transition-all ${
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
                   activeTab === 'coins'
-                    ? 'bg-yellow-500 text-white shadow-md'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                    ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-lg'
+                    : 'bg-white/10 text-slate-200 hover:bg-white/15'
                 }`}
               >
                 <Star className="w-4 h-4" />
@@ -381,7 +438,7 @@ export default function PlansPage() {
               </button>
             </div>
           </div>
-        </div>
+        </section>
 
         <div className="max-w-7xl mx-auto px-4 py-10 w-full space-y-10">
           {user && (
@@ -402,13 +459,13 @@ export default function PlansPage() {
 
           {activeTab === 'subscriptions' && (
             <div className="space-y-10 animate-in fade-in duration-500">
-              <div className="flex justify-center items-center gap-3 bg-white p-1.5 rounded-full w-fit mx-auto shadow-sm border border-gray-200">
+              <div className="flex justify-center items-center gap-2 bg-white p-1.5 rounded-full w-fit mx-auto shadow-sm border border-slate-200">
                 <button
                   onClick={() => setBillingPeriod('monthly')}
                   className={`px-6 py-2 rounded-full text-sm font-bold transition-all ${
                     billingPeriod === 'monthly'
-                      ? 'bg-gray-900 text-white shadow-md'
-                      : 'text-gray-500 hover:text-gray-700'
+                      ? 'bg-slate-900 text-white shadow-md'
+                      : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
                   {t('s4.economy.plans.billing.monthly')}
@@ -417,77 +474,96 @@ export default function PlansPage() {
                   onClick={() => setBillingPeriod('yearly')}
                   className={`px-6 py-2 rounded-full text-sm font-bold transition-all flex items-center gap-2 ${
                     billingPeriod === 'yearly'
-                      ? 'bg-gray-900 text-white shadow-md'
-                      : 'text-gray-500 hover:text-gray-700'
+                      ? 'bg-slate-900 text-white shadow-md'
+                      : 'text-slate-500 hover:text-slate-900'
                   }`}
                 >
                   {t('s4.economy.plans.billing.yearly')}
-                  <span className="text-[10px] bg-green-500 text-white font-bold px-2 py-0.5 rounded-full">
+                  <span className="text-[10px] bg-emerald-500 text-white font-black px-2 py-0.5 rounded-full">
                     {t('s4.economy.plans.billing.saveUpTo')}
                   </span>
                 </button>
               </div>
 
-              {/* Spark Week + Silver + Gold + Platinum */}
+              {/* Spark Week Spotlight + Silver + Gold + Platinum */}
               <div>
-                <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center flex items-center justify-center gap-2">
-                  <Zap className="w-6 h-6 text-yellow-500 fill-yellow-500" />
+                <h2 className="text-2xl font-black text-slate-900 mb-6 text-center flex items-center justify-center gap-2">
+                  <Zap className="w-6 h-6 text-amber-500 fill-amber-400" />
                   {t('s4.economy.plans.limitedTimeOffers')}
                 </h2>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
-                  {/* Spark Week Card */}
-                  <div className="relative rounded-2xl border-2 border-yellow-400 bg-gradient-to-br from-yellow-50 to-orange-50 p-6 shadow-lg flex flex-col h-full">
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-max">
-                      <span className="bg-gradient-to-r from-yellow-400 to-orange-500 text-white px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm">
+                  <div className="relative rounded-3xl border-2 border-amber-400 bg-gradient-to-br from-amber-50 via-yellow-50 to-orange-50 p-6 sm:p-7 shadow-lg flex flex-col h-full">
+                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 w-max">
+                      <span className="bg-gradient-to-r from-amber-500 to-orange-500 text-white px-4 py-1 rounded-full text-xs font-black uppercase tracking-wider shadow-sm">
                         {t('s4.economy.plans.tryVip7Days')}
                       </span>
                     </div>
 
-                    <h3 className="text-xl font-bold text-gray-900 mb-1.5">
+                    <h3 className="text-xl font-black text-slate-900 mb-1.5">
                       {t('s4.economy.plans.tiers.sparkWeek.name')}
                     </h3>
-                    <p className="text-gray-600 text-sm mb-5 min-h-[40px]">
+                    <p className="text-slate-600 text-xs sm:text-sm mb-5 min-h-[38px]">
                       {t('s4.economy.plans.tiers.sparkWeek.cardDescription')}
                     </p>
 
-                    <div className="mb-5">
-                      <div className="text-3xl font-black text-yellow-700" dir="ltr">
-                        ${Number(sparkRow.price_usd).toFixed(2)}
+                    <div className="rounded-2xl bg-white/80 border border-amber-200 p-4 mb-5">
+                      <div className="flex items-baseline justify-between" dir="ltr">
+                        <span className="text-3xl font-black text-amber-700">
+                          ${Number(sparkRow.price_usd).toFixed(2)}
+                        </span>
+                        <span className="text-xs text-slate-500 font-semibold">
+                          {t('s4.economy.plans.tiers.sparkWeek.duration')}
+                        </span>
                       </div>
-                      <div className="text-xs font-bold text-amber-800 flex items-center gap-1 mt-1" dir="ltr">
-                        <Coins className="w-3.5 h-3.5 text-amber-600" />
-                        {Number(sparkRow.price_coins).toLocaleString(locale)} {t('phase7.common.coins')}
-                      </div>
-                      <p className="text-gray-600 text-xs mt-1">
-                        {t('s4.economy.plans.tiers.sparkWeek.duration')}
-                      </p>
+                      {allowCoinVip && (
+                        <div
+                          className="text-xs font-bold text-amber-800 flex items-center gap-1.5 mt-1.5"
+                          dir="ltr"
+                        >
+                          <Coins className="w-3.5 h-3.5 text-amber-600" />
+                          {Number(sparkRow.price_coins).toLocaleString(locale)} {t('phase7.common.coins')}
+                        </div>
+                      )}
                     </div>
 
-                    <div className="space-y-2 mb-5">
+                    <div className="space-y-2 mb-6">
                       <Button
                         type="button"
-                        disabled={processingCoinPlan === 'spark-week' || (isGiftMode && !recipient)}
-                        onClick={() => handleCoinPurchase('spark-week', t('s4.economy.plans.tiers.sparkWeek.name'))}
-                        className="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold"
-                      >
-                        {processingCoinPlan === 'spark-week' ? (
-                          <Loader2 className="w-4 h-4 animate-spin me-2" />
-                        ) : (
-                          <Coins className="w-4 h-4 me-2" />
-                        )}
-                        {isGiftMode ? t('phase7.plans.gift_with_coins') : t('phase7.plans.activate_with_coins')}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
                         disabled={isGiftMode && !recipient}
-                        onClick={() => handlePayPalOpen('spark-week', t('s4.economy.plans.tiers.sparkWeek.name'))}
-                        className="w-full bg-white font-bold"
+                        onClick={() =>
+                          openPlanCheckout(
+                            'spark-week',
+                            t('s4.economy.plans.tiers.sparkWeek.name'),
+                            'electronic'
+                          )
+                        }
+                        className="w-full h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold"
                       >
-                        <CreditCard className="w-4 h-4 me-2 text-blue-600" />
+                        <CreditCard className="w-4 h-4 me-2" />
                         {t('phase7.plans.pay_paypal_card')}
                       </Button>
+
+                      {allowCoinVip && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={isGiftMode && !recipient}
+                          onClick={() =>
+                            openPlanCheckout(
+                              'spark-week',
+                              t('s4.economy.plans.tiers.sparkWeek.name'),
+                              'coins'
+                            )
+                          }
+                          className="w-full h-10 rounded-xl border-amber-300 bg-white text-amber-900 hover:bg-amber-100 font-bold text-xs"
+                        >
+                          <Wallet className="w-3.5 h-3.5 me-1.5" />
+                          {isGiftMode
+                            ? t('phase7.plans.gift_with_coins')
+                            : t('phase7.plans.activate_with_coins')}
+                        </Button>
+                      )}
                     </div>
 
                     <ul className="space-y-2.5 flex-1">
@@ -498,8 +574,10 @@ export default function PlansPage() {
                         t('phase7.plans.perks.ai_2'),
                       ].map((feature, idx) => (
                         <li key={idx} className="flex items-start gap-2.5">
-                          <Check className="w-4 h-4 text-yellow-600 shrink-0 mt-0.5" strokeWidth={3} />
-                          <span className="text-gray-800 text-xs sm:text-sm leading-snug">{feature}</span>
+                          <Check className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" strokeWidth={3} />
+                          <span className="text-slate-800 text-xs sm:text-sm leading-snug">
+                            {feature}
+                          </span>
                         </li>
                       ))}
                     </ul>
@@ -509,29 +587,29 @@ export default function PlansPage() {
                 </div>
               </div>
 
-              {/* Diamond Elite & Free comparison */}
-              <div className="border-t border-gray-200 pt-8 grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-                <div className="rounded-2xl border border-gray-200 bg-white p-6 flex flex-col justify-between">
+              {/* Diamond Elite + Free Tier comparison */}
+              <div className="border-t border-slate-200 pt-8 grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+                <div className="rounded-3xl border border-slate-200 bg-white p-6 flex flex-col justify-between">
                   <div>
-                    <h3 className="text-xl font-bold text-gray-900 mb-1">{freeTier.name}</h3>
-                    <p className="text-sm text-gray-600 mb-4">{freeTier.description}</p>
-                    <div className="text-3xl font-black text-gray-900 mb-4">$0.00</div>
+                    <h3 className="text-xl font-black text-slate-900 mb-1">{freeTier.name}</h3>
+                    <p className="text-sm text-slate-600 mb-4">{freeTier.description}</p>
+                    <div className="text-3xl font-black text-slate-900 mb-4">$0.00</div>
                     <ul className="space-y-2">
                       {freeTier.features.map((f, idx) => (
-                        <li key={idx} className="flex items-start gap-2 text-sm text-gray-700">
-                          <Check className="w-4 h-4 text-green-500 shrink-0 mt-0.5" />
+                        <li key={idx} className="flex items-start gap-2 text-sm text-slate-700">
+                          <Check className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
                           {f}
                         </li>
                       ))}
                     </ul>
                   </div>
-                  <div className="mt-6 text-xs font-semibold text-gray-400">
+                  <div className="mt-6 text-xs font-bold text-slate-400">
                     {t('s4.economy.plans.basicPlan')}
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-purple-950 text-white p-7 flex flex-col justify-center space-y-3">
-                  <div className="inline-flex items-center gap-2 text-amber-300 text-xs font-bold uppercase tracking-wider">
+                <div className="rounded-3xl bg-gradient-to-br from-[#090d16] via-indigo-950 to-purple-950 text-white p-7 flex flex-col justify-center space-y-3 shadow-xl">
+                  <div className="inline-flex items-center gap-2 text-amber-300 text-xs font-black uppercase tracking-wider">
                     <Crown className="w-4 h-4" />
                     VIP Diamond Elite
                   </div>
@@ -545,7 +623,7 @@ export default function PlansPage() {
               </div>
 
               <div className="bg-blue-50 border border-blue-200 rounded-2xl p-6 flex gap-4 items-start">
-                <div className="bg-blue-100 p-2 rounded-full shrink-0">
+                <div className="bg-blue-100 p-2.5 rounded-full shrink-0">
                   <Shield className="w-6 h-6 text-blue-600" />
                 </div>
                 <div>
@@ -570,32 +648,40 @@ export default function PlansPage() {
         </div>
       </div>
 
-      {checkoutPlan && (
+      {checkoutTarget && (
         <PayPalCheckoutModal
-          open={Boolean(checkoutPlan)}
+          open={Boolean(checkoutTarget)}
           onOpenChange={(open) => {
-            if (!open) setCheckoutPlan(null);
+            if (!open) setCheckoutTarget(null);
           }}
+          paymentMode={checkoutTarget.paymentMode}
           orderKind="vip_plan"
-          itemKey={checkoutPlan.plan_key}
-          title={checkoutPlan.title || checkoutPlan.name_en}
-          subtitle={`${checkoutPlan.duration_days} days`}
-          amountUsd={checkoutPlan.price_usd}
-          amountCoins={checkoutPlan.price_coins}
+          itemKey={checkoutTarget.row.plan_key}
+          title={checkoutTarget.title}
+          subtitle={`${checkoutTarget.row.duration_days} days`}
+          amountUsd={checkoutTarget.row.price_usd}
+          amountCoins={checkoutTarget.row.price_coins}
           walletCoinsBalance={balance}
           recipient={isGiftMode ? recipient : null}
           giftMessage={isGiftMode ? giftMessage : ''}
           onPayWithCoins={async () => {
             const res = await purchaseOrGiftVipWithCoins({
-              planKey: checkoutPlan.plan_key,
+              planKey: checkoutTarget.row.plan_key,
               recipientProfileId: isGiftMode ? recipient?.profile_id : null,
               message: isGiftMode ? giftMessage : null,
+              expectedCoins: checkoutTarget.row.price_coins,
             });
-            await Promise.all([fetchWalletData(), user?.id ? refreshUserProfile(user.id) : Promise.resolve()]);
+            await Promise.all([
+              fetchWalletData(),
+              user?.id ? refreshUserProfile(user.id) : Promise.resolve(),
+            ]);
             return res;
           }}
           onSuccess={async () => {
-            await Promise.all([fetchWalletData(), user?.id ? refreshUserProfile(user.id) : Promise.resolve()]);
+            await Promise.all([
+              fetchWalletData(),
+              user?.id ? refreshUserProfile(user.id) : Promise.resolve(),
+            ]);
           }}
         />
       )}

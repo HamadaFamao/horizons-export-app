@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Check, Coins, Globe2, Loader2, Sparkles } from 'lucide-react';
+import { Coins, CreditCard, Globe2, Loader2, ShieldCheck, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import RecipientGiftPicker from '@/components/economy/RecipientGiftPicker';
 import PayPalCheckoutModal from '@/components/economy/PayPalCheckoutModal';
@@ -72,10 +72,14 @@ export default function CoinPacksSection({
   return (
     <div dir={i18n.dir()} className="space-y-6 animate-in fade-in duration-500">
       <div className="text-center max-w-2xl mx-auto">
-        <h2 className="text-3xl font-bold text-gray-900 mb-2">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 text-amber-800 px-3 py-1 text-xs font-bold mb-2">
+          <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+          1,000 {t('phase7.common.coins')} = $1.00 USD
+        </div>
+        <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
           {t('s4.economy.coinPacks.title')}
         </h2>
-        <p className="text-gray-600">{t('phase7.wallet.calibrated_subtitle')}</p>
+        <p className="text-sm text-slate-600 mt-1">{t('phase7.wallet.calibrated_subtitle')}</p>
       </div>
 
       {!hideGiftPicker && (
@@ -101,66 +105,105 @@ export default function CoinPacksSection({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 max-w-5xl mx-auto">
           {packs.map((pack) => {
-            const totalCoins = Number(pack.base_coins || 0) + Number(pack.bonus_coins || 0);
+            const baseCoins = Number(pack.base_coins || 0);
+            const bonusCoins = Number(pack.bonus_coins || 0);
+            const totalCoins = baseCoins + bonusCoins;
             const bonusPct =
-              pack.base_coins > 0 && pack.bonus_coins > 0
-                ? Math.round((pack.bonus_coins / pack.base_coins) * 100)
-                : 0;
+              baseCoins > 0 && bonusCoins > 0 ? Math.round((bonusCoins / baseCoins) * 100) : 0;
             const disabledGift = isGiftMode && !recipient;
 
             return (
               <div
                 key={pack.pack_key}
-                className={`relative rounded-2xl border-2 transition-all overflow-hidden flex flex-col justify-between bg-white ${
+                className={`relative rounded-3xl overflow-hidden flex flex-col justify-between transition-all ${
                   pack.is_popular
-                    ? 'border-amber-400 shadow-lg ring-2 ring-amber-200/70'
-                    : 'border-slate-200 hover:border-amber-300 hover:shadow-md'
+                    ? 'bg-gradient-to-b from-[#0b1021] via-[#131b35] to-[#0f172a] text-white border-2 border-amber-400 shadow-2xl'
+                    : 'bg-white text-slate-900 border border-slate-200 hover:border-amber-300 hover:shadow-lg'
                 }`}
               >
                 {pack.is_popular && (
-                  <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-center py-1 text-xs font-bold uppercase tracking-wider">
+                  <div className="bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-500 text-slate-950 text-center py-1 text-[11px] font-black uppercase tracking-widest">
                     {t('s4.economy.coinPacks.mostPopular')}
                   </div>
                 )}
 
-                <div className="p-5 flex-1 flex flex-col items-center text-center">
-                  {bonusPct > 0 && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-700 px-2.5 py-0.5 text-xs font-bold mb-3">
-                      <Sparkles className="w-3 h-3" />
-                      +{bonusPct}% (+{Number(pack.bonus_coins).toLocaleString(locale)})
-                    </span>
-                  )}
+                <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${
+                          pack.is_popular
+                            ? 'bg-amber-400/20 border border-amber-400/35 text-amber-300'
+                            : 'bg-amber-100 text-amber-600'
+                        }`}
+                      >
+                        <Coins className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <div
+                          className={`text-xs font-bold uppercase tracking-wider ${
+                            pack.is_popular ? 'text-amber-300' : 'text-slate-500'
+                          }`}
+                        >
+                          {pack.name_en}
+                        </div>
+                        <div className="text-2xl sm:text-3xl font-black tracking-tight" dir="ltr">
+                          {totalCoins.toLocaleString(locale)}
+                        </div>
+                      </div>
+                    </div>
 
-                  <div className="text-sm font-bold text-slate-500 mb-1">{pack.name_en}</div>
-                  <div className="text-3xl font-black text-amber-500 flex items-center justify-center gap-2 my-1">
-                    <Coins className="w-7 h-7 text-amber-500" />
-                    <span dir="ltr">{totalCoins.toLocaleString(locale)}</span>
+                    {bonusPct > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-500 px-2.5 py-0.5 text-[11px] font-black shrink-0">
+                        +{bonusPct}%
+                      </span>
+                    )}
                   </div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4">
-                    {t('s4.economy.coinPacks.coinsLabel')}
-                  </p>
 
-                  <div className="bg-slate-50 border border-slate-100 px-5 py-2 rounded-full mb-5">
-                    <span className="text-2xl font-black text-slate-900" dir="ltr">
-                      ${Number(pack.price_usd).toFixed(2)}
-                    </span>
+                  <div
+                    className={`rounded-2xl p-3 text-xs space-y-1.5 ${
+                      pack.is_popular ? 'bg-white/5 border border-white/10' : 'bg-slate-50 border border-slate-100'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className={pack.is_popular ? 'text-slate-300' : 'text-slate-500'}>
+                        {t('s4.agency.pricingPackages.baseCoins')}
+                      </span>
+                      <span className="font-bold" dir="ltr">
+                        {baseCoins.toLocaleString(locale)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className={pack.is_popular ? 'text-emerald-300' : 'text-emerald-600'}>
+                        {t('phase7.wallet.bonus_label')}
+                      </span>
+                      <span
+                        className={`font-bold ${pack.is_popular ? 'text-emerald-300' : 'text-emerald-600'}`}
+                        dir="ltr"
+                      >
+                        +{bonusCoins.toLocaleString(locale)}
+                      </span>
+                    </div>
                   </div>
 
                   <Button
                     type="button"
                     disabled={disabledGift}
                     onClick={() => handleBuyPack(pack)}
-                    className={`w-full py-5 rounded-xl font-bold transition-all ${
+                    className={`w-full h-12 rounded-2xl font-black text-sm shadow-sm transition-all ${
                       pack.is_popular
-                        ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white'
+                        ? 'bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-slate-950'
                         : 'bg-slate-900 hover:bg-slate-800 text-white'
                     }`}
                   >
+                    <CreditCard className="w-4 h-4 me-2" />
                     {disabledGift
                       ? t('phase7.gift.select_friend_first')
                       : isGiftMode
-                        ? t('phase7.gift.send_gift_btn')
-                        : t('s4.economy.coinPacks.buyNow')}
+                        ? `${t('phase7.gift.send_gift_btn')} — $${Number(pack.price_usd).toFixed(2)}`
+                        : `${t('phase7.checkout.pay_usd_btn', {
+                            usd: Number(pack.price_usd).toFixed(2),
+                          })}`}
                   </Button>
                 </div>
               </div>
@@ -169,18 +212,14 @@ export default function CoinPacksSection({
         </div>
       )}
 
-      <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 max-w-4xl mx-auto flex flex-wrap gap-3 items-center justify-between">
+      <div className="rounded-2xl border border-slate-200 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 max-w-4xl mx-auto flex flex-wrap gap-4 items-center justify-between shadow-lg">
         <div className="flex gap-3 items-start">
-          <div className="bg-blue-100 p-2 rounded-full shrink-0">
-            <Check className="w-4 h-4 text-blue-600" />
+          <div className="bg-emerald-500/20 border border-emerald-400/30 p-2.5 rounded-xl shrink-0">
+            <ShieldCheck className="w-5 h-5 text-emerald-300" />
           </div>
           <div>
-            <p className="text-sm text-blue-900 font-bold">
-              {t('s4.economy.coinPacks.valueTipTitle')}
-            </p>
-            <p className="text-xs text-blue-700 mt-0.5">
-              {t('phase7.wallet.agents_banner_desc')}
-            </p>
+            <p className="text-sm font-bold text-white">{t('s4.economy.coinPacks.valueTipTitle')}</p>
+            <p className="text-xs text-slate-300 mt-0.5">{t('phase7.wallet.agents_banner_desc')}</p>
           </div>
         </div>
         <Button
@@ -188,9 +227,9 @@ export default function CoinPacksSection({
           variant="outline"
           size="sm"
           onClick={() => navigate('/wallet?tab=agents')}
-          className="bg-white"
+          className="bg-white/10 border-white/25 text-white hover:bg-white/20 hover:text-white"
         >
-          <Globe2 className="w-4 h-4 me-1.5 text-blue-600" />
+          <Globe2 className="w-4 h-4 me-1.5 text-amber-300" />
           {t('phase7.wallet.view_country_agents')}
         </Button>
       </div>
@@ -201,6 +240,7 @@ export default function CoinPacksSection({
           onOpenChange={(open) => {
             if (!open) setCheckoutPack(null);
           }}
+          paymentMode="electronic"
           orderKind="coin_pack"
           itemKey={checkoutPack.pack_key}
           title={`${checkoutPack.name_en} (${(

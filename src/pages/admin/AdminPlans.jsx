@@ -61,6 +61,8 @@ export default function AdminPlans() {
     gems_to_coins_per_1000: 600,
     min_gems_conversion: 1000,
     coin_gift_fee_percent: 5,
+    allow_coin_vip_purchase: true,
+    allow_coin_store_purchase: true,
     paypal_enabled: false,
     paypal_mode: 'live',
     paypal_client_id: '',
@@ -113,6 +115,8 @@ export default function AdminPlans() {
           gems_to_coins_per_1000: gw.gems_to_coins_per_1000 ?? 600,
           min_gems_conversion: gw.min_gems_conversion ?? 1000,
           coin_gift_fee_percent: gw.coin_gift_fee_percent ?? 5,
+          allow_coin_vip_purchase: gw.allow_coin_vip_purchase !== false,
+          allow_coin_store_purchase: gw.allow_coin_store_purchase !== false,
           paypal_enabled: Boolean(gw.paypal_enabled),
           paypal_mode: gw.paypal_mode || 'live',
           paypal_client_id: gw.paypal_client_id || '',
@@ -528,6 +532,30 @@ export default function AdminPlans() {
                           ...prev,
                           coin_gift_fee_percent: Number(e.target.value || 0),
                         }))
+                      }
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                    <span className="text-xs font-semibold text-slate-700">
+                      {t('phase7.admin_plans.allow_coin_vip_label')}
+                    </span>
+                    <Switch
+                      checked={Boolean(gateway.allow_coin_vip_purchase)}
+                      onCheckedChange={(val) =>
+                        setGateway((prev) => ({ ...prev, allow_coin_vip_purchase: val }))
+                      }
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                    <span className="text-xs font-semibold text-slate-700">
+                      {t('phase7.admin_plans.allow_coin_store_label')}
+                    </span>
+                    <Switch
+                      checked={Boolean(gateway.allow_coin_store_purchase)}
+                      onCheckedChange={(val) =>
+                        setGateway((prev) => ({ ...prev, allow_coin_store_purchase: val }))
                       }
                     />
                   </div>

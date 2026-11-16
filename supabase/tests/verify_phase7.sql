@@ -298,7 +298,79 @@ BEGIN
     RAISE EXCEPTION 'TEST 8 failed: expected VIP items revoked while permanent Store gift Aurora remains -> %', v_inv;
   END IF;
 
-  RAISE NOTICE 'ALL PHASE 7 VERIFICATION TESTS (TEST 1..TEST 8) PASSED';
+  -- ==========================================================================
+  -- TEST 9: Defense-in-Depth Direct Wallet Update Rejection under role authenticated
+  -- ==========================================================================
+  v_failed_as_expected := false;
+  BEGIN
+    SET LOCAL ROLE authenticated;
+    UPDATE public.wallets SET coins = 99999999 WHERE user_id = v_user_b;
+  EXCEPTION WHEN OTHERS THEN
+    v_failed_as_expected := true;
+  END;
+  RESET ROLE;
+  IF NOT v_failed_as_expected THEN
+    RAISE EXCEPTION 'TEST 9 failed: direct UPDATE on public.wallets should fail as authenticated';
+  END IF;
+
+  -- ==========================================================================
+  -- TEST 10: Service-Role PayPal Order Rejects Invalid/Empty Capture or Null Provider Order
+  -- ==========================================================================
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+
+  INSERT INTO public.payment_orders (
+    buyer_user_id, recipient_user_id, order_kind, item_key, amount_usd, currency, coins_to_credit, provider_order_id
+  )
+  VALUES (v_user_a, v_user_b, 'coin_pack', 'pack_1', 1.00, 'USD', 1000, NULL)
+  RETURNING id INTO v_order_id;
+
+  v_failed_as_expected := false;
+  BEGIN
+    PERFORM public.service_fulfill_paypal_order(v_order_id, NULL, 'short', 1.00, 'USD', '{}'::jsonb);
+  EXCEPTION WHEN OTHERS THEN
+    v_failed_as_expected := true;
+  END;
+  IF NOT v_failed_as_expected THEN
+    RAISE EXCEPTION 'TEST 10A failed: short capture ID should be rejected';
+  END IF;
+
+  v_failed_as_expected := false;
+  BEGIN
+    PERFORM public.service_fulfill_paypal_order(v_order_id, NULL, 'PP_VALID_CAP_12345', 1.00, 'USD', '{}'::jsonb);
+  EXCEPTION WHEN OTHERS THEN
+    v_failed_as_expected := true;
+  END;
+  IF NOT v_failed_as_expected THEN
+    RAISE EXCEPTION 'TEST 10B failed: NULL provider_order_id should be rejected';
+  END IF;
+
+  -- ==========================================================================
+  -- TEST 11: Coin Purchase RPCs Reject Mismatched p_expected_coins
+  -- ==========================================================================
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_user_a, 'session_id', v_sid_a, 'exp', v_exp, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_user_a::text, true);
+
+  v_failed_as_expected := false;
+  BEGIN
+    PERFORM public.purchase_or_gift_vip_with_coins('spark-week', NULL, NULL, 1);
+  EXCEPTION WHEN OTHERS THEN
+    v_failed_as_expected := true;
+  END;
+  IF NOT v_failed_as_expected THEN
+    RAISE EXCEPTION 'TEST 11A failed: mismatched p_expected_coins on VIP RPC should be rejected';
+  END IF;
+
+  v_failed_as_expected := false;
+  BEGIN
+    PERFORM public.purchase_or_gift_store_cosmetic('famo-rose-voice-v1', NULL, NULL, 1);
+  EXCEPTION WHEN OTHERS THEN
+    v_failed_as_expected := true;
+  END;
+  IF NOT v_failed_as_expected THEN
+    RAISE EXCEPTION 'TEST 11B failed: mismatched p_expected_coins on Store RPC should be rejected';
+  END IF;
+
+  RAISE NOTICE 'ALL PHASE 7 VERIFICATION TESTS (TEST 1..TEST 11) PASSED';
 END
 $verify7$;
 

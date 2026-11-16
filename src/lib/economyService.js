@@ -108,22 +108,34 @@ export async function giftWalletCoins({ recipientProfileId, coins, message }) {
   return data;
 }
 
-export async function purchaseOrGiftVipWithCoins({ planKey, recipientProfileId = null, message = null }) {
+export async function purchaseOrGiftVipWithCoins({
+  planKey,
+  recipientProfileId = null,
+  message = null,
+  expectedCoins = null,
+}) {
   const { data, error } = await supabase.rpc('purchase_or_gift_vip_with_coins', {
     p_plan_key: planKey,
     p_recipient_profile_id: recipientProfileId ? Number(recipientProfileId) : null,
     p_message: message || null,
+    p_expected_coins: expectedCoins != null ? Number(expectedCoins) : null,
   });
   if (error) throw error;
   emitWalletUpdated();
   return data;
 }
 
-export async function purchaseOrGiftStoreCosmetic({ itemCode, recipientProfileId = null, message = null }) {
+export async function purchaseOrGiftStoreCosmetic({
+  itemCode,
+  recipientProfileId = null,
+  message = null,
+  expectedCoins = null,
+}) {
   const { data, error } = await supabase.rpc('purchase_or_gift_store_cosmetic', {
     p_item_code: itemCode,
     p_recipient_profile_id: recipientProfileId ? Number(recipientProfileId) : null,
     p_message: message || null,
+    p_expected_coins: expectedCoins != null ? Number(expectedCoins) : null,
   });
   if (error) throw error;
   emitWalletUpdated();
@@ -201,6 +213,8 @@ export async function adminSaveEconomyGatewaySettings(payload) {
     p_paypal_mode: payload.paypal_mode || 'live',
     p_paypal_client_id: payload.paypal_client_id || '',
     p_paypal_client_secret: payload.paypal_client_secret || null,
+    p_allow_coin_vip_purchase: payload.allow_coin_vip_purchase !== false,
+    p_allow_coin_store_purchase: payload.allow_coin_store_purchase !== false,
   });
   if (error) throw error;
   return data;

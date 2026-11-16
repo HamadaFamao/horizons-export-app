@@ -193,6 +193,7 @@ export default function RechargeAgentPage() {
           onOpenChange={(open) => {
             if (!open) setCheckoutPkg(null);
           }}
+          paymentMode="electronic"
           orderKind="agent_package"
           itemKey={String(checkoutPkg.id)}
           title={`${checkoutPkg.name} Wholesale Package`}
