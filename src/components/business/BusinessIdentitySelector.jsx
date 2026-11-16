@@ -14,11 +14,12 @@ export default function BusinessIdentitySelector({
   onChange,
   showCommercialNotice = true,
   compact = false,
+  light = false,
   className = '',
 }) {
   const { user } = useAuth();
   const { i18n } = useTranslation();
-  const isAr = String(i18n.resolvedLanguage || i18n.language || 'ar').startsWith('ar');
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
   const [pages, setPages] = useState([]);
   const [loading, setLoading] = useState(false);
 
@@ -52,10 +53,14 @@ export default function BusinessIdentitySelector({
   const selectedPage = pages.find((p) => p.id === value) || null;
 
   return (
-    <div className={`rounded-2xl border border-white/10 bg-white/[0.04] p-3 space-y-2 ${className}`}>
+    <div
+      className={`rounded-2xl border p-3 space-y-2 ${
+        light ? 'border-slate-200 bg-slate-50/80' : 'border-white/10 bg-white/[0.04]'
+      } ${className}`}
+    >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-white/85 flex items-center gap-1.5">
-          <Building2 className="w-3.5 h-3.5 text-amber-400" />
+        <span className={`text-xs font-semibold flex items-center gap-1.5 ${light ? 'text-slate-800' : 'text-white/85'}`}>
+          <Building2 className={`w-3.5 h-3.5 ${light ? 'text-amber-600' : 'text-amber-400'}`} />
           {isAr ? 'هوية النشر' : 'Publish Identity'}
         </span>
         {selectedPage && (
@@ -72,8 +77,12 @@ export default function BusinessIdentitySelector({
           onClick={() => onChange?.(null, null)}
           className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium border transition ${
             !value
-              ? 'border-fuchsia-500/60 bg-fuchsia-500/20 text-white'
-              : 'border-white/10 bg-white/5 text-white/70 hover:bg-white/10'
+              ? light
+                ? 'border-fuchsia-400 bg-fuchsia-50 text-fuchsia-800'
+                : 'border-fuchsia-500/60 bg-fuchsia-500/20 text-white'
+              : light
+                ? 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+                : 'border-white/10 bg-white/5 text-white/70 hover:bg-white/10'
           }`}
         >
           <UserCheck className="w-3.5 h-3.5" />
@@ -89,14 +98,18 @@ export default function BusinessIdentitySelector({
               onClick={() => onChange?.(page.id, page)}
               className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium border transition ${
                 isSelected
-                  ? 'border-amber-400/70 bg-amber-500/20 text-amber-100'
-                  : 'border-white/10 bg-white/5 text-white/75 hover:bg-white/10'
+                  ? light
+                    ? 'border-amber-400 bg-amber-50 text-amber-900'
+                    : 'border-amber-400/70 bg-amber-500/20 text-amber-100'
+                  : light
+                    ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                    : 'border-white/10 bg-white/5 text-white/75 hover:bg-white/10'
               }`}
             >
               {page.logo_url ? (
                 <img src={page.logo_url} alt={page.name} className="w-4 h-4 rounded-full object-cover" />
               ) : (
-                <Building2 className="w-3.5 h-3.5 text-amber-300" />
+                <Building2 className={`w-3.5 h-3.5 ${light ? 'text-amber-600' : 'text-amber-300'}`} />
               )}
               <span className="max-w-[140px] truncate">{page.name}</span>
               <VerifiedCheckBadge verified={page.is_verified} size="sm" />
@@ -106,8 +119,14 @@ export default function BusinessIdentitySelector({
       </div>
 
       {showCommercialNotice && selectedPage && (
-        <div className="flex items-start gap-2 rounded-xl border border-amber-400/25 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-100/90">
-          <Music2 className="w-3.5 h-3.5 text-amber-300 shrink-0 mt-0.5" />
+        <div
+          className={`flex items-start gap-2 rounded-xl border px-2.5 py-2 text-[11px] ${
+            light
+              ? 'border-amber-200 bg-amber-50 text-amber-900'
+              : 'border-amber-400/25 bg-amber-500/10 text-amber-100/90'
+          }`}
+        >
+          <Music2 className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${light ? 'text-amber-600' : 'text-amber-300'}`} />
           <span>
             {isAr
               ? 'النشر بصفة صفحة أعمال يقيّد الصوتيات تلقائياً بالمقاطع المرخصة للاستخدام التجاري فقط، مع إبقاء محتواك في التدفق العام للمستخدمين.'
@@ -117,7 +136,7 @@ export default function BusinessIdentitySelector({
       )}
 
       {loading && (
-        <div className="text-[11px] text-white/50 flex items-center gap-1.5">
+        <div className={`text-[11px] flex items-center gap-1.5 ${light ? 'text-slate-500' : 'text-white/50'}`}>
           <ShieldAlert className="w-3 h-3" />
           <span>{isAr ? 'جارٍ تحميل صفحات الأعمال...' : 'Loading business pages...'}</span>
         </div>

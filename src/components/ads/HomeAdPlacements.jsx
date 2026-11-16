@@ -32,7 +32,7 @@ function openCampaignTarget(navigate, ctaType, ctaTarget, businessPage) {
 export function HomeCampaignCarouselShelf({ campaign }) {
   const navigate = useNavigate();
   const { i18n } = useTranslation();
-  const isAr = String(i18n.resolvedLanguage || i18n.language || 'ar').startsWith('ar');
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
   const impressedRef = useRef(false);
   const rootRef = useRef(null);
 
@@ -132,7 +132,7 @@ export function HomeCampaignCarouselShelf({ campaign }) {
 export function HomeBannerAdSlot({ campaign }) {
   const navigate = useNavigate();
   const { i18n } = useTranslation();
-  const isAr = String(i18n.resolvedLanguage || i18n.language || 'ar').startsWith('ar');
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
   const impressedRef = useRef(false);
 
   useEffect(() => {

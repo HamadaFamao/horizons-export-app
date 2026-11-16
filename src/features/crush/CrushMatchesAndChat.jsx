@@ -136,8 +136,8 @@ export default function CrushMatchesAndChat({
   activeMatchRef.current = selectedMatchId;
   const matchesListRef = useRef([]);
   matchesListRef.current = matches;
-  const langRef = useRef(i18n.language || 'ar');
-  langRef.current = i18n.language || 'ar';
+  const langRef = useRef(i18n.language || 'en');
+  langRef.current = i18n.language || 'en';
   const loadThreadRef = useRef(null);
 
   const isUnlimited = Boolean(entitlements?.is_unlimited);

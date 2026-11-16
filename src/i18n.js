@@ -257,6 +257,19 @@ export const LOCALE_LOADERS = {
 export const LANGUAGE_STORAGE_KEY = 'i18nextLng';
 export const LEGACY_LANGUAGE_STORAGE_KEY = 'language';
 export const SESSION_LANGUAGE_OVERRIDE_KEY = 'famo_lang_session_override';
+export const EXPLICIT_LANGUAGE_KEY = 'famo_lang_explicit_v1';
+
+// Default cleanly to English unless user explicitly chose a language previously
+try {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    if (window.localStorage.getItem(EXPLICIT_LANGUAGE_KEY) !== '1') {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
+      window.localStorage.setItem(LEGACY_LANGUAGE_STORAGE_KEY, 'en');
+    }
+  }
+} catch {
+  // Ignore localStorage restrictions
+}
 
 const I18N_NAMESPACES = ['translation', 'common', 'profile', 'auth'];
 const loadedLocales = new Set(['ar', 'en']);
@@ -339,6 +352,9 @@ export const persistLanguageLocally = (lng, markExplicit = false) => {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(LANGUAGE_STORAGE_KEY, normalized);
       window.localStorage.setItem(LEGACY_LANGUAGE_STORAGE_KEY, normalized);
+      if (markExplicit) {
+        window.localStorage.setItem(EXPLICIT_LANGUAGE_KEY, '1');
+      }
     }
     if (markExplicit && typeof window !== 'undefined' && window.sessionStorage) {
       window.sessionStorage.setItem(SESSION_LANGUAGE_OVERRIDE_KEY, normalized);
@@ -352,7 +368,7 @@ export const persistLanguageLocally = (lng, markExplicit = false) => {
 let lastSyncedUserLangKey = null;
 
 export const syncLanguagePreferenceToDb = async (lng) => {
-  const normalized = persistLanguageLocally(lng, false);
+  const normalized = persistLanguageLocally(lng, true);
 
   try {
     const { data: sessionData } = await supabase.auth.getSession();
@@ -367,7 +383,7 @@ export const syncLanguagePreferenceToDb = async (lng) => {
     }
 
     const { error } = await supabase.rpc('update_my_user_settings', {
-      p_patch: { language: normalized },
+      p_patch: { language: normalized, language_explicit: true },
     });
 
     if (error) {
@@ -462,7 +478,7 @@ i18n
     defaultNS: 'common',
     fallbackNS: I18N_NAMESPACES,
     detection: {
-      order: ['querystring', 'localStorage', 'navigator', 'htmlTag'],
+      order: ['querystring', 'localStorage', 'htmlTag'],
       lookupQuerystring: 'lng',
       lookupLocalStorage: LANGUAGE_STORAGE_KEY,
       caches: ['localStorage'],

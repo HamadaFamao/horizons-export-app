@@ -494,4 +494,223 @@ BEGIN
   RAISE NOTICE 'PASS TEST 6 & 7: Unified $100 minimum, 20%% post_gifts family commission, pooled payout & clean reset refund';
 END $verify$;
 
+DO $verify_p6_refinements$
+DECLARE
+  v_admin uuid := '28e8666b-f7b0-434e-92f6-3106267f4663'::uuid;
+  v_admin_sid uuid := gen_random_uuid();
+  v_mod_biz uuid := gen_random_uuid();
+  v_sid_mod_biz uuid := gen_random_uuid();
+  v_mod_ads uuid := gen_random_uuid();
+  v_sid_mod_ads uuid := gen_random_uuid();
+  v_p8_owner uuid := gen_random_uuid();
+  v_sid_owner uuid := gen_random_uuid();
+  v_comm_audio uuid := '853a388d-ba6b-4602-9b35-686cd86c0eff'::uuid;
+  v_storage_host text;
+  v_media_url text;
+  v_bp_id uuid;
+  v_bp_verified boolean;
+  v_bp_tagline text;
+  v_post8_id bigint;
+  v_camp8 uuid;
+  v_card jsonb;
+  v_res jsonb;
+  v_agents jsonb;
+  v_fam_reqs jsonb;
+  v_agent_id bigint;
+  v_agent_name text;
+  v_live_cnt bigint;
+  v_blocked boolean;
+BEGIN
+  -- 8A. Verify authenticated role can SELECT live_rooms.business_page_id (RoomsLobby 42501 fix)
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO v_live_cnt FROM (SELECT id, business_page_id FROM public.live_rooms LIMIT 1) t;
+  RESET ROLE;
+
+  -- Setup synthetic staff & owner inside transaction
+  INSERT INTO auth.users (id, email, is_sso_user, is_anonymous)
+  VALUES
+    (v_mod_biz, 'p8_biz_' || v_mod_biz::text || '@test.famo', false, false),
+    (v_mod_ads, 'p8_ads_' || v_mod_ads::text || '@test.famo', false, false),
+    (v_p8_owner, 'p8_own_' || v_p8_owner::text || '@test.famo', false, false);
+
+  INSERT INTO auth.sessions (id, user_id)
+  VALUES
+    (v_admin_sid, v_admin),
+    (v_sid_mod_biz, v_mod_biz),
+    (v_sid_mod_ads, v_mod_ads),
+    (v_sid_owner, v_p8_owner);
+
+  INSERT INTO public.profiles (id, name, avatar_url, staff_role, verified, is_blocked)
+  VALUES
+    (v_mod_biz, 'Phase8 Biz Moderator', 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200', 'moderator', false, false),
+    (v_mod_ads, 'Phase8 Ads Moderator', 'https://images.unsplash.com/photo-1527980965255-d3b416303d12?w=200', 'moderator', false, false),
+    (v_p8_owner, 'Phase8 Page Owner', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200', NULL, false, false)
+  ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    avatar_url = EXCLUDED.avatar_url,
+    staff_role = EXCLUDED.staff_role,
+    verified = false,
+    is_blocked = false;
+
+  PERFORM public.ensure_wallet(v_p8_owner);
+  UPDATE public.wallets SET coins = 30000 WHERE user_id = v_p8_owner;
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin, 'session_id', v_admin_sid, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
+
+  v_res := public.admin_update_staff_permissions(
+    v_mod_biz,
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    true, false
+  );
+  IF NOT COALESCE((v_res->>'success')::boolean, false) THEN
+    RAISE EXCEPTION 'TEST8_FAIL setup v_mod_biz permissions failed: %', v_res;
+  END IF;
+
+  v_res := public.admin_update_staff_permissions(
+    v_mod_ads,
+    false, false, false, false, false, false, false, false,
+    false, false, false, false, false, false, false, false,
+    false, true
+  );
+  IF NOT COALESCE((v_res->>'success')::boolean, false) THEN
+    RAISE EXCEPTION 'TEST8_FAIL setup v_mod_ads permissions failed: %', v_res;
+  END IF;
+
+  -- Owner creates business page + commercial post + promoted_post with external URL
+  SELECT COALESCE((SELECT value FROM public.app_settings WHERE key = 'post_storage_public_host'), 'wymywyrdahtahkfxxkkt.supabase.co')
+  INTO v_storage_host;
+
+  INSERT INTO storage.objects (bucket_id, name, owner, metadata)
+  VALUES ('posts', v_p8_owner::text || '/phase8-promo-url.jpg', v_p8_owner, '{"size":2048,"mimetype":"image/jpeg"}'::jsonb);
+  v_media_url := 'https://' || v_storage_host || '/storage/v1/object/public/posts/' || v_p8_owner::text || '/phase8-promo-url.jpg';
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_p8_owner, 'session_id', v_sid_owner, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_p8_owner::text, true);
+
+  v_res := public.save_business_page(jsonb_build_object(
+    'name', 'Phase8 Artisan Bistro',
+    'category', 'restaurant_cafe',
+    'country_code', 'SA'
+  ));
+  v_bp_id := (v_res->'page'->>'id')::uuid;
+
+  v_res := public.create_post(
+    p_type => 'photo',
+    p_caption => 'Phase8 External URL Promo Post',
+    p_media_url => v_media_url,
+    p_thumbnail_url => v_media_url,
+    p_visibility => 'public',
+    p_audio_track_id => v_comm_audio,
+    p_business_page_id => v_bp_id
+  );
+  IF NOT COALESCE((v_res->>'success')::boolean, false) THEN
+    RAISE EXCEPTION 'TEST8_FAIL create_post failed: %', v_res;
+  END IF;
+  v_post8_id := COALESCE((v_res->>'post_id')::bigint, (v_res->'post'->>'id')::bigint);
+
+  v_res := public.create_ad_campaign(jsonb_build_object(
+    'format', 'promoted_post',
+    'title', 'Phase8 Store Link Campaign',
+    'business_page_id', v_bp_id,
+    'target_post_id', v_post8_id,
+    'cta_type', 'url',
+    'cta_target', 'https://store.getfamo.example/deal',
+    'cta_label', 'Shop Now',
+    'geo_scope', 'single_country',
+    'target_countries', jsonb_build_array('SA'),
+    'duration_days', 2
+  ));
+  IF NOT COALESCE((v_res->>'success')::boolean, false) THEN
+    RAISE EXCEPTION 'TEST8_FAIL promoted_post create failed: %', v_res;
+  END IF;
+  v_camp8 := (v_res->>'campaign_id')::uuid;
+
+  -- 8B. Moderator with ONLY can_manage_business_pages
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_mod_biz, 'session_id', v_sid_mod_biz, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_mod_biz::text, true);
+
+  IF jsonb_typeof(public.admin_list_business_pages_moderation()) <> 'array' THEN
+    RAISE EXCEPTION 'TEST8_FAIL admin_list_business_pages_moderation did not return array';
+  END IF;
+
+  v_res := public.admin_moderate_business_page(v_bp_id, jsonb_build_object('tagline', 'Updated tagline', 'is_verified', true));
+  SELECT tagline, is_verified INTO v_bp_tagline, v_bp_verified FROM public.business_pages WHERE id = v_bp_id;
+  IF NOT COALESCE((v_res->>'success')::boolean, false) OR v_bp_tagline <> 'Updated tagline' OR v_bp_verified <> false THEN
+    RAISE EXCEPTION 'TEST8_FAIL moderate_business_page failed or leaked verification: tagline=% verified=%', v_bp_tagline, v_bp_verified;
+  END IF;
+
+  v_blocked := false;
+  BEGIN
+    PERFORM public.admin_set_verification_badge('business_page', v_bp_id, true, 'should fail');
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'TEST8_FAIL can_manage_business_pages moderator was able to call admin_set_verification_badge!';
+  END IF;
+
+  -- 8C. Moderator with ONLY can_manage_ads_verification
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_mod_ads, 'session_id', v_sid_mod_ads, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_mod_ads::text, true);
+
+  IF jsonb_typeof(public.admin_search_users_for_verification('Phase8')) <> 'array' THEN
+    RAISE EXCEPTION 'TEST8_FAIL admin_search_users_for_verification failed';
+  END IF;
+
+  v_res := public.admin_set_verification_badge('business_page', v_bp_id, true, 'grant test');
+  SELECT is_verified INTO v_bp_verified FROM public.business_pages WHERE id = v_bp_id;
+  IF NOT COALESCE((v_res->>'success')::boolean, false) OR v_bp_verified <> true THEN
+    RAISE EXCEPTION 'TEST8_FAIL grant verification badge failed: verified=%', v_bp_verified;
+  END IF;
+
+  v_res := public.admin_set_verification_badge('business_page', v_bp_id, false, 'revoke test');
+  SELECT is_verified INTO v_bp_verified FROM public.business_pages WHERE id = v_bp_id;
+  IF NOT COALESCE((v_res->>'success')::boolean, false) OR v_bp_verified <> false THEN
+    RAISE EXCEPTION 'TEST8_FAIL revoke verification badge failed: verified=%', v_bp_verified;
+  END IF;
+
+  v_blocked := false;
+  BEGIN
+    PERFORM public.admin_moderate_business_page(v_bp_id, jsonb_build_object('tagline', 'should fail'));
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'TEST8_FAIL can_manage_ads_verification moderator was able to call admin_moderate_business_page!';
+  END IF;
+
+  v_res := public.admin_review_ad_campaign(v_camp8, 'active', 'approved url cta');
+  IF NOT COALESCE((v_res->>'success')::boolean, false) THEN
+    RAISE EXCEPTION 'TEST8_FAIL approve promoted_post failed: %', v_res;
+  END IF;
+
+  v_card := famo_private.p4_post_card(v_post8_id, v_p8_owner);
+  IF v_card->'promotion'->>'cta_target' <> 'https://store.getfamo.example/deal'
+     OR v_card->'promotion'->>'cta_label' <> 'Shop Now' THEN
+    RAISE EXCEPTION 'TEST8_FAIL p4_post_card missing promotion external cta_target/cta_label: %', v_card->'promotion';
+  END IF;
+
+  -- 8D. Admin Family Requests & Recharge Agents RPCs
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin, 'session_id', v_admin_sid, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
+
+  v_fam_reqs := public.admin_list_family_creation_requests();
+  v_agents := public.admin_list_recharge_agents();
+  IF jsonb_typeof(v_fam_reqs) <> 'array' OR jsonb_typeof(v_agents) <> 'array' THEN
+    RAISE EXCEPTION 'TEST8_FAIL family requests or recharge agents did not return JSON array';
+  END IF;
+  IF jsonb_array_length(v_agents) > 0 THEN
+    v_agent_id := (v_agents->0->>'id')::bigint;
+    v_agent_name := COALESCE(v_agents->0->>'name', 'Agent');
+    v_res := public.admin_update_recharge_agent(v_agent_id, v_agent_name, 'SA', '+966500000000', true);
+    IF NOT COALESCE((v_res->>'success')::boolean, false) THEN
+      RAISE EXCEPTION 'TEST8_FAIL admin_update_recharge_agent failed: %', v_res;
+    END IF;
+  END IF;
+
+  RAISE NOTICE 'PASS TEST 8: live_rooms grants, split permissions isolation, badges, family/recharge RPCs & promoted_post URL CTA';
+END $verify_p6_refinements$;
+
 ROLLBACK;

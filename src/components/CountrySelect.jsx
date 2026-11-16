@@ -26,6 +26,7 @@ export default function CountrySelect({
   placeholder,
   disabled = false,
   label,
+  dark = false,
 }) {
   const { t, i18n } = useTranslation();
   const [countries, setCountries] = useState([]);
@@ -249,7 +250,9 @@ export default function CountrySelect({
   return (
     <div ref={containerRef} className="w-full relative">
       {label && (
-        <label className="block text-xs font-medium text-gray-700 mb-1">{label}</label>
+        <label className={`block text-xs font-medium mb-1 ${dark ? 'text-white/80' : 'text-gray-700'}`}>
+          {label}
+        </label>
       )}
 
       <div className="relative flex items-center">
@@ -259,9 +262,15 @@ export default function CountrySelect({
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
           aria-haspopup="listbox"
-          className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 border rounded-xl text-sm text-start bg-white transition focus:outline-none focus:ring-2 focus:ring-rose-300 ${
-            open ? 'border-rose-400 ring-2 ring-rose-100' : 'border-gray-200 hover:border-gray-300'
-          } ${disabled || loading ? 'opacity-60 cursor-not-allowed bg-gray-50' : 'cursor-pointer'}`}
+          className={`w-full flex items-center justify-between gap-2 px-3 py-2 border rounded-xl text-sm text-start transition focus:outline-none focus:ring-2 ${
+            dark
+              ? `bg-white/5 text-white focus:ring-amber-400/40 ${
+                  open ? 'border-amber-400 ring-2 ring-amber-400/20' : 'border-white/15 hover:border-white/30'
+                }`
+              : `bg-white focus:ring-rose-300 ${
+                  open ? 'border-rose-400 ring-2 ring-rose-100' : 'border-gray-200 hover:border-gray-300'
+                }`
+          } ${disabled || loading ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
         >
           <span className="flex items-center gap-2 min-w-0 truncate">
             {selectedCountry ? (
@@ -270,7 +279,7 @@ export default function CountrySelect({
                   <img
                     src={selectedCountry.flagUrl}
                     alt=""
-                    className="h-3.5 w-5 rounded-[2px] object-cover shrink-0 border border-gray-100"
+                    className="h-3.5 w-5 rounded-[2px] object-cover shrink-0 border border-white/10"
                     onError={(e) => {
                       e.currentTarget.style.display = 'none';
                     }}
@@ -280,23 +289,25 @@ export default function CountrySelect({
                     {selectedCountry.flagEmoji}
                   </span>
                 ) : null}
-                <span className="truncate font-medium text-gray-900">
+                <span className={`truncate font-medium ${dark ? 'text-white' : 'text-gray-900'}`}>
                   {selectedCountry.localized}
                 </span>
               </>
             ) : (
-              <span className="truncate text-gray-500">
+              <span className={`truncate ${dark ? 'text-white/50' : 'text-gray-500'}`}>
                 {loading ? t('s1.country.loading') : effectivePlaceholder}
               </span>
             )}
           </span>
 
-          <span className="flex items-center gap-1 shrink-0 text-gray-400">
+          <span className={`flex items-center gap-1 shrink-0 ${dark ? 'text-white/60' : 'text-gray-400'}`}>
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
               <ChevronDown
-                className={`w-4 h-4 transition-transform ${open ? 'rotate-180 text-rose-500' : ''}`}
+                className={`w-4 h-4 transition-transform ${
+                  open ? `rotate-180 ${dark ? 'text-amber-300' : 'text-rose-500'}` : ''
+                }`}
               />
             )}
           </span>
@@ -308,7 +319,9 @@ export default function CountrySelect({
             onClick={handleClear}
             title={t('common.clear')}
             aria-label={t('common.clear')}
-            className="absolute end-8 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+            className={`absolute end-8 top-1/2 -translate-y-1/2 rounded-full p-1 ${
+              dark ? 'text-white/50 hover:bg-white/10 hover:text-white' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-700'
+            }`}
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -333,15 +346,19 @@ export default function CountrySelect({
                   }
                 : undefined
             }
-            className={
+            className={`${
               isSmallViewport
-                ? 'fixed inset-x-2.5 z-[220] flex flex-col rounded-2xl border border-gray-200 bg-white shadow-2xl overflow-hidden'
-                : 'absolute start-0 end-0 top-full z-[90] mt-1.5 rounded-2xl border border-gray-200 bg-white shadow-2xl overflow-hidden'
-            }
+                ? 'fixed inset-x-2.5 z-[220] flex flex-col rounded-2xl border shadow-2xl overflow-hidden'
+                : 'absolute start-0 end-0 top-full z-[90] mt-1.5 rounded-2xl border shadow-2xl overflow-hidden'
+            } ${dark ? 'border-white/15 bg-[#141724] text-white' : 'border-gray-200 bg-white'}`}
           >
-            <div className="p-2 border-b border-gray-100 bg-gray-50/80 flex items-center gap-2 shrink-0">
+            <div
+              className={`p-2 border-b flex items-center gap-2 shrink-0 ${
+                dark ? 'border-white/10 bg-white/[0.04]' : 'border-gray-100 bg-gray-50/80'
+              }`}
+            >
               <div className="relative flex-1 min-w-0">
-                <Search className="w-4 h-4 text-gray-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className={`w-4 h-4 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? 'text-white/45' : 'text-gray-400'}`} />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -349,7 +366,11 @@ export default function CountrySelect({
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder={t('crush.country_search_placeholder')}
-                  className="w-full rounded-xl border border-gray-200 bg-white ps-9 pe-8 py-2 text-base sm:text-sm text-gray-900 placeholder:text-gray-400 focus:border-rose-400 focus:outline-none"
+                  className={`w-full rounded-xl border ps-9 pe-8 py-2 text-base sm:text-sm focus:outline-none ${
+                    dark
+                      ? 'border-white/15 bg-white/5 text-white placeholder:text-white/40 focus:border-amber-400'
+                      : 'border-gray-200 bg-white text-gray-900 placeholder:text-gray-400 focus:border-rose-400'
+                  }`}
                 />
                 {query && (
                   <button
@@ -358,7 +379,9 @@ export default function CountrySelect({
                       setQuery('');
                       searchInputRef.current?.focus();
                     }}
-                    className="absolute end-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                    className={`absolute end-2 top-1/2 -translate-y-1/2 rounded-full p-1 ${
+                      dark ? 'text-white/50 hover:bg-white/10 hover:text-white' : 'text-gray-400 hover:bg-gray-100 hover:text-gray-600'
+                    }`}
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -369,7 +392,9 @@ export default function CountrySelect({
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close"
-                  className="shrink-0 rounded-xl border border-gray-200 bg-white p-2 text-gray-600 hover:bg-gray-100"
+                  className={`shrink-0 rounded-xl border p-2 ${
+                    dark ? 'border-white/15 bg-white/5 text-white/80 hover:bg-white/10' : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-100'
+                  }`}
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -385,7 +410,7 @@ export default function CountrySelect({
               }
             >
               {filteredCountries.length === 0 ? (
-                <div className="py-6 px-3 text-center text-xs text-gray-500">
+                <div className={`py-6 px-3 text-center text-xs ${dark ? 'text-white/55' : 'text-gray-500'}`}>
                   {t('crush.country_no_results')}
                 </div>
               ) : (
@@ -402,11 +427,17 @@ export default function CountrySelect({
                       onMouseEnter={() => setHighlightIdx(idx)}
                       onClick={() => handleSelect(country.code)}
                       className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-start text-sm transition ${
-                        isSelected
-                          ? 'bg-rose-50 text-rose-700 font-semibold'
-                          : isHighlighted
-                            ? 'bg-gray-100 text-gray-900'
-                            : 'text-gray-700 hover:bg-gray-50'
+                        dark
+                          ? isSelected
+                            ? 'bg-amber-500/20 text-amber-200 font-semibold'
+                            : isHighlighted
+                              ? 'bg-white/10 text-white'
+                              : 'text-white/80 hover:bg-white/5'
+                          : isSelected
+                            ? 'bg-rose-50 text-rose-700 font-semibold'
+                            : isHighlighted
+                              ? 'bg-gray-100 text-gray-900'
+                              : 'text-gray-700 hover:bg-gray-50'
                       }`}
                     >
                       <span className="flex items-center gap-2.5 min-w-0">
@@ -414,7 +445,7 @@ export default function CountrySelect({
                           <img
                             src={country.flagUrl}
                             alt=""
-                            className="h-3.5 w-5 rounded-[2px] object-cover shrink-0 border border-gray-100"
+                            className="h-3.5 w-5 rounded-[2px] object-cover shrink-0 border border-white/10"
                             loading="lazy"
                             onError={(e) => {
                               e.currentTarget.style.display = 'none';
@@ -428,13 +459,13 @@ export default function CountrySelect({
                         <span className="truncate">{country.localized}</span>
                         {country.name &&
                           country.localized.toLowerCase() !== country.name.toLowerCase() && (
-                            <span className="truncate text-[11px] text-gray-400">
+                            <span className={`truncate text-[11px] ${dark ? 'text-white/45' : 'text-gray-400'}`}>
                               ({country.name})
                             </span>
                           )}
                       </span>
 
-                      {isSelected && <Check className="w-4 h-4 shrink-0 text-rose-600" />}
+                      {isSelected && <Check className={`w-4 h-4 shrink-0 ${dark ? 'text-amber-300' : 'text-rose-600'}`} />}
                     </button>
                   );
                 })

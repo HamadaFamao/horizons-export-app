@@ -91,9 +91,10 @@ export const LanguageProvider = ({ children }) => {
         }
       }
 
-      let dbLanguage = user?.settings?.language;
+      let dbSettings =
+        user?.settings && typeof user.settings === 'object' ? user.settings : null;
 
-      if (!dbLanguage) {
+      if (!dbSettings) {
         try {
           const { data, error } = await supabase
             .from('v_user_profile_with_wallet')
@@ -102,12 +103,15 @@ export const LanguageProvider = ({ children }) => {
             .maybeSingle();
 
           if (!error && data?.settings && typeof data.settings === 'object') {
-            dbLanguage = data.settings.language;
+            dbSettings = data.settings;
           }
         } catch {
           // Ignore non-fatal self-profile settings read error
         }
       }
+
+      const dbLanguage =
+        dbSettings?.language_explicit === true ? dbSettings.language : null;
 
       if (cancelled || typeof dbLanguage !== 'string' || !dbLanguage.trim()) {
         return;

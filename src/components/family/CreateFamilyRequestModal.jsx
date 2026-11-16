@@ -1,10 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { BadgeCheck, Building2, Camera, Coins, Loader2, ShieldCheck, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCoins } from '@/contexts/CoinsContext';
 import { supabase } from '@/lib/supabaseClient';
-import { getAllCountries } from '@/lib/countries';
 import {
   getMyKycAndFamilyRequests,
   getPhase6Config,
@@ -12,6 +11,7 @@ import {
   uploadBusinessAsset,
 } from '@/lib/phase6Service';
 import KycVerificationModal from '@/components/verification/KycVerificationModal';
+import CountrySelect from '@/components/CountrySelect';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -21,11 +21,9 @@ export default function CreateFamilyRequestModal({ open, onClose, isVerified = f
   const { user, refreshUserProfile } = useAuth();
   const { balance, fetchWalletData } = useCoins();
   const { i18n } = useTranslation();
-  const isAr = String(i18n.resolvedLanguage || i18n.language || 'ar').startsWith('ar');
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
 
   const [config, setConfig] = useState(null);
-  const [countries, setCountries] = useState([]);
-  const [countryFilter, setCountryFilter] = useState('');
   const [existingReqs, setExistingReqs] = useState([]);
   const [liveCoins, setLiveCoins] = useState(balance || 0);
   const [verifiedNow, setVerifiedNow] = useState(Boolean(isVerified));
@@ -48,14 +46,12 @@ export default function CreateFamilyRequestModal({ open, onClose, isVerified = f
     setLiveCoins(balance || 0);
     Promise.all([
       getPhase6Config().catch(() => null),
-      getAllCountries().catch(() => []),
       getMyKycAndFamilyRequests().catch(() => ({ family_requests: [] })),
       user?.id ? supabase.from('wallets').select('coins').eq('user_id', user.id).maybeSingle() : Promise.resolve({ data: null }),
       user?.id ? supabase.from('profiles').select('verified').eq('id', user.id).maybeSingle() : Promise.resolve({ data: null }),
-    ]).then(([cfg, cts, reqs, wal, prof]) => {
+    ]).then(([cfg, reqs, wal, prof]) => {
       if (!active) return;
       if (cfg) setConfig(cfg);
-      if (Array.isArray(cts)) setCountries(cts);
       setExistingReqs(Array.isArray(reqs?.family_requests) ? reqs.family_requests : []);
       if (wal?.data?.coins != null) setLiveCoins(Number(wal.data.coins));
       if (prof?.data?.verified != null) setVerifiedNow(Boolean(prof.data.verified));
@@ -67,14 +63,6 @@ export default function CreateFamilyRequestModal({ open, onClose, isVerified = f
 
   const feeCoins = Number(config?.kyc_fees?.family_creation_coins ?? 5000);
   const pendingReq = existingReqs.find((r) => r.status === 'pending');
-
-  const filteredCountries = useMemo(() => {
-    const q = countryFilter.trim().toLowerCase();
-    if (!q) return countries;
-    return countries.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.nameAr.toLowerCase().includes(q) || c.code.toLowerCase().startsWith(q)
-    );
-  }, [countries, countryFilter]);
 
   const scrollOnFocus = (e) => {
     try {
@@ -237,25 +225,12 @@ export default function CreateFamilyRequestModal({ open, onClose, isVerified = f
               </div>
 
               <div>
-                <label className="text-white/80 font-medium block mb-1">{isAr ? 'الدولة الأساسية' : 'Primary Country'}</label>
-                <Input
-                  value={countryFilter}
-                  onChange={(e) => setCountryFilter(e.target.value)}
-                  onFocus={scrollOnFocus}
-                  placeholder={isAr ? 'ابحث باسم الدولة...' : 'Search country...'}
-                  className="bg-white/5 border-white/15 text-white h-8 mb-1 text-xs"
-                />
-                <select
+                <CountrySelect
+                  dark
+                  label={isAr ? 'الدولة الأساسية' : 'Primary Country'}
                   value={countryCode}
-                  onChange={(e) => setCountryCode(e.target.value)}
-                  className="w-full h-9 rounded-md border border-white/15 bg-[#171a26] px-2 text-xs text-white"
-                >
-                  {filteredCountries.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.flagEmoji} {isAr && c.nameAr ? c.nameAr : c.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(c) => setCountryCode(c || 'SA')}
+                />
               </div>
 
               <Button

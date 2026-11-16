@@ -147,12 +147,12 @@ export default function RechargeAgentPage() {
         <div className="mt-8 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 max-w-4xl mx-auto">
           <h3 className="text-base font-bold text-amber-950 mb-2">
             {t('phase6.recharge.bulk_tiers_title', {
-              defaultValue: 'جدول خصومات ومكافآت وكلاء الشحن الكبار (العملات الإضافية)',
+              defaultValue: 'Recharge Agent Bulk Bonus & Tier Schedule (Extra Coins)',
             })}
           </h3>
           <p className="text-xs text-amber-800 mb-3">
             {t('phase6.recharge.bulk_tiers_subtitle', {
-              defaultValue: 'كل 1,000 عملة أساسية = 1 دولار أمريكي، ويُمنح وكيل الشحن بونص عملات إضافي فوري حسب حجم الباقة:',
+              defaultValue: 'Every 1,000 base Coins = $1 USD. Instant bonus Coins are granted based on package volume:',
             })}
           </p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">

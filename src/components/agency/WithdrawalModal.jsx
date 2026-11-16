@@ -680,13 +680,13 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
               <div className="space-y-0.5">
                 <p className="font-semibold">
                   {t('phase6.withdrawals.min_payout_title', {
-                    defaultValue: 'الحد الأدنى الموحد للسحب الخارجي هو $100.00',
+                    defaultValue: 'Unified external minimum withdrawal is $100.00',
                   })}
                 </p>
                 <p className="text-xs text-amber-800">
                   {t('phase6.withdrawals.min_payout_desc', {
                     defaultValue:
-                      'رصيدك القابل للسحب حالياً ${{current}} من أصل $100.00 مطلوبة (150,000 جوهرة للحساب الفردي، أو تجميع عمولة قائد العائلة مع الأعضاء المفوّضين).',
+                      'Your withdrawable balance is currently ${{current}} of $100.00 required (150,000 Gems individually, or pooled Family Leader commission + delegated members).',
                     current: quoteUsd(pricing.quote?.usd_cents),
                   })}
                 </p>
@@ -699,12 +699,12 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold text-purple-900">
                   {t('phase6.withdrawals.family_breakdown_title', {
-                    defaultValue: 'تفصيل السحب الموحّد للعائلة (عمولة القائد + الأعضاء المفوّضون)',
+                    defaultValue: 'Pooled Family Withdrawal Breakdown (Leader Commission + Delegated Members)',
                   })}
                 </span>
                 <span className="font-semibold text-purple-700">
                   {t('phase6.withdrawals.leader_rate_label', {
-                    defaultValue: 'تسعير عمولة القائد: $0.0005 / جوهرة',
+                    defaultValue: 'Leader Commission Rate: $0.0005 / Gem',
                   })}
                 </span>
               </div>
@@ -713,7 +713,7 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
                 <div className="rounded-lg bg-white border border-purple-100 p-2.5">
                   <div className="text-[11px] text-slate-500">
                     {t('phase6.withdrawals.leader_commission_label', {
-                      defaultValue: 'عمولة قائد العائلة (20%)',
+                      defaultValue: 'Family Leader Commission (20%)',
                     })}
                   </div>
                   <div className="mt-0.5 font-bold text-slate-900">
@@ -724,7 +724,7 @@ function WithdrawalForm({ isOpen, onClose, onSuccess, isCycleWithdrawal = false 
                 <div className="rounded-lg bg-white border border-purple-100 p-2.5">
                   <div className="text-[11px] text-slate-500">
                     {t('phase6.withdrawals.delegated_members_label', {
-                      defaultValue: 'مسحوبات الأعضاء المفوّضين (عن طريق الوكيل)',
+                      defaultValue: 'Delegated Members Payouts (via Agent)',
                     })}
                   </div>
                   <div className="mt-0.5 font-bold text-slate-900">

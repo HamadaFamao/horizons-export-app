@@ -1,10 +1,12 @@
 import React from 'react';
+import {useNavigate} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
-import {Camera,Mic,Music,RefreshCw,Eye,Users,LayoutGrid,Shield,Image,MessageCircle,Download,Moon,Power,Radio,Sparkles,LogOut,Maximize2} from 'lucide-react';
+import {Camera,Mic,Music,RefreshCw,Eye,Users,LayoutGrid,Shield,Image,MessageCircle,Download,Moon,Power,Radio,Sparkles,LogOut,Maximize2,Megaphone} from 'lucide-react';
 import LiveAppearance from './LiveAppearance';
 import LiveWelcomeEditor from './LiveWelcomeEditor';
 import {readBroadcastDiagnostics} from '@/lib/broadcastDiagnostics';
 export default function ClassicStudioTools({state,userId,media,isHost,publisher,canPlayMusic=false,connected,busy,deviceBusy,preLive,setPanel,setAudienceView,onCamera,onMic,onSwitch,onAway,onEnd,onAppearance,sessionCover,setSessionCover,pkDiagnostics,pkEntryRef,onLeave,leaveDisabled,onToggleChrome,chromeHidden}){
+ const navigate=useNavigate();
  const {t}=useTranslation();
  const b=state.broadcast;
  const paused=isHost&&(b.host_away||b.state==='reconnecting');
@@ -38,6 +40,7 @@ export default function ClassicStudioTools({state,userId,media,isHost,publisher,
  <div className="classic-control-grid">{onToggleChrome&&<button aria-pressed={chromeHidden} onClick={onToggleChrome}><Maximize2/><span>{chromeHidden?t('s3.studioTools.showControls'):t('s3.studioTools.focusOnVideo')}</span></button>}{!isHost&&onLeave&&<button disabled={leaveDisabled} onClick={onLeave}><LogOut/><span>{t('s3.studioTools.leaveLive')}</span></button>}</div>
  {isHost&&<h3>{t('s3.studioTools.channel')}</h3>}
  {isHost&&<details><summary><Image/>{t('s3.studioTools.channelLiveCover')}</summary><LiveAppearance userId={userId} cover={(sessionCover?b.cover_url:state.channelCover)||state.host.avatar_url} busy={busy||!!deviceBusy} sessionScope={sessionCover} onScope={setSessionCover} onChange={onAppearance}/></details>}
+ {isHost&&<div className="classic-control-grid"><button onClick={()=>{setPanel(null);navigate(`/ads?format=promoted_room_live&broadcast=${b.id}`);}}><Megaphone/><span>{t('phase6.live.promote_live',{defaultValue:'Promote Live'})}</span></button></div>}
  {isHost&&<div className="classic-session-actions">
   {!preLive&&!b.host_away&&<button className="classic-away-action" disabled={busy} onClick={onAway}><Moon/><span>{t('s3.studioTools.stepAway')}<small>{t('s3.studioTools.cameraAndMicOff')}</small></span></button>}
   <button className="classic-end-action" onClick={onEnd}><Power/><span>{t('s3.studioTools.endLive')}</span></button>

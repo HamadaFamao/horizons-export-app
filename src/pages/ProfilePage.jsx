@@ -799,8 +799,8 @@ export default function ProfilePage() {
                     >
                       <Sparkles className="me-1.5 h-4 w-4 text-sky-500" />
                       {profile?.verified
-                        ? t('phase6.kyc.verified_badge_label', { defaultValue: 'حساب موثّق رسمياً' })
-                        : t('phase6.kyc.request_verify_btn', { defaultValue: 'توثيق الحساب بالكاميرا' })}
+                        ? t('phase6.kyc.verified_badge_label', { defaultValue: 'Verified Account' })
+                        : t('phase6.kyc.request_verify_btn', { defaultValue: 'Verify Account (Camera)' })}
                     </Button>
                     <Button
                       variant="outline"
@@ -808,7 +808,7 @@ export default function ProfilePage() {
                       onClick={() => navigate('/business')}
                       className="self-center rounded-xl border-amber-200 text-amber-700"
                     >
-                      {t('phase6.links.business_pages', { defaultValue: 'صفحات الأعمال' })}
+                      {t('phase6.links.business_pages', { defaultValue: 'Business Pages' })}
                     </Button>
                     <Button
                       variant="ghost"

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -27,7 +27,6 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { getAllCountries } from '@/lib/countries';
 import {
   BUSINESS_CATEGORIES,
   getBusinessPageDetail,
@@ -40,6 +39,8 @@ import {
 } from '@/lib/phase6Service';
 import { BusinessCategoryChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import KycVerificationModal from '@/components/verification/KycVerificationModal';
+import CountrySelect from '@/components/CountrySelect';
+import PostUploader from '@/components/PostUploader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -78,7 +79,7 @@ export default function BusinessPagesHub() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { i18n } = useTranslation();
-  const isAr = String(i18n.resolvedLanguage || i18n.language || 'ar').startsWith('ar');
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
 
   const [tab, setTab] = useState('all'); // 'all' | 'mine'
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -89,6 +90,7 @@ export default function BusinessPagesHub() {
   const [detail, setDetail] = useState(null);
   const [detailPosts, setDetailPosts] = useState([]);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [showPageComposer, setShowPageComposer] = useState(false);
 
   const [editorOpen, setEditorOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -96,13 +98,7 @@ export default function BusinessPagesHub() {
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
 
-  const [countries, setCountries] = useState([]);
-  const [countryFilter, setCountryFilter] = useState('');
   const [kycOpen, setKycOpen] = useState(false);
-
-  useEffect(() => {
-    getAllCountries().then((c) => setCountries(c || [])).catch(() => {});
-  }, []);
 
   const fetchPages = useCallback(async () => {
     setLoadingList(true);
@@ -153,17 +149,8 @@ export default function BusinessPagesHub() {
     }
   }, [slugOrId, fetchDetail, fetchPages]);
 
-  const filteredCountries = useMemo(() => {
-    const q = countryFilter.trim().toLowerCase();
-    if (!q) return countries;
-    return countries.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.nameAr.toLowerCase().includes(q) || c.code.toLowerCase().startsWith(q)
-    );
-  }, [countries, countryFilter]);
-
   const openCreateModal = () => {
     setForm(EMPTY_FORM);
-    setCountryFilter('');
     setEditorOpen(true);
   };
 
@@ -187,7 +174,6 @@ export default function BusinessPagesHub() {
       cta_label: page.cta_label || '',
       cta_value: page.cta_value || '',
     });
-    setCountryFilter('');
     setEditorOpen(true);
   };
 
@@ -323,15 +309,6 @@ export default function BusinessPagesHub() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate('/ads')}
-              className="hidden sm:inline-flex border-amber-400/30 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 text-xs"
-            >
-              <Megaphone className="w-3.5 h-3.5 me-1.5" />
-              {isAr ? 'مركز الإعلانات' : 'Ads Center'}
-            </Button>
             {user && !slugOrId && (
               <Button
                 type="button"
@@ -370,16 +347,39 @@ export default function BusinessPagesHub() {
                     <img src={detail.cover_url} alt={detail.name} className="w-full h-full object-cover" />
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#08090f] via-transparent to-black/30" />
+                  {(detail.is_owner || (user?.id && detail.owner_user_id === user.id)) && (
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(detail)}
+                      title={isAr ? 'تعديل الغلاف والشعار' : 'Edit cover & logo'}
+                      className="absolute top-3 end-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 hover:bg-black/80 border border-white/20 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur transition"
+                    >
+                      <Camera className="w-3.5 h-3.5 text-amber-300" />
+                      {isAr ? 'تغيير الغلاف' : 'Edit Cover'}
+                    </button>
+                  )}
                 </div>
 
                 <div className="px-4 sm:px-6 pb-5 -mt-10 relative space-y-4">
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                     <div className="flex items-end gap-3.5">
-                      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-2 border-[#08090f] bg-[#151825] overflow-hidden shadow-xl shrink-0 flex items-center justify-center">
-                        {detail.logo_url ? (
-                          <img src={detail.logo_url} alt={detail.name} className="w-full h-full object-cover" />
-                        ) : (
-                          <Building2 className="w-9 h-9 text-amber-400" />
+                      <div className="relative shrink-0">
+                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-2 border-[#08090f] bg-[#151825] overflow-hidden shadow-xl flex items-center justify-center">
+                          {detail.logo_url ? (
+                            <img src={detail.logo_url} alt={detail.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <Building2 className="w-9 h-9 text-amber-400" />
+                          )}
+                        </div>
+                        {(detail.is_owner || (user?.id && detail.owner_user_id === user.id)) && (
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(detail)}
+                            title={isAr ? 'تعديل بيانات الصفحة' : 'Edit page details'}
+                            className="absolute -bottom-1.5 -end-1.5 rounded-full bg-amber-500 hover:bg-amber-400 text-black p-1.5 shadow-lg border border-[#08090f]"
+                          >
+                            <Edit3 className="w-3 h-3" />
+                          </button>
                         )}
                       </div>
                       <div className="pb-1 space-y-1.5 min-w-0">
@@ -399,7 +399,7 @@ export default function BusinessPagesHub() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      {detail.is_owner ? (
+                      {(detail.is_owner || (user?.id && detail.owner_user_id === user.id)) ? (
                         <>
                           <Button
                             type="button"
@@ -531,7 +531,7 @@ export default function BusinessPagesHub() {
                   </div>
 
                   {/* Owner Analytics Bar */}
-                  {detail.is_owner && (
+                  {(detail.is_owner || (user?.id && detail.owner_user_id === user.id)) && (
                     <div className="rounded-2xl border border-amber-400/20 bg-amber-500/5 p-3 grid grid-cols-3 gap-3 text-center">
                       <div>
                         <div className="text-lg font-bold text-white">{Number(detail.views_count || 0).toLocaleString()}</div>
@@ -555,23 +555,58 @@ export default function BusinessPagesHub() {
 
               {/* Page Feed Posts */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-bold text-white flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-amber-400" />
                     {isAr ? 'منشورات ولحظات الصفحة' : 'Page Posts & Moments'}
                   </h3>
-                  {detail.is_owner && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => navigate('/create-moment')}
-                      className="border-white/20 text-xs text-white"
-                    >
-                      {isAr ? 'انشر باسم الصفحة' : 'Publish as Page'}
-                    </Button>
+                  {(detail.is_owner || (user?.id && detail.owner_user_id === user.id)) && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => setShowPageComposer((v) => !v)}
+                        className="bg-amber-500 hover:bg-amber-600 text-black font-semibold text-xs"
+                      >
+                        <Plus className="w-3.5 h-3.5 me-1" />
+                        {showPageComposer ? (isAr ? 'إغلاق المحرر' : 'Close Composer') : (isAr ? 'إنشاء منشور' : 'Create Post')}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => navigate('/create-moment')}
+                        className="border-white/20 text-xs text-white hover:bg-white/10"
+                      >
+                        <Camera className="w-3.5 h-3.5 me-1" />
+                        {isAr ? 'إنشاء لحظة' : 'Create Moment'}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => navigate(`/ads?page=${detail.id}`)}
+                        title={isAr ? 'ترويج محتوى الصفحة' : 'Promote Page Content'}
+                        className="border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 text-xs px-2.5"
+                      >
+                        <Megaphone className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
                   )}
                 </div>
+
+                {(detail.is_owner || (user?.id && detail.owner_user_id === user.id)) && showPageComposer && (
+                  <div className="rounded-2xl border border-white/15 bg-white p-3 text-slate-900">
+                    <PostUploader
+                      defaultBusinessPageId={detail.id}
+                      lockBusinessPage
+                      onPostCreated={() => {
+                        setShowPageComposer(false);
+                        fetchDetail();
+                      }}
+                    />
+                  </div>
+                )}
 
                 {detailPosts.length === 0 ? (
                   <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-center text-xs text-white/55">
@@ -757,15 +792,31 @@ export default function BusinessPagesHub() {
                       <p className="text-xs text-white/70 line-clamp-2">{page.tagline || page.bio}</p>
                     )}
 
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="text-[11px] text-amber-300 font-medium flex items-center gap-1">
-                        <MessageCircle className="w-3 h-3" />
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <span className="text-[11px] text-amber-300 font-medium flex items-center gap-1 truncate">
+                        <MessageCircle className="w-3 h-3 shrink-0" />
                         {page.cta_label || (isAr ? 'عرض الصفحة والتفاصيل' : 'Open Business Page')}
                       </span>
-                      {page.owner_user_id === user?.id && (
-                        <span className="text-[10px] rounded-full bg-white/10 px-2 py-0.5 text-white/80">
+                      {page.owner_user_id === user?.id ? (
+                        <span className="text-[10px] rounded-full bg-white/10 px-2 py-0.5 text-white/80 shrink-0">
                           {isAr ? 'صفحتك' : 'Your Page'}
                         </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleToggleFollow(page);
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border transition shrink-0 ${
+                            page.is_following
+                              ? 'border-white/25 bg-white/10 text-white hover:bg-white/15'
+                              : 'border-amber-400/35 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
+                          }`}
+                        >
+                          {page.is_following ? <UserCheck className="w-3 h-3" /> : <UserPlus className="w-3 h-3" />}
+                          {page.is_following ? (isAr ? 'متابع' : 'Following') : (isAr ? 'متابعة' : 'Follow')}
+                        </button>
                       )}
                     </div>
                   </div>
@@ -883,25 +934,12 @@ export default function BusinessPagesHub() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
-                <label className="text-white/80 font-medium block mb-1">{isAr ? 'الدولة' : 'Country'}</label>
-                <Input
-                  value={countryFilter}
-                  onChange={(e) => setCountryFilter(e.target.value)}
-                  onFocus={scrollOnFocus}
-                  placeholder={isAr ? 'اكتب أول حروف...' : 'Search...'}
-                  className="bg-white/5 border-white/15 text-white h-8 mb-1 text-xs"
-                />
-                <select
+                <CountrySelect
+                  dark
+                  label={isAr ? 'الدولة' : 'Country'}
                   value={form.country_code}
-                  onChange={(e) => setForm((p) => ({ ...p, country_code: e.target.value }))}
-                  className="w-full h-9 rounded-md border border-white/15 bg-[#171a26] px-2 text-xs text-white"
-                >
-                  {filteredCountries.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.flagEmoji} {isAr && c.nameAr ? c.nameAr : c.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(c) => setForm((p) => ({ ...p, country_code: c || 'SA' }))}
+                />
               </div>
               <div>
                 <label className="text-white/80 font-medium block mb-1">{isAr ? 'المدينة' : 'City'}</label>
@@ -910,7 +948,7 @@ export default function BusinessPagesHub() {
                   onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))}
                   onFocus={scrollOnFocus}
                   placeholder={isAr ? 'الرياض / القاهرة...' : 'City'}
-                  className="bg-white/5 border-white/15 text-white mt-9"
+                  className="bg-white/5 border-white/15 text-white"
                 />
               </div>
               <div>
@@ -920,7 +958,7 @@ export default function BusinessPagesHub() {
                   onChange={(e) => setForm((p) => ({ ...p, working_hours: e.target.value }))}
                   onFocus={scrollOnFocus}
                   placeholder={isAr ? 'يومياً 9 ص - 11 م' : 'Daily 9AM - 11PM'}
-                  className="bg-white/5 border-white/15 text-white mt-9"
+                  className="bg-white/5 border-white/15 text-white"
                 />
               </div>
             </div>

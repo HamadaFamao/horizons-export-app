@@ -112,6 +112,8 @@ export default function PostUploader({
   externalResetProjectRef = null,
   onProjectReset = null,
   onPendingStateChange = null,
+  defaultBusinessPageId = null,
+  lockBusinessPage = false,
 }) {
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
@@ -194,8 +196,14 @@ export default function PostUploader({
   const [coverTime, setCoverTime] = useState(0);
   const [coverBlob, setCoverBlob] = useState(null);
   const [isBusiness, setIsBusiness] = useState(false);
-  const [selectedBusinessPageId, setSelectedBusinessPageId] = useState(null);
+  const [selectedBusinessPageId, setSelectedBusinessPageId] = useState(defaultBusinessPageId || null);
   const [countryCode, setCountryCode] = useState(null);
+
+  useEffect(() => {
+    if (defaultBusinessPageId) {
+      setSelectedBusinessPageId(defaultBusinessPageId);
+    }
+  }, [defaultBusinessPageId]);
 
   const handleBusinessPageChange = useCallback((pageId) => {
     setSelectedBusinessPageId(pageId || null);
@@ -203,10 +211,10 @@ export default function PostUploader({
       setSelectedTrack(null);
       toast({
         title: t('phase6.studio.commercial_audio_reset_title', {
-          defaultValue: 'تمت تصفية المقطع الصوتي الترويجي',
+          defaultValue: 'Non-Commercial Audio Cleared',
         }),
         description: t('phase6.studio.commercial_audio_reset_desc', {
-          defaultValue: 'صفحات الأعمال تدعم المقاطع المرخّصة للاستخدام التجاري فقط، يرجى اختيار مقطع تجاري.',
+          defaultValue: 'Business Pages only allow commercially licensed tracks. Please choose a commercial track.',
         }),
       });
     }
@@ -3077,12 +3085,14 @@ export default function PostUploader({
           </>
         )}
 
-        <BusinessIdentitySelector
-          value={selectedBusinessPageId}
-          onChange={handleBusinessPageChange}
-          compact={useCompactStudioDock}
-          className="mt-3 mb-2"
-        />
+        {!lockBusinessPage && (
+          <BusinessIdentitySelector
+            value={selectedBusinessPageId}
+            onChange={handleBusinessPageChange}
+            compact={useCompactStudioDock}
+            className="mt-3 mb-2"
+          />
+        )}
 
         {/* Visibility */}
         <div className={momentLayout ? 'moment-privacy' : 'mt-3 flex flex-wrap gap-2'} aria-label={t('studio_ai.uploader.audience_aria')}>

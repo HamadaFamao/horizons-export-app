@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronRight, User, Heart, MessageCircle, Crown, Mic, Building2, Megaphone } from 'lucide-react';
+import { ChevronRight, User, Heart, MessageCircle, Crown, Mic, Building2 } from 'lucide-react';
 
 const KIND_KEYS = {
   friends: 's1.owner_links.friends',
@@ -57,15 +57,9 @@ export default function OwnerProfileLinks({ profileId }) {
     },
     {
       to: '/business',
-      label: t('phase6.links.business_pages', { defaultValue: 'صفحات الأعمال والشركات' }),
-      detail: t('phase6.links.business_pages_desc', { defaultValue: 'أنشئ واجهة مشروعك دون تعديل حسابك' }),
+      label: t('phase6.links.business_pages', { defaultValue: 'Business Pages' }),
+      detail: t('phase6.links.business_pages_desc', { defaultValue: 'Create & manage independent business storefronts' }),
       icon: Building2,
-    },
-    {
-      to: '/ads',
-      label: t('phase6.links.ads_center', { defaultValue: 'مركز الإعلانات والترويج' }),
-      detail: t('phase6.links.ads_center_desc', { defaultValue: 'روّج منشوراتك وغرفك وكروتك التفاعلية' }),
-      icon: Megaphone,
     },
   ];
 

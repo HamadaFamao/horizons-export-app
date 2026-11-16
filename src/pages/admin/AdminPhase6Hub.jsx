@@ -1,15 +1,18 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
+  BadgeCheck,
   Building2,
   CheckCircle2,
   DollarSign,
   ExternalLink,
   Eye,
-  HeartHandshake,
   Loader2,
   Megaphone,
+  PauseCircle,
   RefreshCw,
+  Search,
   ShieldCheck,
   Sparkles,
   Users,
@@ -25,15 +28,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import {
   AD_FORMATS,
-  BUSINESS_CATEGORY_MAP,
   GEO_SCOPES,
   adminGetPhase6Overview,
   adminReviewAdCampaign,
-  adminReviewFamilyCreationRequest,
   adminReviewKycRequest,
+  adminSearchUsersForVerification,
   adminSeedPhase6DemoShowcase,
   adminSetCreatorMonetizationOverride,
-  adminToggleBusinessPage,
+  adminSetVerificationBadge,
   adminUpdatePhase6Config,
   getKycSignedUrl,
 } from '@/lib/phase6Service';
@@ -49,25 +51,35 @@ const STATUS_BADGE = {
 };
 
 export default function AdminPhase6Hub() {
+  const { t, i18n } = useTranslation();
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = searchParams.get('tab') || 'kyc';
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const initialParamTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState(
+    initialParamTab && ['kyc', 'ads', 'pricing'].includes(initialParamTab) ? initialParamTab : 'kyc'
+  );
 
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState({
     config: {},
     kyc_requests: [],
-    family_requests: [],
     business_pages: [],
     ad_campaigns: [],
     monetization_overrides: [],
   });
   const [busyKey, setBusyKey] = useState('');
 
-  // KYC & Family & Ads moderation notes / signed URLs
+  // KYC moderation notes & signed URLs
   const [notesById, setNotesById] = useState({});
   const [signedUrlsByKycId, setSignedUrlsByKycId] = useState({});
+
+  // Manual Verification Badge Management (users + business pages)
+  const [badgeUserQuery, setBadgeUserQuery] = useState('');
+  const [badgeUserResults, setBadgeUserResults] = useState([]);
+  const [searchingUsers, setSearchingUsers] = useState(false);
+  const [badgePageFilter, setBadgePageFilter] = useState('');
+  const [badgeNote, setBadgeNote] = useState('');
 
   // AdSense + Pricing editable state
   const [adsenseDraft, setAdsenseDraft] = useState({
@@ -131,7 +143,6 @@ export default function AdminPhase6Hub() {
       setOverview({
         config: data?.config || {},
         kyc_requests: Array.isArray(data?.kyc_requests) ? data.kyc_requests : [],
-        family_requests: Array.isArray(data?.family_requests) ? data.family_requests : [],
         business_pages: Array.isArray(data?.business_pages) ? data.business_pages : [],
         ad_campaigns: Array.isArray(data?.ad_campaigns) ? data.ad_campaigns : [],
         monetization_overrides: Array.isArray(data?.monetization_overrides) ? data.monetization_overrides : [],
@@ -139,14 +150,14 @@ export default function AdminPhase6Hub() {
       syncDraftsFromConfig(data?.config);
     } catch (err) {
       toast({
-        title: 'تعذر تحميل بيانات الإدارة',
+        title: t('phase6.admin.hub_load_failed', { defaultValue: 'Failed to load Ads & Verification data' }),
         description: err?.message || 'Unknown error',
         variant: 'destructive',
       });
     } finally {
       setLoading(false);
     }
-  }, [syncDraftsFromConfig, toast]);
+  }, [syncDraftsFromConfig, t, toast]);
 
   useEffect(() => {
     loadOverview();
@@ -154,7 +165,7 @@ export default function AdminPhase6Hub() {
 
   useEffect(() => {
     const paramTab = searchParams.get('tab');
-    if (paramTab && ['kyc', 'families', 'business', 'ads', 'pricing'].includes(paramTab)) {
+    if (paramTab && ['kyc', 'ads', 'pricing'].includes(paramTab)) {
       setActiveTab(paramTab);
     }
   }, [searchParams]);
@@ -165,6 +176,68 @@ export default function AdminPhase6Hub() {
     next.set('tab', nextTab);
     setSearchParams(next, { replace: true });
   };
+
+  const handleSearchBadgeUsers = async (e) => {
+    if (e) e.preventDefault();
+    const q = badgeUserQuery.trim();
+    if (!q) {
+      setBadgeUserResults([]);
+      return;
+    }
+    setSearchingUsers(true);
+    try {
+      const rows = await adminSearchUsersForVerification(q);
+      setBadgeUserResults(rows);
+    } catch (err) {
+      toast({
+        title: t('phase6.admin.user_search_failed', { defaultValue: 'User search failed' }),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setSearchingUsers(false);
+    }
+  };
+
+  const handleToggleBadge = async (targetType, targetId, nextVerified) => {
+    setBusyKey(`badge-${targetType}-${targetId}`);
+    try {
+      await adminSetVerificationBadge(targetType, targetId, nextVerified, badgeNote.trim() || null);
+      toast({
+        title: nextVerified
+          ? t('phase6.admin.badge_granted', { defaultValue: 'Official verification badge granted' })
+          : t('phase6.admin.badge_revoked', { defaultValue: 'Verification badge revoked' }),
+      });
+      if (targetType === 'user') {
+        setBadgeUserResults((prev) =>
+          prev.map((u) => (u.id === targetId ? { ...u, verified: nextVerified } : u))
+        );
+      } else {
+        await loadOverview();
+      }
+    } catch (err) {
+      toast({
+        title: t('phase6.admin.badge_update_failed', { defaultValue: 'Failed to update verification badge' }),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setBusyKey('');
+    }
+  };
+
+  const filteredBadgePages = useMemo(() => {
+    const q = badgePageFilter.trim().toLowerCase();
+    if (!q) return overview.business_pages.slice(0, 12);
+    return overview.business_pages
+      .filter(
+        (bp) =>
+          String(bp.name || '').toLowerCase().includes(q) ||
+          String(bp.slug || '').toLowerCase().includes(q) ||
+          String(bp.owner?.profile_id || '').toLowerCase().includes(q)
+      )
+      .slice(0, 20);
+  }, [overview.business_pages, badgePageFilter]);
 
   const handleLoadKycProofs = async (req) => {
     setBusyKey(`kyc-view-${req.id}`);
@@ -179,7 +252,11 @@ export default function AdminPhase6Hub() {
         [req.id]: { frontUrl, backUrl, selfieUrl },
       }));
     } catch (err) {
-      toast({ title: 'خطأ في فتح المرفقات الخاصة', description: err?.message, variant: 'destructive' });
+      toast({
+        title: t('phase6.admin.kyc_signed_url_failed', { defaultValue: 'Failed to open private KYC documents' }),
+        description: err?.message,
+        variant: 'destructive',
+      });
     } finally {
       setBusyKey('');
     }
@@ -188,7 +265,10 @@ export default function AdminPhase6Hub() {
   const handleReviewKyc = async (req, decision) => {
     const note = notesById[req.id] || '';
     if (decision === 'rejected' && !note.trim()) {
-      toast({ title: 'يرجى كتابة سبب الرفض', variant: 'destructive' });
+      toast({
+        title: t('phase6.admin.reject_reason_required', { defaultValue: 'Rejection reason is required' }),
+        variant: 'destructive',
+      });
       return;
     }
     setBusyKey(`kyc-${req.id}-${decision}`);
@@ -197,48 +277,16 @@ export default function AdminPhase6Hub() {
       toast({
         title:
           decision === 'approved'
-            ? 'تم اعتماد التوثيق وتفعيل الشارة الرسمية'
-            : 'تم رفض الطلب واسترداد 100% من العملات تلقائياً للمستخدم',
+            ? t('phase6.admin.kyc_approved_toast', { defaultValue: 'KYC approved and official badge activated' })
+            : t('phase6.admin.kyc_rejected_toast', { defaultValue: 'KYC rejected and 100% Coins refunded to user' }),
       });
       await loadOverview();
     } catch (err) {
-      toast({ title: 'تعذر تنفيذ المراجعة', description: err?.message, variant: 'destructive' });
-    } finally {
-      setBusyKey('');
-    }
-  };
-
-  const handleReviewFamily = async (req, decision) => {
-    const note = notesById[req.id] || '';
-    if (decision === 'rejected' && !note.trim()) {
-      toast({ title: 'يرجى كتابة سبب الرفض', variant: 'destructive' });
-      return;
-    }
-    setBusyKey(`fam-${req.id}-${decision}`);
-    try {
-      await adminReviewFamilyCreationRequest(req.id, decision, note.trim() || null);
       toast({
-        title:
-          decision === 'approved'
-            ? 'تم إنشاء العائلة وتعيين المستخدم قائداً لها'
-            : 'تم رفض طلب العائلة واسترداد 100% من العملات للمستخدم',
+        title: t('phase6.admin.kyc_review_failed', { defaultValue: 'Failed to review KYC request' }),
+        description: err?.message,
+        variant: 'destructive',
       });
-      await loadOverview();
-    } catch (err) {
-      toast({ title: 'تعذر مراجعة طلب العائلة', description: err?.message, variant: 'destructive' });
-    } finally {
-      setBusyKey('');
-    }
-  };
-
-  const handleToggleBusiness = async (page, nextActive, nextVerified) => {
-    setBusyKey(`bp-${page.id}`);
-    try {
-      await adminToggleBusinessPage(page.id, nextActive, nextVerified);
-      toast({ title: 'تم تحديث حالة صفحة الأعمال' });
-      await loadOverview();
-    } catch (err) {
-      toast({ title: 'خطأ في تحديث الصفحة', description: err?.message, variant: 'destructive' });
     } finally {
       setBusyKey('');
     }
@@ -247,7 +295,10 @@ export default function AdminPhase6Hub() {
   const handleReviewAd = async (camp, decision) => {
     const note = notesById[camp.id] || '';
     if (decision === 'rejected' && !note.trim()) {
-      toast({ title: 'يرجى كتابة سبب رفض الإعلان', variant: 'destructive' });
+      toast({
+        title: t('phase6.admin.ad_reject_reason_required', { defaultValue: 'Ad rejection reason is required' }),
+        variant: 'destructive',
+      });
       return;
     }
     setBusyKey(`ad-${camp.id}-${decision}`);
@@ -256,14 +307,18 @@ export default function AdminPhase6Hub() {
       toast({
         title:
           decision === 'active'
-            ? 'تمت الموافقة وتفعيل الحملة الإعلانية على المنصة'
+            ? t('phase6.admin.ad_activated_toast', { defaultValue: 'Campaign approved and activated' })
             : decision === 'paused'
-              ? 'تم إيقاف الحملة الإعلانية مؤقتاً'
-              : 'تم رفض الحملة واسترداد 100% من العملات للمعلن',
+            ? t('phase6.admin.ad_paused_toast', { defaultValue: 'Campaign paused' })
+            : t('phase6.admin.ad_rejected_toast', { defaultValue: 'Campaign rejected and 100% Coins refunded' }),
       });
       await loadOverview();
     } catch (err) {
-      toast({ title: 'تعذر مراجعة الحملة', description: err?.message, variant: 'destructive' });
+      toast({
+        title: t('phase6.admin.ad_review_failed', { defaultValue: 'Failed to review campaign' }),
+        description: err?.message,
+        variant: 'destructive',
+      });
     } finally {
       setBusyKey('');
     }
@@ -282,10 +337,14 @@ export default function AdminPhase6Hub() {
           feed_interval: Math.max(4, Number(adsenseDraft.feed_interval || 9)),
         },
       });
-      toast({ title: 'تم حفظ إعدادات Google AdSense' });
+      toast({ title: t('phase6.admin.adsense_saved', { defaultValue: 'Google AdSense settings saved' }) });
       await loadOverview();
     } catch (err) {
-      toast({ title: 'تعذر حفظ إعدادات AdSense', description: err?.message, variant: 'destructive' });
+      toast({
+        title: t('phase6.admin.adsense_save_failed', { defaultValue: 'Failed to save AdSense settings' }),
+        description: err?.message,
+        variant: 'destructive',
+      });
     } finally {
       setBusyKey('');
     }
@@ -311,10 +370,14 @@ export default function AdminPhase6Hub() {
           },
         },
       });
-      toast({ title: 'تم حفظ تسعيرة العملات والرسوم بنجاح' });
+      toast({ title: t('phase6.admin.pricing_saved', { defaultValue: 'Coin fees and ad rates saved' }) });
       await loadOverview();
     } catch (err) {
-      toast({ title: 'تعذر حفظ التسعيرة', description: err?.message, variant: 'destructive' });
+      toast({
+        title: t('phase6.admin.pricing_save_failed', { defaultValue: 'Failed to save pricing' }),
+        description: err?.message,
+        variant: 'destructive',
+      });
     } finally {
       setBusyKey('');
     }
@@ -324,10 +387,14 @@ export default function AdminPhase6Hub() {
     setBusyKey('seed-demo');
     try {
       await adminSeedPhase6DemoShowcase();
-      toast({ title: 'تم إنشاء/تحديث بيانات العرض التجريبية لصفحات الأعمال والإعلانات' });
+      toast({ title: t('phase6.admin.demo_seeded', { defaultValue: 'English showcase demo pages and campaigns seeded' }) });
       await loadOverview();
     } catch (err) {
-      toast({ title: 'تعذر تعبئة العرض التجريبي', description: err?.message, variant: 'destructive' });
+      toast({
+        title: t('phase6.admin.demo_seed_failed', { defaultValue: 'Failed to seed demo data' }),
+        description: err?.message,
+        variant: 'destructive',
+      });
     } finally {
       setBusyKey('');
     }
@@ -336,7 +403,10 @@ export default function AdminPhase6Hub() {
   const handleSaveOverride = async (e) => {
     e.preventDefault();
     if (!overrideUserId.trim()) {
-      toast({ title: 'أدخل UUID المستخدم المستهدف', variant: 'destructive' });
+      toast({
+        title: t('phase6.admin.override_uid_required', { defaultValue: 'Target User UUID is required' }),
+        variant: 'destructive',
+      });
       return;
     }
     setBusyKey('save-override');
@@ -347,31 +417,36 @@ export default function AdminPhase6Hub() {
         forceTier3,
         note: overrideNote.trim() || null,
       });
-      toast({ title: 'تم حفظ استثناء مراحل الربح للمبدع' });
+      toast({ title: t('phase6.admin.override_saved', { defaultValue: 'Creator monetization override saved' }) });
       setOverrideUserId('');
       setOverrideNote('');
       await loadOverview();
     } catch (err) {
-      toast({ title: 'تعذر حفظ الاستثناء', description: err?.message, variant: 'destructive' });
+      toast({
+        title: t('phase6.admin.override_failed', { defaultValue: 'Failed to save override' }),
+        description: err?.message,
+        variant: 'destructive',
+      });
     } finally {
       setBusyKey('');
     }
   };
 
   const pendingKycCount = overview.kyc_requests.filter((r) => r.status === 'pending').length;
-  const pendingFamCount = overview.family_requests.filter((r) => r.status === 'pending').length;
   const pendingAdsCount = overview.ad_campaigns.filter((r) => r.status === 'pending').length;
 
   return (
-    <div dir="rtl" className="p-4 md:p-6 max-w-7xl mx-auto space-y-6">
+    <div className="p-2 md:p-4 max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
             <ShieldCheck className="w-6 h-6 text-indigo-600" />
-            مركز الأعمال والتوثيق والإعلانات والربح
+            {t('phase6.admin.ads_verif_title', { defaultValue: 'Ads & Verification Hub' })}
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            مراجعة طلبات توثيق الكاميرا الحية، تأسيس العائلات، إدارة صفحات الأعمال، مركز الإعلانات، Google AdSense، وشروط الربح.
+            {t('phase6.admin.ads_verif_subtitle', {
+              defaultValue: 'Manage live-camera KYC reviews, manual verification badges, self-serve ad campaigns, Google AdSense, pricing, and creator monetization overrides.',
+            })}
           </p>
         </div>
 
@@ -383,11 +458,11 @@ export default function AdminPhase6Hub() {
             className="gap-2 border-amber-300 text-amber-800 hover:bg-amber-50"
           >
             {busyKey === 'seed-demo' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-            تعبئة بيانات عرض تجريبية
+            {t('phase6.admin.seed_demo_btn', { defaultValue: 'Seed English Demo Showcase' })}
           </Button>
           <Button variant="outline" onClick={loadOverview} disabled={loading} className="gap-2">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-            تحديث
+            {t('phase6.admin.refresh', { defaultValue: 'Refresh' })}
           </Button>
         </div>
       </div>
@@ -396,295 +471,314 @@ export default function AdminPhase6Hub() {
         <TabsList className="flex flex-wrap h-auto gap-1 bg-slate-100 p-1 rounded-xl">
           <TabsTrigger value="kyc" className="gap-1.5">
             <ShieldCheck className="w-4 h-4" />
-            طلبات التوثيق ({pendingKycCount} معلّق)
-          </TabsTrigger>
-          <TabsTrigger value="families" className="gap-1.5">
-            <HeartHandshake className="w-4 h-4" />
-            تأسيس العائلات ({pendingFamCount} معلّق)
-          </TabsTrigger>
-          <TabsTrigger value="business" className="gap-1.5">
-            <Building2 className="w-4 h-4" />
-            صفحات الأعمال ({overview.business_pages.length})
+            {t('phase6.admin.tab_kyc', {
+              defaultValue: `KYC & Verification (${pendingKycCount} pending)`,
+              count: pendingKycCount,
+            })}
           </TabsTrigger>
           <TabsTrigger value="ads" className="gap-1.5">
             <Megaphone className="w-4 h-4" />
-            الإعلانات و AdSense ({pendingAdsCount} معلّق)
+            {t('phase6.admin.tab_ads', {
+              defaultValue: `Ads & AdSense (${pendingAdsCount} pending)`,
+              count: pendingAdsCount,
+            })}
           </TabsTrigger>
           <TabsTrigger value="pricing" className="gap-1.5">
             <DollarSign className="w-4 h-4" />
-            التسعير واستثناءات الربح
+            {t('phase6.admin.tab_pricing', { defaultValue: 'Pricing & Monetization' })}
           </TabsTrigger>
         </TabsList>
 
-        {/* TAB 1: KYC QUEUE */}
-        <TabsContent value="kyc" className="space-y-4 mt-4">
-          {overview.kyc_requests.length === 0 ? (
-            <Card>
-              <CardContent className="py-12 text-center text-slate-500">لا توجد طلبات توثيق حالياً.</CardContent>
-            </Card>
-          ) : (
-            overview.kyc_requests.map((req) => {
-              const urls = signedUrlsByKycId[req.id];
-              return (
-                <Card key={req.id} className="border-slate-200">
-                  <CardContent className="p-4 space-y-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-slate-900">{req.full_legal_name}</span>
-                          <Badge variant="outline" className={STATUS_BADGE[req.status] || ''}>
-                            {req.status}
-                          </Badge>
-                          <Badge variant="secondary">
-                            {req.target_type === 'business_page' ? 'توثيق صفحة أعمال' : 'توثيق حساب شخصي'}
-                          </Badge>
-                          <span className="text-xs text-amber-700 font-semibold">
-                            محجوز: {Number(req.fee_coins || 0).toLocaleString()} عملة ({req.escrow_status})
-                          </span>
-                        </div>
-                        <p className="text-xs text-slate-500">
-                          مقدم الطلب: {req.requester?.name || '—'} (#{req.requester?.profile_id || '—'}) • المستند:{' '}
-                          {req.document_type} • الدولة: {req.document_country || '—'}
-                          {req.business_page?.name ? ` • الصفحة: ${req.business_page.name}` : ''}
-                        </p>
-                        {req.capture_metadata?.captured_via_live_camera && (
-                          <p className="text-xs text-emerald-700 font-medium">
-                            ✔ تم التقاط صورة السيلفي والهوية من كاميرا فامو الحية
-                          </p>
-                        )}
-                      </div>
+        {/* TAB 1: KYC QUEUE + MANUAL VERIFICATION BADGE MANAGEMENT */}
+        <TabsContent value="kyc" className="space-y-6 mt-4">
+          {/* Manual Verification Badge Grant/Revoke */}
+          <Card className="border-sky-200 bg-sky-50/40">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <BadgeCheck className="w-5 h-5 text-sky-600" />
+                {t('phase6.admin.badge_control_title', { defaultValue: 'Official Verification Badge Control (Users & Business Pages)' })}
+              </CardTitle>
+              <CardDescription className="text-xs">
+                {t('phase6.admin.badge_control_desc', {
+                  defaultValue: 'Grant or revoke verified badges manually by searching user accounts or filtering business pages.',
+                })}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label className="text-xs">{t('phase6.admin.badge_audit_note', { defaultValue: 'Optional Audit Note (Sent to Owner on Revoke)' })}</Label>
+                <Input
+                  value={badgeNote}
+                  onChange={(e) => setBadgeNote(e.target.value)}
+                  placeholder={t('phase6.admin.badge_note_placeholder', { defaultValue: 'Optional reason or note...' })}
+                  className="bg-white mt-1"
+                />
+              </div>
 
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleLoadKycProofs(req)}
-                        disabled={busyKey === `kyc-view-${req.id}`}
-                        className="gap-1.5"
-                      >
-                        {busyKey === `kyc-view-${req.id}` ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Eye className="w-4 h-4" />
-                        )}
-                        عرض الهوية + السيلفي (روابط مؤقتة)
-                      </Button>
-                    </div>
-
-                    {urls && (
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-xl bg-slate-50 p-3 border border-slate-200">
-                        {urls.frontUrl && (
-                          <a href={urls.frontUrl} target="_blank" rel="noopener noreferrer" className="space-y-1 block">
-                            <span className="text-xs font-semibold text-slate-700">وجه الهوية / المستند</span>
-                            <img src={urls.frontUrl} alt="ID Front" className="w-full h-44 object-cover rounded-lg border" />
-                          </a>
-                        )}
-                        {urls.backUrl && (
-                          <a href={urls.backUrl} target="_blank" rel="noopener noreferrer" className="space-y-1 block">
-                            <span className="text-xs font-semibold text-slate-700">ظهر الهوية</span>
-                            <img src={urls.backUrl} alt="ID Back" className="w-full h-44 object-cover rounded-lg border" />
-                          </a>
-                        )}
-                        {urls.selfieUrl && (
-                          <a href={urls.selfieUrl} target="_blank" rel="noopener noreferrer" className="space-y-1 block">
-                            <span className="text-xs font-semibold text-emerald-700">سيلفي الكاميرا الحية مع الهوية</span>
-                            <img src={urls.selfieUrl} alt="Live Selfie" className="w-full h-44 object-cover rounded-lg border-2 border-emerald-400" />
-                          </a>
-                        )}
-                      </div>
-                    )}
-
-                    {req.status === 'pending' && (
-                      <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t">
-                        <Input
-                          placeholder="ملاحظة الإدارة أو سبب الرفض (مطلوب عند الرفض)..."
-                          value={notesById[req.id] || ''}
-                          onChange={(e) => setNotesById((prev) => ({ ...prev, [req.id]: e.target.value }))}
-                          className="flex-1"
-                        />
-                        <Button
-                          onClick={() => handleReviewKyc(req, 'approved')}
-                          disabled={Boolean(busyKey)}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
-                        >
-                          <CheckCircle2 className="w-4 h-4" />
-                          موافقة وتوثيق
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          onClick={() => handleReviewKyc(req, 'rejected')}
-                          disabled={Boolean(busyKey)}
-                          className="gap-1.5"
-                        >
-                          <XCircle className="w-4 h-4" />
-                          رفض واسترداد 100%
-                        </Button>
-                      </div>
-                    )}
-                    {req.admin_note && (
-                      <p className="text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-1.5">
-                        ملاحظة المراجع: {req.admin_note}
-                      </p>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })
-          )}
-        </TabsContent>
-
-        {/* TAB 2: FAMILY CREATION QUEUE */}
-        <TabsContent value="families" className="space-y-4 mt-4">
-          {overview.family_requests.length === 0 ? (
-            <Card>
-              <CardContent className="py-12 text-center text-slate-500">لا توجد طلبات إنشاء عائلات جديدة.</CardContent>
-            </Card>
-          ) : (
-            overview.family_requests.map((req) => (
-              <Card key={req.id} className="border-slate-200">
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold text-slate-900">{req.proposed_name}</span>
-                        <Badge variant="outline" className={STATUS_BADGE[req.status] || ''}>
-                          {req.status}
-                        </Badge>
-                        {req.requester?.verified && <VerifiedCheckBadge verified size="sm" />}
-                        <span className="text-xs text-amber-700 font-semibold">
-                          رسوم الضمان: {Number(req.fee_coins || 0).toLocaleString()} عملة ({req.escrow_status})
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-500">
-                        مقدم الطلب: {req.requester?.name || '—'} (#{req.requester?.profile_id || '—'}) • الدولة:{' '}
-                        {req.country_code || '—'}
-                      </p>
-                      {req.description && <p className="text-sm text-slate-700">{req.description}</p>}
-                    </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* User Verification Search */}
+                <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-3">
+                  <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <Users className="w-4 h-4 text-indigo-600" />
+                    {t('phase6.admin.verify_users_heading', { defaultValue: 'User Accounts Verification' })}
                   </div>
-
-                  {req.status === 'pending' && (
-                    <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t">
+                  <form onSubmit={handleSearchBadgeUsers} className="flex gap-2">
+                    <div className="relative flex-1">
+                      <Search className="w-3.5 h-3.5 text-slate-400 absolute start-2.5 top-1/2 -translate-y-1/2" />
                       <Input
-                        placeholder="ملاحظة أو سبب الرفض..."
-                        value={notesById[req.id] || ''}
-                        onChange={(e) => setNotesById((prev) => ({ ...prev, [req.id]: e.target.value }))}
-                        className="flex-1"
+                        value={badgeUserQuery}
+                        onChange={(e) => setBadgeUserQuery(e.target.value)}
+                        placeholder={t('phase6.admin.search_user_placeholder', { defaultValue: 'Name or Profile #ID...' })}
+                        className="ps-8 h-9 text-xs"
                       />
-                      <Button
-                        onClick={() => handleReviewFamily(req, 'approved')}
-                        disabled={Boolean(busyKey)}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
-                      >
-                        <CheckCircle2 className="w-4 h-4" />
-                        موافقة وتأسيس العائلة
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        onClick={() => handleReviewFamily(req, 'rejected')}
-                        disabled={Boolean(busyKey)}
-                        className="gap-1.5"
-                      >
-                        <XCircle className="w-4 h-4" />
-                        رفض واسترداد 100%
-                      </Button>
                     </div>
-                  )}
+                    <Button type="submit" size="sm" disabled={searchingUsers}>
+                      {searchingUsers ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : t('phase6.admin.search', { defaultValue: 'Search' })}
+                    </Button>
+                  </form>
+
+                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                    {badgeUserResults.length === 0 ? (
+                      <p className="text-[11px] text-slate-400 py-3 text-center">
+                        {t('phase6.admin.search_user_hint', { defaultValue: 'Enter a name or numeric Profile ID to grant or revoke a user badge.' })}
+                      </p>
+                    ) : (
+                      badgeUserResults.map((u) => (
+                        <div key={u.id} className="flex items-center justify-between gap-2 rounded-lg border p-2 text-xs">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {u.avatar_url ? (
+                              <img src={u.avatar_url} alt={u.name} className="w-8 h-8 rounded-full object-cover border shrink-0" />
+                            ) : (
+                              <div className="w-8 h-8 rounded-full bg-slate-100 shrink-0" />
+                            )}
+                            <div className="min-w-0">
+                              <div className="font-semibold text-slate-900 flex items-center gap-1 truncate">
+                                <span className="truncate">{u.name || 'User'}</span>
+                                <VerifiedCheckBadge verified={u.verified} size="sm" />
+                              </div>
+                              <div className="text-[11px] text-slate-500">#{u.profile_id || '—'}</div>
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={u.verified ? 'destructive' : 'default'}
+                            disabled={busyKey === `badge-user-${u.id}`}
+                            onClick={() => handleToggleBadge('user', u.id, !u.verified)}
+                            className="shrink-0 text-xs h-8"
+                          >
+                            {u.verified
+                              ? t('phase6.admin.revoke_badge', { defaultValue: 'Revoke' })
+                              : t('phase6.admin.grant_badge', { defaultValue: 'Grant Badge' })}
+                          </Button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                {/* Business Pages Verification Control */}
+                <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-3">
+                  <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <Building2 className="w-4 h-4 text-amber-600" />
+                    {t('phase6.admin.verify_pages_heading', { defaultValue: 'Business Pages Verification' })}
+                  </div>
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute start-2.5 top-1/2 -translate-y-1/2" />
+                    <Input
+                      value={badgePageFilter}
+                      onChange={(e) => setBadgePageFilter(e.target.value)}
+                      placeholder={t('phase6.admin.filter_pages_placeholder', { defaultValue: 'Filter business pages by name or owner ID...' })}
+                      className="ps-8 h-9 text-xs"
+                    />
+                  </div>
+                  <div className="space-y-2 max-h-60 overflow-y-auto">
+                    {filteredBadgePages.length === 0 ? (
+                      <p className="text-[11px] text-slate-400 py-3 text-center">
+                        {t('phase6.admin.no_business_pages', { defaultValue: 'No business pages found.' })}
+                      </p>
+                    ) : (
+                      filteredBadgePages.map((bp) => (
+                        <div key={bp.id} className="flex items-center justify-between gap-2 rounded-lg border p-2 text-xs">
+                          <div className="min-w-0">
+                            <div className="font-semibold text-slate-900 flex items-center gap-1.5 flex-wrap">
+                              <span className="truncate">{bp.name}</span>
+                              <VerifiedCheckBadge verified={bp.is_verified} size="sm" />
+                              <BusinessCategoryChip category={bp.category} compact />
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              {bp.owner?.name || 'Owner'} (#{bp.owner?.profile_id || '—'})
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={bp.is_verified ? 'destructive' : 'default'}
+                            disabled={busyKey === `badge-business_page-${bp.id}`}
+                            onClick={() => handleToggleBadge('business_page', bp.id, !bp.is_verified)}
+                            className="shrink-0 text-xs h-8"
+                          >
+                            {bp.is_verified
+                              ? t('phase6.admin.revoke_badge', { defaultValue: 'Revoke' })
+                              : t('phase6.admin.grant_badge', { defaultValue: 'Grant Badge' })}
+                          </Button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Live-Camera KYC Requests Queue */}
+          <div className="space-y-3">
+            <h2 className="text-sm font-bold text-slate-800">
+              {t('phase6.admin.kyc_queue_title', { defaultValue: 'Live-Camera KYC Verification Requests' })}
+            </h2>
+            {overview.kyc_requests.length === 0 ? (
+              <Card>
+                <CardContent className="py-12 text-center text-slate-500 text-sm">
+                  {t('phase6.admin.kyc_empty', { defaultValue: 'No KYC verification requests yet.' })}
                 </CardContent>
               </Card>
-            ))
-          )}
-        </TabsContent>
-
-        {/* TAB 3: BUSINESS PAGES */}
-        <TabsContent value="business" className="space-y-3 mt-4">
-          {overview.business_pages.length === 0 ? (
-            <Card>
-              <CardContent className="py-12 text-center text-slate-500">
-                لا توجد صفحات أعمال بعد. يمكنك الضغط على "تعبئة بيانات عرض تجريبية" لتجربة الواجهة.
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {overview.business_pages.map((bp) => (
-                <Card key={bp.id} className="border-slate-200">
-                  <CardContent className="p-4 space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        {bp.logo_url ? (
-                          <img src={bp.logo_url} alt={bp.name} className="w-12 h-12 rounded-xl object-cover border" />
-                        ) : (
-                          <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center font-bold text-amber-700">
-                            {bp.name?.slice(0, 2)}
-                          </div>
-                        )}
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-bold text-slate-900 truncate">{bp.name}</span>
-                            <VerifiedCheckBadge verified={bp.is_verified} size="sm" />
-                            <BusinessCategoryChip category={bp.category} compact />
+            ) : (
+              overview.kyc_requests.map((req) => {
+                const urls = signedUrlsByKycId[req.id];
+                return (
+                  <Card key={req.id} className="border-slate-200">
+                    <CardContent className="p-4 space-y-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-slate-900">{req.full_legal_name}</span>
+                            <Badge variant="outline" className={STATUS_BADGE[req.status] || ''}>
+                              {req.status}
+                            </Badge>
+                            <Badge variant="secondary">
+                              {req.target_type === 'business_page'
+                                ? t('phase6.admin.kyc_type_business', { defaultValue: 'Business Page KYC' })
+                                : t('phase6.admin.kyc_type_personal', { defaultValue: 'Personal Account KYC' })}
+                            </Badge>
+                            <span className="text-xs text-amber-700 font-semibold">
+                              {t('phase6.admin.escrow_label', { defaultValue: 'Escrow' })}: {Number(req.fee_coins || 0).toLocaleString()} Coins ({req.escrow_status})
+                            </span>
                           </div>
                           <p className="text-xs text-slate-500">
-                            المالك: {bp.owner?.name || '—'} (#{bp.owner?.profile_id || '—'}) • متابعون:{' '}
-                            {bp.followers_count} • مشاهدات: {bp.views_count}
+                            {t('phase6.admin.applicant', { defaultValue: 'Applicant' })}: {req.requester?.name || '—'} (#{req.requester?.profile_id || '—'}) •{' '}
+                            {t('phase6.admin.doc', { defaultValue: 'Document' })}: {req.document_type} • {t('phase6.admin.country', { defaultValue: 'Country' })}: {req.document_country || '—'}
+                            {req.business_page?.name ? ` • Page: ${req.business_page.name}` : ''}
                           </p>
+                          {req.capture_metadata?.captured_via_live_camera && (
+                            <p className="text-xs text-emerald-700 font-medium">
+                              ✔ {t('phase6.admin.live_camera_verified_meta', { defaultValue: 'Selfie with ID captured via live Famo camera' })}
+                            </p>
+                          )}
                         </div>
-                      </div>
-                      <Link
-                        to={`/business/${bp.slug || bp.id}`}
-                        className="text-xs text-indigo-600 hover:underline inline-flex items-center gap-1 shrink-0"
-                      >
-                        فتح <ExternalLink className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
 
-                    <div className="flex flex-wrap gap-2 pt-2 border-t">
-                      <Button
-                        size="sm"
-                        variant={bp.is_active ? 'outline' : 'default'}
-                        disabled={busyKey === `bp-${bp.id}`}
-                        onClick={() => handleToggleBusiness(bp, !bp.is_active, bp.is_verified)}
-                      >
-                        {bp.is_active ? 'تعطيل الصفحة' : 'تفعيل الصفحة'}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant={bp.is_verified ? 'secondary' : 'outline'}
-                        disabled={busyKey === `bp-${bp.id}`}
-                        onClick={() => handleToggleBusiness(bp, bp.is_active, !bp.is_verified)}
-                      >
-                        {bp.is_verified ? 'إزالة شارة التوثيق' : 'منح شارة التوثيق'}
-                      </Button>
-                      {!BUSINESS_CATEGORY_MAP[bp.category] && (
-                        <Badge variant="outline">{bp.category}</Badge>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleLoadKycProofs(req)}
+                          disabled={busyKey === `kyc-view-${req.id}`}
+                          className="gap-1.5"
+                        >
+                          {busyKey === `kyc-view-${req.id}` ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Eye className="w-4 h-4" />
+                          )}
+                          {t('phase6.admin.view_kyc_docs', { defaultValue: 'View ID + Live Selfie' })}
+                        </Button>
+                      </div>
+
+                      {urls && (
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-xl bg-slate-50 p-3 border border-slate-200">
+                          {urls.frontUrl && (
+                            <a href={urls.frontUrl} target="_blank" rel="noopener noreferrer" className="space-y-1 block">
+                              <span className="text-xs font-semibold text-slate-700">{t('phase6.admin.id_front', { defaultValue: 'Document Front' })}</span>
+                              <img src={urls.frontUrl} alt="ID Front" className="w-full h-44 object-cover rounded-lg border" />
+                            </a>
+                          )}
+                          {urls.backUrl && (
+                            <a href={urls.backUrl} target="_blank" rel="noopener noreferrer" className="space-y-1 block">
+                              <span className="text-xs font-semibold text-slate-700">{t('phase6.admin.id_back', { defaultValue: 'Document Back' })}</span>
+                              <img src={urls.backUrl} alt="ID Back" className="w-full h-44 object-cover rounded-lg border" />
+                            </a>
+                          )}
+                          {urls.selfieUrl && (
+                            <a href={urls.selfieUrl} target="_blank" rel="noopener noreferrer" className="space-y-1 block">
+                              <span className="text-xs font-semibold text-emerald-700">{t('phase6.admin.live_selfie', { defaultValue: 'Live Camera Selfie with ID' })}</span>
+                              <img src={urls.selfieUrl} alt="Live Selfie" className="w-full h-44 object-cover rounded-lg border-2 border-emerald-400" />
+                            </a>
+                          )}
+                        </div>
                       )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
+
+                      {req.status === 'pending' && (
+                        <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t">
+                          <Input
+                            placeholder={t('phase6.admin.admin_note_placeholder', { defaultValue: 'Admin note or rejection reason (required on reject)...' })}
+                            value={notesById[req.id] || ''}
+                            onChange={(e) => setNotesById((prev) => ({ ...prev, [req.id]: e.target.value }))}
+                            className="flex-1"
+                          />
+                          <Button
+                            onClick={() => handleReviewKyc(req, 'approved')}
+                            disabled={Boolean(busyKey)}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                            {t('phase6.admin.approve_verify', { defaultValue: 'Approve & Verify' })}
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            onClick={() => handleReviewKyc(req, 'rejected')}
+                            disabled={Boolean(busyKey)}
+                            className="gap-1.5"
+                          >
+                            <XCircle className="w-4 h-4" />
+                            {t('phase6.admin.reject_refund', { defaultValue: 'Reject & 100% Refund' })}
+                          </Button>
+                        </div>
+                      )}
+                      {req.admin_note && (
+                        <p className="text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-1.5">
+                          {t('phase6.admin.reviewer_note', { defaultValue: 'Reviewer note' })}: {req.admin_note}
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
+                );
+              })
+            )}
+          </div>
         </TabsContent>
 
-        {/* TAB 4: ADS MODERATION & ADSENSE */}
+        {/* TAB 2: ADS MODERATION & ADSENSE */}
         <TabsContent value="ads" className="space-y-6 mt-4">
           <Card className="border-indigo-200 bg-indigo-50/40">
             <CardHeader>
-              <CardTitle className="text-lg">إعدادات Google AdSense (جاهزية مؤجلة للربط المباشر)</CardTitle>
+              <CardTitle className="text-lg">{t('phase6.admin.adsense_title', { defaultValue: 'Google AdSense Integration Settings' })}</CardTitle>
               <CardDescription>
-                معطّل افتراضياً حتى يتم تنشيط الحساب، ويعمل بمعرف الناشر المعتمد بين منشورات التايم لاين فقط دون حجب الفيديو.
+                {t('phase6.admin.adsense_desc', {
+                  defaultValue: 'Disabled until your AdSense account is active. Serves native timeline feed units without obstructing video playback.',
+                })}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSaveAdsense} className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
                 <div className="space-y-1">
-                  <Label>الحالة</Label>
+                  <Label>{t('phase6.admin.status', { defaultValue: 'Status' })}</Label>
                   <Button
                     type="button"
                     variant={adsenseDraft.enabled ? 'default' : 'outline'}
                     className="w-full"
                     onClick={() => setAdsenseDraft((p) => ({ ...p, enabled: !p.enabled }))}
                   >
-                    {adsenseDraft.enabled ? '✔ مفعّل' : 'متوقف حالياً'}
+                    {adsenseDraft.enabled
+                      ? `✔ ${t('phase6.admin.enabled', { defaultValue: 'Enabled' })}`
+                      : t('phase6.admin.paused_now', { defaultValue: 'Paused / Off' })}
                   </Button>
                 </div>
                 <div className="space-y-1">
@@ -692,18 +786,20 @@ export default function AdminPhase6Hub() {
                   <Input
                     value={adsenseDraft.publisher_id}
                     onChange={(e) => setAdsenseDraft((p) => ({ ...p, publisher_id: e.target.value }))}
+                    dir="ltr"
                   />
                 </div>
                 <div className="space-y-1">
                   <Label>Feed Slot ID</Label>
                   <Input
-                    placeholder="اختياري لاحقاً"
+                    placeholder={t('phase6.admin.optional_later', { defaultValue: 'Optional slot ID' })}
                     value={adsenseDraft.feed_slot_id}
                     onChange={(e) => setAdsenseDraft((p) => ({ ...p, feed_slot_id: e.target.value }))}
+                    dir="ltr"
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>تكرار العرض (كل N منشور)</Label>
+                  <Label>{t('phase6.admin.feed_interval_label', { defaultValue: 'Cadence (Every N posts)' })}</Label>
                   <Input
                     type="number"
                     min={4}
@@ -713,7 +809,11 @@ export default function AdminPhase6Hub() {
                   />
                 </div>
                 <Button type="submit" disabled={busyKey === 'save-adsense'}>
-                  {busyKey === 'save-adsense' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'حفظ إعدادات AdSense'}
+                  {busyKey === 'save-adsense' ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    t('phase6.admin.save_adsense', { defaultValue: 'Save AdSense' })
+                  )}
                 </Button>
               </form>
             </CardContent>
@@ -722,102 +822,163 @@ export default function AdminPhase6Hub() {
           <div className="space-y-3">
             {overview.ad_campaigns.length === 0 ? (
               <Card>
-                <CardContent className="py-10 text-center text-slate-500">لا توجد حملات إعلانية بعد.</CardContent>
+                <CardContent className="py-10 text-center text-slate-500 text-sm">
+                  {t('phase6.admin.ads_empty', { defaultValue: 'No ad campaigns submitted yet.' })}
+                </CardContent>
               </Card>
             ) : (
-              overview.ad_campaigns.map((camp) => (
-                <Card key={camp.id} className="border-slate-200">
-                  <CardContent className="p-4 space-y-3">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-bold text-slate-900">{camp.title}</span>
-                          <Badge variant="outline" className={STATUS_BADGE[camp.status] || ''}>
-                            {camp.status}
-                          </Badge>
-                          <Badge variant="secondary">
-                            {AD_FORMATS.find((f) => f.id === camp.format)?.labelAr || camp.format}
-                          </Badge>
-                          <Badge variant="outline">
-                            {GEO_SCOPES.find((g) => g.id === camp.geo_scope)?.labelAr || camp.geo_scope}
-                          </Badge>
-                        </div>
-                        <p className="text-xs text-slate-500 mt-1">
-                          المعلن: {camp.advertiser?.name || '—'} (#{camp.advertiser?.profile_id || '—'}) • المدة:{' '}
-                          {camp.duration_days} يوم • التكلفة: {Number(camp.total_cost_coins || 0).toLocaleString()} عملة (
-                          {camp.escrow_status}) • مرات الظهور: {camp.impressions_count} • النقرات: {camp.clicks_count}
-                        </p>
-                      </div>
-                    </div>
-
-                    {camp.banner_image_url && (
-                      <img
-                        src={camp.banner_image_url}
-                        alt={camp.title}
-                        className="w-full max-w-md h-36 object-cover rounded-xl border"
-                      />
-                    )}
-
-                    {Array.isArray(camp.cards) && camp.cards.length > 0 && (
-                      <div className="flex gap-2 overflow-x-auto pb-1">
-                        {camp.cards.map((cd) => (
-                          <div key={cd.id} className="w-36 shrink-0 rounded-xl border p-2 bg-slate-50 text-xs">
-                            <img src={cd.image_url} alt={cd.title} className="w-full h-20 object-cover rounded-lg mb-1" />
-                            <div className="font-semibold truncate">{cd.title}</div>
-                            <div className="text-slate-500 truncate">{cd.cta_label}</div>
+              overview.ad_campaigns.map((camp) => {
+                const fmtMeta = AD_FORMATS.find((f) => f.id === camp.format);
+                const geoMeta = GEO_SCOPES.find((g) => g.id === camp.geo_scope);
+                return (
+                  <Card key={camp.id} className="border-slate-200">
+                    <CardContent className="p-4 space-y-3">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-bold text-slate-900">{camp.title}</span>
+                            <Badge variant="outline" className={STATUS_BADGE[camp.status] || ''}>
+                              {camp.status}
+                            </Badge>
+                            <Badge variant="secondary">
+                              {(isAr ? fmtMeta?.labelAr : fmtMeta?.labelEn) || camp.format}
+                            </Badge>
+                            <Badge variant="outline">
+                              {(isAr ? geoMeta?.labelAr : geoMeta?.labelEn) || camp.geo_scope}
+                            </Badge>
+                            {camp.disclosure_label && (
+                              <Badge variant="outline" className="bg-amber-50/70 text-amber-800 border-amber-200">
+                                {camp.disclosure_label}
+                              </Badge>
+                            )}
                           </div>
-                        ))}
+                          <p className="text-xs text-slate-500">
+                            {t('phase6.admin.advertiser', { defaultValue: 'Advertiser' })}: {camp.advertiser?.name || '—'} (#{camp.advertiser?.profile_id || '—'}) •{' '}
+                            {camp.duration_days} {t('phase6.admin.days', { defaultValue: 'days' })} •{' '}
+                            {Number(camp.total_cost_coins || 0).toLocaleString()} Coins ({camp.escrow_status}) •{' '}
+                            {t('phase6.admin.impressions', { defaultValue: 'Impressions' })}: {camp.impressions_count} •{' '}
+                            {t('phase6.admin.clicks', { defaultValue: 'Clicks' })}: {camp.clicks_count}
+                          </p>
+                          {camp.cta_target && (
+                            <div className="text-xs flex items-center gap-1.5 pt-0.5">
+                              <span className="text-slate-500 font-medium">{camp.cta_label || 'CTA'}:</span>
+                              {/^https?:\/\//i.test(camp.cta_target) ? (
+                                <a
+                                  href={camp.cta_target}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-indigo-600 hover:underline font-medium"
+                                  dir="ltr"
+                                >
+                                  {camp.cta_target}
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                              ) : (
+                                <Link to={camp.cta_target} className="text-indigo-600 hover:underline font-medium" dir="ltr">
+                                  {camp.cta_target}
+                                </Link>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    )}
 
-                    {camp.status === 'pending' && (
-                      <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t">
-                        <Input
-                          placeholder="ملاحظة المراجع أو سبب رفض الحملة..."
-                          value={notesById[camp.id] || ''}
-                          onChange={(e) => setNotesById((prev) => ({ ...prev, [camp.id]: e.target.value }))}
-                          className="flex-1"
+                      {camp.banner_image_url && (
+                        <img
+                          src={camp.banner_image_url}
+                          alt={camp.title}
+                          className="w-full max-w-md h-36 object-cover rounded-xl border"
                         />
-                        <Button
-                          onClick={() => handleReviewAd(camp, 'active')}
-                          disabled={Boolean(busyKey)}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
-                        >
-                          <CheckCircle2 className="w-4 h-4" />
-                          موافقة وتشغيل
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          onClick={() => handleReviewAd(camp, 'rejected')}
-                          disabled={Boolean(busyKey)}
-                          className="gap-1.5"
-                        >
-                          <XCircle className="w-4 h-4" />
-                          رفض واسترداد 100%
-                        </Button>
+                      )}
+
+                      {Array.isArray(camp.cards) && camp.cards.length > 0 && (
+                        <div className="flex gap-2 overflow-x-auto pb-1">
+                          {camp.cards.map((cd) => (
+                            <div key={cd.id} className="w-36 shrink-0 rounded-xl border p-2 bg-slate-50 text-xs">
+                              <img src={cd.image_url} alt={cd.title} className="w-full h-20 object-cover rounded-lg mb-1" />
+                              <div className="font-semibold truncate">{cd.title}</div>
+                              <div className="text-slate-500 truncate">{cd.cta_label}</div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t">
+                        {camp.status === 'pending' && (
+                          <>
+                            <Input
+                              placeholder={t('phase6.admin.ad_note_placeholder', { defaultValue: 'Reviewer note or rejection reason...' })}
+                              value={notesById[camp.id] || ''}
+                              onChange={(e) => setNotesById((prev) => ({ ...prev, [camp.id]: e.target.value }))}
+                              className="flex-1"
+                            />
+                            <Button
+                              onClick={() => handleReviewAd(camp, 'active')}
+                              disabled={Boolean(busyKey)}
+                              className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                            >
+                              <CheckCircle2 className="w-4 h-4" />
+                              {t('phase6.admin.approve_launch', { defaultValue: 'Approve & Launch' })}
+                            </Button>
+                            <Button
+                              variant="destructive"
+                              onClick={() => handleReviewAd(camp, 'rejected')}
+                              disabled={Boolean(busyKey)}
+                              className="gap-1.5"
+                            >
+                              <XCircle className="w-4 h-4" />
+                              {t('phase6.admin.reject_refund', { defaultValue: 'Reject & 100% Refund' })}
+                            </Button>
+                          </>
+                        )}
+                        {camp.status === 'active' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleReviewAd(camp, 'paused')}
+                            disabled={Boolean(busyKey)}
+                            className="gap-1.5 ms-auto"
+                          >
+                            <PauseCircle className="w-4 h-4" />
+                            {t('phase6.admin.pause_campaign', { defaultValue: 'Pause Campaign' })}
+                          </Button>
+                        )}
+                        {camp.status === 'paused' && (
+                          <Button
+                            size="sm"
+                            onClick={() => handleReviewAd(camp, 'active')}
+                            disabled={Boolean(busyKey)}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 ms-auto"
+                          >
+                            <CheckCircle2 className="w-4 h-4" />
+                            {t('phase6.admin.resume_campaign', { defaultValue: 'Resume Campaign' })}
+                          </Button>
+                        )}
                       </div>
-                    )}
-                  </CardContent>
-                </Card>
-              ))
+                    </CardContent>
+                  </Card>
+                );
+              })
             )}
           </div>
         </TabsContent>
 
-        {/* TAB 5: PRICING & CREATOR MONETIZATION OVERRIDES */}
+        {/* TAB 3: PRICING & CREATOR MONETIZATION OVERRIDES */}
         <TabsContent value="pricing" className="space-y-6 mt-4">
           <Card>
             <CardHeader>
-              <CardTitle>رسوم التوثيق وأسعار الإعلانات بالعملات</CardTitle>
+              <CardTitle>{t('phase6.admin.pricing_title', { defaultValue: 'Verification Fees & Ad Campaign Rates (Coins)' })}</CardTitle>
               <CardDescription>
-                متوازن تلقائياً على قاعدة 1,000 عملة = $1.00 وتسترد الرسوم 100% عند الرفض.
+                {t('phase6.admin.pricing_desc', {
+                  defaultValue: 'Calibrated to 1,000 Coins = $1.00 USD with 100% automatic refunds when a request or campaign is rejected.',
+                })}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <form onSubmit={handleSavePricing} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-1">
-                    <Label>رسوم التوثيق الشخصي (عملة)</Label>
+                    <Label>{t('phase6.admin.fee_personal_kyc', { defaultValue: 'Personal KYC Fee (Coins)' })}</Label>
                     <Input
                       type="number"
                       value={feesDraft.personal_coins}
@@ -825,7 +986,7 @@ export default function AdminPhase6Hub() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label>رسوم توثيق صفحة الأعمال (عملة)</Label>
+                    <Label>{t('phase6.admin.fee_business_kyc', { defaultValue: 'Business Page KYC Fee (Coins)' })}</Label>
                     <Input
                       type="number"
                       value={feesDraft.business_page_coins}
@@ -833,7 +994,7 @@ export default function AdminPhase6Hub() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label>رسوم تأسيس عائلة موثقة (عملة)</Label>
+                    <Label>{t('phase6.admin.fee_family_creation', { defaultValue: 'Family Creation Fee (Coins)' })}</Label>
                     <Input
                       type="number"
                       value={feesDraft.family_creation_coins}
@@ -844,7 +1005,7 @@ export default function AdminPhase6Hub() {
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="space-y-1">
-                    <Label>منشور مروّج / يوم (عملة)</Label>
+                    <Label>{t('phase6.admin.rate_promoted_post', { defaultValue: 'Promoted Post / Day (Coins)' })}</Label>
                     <Input
                       type="number"
                       value={adRatesDraft.promoted_post}
@@ -852,7 +1013,7 @@ export default function AdminPhase6Hub() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label>غرفة أو بث مروّج / يوم</Label>
+                    <Label>{t('phase6.admin.rate_room_live', { defaultValue: 'Promoted Room / Live / Day' })}</Label>
                     <Input
                       type="number"
                       value={adRatesDraft.promoted_room_live}
@@ -860,7 +1021,7 @@ export default function AdminPhase6Hub() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label>بانر إعلاني / يوم</Label>
+                    <Label>{t('phase6.admin.rate_banner', { defaultValue: 'Feed Banner / Day' })}</Label>
                     <Input
                       type="number"
                       value={adRatesDraft.banner}
@@ -868,7 +1029,7 @@ export default function AdminPhase6Hub() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label>شريط كروت تفاعلي / يوم</Label>
+                    <Label>{t('phase6.admin.rate_carousel', { defaultValue: 'Card Carousel / Day' })}</Label>
                     <Input
                       type="number"
                       value={adRatesDraft.carousel_shelf}
@@ -879,7 +1040,7 @@ export default function AdminPhase6Hub() {
 
                 <Button type="submit" disabled={busyKey === 'save-pricing'}>
                   {busyKey === 'save-pricing' ? <Loader2 className="w-4 h-4 animate-spin me-2" /> : null}
-                  حفظ الأسعار
+                  {t('phase6.admin.save_pricing_btn', { defaultValue: 'Save Pricing' })}
                 </Button>
               </form>
             </CardContent>
@@ -889,53 +1050,58 @@ export default function AdminPhase6Hub() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Users className="w-5 h-5 text-fuchsia-600" />
-                استثناءات وتفعيل مراحل الربح يدوياً لمبدع محدد
+                {t('phase6.admin.overrides_title', { defaultValue: 'Manual Creator Monetization Tier Overrides' })}
               </CardTitle>
               <CardDescription>
-                فتح المرحلة 1 (هدايا المنشورات)، المرحلة 2 (مكافآت مشاهدات الفيديو)، أو المرحلة 3 (صندوق هدايا البروفايل) يدوياً.
+                {t('phase6.admin.overrides_desc', {
+                  defaultValue: 'Manually unlock Tier 1 (Post Gifts), Tier 2 (Video View Rewards), or Tier 3 (Profile Gift Box) for specific creators.',
+                })}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <form onSubmit={handleSaveOverride} className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
                 <div className="space-y-1">
-                  <Label>UUID حساب المبدع (User ID)</Label>
+                  <Label>{t('phase6.admin.creator_uuid', { defaultValue: 'Creator User UUID' })}</Label>
                   <Input
                     placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
                     value={overrideUserId}
                     onChange={(e) => setOverrideUserId(e.target.value)}
+                    dir="ltr"
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>سبب أو ملاحظة إدارية</Label>
+                  <Label>{t('phase6.admin.override_note', { defaultValue: 'Admin Reason / Note' })}</Label>
                   <Textarea
                     rows={1}
-                    placeholder="شراكة صانع محتوى..."
+                    placeholder={t('phase6.admin.override_note_placeholder', { defaultValue: 'Creator partnership...' })}
                     value={overrideNote}
                     onChange={(e) => setOverrideNote(e.target.value)}
                   />
                 </div>
-                <div className="flex flex-wrap items-center gap-3 md:col-span-2">
+                <div className="flex flex-wrap items-center gap-4 md:col-span-2">
                   <label className="flex items-center gap-2 text-sm cursor-pointer">
                     <input type="checkbox" checked={forceTier1} onChange={(e) => setForceTier1(e.target.checked)} />
-                    تفعيل المرحلة 1 (هدايا المنشورات)
+                    {t('phase6.admin.override_t1', { defaultValue: 'Unlock Tier 1 (Post Gifts)' })}
                   </label>
                   <label className="flex items-center gap-2 text-sm cursor-pointer">
                     <input type="checkbox" checked={forceTier2} onChange={(e) => setForceTier2(e.target.checked)} />
-                    تفعيل المرحلة 2 (أرباح المشاهدات)
+                    {t('phase6.admin.override_t2', { defaultValue: 'Unlock Tier 2 (View Rewards)' })}
                   </label>
                   <label className="flex items-center gap-2 text-sm cursor-pointer">
                     <input type="checkbox" checked={forceTier3} onChange={(e) => setForceTier3(e.target.checked)} />
-                    تفعيل المرحلة 3 (هدايا البروفايل)
+                    {t('phase6.admin.override_t3', { defaultValue: 'Unlock Tier 3 (Profile Gifts)' })}
                   </label>
                   <Button type="submit" disabled={busyKey === 'save-override'} className="ms-auto">
-                    حفظ الاستثناء
+                    {t('phase6.admin.save_override_btn', { defaultValue: 'Save Override' })}
                   </Button>
                 </div>
               </form>
 
               {overview.monetization_overrides.length > 0 && (
                 <div className="space-y-2 pt-3 border-t">
-                  <p className="text-xs font-semibold text-slate-500">الاستثناءات النشطة:</p>
+                  <p className="text-xs font-semibold text-slate-500">
+                    {t('phase6.admin.active_overrides', { defaultValue: 'Active Overrides:' })}
+                  </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     {overview.monetization_overrides.map((ov) => (
                       <div key={ov.user_id} className="rounded-xl border p-3 text-xs flex items-center justify-between gap-2">
@@ -944,8 +1110,7 @@ export default function AdminPhase6Hub() {
                             {ov.user?.name || ov.user_id} (#{ov.user?.profile_id || '—'})
                           </div>
                           <div className="text-slate-500">
-                            T1: {ov.force_tier1 ? '✔' : '—'} • T2: {ov.force_tier2 ? '✔' : '—'} • T3:{' '}
-                            {ov.force_tier3 ? '✔' : '—'}
+                            T1: {ov.force_tier1 ? '✔' : '—'} • T2: {ov.force_tier2 ? '✔' : '—'} • T3: {ov.force_tier3 ? '✔' : '—'}
                           </div>
                           {ov.note && <div className="text-slate-600 mt-0.5">{ov.note}</div>}
                         </div>

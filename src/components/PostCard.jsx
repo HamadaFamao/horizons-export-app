@@ -34,6 +34,7 @@ import {
   Clapperboard,
   Video,
   ExternalLink,
+  Megaphone,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { loadPostEngagement } from '@/lib/postEngagement';
@@ -777,12 +778,12 @@ export default function PostCard({
             type="button"
             onClick={() => {
               recordAdCampaignEvent(post.promotion.campaign_id, 'click', null);
-              if (post.business_page) {
-                navigate(`/business/${post.business_page.slug || post.business_page.id}`);
-              } else if (post.promotion.cta_target) {
+              if (post.promotion.cta_target) {
                 const target = post.promotion.cta_target;
                 if (/^https?:\/\//i.test(target)) window.open(target, '_blank', 'noopener,noreferrer');
                 else navigate(target.startsWith('/') ? target : `/${target}`);
+              } else if (post.business_page) {
+                navigate(`/business/${post.business_page.slug || post.business_page.id}`);
               }
             }}
             className="shrink-0"
@@ -820,6 +821,16 @@ export default function PostCard({
             </button>
             {showOwnerMenu && (
               <div className="absolute end-0 top-8 z-20 w-48 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-xl">
+                <button
+                  onClick={() => {
+                    setShowOwnerMenu(false);
+                    navigate(`/ads?format=promoted_post&post=${post.id}`);
+                  }}
+                  className="flex w-full items-center gap-2 px-4 py-2.5 text-start text-sm font-medium text-amber-700 hover:bg-amber-50"
+                >
+                  <Megaphone className="h-4 w-4 text-amber-500" />
+                  <span>{t('phase6.ads.promote_this_post', { defaultValue: 'Promote Post' })}</span>
+                </button>
                 <button
                   onClick={async () => {
                     setShowOwnerMenu(false);
@@ -1242,6 +1253,38 @@ export default function PostCard({
           <p className="text-sm leading-relaxed text-gray-800" dir="auto">
             <PostCaption text={post.caption} />
           </p>
+        </div>
+      )}
+
+      {/* Promoted Post CTA Strip */}
+      {post.promotion?.cta_target && (
+        <div className="px-4 pb-3">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              const rawTarget = String(post.promotion.cta_target || '').trim();
+              if (!rawTarget) return;
+              recordAdCampaignEvent(post.promotion.campaign_id, 'click', null).catch(() => {});
+              if (rawTarget.startsWith('/')) {
+                navigate(rawTarget);
+                return;
+              }
+              const href = /^https?:\/\//i.test(rawTarget) ? rawTarget : `https://${rawTarget}`;
+              window.open(href, '_blank', 'noopener,noreferrer');
+            }}
+            className="flex w-full items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-50 px-3.5 py-2.5 text-left text-amber-900 transition-colors hover:bg-amber-100"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-xs font-bold text-amber-900">
+                {post.promotion.cta_label || t('phase6.ads.visit_website', { defaultValue: 'Visit Website' })}
+              </div>
+              <div className="truncate text-[11px] text-amber-700/90" dir="ltr">
+                {String(post.promotion.cta_target).replace(/^https?:\/\//i, '').replace(/\/$/, '')}
+              </div>
+            </div>
+            <ExternalLink className="h-4 w-4 shrink-0 text-amber-700" />
+          </button>
         </div>
       )}
 

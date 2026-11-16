@@ -74,18 +74,6 @@ export function HomeShowcaseView({
             cta_ar: 'تصفح الأعمال',
             cta_en: 'Explore',
           },
-          !existingKeys.has('ads') && {
-            id: 'phase6-ads-center',
-            key: 'ads',
-            destination: '/ads',
-            accent: '#EC4899',
-            title_ar: 'مركز الإعلانات',
-            title_en: 'Ads & Promotion',
-            description_ar: 'روّج منشوراتك وغرفك وبثك المباشر بالعملات',
-            description_en: 'Promote posts, voice rooms & live broadcasts with Coins',
-            cta_ar: 'ابدأ حملة',
-            cta_en: 'Promote',
-          },
         ].filter(Boolean)
       : [];
   const ordered = [...baseOrdered, ...phase6QuickCards];

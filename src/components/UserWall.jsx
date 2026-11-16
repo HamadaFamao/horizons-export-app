@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { studioReleasePolicy } from '@/lib/audioStudio/releasePolicy.mjs';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
@@ -10,12 +10,13 @@ import PostUploader from '@/components/PostUploader';
 import MediaViewer from '@/components/MediaViewer';
 import { nextViewCount } from '@/lib/postMedia';
 import { hydrateMissingPostAudio } from '@/lib/postsService';
-import { Loader2, Grid, Film, Image } from 'lucide-react';
+import { Loader2, Grid, Film, Image, Megaphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const LIMIT = 12;
 
 export default function UserWall({ profileId, isOwner = false, initialFilter = 'all' }) {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
@@ -227,20 +228,31 @@ export default function UserWall({ profileId, isOwner = false, initialFilter = '
             : t('feed_moments.wall.heading_posts')}
         </h2>
         {isOwner && (
-          <button
-            type="button"
-            onClick={() => setShowUploader(!showUploader)}
-            className={cn(
-              'rounded-xl px-4 py-2 text-sm font-medium transition',
-              showUploader
-                ? 'bg-gray-200 text-gray-700'
-                : 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-sm hover:opacity-90'
-            )}
-          >
-            {showUploader
-              ? t('feed_moments.wall.cancel')
-              : t('feed_moments.wall.new_post')}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate('/ads?format=promoted_post')}
+              title={t('phase6.ads.promote_posts', { defaultValue: 'Promote Posts & Moments' })}
+              aria-label={t('phase6.ads.promote_posts', { defaultValue: 'Promote Posts & Moments' })}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-amber-200 bg-amber-50 text-amber-700 transition hover:bg-amber-100"
+            >
+              <Megaphone className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowUploader(!showUploader)}
+              className={cn(
+                'rounded-xl px-4 py-2 text-sm font-medium transition',
+                showUploader
+                  ? 'bg-gray-200 text-gray-700'
+                  : 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-sm hover:opacity-90'
+              )}
+            >
+              {showUploader
+                ? t('feed_moments.wall.cancel')
+                : t('feed_moments.wall.new_post')}
+            </button>
+          </div>
         )}
       </div>
 

@@ -1,5 +1,6 @@
 import { staffRoleErrorMessage } from '@/lib/staffRoleError';
 import React, { useState, useEffect, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useToast } from '@/components/ui/use-toast';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
@@ -12,22 +13,24 @@ import { Loader2, RefreshCw, Plus, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const PERMISSIONS = [
-  { key: 'can_manage_agencies',    label: '🏢 Agencies' },
-  { key: 'can_manage_withdrawals', label: '💰 Withdrawals' },
-  { key: 'can_manage_rooms',       label: '🎙️ Rooms' },
-  { key: 'can_manage_users',       label: '👥 Users' },
-  { key: 'can_manage_gifts',       label: '🎁 Gifts' },
-  { key: 'can_manage_rewards',     label: '🏆 Championships & Rewards' },
-  { key: 'can_manage_plans',       label: '📋 Plans' },
-  { key: 'can_manage_coins',       label: '🪙 Coins' },
-  { key: 'can_manage_finance',     label: '💳 Finance' },
-  { key: 'can_manage_reports',     label: '📊 Reports' },
-  { key: 'can_manage_banners',     label: '🖼️ Banners' },
-  { key: 'can_send_notifications', label: '🔔 Notifications' },
-  { key: 'can_manage_settings',    label: '⚙️ Settings' },
-  { key: 'can_manage_seed',        label: '🌱 Seed Data' },
-  { key: 'can_manage_tools',       label: '🔧 Tools' },
-  { key: 'can_manage_staff',       label: '👤 Staff' },
+  { key: 'can_manage_agencies',           label: '🏢 Agencies',          tKey: 'phase6.admin.perm_agencies' },
+  { key: 'can_manage_withdrawals',        label: '💰 Withdrawals',       tKey: 'phase6.admin.perm_withdrawals' },
+  { key: 'can_manage_rooms',              label: '🎙️ Rooms',             tKey: 'phase6.admin.perm_rooms' },
+  { key: 'can_manage_users',              label: '👥 Users',             tKey: 'phase6.admin.perm_users' },
+  { key: 'can_manage_gifts',              label: '🎁 Gifts',             tKey: 'phase6.admin.perm_gifts' },
+  { key: 'can_manage_rewards',            label: '🏆 Championships & Rewards', tKey: 'phase6.admin.perm_rewards' },
+  { key: 'can_manage_plans',              label: '📋 Plans',             tKey: 'phase6.admin.perm_plans' },
+  { key: 'can_manage_coins',              label: '🪙 Coins',             tKey: 'phase6.admin.perm_coins' },
+  { key: 'can_manage_finance',            label: '💳 Finance',           tKey: 'phase6.admin.perm_finance' },
+  { key: 'can_manage_reports',            label: '📊 Reports',           tKey: 'phase6.admin.perm_reports' },
+  { key: 'can_manage_banners',            label: '🖼️ Banners',           tKey: 'phase6.admin.perm_banners' },
+  { key: 'can_send_notifications',        label: '🔔 Notifications',     tKey: 'phase6.admin.perm_notifications' },
+  { key: 'can_manage_settings',           label: '⚙️ Settings',          tKey: 'phase6.admin.perm_settings' },
+  { key: 'can_manage_seed',               label: '🌱 Seed Data',         tKey: 'phase6.admin.perm_seed' },
+  { key: 'can_manage_tools',              label: '🔧 Tools',             tKey: 'phase6.admin.perm_tools' },
+  { key: 'can_manage_business_pages',     label: '🏪 Business Pages',    tKey: 'phase6.admin.perm_business_pages' },
+  { key: 'can_manage_ads_verification',   label: '🛡️ Ads & Verification', tKey: 'phase6.admin.perm_ads_verification' },
+  { key: 'can_manage_staff',              label: '👤 Staff',             tKey: 'phase6.admin.perm_staff' },
 ];
 
 const ROLES = ['moderator', 'manager', 'admin'];
@@ -46,6 +49,7 @@ const DEFAULT_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
 `);
 
 export default function AdminStaff() {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const { staffRole } = useAdminPermissions();
   const isManager = staffRole === 'manager' || staffRole === 'admin';
@@ -86,6 +90,8 @@ export default function AdminStaff() {
           can_manage_settings: member.can_manage_settings,
           can_manage_seed: member.can_manage_seed,
           can_manage_tools: member.can_manage_tools,
+          can_manage_business_pages: member.can_manage_business_pages,
+          can_manage_ads_verification: member.can_manage_ads_verification,
           can_manage_staff: member.can_manage_staff,
         };
       });
@@ -115,22 +121,24 @@ export default function AdminStaff() {
       const perms = edits[userId];
       const { data, error } = await supabase.rpc('admin_update_staff_permissions', {
         p_user_id: userId,
-        p_can_manage_agencies:    perms.can_manage_agencies,
-        p_can_manage_withdrawals: perms.can_manage_withdrawals,
-        p_can_manage_rooms:       perms.can_manage_rooms,
-        p_can_manage_users:       perms.can_manage_users,
-        p_can_manage_banners:     perms.can_manage_banners,
-        p_can_send_notifications: perms.can_send_notifications,
-        p_can_manage_finance:     perms.can_manage_finance,
-        p_can_manage_gifts:       perms.can_manage_gifts,
-        p_can_manage_rewards:     perms.can_manage_rewards,
-        p_can_manage_plans:       perms.can_manage_plans,
-        p_can_manage_coins:       perms.can_manage_coins,
-        p_can_manage_reports:     perms.can_manage_reports,
-        p_can_manage_settings:    perms.can_manage_settings,
-        p_can_manage_seed:        perms.can_manage_seed,
-        p_can_manage_tools:       perms.can_manage_tools,
-        p_can_manage_staff:       perms.can_manage_staff,
+        p_can_manage_agencies:           perms.can_manage_agencies,
+        p_can_manage_withdrawals:        perms.can_manage_withdrawals,
+        p_can_manage_rooms:              perms.can_manage_rooms,
+        p_can_manage_users:              perms.can_manage_users,
+        p_can_manage_banners:            perms.can_manage_banners,
+        p_can_send_notifications:        perms.can_send_notifications,
+        p_can_manage_finance:            perms.can_manage_finance,
+        p_can_manage_gifts:              perms.can_manage_gifts,
+        p_can_manage_rewards:            perms.can_manage_rewards,
+        p_can_manage_plans:              perms.can_manage_plans,
+        p_can_manage_coins:              perms.can_manage_coins,
+        p_can_manage_reports:            perms.can_manage_reports,
+        p_can_manage_settings:           perms.can_manage_settings,
+        p_can_manage_seed:               perms.can_manage_seed,
+        p_can_manage_tools:              perms.can_manage_tools,
+        p_can_manage_staff:              perms.can_manage_staff,
+        p_can_manage_business_pages:     perms.can_manage_business_pages,
+        p_can_manage_ads_verification:   perms.can_manage_ads_verification,
       });
       if (error) throw error;
       if (data?.success === false) throw new Error(data.error);
@@ -211,8 +219,12 @@ export default function AdminStaff() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900">Staff Management</h1>
-          <p className="text-muted-foreground mt-1">Manage team members and their permissions</p>
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900">
+            {t('phase6.admin.staff_title', { defaultValue: 'Staff Management' })}
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            {t('phase6.admin.staff_subtitle', { defaultValue: 'Manage team members and their permissions' })}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           {isManager && (
@@ -221,7 +233,7 @@ export default function AdminStaff() {
               onClick={() => setShowAdd(true)}
               className="bg-indigo-600 hover:bg-indigo-700 text-white"
             >
-              <Plus className="w-4 h-4 mr-1" /> Add Member
+              <Plus className="w-4 h-4 me-1" /> {t('phase6.admin.add_member', { defaultValue: 'Add Member' })}
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={fetchStaff} disabled={loading}>
@@ -254,7 +266,7 @@ export default function AdminStaff() {
                   </div>
                   {member.has_individual_permissions && (
                     <Badge className="bg-amber-100 text-amber-700 text-xs">
-                      <Shield className="w-3 h-3 mr-1" /> Custom
+                      <Shield className="w-3 h-3 me-1" /> {t('phase6.admin.custom', { defaultValue: 'Custom' })}
                     </Badge>
                   )}
                 </div>
@@ -285,7 +297,7 @@ export default function AdminStaff() {
                       className="text-red-500 hover:text-red-700 hover:bg-red-50 text-xs"
                       onClick={() => handleRemoveMember(member.id)}
                     >
-                      Remove
+                      {t('phase6.admin.remove', { defaultValue: 'Remove' })}
                     </Button>
                   )}
                 </div>
@@ -301,7 +313,7 @@ export default function AdminStaff() {
                       disabled={!isManager}
                       onClick={() => togglePermission(member.id, perm.key)}
                       className={cn(
-                        'px-3 py-2 rounded-lg text-xs font-medium border transition text-left',
+                        'px-3 py-2 rounded-lg text-xs font-medium border transition text-start',
                         val
                           ? 'bg-indigo-50 border-indigo-300 text-indigo-700'
                           : 'bg-gray-50 border-gray-200 text-gray-400',
@@ -309,7 +321,7 @@ export default function AdminStaff() {
                         !isManager && 'cursor-default',
                       )}
                     >
-                      {val ? '✅' : '⬜'} {perm.label}
+                      {val ? '✅' : '⬜'} {t(perm.tKey, { defaultValue: perm.label })}
                     </button>
                   );
                 })}
@@ -325,10 +337,10 @@ export default function AdminStaff() {
                   >
                     {savingId === member.id ? (
                       <>
-                        <Loader2 className="w-4 h-4 mr-1 animate-spin" /> Saving...
+                        <Loader2 className="w-4 h-4 me-1 animate-spin" /> {t('phase6.admin.saving', { defaultValue: 'Saving...' })}
                       </>
                     ) : (
-                      '💾 Save Changes'
+                      `💾 ${t('phase6.admin.save_changes', { defaultValue: 'Save Changes' })}`
                     )}
                   </Button>
                 </div>
@@ -341,11 +353,11 @@ export default function AdminStaff() {
       <Dialog open={showAdd} onOpenChange={setShowAdd}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Add Staff Member</DialogTitle>
+            <DialogTitle>{t('phase6.admin.add_staff_member', { defaultValue: 'Add Staff Member' })}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label>Profile ID</Label>
+              <Label>{t('phase6.admin.profile_id', { defaultValue: 'Profile ID' })}</Label>
               <Input
                 type="number"
                 value={newProfileId}
@@ -355,7 +367,7 @@ export default function AdminStaff() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Role</Label>
+              <Label>{t('phase6.admin.role', { defaultValue: 'Role' })}</Label>
               <select
                 className="w-full border rounded-lg px-3 py-2 text-sm"
                 value={newRole}
@@ -372,14 +384,14 @@ export default function AdminStaff() {
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setShowAdd(false)} disabled={adding}>
-              Cancel
+              {t('phase6.admin.cancel', { defaultValue: 'Cancel' })}
             </Button>
             <Button
               onClick={handleAddMember}
               disabled={adding}
               className="bg-indigo-600 hover:bg-indigo-700"
             >
-              {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Add Member'}
+              {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : t('phase6.admin.add_member', { defaultValue: 'Add Member' })}
             </Button>
           </DialogFooter>
         </DialogContent>

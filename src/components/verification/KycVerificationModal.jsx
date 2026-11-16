@@ -15,7 +15,6 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCoins } from '@/contexts/CoinsContext';
 import { supabase } from '@/lib/supabaseClient';
-import { getAllCountries } from '@/lib/countries';
 import {
   DOCUMENT_TYPES,
   getMyKycAndFamilyRequests,
@@ -23,6 +22,7 @@ import {
   submitKycVerificationRequest,
   uploadKycPrivateFile,
 } from '@/lib/phase6Service';
+import CountrySelect from '@/components/CountrySelect';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -38,12 +38,10 @@ export default function KycVerificationModal({
   const { user, refreshUserProfile } = useAuth();
   const { balance, fetchWalletData } = useCoins();
   const { i18n } = useTranslation();
-  const isAr = String(i18n.resolvedLanguage || i18n.language || 'ar').startsWith('ar');
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
 
   const [step, setStep] = useState(1);
   const [config, setConfig] = useState(null);
-  const [countries, setCountries] = useState([]);
-  const [countrySearch, setCountrySearch] = useState('');
   const [existingReqs, setExistingReqs] = useState([]);
   const [liveCoins, setLiveCoins] = useState(balance || 0);
 
@@ -94,15 +92,13 @@ export default function KycVerificationModal({
 
     Promise.all([
       getPhase6Config().catch(() => null),
-      getAllCountries().catch(() => []),
       getMyKycAndFamilyRequests().catch(() => ({ kyc_requests: [] })),
       user?.id
         ? supabase.from('wallets').select('coins').eq('user_id', user.id).maybeSingle()
         : Promise.resolve({ data: null }),
-    ]).then(([cfg, cts, reqs, wal]) => {
+    ]).then(([cfg, reqs, wal]) => {
       if (!active) return;
       if (cfg) setConfig(cfg);
-      if (Array.isArray(cts)) setCountries(cts);
       setExistingReqs(Array.isArray(reqs?.kyc_requests) ? reqs.kyc_requests : []);
       if (wal?.data?.coins != null) setLiveCoins(Number(wal.data.coins));
     });
@@ -207,17 +203,6 @@ export default function KycVerificationModal({
 
   const pendingReq = matchingReqs.find((r) => r.status === 'pending');
   const latestRejectedReq = matchingReqs.find((r) => r.status === 'rejected');
-
-  const filteredCountries = useMemo(() => {
-    const q = countrySearch.trim().toLowerCase();
-    if (!q) return countries;
-    return countries.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.nameAr.toLowerCase().includes(q) ||
-        c.code.toLowerCase().startsWith(q)
-    );
-  }, [countries, countrySearch]);
 
   const scrollOnFocus = (e) => {
     try {
@@ -454,27 +439,12 @@ export default function KycVerificationModal({
                   </div>
 
                   <div>
-                    <label className="text-xs font-medium text-white/80 block mb-1">
-                      {isAr ? 'دولة الإصدار' : 'Issuing Country'}
-                    </label>
-                    <Input
-                      value={countrySearch}
-                      onChange={(e) => setCountrySearch(e.target.value)}
-                      onFocus={scrollOnFocus}
-                      placeholder={isAr ? 'اكتب أول حروف الدولة...' : 'Filter country...'}
-                      className="bg-white/5 border-white/15 text-white h-8 text-xs mb-1"
-                    />
-                    <select
+                    <CountrySelect
+                      dark
+                      label={isAr ? 'دولة الإصدار' : 'Issuing Country'}
                       value={documentCountry}
-                      onChange={(e) => setDocumentCountry(e.target.value)}
-                      className="w-full h-9 rounded-md border border-white/15 bg-[#171a26] px-2 text-xs text-white"
-                    >
-                      {filteredCountries.map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.flagEmoji} {isAr && c.nameAr ? c.nameAr : c.name}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(c) => setDocumentCountry(c || 'SA')}
+                    />
                   </div>
                 </div>
 

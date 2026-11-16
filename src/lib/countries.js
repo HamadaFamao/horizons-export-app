@@ -10,6 +10,12 @@ let cachePromise = null;
  * Generates flagUrl dynamically from code
  * @returns {Promise<Array>} Array of { id, code, name, nameAr, flagEmoji, flagUrl }
  */
+function codeToFlagEmoji(code) {
+  const clean = String(code || '').trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(clean)) return '';
+  return String.fromCodePoint(127397 + clean.charCodeAt(0), 127397 + clean.charCodeAt(1));
+}
+
 export async function getAllCountries() {
   // Return cached data if available
   if (countriesCache) {
@@ -36,15 +42,22 @@ export async function getAllCountries() {
       }
 
       // Transform to our interface
-      const countries = (data || []).map((row) => ({
-        id: row.code, // Use code as ID
-        code: row.code,
-        name: row.name_en, // Map name_en to name
-        nameAr: row.name_ar || '',
-        flagEmoji: row.flag,
-        // Generate flag image URL dynamically
-        flagUrl: `https://flagcdn.com/w40/${row.code.toLowerCase()}.png`,
-      }));
+      const countries = (data || []).map((row) => {
+        const rawFlag = String(row.flag || '').trim();
+        const flagIsUrl = /^https?:\/\//i.test(rawFlag);
+        const code = String(row.code || '').toUpperCase();
+        return {
+          id: code, // Use code as ID
+          code,
+          name: row.name_en, // Map name_en to name
+          nameAr: row.name_ar || '',
+          flagEmoji: flagIsUrl ? codeToFlagEmoji(code) : rawFlag || codeToFlagEmoji(code),
+          // Generate flag image URL dynamically
+          flagUrl: flagIsUrl
+            ? rawFlag
+            : `https://flagcdn.com/w40/${code.toLowerCase()}.png`,
+        };
+      });
 
       countriesCache = countries;
       return countries;

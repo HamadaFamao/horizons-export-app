@@ -7,7 +7,8 @@ import PkModal from "@/components/room/PkModal";
 import UserCardModal from "@/components/room/UserCardModal";
 import LeaderboardModal from "@/components/LeaderboardModal";
 import { Button } from "@/components/ui/button";
-import { Loader2, MicOff, CheckCircle2, RefreshCw, Settings, ImageIcon, X, Minimize2, Power, Share2 } from "lucide-react";
+import { Loader2, MicOff, CheckCircle2, RefreshCw, Settings, ImageIcon, X, Minimize2, Power, Share2, Megaphone } from "lucide-react";
+import BusinessIdentitySelector from "@/components/business/BusinessIdentitySelector";
 import { supabase } from "@/lib/supabaseClient";
 
 const FALLBACK_AVATAR =
@@ -755,6 +756,44 @@ export default function RoomModals({
                         {t("s2.roomModals.save")}
                       </button>
                     </div>
+
+                    {/* Business Identity & Room Promotion */}
+                    {isOwner && room?.id ? (
+                      <div className="mt-6 border-t pt-4 space-y-3">
+                        <div className="text-sm font-semibold text-slate-900">
+                          {t("phase6.rooms.business_and_promote", { defaultValue: "Business Page & Room Promotion" })}
+                        </div>
+                        <BusinessIdentitySelector
+                          light
+                          compact
+                          showCommercialNotice={false}
+                          value={room?.business_page_id || null}
+                          onChange={async (bpId) => {
+                            const { error } = await supabase
+                              .from("live_rooms")
+                              .update({ business_page_id: bpId || null })
+                              .eq("id", room.id);
+                            if (error) {
+                              toast(error.message || t("phase6.rooms.business_update_failed", { defaultValue: "Failed to update business page" }), 1600);
+                              return;
+                            }
+                            setRoom((prev) => (prev ? { ...prev, business_page_id: bpId || null } : prev));
+                            showSuccessToast(t("phase6.rooms.business_updated", { defaultValue: "Room business identity updated" }), 1400);
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            closeSettings();
+                            navigate(`/ads?format=promoted_room_live&room=${room.id}`);
+                          }}
+                          className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-95 transition"
+                        >
+                          <Megaphone className="w-4 h-4" />
+                          <span>{t("phase6.rooms.promote_room_btn", { defaultValue: "Promote This Voice Room" })}</span>
+                        </button>
+                      </div>
+                    ) : null}
 
                     <div className="mt-6 border-t pt-4">
                       <div className="text-sm font-semibold text-slate-900">{t("s2.roomModals.roomBackground")}</div>

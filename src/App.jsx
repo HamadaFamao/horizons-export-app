@@ -104,6 +104,7 @@ const AdminCompetitions = lazy(() => import('@/features/competitions/AdminCompet
 const AdminMessages = lazy(() => import('@/pages/admin/AdminMessages'));
 const BusinessPagesHub = lazy(() => import('@/pages/BusinessPagesHub'));
 const AdsCenterPage = lazy(() => import('@/pages/AdsCenterPage'));
+const AdminBusinessPages = lazy(() => import('@/pages/admin/AdminBusinessPages'));
 const AdminPhase6Hub = lazy(() => import('@/pages/admin/AdminPhase6Hub'));
 
 const RouteLoadingFallback = () => (
@@ -566,7 +567,9 @@ function AppContent() {
               <Route path="rooms" element={<AdminRooms />} />
               <Route path="visual-content" element={<AdminVisualContent />} />
               <Route path="/admin/agencies" element={<AdminAgencies />} />
-              <Route path="business-ads" element={<AdminPhase6Hub />} />
+              <Route path="business-pages" element={<AdminBusinessPages />} />
+              <Route path="ads-verification" element={<AdminPhase6Hub />} />
+              <Route path="business-ads" element={<Navigate to="/admin/ads-verification" replace />} />
               <Route path="reports" element={<AdminReports />} />
               <Route path="seed" element={<AdminSeed />} />
               <Route path="tools/profile-id" element={<ProfileIdTool />} />

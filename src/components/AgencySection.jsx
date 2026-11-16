@@ -353,7 +353,7 @@ export default function AgencySection({ profile, onProfileUpdate }) {
               className="bg-gradient-to-r from-fuchsia-600 to-purple-600 text-white text-xs sm:text-sm"
             >
               <PlusCircle className="w-4 h-4 me-1.5" />
-              {t('phase6.family.request_create_btn', { defaultValue: 'طلب إنشاء عائلة جديدة' })}
+              {t('phase6.family.request_create_btn', { defaultValue: 'Request New Family' })}
             </Button>
           )}
           {pendingFamilyRequest && !isInFamily && (

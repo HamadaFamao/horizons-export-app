@@ -43,9 +43,11 @@ const EMPTY_CARD = () => ({
   description: '',
   price_label: '',
   cta_type: 'url',
-  cta_label: 'عرض التفاصيل',
+  cta_label: 'Learn More',
   cta_target: '',
 });
+
+const VALID_AD_FORMATS = new Set(['promoted_post', 'promoted_room_live', 'banner', 'carousel_shelf']);
 
 export default function AdsCenterPage() {
   const navigate = useNavigate();
@@ -53,7 +55,19 @@ export default function AdsCenterPage() {
   const { user } = useAuth();
   const { balance, fetchWalletData } = useCoins();
   const { i18n } = useTranslation();
-  const isAr = String(i18n.resolvedLanguage || i18n.language || 'ar').startsWith('ar');
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
+
+  const initialFormatParam = searchParams.get('format');
+  const initialPostParam = searchParams.get('post') || '';
+  const initialRoomParam = searchParams.get('room') || '';
+  const initialBroadcastParam = searchParams.get('broadcast') || '';
+  const resolvedInitialFormat = VALID_AD_FORMATS.has(initialFormatParam)
+    ? initialFormatParam
+    : initialPostParam
+      ? 'promoted_post'
+      : initialRoomParam || initialBroadcastParam
+        ? 'promoted_room_live'
+        : 'carousel_shelf';
 
   const [tab, setTab] = useState('create'); // 'create' | 'campaigns'
   const [liveCoins, setLiveCoins] = useState(balance || 0);
@@ -66,22 +80,43 @@ export default function AdsCenterPage() {
   const [countrySearch, setCountrySearch] = useState('');
 
   // Builder state
-  const [format, setFormat] = useState('carousel_shelf');
+  const [format, setFormat] = useState(resolvedInitialFormat);
   const [businessPageId, setBusinessPageId] = useState(searchParams.get('page') || '');
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
-  const [disclosureLabel, setDisclosureLabel] = useState('عرض شريك');
+  const [disclosureLabel, setDisclosureLabel] = useState('Partner Spotlight');
   const [durationDays, setDurationDays] = useState(7);
   const [geoScope, setGeoScope] = useState('single_country');
   const [selectedCountries, setSelectedCountries] = useState(['SA']);
 
-  const [targetPostId, setTargetPostId] = useState('');
-  const [targetRoomId, setTargetRoomId] = useState('');
-  const [targetBroadcastId, setTargetBroadcastId] = useState('');
+  const [targetPostId, setTargetPostId] = useState(initialPostParam);
+  const [promotedPostUrl, setPromotedPostUrl] = useState('');
+  const [promotedPostCtaLabel, setPromotedPostCtaLabel] = useState('');
+  const [targetRoomId, setTargetRoomId] = useState(initialRoomParam);
+  const [targetBroadcastId, setTargetBroadcastId] = useState(initialBroadcastParam);
   const [bannerImageUrl, setBannerImageUrl] = useState('');
   const [ctaType, setCtaType] = useState('url');
-  const [ctaLabel, setCtaLabel] = useState('زيارة الصفحة');
-  const [ctaTarget, setCtaTarget] = useState('/business');
+  const [ctaLabel, setCtaLabel] = useState('Visit Website');
+  const [ctaTarget, setCtaTarget] = useState('');
+
+  useEffect(() => {
+    const fParam = searchParams.get('format');
+    const pParam = searchParams.get('post');
+    const rParam = searchParams.get('room');
+    const bParam = searchParams.get('broadcast');
+    const pageParam = searchParams.get('page');
+    if (pageParam) setBusinessPageId(pageParam);
+    if (pParam) {
+      setFormat('promoted_post');
+      setTargetPostId(pParam);
+    } else if (rParam || bParam) {
+      setFormat('promoted_room_live');
+      if (rParam) setTargetRoomId(rParam);
+      if (bParam) setTargetBroadcastId(bParam);
+    } else if (VALID_AD_FORMATS.has(fParam)) {
+      setFormat(fParam);
+    }
+  }, [searchParams]);
 
   const [cards, setCards] = useState([EMPTY_CARD(), EMPTY_CARD()]);
   const [uploadingKey, setUploadingKey] = useState('');
@@ -189,6 +224,35 @@ export default function AdsCenterPage() {
 
     setSubmitting(true);
     try {
+      const rawPostUrl = promotedPostUrl.trim();
+      const normalizedPostUrl = rawPostUrl
+        ? /^https?:\/\//i.test(rawPostUrl) || rawPostUrl.startsWith('/')
+          ? rawPostUrl
+          : `https://${rawPostUrl}`
+        : '';
+      const resolvedCtaType =
+        format === 'promoted_post'
+          ? normalizedPostUrl
+            ? 'url'
+            : businessPageId
+            ? 'business_page'
+            : 'post'
+          : businessPageId && ctaType === 'business_page'
+          ? 'business_page'
+          : ctaType;
+      const resolvedCtaLabel =
+        format === 'promoted_post'
+          ? normalizedPostUrl
+            ? promotedPostCtaLabel.trim() || 'Visit Website'
+            : null
+          : ctaLabel;
+      const resolvedCtaTarget =
+        format === 'promoted_post'
+          ? normalizedPostUrl || null
+          : businessPageId && !ctaTarget
+          ? `/business/${businessPageId}`
+          : ctaTarget;
+
       const payload = {
         format,
         business_page_id: businessPageId || null,
@@ -199,9 +263,9 @@ export default function AdsCenterPage() {
         target_room_id: format === 'promoted_room_live' ? targetRoomId || null : null,
         target_broadcast_id: format === 'promoted_room_live' ? targetBroadcastId || null : null,
         banner_image_url: format === 'banner' ? bannerImageUrl : null,
-        cta_type: businessPageId && ctaType === 'business_page' ? 'business_page' : ctaType,
-        cta_label: ctaLabel,
-        cta_target: businessPageId && !ctaTarget ? `/business/${businessPageId}` : ctaTarget,
+        cta_type: resolvedCtaType,
+        cta_label: resolvedCtaLabel,
+        cta_target: resolvedCtaTarget,
         geo_scope: geoScope,
         target_countries: geoScope === 'global' ? [] : selectedCountries,
         duration_days: Number(durationDays),
@@ -380,30 +444,60 @@ export default function AdsCenterPage() {
                       onChange={(e) => setDisclosureLabel(e.target.value)}
                       className="w-full h-10 rounded-md border border-white/15 bg-[#171a26] px-3 text-xs text-white"
                     >
-                      <option value="عرض شريك">{isAr ? 'عرض شريك' : 'Partner Offer'}</option>
-                      <option value="اختيار مميز">{isAr ? 'اختيار مميز' : 'Featured Pick'}</option>
-                      <option value="ممول">{isAr ? 'ممول' : 'Sponsored'}</option>
+                      <option value="Partner Spotlight">{isAr ? 'إضاءة شريك' : 'Partner Spotlight'}</option>
+                      <option value="Featured Pick">{isAr ? 'اختيار مميز' : 'Featured Pick'}</option>
+                      <option value="Sponsored">{isAr ? 'ممول' : 'Sponsored'}</option>
                     </select>
                   </div>
                 </div>
 
                 {/* Format Specific Fields */}
                 {format === 'promoted_post' && (
-                  <div>
-                    <label className="text-white/80 font-medium block mb-1">{isAr ? 'اختر المنشور أو اللحظة المراد ترويجها *' : 'Select Post / Moment *'}</label>
-                    <select
-                      value={targetPostId}
-                      onChange={(e) => setTargetPostId(e.target.value)}
-                      className="w-full h-10 rounded-md border border-white/15 bg-[#171a26] px-3 text-xs text-white"
-                      required
-                    >
-                      <option value="">{isAr ? '-- اختر منشوراً --' : '-- Choose Post --'}</option>
-                      {myPosts.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          #{p.id} ({p.content_kind || p.type}) - {(p.caption || 'بدون نص').slice(0, 45)}
-                        </option>
-                      ))}
-                    </select>
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-white/80 font-medium block mb-1">{isAr ? 'اختر المنشور أو اللحظة المراد ترويجها *' : 'Select Post / Moment *'}</label>
+                      <select
+                        value={targetPostId}
+                        onChange={(e) => setTargetPostId(e.target.value)}
+                        className="w-full h-10 rounded-md border border-white/15 bg-[#171a26] px-3 text-xs text-white"
+                        required
+                      >
+                        <option value="">{isAr ? '-- اختر منشوراً --' : '-- Choose Post --'}</option>
+                        {myPosts.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            #{p.id} ({p.content_kind || p.type}) - {(p.caption || (isAr ? 'بدون نص' : 'Untitled')).slice(0, 45)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-white/80 font-medium block mb-1">
+                          {isAr ? 'رابط خارجي للموقع أو المتجر (اختياري)' : 'External Website / Store URL (Optional)'}
+                        </label>
+                        <Input
+                          type="url"
+                          value={promotedPostUrl}
+                          onChange={(e) => setPromotedPostUrl(e.target.value)}
+                          onFocus={scrollOnFocus}
+                          placeholder="https://example.com"
+                          dir="ltr"
+                          className="bg-white/5 border-white/15 text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-white/80 font-medium block mb-1">
+                          {isAr ? 'نص زر الرابط (اختياري)' : 'CTA Button Label (Optional)'}
+                        </label>
+                        <Input
+                          value={promotedPostCtaLabel}
+                          onChange={(e) => setPromotedPostCtaLabel(e.target.value)}
+                          onFocus={scrollOnFocus}
+                          placeholder={isAr ? 'زيارة الموقع / تسوق الآن' : 'Visit Website / Shop Now'}
+                          className="bg-white/5 border-white/15 text-white"
+                        />
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -434,7 +528,7 @@ export default function AdsCenterPage() {
                         <option value="">{isAr ? '-- بدون بث مباشر --' : '-- None --'}</option>
                         {myLives.map((l) => (
                           <option key={l.id} value={l.id}>
-                            <Radio className="inline w-3 h-3" /> {l.title}
+                            {l.title}
                           </option>
                         ))}
                       </select>
@@ -614,11 +708,23 @@ export default function AdsCenterPage() {
                             key={c.code}
                             type="button"
                             onClick={() => toggleCountry(c.code)}
-                            className={`rounded-full px-2.5 py-1 text-[11px] border transition ${
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] border transition ${
                               active ? 'border-sky-400 bg-sky-500/25 text-white' : 'border-white/10 bg-white/5 text-white/70'
                             }`}
                           >
-                            {c.flagEmoji} {isAr && c.nameAr ? c.nameAr : c.name}
+                            {c.flagUrl ? (
+                              <img
+                                src={c.flagUrl}
+                                alt=""
+                                className="h-3 w-4 rounded-[2px] object-cover shrink-0"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
+                              />
+                            ) : (
+                              <span>{c.flagEmoji}</span>
+                            )}
+                            <span>{isAr && c.nameAr ? c.nameAr : c.name}</span>
                           </button>
                         );
                       })}

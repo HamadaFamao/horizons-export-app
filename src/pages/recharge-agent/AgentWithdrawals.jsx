@@ -239,7 +239,7 @@ export default function AgentWithdrawals() {
                             variant="outline"
                             onClick={() => openGroupDialog(req.request_id)}
                           >
-                            {t('phase6.withdrawals.view_family_breakdown', { defaultValue: 'تفاصيل العائلة' })}
+                            {t('phase6.withdrawals.view_family_breakdown', { defaultValue: 'Family Details' })}
                           </Button>
                           {req.status === 'approved' ? (
                             <Button
@@ -313,13 +313,13 @@ export default function AgentWithdrawals() {
           <DialogHeader>
             <DialogTitle>
               {t('phase6.withdrawals.family_breakdown_modal_title', {
-                defaultValue: `توزيع السحب الموحّد للطلب #${groupDialog.requestId || ''}`,
+                defaultValue: `Pooled Family Breakdown — Request #${groupDialog.requestId || ''}`,
                 id: groupDialog.requestId || '',
               })}
             </DialogTitle>
             <DialogDescription>
               {t('phase6.withdrawals.family_breakdown_modal_desc', {
-                defaultValue: 'الأعضاء المفوّضون المشمولون في هذا السحب الجماعي (الحد الأدنى الموحد $100.00).',
+                defaultValue: 'Delegated members included in this pooled withdrawal ($100.00 unified minimum).',
               })}
             </DialogDescription>
           </DialogHeader>
@@ -331,7 +331,7 @@ export default function AgentWithdrawals() {
             ) : groupDialog.items.length === 0 ? (
               <p className="text-sm text-slate-500 text-center py-6">
                 {t('phase6.withdrawals.no_delegated_members_in_request', {
-                  defaultValue: 'لا يوجد أعضاء مفوّضون إضافيون (سحب فردي أو عمولة قائد فقط).',
+                  defaultValue: 'No additional delegated members in this request (individual or leader commission payout only).',
                 })}
               </p>
             ) : (

@@ -549,8 +549,8 @@ export default function AgencyMembersSection({
                     }`}
                   >
                     {member.withdrawal_method === 'self'
-                      ? t('phase6.withdrawals.badge_self', { defaultValue: 'سحب شخصي مستقل ($100+)' })
-                      : t('phase6.withdrawals.badge_delegated', { defaultValue: 'مفوّض لقائد العائلة' })}
+                      ? t('phase6.withdrawals.badge_self', { defaultValue: 'Independent Withdrawal ($100+)' })
+                      : t('phase6.withdrawals.badge_delegated', { defaultValue: 'Delegated to Family Leader' })}
                   </span>
                 )}
               </div>

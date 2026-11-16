@@ -57,7 +57,7 @@ export default function CreatorMonetizationPanel({ compact = false, onClaimed })
   const navigate = useNavigate();
   const { user } = useAuth();
   const { i18n } = useTranslation();
-  const isAr = String(i18n.resolvedLanguage || i18n.language || 'ar').startsWith('ar');
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
 
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(true);

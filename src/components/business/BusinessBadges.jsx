@@ -33,7 +33,7 @@ const CATEGORY_ICONS = {
 export function VerifiedCheckBadge({ verified, size = 'sm', label }) {
   const { i18n } = useTranslation();
   if (!verified) return null;
-  const isAr = String(i18n.resolvedLanguage || i18n.language || 'ar').startsWith('ar');
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
   const iconCls = size === 'lg' ? 'w-5 h-5' : size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5';
   const title = label || (isAr ? 'حساب موثّق رسمياً' : 'Officially Verified');
 
@@ -56,7 +56,7 @@ export function VerifiedCheckBadge({ verified, size = 'sm', label }) {
 export function BusinessCategoryChip({ category, compact = false, className = '' }) {
   const { i18n } = useTranslation();
   if (!category) return null;
-  const meta = getBusinessCategoryMeta(category, i18n.resolvedLanguage || i18n.language || 'ar');
+  const meta = getBusinessCategoryMeta(category, i18n.resolvedLanguage || i18n.language || 'en');
   const Icon = CATEGORY_ICONS[meta.icon] || Store;
 
   return (
@@ -71,10 +71,22 @@ export function BusinessCategoryChip({ category, compact = false, className = ''
   );
 }
 
+const KNOWN_DISCLOSURE_LABELS = {
+  'عرض شريك': { ar: 'عرض شريك', en: 'Partner Spotlight' },
+  'partner spotlight': { ar: 'عرض شريك', en: 'Partner Spotlight' },
+  'partner offer': { ar: 'عرض شريك', en: 'Partner Offer' },
+  'اختيار مميز': { ar: 'اختيار مميز', en: 'Featured Pick' },
+  'featured pick': { ar: 'اختيار مميز', en: 'Featured Pick' },
+  'ممول': { ar: 'ممول', en: 'Sponsored' },
+  sponsored: { ar: 'ممول', en: 'Sponsored' },
+};
+
 export function PromotedDisclosureChip({ label, className = '' }) {
   const { i18n } = useTranslation();
-  const isAr = String(i18n.resolvedLanguage || i18n.language || 'ar').startsWith('ar');
-  const text = label || (isAr ? 'عرض شريك' : 'Partner Spotlight');
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
+  const raw = String(label || '').trim();
+  const mapped = KNOWN_DISCLOSURE_LABELS[raw.toLowerCase()] || KNOWN_DISCLOSURE_LABELS[raw];
+  const text = mapped ? (isAr ? mapped.ar : mapped.en) : raw || (isAr ? 'عرض شريك' : 'Partner Spotlight');
 
   return (
     <span

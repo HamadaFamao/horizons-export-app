@@ -58,11 +58,13 @@ export function AdminPermissionsProvider({ children }) {
               can_manage_seed: staffPerms.can_manage_seed ?? false,
               can_manage_tools: staffPerms.can_manage_tools ?? false,
               can_manage_staff: staffPerms.can_manage_staff ?? false,
+              can_manage_business_pages: staffPerms.can_manage_business_pages ?? false,
+              can_manage_ads_verification: staffPerms.can_manage_ads_verification ?? false,
             });
             return;
           }
 
-          // Third try: fallback للنظام القديم (profiles table)
+          // Third try: fallback to legacy profiles flags
           const { data: profile } = await supabase
             .from('v_user_profile_with_wallet')
             .select('isadmin, admin_role')
@@ -89,6 +91,8 @@ export function AdminPermissionsProvider({ children }) {
               can_manage_seed: true,
               can_manage_tools: true,
               can_manage_staff: true,
+              can_manage_business_pages: true,
+              can_manage_ads_verification: true,
             });
           } else {
             setPermissions(null);
@@ -117,11 +121,8 @@ export function AdminPermissionsProvider({ children }) {
           can_manage_seed:        data.can_manage_seed,
           can_manage_tools:       data.can_manage_tools,
           can_manage_staff:       data.can_manage_staff,
-        });
-        console.log('[AdminPermissionsContext] Setting permissions:', {
-          can_manage_notifications: data.can_manage_notifications,
-          all_data_keys: Object.keys(data),
-          full_data: data
+          can_manage_business_pages: data.can_manage_business_pages ?? false,
+          can_manage_ads_verification: data.can_manage_ads_verification ?? false,
         });
       } catch (e) {
         console.error('[AdminPermissions] fetch failed', e);

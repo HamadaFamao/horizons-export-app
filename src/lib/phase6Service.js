@@ -16,12 +16,12 @@ export const BUSINESS_CATEGORIES = [
 
 export const BUSINESS_CATEGORY_MAP = Object.fromEntries(BUSINESS_CATEGORIES.map((c) => [c.id, c]));
 
-export function getBusinessCategoryMeta(categoryId, lang = 'ar') {
+export function getBusinessCategoryMeta(categoryId, lang = 'en') {
   const cat = BUSINESS_CATEGORY_MAP[categoryId] || BUSINESS_CATEGORY_MAP.other;
-  const isEn = String(lang || 'ar').toLowerCase().startsWith('en');
+  const isAr = String(lang || 'en').toLowerCase().startsWith('ar');
   return {
     ...cat,
-    label: isEn ? cat.labelEn : cat.labelAr,
+    label: isAr ? cat.labelAr : cat.labelEn,
   };
 }
 
@@ -188,7 +188,8 @@ export async function getBusinessPageDetail(slugOrId) {
     p_slug_or_id: String(slugOrId || ''),
   });
   if (error) throw error;
-  return data;
+  if (!data || data.success === false) return null;
+  return data.page || data;
 }
 
 export async function toggleFollowBusinessPage(pageId) {
@@ -196,6 +197,9 @@ export async function toggleFollowBusinessPage(pageId) {
     p_page_id: pageId,
   });
   if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'follow_failed');
+  }
   return data;
 }
 
@@ -491,5 +495,66 @@ export async function adminSetCreatorMonetizationOverride(userId, { forceTier1 =
 export async function adminSeedPhase6DemoShowcase() {
   const { data, error } = await supabase.rpc('admin_seed_phase6_demo_showcase');
   if (error) throw error;
+  return data;
+}
+
+export async function adminListBusinessPagesModeration() {
+  const { data, error } = await supabase.rpc('admin_list_business_pages_moderation');
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function adminModerateBusinessPage(pageId, patch) {
+  const { data, error } = await supabase.rpc('admin_moderate_business_page', {
+    p_page_id: pageId,
+    p_patch: patch || {},
+  });
+  if (error) throw error;
+  if (data && data.success === false) throw new Error(data.error || 'admin_moderate_business_page_failed');
+  return data;
+}
+
+export async function adminSetVerificationBadge(targetType, targetId, verified, note = null) {
+  const { data, error } = await supabase.rpc('admin_set_verification_badge', {
+    p_target_type: targetType,
+    p_target_id: targetId,
+    p_verified: Boolean(verified),
+    p_note: note || null,
+  });
+  if (error) throw error;
+  if (data && data.success === false) throw new Error(data.error || 'admin_set_verification_badge_failed');
+  return data;
+}
+
+export async function adminSearchUsersForVerification(query) {
+  const { data, error } = await supabase.rpc('admin_search_users_for_verification', {
+    p_query: String(query || '').trim(),
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function adminListFamilyCreationRequests() {
+  const { data, error } = await supabase.rpc('admin_list_family_creation_requests');
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function adminListRechargeAgents() {
+  const { data, error } = await supabase.rpc('admin_list_recharge_agents');
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function adminUpdateRechargeAgent(agentId, { name, countryCode, contactInfo, isActive }) {
+  const { data, error } = await supabase.rpc('admin_update_recharge_agent', {
+    p_agent_id: Number(agentId),
+    p_name: name,
+    p_country_code: countryCode || null,
+    p_contact_info: contactInfo || null,
+    p_is_active: Boolean(isActive),
+  });
+  if (error) throw error;
+  if (data && data.success === false) throw new Error(data.error || 'admin_update_recharge_agent_failed');
   return data;
 }

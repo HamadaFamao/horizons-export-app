@@ -14,6 +14,7 @@ import {
   Settings,
   Gem,
   Building,
+  Building2,
   History,
   ArrowLeftRight,
   Shield,
@@ -24,6 +25,7 @@ import {
   Gift,
   Bell,
   Home,
+  Megaphone,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
@@ -32,6 +34,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { useUnsavedChanges } from '@/contexts/UnsavedChangesContext';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 
 const AdminLayout = () => {
   const { t, i18n } = useTranslation();
@@ -138,12 +141,20 @@ const AdminLayout = () => {
       permission: 'can_manage_agencies',
     },
     {
-      id: 'businessAds',
-      label: t('phase6.admin_nav', { defaultValue: 'الأعمال والتوثيق والإعلانات' }),
-      href: 'business-ads',
-      icon: Shield,
-      iconEmoji: '🪪',
-      permission: 'can_manage_tools',
+      id: 'businessPages',
+      label: t('phase6.admin.nav_business_pages', { defaultValue: 'Business Pages' }),
+      href: 'business-pages',
+      icon: Building2,
+      iconEmoji: '🏪',
+      permission: 'can_manage_business_pages',
+    },
+    {
+      id: 'adsVerification',
+      label: t('phase6.admin.nav_ads_verification', { defaultValue: 'Ads & Verification' }),
+      href: 'ads-verification',
+      icon: Megaphone,
+      iconEmoji: '📢',
+      permission: 'can_manage_ads_verification',
     },
     {
       id: 'staff',
@@ -381,13 +392,16 @@ const AdminLayout = () => {
             </span>
           )}
         </div>
-        <button
-          onClick={() => setMobileMenuOpen(true)}
-          aria-label={t('s4.admin.layout.openMenuAria')}
-          className="p-2 rounded-lg bg-rose-50 text-rose-600"
-        >
-          ☰
-        </button>
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher variant="compact" align="end" />
+          <button
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label={t('s4.admin.layout.openMenuAria')}
+            className="p-2 rounded-lg bg-rose-50 text-rose-600"
+          >
+            ☰
+          </button>
+        </div>
       </div>
 
       {mobileMenuOpen && (
@@ -471,7 +485,7 @@ const AdminLayout = () => {
       )}
 
       <aside className="hidden md:flex w-64 bg-white/80 backdrop-blur-md border-e border-pink-100 p-4 flex-col h-screen sticky top-0">
-        <div className="text-center mb-8">
+        <div className="text-center mb-6">
           <h2 className="text-2xl font-bold gradient-text">{t('s4.admin.layout.title')}</h2>
           <p className="text-sm text-gray-600">
             {t('s4.admin.layout.welcomeUser', { name: user?.name || '' })}
@@ -493,6 +507,9 @@ const AdminLayout = () => {
               {formatStaffRole(staffRole)}
             </span>
           )}
+          <div className="mt-3 flex justify-center">
+            <LanguageSwitcher variant="compact" align="start" />
+          </div>
         </div>
         <nav className="flex-grow overflow-y-auto pe-2 custom-scrollbar">
           <ul>

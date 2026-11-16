@@ -1,16 +1,39 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import {
+  CheckCircle2,
+  Coins,
+  Edit3,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Store,
+  Users,
+  XCircle,
+} from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import CycleCountdown from '@/components/CycleCountdown';
-import { Loader2, RefreshCw, Search } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import CountrySelect from '@/components/CountrySelect';
+import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import {
+  adminListFamilyCreationRequests,
+  adminListRechargeAgents,
+  adminReviewFamilyCreationRequest,
+  adminUpdateRechargeAgent,
+} from '@/lib/phase6Service';
 import {
   Select,
   SelectContent,
@@ -29,23 +52,35 @@ const DEFAULT_AVATAR =
     </svg>
   `);
 
+const STATUS_BADGE = {
+  pending: 'bg-amber-50 text-amber-800 border-amber-200',
+  approved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  rejected: 'bg-rose-50 text-rose-700 border-rose-200',
+};
+
 export default function AdminAgencies() {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const { staffRole } = useAdminPermissions();
   const isManager = staffRole === 'manager';
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const paramTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState(
+    paramTab && ['agencies', 'requests', 'recharge_agents'].includes(paramTab) ? paramTab : 'agencies'
+  );
+
+  // Tab 1: Agencies state
   const [agencies, setAgencies] = useState([]);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
-
   const [statusFilter, setStatusFilter] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
 
   const [managingAgency, setManagingAgency] = useState(null);
   const [members, setMembers] = useState([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
-
   const [updating, setUpdating] = useState(false);
   const [openCycles, setOpenCycles] = useState({});
 
@@ -58,7 +93,7 @@ export default function AdminAgencies() {
   const [showCreateAgent, setShowCreateAgent] = useState(false);
   const [newAgentName, setNewAgentName] = useState('');
   const [newAgentProfileId, setNewAgentProfileId] = useState('');
-  const [newAgentCountry, setNewAgentCountry] = useState('');
+  const [newAgentCountry, setNewAgentCountry] = useState('SA');
   const [newAgentContact, setNewAgentContact] = useState('');
   const [creatingAgent, setCreatingAgent] = useState(false);
 
@@ -71,7 +106,46 @@ export default function AdminAgencies() {
   const [newOwnerProfileId, setNewOwnerProfileId] = useState('');
   const [banReason, setBanReason] = useState('');
 
+  // Tab 2: Family Creation Requests
+  const [familyRequests, setFamilyRequests] = useState([]);
+  const [loadingRequests, setLoadingRequests] = useState(false);
+  const [requestNotesById, setRequestNotesById] = useState({});
+  const [reviewingReqKey, setReviewingReqKey] = useState('');
+
+  // Tab 3: Recharge Agencies
+  const [rechargeAgents, setRechargeAgents] = useState([]);
+  const [loadingAgents, setLoadingAgents] = useState(false);
+  const [agentSearch, setAgentSearch] = useState('');
+  const [editAgent, setEditAgent] = useState(null);
+  const [editAgentForm, setEditAgentForm] = useState({
+    name: '',
+    country_code: 'SA',
+    contact_info: '',
+    is_active: true,
+  });
+  const [savingAgent, setSavingAgent] = useState(false);
+
+  const [coinAgent, setCoinAgent] = useState(null);
+  const [coinMode, setCoinMode] = useState('add'); // 'add' | 'deduct'
+  const [coinAmount, setCoinAmount] = useState('');
+  const [coinReason, setCoinReason] = useState('');
+  const [submittingCoins, setSubmittingCoins] = useState(false);
+
   const totalPages = useMemo(() => Math.max(1, Math.ceil(totalCount / PAGE_SIZE)), [totalCount]);
+
+  useEffect(() => {
+    const pTab = searchParams.get('tab');
+    if (pTab && ['agencies', 'requests', 'recharge_agents'].includes(pTab)) {
+      setActiveTab(pTab);
+    }
+  }, [searchParams]);
+
+  const handleTabChange = (nextTab) => {
+    setActiveTab(nextTab);
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', nextTab);
+    setSearchParams(next, { replace: true });
+  };
 
   const fetchAgencies = async (currentPage = page) => {
     setLoading(true);
@@ -133,7 +207,6 @@ export default function AdminAgencies() {
 
       if (error) throw error;
 
-      // نعمل map: agency_user_id → cycle
       const map = {};
       (data || []).forEach((c) => {
         map[c.agency_user_id] = c;
@@ -143,6 +216,53 @@ export default function AdminAgencies() {
       console.error('fetchOpenCycles error:', e);
     }
   };
+
+  const fetchFamilyRequests = useCallback(async () => {
+    setLoadingRequests(true);
+    try {
+      const rows = await adminListFamilyCreationRequests();
+      setFamilyRequests(rows);
+    } catch (e) {
+      toast({
+        title: t('phase6.admin.family_req_load_failed', { defaultValue: 'Failed to load family creation requests' }),
+        description: e?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setLoadingRequests(false);
+    }
+  }, [t, toast]);
+
+  const fetchRechargeAgents = useCallback(async () => {
+    setLoadingAgents(true);
+    try {
+      const rows = await adminListRechargeAgents();
+      setRechargeAgents(rows);
+    } catch (e) {
+      toast({
+        title: t('phase6.admin.recharge_load_failed', { defaultValue: 'Failed to load recharge agents' }),
+        description: e?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setLoadingAgents(false);
+    }
+  }, [t, toast]);
+
+  useEffect(() => {
+    fetchAgencies(0);
+    fetchOpenCycles();
+  }, [statusFilter, searchTerm]);
+
+  useEffect(() => {
+    fetchFamilyRequests();
+    fetchRechargeAgents();
+  }, [fetchFamilyRequests, fetchRechargeAgents]);
+
+  useEffect(() => {
+    if (page === 0) return;
+    fetchAgencies(page);
+  }, [page]);
 
   const handleCreateAgency = async () => {
     if (!newAgencyName.trim() || !newAgencyOwnerProfileId.trim()) {
@@ -157,7 +277,10 @@ export default function AdminAgencies() {
       });
       if (error) throw error;
       if (data?.success === false) throw new Error(data.error);
-      toast({ title: '✅ Agency created!', className: 'bg-green-50 border-green-200 text-green-800' });
+      toast({
+        title: t('phase6.admin.agency_created', { defaultValue: 'Agency created' }),
+        className: 'bg-green-50 border-green-200 text-green-800',
+      });
       setShowCreateAgency(false);
       setNewAgencyName('');
       setNewAgencyOwnerProfileId('');
@@ -184,14 +307,121 @@ export default function AdminAgencies() {
       });
       if (error) throw error;
       if (data?.success === false) throw new Error(data.error);
-      toast({ title: '✅ Recharge agent created!', className: 'bg-green-50 border-green-200 text-green-800' });
+      toast({
+        title: t('phase6.admin.recharge_agent_created', { defaultValue: 'Recharge agent created' }),
+        className: 'bg-green-50 border-green-200 text-green-800',
+      });
       setShowCreateAgent(false);
-      setNewAgentName(''); setNewAgentProfileId('');
-      setNewAgentCountry(''); setNewAgentContact('');
+      setNewAgentName('');
+      setNewAgentProfileId('');
+      setNewAgentCountry('SA');
+      setNewAgentContact('');
+      await fetchRechargeAgents();
     } catch (e) {
       toast({ title: 'Error', description: e.message, variant: 'destructive' });
     } finally {
       setCreatingAgent(false);
+    }
+  };
+
+  const handleReviewFamilyRequest = async (req, decision) => {
+    const note = requestNotesById[req.id] || '';
+    if (decision === 'rejected' && !note.trim()) {
+      toast({
+        title: t('phase6.admin.reject_reason_required', { defaultValue: 'Rejection reason is required' }),
+        variant: 'destructive',
+      });
+      return;
+    }
+    setReviewingReqKey(`${req.id}-${decision}`);
+    try {
+      await adminReviewFamilyCreationRequest(req.id, decision, note.trim() || null);
+      toast({
+        title:
+          decision === 'approved'
+            ? t('phase6.admin.family_approved_toast', { defaultValue: 'Family created and requester assigned as Leader' })
+            : t('phase6.admin.family_rejected_toast', { defaultValue: 'Family request rejected and 100% Coins refunded' }),
+      });
+      await fetchFamilyRequests();
+      if (decision === 'approved') {
+        fetchAgencies(0);
+      }
+    } catch (e) {
+      toast({ title: 'Error', description: e?.message, variant: 'destructive' });
+    } finally {
+      setReviewingReqKey('');
+    }
+  };
+
+  const openEditAgentDialog = (ag) => {
+    setEditAgent(ag);
+    setEditAgentForm({
+      name: ag.name || '',
+      country_code: ag.country_code || 'SA',
+      contact_info: ag.contact_info || '',
+      is_active: ag.is_active !== false,
+    });
+  };
+
+  const handleSaveAgentEdit = async (e) => {
+    e.preventDefault();
+    if (!editAgent || editAgentForm.name.trim().length < 2) {
+      toast({ title: 'Validation', description: 'Agent name required (min 2 chars).', variant: 'destructive' });
+      return;
+    }
+    setSavingAgent(true);
+    try {
+      await adminUpdateRechargeAgent(editAgent.id, {
+        name: editAgentForm.name.trim(),
+        countryCode: editAgentForm.country_code || null,
+        contactInfo: editAgentForm.contact_info.trim() || null,
+        isActive: Boolean(editAgentForm.is_active),
+      });
+      toast({ title: t('phase6.admin.recharge_agent_updated', { defaultValue: 'Recharge agent updated' }) });
+      setEditAgent(null);
+      await fetchRechargeAgents();
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+    } finally {
+      setSavingAgent(false);
+    }
+  };
+
+  const handleAdjustAgentCoins = async (e) => {
+    e.preventDefault();
+    const amountNum = Number(coinAmount);
+    if (!coinAgent || !Number.isFinite(amountNum) || amountNum <= 0) {
+      toast({
+        title: t('phase6.admin.valid_amount_required', { defaultValue: 'Enter a valid positive Coin amount' }),
+        variant: 'destructive',
+      });
+      return;
+    }
+    setSubmittingCoins(true);
+    try {
+      const rpcName =
+        coinMode === 'add' ? 'admin_add_coins_to_recharge_agent' : 'admin_deduct_coins_from_recharge_agent';
+      const { data, error } = await supabase.rpc(rpcName, {
+        p_profile_id: Number(coinAgent.profile_id),
+        p_amount: Math.floor(amountNum),
+        p_reason: coinReason.trim() || (coinMode === 'add' ? 'Admin top-up' : 'Admin deduction'),
+      });
+      if (error) throw error;
+      if (data?.success === false) throw new Error(data.error || 'Operation failed');
+      toast({
+        title:
+          coinMode === 'add'
+            ? t('phase6.admin.agent_coins_added', { defaultValue: 'Coins topped up to recharge agent' })
+            : t('phase6.admin.agent_coins_deducted', { defaultValue: 'Coins deducted from recharge agent' }),
+      });
+      setCoinAgent(null);
+      setCoinAmount('');
+      setCoinReason('');
+      await fetchRechargeAgents();
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+    } finally {
+      setSubmittingCoins(false);
     }
   };
 
@@ -212,7 +442,8 @@ export default function AdminAgencies() {
     if (!window.confirm(`Open withdrawal cycle for ${selectedAgencyOwners.size} agency/agencies?`)) return;
 
     setOpeningCycleForAll(true);
-    let success = 0, failed = 0;
+    let success = 0;
+    let failed = 0;
     for (const ownerUserId of selectedAgencyOwners) {
       try {
         const { data, error } = await supabase.rpc('open_agency_cycle_for', {
@@ -241,7 +472,7 @@ export default function AdminAgencies() {
     setLoadingMembers(true);
     try {
       const { data, error } = await supabase.rpc('admin_get_agency_members', {
-        p_agency_id: agencyId
+        p_agency_id: agencyId,
       });
 
       if (error) throw error;
@@ -253,16 +484,6 @@ export default function AdminAgencies() {
       setLoadingMembers(false);
     }
   };
-
-  useEffect(() => {
-    fetchAgencies(0);
-    fetchOpenCycles();
-  }, [statusFilter, searchTerm]);
-
-  useEffect(() => {
-    if (page === 0) return;
-    fetchAgencies(page);
-  }, [page]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -321,7 +542,7 @@ export default function AdminAgencies() {
       if (error) throw error;
       if (!data?.owner_user_id || !data?.owner) throw new Error('Family transfer could not be verified.');
       toast({ title: '✅ Family Leader changed' });
-      setManagingAgency(prev => prev ? { ...prev, owner_user_id: data.owner_user_id, owner: data.owner } : prev);
+      setManagingAgency((prev) => (prev ? { ...prev, owner_user_id: data.owner_user_id, owner: data.owner } : prev));
       setNewOwnerProfileId('');
       await fetchMembers(managingAgency.id);
       fetchAgencies(page);
@@ -419,222 +640,489 @@ export default function AdminAgencies() {
     }
   };
 
+  const pendingFamilyReqCount = useMemo(
+    () => familyRequests.filter((r) => r.status === 'pending').length,
+    [familyRequests]
+  );
+
+  const filteredRechargeAgents = useMemo(() => {
+    const q = agentSearch.trim().toLowerCase();
+    if (!q) return rechargeAgents;
+    return rechargeAgents.filter(
+      (ag) =>
+        String(ag.name || '').toLowerCase().includes(q) ||
+        String(ag.owner_name || '').toLowerCase().includes(q) ||
+        String(ag.profile_id || '').toLowerCase().includes(q) ||
+        String(ag.country_code || '').toLowerCase().includes(q) ||
+        String(ag.contact_info || '').toLowerCase().includes(q)
+    );
+  }, [rechargeAgents, agentSearch]);
+
+  const refreshActiveTab = () => {
+    if (activeTab === 'requests') fetchFamilyRequests();
+    else if (activeTab === 'recharge_agents') fetchRechargeAgents();
+    else {
+      fetchAgencies(page);
+      fetchOpenCycles();
+    }
+  };
+
   return (
-    <div className="p-4 md:p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold">Agencies Management</h1>
-        <div className="flex items-center gap-2">
-          <Button asChild variant="outline" size="sm"
-            className="text-emerald-700 border-emerald-200 hover:bg-emerald-50">
-            <Link to="/admin/business-ads?tab=families">
-              🛡️ طلبات تأسيس العائلات
-            </Link>
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setShowCreateAgent(true)}
-            className="text-purple-600 border-purple-200 hover:bg-purple-50">
-            ➕ Recharge Agent
-          </Button>
-          <Button size="sm" onClick={() => setShowCreateAgency(true)}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white">
-            ➕ Create Agency
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => fetchAgencies(page)}>
-            <RefreshCw className="h-4 w-4 mr-1" /> Refresh
-          </Button>
+    <div className="p-4 md:p-6 space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {t('phase6.admin.agencies_hub_title', { defaultValue: 'Agencies & Families Management' })}
+          </h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {t('phase6.admin.agencies_hub_subtitle', {
+              defaultValue: 'Manage Famo families, review family creation requests, and administer official recharge agencies.',
+            })}
+          </p>
         </div>
-      </div>
-
-      <div className="flex flex-col md:flex-row gap-4 mb-6">
-        <form onSubmit={handleSearch} className="flex gap-2 flex-1">
-          <Input
-            placeholder="Search by agency name..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-          <Button type="submit" disabled={loading}>
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowCreateAgent(true)}
+            className="text-purple-700 border-purple-200 hover:bg-purple-50"
+          >
+            <Plus className="h-4 w-4 me-1" />
+            {t('phase6.admin.add_recharge_agent', { defaultValue: 'Add Recharge Agent' })}
           </Button>
-        </form>
-
-        <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="w-[180px]">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="All">All</SelectItem>
-            <SelectItem value="Active">Active</SelectItem>
-            <SelectItem value="Banned">Banned</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {selectedAgencyOwners.size > 0 && (
-        <div className="flex items-center gap-3 p-3 bg-indigo-50 border border-indigo-200 rounded-xl mb-4">
-          <span className="text-sm font-semibold text-indigo-800">
-            {selectedAgencyOwners.size} selected
-          </span>
-          <Input
-            type="datetime-local"
-            className="h-8 text-xs w-48"
-            value={batchCycleDeadline}
-            onChange={(e) => setBatchCycleDeadline(e.target.value)}
-            placeholder="Deadline (optional)"
-          />
           <Button
             size="sm"
+            onClick={() => setShowCreateAgency(true)}
             className="bg-indigo-600 hover:bg-indigo-700 text-white"
-            disabled={openingCycleForAll}
-            onClick={handleOpenCycleForSelected}
           >
-            {openingCycleForAll ? (
-              <><Loader2 className="w-4 h-4 mr-1 animate-spin" /> Opening...</>
-            ) : (
-              `🔓 Open Cycle for ${selectedAgencyOwners.size}`
-            )}
+            <Plus className="h-4 w-4 me-1" />
+            {t('phase6.admin.create_agency', { defaultValue: 'Create Agency' })}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setSelectedAgencyOwners(new Set())}>
-            Clear
+          <Button variant="outline" size="sm" onClick={refreshActiveTab}>
+            <RefreshCw className="h-4 w-4 me-1" />
+            {t('phase6.admin.refresh', { defaultValue: 'Refresh' })}
           </Button>
         </div>
-      )}
+      </div>
 
-      <div className="bg-white rounded-lg shadow-md overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-10">
-                <input
-                  type="checkbox"
-                  className="accent-indigo-600"
-                  checked={selectedAgencyOwners.size === agencies.length && agencies.length > 0}
-                  onChange={(e) => {
-                    if (e.target.checked) {
-                      setSelectedAgencyOwners(new Set(agencies.map(a => a.owner_user_id).filter(Boolean)));
-                    } else {
-                      setSelectedAgencyOwners(new Set());
-                    }
-                  }}
-                />
-              </TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Owner</TableHead>
-              <TableHead>Members</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead>Cycle</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              <TableRow>
-                <TableCell colSpan={7} className="text-center">
-                  <Loader2 className="mx-auto animate-spin" />
-                </TableCell>
-              </TableRow>
-            ) : agencies.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={7} className="text-center p-4 text-slate-500">
-                  No agencies found.
-                </TableCell>
-              </TableRow>
-            ) : (
-              agencies.map((agency) => (
-                <TableRow key={agency.id} className={!agency.is_active ? 'bg-red-50' : ''}>
-                  <TableCell>
+      <Tabs value={activeTab} onValueChange={handleTabChange}>
+        <TabsList className="flex flex-wrap h-auto gap-1 bg-slate-100 p-1 rounded-xl">
+          <TabsTrigger value="agencies" className="gap-1.5">
+            <Users className="w-4 h-4" />
+            {t('phase6.admin.tab_agencies', { defaultValue: 'Families / Agencies' })} ({totalCount})
+          </TabsTrigger>
+          <TabsTrigger value="requests" className="gap-1.5">
+            <ShieldCheck className="w-4 h-4" />
+            {t('phase6.admin.tab_family_requests', { defaultValue: 'Family Creation Requests' })} ({pendingFamilyReqCount})
+          </TabsTrigger>
+          <TabsTrigger value="recharge_agents" className="gap-1.5">
+            <Store className="w-4 h-4" />
+            {t('phase6.admin.tab_recharge_agents', { defaultValue: 'Recharge Agencies' })} ({rechargeAgents.length})
+          </TabsTrigger>
+        </TabsList>
+
+        {/* TAB 1: FAMILIES / AGENCIES */}
+        <TabsContent value="agencies" className="space-y-4 mt-4">
+          <div className="flex flex-col md:flex-row gap-4">
+            <form onSubmit={handleSearch} className="flex gap-2 flex-1">
+              <Input
+                placeholder={t('phase6.admin.search_agency_placeholder', { defaultValue: 'Search by agency name...' })}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+              <Button type="submit" disabled={loading}>
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+              </Button>
+            </form>
+
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="All">{t('phase6.admin.filter_all', { defaultValue: 'All' })}</SelectItem>
+                <SelectItem value="Active">{t('phase6.admin.filter_active', { defaultValue: 'Active' })}</SelectItem>
+                <SelectItem value="Banned">{t('phase6.admin.filter_banned', { defaultValue: 'Banned' })}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {selectedAgencyOwners.size > 0 && (
+            <div className="flex flex-wrap items-center gap-3 p-3 bg-indigo-50 border border-indigo-200 rounded-xl">
+              <span className="text-sm font-semibold text-indigo-800">
+                {selectedAgencyOwners.size} {t('phase6.admin.selected', { defaultValue: 'selected' })}
+              </span>
+              <Input
+                type="datetime-local"
+                className="h-8 text-xs w-48"
+                value={batchCycleDeadline}
+                onChange={(e) => setBatchCycleDeadline(e.target.value)}
+                placeholder="Deadline (optional)"
+              />
+              <Button
+                size="sm"
+                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                disabled={openingCycleForAll}
+                onClick={handleOpenCycleForSelected}
+              >
+                {openingCycleForAll ? (
+                  <>
+                    <Loader2 className="w-4 h-4 me-1 animate-spin" /> Opening...
+                  </>
+                ) : (
+                  `🔓 Open Cycle for ${selectedAgencyOwners.size}`
+                )}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setSelectedAgencyOwners(new Set())}>
+                {t('phase6.admin.clear', { defaultValue: 'Clear' })}
+              </Button>
+            </div>
+          )}
+
+          <div className="bg-white rounded-lg shadow-md overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-10">
                     <input
                       type="checkbox"
-                      className="accent-indigo-600 cursor-pointer"
-                      checked={selectedAgencyOwners.has(agency.owner_user_id)}
-                      onChange={() => toggleAgencySelection(agency.owner_user_id)}
-                      disabled={!agency.owner_user_id}
+                      className="accent-indigo-600"
+                      checked={selectedAgencyOwners.size === agencies.length && agencies.length > 0}
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedAgencyOwners(new Set(agencies.map((a) => a.owner_user_id).filter(Boolean)));
+                        } else {
+                          setSelectedAgencyOwners(new Set());
+                        }
+                      }}
                     />
-                  </TableCell>
-                  <TableCell className="font-medium">{agency.name || '—'}</TableCell>
-                  <TableCell>
-                    <div className="text-sm">
-                      <p className="font-medium">{agency.owner?.name || 'Unknown'}</p>
-                      <p className="text-xs text-slate-400">#{agency.owner?.profile_id || '—'}</p>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-sm font-semibold">{agency.members_count ?? 0}</TableCell>
-                  <TableCell>
-                    {agency.is_active ? (
-                      <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full">Active</span>
-                    ) : (
-                      <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded-full">Banned</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-xs text-slate-500">
-                    {agency.created_at ? new Date(agency.created_at).toLocaleDateString() : '—'}
-                  </TableCell>
-                  <TableCell>
-                    {openCycles[agency.owner_user_id] ? (
-                      <div className="flex flex-col gap-1">
-                        <span className="text-xs text-emerald-600 font-semibold">
-                          🔓 Open ({openCycles[agency.owner_user_id].locked_gems?.toLocaleString()} 💎)
-                        </span>
-                        {openCycles[agency.owner_user_id].deadline ? (
-                          <CycleCountdown
-                            deadline={openCycles[agency.owner_user_id].deadline}
-                          />
+                  </TableHead>
+                  <TableHead>{t('phase6.admin.col_name', { defaultValue: 'Name' })}</TableHead>
+                  <TableHead>{t('phase6.admin.col_owner', { defaultValue: 'Owner' })}</TableHead>
+                  <TableHead>{t('phase6.admin.col_members', { defaultValue: 'Members' })}</TableHead>
+                  <TableHead>{t('phase6.admin.col_status', { defaultValue: 'Status' })}</TableHead>
+                  <TableHead>{t('phase6.admin.col_created', { defaultValue: 'Created' })}</TableHead>
+                  <TableHead>{t('phase6.admin.col_cycle', { defaultValue: 'Cycle' })}</TableHead>
+                  <TableHead>{t('phase6.admin.col_actions', { defaultValue: 'Actions' })}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-8">
+                      <Loader2 className="mx-auto animate-spin" />
+                    </TableCell>
+                  </TableRow>
+                ) : agencies.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center p-4 text-slate-500">
+                      {t('phase6.admin.no_agencies', { defaultValue: 'No agencies found.' })}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  agencies.map((agency) => (
+                    <TableRow key={agency.id} className={!agency.is_active ? 'bg-red-50' : ''}>
+                      <TableCell>
+                        <input
+                          type="checkbox"
+                          className="accent-indigo-600 cursor-pointer"
+                          checked={selectedAgencyOwners.has(agency.owner_user_id)}
+                          onChange={() => toggleAgencySelection(agency.owner_user_id)}
+                          disabled={!agency.owner_user_id}
+                        />
+                      </TableCell>
+                      <TableCell className="font-medium">{agency.name || '—'}</TableCell>
+                      <TableCell>
+                        <div className="text-sm">
+                          <p className="font-medium">{agency.owner?.name || 'Unknown'}</p>
+                          <p className="text-xs text-slate-400">#{agency.owner?.profile_id || '—'}</p>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-sm font-semibold">{agency.members_count ?? 0}</TableCell>
+                      <TableCell>
+                        {agency.is_active ? (
+                          <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full">
+                            {t('phase6.admin.active', { defaultValue: 'Active' })}
+                          </span>
                         ) : (
-                          <span className="text-xs text-gray-400">No deadline</span>
+                          <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded-full">
+                            {t('phase6.admin.banned', { defaultValue: 'Banned' })}
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs text-slate-500">
+                        {agency.created_at ? new Date(agency.created_at).toLocaleDateString() : '—'}
+                      </TableCell>
+                      <TableCell>
+                        {openCycles[agency.owner_user_id] ? (
+                          <div className="flex flex-col gap-1">
+                            <span className="text-xs text-emerald-600 font-semibold">
+                              🔓 Open ({openCycles[agency.owner_user_id].locked_gems?.toLocaleString()} 💎)
+                            </span>
+                            {openCycles[agency.owner_user_id].deadline ? (
+                              <CycleCountdown deadline={openCycles[agency.owner_user_id].deadline} />
+                            ) : (
+                              <span className="text-xs text-gray-400">No deadline</span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-gray-400">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Button variant="outline" size="sm" onClick={() => handleOpenManage(agency)}>
+                          {t('phase6.admin.manage', { defaultValue: 'Manage' })}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+
+          <div className="flex items-center justify-between px-2">
+            <span className="text-sm text-slate-500">
+              Showing {totalCount === 0 ? 0 : Math.min(page * PAGE_SIZE + 1, totalCount)}-
+              {Math.min((page + 1) * PAGE_SIZE, totalCount)} of {totalCount} agencies
+            </span>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" disabled={page === 0 || loading} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+                Prev
+              </Button>
+              <span className="text-sm font-medium">
+                Page {page + 1} of {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={(page + 1) * PAGE_SIZE >= totalCount || loading}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* TAB 2: FAMILY CREATION REQUESTS */}
+        <TabsContent value="requests" className="space-y-4 mt-4">
+          {loadingRequests ? (
+            <div className="py-16 flex justify-center">
+              <Loader2 className="w-7 h-7 animate-spin text-indigo-600" />
+            </div>
+          ) : familyRequests.length === 0 ? (
+            <div className="bg-white rounded-xl border p-10 text-center text-sm text-slate-500">
+              {t('phase6.admin.family_req_empty', { defaultValue: 'No family creation requests yet.' })}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {familyRequests.map((req) => (
+                <div key={req.id} className="bg-white rounded-xl border border-slate-200 p-4 space-y-3 shadow-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <img
+                        src={req.requester?.avatar_url || DEFAULT_AVATAR}
+                        alt={req.requester?.name || 'Requester'}
+                        className="w-11 h-11 rounded-full object-cover border shrink-0"
+                        onError={(e) => {
+                          e.currentTarget.src = DEFAULT_AVATAR;
+                        }}
+                      />
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-bold text-slate-900">{req.proposed_name}</span>
+                          <Badge variant="outline" className={STATUS_BADGE[req.status] || ''}>
+                            {req.status}
+                          </Badge>
+                          <span className="text-xs font-semibold text-amber-700">
+                            {t('phase6.admin.escrow_label', { defaultValue: 'Escrow' })}: {Number(req.fee_coins || 0).toLocaleString()} Coins ({req.escrow_status})
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 flex items-center gap-1.5 flex-wrap">
+                          <span>
+                            {t('phase6.admin.requester', { defaultValue: 'Requester' })}: {req.requester?.name || '—'} (#{req.requester?.profile_id || '—'})
+                          </span>
+                          <VerifiedCheckBadge verified={req.requester?.verified} size="sm" />
+                          <span>• {t('phase6.admin.country', { defaultValue: 'Country' })}: {req.country_code || '—'}</span>
+                        </p>
+                        {req.description && <p className="text-xs text-slate-700">{req.description}</p>}
+                        {req.admin_note && (
+                          <p className="text-xs text-slate-600 bg-slate-50 rounded px-2.5 py-1 inline-block">
+                            {t('phase6.admin.reviewer_note', { defaultValue: 'Note' })}: {req.admin_note}
+                          </p>
                         )}
                       </div>
-                    ) : (
-                      <span className="text-xs text-gray-400">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleOpenManage(agency)}
-                    >
-                      Manage
-                    </Button>
-                  </TableCell>
+                    </div>
+                  </div>
+
+                  {req.status === 'pending' && (
+                    <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t">
+                      <Input
+                        placeholder={t('phase6.admin.family_note_placeholder', { defaultValue: 'Admin note or rejection reason (required on reject)...' })}
+                        value={requestNotesById[req.id] || ''}
+                        onChange={(e) => setRequestNotesById((p) => ({ ...p, [req.id]: e.target.value }))}
+                        className="flex-1"
+                      />
+                      <Button
+                        size="sm"
+                        disabled={Boolean(reviewingReqKey)}
+                        onClick={() => handleReviewFamilyRequest(req, 'approved')}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5"
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        {t('phase6.admin.approve_create_family', { defaultValue: 'Approve & Create Family' })}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={Boolean(reviewingReqKey)}
+                        onClick={() => handleReviewFamilyRequest(req, 'rejected')}
+                        className="gap-1.5"
+                      >
+                        <XCircle className="w-4 h-4" />
+                        {t('phase6.admin.reject_refund', { defaultValue: 'Reject & 100% Refund' })}
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* TAB 3: RECHARGE AGENCIES */}
+        <TabsContent value="recharge_agents" className="space-y-4 mt-4">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-md">
+              <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
+              <Input
+                value={agentSearch}
+                onChange={(e) => setAgentSearch(e.target.value)}
+                placeholder={t('phase6.admin.search_recharge_placeholder', {
+                  defaultValue: 'Search recharge agent, owner name, #ID, or country...',
+                })}
+                className="ps-9"
+              />
+            </div>
+
+            <Button
+              size="sm"
+              onClick={() => setShowCreateAgent(true)}
+              className="bg-purple-600 hover:bg-purple-700 text-white"
+            >
+              <Plus className="w-4 h-4 me-1" />
+              {t('phase6.admin.add_recharge_agent', { defaultValue: 'Add Recharge Agent' })}
+            </Button>
+          </div>
+
+          <div className="bg-white rounded-lg shadow-md overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('phase6.admin.col_agent', { defaultValue: 'Agent' })}</TableHead>
+                  <TableHead>{t('phase6.admin.col_owner', { defaultValue: 'Owner' })}</TableHead>
+                  <TableHead>{t('phase6.admin.col_country', { defaultValue: 'Country' })}</TableHead>
+                  <TableHead>{t('phase6.admin.col_contact', { defaultValue: 'Contact Info' })}</TableHead>
+                  <TableHead>{t('phase6.admin.col_coins', { defaultValue: 'Available Coins' })}</TableHead>
+                  <TableHead>{t('phase6.admin.col_splits', { defaultValue: 'Pending Splits' })}</TableHead>
+                  <TableHead>{t('phase6.admin.col_status', { defaultValue: 'Status' })}</TableHead>
+                  <TableHead>{t('phase6.admin.col_actions', { defaultValue: 'Actions' })}</TableHead>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              </TableHeader>
+              <TableBody>
+                {loadingAgents ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center py-8">
+                      <Loader2 className="mx-auto animate-spin text-purple-600" />
+                    </TableCell>
+                  </TableRow>
+                ) : filteredRechargeAgents.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={8} className="text-center p-6 text-slate-500">
+                      {t('phase6.admin.no_recharge_agents', { defaultValue: 'No recharge agents found.' })}
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredRechargeAgents.map((ag) => (
+                    <TableRow key={ag.id} className={!ag.is_active ? 'bg-slate-50 opacity-80' : ''}>
+                      <TableCell className="font-semibold text-slate-900">{ag.name}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <img
+                            src={ag.avatar_url || DEFAULT_AVATAR}
+                            alt={ag.owner_name || ag.name}
+                            className="w-8 h-8 rounded-full object-cover border shrink-0"
+                            onError={(e) => {
+                              e.currentTarget.src = DEFAULT_AVATAR;
+                            }}
+                          />
+                          <div className="text-xs">
+                            <div className="font-medium text-slate-900">{ag.owner_name || '—'}</div>
+                            <div className="text-slate-400">#{ag.profile_id || '—'}</div>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-xs font-medium">{ag.country_code || '—'}</TableCell>
+                      <TableCell className="text-xs text-slate-600 max-w-[180px] truncate">{ag.contact_info || '—'}</TableCell>
+                      <TableCell className="text-sm font-bold text-amber-700">
+                        {Number(ag.available_coins || 0).toLocaleString()}
+                      </TableCell>
+                      <TableCell className="text-xs font-semibold text-slate-700">{ag.pending_splits_count ?? 0}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="outline"
+                          className={
+                            ag.is_active
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-slate-100 text-slate-600 border-slate-200'
+                          }
+                        >
+                          {ag.is_active
+                            ? t('phase6.admin.active', { defaultValue: 'Active' })
+                            : t('phase6.admin.inactive', { defaultValue: 'Inactive' })}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1.5">
+                          <Button variant="outline" size="sm" onClick={() => openEditAgentDialog(ag)}>
+                            <Edit3 className="w-3.5 h-3.5 me-1" />
+                            {t('phase6.admin.edit', { defaultValue: 'Edit' })}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="border-amber-200 text-amber-800 hover:bg-amber-50"
+                            onClick={() => {
+                              setCoinAgent(ag);
+                              setCoinMode('add');
+                              setCoinAmount('');
+                              setCoinReason('');
+                            }}
+                          >
+                            <Coins className="w-3.5 h-3.5 me-1" />
+                            Coins +/-
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </TabsContent>
+      </Tabs>
 
-      <div className="flex items-center justify-between mt-4 px-2">
-        <span className="text-sm text-slate-500">
-          Showing {Math.min(page * PAGE_SIZE + 1, totalCount)}-{Math.min((page + 1) * PAGE_SIZE, totalCount)} of {totalCount} agencies
-        </span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page === 0 || loading}
-            onClick={() => setPage((p) => Math.max(0, p - 1))}
-          >
-            Prev
-          </Button>
-          <span className="text-sm font-medium">Page {page + 1} of {totalPages}</span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={(page + 1) * PAGE_SIZE >= totalCount || loading}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            Next
-          </Button>
-        </div>
-      </div>
-
+      {/* Create Agency Dialog */}
       <Dialog open={showCreateAgency} onOpenChange={setShowCreateAgency}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Create New Agency</DialogTitle>
+            <DialogTitle>{t('phase6.admin.create_agency_modal', { defaultValue: 'Create New Agency' })}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label>Agency Name</Label>
+              <Label>{t('phase6.admin.agency_name', { defaultValue: 'Agency Name' })}</Label>
               <Input
                 value={newAgencyName}
                 onChange={(e) => setNewAgencyName(e.target.value)}
@@ -643,7 +1131,7 @@ export default function AdminAgencies() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Owner Profile ID</Label>
+              <Label>{t('phase6.admin.owner_profile_id', { defaultValue: 'Owner Profile ID' })}</Label>
               <Input
                 type="number"
                 value={newAgencyOwnerProfileId}
@@ -655,62 +1143,192 @@ export default function AdminAgencies() {
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setShowCreateAgency(false)} disabled={creatingAgency}>
-              Cancel
+              {t('phase6.admin.cancel', { defaultValue: 'Cancel' })}
             </Button>
-            <Button onClick={handleCreateAgency} disabled={creatingAgency}
-              className="bg-indigo-600 hover:bg-indigo-700">
-              {creatingAgency ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Create Agency'}
+            <Button onClick={handleCreateAgency} disabled={creatingAgency} className="bg-indigo-600 hover:bg-indigo-700">
+              {creatingAgency ? <Loader2 className="w-4 h-4 animate-spin" /> : t('phase6.admin.create_agency', { defaultValue: 'Create Agency' })}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
+      {/* Add Recharge Agent Dialog */}
       <Dialog open={showCreateAgent} onOpenChange={setShowCreateAgent}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Add Recharge Agent</DialogTitle>
+            <DialogTitle>{t('phase6.admin.add_recharge_agent', { defaultValue: 'Add Recharge Agent' })}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
             <div className="space-y-2">
-              <Label>Agent Name</Label>
-              <Input value={newAgentName} onChange={(e) => setNewAgentName(e.target.value)}
-                placeholder="Agent name..." disabled={creatingAgent} />
+              <Label>{t('phase6.admin.agent_name', { defaultValue: 'Agent Name' })}</Label>
+              <Input
+                value={newAgentName}
+                onChange={(e) => setNewAgentName(e.target.value)}
+                placeholder="Agent name..."
+                disabled={creatingAgent}
+              />
             </div>
             <div className="space-y-2">
-              <Label>Profile ID</Label>
-              <Input type="number" value={newAgentProfileId}
+              <Label>{t('phase6.admin.profile_id', { defaultValue: 'Profile ID' })}</Label>
+              <Input
+                type="number"
+                value={newAgentProfileId}
                 onChange={(e) => setNewAgentProfileId(e.target.value)}
-                placeholder="e.g. 200150" disabled={creatingAgent} />
+                placeholder="e.g. 200150"
+                disabled={creatingAgent}
+              />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>Country Code</Label>
-                <Input value={newAgentCountry} onChange={(e) => setNewAgentCountry(e.target.value)}
-                  placeholder="e.g. EG" disabled={creatingAgent} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <CountrySelect
+                  label={t('phase6.admin.country', { defaultValue: 'Country' })}
+                  value={newAgentCountry}
+                  onChange={(c) => setNewAgentCountry(c || 'SA')}
+                  disabled={creatingAgent}
+                />
               </div>
-              <div className="space-y-2">
-                <Label>Contact Info</Label>
-                <Input value={newAgentContact} onChange={(e) => setNewAgentContact(e.target.value)}
-                  placeholder="WhatsApp/Phone..." disabled={creatingAgent} />
+              <div className="space-y-1.5">
+                <Label>{t('phase6.admin.contact_info', { defaultValue: 'Contact Info' })}</Label>
+                <Input
+                  value={newAgentContact}
+                  onChange={(e) => setNewAgentContact(e.target.value)}
+                  placeholder="WhatsApp / Phone..."
+                  disabled={creatingAgent}
+                />
               </div>
             </div>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setShowCreateAgent(false)} disabled={creatingAgent}>
-              Cancel
+              {t('phase6.admin.cancel', { defaultValue: 'Cancel' })}
             </Button>
-            <Button onClick={handleCreateRechargeAgent} disabled={creatingAgent}
-              className="bg-purple-600 hover:bg-purple-700">
-              {creatingAgent ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Add Agent'}
+            <Button onClick={handleCreateRechargeAgent} disabled={creatingAgent} className="bg-purple-600 hover:bg-purple-700">
+              {creatingAgent ? <Loader2 className="w-4 h-4 animate-spin" /> : t('phase6.admin.add_agent_btn', { defaultValue: 'Add Agent' })}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
+      {/* Edit Recharge Agent Dialog */}
+      <Dialog open={Boolean(editAgent)} onOpenChange={(o) => !o && setEditAgent(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('phase6.admin.edit_recharge_agent', { defaultValue: 'Edit Recharge Agent' })}</DialogTitle>
+            <DialogDescription>
+              {editAgent?.owner_name || editAgent?.name} (#{editAgent?.profile_id || '—'})
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveAgentEdit} className="space-y-4 py-1 text-xs">
+            <div className="space-y-1">
+              <Label>{t('phase6.admin.agent_name', { defaultValue: 'Agent Name' })}</Label>
+              <Input
+                value={editAgentForm.name}
+                onChange={(e) => setEditAgentForm((p) => ({ ...p, name: e.target.value }))}
+                required
+              />
+            </div>
+            <div>
+              <CountrySelect
+                label={t('phase6.admin.country', { defaultValue: 'Country' })}
+                value={editAgentForm.country_code}
+                onChange={(c) => setEditAgentForm((p) => ({ ...p, country_code: c || 'SA' }))}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>{t('phase6.admin.contact_info', { defaultValue: 'Contact Info' })}</Label>
+              <Input
+                value={editAgentForm.contact_info}
+                onChange={(e) => setEditAgentForm((p) => ({ ...p, contact_info: e.target.value }))}
+              />
+            </div>
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={editAgentForm.is_active}
+                onChange={(e) => setEditAgentForm((p) => ({ ...p, is_active: e.target.checked }))}
+              />
+              {t('phase6.admin.agent_active_toggle', { defaultValue: 'Active (Visible for Recharge & Withdrawals)' })}
+            </label>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setEditAgent(null)} disabled={savingAgent}>
+                {t('phase6.admin.cancel', { defaultValue: 'Cancel' })}
+              </Button>
+              <Button type="submit" disabled={savingAgent}>
+                {savingAgent ? <Loader2 className="w-4 h-4 me-1 animate-spin" /> : null}
+                {t('phase6.admin.save_changes', { defaultValue: 'Save Changes' })}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Adjust Recharge Agent Coins Dialog */}
+      <Dialog open={Boolean(coinAgent)} onOpenChange={(o) => !o && setCoinAgent(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('phase6.admin.adjust_agent_coins', { defaultValue: 'Top-Up or Deduct Agent Coins' })}</DialogTitle>
+            <DialogDescription>
+              {coinAgent?.name} (#{coinAgent?.profile_id || '—'}) • Current Balance:{' '}
+              {Number(coinAgent?.available_coins || 0).toLocaleString()} Coins
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleAdjustAgentCoins} className="space-y-4 py-1 text-xs">
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant={coinMode === 'add' ? 'default' : 'outline'}
+                onClick={() => setCoinMode('add')}
+                className={coinMode === 'add' ? 'bg-emerald-600 hover:bg-emerald-700' : ''}
+              >
+                + {t('phase6.admin.top_up_coins', { defaultValue: 'Top Up Coins' })}
+              </Button>
+              <Button
+                type="button"
+                variant={coinMode === 'deduct' ? 'destructive' : 'outline'}
+                onClick={() => setCoinMode('deduct')}
+              >
+                - {t('phase6.admin.deduct_coins', { defaultValue: 'Deduct Coins' })}
+              </Button>
+            </div>
+            <div className="space-y-1">
+              <Label>{t('phase6.admin.coin_amount', { defaultValue: 'Coin Amount' })}</Label>
+              <Input
+                type="number"
+                min={1}
+                value={coinAmount}
+                onChange={(e) => setCoinAmount(e.target.value)}
+                placeholder="e.g. 50000"
+                required
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>{t('phase6.admin.reason_note', { defaultValue: 'Reason / Audit Note' })}</Label>
+              <Input
+                value={coinReason}
+                onChange={(e) => setCoinReason(e.target.value)}
+                placeholder={coinMode === 'add' ? 'Agent package purchase...' : 'Manual balance adjustment...'}
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setCoinAgent(null)} disabled={submittingCoins}>
+                {t('phase6.admin.cancel', { defaultValue: 'Cancel' })}
+              </Button>
+              <Button type="submit" disabled={submittingCoins}>
+                {submittingCoins ? <Loader2 className="w-4 h-4 me-1 animate-spin" /> : null}
+                {coinMode === 'add'
+                  ? t('phase6.admin.confirm_top_up', { defaultValue: 'Confirm Top-Up' })
+                  : t('phase6.admin.confirm_deduct', { defaultValue: 'Confirm Deduction' })}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Manage Agency Dialog */}
       <Dialog open={!!managingAgency} onOpenChange={(open) => !open && setManagingAgency(null)}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Manage Agency</DialogTitle>
+            <DialogTitle>{t('phase6.admin.manage_agency_modal', { defaultValue: 'Manage Agency' })}</DialogTitle>
           </DialogHeader>
 
           {managingAgency && (
@@ -833,13 +1451,12 @@ export default function AdminAgencies() {
                   </div>
                 )}
               </div>
-
             </div>
           )}
 
           <DialogFooter>
             <Button variant="ghost" onClick={() => setManagingAgency(null)} disabled={updating}>
-              Close
+              {t('phase6.admin.close', { defaultValue: 'Close' })}
             </Button>
           </DialogFooter>
         </DialogContent>

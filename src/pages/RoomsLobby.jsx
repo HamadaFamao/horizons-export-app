@@ -58,7 +58,7 @@ export default function RoomsLobby() {
           .from('live_room_follows')
           .select('room_id')
           .in('room_id', roomIds),
-        getRoomsBusinessMeta(roomIds),
+        getRoomsBusinessMeta(roomIds).catch(() => ({})),
       ]);
 
       const countsByRoomId = (participantCounts || []).reduce((acc, row) => {
@@ -387,7 +387,7 @@ export default function RoomsLobby() {
             </button>
           ) : null}
           {!hasOwnActiveRoom ? (
-            <Button onClick={() => setOpenCreate(true)} className="gap-2">
+            <Button onClick={() => setOpenCreate(true)} className="hidden sm:inline-flex gap-2">
               <Plus className="w-4 h-4" />
               {t('s2.roomsLobby.createRoom')}
             </Button>
@@ -480,11 +480,6 @@ export default function RoomsLobby() {
             <Button variant="outline" onClick={fetchRooms} disabled={loading}>
               {t('s2.roomsLobby.refresh')}
             </Button>
-
-            <Button onClick={() => setOpenCreate(true)} className="gap-2">
-              <Plus className="w-4 h-4" />
-              {t('s2.roomsLobby.createRoom')}
-            </Button>
           </div>
         </div>
       ) : (
@@ -534,7 +529,7 @@ export default function RoomsLobby() {
           onClick={() => setOpenCreate(true)}
           className={`sm:hidden fixed bottom-[80px] ${
             isRtl ? 'left-5' : 'right-5'
-          } z-50 min-w-[180px] rounded-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 text-white px-4 py-3 flex items-center justify-center gap-2 shadow-2xl shadow-fuchsia-500/30 hover:shadow-[0_0_30px_rgba(236,72,153,0.45)] animate-pulse`}
+          } z-50 min-w-[160px] rounded-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 text-white px-4 py-3 flex items-center justify-center gap-2 shadow-2xl shadow-fuchsia-500/30 hover:shadow-[0_0_30px_rgba(236,72,153,0.45)]`}
           aria-label={t('s2.roomsLobby.createRoom')}
         >
           <Sparkles className="w-4 h-4" />
