@@ -18,6 +18,7 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from '@/components/ui/alert-dialog';
+import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import {
   ArrowRightLeft,
@@ -31,9 +32,8 @@ import {
 } from 'lucide-react';
 
 const SEARCH_OPTIONS = [
-  { label: 'Email', value: 'email' },
   { label: 'Profile ID', value: 'profile_id' },
-  { label: 'User ID', value: 'user_id' },
+  { label: 'Email', value: 'email' },
 ];
 
 const CONFIRM_PHRASE = 'MIGRATE';
@@ -84,10 +84,18 @@ const flattenRows = (result) => {
   ];
 };
 
-const AccountSearchPanel = ({ title, accent, searchBy, setSearchBy, query, setQuery, account, loading, error, onSearch, showMigratedWarning }) => (
+const AccountSearchPanel = ({ title, accent, searchBy, setSearchBy, query, setQuery, account, loading, error, onSearch, onQuickSelect, showMigratedWarning }) => (
   <Card className={`border-t-4 ${accent.border}`}>
     <CardContent className="p-4 md:p-6">
       <h2 className="text-lg font-bold mb-4">{title}</h2>
+
+      <AdminUserLookupField
+        valueUser={null}
+        onSelect={(u) => {
+          if (u?.profile_id) onQuickSelect?.(u);
+        }}
+        className="mb-3"
+      />
 
       <form
         onSubmit={(e) => { e.preventDefault(); onSearch(); }}
@@ -374,13 +382,13 @@ export default function AccountMigrationPage() {
   const canAccess = !!permissions?.can_manage_users;
 
   // Old / new account search state
-  const [oldSearchBy, setOldSearchBy] = useState('email');
+  const [oldSearchBy, setOldSearchBy] = useState('profile_id');
   const [oldQuery, setOldQuery] = useState('');
   const [oldAccount, setOldAccount] = useState(null);
   const [oldLoading, setOldLoading] = useState(false);
   const [oldError, setOldError] = useState('');
 
-  const [newSearchBy, setNewSearchBy] = useState('email');
+  const [newSearchBy, setNewSearchBy] = useState('profile_id');
   const [newQuery, setNewQuery] = useState('');
   const [newAccount, setNewAccount] = useState(null);
   const [newLoading, setNewLoading] = useState(false);
@@ -422,20 +430,20 @@ export default function AccountMigrationPage() {
     setProgressLabel('');
   };
 
-  const searchAccount = async (side, { silent = false } = {}) => {
+  const searchAccount = async (side, { silent = false, overrideSearchBy = null, overrideQuery = null } = {}) => {
     const isOld = side === 'old';
-    const searchBy = isOld ? oldSearchBy : newSearchBy;
-    const query = isOld ? oldQuery : newQuery;
+    const searchBy = overrideSearchBy || (isOld ? oldSearchBy : newSearchBy);
+    const query = overrideQuery ?? (isOld ? oldQuery : newQuery);
     const setLoading = isOld ? setOldLoading : setNewLoading;
     const setError = isOld ? setOldError : setNewError;
     const setAccount = isOld ? setOldAccount : setNewAccount;
 
-    if (!query.trim()) return;
+    if (!String(query).trim()) return;
 
     setLoading(true);
     setError('');
     try {
-      const data = await invokeMigrationFn({ action: 'lookup', searchBy, query: query.trim() });
+      const data = await invokeMigrationFn({ action: 'lookup', searchBy, query: String(query).trim() });
       setAccount(data.account);
       if (!silent) {
         setMigrationResult(null);
@@ -600,6 +608,12 @@ export default function AccountMigrationPage() {
           loading={oldLoading}
           error={oldError}
           onSearch={() => searchAccount('old')}
+          onQuickSelect={(u) => {
+            const pid = String(u.profile_id);
+            setOldSearchBy('profile_id');
+            setOldQuery(pid);
+            searchAccount('old', { overrideSearchBy: 'profile_id', overrideQuery: pid });
+          }}
           showMigratedWarning
         />
         <AccountSearchPanel
@@ -613,6 +627,12 @@ export default function AccountMigrationPage() {
           loading={newLoading}
           error={newError}
           onSearch={() => searchAccount('new')}
+          onQuickSelect={(u) => {
+            const pid = String(u.profile_id);
+            setNewSearchBy('profile_id');
+            setNewQuery(pid);
+            searchAccount('new', { overrideSearchBy: 'profile_id', overrideQuery: pid });
+          }}
         />
       </div>
 

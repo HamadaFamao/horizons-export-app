@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Loader2, Coins, Search, CheckCircle2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 
 const TABS = [
   { key: 'user',  label: '👤 User Wallet',          desc: 'Add coins to a regular user wallet' },
@@ -31,14 +32,15 @@ export default function AdminCoins() {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
 
-  const handleSearch = async () => {
-    if (!profileId.trim()) return;
+  const handleSearch = async (overridePid = null) => {
+    const cleanPid = String(overridePid ?? profileId).trim();
+    if (!cleanPid) return;
     setSearching(true);
     setPreview(null);
     setSearchError('');
     try {
       const { data, error } = await supabase.rpc('admin_get_wallet_info', {
-        p_profile_id: Number(profileId.trim()),
+        p_profile_id: Number(cleanPid),
       });
 
       if (error) throw error;
@@ -148,23 +150,38 @@ export default function AdminCoins() {
       {/* Form */}
       <div className="bg-white rounded-2xl border shadow-sm p-6 space-y-5">
 
-        {/* Profile ID + Search */}
-        <div className="space-y-2">
-          <Label>{activeTab === 'user' ? 'User Profile ID' : 'Recharge Agent Profile ID'}</Label>
-          <div className="flex gap-2">
-            <Input
-              type="number"
-              placeholder="e.g. 200150"
-              value={profileId}
-              onChange={(e) => { setProfileId(e.target.value); setPreview(null); setSearchError(''); }}
-              disabled={submitting}
-            />
-            <Button variant="outline" onClick={handleSearch}
-              disabled={searching || !profileId.trim()}>
-              {searching
-                ? <Loader2 className="w-4 h-4 animate-spin" />
-                : <Search className="w-4 h-4" />}
-            </Button>
+        {/* Profile Name / #ID Search */}
+        <div className="space-y-3">
+          <AdminUserLookupField
+            label={activeTab === 'user' ? 'Find User by Name or #ID' : 'Find Recharge Agent by Name or #ID'}
+            valueUser={null}
+            showWallet
+            disabled={submitting}
+            onSelect={(u) => {
+              if (u?.profile_id) {
+                const pid = String(u.profile_id);
+                setProfileId(pid);
+                handleSearch(pid);
+              }
+            }}
+          />
+          <div className="space-y-1.5">
+            <Label>{activeTab === 'user' ? 'Or Enter Profile #ID Directly' : 'Or Enter Recharge Agent Profile #ID'}</Label>
+            <div className="flex gap-2">
+              <Input
+                type="number"
+                placeholder="e.g. 200150"
+                value={profileId}
+                onChange={(e) => { setProfileId(e.target.value); setPreview(null); setSearchError(''); }}
+                disabled={submitting}
+              />
+              <Button variant="outline" onClick={() => handleSearch()}
+                disabled={searching || !profileId.trim()}>
+                {searching
+                  ? <Loader2 className="w-4 h-4 animate-spin" />
+                  : <Search className="w-4 h-4" />}
+              </Button>
+            </div>
           </div>
 
           {searchError && (

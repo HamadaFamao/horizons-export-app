@@ -45,6 +45,7 @@ import './wall-experience.css';
 import useCommentViewport from '@/hooks/useCommentViewport';
 import ProfileIdentity from '@/components/ProfileIdentity';
 import { BusinessCategoryChip, PromotedDisclosureChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import BusinessPageEmbedCard from '@/components/business/BusinessPageEmbedCard';
 import { recordAdCampaignEvent } from '@/lib/phase6Service';
 import useSharedIdentities from '@/hooks/useSharedIdentities';
 import PostPrivacySettings from '@/components/profile/PostPrivacySettings';
@@ -1302,14 +1303,34 @@ export default function PostCard({
         </div>
       )}
 
-      {/* Caption */}
-      {post.caption && (
-        <div className="px-4 py-3">
-          <p className={cn('text-sm leading-relaxed', isDark ? 'text-white/90' : 'text-gray-800')} dir="auto">
-            <PostCaption text={post.caption} />
-          </p>
-        </div>
-      )}
+      {/* Caption + Embedded Business Page Preview */}
+      {post.caption && (() => {
+        const bizMatch = String(post.caption).match(
+          /(?:https?:\/\/(?:www\.)?getfamo\.com)?\/business\/([a-zA-Z0-9_-]{2,120})/i
+        );
+        const bizSlug = bizMatch ? bizMatch[1] : null;
+        const displayCaption = bizSlug
+          ? String(post.caption)
+              .replace(/(?:https?:\/\/(?:www\.)?getfamo\.com)?\/business\/[a-zA-Z0-9_-]{2,120}/gi, '')
+              .trim()
+          : post.caption;
+        return (
+          <>
+            {displayCaption && (
+              <div className="px-4 py-3">
+                <p className={cn('text-sm leading-relaxed', isDark ? 'text-white/90' : 'text-gray-800')} dir="auto">
+                  <PostCaption text={displayCaption} />
+                </p>
+              </div>
+            )}
+            {bizSlug && (
+              <div className={displayCaption ? '' : 'pt-3'}>
+                <BusinessPageEmbedCard slugOrId={bizSlug} isDark={isDark} />
+              </div>
+            )}
+          </>
+        );
+      })()}
 
       {/* Promoted Post CTA Strip */}
       {post.promotion?.cta_target && (

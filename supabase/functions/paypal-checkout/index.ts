@@ -244,7 +244,9 @@ Deno.serve(async (req: Request) => {
 
       const itemLookupPromise =
         orderKind === 'coin_pack'
-          ? serviceClient.from('coin_packages').select('*').eq('pack_key', itemKey).eq('is_active', true).maybeSingle()
+          ? itemKey === 'custom'
+            ? serviceClient.from('economy_platform_config').select('coins_per_usd').eq('id', 1).maybeSingle()
+            : serviceClient.from('coin_packages').select('*').eq('pack_key', itemKey).eq('is_active', true).maybeSingle()
           : orderKind === 'vip_plan'
             ? serviceClient.from('vip_plan_catalog').select('*').eq('plan_key', itemKey).eq('is_active', true).maybeSingle()
             : orderKind === 'store_item'
@@ -278,11 +280,33 @@ Deno.serve(async (req: Request) => {
       let agentPackageId: number | null = null;
 
       if (orderKind === 'coin_pack') {
-        const pack = (itemRes as { data: Record<string, unknown> | null })?.data;
-        if (!pack) return jsonResponse({ ok: false, error: 'coin_pack_not_found' }, 404);
-        amountUsd = Number(pack.price_usd);
-        coinsToCredit = Number(pack.base_coins) + Number(pack.bonus_coins || 0);
-        description = `Famo ${pack.name_en} (${coinsToCredit} Coins)`;
+        if (itemKey === 'custom') {
+          const cfg = (itemRes as { data: { coins_per_usd?: number } | null })?.data;
+          const coinsPerUsd = Math.max(100, Number(cfg?.coins_per_usd || 1000));
+          const hasCustomUsd = body?.customUsd !== undefined && body?.customUsd !== null && cleanStr(body.customUsd) !== '';
+          if (hasCustomUsd) {
+            amountUsd = Math.round(Number(body.customUsd) * 100) / 100;
+          } else {
+            const rawCoins = Math.floor(Number(body?.customCoins || 0));
+            amountUsd = Math.ceil((rawCoins / coinsPerUsd) * 100) / 100;
+          }
+          if (!Number.isFinite(amountUsd) || amountUsd < 1.0 || amountUsd > 2000.0) {
+            return jsonResponse({
+              ok: false,
+              error: 'custom_amount_out_of_range',
+              detail: 'Custom recharge amount must be between $1.00 and $2,000.00 USD.',
+            }, 400);
+          }
+          // Derive credited coins strictly from calibrated server USD rate to prevent tampering
+          coinsToCredit = Math.round(amountUsd * coinsPerUsd);
+          description = `Famo Custom Coin Recharge (${coinsToCredit} Coins)`;
+        } else {
+          const pack = (itemRes as { data: Record<string, unknown> | null })?.data;
+          if (!pack) return jsonResponse({ ok: false, error: 'coin_pack_not_found' }, 404);
+          amountUsd = Number(pack.price_usd);
+          coinsToCredit = Number(pack.base_coins) + Number(pack.bonus_coins || 0);
+          description = `Famo ${pack.name_en} (${coinsToCredit} Coins)`;
+        }
       } else if (orderKind === 'vip_plan') {
         const plan = (itemRes as { data: Record<string, unknown> | null })?.data;
         if (!plan) return jsonResponse({ ok: false, error: 'vip_plan_not_found' }, 404);

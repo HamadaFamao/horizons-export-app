@@ -233,6 +233,20 @@ export async function listBusinessPagePosts(pageId, limit = 24) {
   return Array.isArray(data) ? data : [];
 }
 
+export async function shareBusinessPageToFeed(pageId, caption = '', visibility = 'public') {
+  if (!pageId) throw new Error('business_page_required');
+  const { data, error } = await supabase.rpc('share_business_page_to_feed', {
+    p_page_id: pageId,
+    p_caption: caption ? String(caption).trim() : null,
+    p_visibility: visibility || 'public',
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    throw new Error(data.error || 'share_business_page_failed');
+  }
+  return data;
+}
+
 export async function attachPostBusinessPage(postId, businessPageId) {
   if (!postId || !businessPageId) return null;
   const { data, error } = await supabase.rpc('attach_post_business_page', {

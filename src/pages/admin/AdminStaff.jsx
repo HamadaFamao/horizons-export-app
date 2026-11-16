@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Loader2, RefreshCw, Plus, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 
 const PERMISSIONS = [
   { key: 'can_manage_agencies',           label: '🏢 Agencies',          tKey: 'phase6.admin.perm_agencies' },
@@ -361,6 +362,14 @@ export default function AdminStaff() {
             <DialogTitle>{t('phase6.admin.add_staff_member', { defaultValue: 'Add Staff Member' })}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
+            <AdminUserLookupField
+              label={t('phase7.user_lookup.label', { defaultValue: 'Find User (Name or #ID)' })}
+              valueUser={null}
+              disabled={adding}
+              onSelect={(u) => {
+                if (u?.profile_id) setNewProfileId(String(u.profile_id));
+              }}
+            />
             <div className="space-y-2">
               <Label>{t('phase6.admin.profile_id', { defaultValue: 'Profile ID' })}</Label>
               <Input

@@ -370,7 +370,101 @@ BEGIN
     RAISE EXCEPTION 'TEST 11B failed: mismatched p_expected_coins on Store RPC should be rejected';
   END IF;
 
-  RAISE NOTICE 'ALL PHASE 7 VERIFICATION TESTS (TEST 1..TEST 11) PASSED';
+  -- ==========================================================================
+  -- TEST 12: Round 4 — Name/#ID Lookup, Custom Coin Order Fulfillment, Business Share
+  -- ==========================================================================
+  DECLARE
+    v_bp_id uuid;
+    v_lookup_arr jsonb;
+    v_coins_before integer;
+    v_coins_after integer;
+  BEGIN
+    -- 12A: Public gift recipient search by Name & #Profile ID
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', v_user_a, 'session_id', v_sid_a, 'exp', v_exp, 'role', 'authenticated')::text, true);
+    PERFORM set_config('request.jwt.claim.sub', v_user_a::text, true);
+
+    v_lookup_arr := public.search_gift_recipients('Phase7 Friend B');
+    IF NOT EXISTS (
+      SELECT 1 FROM jsonb_array_elements(v_lookup_arr) x
+      WHERE (x->>'profile_id')::bigint = v_b_pid
+    ) THEN
+      RAISE EXCEPTION 'TEST 12A failed: search_gift_recipients by name missed User B -> %', v_lookup_arr;
+    END IF;
+
+    v_lookup_arr := public.search_gift_recipients('#' || v_b_pid::text);
+    IF NOT EXISTS (
+      SELECT 1 FROM jsonb_array_elements(v_lookup_arr) x
+      WHERE (x->>'profile_id')::bigint = v_b_pid
+    ) THEN
+      RAISE EXCEPTION 'TEST 12A failed: search_gift_recipients by #ID missed User B -> %', v_lookup_arr;
+    END IF;
+
+    -- 12B: Admin universal user lookup by Name & #Profile ID
+    PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin, 'session_id', v_admin_sid, 'exp', v_exp, 'role', 'authenticated')::text, true);
+    PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
+
+    v_lookup_arr := public.admin_search_users_lookup('Phase7 Friend B');
+    IF NOT EXISTS (
+      SELECT 1 FROM jsonb_array_elements(v_lookup_arr) x
+      WHERE (x->>'id')::uuid = v_user_b AND (x->>'profile_id')::bigint = v_b_pid
+    ) THEN
+      RAISE EXCEPTION 'TEST 12B failed: admin_search_users_lookup by name missed User B -> %', v_lookup_arr;
+    END IF;
+
+    v_lookup_arr := public.admin_search_users_lookup('#' || v_b_pid::text);
+    IF NOT EXISTS (
+      SELECT 1 FROM jsonb_array_elements(v_lookup_arr) x
+      WHERE (x->>'id')::uuid = v_user_b AND (x->>'profile_id')::bigint = v_b_pid
+    ) THEN
+      RAISE EXCEPTION 'TEST 12B failed: admin_search_users_lookup by #ID missed User B -> %', v_lookup_arr;
+    END IF;
+
+    -- 12C: Business Page native chat share validation & preview RPC
+    IF NOT famo_private.shared_content_valid(
+      jsonb_build_object('version', '1', 'kind', 'business', 'id', v_user_a::text)
+    ) THEN
+      RAISE EXCEPTION 'TEST 12C failed: shared_content_valid rejected business kind';
+    END IF;
+
+    INSERT INTO public.business_pages (owner_user_id, name, slug, category, is_active)
+    VALUES (v_user_a, 'Test Share Cafe', 'test-share-cafe-' || substr(v_user_a::text, 1, 8), 'restaurant_cafe', true)
+    RETURNING id INTO v_bp_id;
+
+    v_res := public.get_shared_content('business', v_bp_id::text);
+    IF NOT COALESCE((v_res->>'available')::boolean, false)
+       OR v_res->>'title' <> 'Test Share Cafe' THEN
+      RAISE EXCEPTION 'TEST 12C failed: get_shared_content(business) unexpected -> %', v_res;
+    END IF;
+
+    -- 12D: Custom Coin Pack order fulfillment (+2,500 Coins for $2.50 USD)
+    PERFORM set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
+    SELECT coins INTO v_coins_before FROM public.wallets WHERE user_id = v_user_b;
+
+    INSERT INTO public.payment_orders (
+      buyer_user_id, recipient_user_id, order_kind, item_key, amount_usd, currency, coins_to_credit, provider_order_id
+    )
+    VALUES (v_user_a, v_user_b, 'coin_pack', 'custom', 2.50, 'USD', 2500, 'PP_ORDER_CUSTOM_' || gen_random_uuid()::text)
+    RETURNING id INTO v_order_id;
+
+    v_res := public.service_fulfill_paypal_order(
+      v_order_id,
+      NULL,
+      'PP_CAP_CUSTOM_' || gen_random_uuid()::text,
+      2.50,
+      'USD',
+      '{}'::jsonb
+    );
+    IF NOT COALESCE((v_res->>'ok')::boolean, false) THEN
+      RAISE EXCEPTION 'TEST 12D failed: custom coin fulfillment error -> %', v_res;
+    END IF;
+
+    SELECT coins INTO v_coins_after FROM public.wallets WHERE user_id = v_user_b;
+    IF v_coins_after <> v_coins_before + 2500 THEN
+      RAISE EXCEPTION 'TEST 12D failed: expected +2500 Coins (before=%, after=%)', v_coins_before, v_coins_after;
+    END IF;
+  END;
+
+  RAISE NOTICE 'ALL PHASE 7 VERIFICATION TESTS (TEST 1..TEST 12) PASSED';
 END
 $verify7$;
 

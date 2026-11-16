@@ -9,6 +9,7 @@ import {useAdminPermissions} from '@/contexts/AdminPermissionsContext';
 import {supabase} from '@/lib/supabaseClient';
 import {createPremiumIdClient} from '@/lib/premiumIdClient';
 import {premiumIdEnabled} from '@/lib/premiumIdFeature';
+import {adminSearchUsersLookup} from '@/lib/economyService';
 import '../premium-id.css';
 export default function AdminPremiumIds(){
  const {t}=useTranslation();
@@ -25,19 +26,49 @@ function Panel({accountId}){
  const lookupSequence=useRef(0), sending=useRef(false);
  const [mode,setMode]=useState('award'),[permanent,setPermanent]=useState(false),[modalError,setModalError]=useState(''),[offers,setOffers]=useState([]),[offersError,setOffersError]=useState(''),[success,setSuccess]=useState(null);
  const expiry=value=>value==='infinity'?'Permanent · no expiry':new Date(value).toLocaleString();
- const [recipientId,setRecipientId]=useState(''),[recipient,setRecipient]=useState(null),[lookupBusy,setLookupBusy]=useState(false),[lookupMessage,setLookupMessage]=useState('');
- async function findRecipient(){
+ const [recipientId,setRecipientId]=useState(''),[recipient,setRecipient]=useState(null),[recipientMatches,setRecipientMatches]=useState([]),[lookupBusy,setLookupBusy]=useState(false),[lookupMessage,setLookupMessage]=useState('');
+ async function selectMatchedUser(match){
   const request=++lookupSequence.current;
-  setRecipient(null);setQuote(null);setForm(f=>({...f,userId:''}));
-  if(!/^[1-9][0-9]{0,14}$/.test(recipientId.trim())){setLookupMessage('Enter the original numeric profile ID.');return;}
-  setLookupBusy(true);setLookupMessage('Finding account…');
+  setRecipient(null);setQuote(null);setForm(f=>({...f,userId:''}));setRecipientMatches([]);
+  setRecipientId(String(match.profile_id));
+  setLookupBusy(true);setLookupMessage('Loading account…');
   try{
-   const {data,error}=await supabase.rpc('admin_store_find_recipient',{p_profile_id:Number(recipientId.trim())});
+   const {data,error}=await supabase.rpc('admin_store_find_recipient',{p_profile_id:Number(match.profile_id)});
    if(request!==lookupSequence.current)return;
    if(error)throw new Error('Account lookup is unavailable. Please retry.');
    const rows=Array.isArray(data)?data:[];
    if(rows.length!==1){setLookupMessage('No unique account found. Check the original ID.');return;}
    setRecipient(rows[0]);setForm(f=>({...f,userId:rows[0].user_uuid}));setLookupMessage('Account found. Check the name before reviewing.');
+  }catch(e){if(request===lookupSequence.current)setLookupMessage(e.message);}
+  finally{if(request===lookupSequence.current)setLookupBusy(false);}
+ }
+ async function findRecipient(){
+  const request=++lookupSequence.current;
+  const raw=recipientId.trim();
+  const digits=raw.replace(/^#/,'');
+  setRecipient(null);setQuote(null);setForm(f=>({...f,userId:''}));setRecipientMatches([]);
+  if(!raw){setLookupMessage('Enter a Name or original numeric Profile ID.');return;}
+  setLookupBusy(true);setLookupMessage('Finding account…');
+  try{
+   if(/^[1-9][0-9]{0,14}$/.test(digits)){
+    const {data,error}=await supabase.rpc('admin_store_find_recipient',{p_profile_id:Number(digits)});
+    if(request!==lookupSequence.current)return;
+    if(error)throw new Error('Account lookup is unavailable. Please retry.');
+    const rows=Array.isArray(data)?data:[];
+    if(rows.length===1){
+     setRecipient(rows[0]);setForm(f=>({...f,userId:rows[0].user_uuid}));setLookupMessage('Account found. Check the name before reviewing.');
+     return;
+    }
+   }
+   const matches=await adminSearchUsersLookup(raw);
+   if(request!==lookupSequence.current)return;
+   if(matches.length===0){setLookupMessage('No matching account found.');return;}
+   if(matches.length===1){
+    await selectMatchedUser(matches[0]);
+    return;
+   }
+   setRecipientMatches(matches);
+   setLookupMessage('Select the account below:');
   }catch(e){if(request===lookupSequence.current)setLookupMessage(e.message);}
   finally{if(request===lookupSequence.current)setLookupBusy(false);}
  }
@@ -93,8 +124,9 @@ function Panel({accountId}){
  <section><h2>2. Assign the selected ID</h2><p>Selected Premium ID: <strong className="premium-number">{form.number||'Choose a number above'}</strong></p>
  <div className="premium-grid" role="group" aria-label="Assignment type">{[['award','🎁 Manual ID grant'],['offer','✉ Private paid offer']].map(([value,label])=><button key={value} aria-pressed={mode===value} onClick={()=>{setMode(value);setQuote(null);setModalError('');if(value==='offer')setForm(f=>({...f,days:30}));}}>{label}</button>)}</div>
  <p>{mode==='award'?'Grant a Premium ID manually without charging Coins, including to Staff. This does not enable competition participation or rewards.':'Send a private price offer. The recipient must accept and pay before the ID activates.'}</p>
- <label>Recipient original ID<input inputMode="numeric" value={recipientId} onChange={e=>{lookupSequence.current++;setLookupBusy(false);setRecipientId(e.target.value);setRecipient(null);setLookupMessage('');change('userId','');}} placeholder="Original profile ID"/></label>
+ <label>Recipient Name or Original #ID<input value={recipientId} onChange={e=>{lookupSequence.current++;setLookupBusy(false);setRecipientId(e.target.value);setRecipient(null);setRecipientMatches([]);setLookupMessage('');change('userId','');}} placeholder="Name or Profile #ID"/></label>
  <button disabled={lookupBusy||busy} onClick={findRecipient}>{lookupBusy?'Finding…':'🔎 Find account'}</button><p role="status">{lookupMessage}</p>
+ {recipientMatches.length>0&&<div className="premium-grid">{recipientMatches.map(m=><button key={m.id} type="button" onClick={()=>selectMatchedUser(m)}>{m.name} (#{m.profile_id})</button>)}</div>}
  {recipient&&<article><strong>{recipient.name||'Unnamed account'}</strong><p>Original ID: {recipient.profile_id}</p></article>}
  {mode==='award'&&<div className="premium-grid" role="group" aria-label="Award duration"><button aria-pressed={!permanent} onClick={()=>{setPermanent(false);setQuote(null)}}>Limited duration</button><button aria-pressed={permanent} onClick={()=>{setPermanent(true);setQuote(null)}}>∞ Permanent</button></div>}
  {mode==='award'&&permanent?<p>No expiry date. An administrator can still suspend or withdraw this ID.</p>:mode==='offer'?<label>Duration<select value={form.days} onChange={e=>change('days',e.target.value)}><option value="30">30 days</option><option value="365">365 days</option></select></label>:<label>Duration in days<input type="number" min="1" max="365" value={form.days} onChange={e=>change('days',e.target.value)}/></label>}

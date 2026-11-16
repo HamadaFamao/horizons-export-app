@@ -28,6 +28,7 @@ import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import CycleCountdown from '@/components/CycleCountdown';
 import CountrySelect from '@/components/CountrySelect';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import {
   adminListFamilyCreationRequests,
   adminListRechargeAgents,
@@ -1130,6 +1131,14 @@ export default function AdminAgencies() {
                 disabled={creatingAgency}
               />
             </div>
+            <AdminUserLookupField
+              label={t('phase6.admin.owner_profile_id', { defaultValue: 'Owner Name or Profile #ID' })}
+              valueUser={null}
+              disabled={creatingAgency}
+              onSelect={(u) => {
+                if (u?.profile_id) setNewAgencyOwnerProfileId(String(u.profile_id));
+              }}
+            />
             <div className="space-y-2">
               <Label>{t('phase6.admin.owner_profile_id', { defaultValue: 'Owner Profile ID' })}</Label>
               <Input
@@ -1159,6 +1168,17 @@ export default function AdminAgencies() {
             <DialogTitle>{t('phase6.admin.add_recharge_agent', { defaultValue: 'Add Recharge Agent' })}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
+            <AdminUserLookupField
+              label={t('phase7.user_lookup.label', { defaultValue: 'Find User (Name or #ID)' })}
+              valueUser={null}
+              disabled={creatingAgent}
+              onSelect={(u) => {
+                if (u?.profile_id) {
+                  setNewAgentProfileId(String(u.profile_id));
+                  if (!newAgentName.trim() && u.name) setNewAgentName(u.name);
+                }
+              }}
+            />
             <div className="space-y-2">
               <Label>{t('phase6.admin.agent_name', { defaultValue: 'Agent Name' })}</Label>
               <Input
@@ -1357,11 +1377,19 @@ export default function AdminAgencies() {
                 <div className="text-sm text-slate-500">
                   Current owner: {managingAgency.owner?.name || 'Unknown'} (#{managingAgency.owner?.profile_id || '—'})
                 </div>
+                <AdminUserLookupField
+                  label={t('phase7.user_lookup.label', { defaultValue: 'Search New Owner (Name or #ID)' })}
+                  valueUser={null}
+                  disabled={updating}
+                  onSelect={(u) => {
+                    if (u?.profile_id) setNewOwnerProfileId(String(u.profile_id));
+                  }}
+                />
                 <div className="flex gap-2">
                   <Input
                     value={newOwnerProfileId}
                     onChange={(e) => setNewOwnerProfileId(e.target.value)}
-                    placeholder="Enter new owner profile_id"
+                    placeholder="Enter new owner profile #ID"
                     disabled={updating}
                   />
                   <Button onClick={handleChangeOwner} disabled={updating || !newOwnerProfileId.trim() || !isManager}>

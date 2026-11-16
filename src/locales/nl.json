@@ -8848,7 +8848,9 @@
   "phase7": {
     "common": {
       "coins": "Coins",
-      "gems": "Gems"
+      "gems": "Gems",
+      "edit": "Edit",
+      "remove": "Remove"
     },
     "gift": {
       "delivery_mode": "Who is this for?",
@@ -9078,6 +9080,58 @@
       "store_gift_received_body": "{{sender}} sent you \"{{item}}\" from the Famo Store! Equip it in your Inventory.{{note}}",
       "agent_credited_title": "Wholesale Agent Balance Credited",
       "agent_credited_body": "{{coins}} wholesale Coins were credited to your Recharge Agent inventory via PayPal."
+    },
+    "matrix": {
+      "coins_compare_hint": "Compare all Coin recharge tiers and Custom amount side-by-side at a glance.",
+      "extra_bonus": "Bonus Tier",
+      "standard_rate": "Base Rate",
+      "buy_now": "Buy Now",
+      "vip_board_title": "Compare VIP Tiers Side-by-Side"
+    },
+    "custom_pack": {
+      "title": "Custom",
+      "short_label": "Custom",
+      "type_badge": "Flexible",
+      "subtitle": "Enter Coins or USD",
+      "coins_label": "Coins Amount",
+      "usd_label": "Price (USD)",
+      "limits_hint": "Min $1.00 (1,000) — Max $2,000.00",
+      "invalid_range_btn": "$1 – $2,000"
+    },
+    "user_lookup": {
+      "label": "Find Account (Name or Profile #ID)",
+      "placeholder": "Search by user Name or Profile #ID...",
+      "search_btn": "Find",
+      "change_btn": "Change",
+      "no_matches": "No matching account found for that Name or #ID.",
+      "select_user_required": "Please search and select an account by Name or Profile #ID first."
+    },
+    "kyc": {
+      "pending_review_badge": "Pending Admin Review"
+    },
+    "admin": {
+      "override_user_label": "Creator Account (Name or Profile #ID)",
+      "override_removed": "Monetization override removed"
+    },
+    "business_share": {
+      "kind_label": "Business Page",
+      "visit_page": "Visit Page",
+      "followers_unit": "Followers",
+      "modal_title": "Publish & Share Business Page",
+      "modal_subtitle": "Promote this Business Page inside Famo Feed/Chats or share externally on social apps.",
+      "publish_feed_heading": "Publish on Famo Feed",
+      "caption_placeholder": "Write a promotional post about {{name}}...",
+      "vis_public": "Public (Everyone)",
+      "vis_followers": "Followers Only",
+      "vis_friends": "Friends Only",
+      "publish_feed_btn": "Publish Post",
+      "published_feed_title": "Published on Famo Feed!",
+      "published_feed_desc": "The Business Page card is now live in Famo Feed.",
+      "publish_failed": "Could not publish Business Page",
+      "quality_required_hint": "Complete your profile photo, bio, and interests first to publish posts to the Feed.",
+      "send_chat_heading": "Send Inside Famo Chats",
+      "share_outside_heading": "Share Outside Famo",
+      "copied_btn": "Link Copied"
     }
   }
 }

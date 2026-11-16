@@ -8848,7 +8848,9 @@
   "phase7": {
     "common": {
       "coins": "كوينز",
-      "gems": "جوهرة"
+      "gems": "جوهرة",
+      "edit": "تعديل",
+      "remove": "إزالة"
     },
     "gift": {
       "delivery_mode": "لمن هذا الشراء؟",
@@ -9078,6 +9080,58 @@
       "store_gift_received_body": "أرسل لك {{sender}} «{{item}}» من متجر فامو! يمكنك ارتداؤها الآن من الحقيبة.{{note}}",
       "agent_credited_title": "تم شحن رصيد وكالة الشحن",
       "agent_credited_body": "تمت إضافة {{coins}} كوينز جملة إلى رصيد وكيل الشحن الخاص بك عبر PayPal."
+    },
+    "matrix": {
+      "coins_compare_hint": "قارن جميع باقات العملات وفئة التحديد المخصص جنباً إلى جنب في نظرة واحدة.",
+      "extra_bonus": "فئة بمكافأة",
+      "standard_rate": "السعر الأساسي",
+      "buy_now": "اشترِ الآن",
+      "vip_board_title": "مقارنة باقات VIP جنباً إلى جنب"
+    },
+    "custom_pack": {
+      "title": "تحديد مخصص",
+      "short_label": "مخصص",
+      "type_badge": "كتابة حرة",
+      "subtitle": "اكتب العملات أو السعر",
+      "coins_label": "عدد العملات",
+      "usd_label": "السعر (دولار)",
+      "limits_hint": "الحد: من 1.00$ (1,000) إلى 2,000.00$",
+      "invalid_range_btn": "1$ – 2,000$"
+    },
+    "user_lookup": {
+      "label": "ابحث عن حساب (بالاسم أو المعرف #ID)",
+      "placeholder": "ابحث باسم المستخدم أو رقم المعرف #ID...",
+      "search_btn": "بحث",
+      "change_btn": "تغيير",
+      "no_matches": "لم يتم العثور على حساب مطابق لهذا الاسم أو المعرف.",
+      "select_user_required": "يرجى البحث واختيار الحساب بالاسم أو المعرف #ID أولاً."
+    },
+    "kyc": {
+      "pending_review_badge": "قيد مراجعة الإدارة"
+    },
+    "admin": {
+      "override_user_label": "حساب المبدع (بالاسم أو رقم المعرف #ID)",
+      "override_removed": "تمت إزالة صلاحية التفعيل اليدوي"
+    },
+    "business_share": {
+      "kind_label": "صفحة أعمال",
+      "visit_page": "زيارة الصفحة",
+      "followers_unit": "متابع",
+      "modal_title": "نشر ومشاركة صفحة الأعمال",
+      "modal_subtitle": "انشر صفحة الأعمال في منشورات أو محادثات فامو أو شاركها خارج التطبيق بضغطة واحدة.",
+      "publish_feed_heading": "النشر في منشورات فامو العامة",
+      "caption_placeholder": "اكتب منشوراً ترويجياً عن {{name}}...",
+      "vis_public": "عام (للجميع)",
+      "vis_followers": "للمتابعين فقط",
+      "vis_friends": "للأصدقاء فقط",
+      "publish_feed_btn": "نشر في فامو",
+      "published_feed_title": "تم النشر في منشورات فامو!",
+      "published_feed_desc": "أصبحت بطاقة صفحة الأعمال ظاهرة الآن في منشورات فامو.",
+      "publish_failed": "تعذر نشر صفحة الأعمال",
+      "quality_required_hint": "أكمل صورة البروفايل والنبذة والاهتمامات في حسابك أولاً لتتمكن من النشر في الصفحة الرئيسية.",
+      "send_chat_heading": "الإرسال عبر محادثات فامو",
+      "share_outside_heading": "المشاركة خارج فامو",
+      "copied_btn": "تم نسخ الرابط"
     }
   }
 }

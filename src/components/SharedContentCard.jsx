@@ -2,7 +2,7 @@ import LiveSharedCard from './LiveSharedCard';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Play, Lock, Radio, User, Mic, Loader2 } from 'lucide-react';
+import { Play, Lock, Radio, User, Mic, Loader2, Building2 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
 import { sharePath } from '@/lib/sharedContent';
 
@@ -32,6 +32,7 @@ function OrdinarySharedContentCard({ content, compact = false }) {
     if (k === 'studio') return t('s2.chatPage.sharedKindPodcast');
     if (k === 'profile') return t('s2.chatPage.sharedKindProfile');
     if (k === 'live') return t('s2.chatPage.sharedKindLive');
+    if (k === 'business') return t('phase7.business_share.kind_label', { defaultValue: 'Business Page' });
     return t('s2.chatPage.sharedKindContent');
   };
 
@@ -74,7 +75,14 @@ function OrdinarySharedContentCard({ content, compact = false }) {
 
   const available = identityOnly || result?.available;
   const waiting = !identityOnly && !result && !failed;
-  const Icon = kind === 'studio' ? Mic : kind === 'profile' ? User : Radio;
+  const Icon =
+    kind === 'studio'
+      ? Mic
+      : kind === 'profile'
+        ? User
+        : kind === 'business'
+          ? Building2
+          : Radio;
   const poster =
     result?.thumbnail_url || (result?.type === 'photo' ? result.media_url : null);
 
@@ -171,10 +179,13 @@ function OrdinarySharedContentCard({ content, compact = false }) {
   const className =
     'block w-full min-w-0 max-w-[280px] overflow-hidden rounded-xl border border-slate-200 bg-white text-start';
 
+  const targetPath =
+    kind === 'business' && result?.slug ? `/business/${result.slug}` : sharePath(content);
+
   return available ? (
     <Link
       dir={i18n.dir()}
-      to={sharePath(content)}
+      to={targetPath}
       className={`${className} focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500`}
       aria-label={t('s2.chatPage.openSharedKindAria', { kind: kindLabel })}
     >

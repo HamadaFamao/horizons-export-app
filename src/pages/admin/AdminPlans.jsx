@@ -36,6 +36,7 @@ import {
   lookupRecipientByProfileId,
   testPayPalConnection,
 } from '@/lib/economyService';
+import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 
 const VIP_LABELS = {
   1: 'Spark Week',
@@ -651,13 +652,23 @@ export default function AdminPlans() {
                   {t('phase7.admin_plans.grant_vip_title')}
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-                  <div>
-                    <Label className="text-xs">{t('phase7.admin_plans.profile_id_label')}</Label>
-                    <Input
-                      value={grantProfileId}
-                      onChange={(e) => setGrantProfileId(e.target.value)}
-                      placeholder="100025"
+                  <div className="sm:col-span-2 space-y-2">
+                    <AdminUserLookupField
+                      label={t('phase7.user_lookup.label')}
+                      valueUser={null}
+                      disabled={grantingVip}
+                      onSelect={(u) => {
+                        if (u?.profile_id) setGrantProfileId(String(u.profile_id));
+                      }}
                     />
+                    <div>
+                      <Label className="text-xs">{t('phase7.admin_plans.profile_id_label')}</Label>
+                      <Input
+                        value={grantProfileId}
+                        onChange={(e) => setGrantProfileId(e.target.value)}
+                        placeholder="100025"
+                      />
+                    </div>
                   </div>
                   <div>
                     <Label className="text-xs">{t('phase7.admin_plans.vip_tier_label')}</Label>
@@ -673,20 +684,22 @@ export default function AdminPlans() {
                       <option value={5}>5 — VIP Diamond Elite</option>
                     </select>
                   </div>
-                  <div>
-                    <Label className="text-xs">{t('phase7.admin_plans.days_label')}</Label>
-                    <Input
-                      type="number"
-                      min={1}
-                      max={3650}
-                      value={grantDays}
-                      onChange={(e) => setGrantDays(Number(e.target.value || 30))}
-                    />
+                  <div className="space-y-2">
+                    <div>
+                      <Label className="text-xs">{t('phase7.admin_plans.days_label')}</Label>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={3650}
+                        value={grantDays}
+                        onChange={(e) => setGrantDays(Number(e.target.value || 30))}
+                      />
+                    </div>
+                    <Button onClick={handleGrantVipById} disabled={grantingVip} className="w-full btn-gradient text-white">
+                      {grantingVip && <Loader2 className="w-4 h-4 animate-spin me-2" />}
+                      {t('phase7.admin_plans.grant_vip_btn')}
+                    </Button>
                   </div>
-                  <Button onClick={handleGrantVipById} disabled={grantingVip} className="btn-gradient text-white">
-                    {grantingVip && <Loader2 className="w-4 h-4 animate-spin me-2" />}
-                    {t('phase7.admin_plans.grant_vip_btn')}
-                  </Button>
                 </div>
               </div>
 

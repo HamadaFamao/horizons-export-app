@@ -7,18 +7,27 @@ import CountrySelect from '@/components/CountrySelect';
 import CountryDisplay from '@/components/CountryDisplay';
 import Layout from '@/components/Layout';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Check, AlertCircle, Loader2 } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Check, AlertCircle, Clock, Loader2 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
+import KycVerificationModal from '@/components/verification/KycVerificationModal';
+import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import { getMyKycAndFamilyRequests } from '@/lib/phase6Service';
 
 export default function ProfileEditPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user: authUser, refreshUserProfile } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [errorState, setErrorState] = useState(null);
+  const [kycModalOpen, setKycModalOpen] = useState(false);
+  const [pendingUserKyc, setPendingUserKyc] = useState(false);
+  const [profileVerif, setProfileVerif] = useState({ verified: false, verified_until: null });
 
   const [formData, setFormData] = useState({
     name: '',
@@ -50,6 +59,10 @@ export default function ProfileEditPage() {
         const profileData = await fetchUserProfile(user.id);
 
         if (profileData) {
+          setProfileVerif({
+            verified: Boolean(profileData.verified),
+            verified_until: profileData.verified_until || null,
+          });
           let livingInCode = profileData.living_in_code || profileData.country || '';
           let fromCode = profileData.from_code || profileData.from_country || '';
 
@@ -75,6 +88,13 @@ export default function ProfileEditPage() {
             interests: interestsToString(profileData.interests),
           });
         }
+
+        getMyKycAndFamilyRequests()
+          .then((reqs) => {
+            const list = Array.isArray(reqs?.kyc_requests) ? reqs.kyc_requests : [];
+            setPendingUserKyc(list.some((r) => r.target_type === 'user' && r.status === 'pending'));
+          })
+          .catch(() => {});
 
         setLoading(false);
       } catch (error) {
@@ -342,6 +362,78 @@ export default function ProfileEditPage() {
               </Button>
             </div>
           </form>
+
+          {currentUser?.id && (() => {
+            const effectiveVerified = Boolean(profileVerif.verified || authUser?.verified);
+            const effectiveUntil = profileVerif.verified_until || authUser?.verified_until || null;
+            const isActivelyVerified =
+              effectiveVerified && (!effectiveUntil || new Date(effectiveUntil) > new Date());
+            const isPermanentVerified = isActivelyVerified && !effectiveUntil;
+
+            return (
+              <section
+                dir={isAr ? 'rtl' : 'ltr'}
+                className="mt-6 bg-white rounded-2xl shadow-lg p-6 border border-sky-100"
+                aria-labelledby="profile-edit-verification-title"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <BadgeCheck className="w-5 h-5 text-sky-500 shrink-0" />
+                      <h2 id="profile-edit-verification-title" className="text-lg font-bold text-gray-900">
+                        {t('phase6.kyc.settings_card_title', { defaultValue: 'Official Account Verification' })}
+                      </h2>
+                      <VerifiedCheckBadge verified={isActivelyVerified} size="md" tone="light" />
+                      {pendingUserKyc && !isActivelyVerified && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-800">
+                          <Clock className="w-3.5 h-3.5" />
+                          {t('phase7.kyc.pending_review_badge', { defaultValue: 'Pending Admin Review' })}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm text-gray-600">
+                      {isActivelyVerified
+                        ? effectiveUntil
+                          ? t('phase6.kyc.settings_verified_until_desc', {
+                              date: new Date(effectiveUntil).toLocaleDateString(),
+                              defaultValue: `Your official badge is active until ${new Date(effectiveUntil).toLocaleDateString()}.`,
+                            })
+                          : t('phase6.kyc.settings_verified_permanent_desc', {
+                              defaultValue: 'Your official account verification badge is permanently active.',
+                            })
+                        : t('phase6.kyc.settings_unverified_desc', {
+                            defaultValue: 'Subscribe to the official verification badge via ID + live camera check to unlock creator & family privileges.',
+                          })}
+                    </p>
+                  </div>
+                  {!isPermanentVerified && (
+                    <Button
+                      type="button"
+                      onClick={() => setKycModalOpen(true)}
+                      className="shrink-0 bg-sky-500 hover:bg-sky-600 text-white font-semibold gap-1.5"
+                    >
+                      <BadgeCheck className="w-4 h-4" />
+                      {isActivelyVerified
+                        ? t('phase6.kyc.renew_manage_btn', { defaultValue: 'Verified • Renew' })
+                        : t('phase6.kyc.verify_account_btn', { defaultValue: 'Verify Account' })}
+                    </Button>
+                  )}
+                </div>
+
+                <KycVerificationModal
+                  open={kycModalOpen}
+                  onClose={() => setKycModalOpen(false)}
+                  targetType="user"
+                  onSubmitted={async () => {
+                    await refreshUserProfile?.(currentUser.id);
+                    const reqs = await getMyKycAndFamilyRequests().catch(() => null);
+                    const list = Array.isArray(reqs?.kyc_requests) ? reqs.kyc_requests : [];
+                    setPendingUserKyc(list.some((r) => r.target_type === 'user' && r.status === 'pending'));
+                  }}
+                />
+              </section>
+            );
+          })()}
         </div>
       </div>
     </Layout>

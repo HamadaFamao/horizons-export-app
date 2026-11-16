@@ -39,7 +39,6 @@ import ProfileCollection from '@/components/profile/ProfileCollection';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import UserWall from '@/components/UserWall';
 import MediaViewer from '@/components/MediaViewer';
-import KycVerificationModal from '@/components/verification/KycVerificationModal';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { emitWalletUpdated, fetchEconomyConfig } from '@/lib/economyService';
 import { useToast } from '@/components/ui/use-toast';
@@ -135,7 +134,6 @@ export default function ProfilePage() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const [isRechargeAgent, setIsRechargeAgent] = useState(false);
-  const [kycModalOpen, setKycModalOpen] = useState(false);
 
   // Conversion States
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
@@ -758,23 +756,6 @@ export default function ProfilePage() {
                 <Pencil className="me-2 h-4 w-4" />
                 {t('feed_moments.profile_owner.edit_profile')}
               </Button>
-              {!(profile.verified && !profile.verified_until) && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setKycModalOpen(true)}
-                  className={
-                    profile.verified
-                      ? 'rounded-xl border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 font-semibold'
-                      : 'rounded-xl border-sky-300 bg-sky-500 text-white hover:bg-sky-600 hover:text-white font-semibold'
-                  }
-                >
-                  <BadgeCheck className="me-1.5 h-4 w-4" />
-                  {profile.verified
-                    ? t('phase6.kyc.renew_manage_btn', { defaultValue: 'Verified • Renew' })
-                    : t('phase6.kyc.verify_account_btn', { defaultValue: 'Verify Account' })}
-                </Button>
-              )}
               <button
                 type="button"
                 onClick={() => navigate('/settings')}
@@ -786,22 +767,6 @@ export default function ProfilePage() {
             </div>
           </div>
         </section>
-
-        <KycVerificationModal
-          open={kycModalOpen}
-          onClose={() => setKycModalOpen(false)}
-          targetType="user"
-          onSubmitted={async () => {
-            if (!authUser?.id) return;
-            await refreshUserProfile?.(authUser.id);
-            const { data } = await supabase
-              .from('v_user_profile_with_wallet')
-              .select('*')
-              .eq('id', authUser.id)
-              .maybeSingle();
-            if (data) setProfile(data);
-          }}
-        />
 
         <div className="owner-profile__body">
           <aside
@@ -853,17 +818,6 @@ export default function ProfilePage() {
                     onConvert={handleConversionClick}
                   />
                   <div className="owner-profile__wallet-actions">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setKycModalOpen(true)}
-                      className="self-center rounded-xl border-sky-200 text-sky-700"
-                    >
-                      <Sparkles className="me-1.5 h-4 w-4 text-sky-500" />
-                      {profile?.verified
-                        ? t('phase6.kyc.verified_badge_label', { defaultValue: 'Verified Account' })
-                        : t('phase6.kyc.request_verify_btn', { defaultValue: 'Verify Account (Camera)' })}
-                    </Button>
                     <Button
                       variant="outline"
                       size="sm"

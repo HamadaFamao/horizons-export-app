@@ -277,6 +277,26 @@ export async function testPayPalConnection() {
   return invokePayPalFunction({ action: 'test-connection' });
 }
 
+export async function searchGiftRecipients(query) {
+  const q = String(query || '').trim();
+  if (!q) return [];
+  const { data, error } = await supabase.rpc('search_gift_recipients', {
+    p_query: q,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
+export async function adminSearchUsersLookup(query) {
+  const q = String(query || '').trim();
+  if (!q) return [];
+  const { data, error } = await supabase.rpc('admin_search_users_lookup', {
+    p_query: q,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data : [];
+}
+
 export async function createPayPalOrder({
   orderKind,
   itemKey,
@@ -284,8 +304,10 @@ export async function createPayPalOrder({
   giftMessage = '',
   returnUrl = '',
   cancelUrl = '',
+  customCoins = null,
+  customUsd = null,
 }) {
-  return invokePayPalFunction({
+  const payload = {
     action: 'create-order',
     orderKind,
     itemKey: String(itemKey),
@@ -293,7 +315,10 @@ export async function createPayPalOrder({
     giftMessage: giftMessage || '',
     returnUrl: returnUrl || '',
     cancelUrl: cancelUrl || '',
-  });
+  };
+  if (customCoins != null) payload.customCoins = Number(customCoins);
+  if (customUsd != null) payload.customUsd = Number(customUsd);
+  return invokePayPalFunction(payload);
 }
 
 export async function capturePayPalOrder(orderId) {

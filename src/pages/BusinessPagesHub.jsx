@@ -20,6 +20,7 @@ import {
   Phone,
   Plus,
   Search,
+  Share2,
   Sparkles,
   Store,
   UserCheck,
@@ -39,6 +40,7 @@ import {
 } from '@/lib/phase6Service';
 import { BusinessCategoryChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import BusinessPageFeedSection from '@/components/business/BusinessPageFeedSection';
+import BusinessPageShareModal from '@/components/business/BusinessPageShareModal';
 import KycVerificationModal from '@/components/verification/KycVerificationModal';
 import CountrySelect from '@/components/CountrySelect';
 import { Button } from '@/components/ui/button';
@@ -100,6 +102,7 @@ export default function BusinessPagesHub() {
   const [uploadingCover, setUploadingCover] = useState(false);
 
   const [kycOpen, setKycOpen] = useState(false);
+  const [shareTarget, setShareTarget] = useState(null);
 
   const fetchPages = useCallback(async () => {
     if ((tab === 'mine' || tab === 'following') && !user?.id) {
@@ -307,6 +310,19 @@ export default function BusinessPagesHub() {
     <div dir={isAr ? 'rtl' : 'ltr'} className="min-h-screen bg-[#08090f] text-white pb-24">
       <Helmet>
         <title>{detail?.name ? `${detail.name} | Famo Business` : isAr ? 'صفحات الأعمال والشركات | فامو' : 'Famo Business Pages'}</title>
+        {detail && <meta property="og:title" content={detail.name} />}
+        {detail && (detail.tagline || detail.bio) && (
+          <meta property="og:description" content={detail.tagline || detail.bio} />
+        )}
+        {detail && (detail.cover_url || detail.logo_url) && (
+          <meta property="og:image" content={detail.cover_url || detail.logo_url} />
+        )}
+        {detail && (
+          <meta
+            property="og:url"
+            content={`${typeof window !== 'undefined' ? window.location.origin : 'https://getfamo.com'}/business/${detail.slug || detail.id}`}
+          />
+        )}
       </Helmet>
 
       {/* Top Bar (Directory View only — Detail View uses full-bleed Cover Banner right at top edge) */}
@@ -512,6 +528,16 @@ export default function BusinessPagesHub() {
                             <Megaphone className="w-3.5 h-3.5 me-1.5" />
                             {isAr ? 'ترويج الصفحة' : 'Promote'}
                           </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setShareTarget(detail)}
+                            className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white font-semibold"
+                          >
+                            <Share2 className="w-3.5 h-3.5 me-1.5" />
+                            {isAr ? 'نشر ومشاركة' : 'Share Page'}
+                          </Button>
                         </>
                       ) : (
                         <>
@@ -546,6 +572,16 @@ export default function BusinessPagesHub() {
                           >
                             <ExternalLink className="w-3.5 h-3.5 me-1.5" />
                             {detail.cta_label || (isAr ? 'تواصل أو اطلب الآن' : 'Contact / Open')}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setShareTarget(detail)}
+                            className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white font-semibold"
+                          >
+                            <Share2 className="w-3.5 h-3.5 me-1.5" />
+                            {isAr ? 'نشر ومشاركة' : 'Share'}
                           </Button>
                         </>
                       )}
@@ -820,27 +856,41 @@ export default function BusinessPagesHub() {
                         <MessageCircle className="w-3 h-3 shrink-0" />
                         {page.cta_label || (isAr ? 'عرض الصفحة والتفاصيل' : 'Open Business Page')}
                       </span>
-                      {page.owner_user_id === user?.id ? (
-                        <span className="text-[10px] rounded-full bg-white/10 px-2 py-0.5 text-white/80 shrink-0">
-                          {isAr ? 'صفحتك' : 'Your Page'}
-                        </span>
-                      ) : (
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
-                            handleToggleFollow(page);
+                            setShareTarget(page);
                           }}
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border transition shrink-0 ${
-                            page.is_following
-                              ? 'border-white/25 bg-white/10 text-white hover:bg-white/15'
-                              : 'border-amber-400/35 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
-                          }`}
+                          title={isAr ? 'نشر ومشاركة الصفحة' : 'Publish & Share Page'}
+                          aria-label={isAr ? 'نشر ومشاركة الصفحة' : 'Publish & Share Page'}
+                          className="inline-flex items-center justify-center rounded-full border border-white/15 bg-white/5 hover:bg-white/15 text-white/80 hover:text-white p-1.5 transition"
                         >
-                          {page.is_following ? <UserCheck className="w-3 h-3" /> : <UserPlus className="w-3 h-3" />}
-                          {page.is_following ? (isAr ? 'متابع' : 'Following') : (isAr ? 'متابعة' : 'Follow')}
+                          <Share2 className="w-3 h-3" />
                         </button>
-                      )}
+                        {page.owner_user_id === user?.id ? (
+                          <span className="text-[10px] rounded-full bg-white/10 px-2 py-0.5 text-white/80 shrink-0">
+                            {isAr ? 'صفحتك' : 'Your Page'}
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleToggleFollow(page);
+                            }}
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold border transition shrink-0 ${
+                              page.is_following
+                                ? 'border-white/25 bg-white/10 text-white hover:bg-white/15'
+                                : 'border-amber-400/35 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
+                            }`}
+                          >
+                            {page.is_following ? <UserCheck className="w-3 h-3" /> : <UserPlus className="w-3 h-3" />}
+                            {page.is_following ? (isAr ? 'متابع' : 'Following') : (isAr ? 'متابعة' : 'Follow')}
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1074,6 +1124,17 @@ export default function BusinessPagesHub() {
           targetType="business_page"
           businessPage={detail}
           onSubmitted={fetchDetail}
+        />
+      )}
+
+      {/* Business Page Internal Feed/Chat & External Share Modal */}
+      {shareTarget && (
+        <BusinessPageShareModal
+          open={Boolean(shareTarget)}
+          onOpenChange={(open) => {
+            if (!open) setShareTarget(null);
+          }}
+          page={shareTarget}
         />
       )}
     </div>

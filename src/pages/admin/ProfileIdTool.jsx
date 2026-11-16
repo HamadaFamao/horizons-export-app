@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, ShieldOff, Search, CheckCircle, AlertTriangle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 
 const AdminGuard = ({ children }) => {
     const { user, loading } = useAuth();
@@ -121,10 +122,21 @@ const ProfileIdTool = () => {
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div className="space-y-2">
-                            <label htmlFor="target-user" className="font-medium">Target User</label>
+                            <AdminUserLookupField
+                                label="Find User by Name or Current Profile #ID"
+                                valueUser={null}
+                                onSelect={(u) => {
+                                    if (u?.profile_id) {
+                                        setTarget(String(u.profile_id));
+                                        setCheckResult(null);
+                                        setError('');
+                                    }
+                                }}
+                            />
+                            <label htmlFor="target-user" className="font-medium block pt-1">Target Profile #ID or Email</label>
                             <Input
                                 id="target-user"
-                                placeholder="email, UUID, or current profile_id"
+                                placeholder="Current Profile #ID or email"
                                 value={target}
                                 onChange={(e) => { setTarget(e.target.value); setCheckResult(null); }}
                             />

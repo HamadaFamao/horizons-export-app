@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import { invokeMigrationFn } from '@/lib/accountMigration';
 import { invokeIdentityFn } from '@/lib/identityManager';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
+import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import { DEFAULT_AVATAR } from '@/lib/constants';
 import {
   Fingerprint,
@@ -34,9 +36,8 @@ import {
 //     effect once the user confirms it (see admin-identity-manager/index.ts).
 
 const SEARCH_OPTIONS = [
-  { label: 'Email', value: 'email' },
   { label: 'Profile ID', value: 'profile_id' },
-  { label: 'User ID', value: 'user_id' },
+  { label: 'Email', value: 'email' },
 ];
 
 const VIP_LABELS = { 1: 'Spark Week', 2: 'VIP Silver', 3: 'VIP Gold', 4: 'VIP Platinum' };
@@ -57,10 +58,11 @@ const formatRole = (value) => {
 };
 
 export default function IdentityManagerPage() {
+  const { t } = useTranslation();
   const { permissions, loading: permLoading } = useAdminPermissions();
   const canAccess = !!permissions?.can_manage_users;
 
-  const [searchBy, setSearchBy] = useState('email');
+  const [searchBy, setSearchBy] = useState('profile_id');
   const [query, setQuery] = useState('');
   const [account, setAccount] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -91,9 +93,9 @@ export default function IdentityManagerPage() {
     }
   };
 
-  const handleSearch = async (e) => {
-    e.preventDefault();
-    if (!query.trim()) return;
+  const runAccountLookup = async (by, rawQ) => {
+    const cleanQ = String(rawQ || '').trim();
+    if (!cleanQ) return;
     setLoading(true);
     setError('');
     setIdentity(null);
@@ -102,7 +104,7 @@ export default function IdentityManagerPage() {
     setChangeError('');
     setChangeSuccess('');
     try {
-      const data = await invokeMigrationFn({ action: 'lookup', searchBy, query: query.trim() });
+      const data = await invokeMigrationFn({ action: 'lookup', searchBy: by, query: cleanQ });
       setAccount(data.account);
       loadIdentity(data.account.id);
     } catch (err) {
@@ -111,6 +113,11 @@ export default function IdentityManagerPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    runAccountLookup(searchBy, query);
   };
 
   const handleChangeEmail = async (e) => {
@@ -172,6 +179,21 @@ export default function IdentityManagerPage() {
       <Card className="border-t-4 border-t-rose-500">
         <CardContent className="p-4 md:p-6">
           <h2 className="text-lg font-bold mb-4">Account Lookup</h2>
+
+          <AdminUserLookupField
+            label={t('phase7.user_lookup.label')}
+            valueUser={null}
+            disabled={loading}
+            onSelect={(u) => {
+              if (u?.profile_id) {
+                const pid = String(u.profile_id);
+                setSearchBy('profile_id');
+                setQuery(pid);
+                runAccountLookup('profile_id', pid);
+              }
+            }}
+            className="mb-3"
+          />
 
           <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-2 mb-4">
             <select

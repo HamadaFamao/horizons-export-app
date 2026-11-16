@@ -35,6 +35,8 @@ export default function PayPalCheckoutModal({
   title,
   subtitle,
   amountUsd,
+  customCoins = null,
+  customUsd = null,
   amountCoins = null,
   walletCoinsBalance = 0,
   onPayWithCoins = null,
@@ -165,6 +167,8 @@ export default function PayPalCheckoutModal({
               itemKey,
               recipientProfileId: recipient?.profile_id || null,
               giftMessage,
+              customCoins,
+              customUsd,
             });
             if (!res?.orderId) {
               throw new Error('Could not initialize PayPal order');
@@ -237,6 +241,8 @@ export default function PayPalCheckoutModal({
     configState.currency,
     orderKind,
     itemKey,
+    customCoins,
+    customUsd,
     recipient?.profile_id,
     giftMessage,
     completedInfo,
@@ -259,6 +265,8 @@ export default function PayPalCheckoutModal({
         giftMessage,
         returnUrl,
         cancelUrl,
+        customCoins,
+        customUsd,
       });
       if (!res?.approveUrl) {
         throw new Error('PayPal redirect URL unavailable');

@@ -41,6 +41,7 @@ import {
   getKycSignedUrl,
 } from '@/lib/phase6Service';
 import { BusinessCategoryChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 
 const STATUS_BADGE = {
   pending: 'bg-amber-50 text-amber-800 border-amber-200',
@@ -122,7 +123,7 @@ export default function AdminPhase6Hub() {
   });
 
   // Creator monetization override form
-  const [overrideUserId, setOverrideUserId] = useState('');
+  const [selectedOverrideUser, setSelectedOverrideUser] = useState(null);
   const [overrideNote, setOverrideNote] = useState('');
   const [forceTier1, setForceTier1] = useState(true);
   const [forceTier2, setForceTier2] = useState(false);
@@ -525,28 +526,49 @@ export default function AdminPhase6Hub() {
 
   const handleSaveOverride = async (e) => {
     e.preventDefault();
-    if (!overrideUserId.trim()) {
+    if (!selectedOverrideUser?.id) {
       toast({
-        title: t('phase6.admin.override_uid_required', { defaultValue: 'Target User UUID is required' }),
+        title: t('phase7.user_lookup.select_user_required', { defaultValue: 'Please search and select a creator by Name or Profile #ID' }),
         variant: 'destructive',
       });
       return;
     }
     setBusyKey('save-override');
     try {
-      await adminSetCreatorMonetizationOverride(overrideUserId.trim(), {
+      await adminSetCreatorMonetizationOverride(selectedOverrideUser.id, {
         forceTier1,
         forceTier2,
         forceTier3,
         note: overrideNote.trim() || null,
       });
       toast({ title: t('phase6.admin.override_saved', { defaultValue: 'Creator monetization override saved' }) });
-      setOverrideUserId('');
+      setSelectedOverrideUser(null);
       setOverrideNote('');
       await loadOverview();
     } catch (err) {
       toast({
         title: t('phase6.admin.override_failed', { defaultValue: 'Failed to save override' }),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setBusyKey('');
+    }
+  };
+
+  const handleRemoveOverride = async (ov) => {
+    setBusyKey(`remove-ov-${ov.user_id}`);
+    try {
+      await adminSetCreatorMonetizationOverride(ov.user_id, {
+        forceTier1: null,
+        forceTier2: null,
+        forceTier3: null,
+      });
+      toast({ title: t('phase7.admin.override_removed', { defaultValue: 'Monetization override removed' }) });
+      await loadOverview();
+    } catch (err) {
+      toast({
+        title: t('phase6.admin.override_failed', { defaultValue: 'Failed to remove override' }),
         description: err?.message,
         variant: 'destructive',
       });
@@ -1527,15 +1549,11 @@ export default function AdminPhase6Hub() {
             </CardHeader>
             <CardContent className="space-y-4">
               <form onSubmit={handleSaveOverride} className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
-                <div className="space-y-1">
-                  <Label>{t('phase6.admin.creator_uuid', { defaultValue: 'Creator User UUID' })}</Label>
-                  <Input
-                    placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                    value={overrideUserId}
-                    onChange={(e) => setOverrideUserId(e.target.value)}
-                    dir="ltr"
-                  />
-                </div>
+                <AdminUserLookupField
+                  label={t('phase7.admin.override_user_label', { defaultValue: 'Creator Account (Name or Profile #ID)' })}
+                  valueUser={selectedOverrideUser}
+                  onSelect={(u) => setSelectedOverrideUser(u)}
+                />
                 <div className="space-y-1">
                   <Label>{t('phase6.admin.override_note', { defaultValue: 'Admin Reason / Note' })}</Label>
                   <Textarea
@@ -1558,7 +1576,7 @@ export default function AdminPhase6Hub() {
                     <input type="checkbox" checked={forceTier3} onChange={(e) => setForceTier3(e.target.checked)} />
                     {t('phase6.admin.override_t3', { defaultValue: 'Unlock Tier 3 (Profile Gifts)' })}
                   </label>
-                  <Button type="submit" disabled={busyKey === 'save-override'} className="ms-auto">
+                  <Button type="submit" disabled={busyKey === 'save-override' || !selectedOverrideUser?.id} className="ms-auto">
                     {t('phase6.admin.save_override_btn', { defaultValue: 'Save Override' })}
                   </Button>
                 </div>
@@ -1571,15 +1589,46 @@ export default function AdminPhase6Hub() {
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                     {overview.monetization_overrides.map((ov) => (
-                      <div key={ov.user_id} className="rounded-xl border p-3 text-xs flex items-center justify-between gap-2">
-                        <div>
-                          <div className="font-bold text-slate-900">
-                            {ov.user?.name || ov.user_id} (#{ov.user?.profile_id || '—'})
+                      <div key={ov.user_id} className="rounded-xl border p-3 text-xs flex items-center justify-between gap-2 bg-slate-50/60">
+                        <div className="min-w-0">
+                          <div className="font-bold text-slate-900 truncate">
+                            {ov.user?.name || `User #${ov.user?.profile_id || '—'}`} (#{ov.user?.profile_id || '—'})
                           </div>
                           <div className="text-slate-500">
                             T1: {ov.force_tier1 ? '✔' : '—'} • T2: {ov.force_tier2 ? '✔' : '—'} • T3: {ov.force_tier3 ? '✔' : '—'}
                           </div>
                           {ov.note && <div className="text-slate-600 mt-0.5">{ov.note}</div>}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                              setSelectedOverrideUser({
+                                id: ov.user_id,
+                                profile_id: ov.user?.profile_id || '',
+                                name: ov.user?.name || `User #${ov.user?.profile_id || ''}`,
+                                avatar_url: ov.user?.avatar_url || '',
+                              });
+                              setForceTier1(Boolean(ov.force_tier1));
+                              setForceTier2(Boolean(ov.force_tier2));
+                              setForceTier3(Boolean(ov.force_tier3));
+                              setOverrideNote(ov.note || '');
+                            }}
+                          >
+                            {t('phase7.common.edit', { defaultValue: 'Edit' })}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={busyKey === `remove-ov-${ov.user_id}`}
+                            onClick={() => handleRemoveOverride(ov)}
+                            className="text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                          >
+                            {t('phase7.common.remove', { defaultValue: 'Remove' })}
+                          </Button>
                         </div>
                       </div>
                     ))}
