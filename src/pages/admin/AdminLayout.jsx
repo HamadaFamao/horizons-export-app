@@ -68,11 +68,11 @@ const AdminLayout = () => {
       ? [
           {
             id: 'store',
-            label: t('s4.admin.layout.nav.store'),
+            label: t('phase6.admin.nav_store', { defaultValue: 'Store' }),
             href: 'premium-ids',
             icon: Gem,
             iconEmoji: '🛍️',
-            permission: null,
+            permission: 'can_manage_store',
           },
         ]
       : []),

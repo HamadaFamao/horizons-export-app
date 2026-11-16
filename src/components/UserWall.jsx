@@ -8,14 +8,19 @@ import { useAuth } from '@/contexts/AuthContext';
 import PostCard from '@/components/PostCard';
 import PostUploader from '@/components/PostUploader';
 import MediaViewer from '@/components/MediaViewer';
+import HomeMomentsShelf from '@/components/home/HomeMomentsShelf';
+import ReelsFeed from '@/components/posts/ReelsFeed';
 import { nextViewCount } from '@/lib/postMedia';
-import { hydrateMissingPostAudio } from '@/lib/postsService';
+import { hydrateMissingPostAudio, normalizePost } from '@/lib/postsService';
+import { attachPublicIdentity } from '@/lib/publicIdentity';
+import { loadPostEngagement, mergePostEngagement } from '@/lib/postEngagement';
 import { Loader2, Grid, Film, Image, Megaphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const LIMIT = 12;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default function UserWall({ profileId, isOwner = false, initialFilter = 'all' }) {
+export default function UserWall({ profileId, userId = null, isOwner = false, initialFilter = 'all' }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
@@ -29,14 +34,142 @@ export default function UserWall({ profileId, isOwner = false, initialFilter = '
   const [showUploader, setShowUploader] = useState(false);
   const [mediaIndex, setMediaIndex] = useState(null);
   const [mediaActionHost, setMediaActionHost] = useState(null);
+  const [userMoments, setUserMoments] = useState([]);
+  const [momentsViewer, setMomentsViewer] = useState({ open: false, postId: null });
   const playbackBridge = useRef(null);
   const offsetRef = useRef(0);
+  const resolvedUuidRef = useRef(null);
 
   useEffect(() => {
     setFilter(initialFilter);
   }, [initialFilter]);
 
   const mediaPosts = posts.filter((post) => post.media_url);
+
+  const resolveTargetUuid = useCallback(async () => {
+    if (userId && UUID_RE.test(String(userId))) {
+      resolvedUuidRef.current = String(userId);
+      return resolvedUuidRef.current;
+    }
+    if (isOwner && user?.id && UUID_RE.test(String(user.id))) {
+      resolvedUuidRef.current = String(user.id);
+      return resolvedUuidRef.current;
+    }
+    if (resolvedUuidRef.current) return resolvedUuidRef.current;
+    if (!profileId) return null;
+
+    const { data } = await supabase
+      .from('v_user_profile_public')
+      .select('id')
+      .eq('profile_id', Number(profileId))
+      .maybeSingle();
+    if (data?.id) {
+      resolvedUuidRef.current = data.id;
+      return data.id;
+    }
+    return null;
+  }, [profileId, userId, isOwner, user?.id]);
+
+  const fetchUserMoments = useCallback(async () => {
+    if (initialFilter !== 'all' || (!profileId && !userId)) return;
+    try {
+      const targetUuid = await resolveTargetUuid();
+      if (!targetUuid) {
+        setUserMoments([]);
+        return;
+      }
+
+      const defaultMember = t('feed_moments.common.famo_member');
+      let loadedMoments = null;
+
+      const { data, error } = await supabase.rpc('get_profile_content_posts', {
+        p_profile_id: targetUuid,
+        p_content_kind: 'moment',
+        p_limit: 16,
+        p_offset: 0,
+      });
+
+      if (!error && data != null) {
+        const rawRows = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.posts)
+            ? data.posts
+            : Array.isArray(data?.items)
+              ? data.items
+              : [];
+        const normalized = rawRows
+          .map((raw) => {
+            const norm = normalizePost(raw);
+            if (!norm) return null;
+            const base = raw.post && typeof raw.post === 'object' ? { ...raw, ...raw.post } : raw;
+            return {
+              ...norm,
+              content_kind: base.content_kind ?? 'moment',
+              expires_at: base.expires_at ?? null,
+            };
+          })
+          .filter(Boolean);
+        await hydrateMissingPostAudio(normalized);
+        loadedMoments = normalized;
+      }
+
+      if (loadedMoments === null) {
+        let query = supabase
+          .from('posts')
+          .select(
+            `
+            id, user_id, type, content_kind, expires_at, caption, media_url, thumbnail_url,
+            duration_seconds, visibility, is_active, is_public, is_pinned, created_at, view_count,
+            filter_preset, text_overlays, trim_start_sec, trim_end_sec,
+            audio_track_id, audio_volume, original_audio, repost_of, hashtags
+          `
+          )
+          .eq('user_id', targetUuid)
+          .eq('content_kind', 'moment')
+          .eq('is_active', true)
+          .not('media_url', 'is', null);
+
+        if (!isOwner) {
+          query = query.eq('is_public', true).eq('visibility', 'public');
+        }
+
+        const { data: rows, error: qErr } = await query
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(0, 15);
+
+        if (!qErr) {
+          const withIdentity = await attachPublicIdentity(supabase, rows || []);
+          const counts = await loadPostEngagement(
+            supabase,
+            withIdentity.map((r) => r.id),
+            user?.id
+          );
+          const merged = mergePostEngagement(
+            withIdentity.map((r) => ({
+              ...r,
+              user_name: r.profiles?.name || defaultMember,
+              user_avatar: r.profiles?.avatar_url || null,
+              user_profile_id: r.profiles?.profile_id ?? null,
+              identity: r.profiles || null,
+            })),
+            counts
+          );
+          loadedMoments = merged
+            .map((r) => {
+              const norm = normalizePost(r);
+              return norm ? { ...norm, content_kind: r.content_kind ?? 'moment' } : null;
+            })
+            .filter(Boolean);
+          await hydrateMissingPostAudio(loadedMoments);
+        }
+      }
+
+      setUserMoments(loadedMoments || []);
+    } catch (err) {
+      console.error('[UserWall] fetchUserMoments error:', err);
+    }
+  }, [initialFilter, profileId, userId, resolveTargetUuid, isOwner, user?.id, t]);
 
   const recordMediaView = async (id) => {
     if (!user?.id) return;
@@ -142,7 +275,7 @@ export default function UserWall({ profileId, isOwner = false, initialFilter = '
             };
           });
 
-          // Exclude Moments and Stories so Long Videos, Moments, and Stories each live in their own tab
+          // Exclude Moments and Stories so Long Videos, Moments, and Stories each live in their own tab/shelf
           const standardOnly = mapped.filter(
             (p) => p.content_kind !== 'moment' && p.content_kind !== 'story'
           );
@@ -190,10 +323,15 @@ export default function UserWall({ profileId, isOwner = false, initialFilter = '
     void fetchPosts(true);
   }, [profileId, filter, fetchPosts]);
 
+  useEffect(() => {
+    void fetchUserMoments();
+  }, [fetchUserMoments]);
+
   const handlePostCreated = () => {
     setShowUploader(false);
     offsetRef.current = 0;
     void fetchPosts(true);
+    void fetchUserMoments();
   };
 
   const filters = [
@@ -201,6 +339,10 @@ export default function UserWall({ profileId, isOwner = false, initialFilter = '
     { key: 'photo', label: t('feed_moments.wall.filter_photo'), icon: Image },
     { key: 'video', label: t('feed_moments.wall.filter_video'), icon: Film },
   ];
+
+  const showMomentsShelf =
+    initialFilter === 'all' &&
+    (userMoments.length > 0 || (isOwner && studioReleasePolicy(import.meta.env).visible));
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="famo-wall space-y-4">
@@ -218,6 +360,15 @@ export default function UserWall({ profileId, isOwner = false, initialFilter = '
         index={mediaIndex}
         onIndexChange={setMediaIndex}
         onClose={() => setMediaIndex(null)}
+      />
+
+      <ReelsFeed
+        open={momentsViewer.open}
+        initialPostId={momentsViewer.postId}
+        initialPosts={userMoments}
+        momentsOnly
+        disablePagination
+        onClose={() => setMomentsViewer({ open: false, postId: null })}
       />
 
       {/* Header */}
@@ -268,6 +419,24 @@ export default function UserWall({ profileId, isOwner = false, initialFilter = '
       {/* Uploader */}
       {isOwner && showUploader && (
         <PostUploader onPostCreated={handlePostCreated} />
+      )}
+
+      {/* Distinct Publisher Moments Shelf */}
+      {showMomentsShelf && (
+        <HomeMomentsShelf
+          moments={userMoments}
+          onCreateMoment={
+            isOwner && studioReleasePolicy(import.meta.env).visible
+              ? () => navigate('/create-moment')
+              : undefined
+          }
+          onSelectMoment={(momentId) => setMomentsViewer({ open: true, postId: momentId })}
+          onOpenAllMoments={
+            userMoments.length > 0
+              ? () => setMomentsViewer({ open: true, postId: userMoments[0]?.id || null })
+              : undefined
+          }
+        />
       )}
 
       {/* Filter Tabs (shown when browsing full wall) */}

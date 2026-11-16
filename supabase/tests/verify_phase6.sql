@@ -713,4 +713,174 @@ BEGIN
   RAISE NOTICE 'PASS TEST 8: live_rooms grants, split permissions isolation, badges, family/recharge RPCs & promoted_post URL CTA';
 END $verify_p6_refinements$;
 
+DO $verify_p6_round3$
+DECLARE
+  v_mod_store uuid := gen_random_uuid();
+  v_mod_nostore uuid := gen_random_uuid();
+  v_owner9 uuid := gen_random_uuid();
+  v_sid_store uuid := gen_random_uuid();
+  v_sid_nostore uuid := gen_random_uuid();
+  v_sid_owner9 uuid := gen_random_uuid();
+  v_owner9_pid bigint;
+  v_bp9 uuid;
+  v_comm9 uuid := gen_random_uuid();
+  v_noncomm9 uuid := gen_random_uuid();
+  v_moment_ok bigint;
+  v_moment_noncomm bigint;
+  v_res jsonb;
+  v_posts jsonb;
+  v_vis jsonb;
+  v_blocked boolean;
+  v_mgr_bad int;
+BEGIN
+  -- 9A. Assert ALL existing managers/admins in v_staff_users have the new permissions true
+  SELECT count(*) INTO v_mgr_bad
+  FROM public.v_staff_users
+  WHERE staff_role IN ('manager', 'admin', 'super_admin')
+    AND (
+      NOT COALESCE(can_manage_business_pages, false)
+      OR NOT COALESCE(can_manage_ads_verification, false)
+      OR NOT COALESCE(can_manage_store, false)
+    );
+  IF v_mgr_bad > 0 THEN
+    RAISE EXCEPTION 'TEST9_FAIL % manager/admin row(s) missing Phase 6 sidebar permissions in v_staff_users', v_mgr_bad;
+  END IF;
+
+  -- Synthetic staff & owner users inside rolled-back test
+  INSERT INTO auth.users (id, email, is_sso_user, is_anonymous)
+  VALUES
+    (v_mod_store, 'p9_store_' || replace(v_mod_store::text, '-', '') || '@test.famo', false, false),
+    (v_mod_nostore, 'p9_nostore_' || replace(v_mod_nostore::text, '-', '') || '@test.famo', false, false),
+    (v_owner9, 'p9_owner_' || replace(v_owner9::text, '-', '') || '@test.famo', false, false);
+
+  INSERT INTO auth.sessions (id, user_id)
+  VALUES
+    (v_sid_store, v_mod_store),
+    (v_sid_nostore, v_mod_nostore),
+    (v_sid_owner9, v_owner9);
+
+  INSERT INTO public.profiles (id, name, avatar_url, staff_role, verified, is_blocked)
+  VALUES
+    (v_mod_store, 'StoreMod9', 'https://example.com/av9s.jpg', 'moderator', false, false),
+    (v_mod_nostore, 'NoStoreMod9', 'https://example.com/av9n.jpg', 'moderator', false, false),
+    (v_owner9, 'BizOwner9', 'https://example.com/av9o.jpg', NULL, false, false)
+  ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    avatar_url = EXCLUDED.avatar_url,
+    staff_role = EXCLUDED.staff_role,
+    verified = false,
+    is_blocked = false;
+
+  PERFORM public.ensure_wallet(v_owner9);
+  SELECT profile_id INTO v_owner9_pid FROM public.profiles WHERE id = v_owner9;
+
+  INSERT INTO public.staff_user_permissions (user_id, can_manage_store)
+  VALUES
+    (v_mod_store, true),
+    (v_mod_nostore, false)
+  ON CONFLICT (user_id) DO UPDATE SET can_manage_store = EXCLUDED.can_manage_store;
+
+  -- 9B. Test Store permission isolation & recipient lookup
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_mod_store, 'session_id', v_sid_store, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_mod_store::text, true);
+
+  v_res := public.premium_id_read('admin');
+  IF jsonb_typeof(v_res) <> 'array' THEN
+    RAISE EXCEPTION 'TEST9_FAIL store moderator premium_id_read(admin) did not return array: %', v_res;
+  END IF;
+
+  v_res := public.admin_store_find_recipient(v_owner9_pid);
+  IF jsonb_typeof(v_res) <> 'array' OR jsonb_array_length(v_res) <> 1 OR (v_res->0->>'user_uuid')::uuid <> v_owner9 THEN
+    RAISE EXCEPTION 'TEST9_FAIL admin_store_find_recipient failed: %', v_res;
+  END IF;
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_mod_nostore, 'session_id', v_sid_nostore, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_mod_nostore::text, true);
+
+  v_blocked := false;
+  BEGIN
+    PERFORM public.premium_id_read('admin');
+  EXCEPTION WHEN OTHERS THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'TEST9_FAIL moderator without can_manage_store was able to call premium_id_read(admin)!';
+  END IF;
+
+  v_blocked := false;
+  BEGIN
+    PERFORM public.admin_store_find_recipient(v_owner9_pid);
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_blocked := true;
+  END;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'TEST9_FAIL moderator without can_manage_store was able to call admin_store_find_recipient!';
+  END IF;
+
+  -- 9C. Test Business Page Moment attachment + commercial audio guard
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_owner9, 'session_id', v_sid_owner9, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_owner9::text, true);
+
+  v_res := public.save_business_page(jsonb_build_object(
+    'name', 'Round3 Moment Studio',
+    'category', 'store',
+    'country_code', 'SA'
+  ));
+  IF NOT COALESCE((v_res->>'success')::boolean, false) THEN
+    RAISE EXCEPTION 'TEST9_FAIL save_business_page failed: %', v_res;
+  END IF;
+  v_bp9 := (v_res->'page'->>'id')::uuid;
+
+  INSERT INTO public.platform_audio_tracks (
+    id, title, audio_url, license_type, visibility, allowed_in_posts, allowed_for_commercial, is_active, is_muted_dmca
+  )
+  VALUES
+    (v_comm9, 'R3 Commercial', 'https://example.com/c9.mp3', 'royalty_free', 'global', true, true, true, false),
+    (v_noncomm9, 'R3 Personal Only', 'https://example.com/nc9.mp3', 'royalty_free', 'global', true, false, true, false);
+
+  INSERT INTO public.posts (user_id, type, content_kind, caption, media_url, thumbnail_url, is_public, visibility, is_active, moderation_status, audio_track_id)
+  VALUES (v_owner9, 'video', 'moment', 'Page Moment #1', 'https://example.com/m9.mp4', 'https://example.com/m9.jpg', true, 'public', true, 'approved', v_comm9)
+  RETURNING id INTO v_moment_ok;
+
+  INSERT INTO public.posts (user_id, type, content_kind, caption, media_url, thumbnail_url, is_public, visibility, is_active, moderation_status, audio_track_id)
+  VALUES (v_owner9, 'video', 'moment', 'Blocked Non-Commercial Moment', 'https://example.com/m9b.mp4', 'https://example.com/m9b.jpg', true, 'public', true, 'approved', v_noncomm9)
+  RETURNING id INTO v_moment_noncomm;
+
+  v_res := public.attach_post_business_page(v_moment_ok, v_bp9);
+  IF NOT COALESCE((v_res->>'success')::boolean, false) THEN
+    RAISE EXCEPTION 'TEST9_FAIL attach_post_business_page failed on valid Moment: %', v_res;
+  END IF;
+
+  v_res := public.attach_post_business_page(v_moment_noncomm, v_bp9);
+  IF COALESCE((v_res->>'success')::boolean, true) OR v_res->>'error' <> 'audio_not_commercial' THEN
+    RAISE EXCEPTION 'TEST9_FAIL expected audio_not_commercial on non-commercial Moment, got %', v_res;
+  END IF;
+
+  v_posts := public.list_business_page_posts(v_bp9, 24);
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_posts) p
+    WHERE (p->>'id')::bigint = v_moment_ok AND p->>'content_kind' = 'moment'
+  ) THEN
+    RAISE EXCEPTION 'TEST9_FAIL list_business_page_posts did not return attached Moment with content_kind=moment: %', v_posts;
+  END IF;
+
+  -- 9D. Assert Visual Content home.explore includes Famo Business Pages card
+  IF NOT EXISTS (
+    SELECT 1 FROM famo_private.visual_items
+    WHERE import_key = 'bootstrap:home.explore:business' AND phase = 'Published' AND visible = true
+  ) THEN
+    RAISE EXCEPTION 'TEST9_FAIL bootstrap:home.explore:business missing or not Published';
+  END IF;
+
+  v_vis := public.visual_content('home.explore');
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(COALESCE(v_vis->'items', v_vis)) el
+    WHERE el->>'key' = 'business' AND el->>'destination' = '/business'
+  ) THEN
+    RAISE EXCEPTION 'TEST9_FAIL visual_content(home.explore) missing business card: %', v_vis;
+  END IF;
+
+  RAISE NOTICE 'PASS TEST 9: v_staff_users managers, can_manage_store RPC gating, Moment business attachment & Visual Content business card';
+END $verify_p6_round3$;
+
 ROLLBACK;

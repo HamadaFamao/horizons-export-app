@@ -878,7 +878,7 @@ export default function ProfilePage() {
                   forceMount
                   className="mt-0 data-[state=inactive]:hidden"
                 >
-                  <UserWall profileId={profile.profile_id} isOwner />
+                  <UserWall profileId={profile.profile_id} userId={profile.id} isOwner />
                 </TabsContent>
 
                 <TabsContent

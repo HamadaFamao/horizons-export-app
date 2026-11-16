@@ -37,6 +37,7 @@ function Workspace({
   defaultOpenAi = false,
   sourceVideoPost = null,
   replyToComment = null,
+  defaultBusinessPageId = null,
 }) {
   const { t, i18n } = useTranslation();
   const isRtl = typeof i18n.dir === 'function' ? i18n.dir() === 'rtl' : /^(ar|ur|fa)\b/i.test(i18n.language || '');
@@ -230,13 +231,23 @@ function Workspace({
                   : t('studio_ai.moment_draft.moment_published_desc')}
               </p>
               <div className="flex flex-wrap gap-2 pt-1">
-                <Link
-                  to="/"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
-                >
-                  <Home className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t('studio_ai.moment_draft.view_home_btn')}
-                </Link>
+                {defaultBusinessPageId ? (
+                  <Link
+                    to={`/business/${defaultBusinessPageId}`}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                  >
+                    <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t('phase6.moments.view_on_business_page', { defaultValue: 'View on Business Page' })}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                  >
+                    <Home className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t('studio_ai.moment_draft.view_home_btn')}
+                  </Link>
+                )}
                 <Link
                   to={publishedResult.contentKind === 'story' ? '/profile?tab=stories' : '/profile'}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
@@ -268,6 +279,8 @@ function Workspace({
           initialAiPrompt={initialAiPrompt}
           sourceVideoPost={sourceVideoPost}
           replyToComment={replyToComment}
+          defaultBusinessPageId={defaultBusinessPageId}
+          lockBusinessPage={Boolean(defaultBusinessPageId)}
           externalTriggerUploadRef={triggerDeviceUploadRef}
           externalResetProjectRef={resetProjectRef}
           onPendingStateChange={setHasPendingDraft}
@@ -328,6 +341,7 @@ export default function AccountStudioDraft({
   defaultOpenAi = false,
   sourceVideoPost = null,
   replyToComment = null,
+  defaultBusinessPageId = null,
 }) {
   const { t, i18n } = useTranslation();
   const isRtl = typeof i18n.dir === 'function' ? i18n.dir() === 'rtl' : /^(ar|ur|fa)\b/i.test(i18n.language || '');
@@ -371,7 +385,7 @@ export default function AccountStudioDraft({
 
   return (
     <Workspace
-      key={`${owner}:${activeMode}`}
+      key={`${owner}:${activeMode}:${defaultBusinessPageId || ''}`}
       owner={owner}
       studioMode={activeMode}
       onModeChange={handleModeSwitch}
@@ -382,6 +396,7 @@ export default function AccountStudioDraft({
       defaultOpenAi={defaultOpenAi}
       sourceVideoPost={sourceVideoPost}
       replyToComment={replyToComment}
+      defaultBusinessPageId={defaultBusinessPageId}
     />
   );
 }

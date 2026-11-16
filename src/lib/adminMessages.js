@@ -41,10 +41,10 @@ const TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', '
 
 export function validateAdminAttachment(file) {
   if (!file) return;
-  if (file.size === 0) throw new Error('الملف فارغ. اختر ملف تاني.');
-  if (!TYPES[file.type]) throw new Error('صيغة الملف غير مدعومة. استخدم صورة JPG/PNG/WebP/GIF أو فيديو MP4/WebM/MOV.');
+  if (file.size === 0) throw new Error('The selected file is empty. Please choose another file.');
+  if (!TYPES[file.type]) throw new Error('Unsupported file format. Use JPG/PNG/WebP/GIF images or MP4/WebM/MOV videos.');
   const limit = file.type.startsWith('video/') ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
-  if (file.size > limit) throw new Error(`حجم الملف أكبر من ${limit / 1024 / 1024}MB.`);
+  if (file.size > limit) throw new Error(`File size exceeds ${limit / 1024 / 1024}MB.`);
 }
 
 // Keep the same request ID after an uncertain network result: retry cannot duplicate delivery.
@@ -56,7 +56,7 @@ export async function submitAdminMessage(client, { requestId, userId, file, ...m
     const { error } = await client.storage.from(ADMIN_MESSAGE_BUCKET).upload(mediaPath, file, { upsert: false, contentType: file.type });
     // A previous attempt may already have uploaded this immutable object.
     if (error && String(error.statusCode) !== '409' && error.message !== 'The resource already exists') {
-      throw new Error(`رفع الملف فشل: ${error.message}`);
+      throw new Error(`File upload failed: ${error.message}`);
     }
   }
   const { data, error } = await client.rpc('send_admin_system_message', {
@@ -69,8 +69,8 @@ export async function submitAdminMessage(client, { requestId, userId, file, ...m
     p_segments: message.segments,
     p_scheduled_at: message.scheduledAt || null,
   });
-  if (error) throw new Error(error.message || 'تعذر إرسال الرسالة. تقدر تعيد المحاولة بأمان.');
-  if (!data?.success) throw new Error(data?.error || 'السيرفر لم يؤكد حفظ الرسالة.');
+  if (error) throw new Error(error.message || 'Could not send message. You can safely retry.');
+  if (!data?.success) throw new Error(data?.error || 'Server did not confirm saving the message.');
   return data;
 }
 

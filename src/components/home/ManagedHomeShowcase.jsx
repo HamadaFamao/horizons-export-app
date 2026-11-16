@@ -57,26 +57,7 @@ export function HomeShowcaseView({
   const isAr =
     Boolean(arabic) ||
     String(i18n.resolvedLanguage || i18n.language || '').startsWith('ar');
-  const baseOrdered = layoutItems(items);
-  const existingKeys = new Set(baseOrdered.map((item) => item?.key).filter(Boolean));
-  const phase6QuickCards =
-    !preview && !onSelect
-      ? [
-          !existingKeys.has('business') && {
-            id: 'phase6-business-pages',
-            key: 'business',
-            destination: '/business',
-            accent: '#F59E0B',
-            title_ar: 'صفحات الأعمال',
-            title_en: 'Business Pages',
-            description_ar: 'أنشئ واجهة مشروعك أو تصفح الصفحات الموثقة',
-            description_en: 'Create a storefront page or browse verified businesses',
-            cta_ar: 'تصفح الأعمال',
-            cta_en: 'Explore',
-          },
-        ].filter(Boolean)
-      : [];
-  const ordered = [...baseOrdered, ...phase6QuickCards];
+  const ordered = layoutItems(items);
   const row = useRef(null);
 
   useEffect(() => {

@@ -3,12 +3,23 @@ const auctionEnabled=import.meta.env.VITE_PREMIUM_AUCTION_ENABLED==='true';
 const auctionRpc=(method,params)=>supabase.rpc(method,params);
 import PremiumIdDialog from '@/components/PremiumIdDialog';
 import React,{useEffect,useMemo,useState,useRef} from 'react';
+import {useTranslation} from 'react-i18next';
 import {useAuth} from '@/contexts/AuthContext';
+import {useAdminPermissions} from '@/contexts/AdminPermissionsContext';
 import {supabase} from '@/lib/supabaseClient';
 import {createPremiumIdClient} from '@/lib/premiumIdClient';
 import {premiumIdEnabled} from '@/lib/premiumIdFeature';
 import '../premium-id.css';
-export default function AdminPremiumIds(){const {user}=useAuth();return premiumIdEnabled&&user?.id?<Panel key={user.id} accountId={user.id}/>:<p>Premium ID management is not available yet.</p>;}
+export default function AdminPremiumIds(){
+ const {t}=useTranslation();
+ const {user}=useAuth();
+ const {permissions,loading:permLoading}=useAdminPermissions()||{};
+ const canManageStore=permissions?.can_manage_store===true;
+ if(!premiumIdEnabled||!user?.id)return <p>{t('phase6.admin.store_unavailable',{defaultValue:'Premium ID management is not available yet.'})}</p>;
+ if(permLoading)return <p className="p-6 text-sm text-gray-500">{t('phase6.admin.loading_permissions',{defaultValue:'Loading permissions...'})}</p>;
+ if(!canManageStore)return <p className="p-6 text-sm font-medium text-red-600">{t('phase6.admin.store_no_permission',{defaultValue:'You do not have permission to access Store Administration.'})}</p>;
+ return <Panel key={user.id} accountId={user.id}/>;
+}
 function Panel({accountId}){
 
  const lookupSequence=useRef(0), sending=useRef(false);
@@ -21,11 +32,12 @@ function Panel({accountId}){
   if(!/^[1-9][0-9]{0,14}$/.test(recipientId.trim())){setLookupMessage('Enter the original numeric profile ID.');return;}
   setLookupBusy(true);setLookupMessage('Finding account…');
   try{
-   const {data,error}=await supabase.from('v_users_admin').select('user_uuid,profile_id,name').eq('profile_id',recipientId.trim()).limit(2);
+   const {data,error}=await supabase.rpc('admin_store_find_recipient',{p_profile_id:Number(recipientId.trim())});
    if(request!==lookupSequence.current)return;
    if(error)throw new Error('Account lookup is unavailable. Please retry.');
-   if(data?.length!==1){setLookupMessage('No unique account found. Check the original ID.');return;}
-   setRecipient(data[0]);setForm(f=>({...f,userId:data[0].user_uuid}));setLookupMessage('Account found. Check the name before reviewing.');
+   const rows=Array.isArray(data)?data:[];
+   if(rows.length!==1){setLookupMessage('No unique account found. Check the original ID.');return;}
+   setRecipient(rows[0]);setForm(f=>({...f,userId:rows[0].user_uuid}));setLookupMessage('Account found. Check the name before reviewing.');
   }catch(e){if(request===lookupSequence.current)setLookupMessage(e.message);}
   finally{if(request===lookupSequence.current)setLookupBusy(false);}
  }
@@ -95,8 +107,3 @@ function Panel({accountId}){
  {success&&<PremiumIdDialog title="Change saved" onClose={()=>setSuccess(null)}>{success.number&&<p className="premium-number">{success.number}</p>}<p>{success.offerId?"Private offer sent. The recipient must accept it in My ID before activation and payment.":"Your change was saved successfully."}</p>{success.expiresAt&&<p>{expiry(success.expiresAt)}</p>}<button className="premium-pay" onClick={()=>setSuccess(null)}>Done</button></PremiumIdDialog>}{quote&&<PremiumIdDialog title={({revoke:"Withdraw Premium ID",end_grace:"End renewal priority",suspend:"Suspend Premium ID",resume:"Resume Premium ID",award:"Confirm manual ID grant",offer:"Confirm private offer",catalog:"Confirm catalog change",release_offer:"Cancel private offer"})[quote.action]} busy={busy} onClose={()=>setQuote(null)}>{quote.owner&&<p>Account: {quote.owner} · Original ID: {quote.originalId}.</p>}{quote.data.number&&<p>Premium ID: <strong className="premium-number">{quote.data.number}</strong></p>}{quote.data.permanent&&<p><strong>Permanent · no expiry</strong></p>}{quote.data.days&&<p>Duration: {quote.data.days} days</p>}{quote.data.coins!==undefined&&<p>Offer: {quote.data.coins.toLocaleString()} Coins · recipient confirmation required</p>}{quote.action==='award'&&<p>Grant this ID without charging Coins.</p>}{quote.data.reference&&<p>Reason / reference: {quote.data.reference}</p>}{quote.action==='catalog'&&<p>{quote.data.exclusive?'Exclusive — hidden from store':quote.data.listed?'Listed when available':'Hidden from store'}</p>}{quote.action==='release_offer'&&<p>Cancel the selected offer. Existing assignments are preserved.</p>}{quote.action==='revoke'&&<p>Withdraw this ID from the displayed account. Their original ID returns. Public numbers become available again; exclusive numbers stay hidden. No Coins are refunded.</p>}{modalError&&<p role="alert" className="premium-feedback">{modalError}</p>}{busy&&<p role="status">Saving… Please wait.</p>}<button disabled={busy} onClick={()=>setQuote(null)}>Cancel</button>{pending?<section className="premium-feedback" role="status"><strong>Previous request needs attention</strong><p>Action: {pending.action} · Number: {pending.data?.number||'Not selected'}</p>{client.invalidPending()?<><p>This saved cancellation has no valid offer selected. It cannot run. Clear it to enable new changes; no offer, ID or balance will change.</p><button disabled={busy} onClick={discardInvalid}>Clear invalid saved cancellation</button></>:<><p>A previous result is unresolved. New changes are paused to prevent duplicates. Retrying sends the original saved request, not the form below.</p><p>Request reference: {pending.requestId}</p><button disabled={busy} onClick={()=>{if(window.confirm('Retry the ORIGINAL saved request? This may execute that previous change. It does not submit the current form.'))send(true);}}>Retry original saved request</button></>}</section>:<button className="premium-pay" disabled={busy} onClick={()=>send()}>{busy?'Saving…':quote.action==='award'?'Confirm manual ID grant':quote.action==='offer'?'Send private offer':'Confirm change'}</button>}</PremiumIdDialog>}
  </>}</main>;
 }
-
-
-
-
-

@@ -24,6 +24,7 @@ export default function CreateMomentPage() {
   const defaultOpenAi = searchParams.get('ai') === '1';
   const initialAiPrompt = searchParams.get('prompt') || location.state?.initialAiPrompt || '';
   const initialAiVideo = location.state?.aiGeneratedVideo || null;
+  const businessPageId = searchParams.get('page') || location.state?.businessPageId || null;
 
   const commentOnPostParam = searchParams.get('commentOnPost');
   const replyPostParam = searchParams.get('replyPost');
@@ -117,7 +118,11 @@ export default function CreateMomentPage() {
         </title>
       </Helmet>
       <header className="moment-page-header">
-        <Link to="/profile">{t('studio_ai.moment_page.back_profile')}</Link>
+        <Link to={businessPageId ? `/business/${businessPageId}` : '/profile'}>
+          {businessPageId
+            ? t('phase6.moments.back_to_business_page', { defaultValue: '← Back to Business Page' })
+            : t('studio_ai.moment_page.back_profile')}
+        </Link>
         <Link to="/" aria-label={t('studio_ai.moment_page.home_aria')}>
           <img src="/branding/famo-mark-approved-transparent.png" alt="" />
           <strong>FAMO</strong>
@@ -133,6 +138,7 @@ export default function CreateMomentPage() {
           defaultOpenAi={defaultOpenAi}
           sourceVideoPost={sourceVideoPost}
           replyToComment={replyToComment}
+          defaultBusinessPageId={businessPageId}
         />
       ) : (
         <p>{t('studio_ai.moment_page.unavailable')}</p>

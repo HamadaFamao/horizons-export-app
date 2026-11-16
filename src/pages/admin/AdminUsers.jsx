@@ -1,5 +1,6 @@
 import { staffRoleErrorMessage } from '@/lib/staffRoleError';
 import React, { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,7 @@ import PostUploader from '@/components/PostUploader';
 import UserPostsList from '@/components/UserPostsList';
 
 export default function AdminUsers() {
+  const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   const initialSearchParam = (searchParams.get('search') || '').trim();
   const [users, setUsers] = useState([]);
@@ -455,7 +457,7 @@ export default function AdminUsers() {
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 border border-amber-200">
-                      بدون بريد / No Email
+                      {t('phase6.admin.no_email', { defaultValue: 'No Email' })}
                     </span>
                   )}
                 </TableCell>

@@ -948,6 +948,15 @@ export default function PostUploader({
         }).catch(() => {});
       }
       await linkPublishedVideoComment(result.post_id);
+      if (selectedBusinessPageId) {
+        const { data: bpAttach, error: bpAttachErr } = await supabase.rpc('attach_post_business_page', {
+          p_post_id: Number(result.post_id),
+          p_business_page_id: selectedBusinessPageId,
+        });
+        if (bpAttachErr || bpAttach?.success === false) {
+          console.warn('[PostUploader] attach_post_business_page warning:', bpAttachErr || bpAttach?.error);
+        }
+      }
     }
 
     if (!draftActive.current) return;

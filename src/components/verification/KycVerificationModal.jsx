@@ -532,7 +532,7 @@ export default function KycVerificationModal({
                           setCaptureMeta(null);
                           startLiveCamera();
                         }}
-                        className="flex-1 border-white/20 text-white hover:bg-white/10"
+                        className="flex-1 border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
                       >
                         <RefreshCw className="w-4 h-4 me-1.5" />
                         {isAr ? 'إعادة الالتقاط' : 'Retake'}

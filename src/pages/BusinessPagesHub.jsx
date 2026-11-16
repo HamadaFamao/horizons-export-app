@@ -38,13 +38,14 @@ import {
   uploadBusinessAsset,
 } from '@/lib/phase6Service';
 import { BusinessCategoryChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import BusinessPageFeedSection from '@/components/business/BusinessPageFeedSection';
 import KycVerificationModal from '@/components/verification/KycVerificationModal';
 import CountrySelect from '@/components/CountrySelect';
-import PostUploader from '@/components/PostUploader';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { toast } from '@/components/ui/use-toast';
+import { normalizePost, hydrateMissingPostAudio } from '@/lib/postsService';
 
 const EMPTY_FORM = {
   id: '',
@@ -130,8 +131,23 @@ export default function BusinessPagesHub() {
       setDetail(res);
       if (res?.id) {
         recordBusinessPageEvent(res.id, 'view');
-        const posts = await listBusinessPagePosts(res.id, 24).catch(() => []);
-        setDetailPosts(posts);
+        const rawPosts = await listBusinessPagePosts(res.id, 36).catch(() => []);
+        const normalized = (Array.isArray(rawPosts) ? rawPosts : [])
+          .map((raw) => {
+            const norm = normalizePost(raw);
+            if (!norm) return null;
+            return {
+              ...norm,
+              content_kind: raw.content_kind ?? 'standard',
+              expires_at: raw.expires_at ?? null,
+              business_page_id: raw.business_page_id ?? res.id,
+              business_page: raw.business_page ?? null,
+              promotion: raw.promotion ?? null,
+            };
+          })
+          .filter(Boolean);
+        await hydrateMissingPostAudio(normalized).catch(() => {});
+        setDetailPosts(normalized);
       }
     } catch (err) {
       console.error('[BusinessPagesHub] detail failed:', err);
@@ -334,7 +350,7 @@ export default function BusinessPagesHub() {
             <div className="rounded-2xl border border-white/10 bg-white/5 p-8 text-center space-y-3">
               <Store className="w-10 h-10 text-white/40 mx-auto" />
               <p className="text-sm text-white/75">{isAr ? 'تعذر العثور على صفحة الأعمال المطلوبة.' : 'Business page not found.'}</p>
-              <Button onClick={() => navigate('/business')} variant="outline" className="border-white/20 text-white">
+              <Button onClick={() => navigate('/business')} variant="outline" className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white">
                 {isAr ? 'العودة إلى دليل الأعمال' : 'Back to Directory'}
               </Button>
             </div>
@@ -406,7 +422,7 @@ export default function BusinessPagesHub() {
                             size="sm"
                             variant="outline"
                             onClick={() => openEditModal(detail)}
-                            className="border-white/20 text-white hover:bg-white/10"
+                            className="border-amber-400/40 bg-white/10 text-white hover:bg-white/20 hover:text-white font-medium"
                           >
                             <Edit3 className="w-3.5 h-3.5 me-1.5" />
                             {isAr ? 'تعديل الصفحة' : 'Edit Page'}
@@ -441,7 +457,7 @@ export default function BusinessPagesHub() {
                             variant={detail.is_following ? 'outline' : 'default'}
                             className={
                               detail.is_following
-                                ? 'border-white/25 text-white hover:bg-white/10'
+                                ? 'border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white'
                                 : 'bg-white text-black hover:bg-white/90 font-semibold'
                             }
                           >
@@ -553,103 +569,19 @@ export default function BusinessPagesHub() {
                 </div>
               </div>
 
-              {/* Page Feed Posts */}
-              <div className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-amber-400" />
-                    {isAr ? 'منشورات ولحظات الصفحة' : 'Page Posts & Moments'}
-                  </h3>
-                  {(detail.is_owner || (user?.id && detail.owner_user_id === user.id)) && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => setShowPageComposer((v) => !v)}
-                        className="bg-amber-500 hover:bg-amber-600 text-black font-semibold text-xs"
-                      >
-                        <Plus className="w-3.5 h-3.5 me-1" />
-                        {showPageComposer ? (isAr ? 'إغلاق المحرر' : 'Close Composer') : (isAr ? 'إنشاء منشور' : 'Create Post')}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => navigate('/create-moment')}
-                        className="border-white/20 text-xs text-white hover:bg-white/10"
-                      >
-                        <Camera className="w-3.5 h-3.5 me-1" />
-                        {isAr ? 'إنشاء لحظة' : 'Create Moment'}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => navigate(`/ads?page=${detail.id}`)}
-                        title={isAr ? 'ترويج محتوى الصفحة' : 'Promote Page Content'}
-                        className="border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 text-xs px-2.5"
-                      >
-                        <Megaphone className="w-3.5 h-3.5" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-
-                {(detail.is_owner || (user?.id && detail.owner_user_id === user.id)) && showPageComposer && (
-                  <div className="rounded-2xl border border-white/15 bg-white p-3 text-slate-900">
-                    <PostUploader
-                      defaultBusinessPageId={detail.id}
-                      lockBusinessPage
-                      onPostCreated={() => {
-                        setShowPageComposer(false);
-                        fetchDetail();
-                      }}
-                    />
-                  </div>
-                )}
-
-                {detailPosts.length === 0 ? (
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-center text-xs text-white/55">
-                    {isAr
-                      ? 'لا توجد منشورات مرتبطة بهذه الصفحة بعد. يمكن للمالك اختيار اسم الصفحة أثناء النشر لتظهر هنا وفي الصفحة الرئيسية.'
-                      : 'No posts published under this business page yet.'}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {detailPosts.map((post) => {
-                      const thumb = post.thumbnail_url || post.media_url;
-                      return (
-                        <div
-                          key={post.id}
-                          onClick={() => navigate(post.content_kind === 'moment' ? `/moments/${post.id}` : `/post/${post.id}`)}
-                          className="cursor-pointer rounded-2xl overflow-hidden border border-white/10 bg-white/[0.04] hover:border-amber-400/40 transition flex flex-col"
-                        >
-                          {thumb ? (
-                            <div className="aspect-[4/3] bg-black overflow-hidden">
-                              {post.type === 'video' && !post.thumbnail_url ? (
-                                <video src={post.media_url} muted playsInline className="w-full h-full object-cover" />
-                              ) : (
-                                <img src={thumb} alt={post.caption || detail.name} className="w-full h-full object-cover" />
-                              )}
-                            </div>
-                          ) : (
-                            <div className="aspect-[4/3] bg-gradient-to-br from-slate-800 to-slate-950 p-4 flex items-center justify-center text-xs text-white/75 text-center">
-                              {post.caption}
-                            </div>
-                          )}
-                          <div className="p-3 space-y-1 flex-1 flex flex-col justify-between">
-                            <p className="text-xs text-white/90 line-clamp-2">{post.caption || detail.name}</p>
-                            <div className="flex items-center justify-between text-[11px] text-white/50 pt-1">
-                              <span>{post.like_count || 0} ❤️</span>
-                              <span>{post.view_count || 0} 👁️</span>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              {/* Page Feed & Moments Shelf + 1-Click Fullscreen Viewer */}
+              <BusinessPageFeedSection
+                detail={detail}
+                detailPosts={detailPosts}
+                isOwner={Boolean(detail.is_owner || (user?.id && detail.owner_user_id === user.id))}
+                showPageComposer={showPageComposer}
+                setShowPageComposer={setShowPageComposer}
+                onPostCreated={() => {
+                  setShowPageComposer(false);
+                  fetchDetail();
+                }}
+                isAr={isAr}
+              />
             </>
           )}
         </div>
@@ -1027,7 +959,7 @@ export default function BusinessPagesHub() {
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={() => setEditorOpen(false)} className="border-white/20 text-white">
+              <Button type="button" variant="outline" onClick={() => setEditorOpen(false)} className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white">
                 {isAr ? 'إلغاء' : 'Cancel'}
               </Button>
               <Button

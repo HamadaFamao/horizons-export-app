@@ -146,7 +146,7 @@ export default function CreatorMonetizationPanel({ compact = false, onClaimed })
           size="sm"
           variant="outline"
           onClick={() => setScheduleOpen(true)}
-          className="border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 text-xs"
+          className="border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 hover:text-amber-100 text-xs"
         >
           <HelpCircle className="w-3.5 h-3.5 me-1.5" />
           {isAr ? 'جدول أسعار المكافآت والسحب' : 'Reward & Payout Table'}
@@ -340,7 +340,7 @@ export default function CreatorMonetizationPanel({ compact = false, onClaimed })
             </div>
 
             <div className="flex justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => navigate('/recharge-agent')} className="border-white/20 text-white text-xs">
+              <Button type="button" variant="outline" onClick={() => navigate('/recharge-agent')} className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white text-xs">
                 <Users className="w-3.5 h-3.5 me-1.5" />
                 {isAr ? 'خصومات وكلاء الشحن' : 'Recharge Agent Discounts'}
               </Button>

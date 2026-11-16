@@ -1079,7 +1079,7 @@ export default function UserProfilePage() {
                   section="posts"
                 />
               ) : (
-                <UserWall profileId={profile.profile_id} isOwner={false} />
+                <UserWall profileId={profile.profile_id} userId={profile.id} isOwner={isOwnProfile} />
               ))}
 
             {activeTab === 'moments' && (

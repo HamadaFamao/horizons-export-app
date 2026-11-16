@@ -30,6 +30,7 @@ const PERMISSIONS = [
   { key: 'can_manage_tools',              label: '🔧 Tools',             tKey: 'phase6.admin.perm_tools' },
   { key: 'can_manage_business_pages',     label: '🏪 Business Pages',    tKey: 'phase6.admin.perm_business_pages' },
   { key: 'can_manage_ads_verification',   label: '🛡️ Ads & Verification', tKey: 'phase6.admin.perm_ads_verification' },
+  { key: 'can_manage_store',              label: '🛍️ Store',              tKey: 'phase6.admin.perm_store' },
   { key: 'can_manage_staff',              label: '👤 Staff',             tKey: 'phase6.admin.perm_staff' },
 ];
 
@@ -51,7 +52,7 @@ const DEFAULT_AVATAR = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
 export default function AdminStaff() {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const { staffRole } = useAdminPermissions();
+  const { staffRole, refreshPermissions } = useAdminPermissions();
   const isManager = staffRole === 'manager' || staffRole === 'admin';
 
   const [staff, setStaff] = useState([]);
@@ -92,6 +93,7 @@ export default function AdminStaff() {
           can_manage_tools: member.can_manage_tools,
           can_manage_business_pages: member.can_manage_business_pages,
           can_manage_ads_verification: member.can_manage_ads_verification,
+          can_manage_store: member.can_manage_store,
           can_manage_staff: member.can_manage_staff,
         };
       });
@@ -139,11 +141,13 @@ export default function AdminStaff() {
         p_can_manage_staff:              perms.can_manage_staff,
         p_can_manage_business_pages:     perms.can_manage_business_pages,
         p_can_manage_ads_verification:   perms.can_manage_ads_verification,
+        p_can_manage_store:              perms.can_manage_store,
       });
       if (error) throw error;
       if (data?.success === false) throw new Error(data.error);
       toast({ title: '✅ Permissions saved', className: 'bg-green-50 border-green-200 text-green-800' });
       await fetchStaff();
+      await refreshPermissions?.();
     } catch (e) {
       toast({ title: 'Error', description: staffRoleErrorMessage(e), variant: 'destructive' });
     } finally {
@@ -162,6 +166,7 @@ export default function AdminStaff() {
       if (data?.success === false) throw new Error(data.error);
       toast({ title: '✅ Role updated', className: 'bg-green-50 border-green-200 text-green-800' });
       await fetchStaff();
+      await refreshPermissions?.();
     } catch (e) {
       toast({ title: 'Error', description: staffRoleErrorMessage(e), variant: 'destructive' });
     }

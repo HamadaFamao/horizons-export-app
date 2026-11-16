@@ -589,7 +589,7 @@ export default function AdsCenterPage() {
                           size="sm"
                           variant="outline"
                           onClick={() => setCards((p) => [...p, EMPTY_CARD()])}
-                          className="border-amber-400/40 text-amber-200 h-8"
+                          className="border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 hover:text-amber-100 h-8 text-xs font-medium"
                         >
                           <Plus className="w-3.5 h-3.5 me-1" />
                           {isAr ? 'إضافة كارت' : 'Add Card'}
