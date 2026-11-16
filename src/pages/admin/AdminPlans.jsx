@@ -1,124 +1,1044 @@
-import React, { useState, useEffect } from 'react';
-    import { motion } from 'framer-motion';
-    import { Save, RotateCcw } from 'lucide-react';
-    import { Button } from '@/components/ui/button';
-    import { Input } from '@/components/ui/input';
-    import { Label } from '@/components/ui/label';
-    import { toast } from '@/components/ui/use-toast';
-    import { Switch } from "@/components/ui/switch";
+import React, { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Coins,
+  CreditCard,
+  Crown,
+  KeyRound,
+  Loader2,
+  Plus,
+  Receipt,
+  RefreshCw,
+  Save,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useToast } from '@/components/ui/use-toast';
+import {
+  adminGetEconomyGatewaySettings,
+  adminListPaymentOrders,
+  adminListVipSubscribers,
+  adminManageVipSubscription,
+  adminSaveEconomyGatewaySettings,
+  adminUpdateVipPlan,
+  adminUpsertCoinPackage,
+  fetchCoinPackages,
+  fetchVipPlanCatalog,
+  lookupRecipientByProfileId,
+  testPayPalConnection,
+} from '@/lib/economyService';
 
-    const AdminPlans = () => {
-      const [config, setConfig] = useState({ pricing: {}, features: [] });
-      const [initialConfig, setInitialConfig] = useState({ pricing: {}, features: [] });
+const VIP_LABELS = {
+  1: 'Spark Week',
+  2: 'VIP Silver',
+  3: 'VIP Gold',
+  4: 'VIP Platinum',
+  5: 'VIP Diamond Elite',
+};
 
-      useEffect(() => {
-        const storedConfig = JSON.parse(localStorage.getItem('singlesPlansConfig'));
-        if (storedConfig) {
-          setConfig(storedConfig);
-          setInitialConfig(storedConfig);
-        } else {
-            // Load from file if nothing in localStorage
-            import('@/config/plans').then(module => {
-                setConfig(module.plansConfig);
-                setInitialConfig(module.plansConfig);
-            });
-        }
-      }, []);
+export default function AdminPlans() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.resolvedLanguage || i18n.language || 'en';
+  const { toast } = useToast();
 
-      const handlePriceChange = (cycle, plan, value) => {
-        setConfig(prev => ({
+  const [activeTab, setActiveTab] = useState('gateway');
+  const [loading, setLoading] = useState(true);
+  const [savingGateway, setSavingGateway] = useState(false);
+  const [testingPayPal, setTestingPayPal] = useState(false);
+  const [testResult, setTestResult] = useState(null);
+
+  // Gateway & Economy Settings
+  const [gateway, setGateway] = useState({
+    gems_to_coins_per_1000: 600,
+    min_gems_conversion: 1000,
+    coin_gift_fee_percent: 5,
+    paypal_enabled: false,
+    paypal_mode: 'live',
+    paypal_client_id: '',
+    paypal_client_secret: '',
+    has_paypal_secret: false,
+  });
+
+  // VIP plans & subscribers directory
+  const [vipPlans, setVipPlans] = useState([]);
+  const [savingPlanKey, setSavingPlanKey] = useState(null);
+  const [subscribers, setSubscribers] = useState([]);
+  const [subSearch, setSubSearch] = useState('');
+  const [grantProfileId, setGrantProfileId] = useState('');
+  const [grantTier, setGrantTier] = useState(3);
+  const [grantDays, setGrantDays] = useState(30);
+  const [grantingVip, setGrantingVip] = useState(false);
+
+  // Retail Coin Packages
+  const [coinPacks, setCoinPacks] = useState([]);
+  const [savingPackKey, setSavingPackKey] = useState(null);
+  const [newPack, setNewPack] = useState({
+    pack_key: '',
+    name_en: '',
+    price_usd: '',
+    base_coins: '',
+    bonus_coins: '0',
+    badge_text: '',
+    is_popular: false,
+    is_active: true,
+    sort_order: 20,
+  });
+
+  // Payment Orders Ledger
+  const [orders, setOrders] = useState([]);
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [gw, plans, packs, subs, ords] = await Promise.all([
+        adminGetEconomyGatewaySettings(),
+        fetchVipPlanCatalog(true),
+        fetchCoinPackages(true),
+        adminListVipSubscribers(''),
+        adminListPaymentOrders(100),
+      ]);
+
+      if (gw) {
+        setGateway((prev) => ({
           ...prev,
-          pricing: { ...prev.pricing, [cycle]: { ...prev.pricing[cycle], [plan]: parseFloat(value) || 0 } }
+          gems_to_coins_per_1000: gw.gems_to_coins_per_1000 ?? 600,
+          min_gems_conversion: gw.min_gems_conversion ?? 1000,
+          coin_gift_fee_percent: gw.coin_gift_fee_percent ?? 5,
+          paypal_enabled: Boolean(gw.paypal_enabled),
+          paypal_mode: gw.paypal_mode || 'live',
+          paypal_client_id: gw.paypal_client_id || '',
+          paypal_client_secret: '',
+          has_paypal_secret: Boolean(gw.has_paypal_secret),
         }));
-      };
+      }
+      setVipPlans(Array.isArray(plans) ? plans : []);
+      setCoinPacks(Array.isArray(packs) ? packs : []);
+      setSubscribers(Array.isArray(subs) ? subs : []);
+      setOrders(Array.isArray(ords) ? ords : []);
+    } catch (err) {
+      toast({
+        title: t('phase7.admin_plans.load_error'),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [t, toast]);
 
-      const handleFeatureChange = (index, plan) => {
-        const newFeatures = [...config.features];
-        newFeatures[index][plan] = !newFeatures[index][plan];
-        setConfig(prev => ({ ...prev, features: newFeatures }));
-      };
-      
-      const handleSaveChanges = () => {
-        localStorage.setItem('singlesPlansConfig', JSON.stringify(config));
-        setInitialConfig(config);
-        toast({ title: "Plans Saved!", description: "Your changes to plans and features have been saved." });
-      };
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
 
-      const handleDiscardChanges = () => {
-        setConfig(initialConfig);
-        toast({ title: "Changes Discarded", description: "All unsaved changes have been reverted." });
-      };
+  const handleSaveGateway = async () => {
+    setSavingGateway(true);
+    setTestResult(null);
+    try {
+      const saved = await adminSaveEconomyGatewaySettings(gateway);
+      setGateway((prev) => ({
+        ...prev,
+        ...saved,
+        paypal_client_secret: '',
+        has_paypal_secret: Boolean(saved?.has_paypal_secret),
+      }));
+      toast({
+        title: t('phase7.admin_plans.gateway_saved_title'),
+        description: t('phase7.admin_plans.gateway_saved_desc'),
+      });
+    } catch (err) {
+      toast({
+        title: t('phase7.admin_plans.save_error'),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setSavingGateway(false);
+    }
+  };
 
-      if (!config.pricing.monthly) return <div>Loading plans...</div>;
+  const handleTestPayPal = async () => {
+    setTestingPayPal(true);
+    setTestResult(null);
+    try {
+      const res = await testPayPalConnection();
+      setTestResult({ ok: true, mode: res.mode, appId: res.appId });
+      toast({
+        title: t('phase7.admin_plans.test_success_title'),
+        description: `${String(res.mode).toUpperCase()} (${res.appId || 'OAuth2 OK'})`,
+      });
+    } catch (err) {
+      setTestResult({ ok: false, message: err?.message });
+      toast({
+        title: t('phase7.admin_plans.test_failed_title'),
+        description: err?.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setTestingPayPal(false);
+    }
+  };
 
-      return (
+  const handleSearchSubscribers = async () => {
+    try {
+      const subs = await adminListVipSubscribers(subSearch.trim());
+      setSubscribers(Array.isArray(subs) ? subs : []);
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+    }
+  };
+
+  const handleGrantVipById = async () => {
+    if (!grantProfileId.trim()) return;
+    setGrantingVip(true);
+    try {
+      const found = await lookupRecipientByProfileId(grantProfileId.trim());
+      if (!found?.found || !found.user_id) {
+        throw new Error(t('phase7.gift.user_not_found'));
+      }
+      await adminManageVipSubscription({
+        targetUserId: found.user_id,
+        action: 'grant_or_extend',
+        tier: Number(grantTier),
+        days: Number(grantDays),
+      });
+      toast({
+        title: t('phase7.admin_plans.vip_granted_title'),
+        description: `${found.name} (#${found.profile_id}) • ${VIP_LABELS[grantTier]} (${grantDays}d)`,
+      });
+      setGrantProfileId('');
+      await handleSearchSubscribers();
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+    } finally {
+      setGrantingVip(false);
+    }
+  };
+
+  const handleSubscriberAction = async (sub, action, days = 30) => {
+    try {
+      await adminManageVipSubscription({
+        targetUserId: sub.user_id,
+        action,
+        tier: Number(sub.vip_number || 3),
+        days,
+      });
+      toast({
+        title: action === 'revoke' ? t('phase7.admin_plans.vip_revoked') : t('phase7.admin_plans.vip_extended'),
+      });
+      await handleSearchSubscribers();
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+    }
+  };
+
+  const handleSaveVipPlan = async (plan) => {
+    setSavingPlanKey(plan.plan_key);
+    try {
+      await adminUpdateVipPlan(plan);
+      toast({ title: t('phase7.admin_plans.plan_updated', { plan: plan.name_en }) });
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+    } finally {
+      setSavingPlanKey(null);
+    }
+  };
+
+  const handleSaveCoinPack = async (pack) => {
+    setSavingPackKey(pack.pack_key);
+    try {
+      await adminUpsertCoinPackage(pack);
+      toast({ title: t('phase7.admin_plans.pack_updated', { pack: pack.name_en }) });
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+    } finally {
+      setSavingPackKey(null);
+    }
+  };
+
+  const handleCreateCoinPack = async () => {
+    if (!newPack.pack_key || !newPack.name_en || !newPack.price_usd || !newPack.base_coins) return;
+    setSavingPackKey('__new__');
+    try {
+      await adminUpsertCoinPackage(newPack);
+      setNewPack({
+        pack_key: '',
+        name_en: '',
+        price_usd: '',
+        base_coins: '',
+        bonus_coins: '0',
+        badge_text: '',
+        is_popular: false,
+        is_active: true,
+        sort_order: 20,
+      });
+      await loadAll();
+      toast({ title: t('phase7.admin_plans.pack_created') });
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+    } finally {
+      setSavingPackKey(null);
+    }
+  };
+
+  const TABS = [
+    { id: 'gateway', label: t('phase7.admin_plans.tabs.gateway'), Icon: KeyRound },
+    { id: 'vip', label: t('phase7.admin_plans.tabs.vip'), Icon: Crown },
+    { id: 'packs', label: t('phase7.admin_plans.tabs.packs'), Icon: Coins },
+    { id: 'orders', label: t('phase7.admin_plans.tabs.orders'), Icon: Receipt },
+  ];
+
+  return (
+    <div dir={i18n.dir()} className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="flex justify-between items-center mb-6">
-            <h1 className="text-3xl font-bold">Plans & Features</h1>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={handleDiscardChanges}><RotateCcw className="mr-2 h-4 w-4" />Discard</Button>
-              <Button onClick={handleSaveChanges} className="btn-gradient text-white"><Save className="mr-2 h-4 w-4" />Save Changes</Button>
-            </div>
-          </div>
-          
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="card-gradient p-6 rounded-xl shadow-lg mb-8">
-            <h2 className="text-xl font-bold mb-4">Pricing</h2>
-            <div className="grid md:grid-cols-2 gap-8">
-              <div>
-                <h3 className="font-semibold mb-2">Monthly</h3>
-                <div className="space-y-2">
-                  <div>
-                    <Label htmlFor="m-silver">Silver</Label>
-                    <Input id="m-silver" type="number" value={config.pricing.monthly.silver} onChange={e => handlePriceChange('monthly', 'silver', e.target.value)} />
-                  </div>
-                  <div>
-                    <Label htmlFor="m-gold">Gold</Label>
-                    <Input id="m-gold" type="number" value={config.pricing.monthly.gold} onChange={e => handlePriceChange('monthly', 'gold', e.target.value)} />
-                  </div>
-                </div>
-              </div>
-              <div>
-                <h3 className="font-semibold mb-2">Yearly (price per month)</h3>
-                <div className="space-y-2">
-                  <div>
-                    <Label htmlFor="y-silver">Silver</Label>
-                    <Input id="y-silver" type="number" value={config.pricing.yearly.silver} onChange={e => handlePriceChange('yearly', 'silver', e.target.value)} />
-                  </div>
-                  <div>
-                    <Label htmlFor="y-gold">Gold</Label>
-                    <Input id="y-gold" type="number" value={config.pricing.yearly.gold} onChange={e => handlePriceChange('yearly', 'gold', e.target.value)} />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </motion.div>
-          
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="card-gradient p-6 rounded-xl shadow-lg">
-            <h2 className="text-xl font-bold mb-4">Features</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left">
-                    <th className="p-2">Feature</th>
-                    <th className="p-2 text-center">Free</th>
-                    <th className="p-2 text-center">Silver</th>
-                    <th className="p-2 text-center">Gold</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {config.features.map((feature, index) => (
-                    <tr key={feature.name} className="border-t border-rose-200/50">
-                      <td className="p-2 font-medium">{feature.name}</td>
-                      <td className="p-2 text-center"><Switch checked={feature.free} onCheckedChange={() => handleFeatureChange(index, 'free')} /></td>
-                      <td className="p-2 text-center"><Switch checked={feature.silver} onCheckedChange={() => handleFeatureChange(index, 'silver')} /></td>
-                      <td className="p-2 text-center"><Switch checked={feature.gold} onCheckedChange={() => handleFeatureChange(index, 'gold')} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </motion.div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">
+            {t('phase7.admin_plans.title')}
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">{t('phase7.admin_plans.subtitle')}</p>
         </div>
-      );
-    };
-    export default AdminPlans;
+        <Button variant="outline" size="sm" onClick={loadAll} disabled={loading}>
+          <RefreshCw className={`w-4 h-4 me-2 ${loading ? 'animate-spin' : ''}`} />
+          {t('phase7.admin_plans.refresh')}
+        </Button>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        {TABS.map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setActiveTab(id)}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+              activeTab === id
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <Icon className="w-4 h-4" />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="py-16 flex justify-center">
+          <Loader2 className="w-8 h-8 animate-spin text-slate-700" />
+        </div>
+      ) : (
+        <>
+          {/* TAB 1: PAYPAL GATEWAY & ECONOMY RULES */}
+          {activeTab === 'gateway' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                      <CreditCard className="w-5 h-5 text-blue-600" />
+                      {t('phase7.admin_plans.paypal_section_title')}
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {t('phase7.admin_plans.paypal_section_desc')}
+                    </p>
+                  </div>
+                  <Switch
+                    checked={gateway.paypal_enabled}
+                    onCheckedChange={(val) =>
+                      setGateway((prev) => ({ ...prev, paypal_enabled: val }))
+                    }
+                  />
+                </div>
+
+                <div className="rounded-xl bg-blue-50 border border-blue-100 p-3.5 text-xs text-blue-900 space-y-1">
+                  <p className="font-bold">{t('phase7.admin_plans.paypal_help_title')}</p>
+                  <p>{t('phase7.admin_plans.paypal_help_steps')}</p>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="space-y-1">
+                    <Label>{t('phase7.admin_plans.paypal_mode_label')}</Label>
+                    <select
+                      value={gateway.paypal_mode}
+                      onChange={(e) =>
+                        setGateway((prev) => ({ ...prev, paypal_mode: e.target.value }))
+                      }
+                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                    >
+                      <option value="live">{t('phase7.admin_plans.mode_live')}</option>
+                      <option value="sandbox">{t('phase7.admin_plans.mode_sandbox')}</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label>{t('phase7.admin_plans.paypal_client_id')}</Label>
+                    <Input
+                      dir="ltr"
+                      value={gateway.paypal_client_id}
+                      onChange={(e) =>
+                        setGateway((prev) => ({ ...prev, paypal_client_id: e.target.value }))
+                      }
+                      placeholder="A..."
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <Label>{t('phase7.admin_plans.paypal_client_secret')}</Label>
+                      {gateway.has_paypal_secret && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-2 py-0.5">
+                          <ShieldCheck className="w-3 h-3" />
+                          {t('phase7.admin_plans.secret_saved')}
+                        </span>
+                      )}
+                    </div>
+                    <Input
+                      dir="ltr"
+                      type="password"
+                      value={gateway.paypal_client_secret}
+                      onChange={(e) =>
+                        setGateway((prev) => ({ ...prev, paypal_client_secret: e.target.value }))
+                      }
+                      placeholder={
+                        gateway.has_paypal_secret
+                          ? '•••••••••••••••• (leave blank to keep current secret)'
+                          : 'E...'
+                      }
+                    />
+                  </div>
+                </div>
+
+                {testResult && (
+                  <div
+                    className={`rounded-xl border p-3 text-xs flex items-start gap-2 ${
+                      testResult.ok
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                        : 'bg-rose-50 border-rose-200 text-rose-800'
+                    }`}
+                  >
+                    {testResult.ok ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    )}
+                    <div>
+                      {testResult.ok
+                        ? `PayPal ${String(testResult.mode).toUpperCase()} verified (App: ${testResult.appId || 'OK'})`
+                        : testResult.message}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <Button
+                    type="button"
+                    onClick={handleSaveGateway}
+                    disabled={savingGateway}
+                    className="btn-gradient text-white"
+                  >
+                    {savingGateway ? (
+                      <Loader2 className="w-4 h-4 animate-spin me-2" />
+                    ) : (
+                      <Save className="w-4 h-4 me-2" />
+                    )}
+                    {t('phase7.admin_plans.save_settings')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleTestPayPal}
+                    disabled={testingPayPal}
+                  >
+                    {testingPayPal ? (
+                      <Loader2 className="w-4 h-4 animate-spin me-2" />
+                    ) : (
+                      <ShieldCheck className="w-4 h-4 me-2 text-blue-600" />
+                    )}
+                    {t('phase7.admin_plans.test_connection')}
+                  </Button>
+                </div>
+              </div>
+
+              {/* Economy Calibration & Anti-Arbitrage Controls */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-amber-500" />
+                    {t('phase7.admin_plans.economy_rules_title')}
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {t('phase7.admin_plans.economy_rules_desc')}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-950">
+                  {t('phase7.admin_plans.anti_arbitrage_note')}
+                </div>
+
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <Label>{t('phase7.admin_plans.gems_rate_label')}</Label>
+                    <Input
+                      type="number"
+                      min={100}
+                      max={750}
+                      value={gateway.gems_to_coins_per_1000}
+                      onChange={(e) =>
+                        setGateway((prev) => ({
+                          ...prev,
+                          gems_to_coins_per_1000: Number(e.target.value || 600),
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label>{t('phase7.admin_plans.min_gems_label')}</Label>
+                    <Input
+                      type="number"
+                      min={100}
+                      step={100}
+                      value={gateway.min_gems_conversion}
+                      onChange={(e) =>
+                        setGateway((prev) => ({
+                          ...prev,
+                          min_gems_conversion: Number(e.target.value || 1000),
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <Label>{t('phase7.admin_plans.gift_fee_label')}</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={20}
+                      value={gateway.coin_gift_fee_percent}
+                      onChange={(e) =>
+                        setGateway((prev) => ({
+                          ...prev,
+                          coin_gift_fee_percent: Number(e.target.value || 0),
+                        }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                <Button
+                  type="button"
+                  onClick={handleSaveGateway}
+                  disabled={savingGateway}
+                  className="btn-gradient text-white"
+                >
+                  {savingGateway ? (
+                    <Loader2 className="w-4 h-4 animate-spin me-2" />
+                  ) : (
+                    <Save className="w-4 h-4 me-2" />
+                  )}
+                  {t('phase7.admin_plans.save_settings')}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: VIP TIERS & SUBSCRIBERS DIRECTORY */}
+          {activeTab === 'vip' && (
+            <div className="space-y-6">
+              {/* Grant / Extend VIP Form */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+                <h2 className="text-base font-bold text-slate-900">
+                  {t('phase7.admin_plans.grant_vip_title')}
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                  <div>
+                    <Label className="text-xs">{t('phase7.admin_plans.profile_id_label')}</Label>
+                    <Input
+                      value={grantProfileId}
+                      onChange={(e) => setGrantProfileId(e.target.value)}
+                      placeholder="100025"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs">{t('phase7.admin_plans.vip_tier_label')}</Label>
+                    <select
+                      value={grantTier}
+                      onChange={(e) => setGrantTier(Number(e.target.value))}
+                      className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                    >
+                      <option value={1}>1 — Spark Week</option>
+                      <option value={2}>2 — VIP Silver</option>
+                      <option value={3}>3 — VIP Gold</option>
+                      <option value={4}>4 — VIP Platinum</option>
+                      <option value={5}>5 — VIP Diamond Elite</option>
+                    </select>
+                  </div>
+                  <div>
+                    <Label className="text-xs">{t('phase7.admin_plans.days_label')}</Label>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={3650}
+                      value={grantDays}
+                      onChange={(e) => setGrantDays(Number(e.target.value || 30))}
+                    />
+                  </div>
+                  <Button onClick={handleGrantVipById} disabled={grantingVip} className="btn-gradient text-white">
+                    {grantingVip && <Loader2 className="w-4 h-4 animate-spin me-2" />}
+                    {t('phase7.admin_plans.grant_vip_btn')}
+                  </Button>
+                </div>
+              </div>
+
+              {/* VIP Subscribers Directory */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-base font-bold text-slate-900">
+                    {t('phase7.admin_plans.vip_directory_title')} ({subscribers.length})
+                  </h2>
+                  <div className="flex gap-2">
+                    <Input
+                      value={subSearch}
+                      onChange={(e) => setSubSearch(e.target.value)}
+                      placeholder={t('phase7.admin_plans.search_vip_placeholder')}
+                      className="w-56"
+                    />
+                    <Button variant="outline" size="sm" onClick={handleSearchSubscribers}>
+                      <Search className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-start text-xs text-slate-500">
+                        <th className="py-2 px-2 text-start">User</th>
+                        <th className="py-2 px-2 text-start">Tier</th>
+                        <th className="py-2 px-2 text-start">Expires At</th>
+                        <th className="py-2 px-2 text-start">Remaining</th>
+                        <th className="py-2 px-2 text-end">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {subscribers.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="py-6 text-center text-slate-400">
+                            {t('phase7.admin_plans.no_vip_subscribers')}
+                          </td>
+                        </tr>
+                      ) : (
+                        subscribers.map((sub) => (
+                          <tr key={sub.user_id} className="border-b last:border-0">
+                            <td className="py-2.5 px-2">
+                              <div className="flex items-center gap-2">
+                                <Avatar className="h-8 w-8">
+                                  <AvatarImage src={sub.avatar_url || ''} />
+                                  <AvatarFallback>{(sub.name || 'U').slice(0, 1)}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                  <div className="font-semibold text-slate-900">{sub.name || 'User'}</div>
+                                  <div className="text-xs text-slate-500" dir="ltr">#{sub.profile_id}</div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-2 font-semibold">
+                              {VIP_LABELS[sub.vip_number] || `Tier ${sub.vip_number}`}
+                            </td>
+                            <td className="py-2.5 px-2 text-xs text-slate-600" dir="ltr">
+                              {sub.vip_until ? new Date(sub.vip_until).toLocaleString(locale) : '—'}
+                            </td>
+                            <td className="py-2.5 px-2">
+                              <span
+                                className={`inline-flex rounded-full px-2 py-0.5 text-xs font-bold ${
+                                  sub.is_expired
+                                    ? 'bg-rose-100 text-rose-700'
+                                    : 'bg-emerald-100 text-emerald-700'
+                                }`}
+                              >
+                                {sub.is_expired ? 'Expired' : `${sub.remaining_days}d`}
+                              </span>
+                            </td>
+                            <td className="py-2.5 px-2 text-end space-x-1.5">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => handleSubscriberAction(sub, 'grant_or_extend', 30)}
+                              >
+                                +30d
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                onClick={() => handleSubscriberAction(sub, 'revoke')}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Editable VIP Plans Catalog */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+                <h2 className="text-base font-bold text-slate-900">
+                  {t('phase7.admin_plans.vip_catalog_title')}
+                </h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-xs text-slate-500">
+                        <th className="py-2 px-2 text-start">Plan</th>
+                        <th className="py-2 px-2 text-start">Cycle</th>
+                        <th className="py-2 px-2 text-start">Price USD</th>
+                        <th className="py-2 px-2 text-start">Price Coins</th>
+                        <th className="py-2 px-2 text-center">Active</th>
+                        <th className="py-2 px-2 text-end">Save</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {vipPlans.map((plan) => (
+                        <tr key={plan.plan_key} className="border-b last:border-0">
+                          <td className="py-2 px-2 font-semibold">{plan.name_en}</td>
+                          <td className="py-2 px-2 text-xs text-slate-500">{plan.billing_cycle} ({plan.duration_days}d)</td>
+                          <td className="py-2 px-2">
+                            <Input
+                              type="number"
+                              step="0.01"
+                              className="w-24 h-8"
+                              value={plan.price_usd}
+                              onChange={(e) =>
+                                setVipPlans((prev) =>
+                                  prev.map((x) =>
+                                    x.plan_key === plan.plan_key
+                                      ? { ...x, price_usd: e.target.value }
+                                      : x
+                                  )
+                                )
+                              }
+                            />
+                          </td>
+                          <td className="py-2 px-2">
+                            <Input
+                              type="number"
+                              className="w-28 h-8"
+                              value={plan.price_coins}
+                              onChange={(e) =>
+                                setVipPlans((prev) =>
+                                  prev.map((x) =>
+                                    x.plan_key === plan.plan_key
+                                      ? { ...x, price_coins: e.target.value }
+                                      : x
+                                  )
+                                )
+                              }
+                            />
+                          </td>
+                          <td className="py-2 px-2 text-center">
+                            <Switch
+                              checked={Boolean(plan.is_active)}
+                              onCheckedChange={(val) =>
+                                setVipPlans((prev) =>
+                                  prev.map((x) =>
+                                    x.plan_key === plan.plan_key ? { ...x, is_active: val } : x
+                                  )
+                                )
+                              }
+                            />
+                          </td>
+                          <td className="py-2 px-2 text-end">
+                            <Button
+                              size="sm"
+                              disabled={savingPlanKey === plan.plan_key}
+                              onClick={() => handleSaveVipPlan(plan)}
+                            >
+                              {savingPlanKey === plan.plan_key ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Save className="w-3.5 h-3.5" />
+                              )}
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: RETAIL COIN PACKAGES */}
+          {activeTab === 'packs' && (
+            <div className="space-y-6">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+                <h2 className="text-base font-bold text-slate-900">
+                  {t('phase7.admin_plans.coin_packs_title')}
+                </h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-xs text-slate-500">
+                        <th className="py-2 px-2 text-start">Key</th>
+                        <th className="py-2 px-2 text-start">Name</th>
+                        <th className="py-2 px-2 text-start">USD</th>
+                        <th className="py-2 px-2 text-start">Base Coins</th>
+                        <th className="py-2 px-2 text-start">Bonus Coins</th>
+                        <th className="py-2 px-2 text-center">Popular</th>
+                        <th className="py-2 px-2 text-center">Active</th>
+                        <th className="py-2 px-2 text-end">Save</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {coinPacks.map((pack) => (
+                        <tr key={pack.pack_key} className="border-b last:border-0">
+                          <td className="py-2 px-2 font-mono text-xs">{pack.pack_key}</td>
+                          <td className="py-2 px-2">
+                            <Input
+                              className="w-36 h-8"
+                              value={pack.name_en}
+                              onChange={(e) =>
+                                setCoinPacks((prev) =>
+                                  prev.map((x) =>
+                                    x.pack_key === pack.pack_key ? { ...x, name_en: e.target.value } : x
+                                  )
+                                )
+                              }
+                            />
+                          </td>
+                          <td className="py-2 px-2">
+                            <Input
+                              type="number"
+                              step="0.01"
+                              className="w-24 h-8"
+                              value={pack.price_usd}
+                              onChange={(e) =>
+                                setCoinPacks((prev) =>
+                                  prev.map((x) =>
+                                    x.pack_key === pack.pack_key ? { ...x, price_usd: e.target.value } : x
+                                  )
+                                )
+                              }
+                            />
+                          </td>
+                          <td className="py-2 px-2">
+                            <Input
+                              type="number"
+                              className="w-28 h-8"
+                              value={pack.base_coins}
+                              onChange={(e) =>
+                                setCoinPacks((prev) =>
+                                  prev.map((x) =>
+                                    x.pack_key === pack.pack_key ? { ...x, base_coins: e.target.value } : x
+                                  )
+                                )
+                              }
+                            />
+                          </td>
+                          <td className="py-2 px-2">
+                            <Input
+                              type="number"
+                              className="w-24 h-8"
+                              value={pack.bonus_coins}
+                              onChange={(e) =>
+                                setCoinPacks((prev) =>
+                                  prev.map((x) =>
+                                    x.pack_key === pack.pack_key ? { ...x, bonus_coins: e.target.value } : x
+                                  )
+                                )
+                              }
+                            />
+                          </td>
+                          <td className="py-2 px-2 text-center">
+                            <Switch
+                              checked={Boolean(pack.is_popular)}
+                              onCheckedChange={(val) =>
+                                setCoinPacks((prev) =>
+                                  prev.map((x) =>
+                                    x.pack_key === pack.pack_key ? { ...x, is_popular: val } : x
+                                  )
+                                )
+                              }
+                            />
+                          </td>
+                          <td className="py-2 px-2 text-center">
+                            <Switch
+                              checked={Boolean(pack.is_active)}
+                              onCheckedChange={(val) =>
+                                setCoinPacks((prev) =>
+                                  prev.map((x) =>
+                                    x.pack_key === pack.pack_key ? { ...x, is_active: val } : x
+                                  )
+                                )
+                              }
+                            />
+                          </td>
+                          <td className="py-2 px-2 text-end">
+                            <Button
+                              size="sm"
+                              disabled={savingPackKey === pack.pack_key}
+                              onClick={() => handleSaveCoinPack(pack)}
+                            >
+                              {savingPackKey === pack.pack_key ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Save className="w-3.5 h-3.5" />
+                              )}
+                            </Button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Add New Coin Pack */}
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+                <h3 className="text-sm font-bold text-slate-900">
+                  {t('phase7.admin_plans.add_pack_title')}
+                </h3>
+                <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 items-end">
+                  <div>
+                    <Label className="text-xs">Key</Label>
+                    <Input
+                      value={newPack.pack_key}
+                      onChange={(e) => setNewPack((p) => ({ ...p, pack_key: e.target.value }))}
+                      placeholder="pack_250"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Name</Label>
+                    <Input
+                      value={newPack.name_en}
+                      onChange={(e) => setNewPack((p) => ({ ...p, name_en: e.target.value }))}
+                      placeholder="Imperial Pack"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs">USD</Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      value={newPack.price_usd}
+                      onChange={(e) => setNewPack((p) => ({ ...p, price_usd: e.target.value }))}
+                      placeholder="250.00"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Base Coins</Label>
+                    <Input
+                      type="number"
+                      value={newPack.base_coins}
+                      onChange={(e) => setNewPack((p) => ({ ...p, base_coins: e.target.value }))}
+                      placeholder="250000"
+                    />
+                  </div>
+                  <div>
+                    <Label className="text-xs">Bonus</Label>
+                    <Input
+                      type="number"
+                      value={newPack.bonus_coins}
+                      onChange={(e) => setNewPack((p) => ({ ...p, bonus_coins: e.target.value }))}
+                      placeholder="50000"
+                    />
+                  </div>
+                  <Button
+                    onClick={handleCreateCoinPack}
+                    disabled={savingPackKey === '__new__'}
+                    className="btn-gradient text-white"
+                  >
+                    <Plus className="w-4 h-4 me-1" />
+                    {t('phase7.admin_plans.add_btn')}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: PAYMENT ORDERS LEDGER */}
+          {activeTab === 'orders' && (
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+              <h2 className="text-base font-bold text-slate-900">
+                {t('phase7.admin_plans.orders_title')} ({orders.length})
+              </h2>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="border-b text-slate-500">
+                      <th className="py-2 px-2 text-start">Date</th>
+                      <th className="py-2 px-2 text-start">Type / Item</th>
+                      <th className="py-2 px-2 text-start">Buyer</th>
+                      <th className="py-2 px-2 text-start">Recipient</th>
+                      <th className="py-2 px-2 text-start">Amount</th>
+                      <th className="py-2 px-2 text-start">PayPal Capture ID</th>
+                      <th className="py-2 px-2 text-start">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {orders.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="py-8 text-center text-slate-400">
+                          {t('phase7.admin_plans.no_orders')}
+                        </td>
+                      </tr>
+                    ) : (
+                      orders.map((ord) => (
+                        <tr key={ord.id} className="border-b last:border-0">
+                          <td className="py-2.5 px-2 text-slate-500" dir="ltr">
+                            {new Date(ord.created_at).toLocaleString(locale)}
+                          </td>
+                          <td className="py-2.5 px-2">
+                            <span className="font-bold text-slate-900">{ord.order_kind}</span>
+                            <div className="text-slate-500 font-mono">{ord.item_key}</div>
+                          </td>
+                          <td className="py-2.5 px-2">
+                            {ord.buyer_name || 'User'} <span dir="ltr">#{ord.buyer_profile_id}</span>
+                          </td>
+                          <td className="py-2.5 px-2">
+                            {ord.recipient_name || 'User'} <span dir="ltr">#{ord.recipient_profile_id}</span>
+                          </td>
+                          <td className="py-2.5 px-2 font-bold" dir="ltr">
+                            ${Number(ord.amount_usd).toFixed(2)} {ord.currency}
+                          </td>
+                          <td className="py-2.5 px-2 font-mono text-[11px]" dir="ltr">
+                            {ord.provider_capture_id || ord.provider_order_id || '—'}
+                          </td>
+                          <td className="py-2.5 px-2">
+                            <span
+                              className={`inline-flex rounded-full px-2 py-0.5 font-bold ${
+                                ord.status === 'completed'
+                                  ? 'bg-emerald-100 text-emerald-700'
+                                  : ord.status === 'failed'
+                                    ? 'bg-rose-100 text-rose-700'
+                                    : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {ord.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

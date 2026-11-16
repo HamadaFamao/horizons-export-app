@@ -1,0 +1,261 @@
+import { supabase } from '@/lib/supabaseClient';
+
+export function emitWalletUpdated() {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event('famo-wallet-updated'));
+  window.dispatchEvent(new Event('famo-cosmetics-changed'));
+}
+
+export async function fetchEconomyConfig() {
+  const { data, error } = await supabase
+    .from('economy_platform_config')
+    .select('*')
+    .eq('id', 1)
+    .maybeSingle();
+  if (error) throw error;
+  return data || {
+    coins_per_usd: 1000,
+    gems_to_coins_per_1000: 600,
+    min_gems_conversion: 1000,
+    coin_gift_fee_percent: 5,
+    paypal_enabled: false,
+    paypal_mode: 'live',
+    paypal_client_id: '',
+    paypal_currency: 'USD',
+  };
+}
+
+export async function fetchCoinPackages(includeInactive = false) {
+  let query = supabase
+    .from('coin_packages')
+    .select('*')
+    .order('sort_order', { ascending: true })
+    .order('price_usd', { ascending: true });
+  if (!includeInactive) {
+    query = query.eq('is_active', true);
+  }
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
+}
+
+export async function fetchVipPlanCatalog(includeInactive = false) {
+  let query = supabase
+    .from('vip_plan_catalog')
+    .select('*')
+    .order('sort_order', { ascending: true });
+  if (!includeInactive) {
+    query = query.eq('is_active', true);
+  }
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
+}
+
+export async function fetchStoreCatalogItems(includeInactive = false) {
+  let query = supabase
+    .from('store_catalog_items')
+    .select('*')
+    .order('sort_order', { ascending: true });
+  if (!includeInactive) {
+    query = query.eq('is_active', true);
+  }
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
+}
+
+export async function lookupRecipientByProfileId(profileId) {
+  const numericId = Number(String(profileId || '').replace(/[^\d]/g, ''));
+  if (!Number.isFinite(numericId) || numericId <= 0) {
+    return { found: false };
+  }
+  const { data, error } = await supabase.rpc('lookup_recipient_by_profile_id', {
+    p_profile_id: numericId,
+  });
+  if (error) throw error;
+  return data || { found: false };
+}
+
+export async function listPublicRechargeAgents(countryCode = null) {
+  const { data, error } = await supabase.rpc('list_public_recharge_agents', {
+    p_country_code: countryCode || null,
+  });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function convertGemsToCoins(gemsAmount) {
+  const { data, error } = await supabase.rpc('convert_gems_to_coins', {
+    p_gems_to_convert: Number(gemsAmount),
+  });
+  if (error) throw error;
+  if (!data?.success) {
+    throw new Error(data?.error || 'Conversion failed');
+  }
+  emitWalletUpdated();
+  return data;
+}
+
+export async function giftWalletCoins({ recipientProfileId, coins, message }) {
+  const { data, error } = await supabase.rpc('gift_wallet_coins_to_user', {
+    p_recipient_profile_id: Number(recipientProfileId),
+    p_coins: Number(coins),
+    p_message: message || null,
+  });
+  if (error) throw error;
+  emitWalletUpdated();
+  return data;
+}
+
+export async function purchaseOrGiftVipWithCoins({ planKey, recipientProfileId = null, message = null }) {
+  const { data, error } = await supabase.rpc('purchase_or_gift_vip_with_coins', {
+    p_plan_key: planKey,
+    p_recipient_profile_id: recipientProfileId ? Number(recipientProfileId) : null,
+    p_message: message || null,
+  });
+  if (error) throw error;
+  emitWalletUpdated();
+  return data;
+}
+
+export async function purchaseOrGiftStoreCosmetic({ itemCode, recipientProfileId = null, message = null }) {
+  const { data, error } = await supabase.rpc('purchase_or_gift_store_cosmetic', {
+    p_item_code: itemCode,
+    p_recipient_profile_id: recipientProfileId ? Number(recipientProfileId) : null,
+    p_message: message || null,
+  });
+  if (error) throw error;
+  emitWalletUpdated();
+  return data;
+}
+
+export async function fetchWalletActivityList(userId) {
+  if (!userId) return [];
+  const { data, error } = await supabase.rpc('get_wallet_activity', {
+    p_user_id: userId,
+  });
+  if (error) throw error;
+  return data || [];
+}
+
+// ============================================================================
+// PayPal Checkout Edge Function Wrappers
+// ============================================================================
+async function invokePayPalFunction(payload) {
+  const { data, error } = await supabase.functions.invoke('paypal-checkout', {
+    body: payload,
+  });
+  if (error) {
+    const contextMsg = error?.context?.message || error?.message || 'PayPal service error';
+    throw new Error(contextMsg);
+  }
+  if (data && data.ok === false) {
+    throw new Error(data.detail || data.error || 'PayPal request failed');
+  }
+  return data;
+}
+
+export async function getPayPalPublicConfig() {
+  return invokePayPalFunction({ action: 'get-config' });
+}
+
+export async function testPayPalConnection() {
+  return invokePayPalFunction({ action: 'test-connection' });
+}
+
+export async function createPayPalOrder({ orderKind, itemKey, recipientProfileId = null, giftMessage = '' }) {
+  return invokePayPalFunction({
+    action: 'create-order',
+    orderKind,
+    itemKey: String(itemKey),
+    recipientProfileId: recipientProfileId ? Number(recipientProfileId) : null,
+    giftMessage: giftMessage || '',
+  });
+}
+
+export async function capturePayPalOrder(orderId) {
+  const res = await invokePayPalFunction({
+    action: 'capture-order',
+    orderId,
+  });
+  emitWalletUpdated();
+  return res;
+}
+
+// ============================================================================
+// Admin Economy, VIP Directory & Gateway RPCs
+// ============================================================================
+export async function adminGetEconomyGatewaySettings() {
+  const { data, error } = await supabase.rpc('admin_get_economy_gateway_settings');
+  if (error) throw error;
+  return data;
+}
+
+export async function adminSaveEconomyGatewaySettings(payload) {
+  const { data, error } = await supabase.rpc('admin_save_economy_gateway_settings', {
+    p_gems_to_coins_per_1000: Number(payload.gems_to_coins_per_1000),
+    p_min_gems_conversion: Number(payload.min_gems_conversion),
+    p_coin_gift_fee_percent: Number(payload.coin_gift_fee_percent),
+    p_paypal_enabled: Boolean(payload.paypal_enabled),
+    p_paypal_mode: payload.paypal_mode || 'live',
+    p_paypal_client_id: payload.paypal_client_id || '',
+    p_paypal_client_secret: payload.paypal_client_secret || null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminUpsertCoinPackage(pkg) {
+  const { data, error } = await supabase.rpc('admin_upsert_coin_package', {
+    p_pack_key: pkg.pack_key,
+    p_name_en: pkg.name_en,
+    p_price_usd: Number(pkg.price_usd),
+    p_base_coins: Number(pkg.base_coins),
+    p_bonus_coins: Number(pkg.bonus_coins || 0),
+    p_badge_text: pkg.badge_text || null,
+    p_is_popular: Boolean(pkg.is_popular),
+    p_is_active: Boolean(pkg.is_active),
+    p_sort_order: Number(pkg.sort_order || 10),
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminUpdateVipPlan({ plan_key, price_usd, price_coins, is_active = true }) {
+  const { data, error } = await supabase.rpc('admin_update_vip_plan', {
+    p_plan_key: plan_key,
+    p_price_usd: Number(price_usd),
+    p_price_coins: Number(price_coins),
+    p_is_active: Boolean(is_active),
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminListVipSubscribers(search = '') {
+  const { data, error } = await supabase.rpc('admin_list_vip_subscribers', {
+    p_search: search || null,
+  });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function adminManageVipSubscription({ targetUserId, action, tier = 3, days = 30 }) {
+  const { data, error } = await supabase.rpc('admin_manage_vip_subscription', {
+    p_target_user_id: targetUserId,
+    p_action: action,
+    p_tier: Number(tier || 3),
+    p_days: Number(days || 30),
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminListPaymentOrders(limit = 100) {
+  const { data, error } = await supabase.rpc('admin_list_payment_orders', {
+    p_limit: Number(limit || 100),
+  });
+  if (error) throw error;
+  return data || [];
+}

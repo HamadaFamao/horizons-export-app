@@ -1,115 +1,118 @@
 import { giftRequest } from '@/lib/giftRequest';
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/lib/supabaseClient'; // Corrected import path
+import { supabase } from '@/lib/supabaseClient';
 import { toast } from '@/components/ui/use-toast';
 
 const CoinsContext = createContext();
 
 export const useCoins = () => {
-    const context = useContext(CoinsContext);
-    if (!context) {
-        throw new Error('useCoins must be used within a CoinsProvider');
-    }
-    return context;
+  const context = useContext(CoinsContext);
+  if (!context) {
+    throw new Error('useCoins must be used within a CoinsProvider');
+  }
+  return context;
 };
 
 export const CoinsProvider = ({ children }) => {
-    const { user } = useAuth();
-    const [balance, setBalance] = useState(0);
-    const [transactions, setTransactions] = useState([]);
-    const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const [balance, setBalance] = useState(0);
+  const [gems, setGems] = useState(0);
+  const [transactions, setTransactions] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-    const fetchWalletData = useCallback(async () => {
-        if (!user) {
-            setBalance(0);
-            setTransactions([]);
-            setLoading(false);
-            return;
-        }
+  const fetchWalletData = useCallback(async () => {
+    if (!user?.id) {
+      setBalance(0);
+      setGems(0);
+      setTransactions([]);
+      setLoading(false);
+      return;
+    }
 
-        setLoading(true);
-        try {
-            const { data: wallet, error: walletError } = await supabase
-                .from('wallets')
-                .select('coins')
-                .eq('user_id', user.id)
-                .single();
+    setLoading(true);
+    try {
+      const [{ data: wallet, error: walletError }, { data: activityData }] = await Promise.all([
+        supabase.from('wallets').select('coins, gems').eq('user_id', user.id).maybeSingle(),
+        supabase.rpc('get_wallet_activity', { p_user_id: user.id }),
+      ]);
 
-            if (walletError && walletError.code !== 'PGRST116') { // PGRST116 = no row found
-                throw walletError;
-            }
-            setBalance(wallet?.coins || 0);
+      if (walletError && walletError.code !== 'PGRST116') {
+        throw walletError;
+      }
 
-            // For now, we'll keep it simple.
-            setTransactions([]);
+      setBalance(Number(wallet?.coins || 0));
+      setGems(Number(wallet?.gems || 0));
+      setTransactions(Array.isArray(activityData) ? activityData : []);
+    } catch (error) {
+      console.error('Error fetching wallet data:', error.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.id]);
 
-        } catch (error) {
-            console.error('Error fetching wallet data:', error.message);
-            toast({
-                title: 'Error',
-                description: 'Could not fetch wallet balance.',
-                variant: 'destructive',
-            });
-        } finally {
-            setLoading(false);
-        }
-    }, [user]);
+  useEffect(() => {
+    fetchWalletData();
+  }, [fetchWalletData]);
 
-    useEffect(() => {
-        fetchWalletData();
-    }, [fetchWalletData]);
-
-    const purchaseCoins = async () => {
-        if (!user) return;
-        toast({
-            title: 'Online purchase temporarily unavailable',
-            description: 'Direct online purchases will return when secure payment confirmation is available. You can still recharge through an authorized Famo Recharge Agent.',
-        });
-        return false;
+  useEffect(() => {
+    const onRefresh = () => {
+      fetchWalletData();
     };
+    window.addEventListener('famo-wallet-updated', onRefresh);
+    return () => window.removeEventListener('famo-wallet-updated', onRefresh);
+  }, [fetchWalletData]);
 
-    const sendGift = async (gift) => {
-        if (!user || !gift.receiverId) return false;
+  const sendGift = async (gift) => {
+    if (!user || !gift.receiverId) return false;
 
-        if (balance < gift.cost) {
-            toast({
-                title: 'Insufficient Coins',
-                description: 'You do not have enough coins to send this gift. Please buy more.',
-                variant: 'destructive',
-            });
-            return false;
-        }
-        
-        const { error } = await giftRequest(supabase, user.id, 'send_gift', {
-            p_sender_id: user.id,
-            p_receiver_id: gift.receiverId,
-            p_gift_type: gift.name,
-            p_coins_spent: gift.cost
-        });
-        
-        if (error) {
-            toast({ title: 'Gift Send Failed', description: error.message, variant: 'destructive' });
-            return false;
-        }
+    if (balance < gift.cost) {
+      toast({
+        title: 'Insufficient Coins',
+        description: 'You do not have enough coins to send this gift. Please buy more.',
+        variant: 'destructive',
+      });
+      return false;
+    }
 
-        setBalance(balance - gift.cost);
-        
-        toast({
-            title: 'Gift Sent! 🎁',
-            description: `You sent a ${gift.name} to ${gift.receiverName}.`,
-        });
-        return true;
-    };
-    
-    const value = {
-        balance,
-        transactions,
-        loading,
-        purchaseCoins,
-        sendGift,
-        fetchWalletData,
-    };
+    const { error } = await giftRequest(supabase, user.id, 'send_gift', {
+      p_sender_id: user.id,
+      p_receiver_id: gift.receiverId,
+      p_gift_type: gift.name,
+      p_coins_spent: gift.cost,
+    });
 
-    return <CoinsContext.Provider value={value}>{children}</CoinsContext.Provider>;
+    if (error) {
+      toast({ title: 'Gift Send Failed', description: error.message, variant: 'destructive' });
+      return false;
+    }
+
+    setBalance((prev) => Math.max(0, prev - gift.cost));
+
+    toast({
+      title: 'Gift Sent!',
+      description: `You sent a ${gift.name} to ${gift.receiverName}.`,
+    });
+    return true;
+  };
+
+  const purchaseCoins = useCallback(async () => {
+    if (typeof window !== 'undefined') {
+      window.location.assign('/wallet?tab=coins');
+    }
+    return false;
+  }, []);
+
+  const value = {
+    balance,
+    gems,
+    transactions,
+    loading,
+    purchaseCoins,
+    sendGift,
+    fetchWalletData,
+    refreshBalance: fetchWalletData,
+  };
+
+  return <CoinsContext.Provider value={value}>{children}</CoinsContext.Provider>;
 };

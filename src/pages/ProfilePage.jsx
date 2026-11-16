@@ -41,6 +41,7 @@ import UserWall from '@/components/UserWall';
 import MediaViewer from '@/components/MediaViewer';
 import KycVerificationModal from '@/components/verification/KycVerificationModal';
 import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
+import { emitWalletUpdated, fetchEconomyConfig } from '@/lib/economyService';
 import { useToast } from '@/components/ui/use-toast';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import {
@@ -140,6 +141,7 @@ export default function ProfilePage() {
   const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
   const [conversionAmount, setConversionAmount] = useState('');
   const [isConverting, setIsConverting] = useState(false);
+  const [gemsPer1000, setGemsPer1000] = useState(600);
 
   const profileTabs = useMemo(
     () => [
@@ -388,8 +390,16 @@ export default function ProfilePage() {
     refreshFamily();
   };
 
-  const handleConversionClick = () => {
+  const handleConversionClick = async () => {
     if ((profile?.gems || 0) < 1000) return;
+    try {
+      const cfg = await fetchEconomyConfig();
+      if (cfg?.gems_to_coins_per_1000) {
+        setGemsPer1000(Number(cfg.gems_to_coins_per_1000));
+      }
+    } catch {
+      /* default 600 */
+    }
     setConversionAmount('1000');
     setIsConvertModalOpen(true);
   };
@@ -429,6 +439,7 @@ export default function ProfilePage() {
           coins: (prev.coins || 0) + data.coins_added,
         }));
 
+        emitWalletUpdated();
         await refreshUserProfile(authUser.id);
         setIsConvertModalOpen(false);
       }
@@ -548,7 +559,9 @@ export default function ProfilePage() {
 
   const parsedConvertGems = parseInt(conversionAmount, 10);
   const expectedCoins =
-    parsedConvertGems >= 1000 ? Math.floor(parsedConvertGems / 10) : 0;
+    parsedConvertGems >= 1000
+      ? Math.floor((parsedConvertGems * Math.min(750, Math.max(100, gemsPer1000))) / 1000)
+      : 0;
 
   return (
     <div
@@ -1130,7 +1143,10 @@ export default function ProfilePage() {
               {t('feed_moments.profile_owner.convert_modal_desc')}
               <br />
               <span className="mt-1 inline-block text-xs text-muted-foreground">
-                {t('feed_moments.profile_owner.convert_rate_hint')}
+                {t('phase7.wallet.convert_desc', {
+                  min: (1000).toLocaleString(activeLocale),
+                  coins: gemsPer1000.toLocaleString(activeLocale),
+                })}
               </span>
             </DialogDescription>
           </DialogHeader>

@@ -99,6 +99,7 @@ const IdentityManagerPage = lazy(() => import('@/pages/admin/IdentityManagerPage
 const AdminGiftsPage = lazy(() => import('@/pages/AdminGiftsPage'));
 const AdminStaff = lazy(() => import('@/pages/admin/AdminStaff'));
 const AdminCoins = lazy(() => import('@/pages/admin/AdminCoins'));
+const AdminPlans = lazy(() => import('@/pages/admin/AdminPlans'));
 const AdminPremiumIds = lazy(() => import('@/pages/admin/AdminPremiumIds'));
 const AdminCompetitions = lazy(() => import('@/features/competitions/AdminCompetitions'));
 const AdminMessages = lazy(() => import('@/pages/admin/AdminMessages'));
@@ -578,6 +579,7 @@ function AppContent() {
               <Route path="competitions" element={<AdminCompetitions />} />
               <Route path="rewards" element={<Navigate to="/admin/competitions" replace />} />
               <Route path="coins" element={<AdminCoins />} />
+              <Route path="plans" element={<AdminPlans />} />
               <Route path="premium-ids" element={<AdminPremiumIds />} />
               <Route path="gifts" element={<AdminGiftsPage />} />
               <Route path="messages" element={<AdminMessages />} />

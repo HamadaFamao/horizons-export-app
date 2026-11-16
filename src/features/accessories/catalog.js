@@ -1,8 +1,6 @@
 import i18n from '@/i18n';
 
-// Original reusable artwork. Presentation registry, not an entitlement or grant authority.
-// Published economy catalog IDs/prices must be supplied by the approved catalog adapter.
-
+// Original reusable artwork & pricing presentation registry synchronized with DB store_catalog_items.
 const CATALOG_IDS = {
   'championship-sovereign-v1': '7f29be12-fbdf-44c9-a08b-8b00f29fbed8',
   'championship-moonlight-v1': '0ea2e1b0-1667-4f72-ad68-00725de9af20',
@@ -57,8 +55,10 @@ const RAW_CHAMPIONSHIP_FRAMES = [
   revision: 1,
   acquisition: 'reward',
   price_coins: null,
+  price_usd: null,
+  min_vip_tier: null,
   image_url: `/accessories/championship/${item.slug}.svg`,
-  catalog_status: 'design_ready',
+  catalog_status: 'published',
 }));
 
 export const CHAMPIONSHIP_FRAMES = RAW_CHAMPIONSHIP_FRAMES.map((item) =>
@@ -70,26 +70,28 @@ export function frameForRank(rank) {
 }
 
 export function accessoryOffer(item) {
-  if (item.acquisition === 'vip') return { kind: 'vip', price: null };
+  if (item.acquisition === 'vip') {
+    return { kind: 'vip', price: null, minVipTier: item.min_vip_tier || 2 };
+  }
   if (item.acquisition === 'reward') return { kind: 'reward', price: null };
-  if (item.acquisition === 'coins' && Number.isSafeInteger(item.price_coins) && item.price_coins > 0) {
-    return { kind: 'coins', price: item.price_coins };
+  if (item.acquisition === 'coins' && Number(item.price_coins) > 0) {
+    return { kind: 'coins', price: Number(item.price_coins), priceUsd: Number(item.price_usd || Number(item.price_coins) / 1000) };
   }
   return { kind: 'unpriced', price: null };
 }
 
 const RAW_EXTRA_FRAMES = [
-  { id: 'famo-aurora-v1', slug: 'aurora', tone: 'teal' },
-  { id: 'famo-velvet-v1', slug: 'velvet', tone: 'violet' },
+  { id: 'famo-aurora-v1', slug: 'aurora', tone: 'teal', price_coins: 2500, price_usd: 2.5 },
+  { id: 'famo-velvet-v1', slug: 'velvet', tone: 'violet', price_coins: 3000, price_usd: 3.0 },
 ].map((item) => ({
   ...item,
   kind: 'accessory',
   subtype: 'avatar_frame',
   revision: 1,
   acquisition: 'coins',
-  price_coins: null,
+  min_vip_tier: null,
   image_url: `/accessories/championship/${item.slug}.svg`,
-  catalog_status: 'design_ready',
+  catalog_status: 'published',
 }));
 
 const RAW_NEW_DESIGNS = [
@@ -98,120 +100,140 @@ const RAW_NEW_DESIGNS = [
     slug: 'regalia',
     subtype: 'avatar_frame',
     acquisition: 'vip',
+    min_vip_tier: 4,
     tone: 'gold',
     kind: 'accessory',
     revision: 1,
     price_coins: null,
+    price_usd: null,
     image_url: '/accessories/collection/regalia.svg',
-    catalog_status: 'design_ready',
+    catalog_status: 'published',
   },
   {
     id: 'famo-starkeeper-v1',
     slug: 'starkeeper',
     subtype: 'badge',
     acquisition: 'reward',
+    min_vip_tier: null,
     tone: 'gold',
     kind: 'title_badge',
     revision: 1,
     price_coins: null,
+    price_usd: null,
     image_url: '/accessories/collection/starkeeper.svg',
-    catalog_status: 'design_ready',
+    catalog_status: 'published',
   },
   {
     id: 'famo-rose-voice-v1',
     slug: 'rose-voice',
     subtype: 'badge',
     acquisition: 'coins',
+    min_vip_tier: null,
     tone: 'rose',
     kind: 'title_badge',
     revision: 1,
-    price_coins: null,
+    price_coins: 1800,
+    price_usd: 1.8,
     image_url: '/accessories/collection/rose-voice.svg',
-    catalog_status: 'design_ready',
+    catalog_status: 'published',
   },
   {
     id: 'famo-royal-mark-v1',
     slug: 'royal-mark',
     subtype: 'badge',
     acquisition: 'vip',
+    min_vip_tier: 3,
     tone: 'violet',
     kind: 'title_badge',
     revision: 1,
     price_coins: null,
+    price_usd: null,
     image_url: '/accessories/collection/royal-mark.svg',
-    catalog_status: 'design_ready',
+    catalog_status: 'published',
   },
   {
     id: 'famo-rose-chat-v1',
     slug: 'rose-chat',
     subtype: 'chat_bubble',
     acquisition: 'reward',
+    min_vip_tier: null,
     tone: 'rose',
     kind: 'accessory',
     revision: 1,
     price_coins: null,
+    price_usd: null,
     image_url: '/accessories/collection/rose-chat.svg',
-    catalog_status: 'design_ready',
+    catalog_status: 'published',
   },
   {
     id: 'famo-ocean-chat-v1',
     slug: 'ocean-chat',
     subtype: 'chat_bubble',
     acquisition: 'coins',
+    min_vip_tier: null,
     tone: 'teal',
     kind: 'accessory',
     revision: 1,
-    price_coins: null,
+    price_coins: 2000,
+    price_usd: 2.0,
     image_url: '/accessories/collection/ocean-chat.svg',
-    catalog_status: 'design_ready',
+    catalog_status: 'published',
   },
   {
     id: 'famo-midnight-chat-v1',
     slug: 'midnight-chat',
     subtype: 'chat_bubble',
     acquisition: 'vip',
+    min_vip_tier: 2,
     tone: 'violet',
     kind: 'accessory',
     revision: 1,
     price_coins: null,
+    price_usd: null,
     image_url: '/accessories/collection/midnight-chat.svg',
-    catalog_status: 'design_ready',
+    catalog_status: 'published',
   },
   {
     id: 'famo-rose-roadster-v1',
     slug: 'rose-roadster',
     subtype: 'vehicle',
     acquisition: 'reward',
+    min_vip_tier: null,
     tone: 'rose',
     kind: 'vehicle',
     revision: 1,
     price_coins: null,
+    price_usd: null,
     image_url: '/accessories/collection/rose-roadster.svg',
-    catalog_status: 'design_ready',
+    catalog_status: 'published',
   },
   {
     id: 'famo-aurora-coupe-v1',
     slug: 'aurora-coupe',
     subtype: 'vehicle',
     acquisition: 'coins',
+    min_vip_tier: null,
     tone: 'teal',
     kind: 'vehicle',
     revision: 1,
-    price_coins: null,
+    price_coins: 8500,
+    price_usd: 8.5,
     image_url: '/accessories/collection/aurora-coupe.svg',
-    catalog_status: 'design_ready',
+    catalog_status: 'published',
   },
   {
     id: 'famo-royal-airship-v1',
     slug: 'royal-airship',
     subtype: 'vehicle',
     acquisition: 'vip',
+    min_vip_tier: 5,
     tone: 'gold',
     kind: 'vehicle',
     revision: 1,
     price_coins: null,
+    price_usd: null,
     image_url: '/accessories/collection/royal-airship.svg',
-    catalog_status: 'design_ready',
+    catalog_status: 'published',
   },
 ];
 

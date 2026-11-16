@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Backpack, Check, Lock, RefreshCw } from 'lucide-react';
+import { Backpack, Check, RefreshCw, ShoppingBag } from 'lucide-react';
 import AvatarFrame from '@/features/accessories/AvatarFrame';
 import { STORE_COLLECTION, getCatalogItemName } from '@/features/accessories/catalog';
 import { createInventoryController } from './adapter';
 import './inventory.css';
 
-const SLOT_KEYS = ['frame', 'badge', 'chat_bubble'];
+const SLOT_KEYS = ['frame', 'badge', 'chat_bubble', 'vehicle'];
 
 function resolveInventoryItemName(item) {
   const matched = STORE_COLLECTION.find(
@@ -22,6 +22,7 @@ export function EquippedPreview({ items = [] }) {
   const frame = equipped('frame');
   const badge = equipped('badge');
   const bubble = equipped('chat_bubble');
+  const vehicle = equipped('vehicle');
   const design =
     frame &&
     STORE_COLLECTION.find((x) => x.catalog_id === frame.item_id && x.revision === frame.revision);
@@ -47,6 +48,12 @@ export function EquippedPreview({ items = [] }) {
           {bubble && <img src={bubble.image_url} alt="" />}
           <span>{t('s4.inventory.sampleGreeting')}</span>
         </div>
+        {vehicle && (
+          <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/80 px-2.5 py-1 text-xs font-semibold text-slate-700 border border-slate-200">
+            <img src={vehicle.image_url} alt="" className="w-5 h-5 object-contain" />
+            <span>{resolveInventoryItemName(vehicle)}</span>
+          </div>
+        )}
       </div>
     </section>
   );
@@ -64,11 +71,17 @@ export function InventoryView({ state, onRefresh, onEquip, arabic = false, local
     return () => clearInterval(id);
   }, []);
 
-  // Client clock can only hide a stale appearance; server remains the equip authority.
   const items = (state.data?.items || []).map((x) => ({
     ...x,
     available: x.available && (!x.expires_at || Date.parse(x.expires_at) > now),
   }));
+
+  const getOriginLabel = (item) => {
+    if (item.mode === 'vip_entitlement') return t('phase7.inventory.source_vip');
+    if (item.mode === 'store_gift') return t('phase7.inventory.source_gift');
+    if (item.mode === 'store_purchase') return t('phase7.inventory.source_store');
+    return t('s4.inventory.championshipReward');
+  };
 
   return (
     <main className="famo-bag" dir={dir}>
@@ -81,22 +94,27 @@ export function InventoryView({ state, onRefresh, onEquip, arabic = false, local
           </h1>
           <p>{t('s4.inventory.subtitle')}</p>
         </div>
-        <button
-          type="button"
-          className="bag-refresh"
-          disabled={state.busy}
-          onClick={onRefresh}
-          aria-label={t('s4.inventory.refreshAria')}
-        >
-          <RefreshCw size={19} />
-        </button>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/store"
+            className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 transition-colors"
+          >
+            <ShoppingBag size={15} />
+            {t('phase7.inventory.open_store')}
+          </Link>
+          <button
+            type="button"
+            className="bag-refresh"
+            disabled={state.busy}
+            onClick={onRefresh}
+            aria-label={t('s4.inventory.refreshAria')}
+          >
+            <RefreshCw size={19} />
+          </button>
+        </div>
       </header>
 
       {local && <p className="bag-local">{t('s4.inventory.localModeNotice')}</p>}
-      <p className="bag-notice">
-        <Lock size={15} />
-        {t('s4.inventory.purchasesClosedNotice')}
-      </p>
 
       {state.error ? (
         <div role="alert" className="bag-notice">
@@ -120,7 +138,7 @@ export function InventoryView({ state, onRefresh, onEquip, arabic = false, local
                 aria-controls="bag-panel"
                 onClick={() => setTab(key)}
               >
-                {t(`s4.inventory.slots.${key}`)}
+                {key === 'vehicle' ? t('s4.store.subtypes.vehicle') : t(`s4.inventory.slots.${key}`)}
               </button>
             ))}
           </div>
@@ -139,7 +157,7 @@ export function InventoryView({ state, onRefresh, onEquip, arabic = false, local
                     <img src={x.image_url} alt="" loading="lazy" />
                   </div>
                   <div className="bag-item-copy">
-                    <span className="bag-eyebrow">{t('s4.inventory.championshipReward')}</span>
+                    <span className="bag-eyebrow">{getOriginLabel(x)}</span>
                     <h2>{resolveInventoryItemName(x)}</h2>
                     <p>
                       {!x.available
@@ -195,8 +213,10 @@ export default function Inventory({ adapter, arabic = false, local = false }) {
     active.read();
     const refresh = () => active.read();
     window.addEventListener('focus', refresh);
+    window.addEventListener('famo-cosmetics-changed', refresh);
     return () => {
       window.removeEventListener('focus', refresh);
+      window.removeEventListener('famo-cosmetics-changed', refresh);
       active.dispose();
       if (controller.current === active) controller.current = null;
     };

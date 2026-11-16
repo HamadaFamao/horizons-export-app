@@ -56,6 +56,15 @@ export function localizeAdminSystemMessage(rawMsg, t) {
     'Premium ID offer received': 'phase6.system_notifs.premium_id_received_title',
     '🎉 Welcome to Famo!': 'phase6.system_notifs.welcome_title',
     '🎊 Famo is getting ready!': 'phase6.system_notifs.getting_ready_title',
+    'Coin Gift Received': 'phase7.system_notifs.coin_gift_received_title',
+    'Coin Pack Gift Received': 'phase7.system_notifs.coin_pack_gift_received_title',
+    'PayPal Gift Delivered': 'phase7.system_notifs.paypal_gift_delivered_title',
+    'Coins Credited Successfully': 'phase7.system_notifs.coins_credited_title',
+    'VIP Membership Gift Received': 'phase7.system_notifs.vip_gift_received_title',
+    'VIP Membership Activated': 'phase7.system_notifs.vip_activated_title',
+    'VIP Membership Update': 'phase7.system_notifs.vip_revoked_title',
+    'Store Gift Received': 'phase7.system_notifs.store_gift_received_title',
+    'Wholesale Agent Balance Credited': 'phase7.system_notifs.agent_credited_title',
   };
 
   if (titleMap[rawTitle]) {
@@ -319,6 +328,98 @@ export function localizeAdminSystemMessage(rawMsg, t) {
     matchedBody = t('phase6.system_notifs.welcome_body');
   } else if (!matchedBody && /^Every day we're making Famo better for you\./i.test(body)) {
     matchedBody = t('phase6.system_notifs.getting_ready_body');
+  }
+
+  // 13. Phase 7 Economy, Coins, VIP, Store & Recharge Agent official notices
+  if (!matchedBody) {
+    m = body.match(/^(.+?) sent you (\d+) Coins to your Famo wallet\.(?:\s*Note:\s*(.+))?$/i);
+    if (m) {
+      matchedBody = t('phase7.system_notifs.coin_gift_received_body', {
+        sender: m[1].trim(),
+        coins: Number(m[2]).toLocaleString(),
+        note: m[3] ? ` — ${m[3].trim()}` : '',
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^(.+?) sent you (\d+) Coins!(?:\s*Note:\s*(.+))?$/i);
+    if (m) {
+      matchedBody = t('phase7.system_notifs.coin_pack_gift_received_body', {
+        sender: m[1].trim(),
+        coins: Number(m[2]).toLocaleString(),
+        note: m[3] ? ` — ${m[3].trim()}` : '',
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^Your gift of (\d+) Coins was delivered to #([^.]+)\.?$/i);
+    if (m) {
+      matchedBody = t('phase7.system_notifs.paypal_gift_delivered_body', {
+        coins: Number(m[1]).toLocaleString(),
+        id: m[2].trim(),
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^(\d+) Coins were added to your Famo wallet via PayPal\.?$/i);
+    if (m) {
+      matchedBody = t('phase7.system_notifs.coins_credited_body', {
+        coins: Number(m[1]).toLocaleString(),
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^(.+?) gifted you (.+?) \((\d+) days\)\.(?:\s*Note:\s*(.+))?$/i);
+    if (m) {
+      matchedBody = t('phase7.system_notifs.vip_gift_received_body', {
+        sender: m[1].trim(),
+        plan: m[2].trim(),
+        days: Number(m[3]),
+        note: m[4] ? ` — ${m[4].trim()}` : '',
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^Your (.+?) membership is now active for (\d+) days(?: via PayPal)?\.?$/i);
+    if (m) {
+      matchedBody = t('phase7.system_notifs.vip_activated_body', {
+        plan: m[1].trim(),
+        days: Number(m[2]),
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(/^An administrator granted you VIP Tier (\d+) for (\d+) days\.?$/i);
+    if (m) {
+      matchedBody = t('phase7.system_notifs.vip_admin_granted_body', {
+        tier: Number(m[1]),
+        days: Number(m[2]),
+      });
+    } else if (/^Your VIP membership was revoked by an administrator\.?$/i.test(body)) {
+      matchedBody = t('phase7.system_notifs.vip_revoked_body');
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(
+      /^(.+?) sent you "(.+?)" from the Famo Store! Equip it in your Inventory\.(?:\s*Note:\s*(.+))?$/i
+    );
+    if (m) {
+      matchedBody = t('phase7.system_notifs.store_gift_received_body', {
+        sender: m[1].trim(),
+        item: m[2].trim(),
+        note: m[3] ? ` — ${m[3].trim()}` : '',
+      });
+    }
+  }
+  if (!matchedBody) {
+    m = body.match(
+      /^(\d+) wholesale Coins were credited to your Recharge Agent inventory via PayPal\.?$/i
+    );
+    if (m) {
+      matchedBody = t('phase7.system_notifs.agent_credited_body', {
+        coins: Number(m[1]).toLocaleString(),
+      });
+    }
   }
 
   if (matchedBody) {

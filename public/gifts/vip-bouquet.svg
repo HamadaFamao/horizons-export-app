@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <radialGradient id="gbg" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f9a8d4" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#831843" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rose" x1="28" y1="20" x2="100" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#9f1239"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="40" y1="78" x2="88" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="58" fill="url(#gbg)"/>
+  <path d="M36 68c-8-14-4-30 12-34 8-12 24-12 32 0 16 4 20 20 12 34l-28 42L36 68z" fill="#881337" opacity="0.25"/>
+  <path d="M38 66l26 44 26-44H38z" fill="#f3e8ff" stroke="#d8b4fe" stroke-width="2.5"/>
+  <circle cx="48" cy="48" r="14" fill="url(#rose)"/>
+  <circle cx="80" cy="48" r="14" fill="url(#rose)"/>
+  <circle cx="64" cy="36" r="16" fill="#f43f5e"/>
+  <circle cx="64" cy="56" r="14" fill="#e11d48"/>
+  <path d="M56 36c4-4 12-4 16 0" stroke="#ffe4e6" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="48" y="80" width="32" height="10" rx="5" fill="url(#ribbon)"/>
+  <circle cx="64" cy="85" r="5" fill="#fef08a"/>
+  <path d="M26 30l4 4m68-4l-4 4M64 14v6" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+</svg>

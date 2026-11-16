@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <radialGradient id="pglow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#312e81" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dome" x1="40" y1="22" x2="88" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a5f3fc"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="58" fill="url(#pglow)"/>
+  <path d="M44 52c0-14 20-26 20-26s20 12 20 26H44z" fill="url(#dome)" stroke="#e0f2fe" stroke-width="2"/>
+  <path d="M26 62c0-8 10-14 10-14s10 6 10 14H26zM82 62c0-8 10-14 10-14s10 6 10 14H82z" fill="#c084fc" stroke="#f3e8ff" stroke-width="1.5"/>
+  <rect x="24" y="62" width="80" height="36" rx="6" fill="#eef2ff" stroke="#818cf8" stroke-width="2.5"/>
+  <path d="M54 98V78c0-6 10-10 10-10s10 4 10 10v20H54z" fill="#4f46e5"/>
+  <rect x="33" y="72" width="12" height="16" rx="6" fill="#a5b4fc"/>
+  <rect x="83" y="72" width="12" height="16" rx="6" fill="#a5b4fc"/>
+  <rect x="16" y="98" width="96" height="8" rx="4" fill="#fbbf24"/>
+  <circle cx="64" cy="18" r="4" fill="#fde047"/>
+</svg>

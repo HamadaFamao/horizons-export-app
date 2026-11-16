@@ -7,7 +7,8 @@ import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Wallet, AlertCircle, Loader2 } from 'lucide-react';
 import PricingPackages from '@/components/recharge/PricingPackages';
-import { formatCoins } from '@/lib/pricingUtils';
+import PayPalCheckoutModal from '@/components/economy/PayPalCheckoutModal';
+import { calculatePackageDetails, formatCoins } from '@/lib/pricingUtils';
 
 export default function RechargeAgentPage() {
   const { t, i18n } = useTranslation();
@@ -18,8 +19,13 @@ export default function RechargeAgentPage() {
   const [loading, setLoading] = useState(true);
   const [packages, setPackages] = useState([]);
   const [agentBalance, setAgentBalance] = useState(0);
-  const isProcessing = false;
+  const [checkoutPkg, setCheckoutPkg] = useState(null);
   const [errorCode, setErrorCode] = useState(null);
+
+  const fetchBalance = async () => {
+    const { data } = await supabase.rpc('get_recharge_agent_balance_for_current_user');
+    setAgentBalance(data || 0);
+  };
 
   useEffect(() => {
     const initPage = async () => {
@@ -60,16 +66,9 @@ export default function RechargeAgentPage() {
     initPage();
   }, [user]);
 
-  const fetchBalance = async () => {
-    const { data } = await supabase.rpc('get_recharge_agent_balance_for_current_user');
-    setAgentBalance(data || 0);
-  };
-
-  const handlePurchase = () => {
-    toast({
-      title: t('s4.agency.rechargePage.toasts.unavailableTitle'),
-      description: t('s4.agency.rechargePage.toasts.unavailableDesc'),
-    });
+  const handlePurchase = (pkg) => {
+    if (!pkg) return;
+    setCheckoutPkg(pkg);
   };
 
   if (loading) {
@@ -103,6 +102,10 @@ export default function RechargeAgentPage() {
       </div>
     );
   }
+
+  const checkoutDetails = checkoutPkg
+    ? calculatePackageDetails(checkoutPkg.base_coins, checkoutPkg.bonus_percentage)
+    : null;
 
   return (
     <div dir={i18n.dir()} className="min-h-screen bg-gray-50 pb-20">
@@ -141,7 +144,7 @@ export default function RechargeAgentPage() {
         <PricingPackages
           packages={packages}
           onPurchase={handlePurchase}
-          isProcessing={isProcessing}
+          isProcessing={false}
         />
 
         <div className="mt-8 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-5 max-w-4xl mx-auto">
@@ -183,6 +186,31 @@ export default function RechargeAgentPage() {
           </p>
         </div>
       </div>
+
+      {checkoutPkg && (
+        <PayPalCheckoutModal
+          open={Boolean(checkoutPkg)}
+          onOpenChange={(open) => {
+            if (!open) setCheckoutPkg(null);
+          }}
+          orderKind="agent_package"
+          itemKey={String(checkoutPkg.id)}
+          title={`${checkoutPkg.name} Wholesale Package`}
+          subtitle={`${formatCoins(checkoutDetails?.totalCoins || 0)} Coins (${formatCoins(
+            checkoutPkg.base_coins
+          )} base + ${checkoutPkg.bonus_percentage}% bonus)`}
+          amountUsd={checkoutPkg.price_usd}
+          onSuccess={async () => {
+            await fetchBalance();
+            toast({
+              title: t('phase7.paypal.success_title'),
+              description: t('phase7.paypal.agent_credited_desc', {
+                coins: formatCoins(checkoutDetails?.totalCoins || 0),
+              }),
+            });
+          }}
+        />
+      )}
     </div>
   );
 }

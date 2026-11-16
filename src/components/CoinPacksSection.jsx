@@ -1,142 +1,220 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Check } from 'lucide-react';
+import { Check, Coins, Globe2, Loader2, Sparkles } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import RecipientGiftPicker from '@/components/economy/RecipientGiftPicker';
+import PayPalCheckoutModal from '@/components/economy/PayPalCheckoutModal';
+import { fetchCoinPackages } from '@/lib/economyService';
+import { useCoins } from '@/contexts/CoinsContext';
 
-export default function CoinPacksSection() {
+const FALLBACK_PACKS = [
+  { pack_key: 'pack_1', name_en: 'Starter Pack', price_usd: 1.0, base_coins: 1000, bonus_coins: 0, badge_text: null, is_popular: false },
+  { pack_key: 'pack_5', name_en: 'Spark Pack', price_usd: 5.0, base_coins: 5000, bonus_coins: 250, badge_text: '+5% Bonus', is_popular: false },
+  { pack_key: 'pack_10', name_en: 'Popular Pack', price_usd: 10.0, base_coins: 10000, bonus_coins: 800, badge_text: '+8% Popular', is_popular: true },
+  { pack_key: 'pack_25', name_en: 'Creator Pack', price_usd: 25.0, base_coins: 25000, bonus_coins: 2500, badge_text: '+10% Bonus', is_popular: false },
+  { pack_key: 'pack_50', name_en: 'Royal Pack', price_usd: 50.0, base_coins: 50000, bonus_coins: 6000, badge_text: '+12% Bonus', is_popular: false },
+  { pack_key: 'pack_100', name_en: 'Sovereign Chest', price_usd: 100.0, base_coins: 100000, bonus_coins: 15000, badge_text: 'Best Value', is_popular: false },
+];
+
+export default function CoinPacksSection({
+  isGiftMode: externalGiftMode,
+  onToggleGiftMode: externalToggleGiftMode,
+  recipient: externalRecipient,
+  onSelectRecipient: externalSelectRecipient,
+  giftMessage: externalGiftMessage,
+  onGiftMessageChange: externalGiftMessageChange,
+  hideGiftPicker = false,
+}) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
-  const [selectedPack, setSelectedPack] = useState(null);
-  const isProcessing = false;
+  const { refreshBalance } = useCoins();
 
-  const coinPacks = [
-    {
-      id: 'pack-100',
-      coins: 100,
-      price: 1.99,
-      discount: null,
-      popular: false,
-    },
-    {
-      id: 'pack-550',
-      coins: 550,
-      price: 9.99,
-      discount: 10,
-      popular: true,
-    },
-    {
-      id: 'pack-1200',
-      coins: 1200,
-      price: 19.99,
-      discount: 20,
-      popular: false,
-    },
-    {
-      id: 'pack-2500',
-      coins: 2500,
-      price: 39.99,
-      discount: 25,
-      popular: false,
-    },
-  ];
+  const [packs, setPacks] = useState(FALLBACK_PACKS);
+  const [loading, setLoading] = useState(true);
+  const [internalGiftMode, setInternalGiftMode] = useState(false);
+  const [internalRecipient, setInternalRecipient] = useState(null);
+  const [internalGiftMessage, setInternalGiftMessage] = useState('');
+  const [checkoutPack, setCheckoutPack] = useState(null);
+
+  const isGiftMode = externalGiftMode !== undefined ? externalGiftMode : internalGiftMode;
+  const setGiftMode = externalToggleGiftMode || setInternalGiftMode;
+  const recipient = externalRecipient !== undefined ? externalRecipient : internalRecipient;
+  const setRecipient = externalSelectRecipient || setInternalRecipient;
+  const giftMessage = externalGiftMessage !== undefined ? externalGiftMessage : internalGiftMessage;
+  const setGiftMessage = externalGiftMessageChange || setInternalGiftMessage;
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const data = await fetchCoinPackages();
+        if (mounted && Array.isArray(data) && data.length > 0) {
+          setPacks(data);
+        }
+      } catch {
+        /* fallback keeps UI crisp */
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const handleBuyPack = (pack) => {
-    setSelectedPack(pack.id);
+    if (isGiftMode && !recipient) return;
+    setCheckoutPack(pack);
   };
 
   return (
     <div dir={i18n.dir()} className="space-y-6 animate-in fade-in duration-500">
       <div className="text-center max-w-2xl mx-auto">
-        <h2 className="text-3xl font-bold text-gray-900 mb-3">
+        <h2 className="text-3xl font-bold text-gray-900 mb-2">
           {t('s4.economy.coinPacks.title')}
         </h2>
-        <p className="text-gray-600">{t('s4.economy.coinPacks.subtitle')}</p>
+        <p className="text-gray-600">{t('phase7.wallet.calibrated_subtitle')}</p>
       </div>
 
-      <p role="status" className="text-center text-sm text-gray-600 max-w-2xl mx-auto">
-        {t('s4.economy.coinPacks.directUnavailableNotice')}
-      </p>
+      {!hideGiftPicker && (
+        <div className="max-w-2xl mx-auto">
+          <RecipientGiftPicker
+            isGiftMode={isGiftMode}
+            onToggleGiftMode={(val) => {
+              setGiftMode(val);
+              if (!val) setRecipient(null);
+            }}
+            recipient={recipient}
+            onSelectRecipient={setRecipient}
+            giftMessage={giftMessage}
+            onGiftMessageChange={setGiftMessage}
+          />
+        </div>
+      )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-        {coinPacks.map((pack) => (
-          <div
-            key={pack.id}
-            onClick={() => handleBuyPack(pack)}
-            className={`relative rounded-2xl border-2 transition-all cursor-pointer overflow-hidden group ${
-              selectedPack === pack.id
-                ? 'border-amber-400 bg-amber-50 ring-2 ring-amber-200 ring-offset-2'
-                : 'border-gray-200 hover:border-amber-300 bg-white hover:shadow-lg'
-            }`}
-          >
-            {pack.popular && (
-              <div className="absolute top-0 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-amber-400 to-orange-500 text-white px-6 py-1 rounded-b-lg text-xs font-bold shadow-sm uppercase tracking-wider z-10">
-                {t('s4.economy.coinPacks.mostPopular')}
-              </div>
-            )}
+      {loading ? (
+        <div className="flex justify-center py-8">
+          <Loader2 className="w-7 h-7 animate-spin text-amber-500" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 max-w-5xl mx-auto">
+          {packs.map((pack) => {
+            const totalCoins = Number(pack.base_coins || 0) + Number(pack.bonus_coins || 0);
+            const bonusPct =
+              pack.base_coins > 0 && pack.bonus_coins > 0
+                ? Math.round((pack.bonus_coins / pack.base_coins) * 100)
+                : 0;
+            const disabledGift = isGiftMode && !recipient;
 
-            <div className="p-6 flex flex-col items-center text-center relative z-0">
-              {pack.discount && (
-                <div className="absolute top-4 right-4 bg-green-100 text-green-700 px-2.5 py-1 rounded-full text-xs font-bold">
-                  {t('s4.economy.coinPacks.savePercent', { discount: pack.discount })}
-                </div>
-              )}
-
-              <div className="mb-4 mt-2">
-                <div className="text-5xl font-bold text-amber-500 mb-2 drop-shadow-sm flex items-center justify-center gap-2">
-                  <span>🪙</span>
-                  {pack.coins.toLocaleString(locale)}
-                </div>
-                <p className="text-sm font-medium text-gray-500 uppercase tracking-wide">
-                  {t('s4.economy.coinPacks.coinsLabel')}
-                </p>
-              </div>
-
-              <div className="mb-6 bg-gray-50 px-6 py-2 rounded-full">
-                <div className="text-2xl font-bold text-gray-900">${pack.price.toFixed(2)}</div>
-              </div>
-
-              <div className="mb-6 text-xs text-gray-400">
-                <p>
-                  {t('s4.economy.coinPacks.perCoinCost', {
-                    cost: (pack.price / pack.coins).toFixed(4),
-                  })}
-                </p>
-              </div>
-
-              <button
-                disabled={isProcessing}
-                className={`w-full py-3 rounded-xl font-bold transition-all shadow-sm ${
-                  pack.popular
-                    ? 'bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white'
-                    : 'bg-gray-900 hover:bg-gray-800 text-white'
-                } disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 group-hover:scale-[1.02] active:scale-[0.98]`}
+            return (
+              <div
+                key={pack.pack_key}
+                className={`relative rounded-2xl border-2 transition-all overflow-hidden flex flex-col justify-between bg-white ${
+                  pack.is_popular
+                    ? 'border-amber-400 shadow-lg ring-2 ring-amber-200/70'
+                    : 'border-slate-200 hover:border-amber-300 hover:shadow-md'
+                }`}
               >
-                {isProcessing && selectedPack === pack.id ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    {t('s4.economy.coinPacks.processing')}
-                  </>
-                ) : (
-                  t('s4.economy.coinPacks.buyNow')
+                {pack.is_popular && (
+                  <div className="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-center py-1 text-xs font-bold uppercase tracking-wider">
+                    {t('s4.economy.coinPacks.mostPopular')}
+                  </div>
                 )}
-              </button>
-            </div>
+
+                <div className="p-5 flex-1 flex flex-col items-center text-center">
+                  {bonusPct > 0 && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-700 px-2.5 py-0.5 text-xs font-bold mb-3">
+                      <Sparkles className="w-3 h-3" />
+                      +{bonusPct}% (+{Number(pack.bonus_coins).toLocaleString(locale)})
+                    </span>
+                  )}
+
+                  <div className="text-sm font-bold text-slate-500 mb-1">{pack.name_en}</div>
+                  <div className="text-3xl font-black text-amber-500 flex items-center justify-center gap-2 my-1">
+                    <Coins className="w-7 h-7 text-amber-500" />
+                    <span dir="ltr">{totalCoins.toLocaleString(locale)}</span>
+                  </div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-4">
+                    {t('s4.economy.coinPacks.coinsLabel')}
+                  </p>
+
+                  <div className="bg-slate-50 border border-slate-100 px-5 py-2 rounded-full mb-5">
+                    <span className="text-2xl font-black text-slate-900" dir="ltr">
+                      ${Number(pack.price_usd).toFixed(2)}
+                    </span>
+                  </div>
+
+                  <Button
+                    type="button"
+                    disabled={disabledGift}
+                    onClick={() => handleBuyPack(pack)}
+                    className={`w-full py-5 rounded-xl font-bold transition-all ${
+                      pack.is_popular
+                        ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white'
+                        : 'bg-slate-900 hover:bg-slate-800 text-white'
+                    }`}
+                  >
+                    {disabledGift
+                      ? t('phase7.gift.select_friend_first')
+                      : isGiftMode
+                        ? t('phase7.gift.send_gift_btn')
+                        : t('s4.economy.coinPacks.buyNow')}
+                  </Button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 max-w-4xl mx-auto flex flex-wrap gap-3 items-center justify-between">
+        <div className="flex gap-3 items-start">
+          <div className="bg-blue-100 p-2 rounded-full shrink-0">
+            <Check className="w-4 h-4 text-blue-600" />
           </div>
-        ))}
+          <div>
+            <p className="text-sm text-blue-900 font-bold">
+              {t('s4.economy.coinPacks.valueTipTitle')}
+            </p>
+            <p className="text-xs text-blue-700 mt-0.5">
+              {t('phase7.wallet.agents_banner_desc')}
+            </p>
+          </div>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => navigate('/wallet?tab=agents')}
+          className="bg-white"
+        >
+          <Globe2 className="w-4 h-4 me-1.5 text-blue-600" />
+          {t('phase7.wallet.view_country_agents')}
+        </Button>
       </div>
 
-      <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 mt-8 max-w-4xl mx-auto flex gap-3 items-start">
-        <div className="bg-blue-100 p-2 rounded-full shrink-0">
-          <Check className="w-4 h-4 text-blue-600" />
-        </div>
-        <div>
-          <p className="text-sm text-blue-900 font-medium">
-            {t('s4.economy.coinPacks.valueTipTitle')}
-          </p>
-          <p className="text-sm text-blue-700 mt-0.5">
-            {t('s4.economy.coinPacks.valueTipDesc')}
-          </p>
-        </div>
-      </div>
+      {checkoutPack && (
+        <PayPalCheckoutModal
+          open={Boolean(checkoutPack)}
+          onOpenChange={(open) => {
+            if (!open) setCheckoutPack(null);
+          }}
+          orderKind="coin_pack"
+          itemKey={checkoutPack.pack_key}
+          title={`${checkoutPack.name_en} (${(
+            Number(checkoutPack.base_coins) + Number(checkoutPack.bonus_coins || 0)
+          ).toLocaleString(locale)} Coins)`}
+          subtitle={t('phase7.paypal.instant_coin_delivery')}
+          amountUsd={checkoutPack.price_usd}
+          recipient={isGiftMode ? recipient : null}
+          giftMessage={isGiftMode ? giftMessage : ''}
+          onSuccess={() => {
+            refreshBalance?.();
+          }}
+        />
+      )}
     </div>
   );
 }
