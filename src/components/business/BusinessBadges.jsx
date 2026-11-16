@@ -30,22 +30,23 @@ const CATEGORY_ICONS = {
   Store,
 };
 
-export function VerifiedCheckBadge({ verified, size = 'sm', label }) {
+export function VerifiedCheckBadge({ verified, size = 'sm', label, tone = 'dark' }) {
   const { i18n } = useTranslation();
   if (!verified) return null;
   const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
   const iconCls = size === 'lg' ? 'w-5 h-5' : size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5';
   const title = label || (isAr ? 'حساب موثّق رسمياً' : 'Officially Verified');
+  const isLight = tone === 'light';
 
   return (
     <span
       title={title}
       aria-label={title}
-      className="inline-flex items-center gap-1 text-sky-400 shrink-0"
+      className={`inline-flex items-center gap-1 shrink-0 ${isLight ? 'text-sky-600' : 'text-sky-400'}`}
     >
-      <BadgeCheck className={`${iconCls} fill-sky-500/20 text-sky-400`} />
+      <BadgeCheck className={`${iconCls} ${isLight ? 'fill-sky-500/15 text-sky-600' : 'fill-sky-500/20 text-sky-400'}`} />
       {size === 'lg' && (
-        <span className="text-[11px] font-semibold text-sky-300">
+        <span className={`text-[11px] font-semibold ${isLight ? 'text-sky-700' : 'text-sky-300'}`}>
           {isAr ? 'موثّق رسمياً' : 'Verified'}
         </span>
       )}

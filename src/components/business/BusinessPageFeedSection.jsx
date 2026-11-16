@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Camera, Clapperboard, Eye, Film, Heart, Megaphone, Play, Plus, Sparkles } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
+import PostCard from '@/components/PostCard';
 import PostUploader from '@/components/PostUploader';
 import MediaViewer from '@/components/MediaViewer';
 import ReelsFeed from '@/components/posts/ReelsFeed';
@@ -18,6 +20,7 @@ export default function BusinessPageFeedSection({
   isAr = false,
 }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { t, i18n } = useTranslation();
   const lang = i18n.resolvedLanguage || i18n.language || 'en';
 
@@ -28,8 +31,10 @@ export default function BusinessPageFeedSection({
     momentsOnly: false,
   });
   const [mediaIndex, setMediaIndex] = useState(null);
+  const [mediaActionHost, setMediaActionHost] = useState(null);
+  const playbackBridge = useRef(null);
 
-  const { pageMoments, pageStandardPosts, pageVideos, photoItems, photoIndexById } = useMemo(() => {
+  const { pageMoments, pageStandardPosts, pageVideos, mediaPosts, photoItems } = useMemo(() => {
     const moments = [];
     const standard = [];
     for (const post of detailPosts) {
@@ -38,26 +43,23 @@ export default function BusinessPageFeedSection({
     }
     const videos = standard.filter((p) => p.type === 'video' && safeMediaUrl(p.media_url || p.mediaUrl));
     const photos = standard.filter((p) => p.type === 'photo' && safeMediaUrl(p.media_url || p.mediaUrl));
-    const idxMap = new Map();
-    const mappedPhotos = photos.map((p, idx) => {
-      idxMap.set(String(p.id), idx);
-      return {
-        url: safeMediaUrl(p.media_url || p.mediaUrl),
-        type: 'photo',
-        title: p.caption || detail?.name || '',
-        poster: safeMediaUrl(p.thumbnail_url || p.thumbnailUrl) || undefined,
-      };
-    });
+    const mappedPhotos = photos.map((p) => ({
+      url: safeMediaUrl(p.media_url || p.mediaUrl),
+      type: 'photo',
+      title: p.caption || detail?.name || '',
+      poster: safeMediaUrl(p.thumbnail_url || p.thumbnailUrl) || undefined,
+      creator: p.profiles || p.identity || p.author || undefined,
+    }));
     return {
       pageMoments: moments,
       pageStandardPosts: standard,
       pageVideos: videos,
+      mediaPosts: photos,
       photoItems: mappedPhotos,
-      photoIndexById: idxMap,
     };
   }, [detailPosts, detail?.name]);
 
-  const handleOpenPost = (post) => {
+  const handleOpenPost = (post, bridge = null) => {
     if (!post) return;
     if (post.content_kind === 'moment') {
       setReelViewer({
@@ -77,8 +79,9 @@ export default function BusinessPageFeedSection({
       });
       return;
     }
-    const photoIdx = photoIndexById.get(String(post.id));
-    if (photoIdx !== undefined) {
+    const photoIdx = mediaPosts.findIndex((item) => String(item.id) === String(post.id));
+    if (photoIdx >= 0) {
+      playbackBridge.current = bridge;
       setMediaIndex(photoIdx);
       return;
     }
@@ -93,10 +96,15 @@ export default function BusinessPageFeedSection({
         initialPosts={reelViewer.posts}
         momentsOnly={reelViewer.momentsOnly}
         disablePagination
-        onClose={() => setReelViewer({ open: false, postId: null, posts: [], momentsOnly: false })}
+        onClose={() => {
+          setReelViewer({ open: false, postId: null, posts: [], momentsOnly: false });
+          onPostCreated?.();
+        }}
       />
 
       <MediaViewer
+        onActionHost={setMediaActionHost}
+        playbackBridge={playbackBridge.current}
         items={photoItems}
         index={mediaIndex}
         onIndexChange={setMediaIndex}
@@ -274,7 +282,7 @@ export default function BusinessPageFeedSection({
         </section>
       )}
 
-      {/* Standard Page Posts Grid */}
+      {/* Standard Full-Width Business Page Posts Feed (Videos, Photos & Text with Full Action Toolbar) */}
       {pageStandardPosts.length === 0 ? (
         <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-6 text-center text-xs text-white/55">
           {pageMoments.length > 0
@@ -288,70 +296,18 @@ export default function BusinessPageFeedSection({
               })}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {pageStandardPosts.map((post) => {
-            const thumb = safeMediaUrl(post.thumbnail_url || post.media_url);
-            const mediaSrc = safeMediaUrl(post.media_url || post.mediaUrl);
-            const isVideo = post.type === 'video' && Boolean(mediaSrc);
-            return (
-              <div
-                key={post.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => handleOpenPost(post)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    handleOpenPost(post);
-                  }
-                }}
-                className="cursor-pointer rounded-2xl overflow-hidden border border-white/10 bg-white/[0.04] hover:border-amber-400/40 transition flex flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-              >
-                {thumb || mediaSrc ? (
-                  <div className="relative aspect-[4/3] bg-black overflow-hidden group">
-                    {isVideo && !post.thumbnail_url ? (
-                      <video
-                        src={mediaSrc}
-                        muted
-                        playsInline
-                        preload="metadata"
-                        className="w-full h-full object-cover group-hover:scale-[1.02] transition"
-                      />
-                    ) : (
-                      <img
-                        src={thumb || mediaSrc}
-                        alt={post.caption || detail?.name || ''}
-                        className="w-full h-full object-cover group-hover:scale-[1.02] transition"
-                      />
-                    )}
-                    {isVideo && (
-                      <>
-                        <div className="pointer-events-none absolute inset-0 bg-black/20 group-hover:bg-black/10 transition" />
-                        <span className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-12 w-12 items-center justify-center rounded-full bg-black/60 text-white border border-white/25 backdrop-blur-sm group-hover:scale-110 group-hover:bg-amber-500 transition">
-                          <Play className="h-5 w-5 fill-current ms-0.5" />
-                        </span>
-                        <span className="pointer-events-none absolute top-2 end-2 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
-                          <Film className="h-3 w-3 text-amber-300" />
-                          {post.duration_seconds ? `${Math.round(post.duration_seconds)}s` : 'Video'}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                ) : (
-                  <div className="aspect-[4/3] bg-gradient-to-br from-slate-800 to-slate-950 p-4 flex items-center justify-center text-xs text-white/75 text-center">
-                    {post.caption}
-                  </div>
-                )}
-                <div className="p-3 space-y-1 flex-1 flex flex-col justify-between">
-                  <p className="text-xs text-white/90 line-clamp-2">{post.caption || detail?.name}</p>
-                  <div className="flex items-center justify-between text-[11px] text-white/50 pt-1">
-                    <span>{post.like_count || 0} ❤️</span>
-                    <span>{post.view_count || 0} 👁️</span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+        <div className="space-y-4">
+          {pageStandardPosts.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              variant="dark"
+              currentUserId={user?.id}
+              mediaActionHost={mediaPosts[mediaIndex]?.id === post.id ? mediaActionHost : null}
+              onUpdate={onPostCreated}
+              onOpenMedia={(_id, bridge) => handleOpenPost(post, bridge)}
+            />
+          ))}
         </div>
       )}
     </div>

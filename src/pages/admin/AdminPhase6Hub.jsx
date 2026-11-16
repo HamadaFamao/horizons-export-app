@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   Building2,
   CheckCircle2,
+  Clock,
   DollarSign,
   ExternalLink,
   Eye,
@@ -50,6 +51,14 @@ const STATUS_BADGE = {
   completed: 'bg-blue-50 text-blue-700 border-blue-200',
 };
 
+const GRANT_DURATIONS = [
+  { months: 1, labelEn: '1 Month', labelAr: 'شهر واحد' },
+  { months: 12, labelEn: '1 Year', labelAr: 'سنة واحدة' },
+  { months: 24, labelEn: '2 Years', labelAr: 'سنتان' },
+  { months: 36, labelEn: '3 Years', labelAr: '3 سنوات' },
+  { months: 0, labelEn: 'Permanent', labelAr: 'دائم' },
+];
+
 export default function AdminPhase6Hub() {
   const { t, i18n } = useTranslation();
   const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
@@ -80,6 +89,7 @@ export default function AdminPhase6Hub() {
   const [searchingUsers, setSearchingUsers] = useState(false);
   const [badgePageFilter, setBadgePageFilter] = useState('');
   const [badgeNote, setBadgeNote] = useState('');
+  const [badgeDurationMonths, setBadgeDurationMonths] = useState(12);
 
   // AdSense + Pricing editable state
   const [adsenseDraft, setAdsenseDraft] = useState({
@@ -93,6 +103,13 @@ export default function AdminPhase6Hub() {
     personal_coins: 2000,
     business_page_coins: 5000,
     family_creation_coins: 5000,
+  });
+  const [kycPlansDraft, setKycPlansDraft] = useState({
+    personal_monthly_coins: 500,
+    business_monthly_coins: 1500,
+    d1y: 25,
+    d2y: 35,
+    d3y: 45,
   });
   const [adRatesDraft, setAdRatesDraft] = useState({
     promoted_post: 1500,
@@ -124,6 +141,16 @@ export default function AdminPhase6Hub() {
         personal_coins: Number(cfg.kyc_fees.personal_coins ?? 2000),
         business_page_coins: Number(cfg.kyc_fees.business_page_coins ?? 5000),
         family_creation_coins: Number(cfg.kyc_fees.family_creation_coins ?? 5000),
+      });
+    }
+    if (cfg.kyc_plans) {
+      const d = cfg.kyc_plans.discounts_pct || {};
+      setKycPlansDraft({
+        personal_monthly_coins: Number(cfg.kyc_plans.personal_monthly_coins ?? 500),
+        business_monthly_coins: Number(cfg.kyc_plans.business_monthly_coins ?? 1500),
+        d1y: Number(d['1y'] ?? 25),
+        d2y: Number(d['2y'] ?? 35),
+        d3y: Number(d['3y'] ?? 45),
       });
     }
     if (cfg.ad_pricing?.daily_rates_coins) {
@@ -202,7 +229,13 @@ export default function AdminPhase6Hub() {
   const handleToggleBadge = async (targetType, targetId, nextVerified) => {
     setBusyKey(`badge-${targetType}-${targetId}`);
     try {
-      await adminSetVerificationBadge(targetType, targetId, nextVerified, badgeNote.trim() || null);
+      const res = await adminSetVerificationBadge(
+        targetType,
+        targetId,
+        nextVerified,
+        badgeNote.trim() || null,
+        badgeDurationMonths
+      );
       toast({
         title: nextVerified
           ? t('phase6.admin.badge_granted', { defaultValue: 'Official verification badge granted' })
@@ -210,7 +243,11 @@ export default function AdminPhase6Hub() {
       });
       if (targetType === 'user') {
         setBadgeUserResults((prev) =>
-          prev.map((u) => (u.id === targetId ? { ...u, verified: nextVerified } : u))
+          prev.map((u) =>
+            u.id === targetId
+              ? { ...u, verified: nextVerified, verified_until: nextVerified ? res?.verified_until || null : null }
+              : u
+          )
         );
       } else {
         await loadOverview();
@@ -350,6 +387,9 @@ export default function AdminPhase6Hub() {
     }
   };
 
+  const planPreviewQuote = (monthly, months, discount) =>
+    Math.max(0, Math.round((monthly * months * (100 - Math.max(0, Math.min(90, discount)))) / 100));
+
   const handleSavePricing = async (e) => {
     e.preventDefault();
     setBusyKey('save-pricing');
@@ -359,6 +399,16 @@ export default function AdminPhase6Hub() {
           personal_coins: Number(feesDraft.personal_coins || 2000),
           business_page_coins: Number(feesDraft.business_page_coins || 5000),
           family_creation_coins: Number(feesDraft.family_creation_coins || 5000),
+        },
+        kyc_plans: {
+          personal_monthly_coins: Math.max(0, Number(kycPlansDraft.personal_monthly_coins || 500)),
+          business_monthly_coins: Math.max(0, Number(kycPlansDraft.business_monthly_coins || 1500)),
+          discounts_pct: {
+            '1m': 0,
+            '1y': Math.max(0, Math.min(90, Number(kycPlansDraft.d1y ?? 25))),
+            '2y': Math.max(0, Math.min(90, Number(kycPlansDraft.d2y ?? 35))),
+            '3y': Math.max(0, Math.min(90, Number(kycPlansDraft.d3y ?? 45))),
+          },
         },
         ad_pricing: {
           ...(overview.config?.ad_pricing || {}),
@@ -432,6 +482,12 @@ export default function AdminPhase6Hub() {
     }
   };
 
+  const formatExpiryLabel = (verified, verifiedUntil) => {
+    if (!verified) return null;
+    if (!verifiedUntil) return isAr ? 'دائم' : 'Permanent';
+    return `${isAr ? 'حتى' : 'Until'} ${new Date(verifiedUntil).toLocaleDateString()}`;
+  };
+
   const pendingKycCount = overview.kyc_requests.filter((r) => r.status === 'pending').length;
   const pendingAdsCount = overview.ad_campaigns.filter((r) => r.status === 'pending').length;
 
@@ -500,19 +556,40 @@ export default function AdminPhase6Hub() {
               </CardTitle>
               <CardDescription className="text-xs">
                 {t('phase6.admin.badge_control_desc', {
-                  defaultValue: 'Grant or revoke verified badges manually by searching user accounts or filtering business pages.',
+                  defaultValue: 'Grant time-limited or permanent verified badges manually, or revoke them by searching user accounts or filtering business pages.',
                 })}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div>
-                <Label className="text-xs">{t('phase6.admin.badge_audit_note', { defaultValue: 'Optional Audit Note (Sent to Owner on Revoke)' })}</Label>
-                <Input
-                  value={badgeNote}
-                  onChange={(e) => setBadgeNote(e.target.value)}
-                  placeholder={t('phase6.admin.badge_note_placeholder', { defaultValue: 'Optional reason or note...' })}
-                  className="bg-white mt-1"
-                />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <Label className="text-xs">{t('phase6.admin.badge_grant_duration', { defaultValue: 'Grant Duration (Applied on Grant)' })}</Label>
+                  <div className="flex flex-wrap gap-1.5 mt-1">
+                    {GRANT_DURATIONS.map((dur) => (
+                      <button
+                        key={dur.months}
+                        type="button"
+                        onClick={() => setBadgeDurationMonths(dur.months)}
+                        className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold border transition ${
+                          badgeDurationMonths === dur.months
+                            ? 'border-sky-500 bg-sky-600 text-white'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        {isAr ? dur.labelAr : dur.labelEn}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-xs">{t('phase6.admin.badge_audit_note', { defaultValue: 'Optional Audit Note (Sent to Owner on Revoke)' })}</Label>
+                  <Input
+                    value={badgeNote}
+                    onChange={(e) => setBadgeNote(e.target.value)}
+                    placeholder={t('phase6.admin.badge_note_placeholder', { defaultValue: 'Optional reason or note...' })}
+                    className="bg-white mt-1"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -543,36 +620,44 @@ export default function AdminPhase6Hub() {
                         {t('phase6.admin.search_user_hint', { defaultValue: 'Enter a name or numeric Profile ID to grant or revoke a user badge.' })}
                       </p>
                     ) : (
-                      badgeUserResults.map((u) => (
-                        <div key={u.id} className="flex items-center justify-between gap-2 rounded-lg border p-2 text-xs">
-                          <div className="flex items-center gap-2 min-w-0">
-                            {u.avatar_url ? (
-                              <img src={u.avatar_url} alt={u.name} className="w-8 h-8 rounded-full object-cover border shrink-0" />
-                            ) : (
-                              <div className="w-8 h-8 rounded-full bg-slate-100 shrink-0" />
-                            )}
-                            <div className="min-w-0">
-                              <div className="font-semibold text-slate-900 flex items-center gap-1 truncate">
-                                <span className="truncate">{u.name || 'User'}</span>
-                                <VerifiedCheckBadge verified={u.verified} size="sm" />
+                      badgeUserResults.map((u) => {
+                        const expLabel = formatExpiryLabel(u.verified, u.verified_until);
+                        return (
+                          <div key={u.id} className="flex items-center justify-between gap-2 rounded-lg border p-2 text-xs">
+                            <div className="flex items-center gap-2 min-w-0">
+                              {u.avatar_url ? (
+                                <img src={u.avatar_url} alt={u.name} className="w-8 h-8 rounded-full object-cover border shrink-0" />
+                              ) : (
+                                <div className="w-8 h-8 rounded-full bg-slate-100 shrink-0" />
+                              )}
+                              <div className="min-w-0">
+                                <div className="font-semibold text-slate-900 flex items-center gap-1 truncate">
+                                  <span className="truncate">{u.name || 'User'}</span>
+                                  <VerifiedCheckBadge verified={u.verified} size="sm" tone="light" />
+                                </div>
+                                <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                                  <span>#{u.profile_id || '—'}</span>
+                                  {expLabel && (
+                                    <span className="text-sky-600 font-medium">• {expLabel}</span>
+                                  )}
+                                </div>
                               </div>
-                              <div className="text-[11px] text-slate-500">#{u.profile_id || '—'}</div>
                             </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={u.verified ? 'destructive' : 'default'}
+                              disabled={busyKey === `badge-user-${u.id}`}
+                              onClick={() => handleToggleBadge('user', u.id, !u.verified)}
+                              className="shrink-0 text-xs h-8"
+                            >
+                              {u.verified
+                                ? t('phase6.admin.revoke_badge', { defaultValue: 'Revoke' })
+                                : t('phase6.admin.grant_badge', { defaultValue: 'Grant Badge' })}
+                            </Button>
                           </div>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={u.verified ? 'destructive' : 'default'}
-                            disabled={busyKey === `badge-user-${u.id}`}
-                            onClick={() => handleToggleBadge('user', u.id, !u.verified)}
-                            className="shrink-0 text-xs h-8"
-                          >
-                            {u.verified
-                              ? t('phase6.admin.revoke_badge', { defaultValue: 'Revoke' })
-                              : t('phase6.admin.grant_badge', { defaultValue: 'Grant Badge' })}
-                          </Button>
-                        </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -598,32 +683,36 @@ export default function AdminPhase6Hub() {
                         {t('phase6.admin.no_business_pages', { defaultValue: 'No business pages found.' })}
                       </p>
                     ) : (
-                      filteredBadgePages.map((bp) => (
-                        <div key={bp.id} className="flex items-center justify-between gap-2 rounded-lg border p-2 text-xs">
-                          <div className="min-w-0">
-                            <div className="font-semibold text-slate-900 flex items-center gap-1.5 flex-wrap">
-                              <span className="truncate">{bp.name}</span>
-                              <VerifiedCheckBadge verified={bp.is_verified} size="sm" />
-                              <BusinessCategoryChip category={bp.category} compact />
+                      filteredBadgePages.map((bp) => {
+                        const expLabel = formatExpiryLabel(bp.is_verified, bp.verified_until);
+                        return (
+                          <div key={bp.id} className="flex items-center justify-between gap-2 rounded-lg border p-2 text-xs">
+                            <div className="min-w-0">
+                              <div className="font-semibold text-slate-900 flex items-center gap-1.5 flex-wrap">
+                                <span className="truncate">{bp.name}</span>
+                                <VerifiedCheckBadge verified={bp.is_verified} size="sm" tone="light" />
+                                <BusinessCategoryChip category={bp.category} compact />
+                              </div>
+                              <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                                <span>{bp.owner?.name || 'Owner'} (#{bp.owner?.profile_id || '—'})</span>
+                                {expLabel && <span className="text-sky-600 font-medium">• {expLabel}</span>}
+                              </div>
                             </div>
-                            <div className="text-[11px] text-slate-500">
-                              {bp.owner?.name || 'Owner'} (#{bp.owner?.profile_id || '—'})
-                            </div>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={bp.is_verified ? 'destructive' : 'default'}
+                              disabled={busyKey === `badge-business_page-${bp.id}`}
+                              onClick={() => handleToggleBadge('business_page', bp.id, !bp.is_verified)}
+                              className="shrink-0 text-xs h-8"
+                            >
+                              {bp.is_verified
+                                ? t('phase6.admin.revoke_badge', { defaultValue: 'Revoke' })
+                                : t('phase6.admin.grant_badge', { defaultValue: 'Grant Badge' })}
+                            </Button>
                           </div>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={bp.is_verified ? 'destructive' : 'default'}
-                            disabled={busyKey === `badge-business_page-${bp.id}`}
-                            onClick={() => handleToggleBadge('business_page', bp.id, !bp.is_verified)}
-                            className="shrink-0 text-xs h-8"
-                          >
-                            {bp.is_verified
-                              ? t('phase6.admin.revoke_badge', { defaultValue: 'Revoke' })
-                              : t('phase6.admin.grant_badge', { defaultValue: 'Grant Badge' })}
-                          </Button>
-                        </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -660,6 +749,13 @@ export default function AdminPhase6Hub() {
                                 ? t('phase6.admin.kyc_type_business', { defaultValue: 'Business Page KYC' })
                                 : t('phase6.admin.kyc_type_personal', { defaultValue: 'Personal Account KYC' })}
                             </Badge>
+                            {req.duration_months && (
+                              <Badge variant="outline" className="border-sky-200 bg-sky-50 text-sky-700 gap-1">
+                                <Clock className="w-3 h-3" />
+                                {req.plan_id || `${req.duration_months}m`} ({req.duration_months}{' '}
+                                {t('phase6.admin.months_short', { defaultValue: 'mo' })})
+                              </Badge>
+                            )}
                             <span className="text-xs text-amber-700 font-semibold">
                               {t('phase6.admin.escrow_label', { defaultValue: 'Escrow' })}: {Number(req.fee_coins || 0).toLocaleString()} Coins ({req.escrow_status})
                             </span>
@@ -669,7 +765,7 @@ export default function AdminPhase6Hub() {
                             {t('phase6.admin.doc', { defaultValue: 'Document' })}: {req.document_type} • {t('phase6.admin.country', { defaultValue: 'Country' })}: {req.document_country || '—'}
                             {req.business_page?.name ? ` • Page: ${req.business_page.name}` : ''}
                           </p>
-                          {req.capture_metadata?.captured_via_live_camera && (
+                          {(req.capture_metadata?.captured_via === 'famo_live_camera' || req.capture_metadata?.captured_via_live_camera) && (
                             <p className="text-xs text-emerald-700 font-medium">
                               ✔ {t('phase6.admin.live_camera_verified_meta', { defaultValue: 'Selfie with ID captured via live Famo camera' })}
                             </p>
@@ -967,7 +1063,7 @@ export default function AdminPhase6Hub() {
         <TabsContent value="pricing" className="space-y-6 mt-4">
           <Card>
             <CardHeader>
-              <CardTitle>{t('phase6.admin.pricing_title', { defaultValue: 'Verification Fees & Ad Campaign Rates (Coins)' })}</CardTitle>
+              <CardTitle>{t('phase6.admin.pricing_title', { defaultValue: 'Verification Subscriptions & Ad Campaign Rates (Coins)' })}</CardTitle>
               <CardDescription>
                 {t('phase6.admin.pricing_desc', {
                   defaultValue: 'Calibrated to 1,000 Coins = $1.00 USD with 100% automatic refunds when a request or campaign is rejected.',
@@ -975,10 +1071,93 @@ export default function AdminPhase6Hub() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleSavePricing} className="space-y-4">
+              <form onSubmit={handleSavePricing} className="space-y-5">
+                <div className="rounded-2xl border border-sky-200 bg-sky-50/40 p-4 space-y-3">
+                  <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <BadgeCheck className="w-4 h-4 text-sky-600" />
+                    {t('phase6.admin.kyc_plans_heading', {
+                      defaultValue: 'Time-Limited Verification Subscription Pricing & Multi-Year Discounts',
+                    })}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
+                    <div className="space-y-1">
+                      <Label>{t('phase6.admin.personal_monthly_coins', { defaultValue: 'Personal Base / Month' })}</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={kycPlansDraft.personal_monthly_coins}
+                        onChange={(e) => setKycPlansDraft((p) => ({ ...p, personal_monthly_coins: Number(e.target.value || 0) }))}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label>{t('phase6.admin.business_monthly_coins', { defaultValue: 'Business Base / Month' })}</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={kycPlansDraft.business_monthly_coins}
+                        onChange={(e) => setKycPlansDraft((p) => ({ ...p, business_monthly_coins: Number(e.target.value || 0) }))}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label>{t('phase6.admin.discount_1y_pct', { defaultValue: '1-Year Discount %' })}</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={90}
+                        value={kycPlansDraft.d1y}
+                        onChange={(e) => setKycPlansDraft((p) => ({ ...p, d1y: Number(e.target.value || 0) }))}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label>{t('phase6.admin.discount_2y_pct', { defaultValue: '2-Year Discount %' })}</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={90}
+                        value={kycPlansDraft.d2y}
+                        onChange={(e) => setKycPlansDraft((p) => ({ ...p, d2y: Number(e.target.value || 0) }))}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label>{t('phase6.admin.discount_3y_pct', { defaultValue: '3-Year Discount %' })}</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={90}
+                        value={kycPlansDraft.d3y}
+                        onChange={(e) => setKycPlansDraft((p) => ({ ...p, d3y: Number(e.target.value || 0) }))}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-700 pt-1">
+                    <div className="rounded-lg bg-white border p-2">
+                      <strong>{isAr ? 'معاينة اشتراك الأفراد:' : 'Personal Plans Preview:'}</strong>{' '}
+                      1m: {planPreviewQuote(kycPlansDraft.personal_monthly_coins, 1, 0).toLocaleString()} •{' '}
+                      1y: {planPreviewQuote(kycPlansDraft.personal_monthly_coins, 12, kycPlansDraft.d1y).toLocaleString()} •{' '}
+                      2y: {planPreviewQuote(kycPlansDraft.personal_monthly_coins, 24, kycPlansDraft.d2y).toLocaleString()} •{' '}
+                      3y: {planPreviewQuote(kycPlansDraft.personal_monthly_coins, 36, kycPlansDraft.d3y).toLocaleString()} Coins
+                    </div>
+                    <div className="rounded-lg bg-white border p-2">
+                      <strong>{isAr ? 'معاينة اشتراك الأعمال:' : 'Business Plans Preview:'}</strong>{' '}
+                      1m: {planPreviewQuote(kycPlansDraft.business_monthly_coins, 1, 0).toLocaleString()} •{' '}
+                      1y: {planPreviewQuote(kycPlansDraft.business_monthly_coins, 12, kycPlansDraft.d1y).toLocaleString()} •{' '}
+                      2y: {planPreviewQuote(kycPlansDraft.business_monthly_coins, 24, kycPlansDraft.d2y).toLocaleString()} •{' '}
+                      3y: {planPreviewQuote(kycPlansDraft.business_monthly_coins, 36, kycPlansDraft.d3y).toLocaleString()} Coins
+                    </div>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-1">
-                    <Label>{t('phase6.admin.fee_personal_kyc', { defaultValue: 'Personal KYC Fee (Coins)' })}</Label>
+                    <Label>{t('phase6.admin.fee_family_creation', { defaultValue: 'Family Creation Fee (Coins)' })}</Label>
+                    <Input
+                      type="number"
+                      value={feesDraft.family_creation_coins}
+                      onChange={(e) => setFeesDraft((p) => ({ ...p, family_creation_coins: Number(e.target.value) }))}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label>{t('phase6.admin.fee_personal_kyc', { defaultValue: 'Legacy Personal Reference (Coins)' })}</Label>
                     <Input
                       type="number"
                       value={feesDraft.personal_coins}
@@ -986,19 +1165,11 @@ export default function AdminPhase6Hub() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label>{t('phase6.admin.fee_business_kyc', { defaultValue: 'Business Page KYC Fee (Coins)' })}</Label>
+                    <Label>{t('phase6.admin.fee_business_kyc', { defaultValue: 'Legacy Business Reference (Coins)' })}</Label>
                     <Input
                       type="number"
                       value={feesDraft.business_page_coins}
                       onChange={(e) => setFeesDraft((p) => ({ ...p, business_page_coins: Number(e.target.value) }))}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label>{t('phase6.admin.fee_family_creation', { defaultValue: 'Family Creation Fee (Coins)' })}</Label>
-                    <Input
-                      type="number"
-                      value={feesDraft.family_creation_coins}
-                      onChange={(e) => setFeesDraft((p) => ({ ...p, family_creation_coins: Number(e.target.value) }))}
                     />
                   </div>
                 </div>

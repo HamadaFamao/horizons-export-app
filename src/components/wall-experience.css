@@ -48,8 +48,11 @@
 @media(prefers-reduced-motion:reduce) { .famo-post { transition:none; } }
 
 /* Natural video dimensions: full post width without portrait letterboxing or cropping. */
-.visitor-profile .famo-post:not(.famo-post--typing) .famo-post-video { aspect-ratio:auto!important; }
-.visitor-profile .famo-post:not(.famo-post--typing) .famo-post-video video { display:block; width:100%; height:auto; aspect-ratio:var(--post-video-ratio, auto); object-fit:contain; }
+.famo-post:not(.famo-post--typing) .famo-post-video { aspect-ratio:auto!important; background:#000; }
+.famo-post:not(.famo-post--typing) .famo-post-video video { display:block; width:100%; height:auto; max-height:min(72dvh,640px); aspect-ratio:var(--post-video-ratio, 16 / 9); object-fit:contain; margin-inline:auto; }
+.famo-post--dark .social-identity__body strong { color:#ffffff; }
+.famo-post--dark .social-identity__body small { color:rgba(255,255,255,0.6); }
+.famo-post--dark .social-identity__avatar { border-color:#111420; }
 
 /* Remove Layout's outer gutter only for the mobile visitor wall. */
 @media(max-width:639px) { .famo-layout-main:has(.visitor-profile) { padding-inline:0; } }

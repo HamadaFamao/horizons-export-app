@@ -172,12 +172,19 @@ export async function saveBusinessPage(payload) {
   return data;
 }
 
-export async function listBusinessPages({ ownerId = null, category = null, search = null, limit = 50 } = {}) {
+export async function listBusinessPages({
+  ownerId = null,
+  category = null,
+  search = null,
+  limit = 50,
+  followingOnly = false,
+} = {}) {
   const { data, error } = await supabase.rpc('list_business_pages', {
     p_owner_id: ownerId || null,
     p_category: category || null,
     p_search: search || null,
     p_limit: limit,
+    p_following_only: Boolean(followingOnly),
   });
   if (error) throw error;
   return Array.isArray(data) ? data : [];
@@ -281,6 +288,26 @@ export async function submitKycVerificationRequest(payload) {
   if (error) throw error;
   if (data && data.success === false) {
     const err = new Error(data.error || 'kyc_submit_failed');
+    err.code = data.error;
+    err.requiredCoins = data.required_coins;
+    throw err;
+  }
+  return data;
+}
+
+export async function renewVerificationSubscription({
+  targetType = 'user',
+  businessPageId = null,
+  planId = '1y',
+} = {}) {
+  const { data, error } = await supabase.rpc('renew_verification_subscription', {
+    p_target_type: targetType,
+    p_business_page_id: targetType === 'business_page' ? businessPageId : null,
+    p_plan_id: planId || '1y',
+  });
+  if (error) throw error;
+  if (data && data.success === false) {
+    const err = new Error(data.error || 'renew_verification_failed');
     err.code = data.error;
     err.requiredCoins = data.required_coins;
     throw err;
@@ -514,12 +541,19 @@ export async function adminModerateBusinessPage(pageId, patch) {
   return data;
 }
 
-export async function adminSetVerificationBadge(targetType, targetId, verified, note = null) {
+export async function adminSetVerificationBadge(
+  targetType,
+  targetId,
+  verified,
+  note = null,
+  durationMonths = 12
+) {
   const { data, error } = await supabase.rpc('admin_set_verification_badge', {
     p_target_type: targetType,
     p_target_id: targetId,
     p_verified: Boolean(verified),
     p_note: note || null,
+    p_duration_months: durationMonths === 0 || durationMonths === null ? 0 : Number(durationMonths || 12),
   });
   if (error) throw error;
   if (data && data.success === false) throw new Error(data.error || 'admin_set_verification_badge_failed');

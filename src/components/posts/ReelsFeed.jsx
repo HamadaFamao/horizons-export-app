@@ -58,6 +58,7 @@ import ContentShareDialog from '@/components/ContentShareDialog';
 import FriendsPicker from '@/components/FriendsPicker';
 import PostCaption from '@/components/PostCaption';
 import PostGiftPanel from '@/components/PostGiftPanel';
+import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import useCommentViewport from '@/hooks/useCommentViewport';
 import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
@@ -262,8 +263,12 @@ function MomentSlideBase({
                 }
               }}
             />
-            <span className="truncate text-sm font-bold text-white drop-shadow" dir="auto">
-              {authorName}
+            <span className="truncate text-sm font-bold text-white drop-shadow inline-flex items-center gap-1" dir="auto">
+              <span className="truncate">{authorName}</span>
+              <VerifiedCheckBadge
+                verified={Boolean(post.author?.verified || post.user_verified || post.profiles?.verified)}
+                size="sm"
+              />
             </span>
           </button>
 

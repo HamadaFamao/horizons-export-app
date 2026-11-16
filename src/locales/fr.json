@@ -8388,7 +8388,13 @@
     },
     "kyc": {
       "request_verify_btn": "Vérifier par caméra en direct",
-      "verified_badge_label": "Vérifié officiellement"
+      "verified_badge_label": "Vérifié officiellement",
+      "verify_account_btn": "Verify Account",
+      "renew_manage_btn": "Verified • Renew",
+      "settings_card_title": "Official Account Verification",
+      "settings_verified_until_desc": "Your official badge is active until {{date}}.",
+      "settings_verified_permanent_desc": "Your official account verification badge is permanently active.",
+      "settings_unverified_desc": "Subscribe to the official verification badge via ID + live camera check to unlock creator & family privileges."
     },
     "links": {
       "ads_center": "Centre publicitaire",
@@ -8659,7 +8665,15 @@
       "no_email": "No Email",
       "store_unavailable": "Premium ID management is not available yet.",
       "loading_permissions": "Loading permissions...",
-      "store_no_permission": "You do not have permission to access Store Administration."
+      "store_no_permission": "You do not have permission to access Store Administration.",
+      "badge_grant_duration": "Grant Duration (Applied on Grant)",
+      "months_short": "mo",
+      "kyc_plans_heading": "Time-Limited Verification Subscription Pricing & Multi-Year Discounts",
+      "personal_monthly_coins": "Personal Base / Month",
+      "business_monthly_coins": "Business Base / Month",
+      "discount_1y_pct": "1-Year Discount %",
+      "discount_2y_pct": "2-Year Discount %",
+      "discount_3y_pct": "3-Year Discount %"
     },
     "ads": {
       "promote_posts": "Promote Posts & Moments",

@@ -243,6 +243,7 @@ export function normalizeAuthor(raw, fallback = {}) {
   const name = pickFirst(a.name, a.display_name, fallback.user_name, fallback.author_name) ?? 'Famo member';
   const avatarUrl = pickFirst(a.avatar_url, a.avatarUrl, a.avatar, fallback.user_avatar, fallback.author_avatar) ?? null;
   const verified = asBool(a.verified, false);
+  const verifiedUntil = pickFirst(a.verified_until, a.verifiedUntil) ?? null;
   const isVip = asBool(pickFirst(a.is_vip, a.isVip), false);
   const isBusiness = asBool(pickFirst(a.is_business, a.isBusiness), false);
   const canReceivePostGifts =
@@ -255,6 +256,7 @@ export function normalizeAuthor(raw, fallback = {}) {
     name,
     avatarUrl,
     verified,
+    verified_until: verifiedUntil,
     isVip,
     isBusiness,
     can_receive_post_gifts: canReceivePostGifts,
@@ -392,6 +394,7 @@ export function normalizePost(input) {
     name: author.name || rawProfiles.name || 'Famo member',
     avatar_url: author.avatarUrl ?? rawProfiles.avatar_url ?? null,
     verified: author.verified || asBool(rawProfiles.verified, false),
+    verified_until: author.verified_until ?? rawProfiles.verified_until ?? null,
     is_vip: author.isVip || asBool(rawProfiles.is_vip, false),
     living_in_code: rawProfiles.living_in_code || rawProfiles.living_in_country_code || null,
   };

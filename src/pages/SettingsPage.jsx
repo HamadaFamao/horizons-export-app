@@ -22,7 +22,10 @@ import {
   KeyRound,
   ChevronRight,
   ChevronLeft,
+  BadgeCheck,
 } from 'lucide-react';
+import KycVerificationModal from '@/components/verification/KycVerificationModal';
+import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -124,6 +127,7 @@ const SettingsPage = () => {
   );
   const [loadingSettings, setLoadingSettings] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [kycModalOpen, setKycModalOpen] = useState(false);
 
   // Change Password Dialog State
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
@@ -484,6 +488,55 @@ const SettingsPage = () => {
                 </Button>
               </div>
             </section>
+
+            {/* Official Account Verification */}
+            {user?.id && (
+              <section className="settings-page__card p-6 rounded-2xl" aria-labelledby="verification-title">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2.5 flex-wrap">
+                      <BadgeCheck className="w-6 h-6 text-sky-500 shrink-0" />
+                      <h2 id="verification-title" className="text-xl font-bold">
+                        {t('phase6.kyc.settings_card_title', { defaultValue: 'Official Account Verification' })}
+                      </h2>
+                      <VerifiedCheckBadge verified={Boolean(user?.verified)} size="md" tone="light" />
+                    </div>
+                    <p className="settings-page__muted text-sm">
+                      {user?.verified
+                        ? user?.verified_until
+                          ? t('phase6.kyc.settings_verified_until_desc', {
+                              date: new Date(user.verified_until).toLocaleDateString(),
+                              defaultValue: `Your official badge is active until ${new Date(user.verified_until).toLocaleDateString()}.`,
+                            })
+                          : t('phase6.kyc.settings_verified_permanent_desc', {
+                              defaultValue: 'Your official account verification badge is permanently active.',
+                            })
+                        : t('phase6.kyc.settings_unverified_desc', {
+                            defaultValue: 'Subscribe to the official verification badge via ID + live camera check to unlock creator & family privileges.',
+                          })}
+                    </p>
+                  </div>
+                  {!(user?.verified && !user?.verified_until) && (
+                    <Button
+                      type="button"
+                      onClick={() => setKycModalOpen(true)}
+                      className="shrink-0 bg-sky-500 hover:bg-sky-600 text-white font-semibold gap-1.5"
+                    >
+                      <BadgeCheck className="w-4 h-4" />
+                      {user?.verified
+                        ? t('phase6.kyc.renew_manage_btn', { defaultValue: 'Verified • Renew' })
+                        : t('phase6.kyc.verify_account_btn', { defaultValue: 'Verify Account' })}
+                    </Button>
+                  )}
+                </div>
+                <KycVerificationModal
+                  open={kycModalOpen}
+                  onClose={() => setKycModalOpen(false)}
+                  targetType="user"
+                  onSubmitted={() => refreshUserProfile?.(user.id)}
+                />
+              </section>
+            )}
 
             {/* Canonical Famo Profile Privacy Settings (profile_privacy_get_v1 / set_v1) */}
             <ProfilePrivacySettings />

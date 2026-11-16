@@ -1,6 +1,6 @@
 // Presentation only: the existing public view remains the authority.
 // Never fall back to profiles when a row is hidden or the reader fails.
-export const PUBLIC_IDENTITY_FIELDS = 'id,profile_id,name,avatar_url,age,is_vip,vip_number,vip_until,public_badge,living_in,living_in_code,living_in_country_code,country';
+export const PUBLIC_IDENTITY_FIELDS = 'id,profile_id,name,avatar_url,age,is_vip,vip_number,vip_until,verified,verified_until,public_badge,living_in,living_in_code,living_in_country_code,country';
 export async function loadPublicIdentity(client, ids) {
   const unique = [...new Set(ids.filter(Boolean))];
   const byId = new Map();

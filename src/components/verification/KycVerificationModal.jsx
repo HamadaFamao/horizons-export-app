@@ -9,6 +9,7 @@ import {
   Loader2,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
   Upload,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -19,6 +20,7 @@ import {
   DOCUMENT_TYPES,
   getMyKycAndFamilyRequests,
   getPhase6Config,
+  renewVerificationSubscription,
   submitKycVerificationRequest,
   uploadKycPrivateFile,
 } from '@/lib/phase6Service';
@@ -27,6 +29,13 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/use-toast';
+
+const PLAN_SPECS = [
+  { id: '1m', months: 1, defaultDiscount: 0, labelAr: 'شهر واحد', labelEn: '1 Month' },
+  { id: '1y', months: 12, defaultDiscount: 25, popular: true, labelAr: 'سنة واحدة', labelEn: '1 Year' },
+  { id: '2y', months: 24, defaultDiscount: 35, labelAr: 'سنتان', labelEn: '2 Years' },
+  { id: '3y', months: 36, defaultDiscount: 45, bestValue: true, labelAr: '3 سنوات', labelEn: '3 Years' },
+];
 
 export default function KycVerificationModal({
   open,
@@ -41,9 +50,12 @@ export default function KycVerificationModal({
   const isAr = String(i18n.resolvedLanguage || i18n.language || 'en').startsWith('ar');
 
   const [step, setStep] = useState(1);
+  const [selectedPlanId, setSelectedPlanId] = useState('1y');
   const [config, setConfig] = useState(null);
   const [existingReqs, setExistingReqs] = useState([]);
+  const [userVerifInfo, setUserVerifInfo] = useState(null);
   const [liveCoins, setLiveCoins] = useState(balance || 0);
+  const [forceNewKyc, setForceNewKyc] = useState(false);
 
   const [fullLegalName, setFullLegalName] = useState('');
   const [documentType, setDocumentType] = useState('national_id');
@@ -87,6 +99,8 @@ export default function KycVerificationModal({
     }
     let active = true;
     setStep(1);
+    setForceNewKyc(false);
+    setSelectedPlanId('1y');
     setCameraError('');
     setLiveCoins(balance || 0);
 
@@ -100,6 +114,7 @@ export default function KycVerificationModal({
       if (!active) return;
       if (cfg) setConfig(cfg);
       setExistingReqs(Array.isArray(reqs?.kyc_requests) ? reqs.kyc_requests : []);
+      setUserVerifInfo(reqs?.user_verification || null);
       if (wal?.data?.coins != null) setLiveCoins(Number(wal.data.coins));
     });
 
@@ -186,12 +201,38 @@ export default function KycVerificationModal({
     );
   };
 
-  const requiredFee = useMemo(() => {
-    const fees = config?.kyc_fees || {};
-    return targetType === 'business_page'
-      ? Number(fees.business_page_coins ?? 5000)
-      : Number(fees.personal_coins ?? 2000);
+  const plans = useMemo(() => {
+    const kycPlans = config?.kyc_plans || {};
+    const discounts = kycPlans.discounts_pct || {};
+    const monthlyBase =
+      targetType === 'business_page'
+        ? Number(kycPlans.business_monthly_coins ?? 1500)
+        : Number(kycPlans.personal_monthly_coins ?? 500);
+
+    return PLAN_SPECS.map((spec) => {
+      const discountPct = Math.max(
+        0,
+        Math.min(90, Number(discounts[spec.id] ?? spec.defaultDiscount))
+      );
+      const fullPriceCoins = monthlyBase * spec.months;
+      const feeCoins = Math.max(0, Math.round((fullPriceCoins * (100 - discountPct)) / 100));
+      const effectiveMonthly = Math.round(feeCoins / spec.months);
+      return {
+        ...spec,
+        discountPct,
+        fullPriceCoins,
+        feeCoins,
+        effectiveMonthly,
+      };
+    });
   }, [config, targetType]);
+
+  const activePlan = useMemo(
+    () => plans.find((p) => p.id === selectedPlanId) || plans[1] || plans[0],
+    [plans, selectedPlanId]
+  );
+
+  const requiredFee = activePlan?.feeCoins ?? (targetType === 'business_page' ? 13500 : 4500);
 
   const matchingReqs = useMemo(() => {
     return existingReqs.filter((r) =>
@@ -203,6 +244,27 @@ export default function KycVerificationModal({
 
   const pendingReq = matchingReqs.find((r) => r.status === 'pending');
   const latestRejectedReq = matchingReqs.find((r) => r.status === 'rejected');
+  const hasApprovedReq = matchingReqs.some((r) => r.status === 'approved');
+
+  const isPermanentBadge =
+    targetType === 'business_page'
+      ? Boolean(businessPage?.is_verified && !businessPage?.verified_until)
+      : Boolean(userVerifInfo?.is_permanent ?? (user?.verified && !user?.verified_until));
+
+  const currentVerifiedUntil =
+    targetType === 'business_page' ? businessPage?.verified_until : userVerifInfo?.verified_until || user?.verified_until;
+
+  const isCurrentlyActive =
+    targetType === 'business_page'
+      ? Boolean(businessPage?.is_verified)
+      : Boolean(userVerifInfo?.verified ?? user?.verified);
+
+  const canRenewInstantly =
+    !forceNewKyc &&
+    !isPermanentBadge &&
+    (targetType === 'business_page'
+      ? Boolean(businessPage?.can_renew_verification || businessPage?.is_verified || businessPage?.verified_until || hasApprovedReq)
+      : Boolean(userVerifInfo?.can_renew_without_kyc || user?.verified || user?.verified_until || hasApprovedReq));
 
   const scrollOnFocus = (e) => {
     try {
@@ -218,6 +280,57 @@ export default function KycVerificationModal({
     if (docFrontPreview) URL.revokeObjectURL(docFrontPreview);
     setDocFrontFile(file);
     setDocFrontPreview(file.type.startsWith('image/') ? URL.createObjectURL(file) : '');
+  };
+
+  const handleInstantRenew = async () => {
+    if (!user?.id) return;
+    if (liveCoins < requiredFee) {
+      toast({
+        title: isAr ? 'رصيد العملات غير كافٍ' : 'Insufficient Coins',
+        description: isAr
+          ? `المطلوب ${requiredFee.toLocaleString()} عملة (رصيدك ${liveCoins.toLocaleString()})`
+          : `Required ${requiredFee.toLocaleString()} Coins (balance ${liveCoins.toLocaleString()})`,
+        variant: 'destructive',
+      });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await renewVerificationSubscription({
+        targetType,
+        businessPageId: targetType === 'business_page' ? businessPage?.id : null,
+        planId: selectedPlanId,
+      });
+      const untilLabel = res?.verified_until ? new Date(res.verified_until).toLocaleDateString() : '';
+      toast({
+        title: isAr ? 'تم تجديد شارة التوثيق بنجاح' : 'Verification Subscription Extended',
+        description: isAr
+          ? `الشارة نشطة الآن لمدة ${res?.duration_months || activePlan.months} شهر${untilLabel ? ` (حتى ${untilLabel})` : ''}.`
+          : `Official badge active for ${res?.duration_months || activePlan.months} months${untilLabel ? ` (until ${untilLabel})` : ''}.`,
+      });
+      await Promise.all([fetchWalletData?.(), refreshUserProfile?.(user.id)]);
+      onSubmitted?.(res);
+      onClose?.();
+    } catch (err) {
+      if (err?.code === 'initial_kyc_required') {
+        setForceNewKyc(true);
+        toast({
+          title: isAr ? 'يلزم إتمام التوثيق بالهوية أولاً' : 'Initial KYC Verification Required',
+          description: isAr
+            ? 'يرجى رفع الوثيقة والتقاط صورة الكاميرا المباشرة.'
+            : 'Please complete the initial ID + live camera check.',
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: isAr ? 'تعذر تجديد الاشتراك' : 'Renewal Failed',
+          description: err?.message || 'Verification renewal failed',
+          variant: 'destructive',
+        });
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleSubmit = async () => {
@@ -268,6 +381,7 @@ export default function KycVerificationModal({
       const res = await submitKycVerificationRequest({
         target_type: targetType,
         business_page_id: targetType === 'business_page' ? businessPage?.id : null,
+        plan_id: selectedPlanId,
         full_legal_name: fullLegalName.trim(),
         document_type: documentType,
         document_country: documentCountry,
@@ -280,10 +394,10 @@ export default function KycVerificationModal({
       toast({
         title: isAr ? 'تم إرسال طلب التوثيق بنجاح' : 'Verification Request Submitted',
         description: isAr
-          ? `تم حجز ${res.fee_coins?.toLocaleString() || requiredFee.toLocaleString()} عملة للمراجعة، وتُسترد 100% تلقائياً في حال الرفض.`
-          : `${res.fee_coins || requiredFee} Coins held in escrow and auto-refunded 100% if rejected.`,
+          ? `تم حجز ${(res.fee_coins || requiredFee).toLocaleString()} عملة لباقة ${isAr ? activePlan.labelAr : activePlan.labelEn}، وتُسترد 100% تلقائياً في حال الرفض.`
+          : `${(res.fee_coins || requiredFee).toLocaleString()} Coins held in escrow for the ${activePlan.labelEn} plan and auto-refunded 100% if rejected.`,
       });
-      await Promise.all([fetchWalletData?.(), refreshUserProfile?.()]);
+      await Promise.all([fetchWalletData?.(), refreshUserProfile?.(user.id)]);
       onSubmitted?.(res);
       onClose?.();
     } catch (err) {
@@ -303,11 +417,79 @@ export default function KycVerificationModal({
     }
   };
 
+  const renderPlanSelector = () => (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-semibold text-white/90">
+          {isAr ? 'اختر مدة اشتراك التوثيق (وفر حتى 45%)' : 'Choose Verification Plan (Save up to 45%)'}
+        </span>
+        <span className="text-[11px] text-white/60">
+          {isAr ? 'رصيدك:' : 'Balance:'}{' '}
+          <strong className={liveCoins >= requiredFee ? 'text-emerald-300' : 'text-rose-300'}>
+            {liveCoins.toLocaleString()}
+          </strong>
+        </span>
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {plans.map((plan) => {
+          const active = selectedPlanId === plan.id;
+          return (
+            <button
+              key={plan.id}
+              type="button"
+              onClick={() => setSelectedPlanId(plan.id)}
+              className={`relative rounded-2xl border p-2.5 text-start transition flex flex-col justify-between gap-1 ${
+                active
+                  ? 'border-sky-400 bg-sky-500/20 shadow-md shadow-sky-900/30'
+                  : 'border-white/15 bg-white/[0.04] hover:bg-white/[0.08]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1">
+                <span className="text-xs font-bold text-white">
+                  {isAr ? plan.labelAr : plan.labelEn}
+                </span>
+                {plan.discountPct > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${
+                      plan.bestValue
+                        ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/35'
+                        : 'bg-amber-500/25 text-amber-200 border border-amber-400/35'
+                    }`}
+                  >
+                    -{plan.discountPct}%
+                  </span>
+                )}
+              </div>
+              <div className="space-y-0.5 pt-1">
+                <div className="text-sm font-extrabold text-amber-300 flex items-center gap-1">
+                  <Coins className="w-3.5 h-3.5 shrink-0" />
+                  {plan.feeCoins.toLocaleString()}
+                </div>
+                {plan.discountPct > 0 ? (
+                  <div className="text-[10px] text-white/55">
+                    <span className="line-through me-1">{plan.fullPriceCoins.toLocaleString()}</span>
+                    <span>
+                      ({plan.effectiveMonthly.toLocaleString()}/{isAr ? 'ش' : 'mo'})
+                    </span>
+                  </div>
+                ) : (
+                  <div className="text-[10px] text-white/50">
+                    {isAr ? 'اشتراك شهري' : 'Standard monthly'}
+                  </div>
+                )}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) { stopCamera(); onClose?.(); } }}>
       <DialogContent
         dir={isAr ? 'rtl' : 'ltr'}
-        className="max-w-lg w-[95vw] max-h-[88dvh] overflow-y-auto bg-[#0f111a] border border-white/15 text-white p-4 sm:p-6"
+        className="max-w-lg w-[95vw] max-h-[90dvh] overflow-y-auto bg-[#0f111a] border border-white/15 text-white p-4 sm:p-6 space-y-3"
       >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-lg font-bold text-white">
@@ -317,41 +499,85 @@ export default function KycVerificationModal({
                 ? `توثيق صفحة الأعمال: ${businessPage?.name || ''}`
                 : `Verify Business Page: ${businessPage?.name || ''}`
               : isAr
-              ? 'طلب التوثيق الرسمي بالهوية وكاميرا فامو'
-              : 'Official Live-Camera KYC Verification'}
+              ? 'الاشتراك في شارة التوثيق الرسمية'
+              : 'Official Verification Subscription'}
           </DialogTitle>
           <DialogDescription className="text-xs text-white/65">
             {isAr
-              ? 'العلامة التجارية تحدد النشاط مجاناً، أما شارة التوثيق الرسمية فتمنحك المصداقية وتفتح إنشاء العائلات ومكافآت المبدعين.'
-              : 'Verification badge is strictly earned via ID review + live Famo camera selfie holding your ID.'}
+              ? 'العلامة التجارية تحدد النشاط مجاناً، أما شارة التوثيق الرسمية فهي اشتراك شهري أو سنوي يمنحك المصداقية الكاملة مع خصم تصاعدي للمدد الأطول.'
+              : 'Earn official verification via live-camera ID verification with monthly or discounted multi-year subscription plans.'}
           </DialogDescription>
         </DialogHeader>
 
-        {/* Step Indicator & Fee Escrow Card */}
-        <div className="rounded-2xl border border-sky-400/20 bg-sky-500/10 p-3 text-xs space-y-1.5">
-          <div className="flex items-center justify-between font-semibold text-sky-200">
-            <span className="flex items-center gap-1.5">
-              <Coins className="w-4 h-4 text-amber-300" />
-              {isAr ? 'رسوم تقديم طلب التوثيق' : 'Verification Submission Fee'}
-            </span>
-            <span className="text-amber-300 font-bold">
-              {requiredFee.toLocaleString()} {isAr ? 'عملة' : 'Coins'}
-            </span>
+        {isPermanentBadge ? (
+          <div className="rounded-2xl border border-sky-400/35 bg-sky-500/10 p-5 text-center space-y-2">
+            <BadgeCheck className="w-10 h-10 text-sky-400 mx-auto" />
+            <h4 className="font-bold text-white">
+              {isAr ? 'التوثيق الرسمي الدائم مفعّل' : 'Permanent Official Verification Active'}
+            </h4>
+            <p className="text-xs text-white/75">
+              {isAr
+                ? 'شارة التوثيق الرسمية مفعّلة بشكل دائم على هذا الحساب ولا تتطلب تجديداً.'
+                : 'Your official verification badge is permanently active and requires no renewal.'}
+            </p>
           </div>
-          <p className="text-[11px] text-white/75 leading-relaxed">
-            {isAr
-              ? 'تُحجز العملات أثناء مراجعة فريق الإدارة وتُسترد 100% تلقائياً إلى محفظتك فوراً إذا رُفض الطلب.'
-              : 'Coins are held safely during admin review and refunded 100% automatically if rejected.'}
-          </p>
-          <div className="text-[11px] text-white/80">
-            {isAr ? 'رصيدك الحالي:' : 'Your balance:'}{' '}
-            <strong className={liveCoins >= requiredFee ? 'text-emerald-300' : 'text-rose-300'}>
-              {liveCoins.toLocaleString()} {isAr ? 'عملة' : 'Coins'}
-            </strong>
-          </div>
-        </div>
+        ) : canRenewInstantly ? (
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-sky-400/30 bg-sky-500/10 p-3.5 text-xs space-y-1.5">
+              <div className="flex items-center justify-between font-bold text-sky-200">
+                <span className="flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-sky-300" />
+                  {isCurrentlyActive
+                    ? isAr ? 'التوثيق الرسمي نشط — يمكنك التمديد الفوري' : 'Verification Active — Extend Duration'
+                    : isAr ? 'انتهت صلاحية الاشتراك — تجديد فوري بضغطة واحدة' : 'Subscription Expired — 1-Click Renewal'}
+                </span>
+              </div>
+              {currentVerifiedUntil && (
+                <p className="text-[11px] text-white/80">
+                  {isCurrentlyActive
+                    ? isAr ? 'ساري حالياً حتى:' : 'Active until:'
+                    : isAr ? 'انتهى بتاريخ:' : 'Expired on:'}{' '}
+                  <strong className="text-white">{new Date(currentVerifiedUntil).toLocaleDateString()}</strong>
+                  {isCurrentlyActive && (
+                    <span className="text-emerald-300 ms-1.5">
+                      {isAr ? '(تُضاف المدة الجديدة على المتبقي)' : '(new months stack onto remaining time)'}
+                    </span>
+                  )}
+                </p>
+              )}
+            </div>
 
-        {pendingReq ? (
+            {renderPlanSelector()}
+
+            <Button
+              type="button"
+              disabled={submitting || liveCoins < requiredFee}
+              onClick={handleInstantRenew}
+              className="w-full bg-gradient-to-r from-sky-500 to-indigo-500 hover:opacity-95 text-white font-bold"
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin me-2" />
+                  {isAr ? 'جاري تفعيل التمديد...' : 'Processing Extension...'}
+                </>
+              ) : liveCoins < requiredFee ? (
+                isAr
+                  ? `الرصيد غير كافٍ (${liveCoins.toLocaleString()} / ${requiredFee.toLocaleString()} عملة)`
+                  : `Insufficient Coins (${liveCoins}/${requiredFee})`
+              ) : isAr ? (
+                `تفعيل التمديد الفوري (${activePlan.labelAr}) مقابل ${requiredFee.toLocaleString()} عملة`
+              ) : (
+                `Activate Instant Renewal (${activePlan.labelEn}) for ${requiredFee.toLocaleString()} Coins`
+              )}
+            </Button>
+
+            {pendingReq && (
+              <p className="text-[11px] text-amber-200 text-center">
+                {isAr ? 'يوجد أيضاً طلب مراجعة وثائق قيد الانتظار.' : 'A KYC document request is also pending review.'}
+              </p>
+            )}
+          </div>
+        ) : pendingReq ? (
           <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4 space-y-2 text-center">
             <FileCheck2 className="w-8 h-8 text-amber-300 mx-auto" />
             <h4 className="font-bold text-amber-100">
@@ -359,12 +585,31 @@ export default function KycVerificationModal({
             </h4>
             <p className="text-xs text-white/75">
               {isAr
-                ? 'تم استلام وثائقك وصورة الكاميرا وحجز الرسوم بنجاح. سيتم إشعارك فور انتهاء المراجعة.'
-                : 'Your documents and live-camera selfie are queued for admin review.'}
+                ? `تم استلام وثائقك وصورة الكاميرا وحجز ${Number(pendingReq.fee_coins || 0).toLocaleString()} عملة بنجاح. سيتم إشعارك فور انتهاء المراجعة.`
+                : `Your documents and live-camera selfie (${Number(pendingReq.fee_coins || 0).toLocaleString()} Coins escrowed) are queued for admin review.`}
             </p>
           </div>
         ) : (
           <>
+            {renderPlanSelector()}
+
+            <div className="rounded-2xl border border-sky-400/20 bg-sky-500/10 p-3 text-xs space-y-1">
+              <div className="flex items-center justify-between font-semibold text-sky-200">
+                <span className="flex items-center gap-1.5">
+                  <Coins className="w-4 h-4 text-amber-300" />
+                  {isAr ? 'إجمالي الاشتراك المحجوز مؤقتاً' : 'Selected Plan Escrow'}
+                </span>
+                <span className="text-amber-300 font-bold">
+                  {requiredFee.toLocaleString()} {isAr ? 'عملة' : 'Coins'}
+                </span>
+              </div>
+              <p className="text-[11px] text-white/75 leading-relaxed">
+                {isAr
+                  ? 'تُحجز العملات أثناء مراجعة فريق الإدارة وتُسترد 100% تلقائياً إلى محفظتك فوراً إذا رُفض الطلب.'
+                  : 'Coins are held safely during admin review and refunded 100% automatically if rejected.'}
+              </p>
+            </div>
+
             {latestRejectedReq && (
               <div className="rounded-xl border border-rose-400/30 bg-rose-500/10 p-3 text-xs text-rose-100 flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
@@ -608,6 +853,13 @@ export default function KycVerificationModal({
                   <div className="flex justify-between">
                     <span className="text-white/60">{isAr ? 'الاسم القانوني:' : 'Legal Name:'}</span>
                     <span className="font-semibold text-white">{fullLegalName}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-white/60">{isAr ? 'الباقة المختارة:' : 'Selected Plan:'}</span>
+                    <span className="font-semibold text-sky-300">
+                      {isAr ? activePlan.labelAr : activePlan.labelEn}
+                      {activePlan.discountPct > 0 ? ` (-${activePlan.discountPct}%)` : ''}
+                    </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-white/60">{isAr ? 'نوع الوثيقة:' : 'Document:'}</span>

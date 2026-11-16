@@ -133,7 +133,7 @@ BEGIN
   RAISE NOTICE 'PASS TEST 1: Business Page category/verified separation & commercial audio enforcement';
 
   -- ============================================================================
-  -- TEST 2: KYC Live-Camera Gate + 2000 Coin Escrow + 100% Auto-Refund + Approval
+  -- TEST 2: KYC Live-Camera Gate + 1Y Subscription Escrow (4500) + 100% Auto-Refund + Approval
   -- ============================================================================
   UPDATE public.wallets SET coins = 20000 WHERE user_id = v_user_a;
 
@@ -152,6 +152,7 @@ BEGIN
 
   v_res := public.submit_kyc_verification_request(jsonb_build_object(
     'target_type', 'user',
+    'plan_id', '1y',
     'full_legal_name', 'User A Legal',
     'document_type', 'national_id',
     'document_country', 'SA',
@@ -159,13 +160,13 @@ BEGIN
     'live_selfie_with_id_path', v_user_a::text || '/selfie.jpg',
     'capture_metadata', jsonb_build_object('captured_via', 'famo_live_camera')
   ));
-  IF NOT COALESCE((v_res->>'success')::boolean, false) OR (v_res->>'fee_coins')::int <> 2000 THEN
+  IF NOT COALESCE((v_res->>'success')::boolean, false) OR (v_res->>'fee_coins')::int <> 4500 THEN
     RAISE EXCEPTION 'TEST2_FAIL live KYC submit failed: %', v_res;
   END IF;
   v_kyc_id := (v_res->>'request_id')::uuid;
   SELECT coins INTO v_coins FROM public.wallets WHERE user_id = v_user_a;
-  IF v_coins <> 18000 THEN
-    RAISE EXCEPTION 'TEST2_FAIL expected 18000 coins after KYC escrow, got %', v_coins;
+  IF v_coins <> 15500 THEN
+    RAISE EXCEPTION 'TEST2_FAIL expected 15500 coins after KYC escrow, got %', v_coins;
   END IF;
 
   -- Admin rejects KYC -> 100% auto-refund
@@ -187,6 +188,7 @@ BEGIN
 
   v_res := public.submit_kyc_verification_request(jsonb_build_object(
     'target_type', 'user',
+    'plan_id', '1y',
     'full_legal_name', 'User A Legal',
     'document_type', 'national_id',
     'document_country', 'SA',
@@ -206,8 +208,8 @@ BEGIN
     RAISE EXCEPTION 'TEST2_FAIL profile verified not set true';
   END IF;
   SELECT coins INTO v_coins FROM public.wallets WHERE user_id = v_user_a;
-  IF v_coins <> 18000 THEN
-    RAISE EXCEPTION 'TEST2_FAIL expected 18000 coins after KYC approve, got %', v_coins;
+  IF v_coins <> 15500 THEN
+    RAISE EXCEPTION 'TEST2_FAIL expected 15500 coins after KYC approve, got %', v_coins;
   END IF;
   RAISE NOTICE 'PASS TEST 2: KYC Live Camera gate, 100%% auto-refund on rejection & verification approval';
 
@@ -231,16 +233,16 @@ BEGIN
   END IF;
   v_fam_req_id := (v_res->>'request_id')::uuid;
   SELECT coins INTO v_coins FROM public.wallets WHERE user_id = v_user_a;
-  IF v_coins <> 13000 THEN
-    RAISE EXCEPTION 'TEST3_FAIL expected 13000 coins after family escrow, got %', v_coins;
+  IF v_coins <> 10500 THEN
+    RAISE EXCEPTION 'TEST3_FAIL expected 10500 coins after family escrow, got %', v_coins;
   END IF;
 
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin, 'session_id', v_admin_sid, 'role', 'authenticated')::text, true);
   PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
   v_res := public.admin_review_family_creation_request(v_fam_req_id, 'rejected', 'test refund');
   SELECT coins INTO v_coins FROM public.wallets WHERE user_id = v_user_a;
-  IF v_coins <> 18000 THEN
-    RAISE EXCEPTION 'TEST3_FAIL expected 18000 coins after family reject refund, got %', v_coins;
+  IF v_coins <> 15500 THEN
+    RAISE EXCEPTION 'TEST3_FAIL expected 15500 coins after family reject refund, got %', v_coins;
   END IF;
 
   PERFORM set_config('request.jwt.claims', json_build_object('sub', v_user_a, 'session_id', v_sid_a, 'role', 'authenticated')::text, true);
@@ -882,5 +884,196 @@ BEGIN
 
   RAISE NOTICE 'PASS TEST 9: v_staff_users managers, can_manage_store RPC gating, Moment business attachment & Visual Content business card';
 END $verify_p6_round3$;
+
+DO $verify_p6_round4$
+DECLARE
+  v_admin uuid := '28e8666b-f7b0-434e-92f6-3106267f4663'::uuid;
+  v_admin_sid uuid := gen_random_uuid();
+  v_user10 uuid := gen_random_uuid();
+  v_sid10 uuid := gen_random_uuid();
+  v_follower10 uuid := gen_random_uuid();
+  v_sid_fol10 uuid := gen_random_uuid();
+  v_q jsonb;
+  v_res jsonb;
+  v_kyc_id uuid;
+  v_bp10_followed uuid;
+  v_bp10_unfollowed uuid;
+  v_until_1 timestamptz;
+  v_until_2 timestamptz;
+  v_coins integer;
+  v_view_verif boolean;
+  v_auth_verif boolean;
+  v_list jsonb;
+  v_sys_msgs jsonb;
+  v_bad_actor_notifs integer;
+  v_has_msg_col boolean;
+BEGIN
+  -- 10A. Subscription Quotes (1m / 1y -25% / 2y -35% / 3y -45%)
+  v_q := public.compute_kyc_plan_quote('user', '1m');
+  IF (v_q->>'fee_coins')::int <> 500 THEN RAISE EXCEPTION 'TEST10_FAIL user 1m expected 500, got %', v_q; END IF;
+  v_q := public.compute_kyc_plan_quote('user', '1y');
+  IF (v_q->>'fee_coins')::int <> 4500 THEN RAISE EXCEPTION 'TEST10_FAIL user 1y expected 4500, got %', v_q; END IF;
+  v_q := public.compute_kyc_plan_quote('user', '2y');
+  IF (v_q->>'fee_coins')::int <> 7800 THEN RAISE EXCEPTION 'TEST10_FAIL user 2y expected 7800, got %', v_q; END IF;
+  v_q := public.compute_kyc_plan_quote('user', '3y');
+  IF (v_q->>'fee_coins')::int <> 9900 THEN RAISE EXCEPTION 'TEST10_FAIL user 3y expected 9900, got %', v_q; END IF;
+
+  v_q := public.compute_kyc_plan_quote('business_page', '1m');
+  IF (v_q->>'fee_coins')::int <> 1500 THEN RAISE EXCEPTION 'TEST10_FAIL bp 1m expected 1500, got %', v_q; END IF;
+  v_q := public.compute_kyc_plan_quote('business_page', '1y');
+  IF (v_q->>'fee_coins')::int <> 13500 THEN RAISE EXCEPTION 'TEST10_FAIL bp 1y expected 13500, got %', v_q; END IF;
+  v_q := public.compute_kyc_plan_quote('business_page', '2y');
+  IF (v_q->>'fee_coins')::int <> 23400 THEN RAISE EXCEPTION 'TEST10_FAIL bp 2y expected 23400, got %', v_q; END IF;
+  v_q := public.compute_kyc_plan_quote('business_page', '3y');
+  IF (v_q->>'fee_coins')::int <> 29700 THEN RAISE EXCEPTION 'TEST10_FAIL bp 3y expected 29700, got %', v_q; END IF;
+
+  -- Setup synthetic test users
+  INSERT INTO auth.users (id, email, is_sso_user, is_anonymous)
+  VALUES
+    (v_user10, 'p10_u_' || replace(v_user10::text, '-', '') || '@test.famo', false, false),
+    (v_follower10, 'p10_f_' || replace(v_follower10::text, '-', '') || '@test.famo', false, false);
+
+  INSERT INTO auth.sessions (id, user_id)
+  VALUES
+    (v_admin_sid, v_admin),
+    (v_sid10, v_user10),
+    (v_sid_fol10, v_follower10);
+
+  INSERT INTO public.profiles (id, name, avatar_url, verified, is_blocked)
+  VALUES
+    (v_user10, 'SubUser10', 'https://example.com/u10.jpg', false, false),
+    (v_follower10, 'Follower10', 'https://example.com/f10.jpg', false, false)
+  ON CONFLICT (id) DO UPDATE SET
+    name = EXCLUDED.name,
+    avatar_url = EXCLUDED.avatar_url,
+    verified = false,
+    verified_until = NULL,
+    is_blocked = false;
+
+  PERFORM public.ensure_wallet(v_user10);
+  PERFORM public.ensure_wallet(v_follower10);
+  UPDATE public.wallets SET coins = 20000 WHERE user_id = v_user10;
+
+  -- 10B. Initial KYC (1y) + Admin Approval sets verified_until + Official System Notification
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_user10, 'session_id', v_sid10, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_user10::text, true);
+
+  v_res := public.submit_kyc_verification_request(jsonb_build_object(
+    'target_type', 'user',
+    'plan_id', '1y',
+    'full_legal_name', 'Sub User Legal',
+    'document_type', 'national_id',
+    'document_country', 'SA',
+    'document_front_path', v_user10::text || '/f10.jpg',
+    'live_selfie_with_id_path', v_user10::text || '/s10.jpg',
+    'capture_metadata', jsonb_build_object('captured_via', 'famo_live_camera')
+  ));
+  IF NOT COALESCE((v_res->>'success')::boolean, false) OR (v_res->>'fee_coins')::int <> 4500 THEN
+    RAISE EXCEPTION 'TEST10_FAIL submit_kyc_verification_request failed: %', v_res;
+  END IF;
+  v_kyc_id := (v_res->>'request_id')::uuid;
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_admin, 'session_id', v_admin_sid, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_admin::text, true);
+  v_res := public.admin_review_kyc_request(v_kyc_id, 'approved', 'ok 1y');
+  IF NOT COALESCE((v_res->>'success')::boolean, false) THEN
+    RAISE EXCEPTION 'TEST10_FAIL admin_review_kyc_request approve failed: %', v_res;
+  END IF;
+
+  SELECT verified_until INTO v_until_1 FROM public.profiles WHERE id = v_user10;
+  IF v_until_1 IS NULL OR v_until_1 < now() + interval '11 months' THEN
+    RAISE EXCEPTION 'TEST10_FAIL verified_until not set to ~1y: %', v_until_1;
+  END IF;
+
+  -- 10C. Instant 2-Year Renewal stacks +24 months for 7800 Coins without re-uploading ID
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_user10, 'session_id', v_sid10, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_user10::text, true);
+
+  v_res := public.renew_verification_subscription('user', NULL, '2y');
+  IF NOT COALESCE((v_res->>'success')::boolean, false) OR (v_res->>'fee_coins')::int <> 7800 THEN
+    RAISE EXCEPTION 'TEST10_FAIL renew_verification_subscription failed: %', v_res;
+  END IF;
+  SELECT coins INTO v_coins FROM public.wallets WHERE user_id = v_user10;
+  IF v_coins <> (20000 - 4500 - 7800) THEN
+    RAISE EXCEPTION 'TEST10_FAIL expected 7700 remaining coins, got %', v_coins;
+  END IF;
+  SELECT verified_until INTO v_until_2 FROM public.profiles WHERE id = v_user10;
+  IF v_until_2 < v_until_1 + interval '23 months' THEN
+    RAISE EXCEPTION 'TEST10_FAIL renewal did not stack +24 months: prev=% next=%', v_until_1, v_until_2;
+  END IF;
+
+  -- Verify official Famo system messages arrived (admin_messages + message_recipients)
+  v_sys_msgs := public.get_my_admin_system_messages(false);
+  IF jsonb_array_length(COALESCE(v_sys_msgs->'messages', '[]'::jsonb)) < 2 THEN
+    RAISE EXCEPTION 'TEST10_FAIL expected >=2 official Famo system messages for KYC approve + renewal, got %', v_sys_msgs;
+  END IF;
+
+  SELECT count(*)::int INTO v_bad_actor_notifs
+  FROM public.notifications
+  WHERE type IN ('kyc_verified', 'kyc_rejected', 'ad_approved', 'ad_rejected', 'family_request_approved', 'family_request_rejected')
+    AND actor_id IS NOT NULL;
+  IF v_bad_actor_notifs > 0 THEN
+    RAISE EXCEPTION 'TEST10_FAIL found % notification row(s) with non-null staff actor_id!', v_bad_actor_notifs;
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'notifications' AND column_name = 'message'
+  ) INTO v_has_msg_col;
+  IF NOT v_has_msg_col THEN
+    RAISE EXCEPTION 'TEST10_FAIL notifications.message column missing';
+  END IF;
+  PERFORM * FROM public.get_notifications(5, 0);
+
+  -- 10D. Subscription Expiry automatically disables active verification until renewed
+  UPDATE public.profiles SET verified_until = now() - interval '1 minute' WHERE id = v_user10;
+
+  SELECT verified INTO v_view_verif FROM public.v_user_profile_public WHERE id = v_user10;
+  v_auth_verif := COALESCE((famo_private.p4_author_json(v_user10)->>'verified')::boolean, false);
+  IF v_view_verif OR v_auth_verif THEN
+    RAISE EXCEPTION 'TEST10_FAIL expired verification still active! view=% author=%', v_view_verif, v_auth_verif;
+  END IF;
+
+  v_res := public.submit_family_creation_request('Expired Test Family', 'Should fail', 'SA', NULL);
+  IF v_res->>'error' <> 'kyc_verification_required' THEN
+    RAISE EXCEPTION 'TEST10_FAIL expired user should fail family creation gate, got %', v_res;
+  END IF;
+
+  v_res := public.renew_verification_subscription('user', NULL, '1m');
+  IF NOT COALESCE((v_res->>'success')::boolean, false) OR (v_res->>'fee_coins')::int <> 500 THEN
+    RAISE EXCEPTION 'TEST10_FAIL expired 1m renewal failed: %', v_res;
+  END IF;
+  SELECT verified INTO v_view_verif FROM public.v_user_profile_public WHERE id = v_user10;
+  IF NOT v_view_verif THEN
+    RAISE EXCEPTION 'TEST10_FAIL renewed user should be verified again in v_user_profile_public';
+  END IF;
+
+  -- 10E. Business Pages Following Filter + Expired Business Page Check
+  v_res := public.save_business_page(jsonb_build_object('name', 'Followed Studio 10', 'category', 'store', 'country_code', 'SA'));
+  v_bp10_followed := (v_res->'page'->>'id')::uuid;
+  v_res := public.save_business_page(jsonb_build_object('name', 'Unfollowed Studio 10', 'category', 'store', 'country_code', 'SA'));
+  v_bp10_unfollowed := (v_res->'page'->>'id')::uuid;
+
+  UPDATE public.business_pages SET is_verified = true, verified_until = now() - interval '1 minute' WHERE id = v_bp10_followed;
+
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', v_follower10, 'session_id', v_sid_fol10, 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claim.sub', v_follower10::text, true);
+
+  PERFORM public.toggle_follow_business_page(v_bp10_followed);
+  v_list := public.list_business_pages(NULL, NULL, NULL, 50, true);
+  IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(v_list) bp WHERE (bp->>'id')::uuid = v_bp10_followed)
+     OR EXISTS (SELECT 1 FROM jsonb_array_elements(v_list) bp WHERE (bp->>'id')::uuid = v_bp10_unfollowed) THEN
+    RAISE EXCEPTION 'TEST10_FAIL list_business_pages(p_following_only=true) mismatch: %', v_list;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_list) bp
+    WHERE (bp->>'id')::uuid = v_bp10_followed AND COALESCE((bp->>'is_verified')::boolean, false) = true
+  ) THEN
+    RAISE EXCEPTION 'TEST10_FAIL expired business page reported is_verified=true!';
+  END IF;
+
+  RAISE NOTICE 'PASS TEST 10: Subscription quotes, time-limited KYC + instant stacking renewal, expiry enforcement, Following tab & Famo official notifications';
+END $verify_p6_round4$;
 
 ROLLBACK;

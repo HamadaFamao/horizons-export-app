@@ -10,13 +10,47 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
-import { Bell, UserPlus, Heart, MessageCircle, Bookmark, Gift, Users, UserCheck, Share2 } from 'lucide-react';
+import {
+  Bell,
+  UserPlus,
+  Heart,
+  MessageCircle,
+  Bookmark,
+  Gift,
+  Users,
+  UserCheck,
+  Share2,
+  BadgeCheck,
+  XCircle,
+  Megaphone,
+  ShieldCheck,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { loadAdminNotifications, FAMO_SYSTEM_LOGO, FAMO_READ_EVENT, markFamoMessagesRead } from '@/lib/adminMessages';
 import { useToast } from '@/components/ui/use-toast';
 
+const OFFICIAL_SYSTEM_TYPES = new Set([
+  'admin_system',
+  'kyc_verified',
+  'kyc_rejected',
+  'ad_approved',
+  'ad_rejected',
+  'family_request_approved',
+  'family_request_rejected',
+  'monetization_unlocked',
+  'system_notice',
+]);
+
 const NOTIFICATION_ICONS = {
-  admin_system: { icon: Bell, color: 'text-blue-500', bg: 'bg-blue-50' },
+  admin_system: { icon: ShieldCheck, color: 'text-sky-600', bg: 'bg-sky-50' },
+  kyc_verified: { icon: BadgeCheck, color: 'text-sky-500', bg: 'bg-sky-50' },
+  kyc_rejected: { icon: XCircle, color: 'text-rose-500', bg: 'bg-rose-50' },
+  ad_approved: { icon: Megaphone, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+  ad_rejected: { icon: XCircle, color: 'text-rose-500', bg: 'bg-rose-50' },
+  family_request_approved: { icon: ShieldCheck, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+  family_request_rejected: { icon: XCircle, color: 'text-rose-500', bg: 'bg-rose-50' },
+  monetization_unlocked: { icon: Gift, color: 'text-amber-500', bg: 'bg-amber-50' },
+  system_notice: { icon: ShieldCheck, color: 'text-sky-600', bg: 'bg-sky-50' },
   friend_request: { icon: UserPlus, color: 'text-blue-500', bg: 'bg-blue-50' },
   friend_accepted: { icon: UserCheck, color: 'text-green-500', bg: 'bg-green-50' },
   follow: { icon: Users, color: 'text-purple-500', bg: 'bg-purple-50' },
@@ -270,6 +304,18 @@ export default function NotificationBell({ className }) {
       return;
     }
     setOpen(false);
+    if (notif.type === 'kyc_verified' || notif.type === 'kyc_rejected') {
+      navigate(notif.entity_type === 'business_page' ? '/business' : '/profile');
+      return;
+    }
+    if (notif.type === 'ad_approved' || notif.type === 'ad_rejected') {
+      navigate('/ads');
+      return;
+    }
+    if (notif.type === 'family_request_approved' || notif.type === 'family_request_rejected') {
+      navigate('/agency');
+      return;
+    }
     if (notif.actor_profile_id) {
       navigate(`/user/${notif.actor_profile_id}`);
     }
@@ -353,6 +399,9 @@ export default function NotificationBell({ className }) {
                   const Icon = config.icon;
                   const liveInvite =
                     notif.type === 'live_invitation' ? liveInvites[notif.entity_id] : null;
+                  const isOfficialSystem =
+                    OFFICIAL_SYSTEM_TYPES.has(notif.type) ||
+                    (!notif.actor_profile_id && Boolean(notif.message));
                   const msgKey = NOTIFICATION_MESSAGE_KEYS[notif.type];
                   const actorName = notif.actor_name || t('s1.common.someone');
 
@@ -372,9 +421,11 @@ export default function NotificationBell({ className }) {
                         : t('s1.notifications.live_invite_unavailable')
                       : notif.type === 'admin_system'
                         ? [notif.title, notif.content].filter(Boolean).join(' — ')
-                        : msgKey
-                          ? t(msgKey, { name: actorName })
-                          : t('s1.notifications.new_notification');
+                        : isOfficialSystem && notif.message
+                          ? notif.message
+                          : msgKey
+                            ? t(msgKey, { name: actorName })
+                            : notif.message || t('s1.notifications.new_notification');
 
                   return (
                     <div
@@ -388,7 +439,7 @@ export default function NotificationBell({ className }) {
                       <div className="relative shrink-0">
                         <img
                           src={
-                            notif.type === 'admin_system'
+                            isOfficialSystem
                               ? FAMO_SYSTEM_LOGO
                               : liveInvite?.avatar_url ||
                                 notif.actor_avatar ||
@@ -397,7 +448,7 @@ export default function NotificationBell({ className }) {
                           alt=""
                           className="w-10 h-10 rounded-full object-cover"
                           onError={(e) => {
-                            if (notif.type !== 'admin_system') {
+                            if (!isOfficialSystem) {
                               e.currentTarget.src = '/default-avatar.svg';
                             }
                           }}

@@ -8388,7 +8388,13 @@
     },
     "kyc": {
       "request_verify_btn": "توثيق الحساب بالكاميرا",
-      "verified_badge_label": "حساب موثّق رسمياً"
+      "verified_badge_label": "حساب موثّق رسمياً",
+      "verify_account_btn": "توثيق الحساب",
+      "renew_manage_btn": "موثّق • تجديد",
+      "settings_card_title": "التوثيق الرسمي للحساب",
+      "settings_verified_until_desc": "شارة التوثيق الرسمية نشطة حتى {{date}}.",
+      "settings_verified_permanent_desc": "شارة التوثيق الرسمية مفعّلة على حسابك بشكل دائم.",
+      "settings_unverified_desc": "اشترك في شارة التوثيق الرسمية بالهوية وكاميرا فامو لفتح مزايا المبدعين وتأسيس العائلات."
     },
     "links": {
       "ads_center": "مركز الإعلانات والترويج",
@@ -8659,7 +8665,15 @@
       "no_email": "بدون بريد",
       "store_unavailable": "إدارة المتجر والأرقام المميزة غير متاحة حالياً.",
       "loading_permissions": "جاري تحميل الصلاحيات...",
-      "store_no_permission": "ليست لديك صلاحية الدخول إلى إدارة المتجر."
+      "store_no_permission": "ليست لديك صلاحية الدخول إلى إدارة المتجر.",
+      "badge_grant_duration": "مدة التفعيل (تُطبق عند المنح)",
+      "months_short": "شهر",
+      "kyc_plans_heading": "تسعير اشتراكات التوثيق الزمنية وخصومات السنوات المتعددة",
+      "personal_monthly_coins": "الأساسي للأفراد / شهر",
+      "business_monthly_coins": "الأساسي للأعمال / شهر",
+      "discount_1y_pct": "خصم سنة %",
+      "discount_2y_pct": "خصم سنتين %",
+      "discount_3y_pct": "خصم 3 سنوات %"
     },
     "ads": {
       "promote_posts": "ترويج المنشورات واللحظات",

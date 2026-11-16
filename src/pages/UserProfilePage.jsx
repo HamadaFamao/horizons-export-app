@@ -59,6 +59,7 @@ import {
   profileFamilyIdentity,
 } from '@/lib/familyIdentity';
 import { canUserReceiveProfileGifts } from '@/lib/phase6Service';
+import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 
 export default function UserProfilePage() {
   const { profileId } = useParams();
@@ -653,20 +654,29 @@ export default function UserProfilePage() {
                 </div>
 
                 <div className="min-w-0 flex-1 pt-1">
-                  <h1 className="truncate text-2xl font-extrabold tracking-tight text-gray-900">
-                    {profile.name}
-                    {profile.age ? (
-                      <span className="text-xl font-medium text-gray-500">
-                        , {profile.age}
-                      </span>
-                    ) : (
-                      ''
-                    )}
+                  <h1 className="truncate text-2xl font-extrabold tracking-tight text-gray-900 flex flex-wrap items-center gap-2">
+                    <span className="truncate">
+                      {profile.name}
+                      {profile.age ? (
+                        <span className="text-xl font-medium text-gray-500">
+                          , {profile.age}
+                        </span>
+                      ) : (
+                        ''
+                      )}
+                    </span>
+                    <VerifiedCheckBadge verified={Boolean(profile.verified)} size="md" tone="light" />
                   </h1>
 
                   <CosmeticBadge appearance={cosmeticAppearance} />
                   {/* Badges Row */}
                   <div className="mt-2 flex flex-wrap gap-2">
+                    {profile.verified && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700 shadow-sm">
+                        <ShieldCheck className="h-3.5 w-3.5 text-sky-500" />
+                        {t('phase6.kyc.verified_badge_label', { defaultValue: 'Verified Account' })}
+                      </span>
+                    )}
                     {!staffPresentation && displayLevel > 0 && (
                       <div className="rounded-full shadow-sm">
                         <LevelBadge

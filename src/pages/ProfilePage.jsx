@@ -40,6 +40,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import UserWall from '@/components/UserWall';
 import MediaViewer from '@/components/MediaViewer';
 import KycVerificationModal from '@/components/verification/KycVerificationModal';
+import { VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { useToast } from '@/components/ui/use-toast';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
 import {
@@ -66,6 +67,7 @@ import {
   Pencil,
   Sparkles,
   Clapperboard,
+  BadgeCheck,
 } from 'lucide-react';
 
 export default function ProfilePage() {
@@ -637,15 +639,18 @@ export default function ProfilePage() {
                     <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-rose-500">
                       {t('feed_moments.profile_owner.my_profile_kicker')}
                     </p>
-                    <h1 className="break-words text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl">
-                      {profile.name}
-                      {profile.age ? (
-                        <span className="font-medium text-gray-400">
-                          , {profile.age}
-                        </span>
-                      ) : (
-                        ''
-                      )}
+                    <h1 className="break-words text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl flex flex-wrap items-center gap-2">
+                      <span>
+                        {profile.name}
+                        {profile.age ? (
+                          <span className="font-medium text-gray-400">
+                            , {profile.age}
+                          </span>
+                        ) : (
+                          ''
+                        )}
+                      </span>
+                      <VerifiedCheckBadge verified={Boolean(profile.verified)} size="md" tone="light" />
                     </h1>
                     {profile.username && profile.username !== profile.name && (
                       <p className="mt-1 break-all text-sm text-gray-500">
@@ -656,6 +661,17 @@ export default function ProfilePage() {
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <CosmeticBadge appearance={cosmeticAppearance} />
+                  {profile.verified && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-700">
+                      <BadgeCheck className="h-3.5 w-3.5 text-sky-500" />
+                      {t('phase6.kyc.verified_badge_label', { defaultValue: 'Verified Account' })}
+                      {profile.verified_until && (
+                        <span className="text-[10px] text-sky-600/80 ms-1">
+                          ({new Date(profile.verified_until).toLocaleDateString()})
+                        </span>
+                      )}
+                    </span>
+                  )}
                   {!staffPresentation && (
                     <LevelBadge level={displayLevel} size="sm" showName />
                   )}
@@ -729,6 +745,23 @@ export default function ProfilePage() {
                 <Pencil className="me-2 h-4 w-4" />
                 {t('feed_moments.profile_owner.edit_profile')}
               </Button>
+              {!(profile.verified && !profile.verified_until) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setKycModalOpen(true)}
+                  className={
+                    profile.verified
+                      ? 'rounded-xl border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 font-semibold'
+                      : 'rounded-xl border-sky-300 bg-sky-500 text-white hover:bg-sky-600 hover:text-white font-semibold'
+                  }
+                >
+                  <BadgeCheck className="me-1.5 h-4 w-4" />
+                  {profile.verified
+                    ? t('phase6.kyc.renew_manage_btn', { defaultValue: 'Verified • Renew' })
+                    : t('phase6.kyc.verify_account_btn', { defaultValue: 'Verify Account' })}
+                </Button>
+              )}
               <button
                 type="button"
                 onClick={() => navigate('/settings')}
@@ -740,6 +773,22 @@ export default function ProfilePage() {
             </div>
           </div>
         </section>
+
+        <KycVerificationModal
+          open={kycModalOpen}
+          onClose={() => setKycModalOpen(false)}
+          targetType="user"
+          onSubmitted={async () => {
+            if (!authUser?.id) return;
+            await refreshUserProfile?.(authUser.id);
+            const { data } = await supabase
+              .from('v_user_profile_with_wallet')
+              .select('*')
+              .eq('id', authUser.id)
+              .maybeSingle();
+            if (data) setProfile(data);
+          }}
+        />
 
         <div className="owner-profile__body">
           <aside
@@ -832,12 +881,6 @@ export default function ProfilePage() {
                     )}
                   </div>
                 </details>
-                <KycVerificationModal
-                  open={kycModalOpen}
-                  onClose={() => setKycModalOpen(false)}
-                  targetType="user"
-                  onSubmitted={() => refreshUserProfile?.()}
-                />
                 <OwnerProfileLinks profileId={profile.profile_id} />
                 <ProfileCollectionsEntry />
               </div>

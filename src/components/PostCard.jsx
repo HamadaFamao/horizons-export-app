@@ -80,6 +80,7 @@ const MIN_FINAL_PROGRESS_MS = 1500;
 export default function PostCard({
   post,
   currentUserId,
+  variant = 'light',
   onUpdate,
   onOpenMedia,
   mediaActionHost,
@@ -92,6 +93,7 @@ export default function PostCard({
   const activeLocale = i18n.resolvedLanguage || i18n.language || 'en';
   const isArabic = activeLocale.startsWith('ar');
   const isRtl = i18n.dir() === 'rtl';
+  const isDark = variant === 'dark';
 
   const { requireQuality } = useQualityGate();
   const navigate = useNavigate();
@@ -114,6 +116,9 @@ export default function PostCard({
   const [saved, setSaved] = useState(initialSaved);
   const [likeCount, setLikeCount] = useState(Number(post.like_count ?? post.likesCount ?? 0));
   const [commentCount, setCommentCount] = useState(Number(post.comment_count ?? post.commentsCount ?? 0));
+  const [saveCount, setSaveCount] = useState(Number(post.save_count ?? post.savesCount ?? post.counts?.saves ?? 0));
+  const [shareCount, setShareCount] = useState(Number(post.share_count ?? post.sharesCount ?? post.counts?.shares ?? 0));
+  const [repostCount, setRepostCount] = useState(Number(post.repost_count ?? post.counts?.reposts ?? 0));
 
   useEffect(() => {
     setLikeCount(Number(post.like_count ?? post.likesCount ?? 0));
@@ -122,11 +127,17 @@ export default function PostCard({
 
   useEffect(() => {
     setSaved(Boolean(post.is_saved ?? post.viewerSaved));
-  }, [post.id, post.is_saved, post.viewerSaved]);
+    setSaveCount(Number(post.save_count ?? post.savesCount ?? post.counts?.saves ?? 0));
+  }, [post.id, post.is_saved, post.viewerSaved, post.save_count, post.savesCount, post.counts?.saves]);
 
   useEffect(() => {
     setCommentCount(Number(post.comment_count ?? post.commentsCount ?? 0));
   }, [post.id, post.comment_count, post.commentsCount]);
+
+  useEffect(() => {
+    setShareCount(Number(post.share_count ?? post.sharesCount ?? post.counts?.shares ?? 0));
+    setRepostCount(Number(post.repost_count ?? post.counts?.reposts ?? 0));
+  }, [post.id, post.share_count, post.sharesCount, post.repost_count, post.counts?.shares, post.counts?.reposts]);
 
   const refreshCommentCount = async () => {
     try {
@@ -489,15 +500,18 @@ export default function PostCard({
   const handleSave = async () => {
     if (!currentUserId) return;
     const prev = saved;
-    setSaved(!saved);
+    setSaved(!prev);
+    setSaveCount((c) => Math.max(0, prev ? c - 1 : c + 1));
     try {
       await supabase.rpc('toggle_post_save', { p_post_id: post.id });
     } catch {
       setSaved(prev);
+      setSaveCount((c) => Math.max(0, prev ? c + 1 : c - 1));
     }
   };
 
   const handleShare = async () => {
+    setShareCount((c) => c + 1);
     void recordShare(post.id, 'sheet');
     if (actionHost) openFromMedia(() => setShareOpen(true));
     else setShareOpen(true);
@@ -664,6 +678,9 @@ export default function PostCard({
 
   const overlayBoxWidth = mediaSize.width || 360;
   const giftCountNum = Number(post.gift_count || post.giftsCount || 0);
+  const canGiftPost =
+    (postType === 'video' || postType === 'photo') &&
+    post?.author?.can_receive_post_gifts !== false;
 
   return (
     <div
@@ -671,7 +688,10 @@ export default function PostCard({
       dir={isRtl ? 'rtl' : 'ltr'}
       style={commentViewport.mediaStyle}
       className={cn(
-        'famo-post overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm',
+        'famo-post overflow-hidden shadow-sm',
+        isDark
+          ? 'famo-post--dark rounded-3xl border border-white/10 bg-[#111420] text-white shadow-lg'
+          : 'rounded-2xl border border-gray-100 bg-white',
         showComments && 'famo-post--comments',
         commentViewport.typing && 'famo-post--typing'
       )}
@@ -715,10 +735,10 @@ export default function PostCard({
               <Repeat2 />
               <span>{t('feed_moments.post_card.repost')}</span>
             </button>
-            {post?.author?.can_receive_post_gifts !== false && (
+            {canGiftPost && (
               <button
                 aria-label={t('feed_moments.post_card.gift')}
-                disabled={postType !== 'video' || !currentUserId || currentUserId === post.user_id}
+                disabled={!currentUserId || currentUserId === post.user_id}
                 onClick={() => openFromMedia(() => setShowGiftPanel(true))}
               >
                 <Gift />
@@ -753,13 +773,13 @@ export default function PostCard({
               />
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="font-bold text-sm text-gray-900 group-hover:underline truncate">
+                  <span className={cn('font-bold text-sm group-hover:underline truncate', isDark ? 'text-white' : 'text-gray-900')}>
                     {post.business_page.name}
                   </span>
                   <VerifiedCheckBadge verified={post.business_page.is_verified} size="sm" />
                   <BusinessCategoryChip category={post.business_page.category} compact />
                 </div>
-                <div className="text-[11px] text-gray-500">
+                <div className={cn('text-[11px]', isDark ? 'text-white/55' : 'text-gray-500')}>
                   {post.created_at ? formatTimeAgo(post.created_at, activeLocale) : ''}
                 </div>
               </div>
@@ -1058,8 +1078,8 @@ export default function PostCard({
             <div
               className="famo-post-video relative mx-auto w-full"
               style={{
-                aspectRatio: '9/16',
-                '--post-video-ratio': videoSize?.url === mediaUrl ? videoSize.ratio : 'auto',
+                aspectRatio: videoSize?.url === mediaUrl ? videoSize.ratio : '16/9',
+                '--post-video-ratio': videoSize?.url === mediaUrl ? videoSize.ratio : '16/9',
               }}
             >
               <video
@@ -1187,12 +1207,9 @@ export default function PostCard({
               <img
                 src={mediaUrl}
                 alt={post.caption || t('feed_moments.post_card.post_image_alt')}
-                className="h-auto w-full cursor-pointer transition-opacity hover:opacity-90"
+                className="h-auto max-h-[min(75dvh,680px)] w-full object-contain bg-black cursor-pointer transition-opacity hover:opacity-95"
                 onClick={openMedia}
-                style={{
-                  background: '#000',
-                  ...(filterCss !== 'none' ? { filter: filterCss } : {}),
-                }}
+                style={filterCss !== 'none' ? { filter: filterCss } : undefined}
               />
 
               <InteractiveMediaOverlays
@@ -1234,7 +1251,7 @@ export default function PostCard({
         <div className="px-4 pt-3">
           <PostAudioBadge
             audio={postAudio}
-            tone="light"
+            tone={isDark ? 'dark' : 'light'}
             onReportCopyright={
               currentUserId
                 ? () => {
@@ -1250,7 +1267,7 @@ export default function PostCard({
       {/* Caption */}
       {post.caption && (
         <div className="px-4 py-3">
-          <p className="text-sm leading-relaxed text-gray-800" dir="auto">
+          <p className={cn('text-sm leading-relaxed', isDark ? 'text-white/90' : 'text-gray-800')} dir="auto">
             <PostCaption text={post.caption} />
           </p>
         </div>
@@ -1273,94 +1290,132 @@ export default function PostCard({
               const href = /^https?:\/\//i.test(rawTarget) ? rawTarget : `https://${rawTarget}`;
               window.open(href, '_blank', 'noopener,noreferrer');
             }}
-            className="flex w-full items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-50 px-3.5 py-2.5 text-left text-amber-900 transition-colors hover:bg-amber-100"
+            className={cn(
+              'flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors',
+              isDark
+                ? 'border-amber-400/30 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25'
+                : 'border-amber-500/30 bg-amber-50 text-amber-900 hover:bg-amber-100'
+            )}
           >
             <div className="min-w-0 flex-1">
-              <div className="truncate text-xs font-bold text-amber-900">
+              <div className={cn('truncate text-xs font-bold', isDark ? 'text-amber-100' : 'text-amber-900')}>
                 {post.promotion.cta_label || t('phase6.ads.visit_website', { defaultValue: 'Visit Website' })}
               </div>
-              <div className="truncate text-[11px] text-amber-700/90" dir="ltr">
+              <div className={cn('truncate text-[11px]', isDark ? 'text-amber-200/80' : 'text-amber-700/90')} dir="ltr">
                 {String(post.promotion.cta_target).replace(/^https?:\/\//i, '').replace(/\/$/, '')}
               </div>
             </div>
-            <ExternalLink className="h-4 w-4 shrink-0 text-amber-700" />
+            <ExternalLink className={cn('h-4 w-4 shrink-0', isDark ? 'text-amber-300' : 'text-amber-700')} />
           </button>
         </div>
       )}
 
-      {/* Actions */}
-      <div className="px-4 pb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
+      {/* Actions Toolbar — unified crisp pill bar across Business Pages, Profiles, and Home Feed */}
+      <div className={cn('px-3 sm:px-4 py-2.5 border-t', isDark ? 'border-white/10 bg-white/[0.02]' : 'border-gray-100 bg-gray-50/40')}>
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center flex-wrap gap-1 sm:gap-1.5">
             {/* Like */}
             <button
+              type="button"
               aria-label={liked ? t('feed_moments.post_card.unlike') : t('feed_moments.post_card.like')}
+              aria-pressed={liked}
               onClick={handleLike}
-              className="group flex items-center gap-1.5"
+              className={cn(
+                'group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition',
+                liked
+                  ? isDark
+                    ? 'bg-rose-500/20 text-rose-300'
+                    : 'bg-rose-50 text-rose-600'
+                  : isDark
+                    ? 'text-white/75 hover:bg-white/10 hover:text-rose-300'
+                    : 'text-gray-600 hover:bg-rose-50/70 hover:text-rose-500'
+              )}
             >
-              <Heart
-                className={cn(
-                  'h-6 w-6 transition-all',
-                  liked ? 'scale-110 fill-rose-500 text-rose-500' : 'text-gray-400 group-hover:text-rose-400'
-                )}
-              />
-              <span className={cn('text-sm font-medium', liked ? 'text-rose-500' : 'text-gray-500')}>
-                {likeCount > 0 ? likeCount.toLocaleString(activeLocale) : ''}
-              </span>
+              <Heart className={cn('h-[18px] w-[18px] transition-transform', liked && 'scale-110 fill-rose-500 text-rose-500')} />
+              {likeCount > 0 && <span>{likeCount.toLocaleString(activeLocale)}</span>}
             </button>
 
             {/* Comment */}
             <button
+              type="button"
               ref={commentsButton}
               aria-label={t('feed_moments.post_card.open_comments')}
               aria-haspopup="dialog"
               aria-expanded={showComments}
               onClick={handleToggleComments}
-              className="group flex items-center gap-1.5"
+              className={cn(
+                'group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition',
+                isDark
+                  ? 'text-white/75 hover:bg-white/10 hover:text-sky-300'
+                  : 'text-gray-600 hover:bg-blue-50/80 hover:text-blue-600'
+              )}
             >
-              <MessageCircle className="h-6 w-6 text-gray-400 transition group-hover:text-blue-400" />
-              <span className="text-sm font-medium text-gray-500">
-                {commentCount > 0 ? commentCount.toLocaleString(activeLocale) : ''}
-              </span>
-            </button>
-
-            <button
-              onClick={handleShare}
-              aria-label={t('feed_moments.post_card.share')}
-              className="group"
-            >
-              <Share2 className="h-6 w-6 text-gray-400" />
+              <MessageCircle className="h-[18px] w-[18px]" />
+              {commentCount > 0 && <span>{commentCount.toLocaleString(activeLocale)}</span>}
             </button>
 
             {/* Repost */}
             <button
+              type="button"
               onClick={() => setShowRepostConfirm(true)}
               aria-label={t('feed_moments.post_card.repost')}
-              className="group"
+              className={cn(
+                'group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition',
+                isDark
+                  ? 'text-white/75 hover:bg-white/10 hover:text-emerald-300'
+                  : 'text-gray-600 hover:bg-emerald-50/80 hover:text-emerald-600'
+              )}
             >
-              <Repeat2 className="h-6 w-6 text-gray-400 transition group-hover:text-green-400" />
+              <Repeat2 className="h-[18px] w-[18px]" />
+              {repostCount > 0 && <span>{repostCount.toLocaleString(activeLocale)}</span>}
             </button>
 
-            {/* Gift (video posts) */}
-            {postType === 'video' && currentUserId && currentUserId !== post.user_id && post?.author?.can_receive_post_gifts !== false && (
+            {/* Share */}
+            <button
+              type="button"
+              onClick={handleShare}
+              aria-label={t('feed_moments.post_card.share')}
+              className={cn(
+                'group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition',
+                isDark
+                  ? 'text-white/75 hover:bg-white/10 hover:text-cyan-300'
+                  : 'text-gray-600 hover:bg-cyan-50/80 hover:text-cyan-600'
+              )}
+            >
+              <Share2 className="h-[18px] w-[18px]" />
+              {shareCount > 0 && <span>{shareCount.toLocaleString(activeLocale)}</span>}
+            </button>
+
+            {/* Gift (video + photo posts when eligible) */}
+            {canGiftPost && currentUserId && currentUserId !== post.user_id && (
               <button
+                type="button"
                 aria-label={t('feed_moments.post_card.gift')}
                 onClick={() => setShowGiftPanel(true)}
-                className="group"
+                className={cn(
+                  'group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition',
+                  isDark
+                    ? 'text-amber-300/90 hover:bg-amber-500/15 hover:text-amber-200'
+                    : 'text-purple-600 hover:bg-purple-50 hover:text-purple-700'
+                )}
               >
-                <Gift className="h-6 w-6 text-gray-400 transition group-hover:text-purple-400" />
+                <Gift className="h-[18px] w-[18px]" />
               </button>
             )}
 
-            {postType === 'video' && giftCountNum > 0 && (
+            {canGiftPost && giftCountNum > 0 && (
               <button
+                type="button"
                 onClick={() => {
                   setShowGifts(!showGifts);
                   if (!showGifts) fetchPostGifts();
                 }}
-                className="flex items-center gap-1 text-xs font-medium text-purple-500"
+                className={cn(
+                  'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition',
+                  isDark ? 'bg-purple-500/20 text-purple-200 hover:bg-purple-500/30' : 'bg-purple-50 text-purple-600 hover:bg-purple-100'
+                )}
               >
-                <Gift className="h-4 w-4" />
+                <Gift className="h-3.5 w-3.5" />
                 {t('feed_moments.post_card.gifts_count', {
                   count: giftCountNum.toLocaleString(activeLocale),
                 })}
@@ -1370,16 +1425,23 @@ export default function PostCard({
 
           {/* Save */}
           <button
+            type="button"
             aria-label={saved ? t('feed_moments.post_card.unsave') : t('feed_moments.post_card.save')}
+            aria-pressed={saved}
             onClick={handleSave}
-            className="group"
+            className={cn(
+              'group inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition shrink-0',
+              saved
+                ? isDark
+                  ? 'bg-indigo-500/25 text-indigo-200'
+                  : 'bg-indigo-50 text-indigo-600'
+                : isDark
+                  ? 'text-white/75 hover:bg-white/10 hover:text-indigo-300'
+                  : 'text-gray-600 hover:bg-indigo-50/70 hover:text-indigo-500'
+            )}
           >
-            <Bookmark
-              className={cn(
-                'h-6 w-6 transition-all',
-                saved ? 'fill-indigo-500 text-indigo-500' : 'text-gray-400 group-hover:text-indigo-400'
-              )}
-            />
+            <Bookmark className={cn('h-[18px] w-[18px] transition-all', saved && 'fill-indigo-500 text-indigo-500')} />
+            {saveCount > 0 && <span>{saveCount.toLocaleString(activeLocale)}</span>}
           </button>
         </div>
 
@@ -1707,16 +1769,16 @@ export default function PostCard({
         </Dialog.Root>
 
         {/* Gifts Section */}
-        {showGifts && postType === 'video' && (
+        {showGifts && canGiftPost && (
           <div className="mt-3 space-y-2">
-            <div className="h-px bg-gray-100" />
-            <p className="text-xs font-semibold text-gray-500">
+            <div className={cn('h-px', isDark ? 'bg-white/10' : 'bg-gray-100')} />
+            <p className={cn('text-xs font-semibold', isDark ? 'text-white/70' : 'text-gray-500')}>
               🎁 {t('feed_moments.post_card.gifts_received')}
             </p>
             {loadingGifts ? (
               <Loader2 className="mx-auto h-4 w-4 animate-spin text-purple-400" />
             ) : postGifts.length === 0 ? (
-              <p className="py-2 text-center text-xs text-gray-400">
+              <p className={cn('py-2 text-center text-xs', isDark ? 'text-white/45' : 'text-gray-400')}>
                 {t('feed_moments.post_card.no_gifts_yet')}
               </p>
             ) : (
@@ -1738,12 +1800,15 @@ export default function PostCard({
                         />
                         <div className="flex-1">
                           <p
-                            className="cursor-pointer text-xs font-semibold text-gray-900 hover:underline"
+                            className={cn(
+                              'cursor-pointer text-xs font-semibold hover:underline',
+                              isDark ? 'text-white' : 'text-gray-900'
+                            )}
                             onClick={() => navigate(`/user/${g.sender?.profile_id}`)}
                           >
                             {g.sender?.name || t('feed_moments.common.famo_member')}
                           </p>
-                          <p className="text-xs text-gray-400">
+                          <p className={cn('text-xs', isDark ? 'text-white/55' : 'text-gray-400')}>
                             {t('feed_moments.post_card.sent_gift', { gift: giftDisplayName })}
                           </p>
                         </div>
@@ -1751,7 +1816,7 @@ export default function PostCard({
                           {g.gift?.icon_url && (
                             <img src={g.gift.icon_url} alt="" className="h-8 w-8 object-contain" />
                           )}
-                          <p className="text-xs font-semibold text-green-600">
+                          <p className="text-xs font-semibold text-emerald-500">
                             +{Number(g.gems_awarded || 0).toLocaleString(activeLocale)} 💎
                           </p>
                         </div>
@@ -1759,16 +1824,21 @@ export default function PostCard({
                     );
                   })
                 ) : (
-                  <div className="flex items-center justify-between rounded-xl bg-purple-50 p-3">
+                  <div
+                    className={cn(
+                      'flex items-center justify-between rounded-xl p-3',
+                      isDark ? 'bg-purple-500/15 border border-purple-400/20' : 'bg-purple-50'
+                    )}
+                  >
                     <div className="flex items-center gap-2">
-                      <Gift className="h-5 w-5 text-purple-500" />
-                      <p className="text-sm font-semibold text-purple-700">
+                      <Gift className="h-5 w-5 text-purple-400" />
+                      <p className={cn('text-sm font-semibold', isDark ? 'text-purple-200' : 'text-purple-700')}>
                         {t('feed_moments.post_card.gifts_sent_summary', {
                           count: postGifts.length.toLocaleString(activeLocale),
                         })}
                       </p>
                     </div>
-                    <p className="text-sm font-bold text-green-600">
+                    <p className="text-sm font-bold text-emerald-500">
                       +
                       {postGifts
                         .reduce((sum, g) => sum + (g.gems_awarded || 0), 0)
@@ -1797,14 +1867,19 @@ export default function PostCard({
 
       {/* Repost indicator */}
       {post.repost_of && (
-        <div className="flex items-center gap-1.5 border-b border-gray-50 px-4 pb-1 pt-3 text-xs text-gray-400">
+        <div
+          className={cn(
+            'flex items-center gap-1.5 border-t px-4 pb-2 pt-2 text-xs',
+            isDark ? 'border-white/10 text-white/55' : 'border-gray-50 text-gray-400'
+          )}
+        >
           <span>🔄</span>
-          <span className="font-medium text-gray-500">
+          <span className={cn('font-medium', isDark ? 'text-white/70' : 'text-gray-500')}>
             {t('feed_moments.post_card.reposted_from')}
           </span>
           {post.original_user_name && (
             <span
-              className="cursor-pointer font-bold text-indigo-500 hover:underline"
+              className="cursor-pointer font-bold text-indigo-400 hover:underline"
               onClick={() => navigate(`/user/${post.original_user_profile_id}`)}
             >
               {post.original_user_name}
@@ -1854,12 +1929,13 @@ export default function PostCard({
           userId={currentUserId}
           requireQuality={requireQuality}
           onClose={() => setShowRepostConfirm(false)}
-          onSuccess={() =>
+          onSuccess={() => {
+            setRepostCount((c) => c + 1);
             toast({
               title: t('feed_moments.post_card.reposted_toast'),
               className: 'bg-green-50 border-green-200 text-green-800',
-            })
-          }
+            });
+          }}
         />
       )}
     </div>
