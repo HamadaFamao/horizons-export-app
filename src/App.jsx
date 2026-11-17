@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef } from 'react';
-import { Routes, Route, Navigate, useLocation, matchPath } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate, matchPath } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 
 import { createHostedIdentitySource } from '@/features/competitions/hosted-identity-source';
@@ -161,12 +161,37 @@ function normalizeMatchedRoomId(rawId) {
 function PersistentVoiceRoomHost() {
   const { session, loading: authLoading, isHydrating } = useAuth();
   const location = useLocation();
-  const { activeRoomId, miniRoomActive, openRoomSession, closeAndExitRoom } = useMiniRoom();
+  const navigate = useNavigate();
+  const { activeRoomId, exitedRoomId, miniRoomActive, openRoomSession, closeAndExitRoom } = useMiniRoom();
 
   const routeMatch = matchPath('/rooms/:roomId', location.pathname);
   const routeRoomId = normalizeMatchedRoomId(routeMatch?.params?.roomId);
-  const isAuthenticated = Boolean(session?.user?.id) && !authLoading && !isHydrating;
+  const hasSession = Boolean(session?.user?.id);
+  const isAuthenticated = hasSession && (Boolean(activeRoomId) || (!authLoading && !isHydrating));
   const lastVisitKeyRef = useRef(null);
+  const suppressedVisitKeyRef = useRef(null);
+  const prevActiveRoomIdRef = useRef(null);
+
+  const visitKey = routeRoomId
+    ? `${routeRoomId}:${location.key || location.pathname}${location.search || ''}`
+    : null;
+
+  const hasExitedOnSameVisit =
+    Boolean(routeRoomId) &&
+    !activeRoomId &&
+    ((Boolean(prevActiveRoomIdRef.current) && String(prevActiveRoomIdRef.current) === String(routeRoomId)) ||
+      (Boolean(exitedRoomId) && String(exitedRoomId) === String(routeRoomId) && lastVisitKeyRef.current === visitKey));
+
+  if (hasExitedOnSameVisit && visitKey) {
+    suppressedVisitKeyRef.current = visitKey;
+  }
+  if (suppressedVisitKeyRef.current && suppressedVisitKeyRef.current !== visitKey) {
+    suppressedVisitKeyRef.current = null;
+  }
+  prevActiveRoomIdRef.current = activeRoomId;
+
+  const effectiveRouteRoomId =
+    visitKey && suppressedVisitKeyRef.current === visitKey ? null : routeRoomId;
 
   useEffect(() => {
     if (!authLoading && !isHydrating && !session?.user?.id && activeRoomId) {
@@ -175,25 +200,28 @@ function PersistentVoiceRoomHost() {
   }, [authLoading, isHydrating, session?.user?.id, activeRoomId, closeAndExitRoom]);
 
   useEffect(() => {
-    if (!isAuthenticated || !routeRoomId) {
+    if (visitKey && suppressedVisitKeyRef.current === visitKey && routeRoomId) {
+      navigate('/rooms', { replace: true });
+      return;
+    }
+    if (!isAuthenticated || !effectiveRouteRoomId || !visitKey) {
       if (!routeRoomId) {
         lastVisitKeyRef.current = null;
       }
       return;
     }
-    const visitKey = `${routeRoomId}:${location.key || location.pathname}${location.search || ''}`;
     if (lastVisitKeyRef.current === visitKey) return;
     lastVisitKeyRef.current = visitKey;
-    void openRoomSession(routeRoomId);
-  }, [isAuthenticated, routeRoomId, location.key, location.pathname, location.search, openRoomSession]);
+    void openRoomSession(effectiveRouteRoomId);
+  }, [isAuthenticated, routeRoomId, effectiveRouteRoomId, visitKey, openRoomSession, navigate]);
 
-  const hostRoomId = isAuthenticated ? (activeRoomId || routeRoomId) : null;
+  const hostRoomId = isAuthenticated ? (activeRoomId || effectiveRouteRoomId) : null;
   if (!hostRoomId) return null;
 
   const isMinimized =
     Boolean(miniRoomActive) ||
-    !routeRoomId ||
-    String(routeRoomId) !== String(hostRoomId);
+    !effectiveRouteRoomId ||
+    String(effectiveRouteRoomId) !== String(hostRoomId);
 
   return (
     <div

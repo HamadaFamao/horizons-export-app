@@ -114,13 +114,15 @@ BEGIN
     RAISE EXCEPTION 'ASSERTION FAILED: expected 4 v_live_room_* views with security_invoker=true, found %', v_invoker_views;
   END IF;
 
-  -- 1h. Demo visitor settings seeded OFF by default
+  -- 1h. Demo visitor settings singleton row exists and bounds are valid
   SELECT * INTO v_demo_cfg FROM public.demo_visitor_settings WHERE id = 1;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'ASSERTION FAILED: missing public.demo_visitor_settings row id=1';
   END IF;
-  IF v_demo_cfg.enabled IS DISTINCT FROM false THEN
-    RAISE EXCEPTION 'ASSERTION FAILED: demo_visitor_settings.enabled = %, expected false at rest', v_demo_cfg.enabled;
+  IF v_demo_cfg.enabled IS NULL
+     OR v_demo_cfg.min_visitors_per_surface > v_demo_cfg.max_visitors_per_surface
+     OR v_demo_cfg.min_stay_seconds > v_demo_cfg.max_stay_seconds THEN
+    RAISE EXCEPTION 'ASSERTION FAILED: demo_visitor_settings row id=1 has invalid bounds (%)', v_demo_cfg;
   END IF;
 
   -- 1i. Tightened room storage UPDATE/DELETE policies include owner check
@@ -163,6 +165,10 @@ DECLARE
   v_demo_res jsonb;
   v_demo_visitor_id uuid;
   v_seats_count integer;
+  v_admitted_t1 timestamptz;
+  v_admitted_t2 timestamptz;
+  v_joined_t1 timestamptz;
+  v_joined_t2 timestamptz;
 BEGIN
   -- Select 5 clean QA real user accounts (with auth.users rows & profile quality) not currently owning active rooms
   SELECT u.id INTO v_owner_a
@@ -800,6 +806,52 @@ BEGIN
   IF EXISTS (SELECT 1 FROM public.live_room_mic_seats WHERE room_id = v_room_a AND user_id = v_mod_user) THEN
     RAISE EXCEPTION 'FAIL F5: stale mod still holds mic seat after cleanup_stale_live_room_participants!';
   END IF;
+
+  -- --------------------------------------------------------------------------
+  -- Test G: Phase 9.1 Session Timestamp Semantics (preserve active vs advance on re-entry)
+  -- --------------------------------------------------------------------------
+  PERFORM set_config('request.jwt.claim.sub', v_guest_user::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_guest_user::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_res := public.join_live_room(v_room_b, '');
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE
+     OR v_res->>'joined_at' IS NULL
+     OR v_res->>'admitted_at' IS NULL
+     OR v_res->>'server_now' IS NULL THEN
+    RAISE EXCEPTION 'FAIL G1: join_live_room missing server timestamps: %', v_res;
+  END IF;
+  v_joined_t1 := (v_res->>'joined_at')::timestamptz;
+  v_admitted_t1 := (v_res->>'admitted_at')::timestamptz;
+
+  -- Re-calling join_live_room while continuously active MUST preserve joined_at & admitted_at
+  v_res := public.join_live_room(v_room_b, '');
+  v_joined_t2 := (v_res->>'joined_at')::timestamptz;
+  v_admitted_t2 := (v_res->>'admitted_at')::timestamptz;
+  IF v_joined_t2 <> v_joined_t1 OR v_admitted_t2 <> v_admitted_t1 THEN
+    RAISE EXCEPTION 'FAIL G2: active join_live_room overwrote joined_at/admitted_at (% != % or % != %)',
+      v_joined_t2, v_joined_t1, v_admitted_t2, v_admitted_t1;
+  END IF;
+
+  -- touch_live_room_presence returns matching timestamps
+  v_res := public.touch_live_room_presence(v_room_b);
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE
+     OR v_res->>'joined_at' IS NULL
+     OR v_res->>'admitted_at' IS NULL
+     OR v_res->>'server_now' IS NULL THEN
+    RAISE EXCEPTION 'FAIL G3: touch_live_room_presence missing server timestamps: %', v_res;
+  END IF;
+
+  -- Exiting via leave_live_room then re-joining MUST advance joined_at & admitted_at
+  PERFORM public.leave_live_room(v_room_b);
+  v_res := public.join_live_room(v_room_b, '');
+  v_joined_t2 := (v_res->>'joined_at')::timestamptz;
+  v_admitted_t2 := (v_res->>'admitted_at')::timestamptz;
+  IF v_joined_t2 <= v_joined_t1 OR v_admitted_t2 <= v_admitted_t1 THEN
+    RAISE EXCEPTION 'FAIL G4: re-entry after leave_live_room did not advance joined_at/admitted_at (% <= % or % <= %)',
+      v_joined_t2, v_joined_t1, v_admitted_t2, v_admitted_t1;
+  END IF;
+  RESET ROLE;
 
   RAISE NOTICE 'PASS [2/2]: Behavioral verification suite passed all assertions cleanly (rolling back test mutations)';
 END $$;

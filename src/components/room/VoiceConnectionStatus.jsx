@@ -44,6 +44,8 @@ export default function VoiceConnectionStatus({
   const [playerMusicBlocked, setPlayerMusicBlocked] = useState(() =>
     Boolean(roomMusicPlayer?.autoplayBlocked)
   );
+  const isTransientStatus = status === 'connecting' || status === 'reconnecting';
+  const [showTransient, setShowTransient] = useState(false);
 
   useEffect(() => {
     if (!roomMusicPlayer || typeof roomMusicPlayer.subscribe !== 'function') return undefined;
@@ -52,12 +54,22 @@ export default function VoiceConnectionStatus({
     });
   }, []);
 
+  useEffect(() => {
+    if (!isTransientStatus) {
+      setShowTransient(false);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setShowTransient(true);
+    }, 750);
+    return () => clearTimeout(timer);
+  }, [isTransientStatus, status]);
+
   const showMusicPrompt = Boolean(musicAutoplayBlocked || playerMusicBlocked);
   const showVoiceBar =
-    status === 'connecting' ||
-    status === 'reconnecting' ||
     status === 'error' ||
-    (status === 'connected' && audioBlocked);
+    (status === 'connected' && audioBlocked) ||
+    (isTransientStatus && showTransient);
 
   if (!showVoiceBar && !showMusicPrompt) return null;
 
@@ -83,36 +95,21 @@ export default function VoiceConnectionStatus({
   };
 
   return (
-    <div dir={dir} className="shrink-0 flex flex-col">
+    <div
+      dir={dir}
+      className="pointer-events-none fixed inset-x-3 top-14 z-40 flex flex-col items-center gap-1.5"
+    >
       {showVoiceBar && (
         <div
           role="status"
-          className="voice-connection-status"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            padding: '10px 12px',
-            background: '#fff7e6',
-            color: '#68480c',
-            fontSize: 13,
-            flexShrink: 0,
-          }}
+          className="voice-connection-status pointer-events-auto w-full max-w-md rounded-2xl border border-amber-200/80 bg-amber-50/95 px-3 py-2 text-xs sm:text-sm text-amber-900 shadow-lg backdrop-blur-md flex items-center justify-between gap-3"
         >
-          <span>{voiceMessage}</span>
+          <span className="min-w-0 truncate">{voiceMessage}</span>
           {status === 'connected' && audioBlocked && (
             <button
               type="button"
               onClick={onEnableAudio}
-              style={{
-                padding: '8px 12px',
-                border: '1px solid #99751b',
-                borderRadius: 8,
-                fontWeight: 700,
-                flexShrink: 0,
-                cursor: 'pointer',
-              }}
+              className="shrink-0 rounded-lg border border-amber-700/60 bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-950 hover:bg-amber-200 transition"
             >
               {t('s2.roomCore.enableAudio')}
             </button>
@@ -121,14 +118,7 @@ export default function VoiceConnectionStatus({
             <button
               type="button"
               onClick={onRetry}
-              style={{
-                padding: '8px 12px',
-                border: '1px solid #99751b',
-                borderRadius: 8,
-                fontWeight: 700,
-                flexShrink: 0,
-                cursor: 'pointer',
-              }}
+              className="shrink-0 rounded-lg border border-amber-700/60 bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-950 hover:bg-amber-200 transition"
             >
               {t('s2.roomCore.retryAudio')}
             </button>
@@ -139,36 +129,15 @@ export default function VoiceConnectionStatus({
       {showMusicPrompt && (
         <div
           role="status"
-          className="voice-music-autoplay-status"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            padding: '8px 12px',
-            background: '#ecfdf5',
-            color: '#065f46',
-            borderBottom: '1px solid #a7f3d0',
-            fontSize: 13,
-            flexShrink: 0,
-          }}
+          className="voice-music-autoplay-status pointer-events-auto w-full max-w-md rounded-2xl border border-emerald-200/80 bg-emerald-50/95 px-3 py-2 text-xs sm:text-sm text-emerald-900 shadow-lg backdrop-blur-md flex items-center justify-between gap-3"
         >
-          <span>
+          <span className="min-w-0 truncate">
             {t('s2.roomCore.tapToHearRoomMusic', { defaultValue: 'Tap to hear room music' })}
           </span>
           <button
             type="button"
             onClick={() => void handleEnableMusic()}
-            style={{
-              padding: '6px 12px',
-              border: '1px solid #047857',
-              background: '#10b981',
-              color: '#022c22',
-              borderRadius: 8,
-              fontWeight: 700,
-              flexShrink: 0,
-              cursor: 'pointer',
-            }}
+            className="shrink-0 rounded-lg border border-emerald-700/60 bg-emerald-500 px-2.5 py-1 text-xs font-bold text-emerald-950 hover:bg-emerald-400 transition"
           >
             {t('s2.roomCore.enableMusic', { defaultValue: 'Enable Music' })}
           </button>

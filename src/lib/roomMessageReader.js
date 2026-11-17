@@ -1,11 +1,13 @@
-// Voice Room chat is protected by current trusted admission, including after INSERT/UPDATE/DELETE.
+// Voice Room chat is protected by current trusted admission and session-entry floor.
 // No payload is rendered directly and stale asynchronous results cannot repopulate it.
-export function createRoomMessageReader({ client, roomId, onMessages, intervalMs = 5000 }) {
+export function createRoomMessageReader({ client, roomId, onMessages, intervalMs = 5000, sinceIso = null }) {
   let generation = 0;
   let stopped = false;
   let channel = null;
   let timer = null;
   let pending = null;
+  const parsedSinceMs = sinceIso ? Date.parse(sinceIso) : NaN;
+  const sinceFloorMs = Number.isFinite(parsedSinceMs) ? parsedSinceMs : null;
 
   const retire = () => {
     if (timer) clearInterval(timer);
@@ -35,11 +37,15 @@ export function createRoomMessageReader({ client, roomId, onMessages, intervalMs
           stop();
           return;
         }
-        const response = await client
+        let query = client
           .from('v_live_room_messages')
           .select('*')
           .eq('room_id', roomId)
-          .is('deleted_at', null)
+          .is('deleted_at', null);
+        if (sinceIso && typeof query.gte === 'function') {
+          query = query.gte('created_at', sinceIso);
+        }
+        const response = await query
           .order('created_at', { ascending: true })
           .limit(200);
         if (stopped || generation !== epoch) return;
@@ -55,7 +61,14 @@ export function createRoomMessageReader({ client, roomId, onMessages, intervalMs
           return;
         }
         const rows = (response.data || [])
-          .filter((row) => row && row.deleted_at == null)
+          .filter((row) => {
+            if (!row || row.deleted_at != null) return false;
+            if (sinceFloorMs !== null && row.created_at) {
+              const rowMs = Date.parse(row.created_at);
+              if (Number.isFinite(rowMs) && rowMs < sinceFloorMs) return false;
+            }
+            return true;
+          })
           .sort((a, b) => {
             const ta = a?.created_at ? Date.parse(a.created_at) : 0;
             const tb = b?.created_at ? Date.parse(b.created_at) : 0;
@@ -83,7 +96,7 @@ export function createRoomMessageReader({ client, roomId, onMessages, intervalMs
       .on(
         'postgres_changes',
         {
-          event: '*',
+          event: 'INSERT',
           schema: 'public',
           table: 'live_room_messages',
           filter: 'room_id=eq.' + roomId,

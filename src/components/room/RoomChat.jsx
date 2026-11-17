@@ -10,7 +10,7 @@ import { DotLottieReact } from "@lottiefiles/dotlottie-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Lottie from "lottie-react";
-import { Loader2, Send, Mic, MicOff, Gift, Plus, Trash2 } from "lucide-react";
+import { Loader2, Send, Mic, MicOff, Gift, Trash2 } from "lucide-react";
 import { ROOM_EMOJIS } from "@/lib/roomEmojis";
 
 export function RoomEmojiAsset({
@@ -195,17 +195,28 @@ export default function RoomChat({
   const { t, i18n } = useTranslation();
   const dir = i18n.dir();
   const locale = i18n.resolvedLanguage || i18n.language || undefined;
+  const cosmeticTargetKey = React.useMemo(() => {
+    const ids = new Set();
+    (visibleMessages || []).forEach((m) => {
+      const id = m?.sender_user_id || m?.user_id;
+      if (id) ids.add(String(id));
+    });
+    return Array.from(ids).sort().join('|');
+  }, [visibleMessages]);
+  const cosmeticTargets = React.useMemo(
+    () => (cosmeticTargetKey ? cosmeticTargetKey.split('|') : []),
+    [cosmeticTargetKey]
+  );
   const appearanceMap = useCosmeticAppearance({
     surface: 'room',
     contextId: room?.id,
-    targets: (visibleMessages || []).map((m) => m.sender_user_id || m.user_id),
+    targets: cosmeticTargets,
     enabled: !!isJoinedToRoom,
   });
 
   const [footerHeight, setFooterHeight] = React.useState(0);
   const [keyboardOffset, setKeyboardOffset] = React.useState(0);
   const [userScrolledUp, setUserScrolledUp] = React.useState(false);
-  const [showMoreTools, setShowMoreTools] = React.useState(false);
   const footerRef = React.useRef(null);
 
   const [recentEmojiIds, setRecentEmojiIds] = React.useState(() => {
@@ -248,7 +259,8 @@ export default function RoomChat({
     const updateKeyboard = () => {
       baselineHeight = Math.max(baselineHeight, window.innerHeight);
       const diff = Math.max(0, Math.round(baselineHeight - vv.height - vv.offsetTop));
-      setKeyboardOffset(diff > 80 ? diff : 0);
+      const next = diff > 80 ? diff : 0;
+      setKeyboardOffset((prev) => (prev === next ? prev : next));
     };
 
     vv.addEventListener("resize", updateKeyboard);
@@ -285,11 +297,10 @@ export default function RoomChat({
   }, []);
 
   React.useEffect(() => {
-    if (!showEmojiPanel && !showMoreTools) return undefined;
+    if (!showEmojiPanel) return undefined;
 
     const close = () => {
       setShowEmojiPanel(false);
-      setShowMoreTools(false);
     };
 
     const timer = setTimeout(() => {
@@ -300,7 +311,7 @@ export default function RoomChat({
       clearTimeout(timer);
       document.removeEventListener("click", close);
     };
-  }, [showEmojiPanel, showMoreTools, setShowEmojiPanel]);
+  }, [showEmojiPanel, setShowEmojiPanel]);
 
   const updateRecentEmojis = React.useCallback((emojiId) => {
     setRecentEmojiIds((prev) => {
@@ -944,72 +955,6 @@ export default function RoomChat({
           </div>
         ) : null}
 
-        {showMoreTools ? (
-          <div
-            className="sm:hidden absolute bottom-[64px] end-2 z-50 bg-slate-900/95 backdrop-blur-md rounded-2xl border border-white/15 shadow-2xl p-2 flex items-center gap-2"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {lastUsedEmoji && showRepeatBtn ? (
-              <button
-                type="button"
-                disabled={myMutedActive}
-                onClick={handleRepeatClick}
-                onPointerDown={startRepeat}
-                onPointerUp={stopRepeat}
-                onLostPointerCapture={stopRepeat}
-                onPointerCancel={stopRepeat}
-                className={`relative w-10 h-10 rounded-full bg-white/10 border border-white/20 flex items-center justify-center ${
-                  isAutoRepeating ? "animate-pulse ring-2 ring-white/40" : ""
-                }`}
-                title={t("s2.roomChat.reactionsTitle")}
-              >
-                <RoomEmojiAsset
-                  src={lastUsedEmoji.src}
-                  alt={lastUsedEmoji.label}
-                  className="w-7 h-7 object-contain select-none"
-                  style={lastUsedEmoji.flip ? { transform: "scaleX(-1)" } : undefined}
-                />
-              </button>
-            ) : null}
-
-            {isOnSeat && (
-              <button
-                type="button"
-                onClick={() => {
-                  setShowMoreTools(false);
-                  setShowFilterPanel((prev) => !prev);
-                }}
-                className={`w-10 h-10 rounded-full flex items-center justify-center text-lg ${
-                  activeFilter !== 'none'
-                    ? 'bg-purple-500 text-white'
-                    : 'bg-white/10 border border-white/20'
-                }`}
-                title={t("s2.roomChat.voiceFiltersTitle")}
-              >
-                🎙️
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => {
-                setShowMoreTools(false);
-                setIsGlobalMsgMode(true);
-                setShowTemplates(false);
-                setGlobalMsgText('');
-              }}
-              className={`w-10 h-10 rounded-full flex items-center justify-center text-lg ${
-                globalMsgCooldown
-                  ? 'bg-white/10 border border-white/20 opacity-50'
-                  : 'bg-white/10 border border-white/20'
-              }`}
-              title={t("s2.roomChat.globalMessageTitle")}
-            >
-              🌍
-            </button>
-          </div>
-        ) : null}
-
         {showFilterPanel && isOnSeat ? (
           <VoiceEffectsPanel {...{ activeFilter, changeVoiceFilter }} />
         ) : null}
@@ -1040,7 +985,7 @@ export default function RoomChat({
             }}
           />
         ) : (
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             {seatedCheck ? (
               <button
                 type="button"
@@ -1110,7 +1055,7 @@ export default function RoomChat({
             <Input
               dir="auto"
               maxLength={500}
-              className="flex-1 min-w-[120px] h-9 sm:h-10 bg-white/90 text-slate-900 placeholder:text-slate-400"
+              className="flex-1 min-w-0 h-9 sm:h-10 bg-white/90 text-slate-900 placeholder:text-slate-400"
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={
@@ -1174,12 +1119,13 @@ export default function RoomChat({
               <button
                 type="button"
                 onClick={() => setShowFilterPanel((prev) => !prev)}
-                className={`hidden sm:flex shrink-0 w-10 h-10 rounded-full items-center justify-center text-lg transition active:scale-95 ${
+                className={`flex shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full items-center justify-center text-base sm:text-lg transition active:scale-95 ${
                   activeFilter !== 'none'
                     ? 'bg-purple-500 text-white shadow-[0_0_10px_rgba(168,85,247,0.5)]'
                     : 'bg-white/10 backdrop-blur-sm border border-white/20'
                 }`}
                 title={t("s2.roomChat.voiceFiltersTitle")}
+                aria-label={t("s2.roomChat.voiceFiltersTitle")}
               >
                 🎙️
               </button>
@@ -1203,25 +1149,15 @@ export default function RoomChat({
                 setShowTemplates(false);
                 setGlobalMsgText('');
               }}
-              className={`hidden sm:flex shrink-0 w-10 h-10 rounded-full items-center justify-center text-lg transition active:scale-95 ${
+              className={`flex shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full items-center justify-center text-base sm:text-lg transition active:scale-95 ${
                 globalMsgCooldown
                   ? 'bg-white/10 backdrop-blur-sm border border-white/20 opacity-50'
-                  : 'bg-white/10 backdrop-blur-sm border border-white/20'
+                  : 'bg-white/10 backdrop-blur-sm border border-white/20 hover:bg-white/20'
               }`}
               title={t("s2.roomChat.globalMessageTitle")}
+              aria-label={t("s2.roomChat.globalMessageTitle")}
             >
               🌍
-            </button>
-
-            {/* Mobile compact secondary tools popover toggle */}
-            <button
-              type="button"
-              onClick={() => setShowMoreTools((prev) => !prev)}
-              aria-label={t("s2.roomChat.moreTools")}
-              title={t("s2.roomChat.moreTools")}
-              className="sm:hidden shrink-0 w-9 h-9 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white hover:bg-white/20 transition active:scale-95"
-            >
-              <Plus className={`w-4 h-4 transition-transform ${showMoreTools ? "rotate-45" : ""}`} />
             </button>
 
             <Button

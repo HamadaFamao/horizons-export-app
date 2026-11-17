@@ -105,6 +105,9 @@ export default function MiniRoomBar() {
     setExiting(true);
     try {
       await closeAndExitRoom();
+      if (location.pathname.startsWith('/rooms/')) {
+        navigate('/rooms', { replace: true });
+      }
     } finally {
       setExiting(false);
     }

@@ -338,8 +338,8 @@ before(async () => {
   const lottieShimPlugin = {
     name: 'phase9-lottie-shim',
     setup(b) {
-      b.onResolve({ filter: /^lottie-react$/ }, () => ({
-        path: 'lottie-react',
+      b.onResolve({ filter: /^(lottie-react|@lottiefiles\/dotlottie-react)$/ }, (args) => ({
+        path: args.path,
         namespace: 'phase9-lottie-shim',
       }));
       b.onLoad({ filter: /.*/, namespace: 'phase9-lottie-shim' }, () => ({
@@ -347,6 +347,9 @@ before(async () => {
           import React from 'react';
           export default function LottieMock({ style }) {
             return React.createElement('div', { 'data-lottie-mock': 'true', style });
+          }
+          export function DotLottieReact({ style }) {
+            return React.createElement('div', { 'data-dotlottie-mock': 'true', style });
           }
         `,
         loader: 'js',
@@ -375,7 +378,10 @@ before(async () => {
     export { default as GamesLobby } from './src/components/room/GamesLobby.jsx';
     export { default as GiftActivityBanner } from './src/components/room/GiftActivityBanner.jsx';
     export { default as RoomSeats } from './src/components/room/RoomSeats.jsx';
+    export { default as RoomChat } from './src/components/room/RoomChat.jsx';
+    export { default as VoiceConnectionStatus } from './src/components/room/VoiceConnectionStatus.jsx';
     export { default as LeaderboardModal } from './src/components/LeaderboardModal.jsx';
+    export { readCanonicalChat } from './src/lib/messageAuthority.js';
 
     export {
       connectVoice,
@@ -1457,5 +1463,222 @@ describe('Phase 9 Locales & Assets Integrity', () => {
 
     const header = fs.readFileSync(pngPath).subarray(0, 8);
     assert.deepEqual([...header], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  });
+});
+
+describe('Phase 9.1 Hotfix — Ephemeral Chat, Exit Deadlock, Direct Global Button & Zero Jitter', () => {
+  test('MiniRoomContext closeAndExitRoom({ skipExitHandler: true }) breaks re-entrant deadlock and records exitedRoomId', async () => {
+    const restoreDom = installMiniDom();
+    const { React, act, createRoot, MiniRoomProvider, useMiniRoom } = bundle;
+
+    let api = null;
+    function Harness() {
+      api = useMiniRoom();
+      return null;
+    }
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    try {
+      await act(async () => {
+        root.render(React.createElement(MiniRoomProvider, null, React.createElement(Harness)));
+      });
+
+      await act(async () => {
+        await api.openRoomSession('room-exit-test', { title: 'Exit Test' });
+      });
+
+      let handlerCalled = 0;
+      let reentrantPromise = null;
+      api.registerExitHandler(async () => {
+        handlerCalled += 1;
+        await reentrantPromise;
+      });
+
+      // Simulate Exit from inside LiveRoomPage: performFullRoomExit calls closeAndExitRoom({ skipExitHandler: true })
+      reentrantPromise = api.closeAndExitRoom({ skipExitHandler: true });
+      await act(async () => {
+        const res = await reentrantPromise;
+        assert.equal(res, true);
+      });
+
+      assert.equal(handlerCalled, 0);
+      assert.equal(api.activeRoomId, null);
+      assert.equal(api.exitedRoomId, 'room-exit-test');
+      assert.equal(api.miniRoomActive, false);
+
+      // Re-opening clears exitedRoomId cleanly
+      await act(async () => {
+        await api.openRoomSession('room-exit-test', { title: 'Exit Test' });
+      });
+      assert.equal(api.exitedRoomId, null);
+      assert.equal(api.activeRoomId, 'room-exit-test');
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      restoreDom();
+    }
+  });
+
+  test('createRoomMessageReader and readCanonicalChat enforce ephemeral session floor while keeping INSERT subscription', async () => {
+    const { createRoomMessageReader, readCanonicalChat } = bundle;
+    const entryIso = '2026-11-17T14:00:00.000Z';
+    const gteCalls = [];
+    const subOptions = [];
+    let latestMessages = [];
+
+    const client = {
+      rpc: async () => ({ data: true, error: null }),
+      from: (table) => {
+        if (table === 'live_rooms') {
+          return {
+            select: () => ({
+              eq: () => ({
+                single: async () => ({
+                  data: {
+                    id: 'room-ephemeral',
+                    chat_disabled: false,
+                    gift_counters_reset_at: '2026-11-17T13:00:00.000Z',
+                  },
+                  error: null,
+                }),
+              }),
+            }),
+          };
+        }
+        const q = {
+          select: () => q,
+          eq: () => q,
+          is: () => q,
+          gte: (col, val) => {
+            gteCalls.push({ table, col, val });
+            return q;
+          },
+          order: () => q,
+          limit: async () => ({
+            data:
+              table === 'v_live_room_messages'
+                ? [
+                    { id: 1, room_id: 'room-ephemeral', content: 'Old Msg', created_at: '2026-11-17T13:59:00.000Z' },
+                    { id: 2, room_id: 'room-ephemeral', content: 'New Msg', created_at: '2026-11-17T14:00:05.000Z' },
+                  ]
+                : [
+                    { id: 11, created_at: '2026-11-17T13:30:00.000Z' },
+                    { id: 12, created_at: '2026-11-17T14:00:10.000Z' },
+                  ],
+            error: null,
+          }),
+        };
+        return q;
+      },
+      channel: () => ({
+        on: (_ev, opts) => {
+          subOptions.push(opts);
+          return { subscribe: () => ({}) };
+        },
+      }),
+      removeChannel: async () => {},
+    };
+
+    const reader = createRoomMessageReader({
+      client,
+      roomId: 'room-ephemeral',
+      sinceIso: entryIso,
+      intervalMs: 60000,
+      onMessages: (rows) => {
+        latestMessages = rows;
+      },
+    });
+
+    try {
+      await reader.start();
+      assert.deepEqual(latestMessages.map((m) => m.id), [2]);
+      assert.equal(subOptions[0]?.event, 'INSERT');
+      assert.ok(gteCalls.some((c) => c.table === 'v_live_room_messages' && c.col === 'created_at' && c.val === entryIso));
+
+      const canonical = await readCanonicalChat(client, 'room-ephemeral', entryIso);
+      assert.deepEqual(canonical.gifts.map((g) => g.id), [12]);
+      assert.ok(gteCalls.some((c) => c.table === 'v_live_room_gift_events_full' && c.val === entryIso));
+    } finally {
+      reader.stop();
+    }
+  });
+
+  test('RoomChat renders direct Global Message button without + overflow popup, VoiceConnectionStatus floats cleanly, and LiveRoomPage/App stay jitter-free', async () => {
+    const {
+      React,
+      renderToStaticMarkup,
+      MemoryRouter,
+      I18nextProvider,
+      i18next,
+      initReactI18next,
+      RoomChat,
+      VoiceConnectionStatus,
+    } = bundle;
+
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: {} } },
+    });
+
+    const wrap = (el) =>
+      renderToStaticMarkup(
+        React.createElement(
+          MemoryRouter,
+          null,
+          React.createElement(I18nextProvider, { i18n: i18nInst }, el)
+        )
+      );
+
+    const chatHtml = wrap(
+      React.createElement(RoomChat, {
+        chatScrollRef: { current: null },
+        chatBottomRef: { current: null },
+        visibleMessages: [],
+        effectiveSeats: [],
+        room: { id: 'r1', owner_user_id: 'u1', chat_disabled: false },
+        user: { id: 'u2' },
+        isJoinedToRoom: true,
+        text: '',
+        setText: () => {},
+        sendText: () => {},
+        openGiftPanelForAll: () => {},
+        setShowEmojiPanel: () => {},
+        setIsGlobalMsgMode: () => {},
+        setShowTemplates: () => {},
+        setGlobalMsgText: () => {},
+      })
+    );
+
+    assert.match(chatHtml, /🌍/);
+    assert.doesNotMatch(chatHtml, /s2\.roomChat\.moreTools/);
+    assert.doesNotMatch(chatHtml, /hidden sm:flex[^>]*title="s2\.roomChat\.globalMessageTitle"/);
+
+    const voiceHtml = wrap(
+      React.createElement(VoiceConnectionStatus, {
+        status: 'error',
+        error: new Error('voice_reconnecting'),
+        onRetry: () => {},
+      })
+    );
+    assert.match(voiceHtml, /fixed inset-x-3/);
+
+    const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
+    const appSrc = readRepoFile('src/App.jsx');
+    const roomChatSrc = readRepoFile('src/components/room/RoomChat.jsx');
+
+    assert.match(appSrc, /suppressedVisitKeyRef/);
+    assert.match(liveRoomSrc, /skipExitHandler:\s*true/);
+    assert.match(liveRoomSrc, /sessionChatSinceIso/);
+    assert.doesNotMatch(liveRoomSrc, /chatBottomRef\.current\.scrollIntoView/);
+    assert.doesNotMatch(liveRoomSrc, /opacity:\s*bgVisible\s*\?\s*1\s*:\s*0,\s*\}\}/);
+    assert.doesNotMatch(liveRoomSrc, /transition:\s*['"]opacity 0\.3s ease['"]\s*,\s*\n\s*opacity:\s*bgVisible/);
+    assert.doesNotMatch(liveRoomSrc, /v_user_profile_with_wallet/);
+    assert.doesNotMatch(roomChatSrc, /showMoreTools/);
   });
 });

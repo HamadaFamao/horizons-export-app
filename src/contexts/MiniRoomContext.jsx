@@ -19,9 +19,11 @@ export function MiniRoomProvider({ children }) {
   const [miniRoomActive, setMiniRoomActiveState] = useState(false);
   const [roomData, setRoomDataState] = useState(null);
   const [activeRoomId, setActiveRoomId] = useState(null);
+  const [exitedRoomId, setExitedRoomId] = useState(null);
   const [roomControls, setRoomControls] = useState(DEFAULT_ROOM_CONTROLS);
 
   const activeRoomIdRef = useRef(null);
+  const lastExitedRoomIdRef = useRef(null);
   const exitHandlerRef = useRef(null);
   const controlActionsRef = useRef({ toggleMicMute: null, toggleSpeakerMute: null });
   const transitionQueueRef = useRef(Promise.resolve());
@@ -47,6 +49,23 @@ export function MiniRoomProvider({ children }) {
       if (nextId && !activeRoomIdRef.current) {
         activeRoomIdRef.current = nextId;
         setActiveRoomId(nextId);
+      }
+      if (
+        prev &&
+        next &&
+        typeof prev === 'object' &&
+        typeof next === 'object' &&
+        !Array.isArray(prev) &&
+        !Array.isArray(next)
+      ) {
+        const prevKeys = Object.keys(prev);
+        const nextKeys = Object.keys(next);
+        if (
+          prevKeys.length === nextKeys.length &&
+          prevKeys.every((key) => Object.is(prev[key], next[key]))
+        ) {
+          return prev;
+        }
       }
       return next ?? null;
     });
@@ -134,6 +153,8 @@ export function MiniRoomProvider({ children }) {
         if (ticket !== transitionTicketRef.current) return false;
 
         activeRoomIdRef.current = nextId;
+        lastExitedRoomIdRef.current = null;
+        setExitedRoomId(null);
         setActiveRoomId(nextId);
         setMiniRoomActiveState(false);
         setRoomDataState((prev) => {
@@ -166,10 +187,30 @@ export function MiniRoomProvider({ children }) {
     });
   }, []);
 
-  const closeAndExitRoom = useCallback(() => {
+  const closeAndExitRoom = useCallback((options = {}) => {
+    const { skipExitHandler = false, fromExitHandler = false } =
+      options && typeof options === 'object' ? options : {};
+    const shouldSkip = Boolean(skipExitHandler || fromExitHandler);
+
+    if (shouldSkip) {
+      ++transitionTicketRef.current;
+      const prevRoom = activeRoomIdRef.current;
+      lastExitedRoomIdRef.current = prevRoom;
+      setExitedRoomId(prevRoom || null);
+      exitHandlerRef.current = null;
+      controlActionsRef.current = { toggleMicMute: null, toggleSpeakerMute: null };
+      activeRoomIdRef.current = null;
+      setActiveRoomId(null);
+      setMiniRoomActiveState(false);
+      setRoomDataState(null);
+      setRoomControls(DEFAULT_ROOM_CONTROLS);
+      return Promise.resolve(true);
+    }
+
     if (pendingExitRef.current) return pendingExitRef.current;
 
     const ticket = ++transitionTicketRef.current;
+    const prevRoom = activeRoomIdRef.current;
 
     const task = runSerializedTransition(async () => {
       const handler = exitHandlerRef.current;
@@ -185,6 +226,8 @@ export function MiniRoomProvider({ children }) {
             exitHandlerRef.current = null;
           }
           controlActionsRef.current = { toggleMicMute: null, toggleSpeakerMute: null };
+          lastExitedRoomIdRef.current = prevRoom;
+          setExitedRoomId(prevRoom || null);
           activeRoomIdRef.current = null;
           setActiveRoomId(null);
           setMiniRoomActiveState(false);
@@ -225,6 +268,7 @@ export function MiniRoomProvider({ children }) {
       roomData,
       setRoomData,
       activeRoomId,
+      exitedRoomId,
       openRoomSession,
       minimizeRoom,
       closeAndExitRoom,
@@ -241,6 +285,7 @@ export function MiniRoomProvider({ children }) {
       roomData,
       setRoomData,
       activeRoomId,
+      exitedRoomId,
       openRoomSession,
       minimizeRoom,
       closeAndExitRoom,

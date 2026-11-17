@@ -211,6 +211,80 @@ const normalizeGiftHistoryForRoomMessages = (events) => {
 
 const getMicGiftTotalsStorageKey = (roomId) => `live_room_mic_gift_totals:${roomId}`;
 
+const areRoomMessagesEqual = (prev = [], next = []) => {
+  if (prev === next) return true;
+  if (!Array.isArray(prev) || !Array.isArray(next) || prev.length !== next.length) return false;
+  for (let i = 0; i < prev.length; i += 1) {
+    const a = prev[i];
+    const b = next[i];
+    if (!a || !b) return false;
+    if (
+      String(a.id) !== String(b.id) ||
+      a.deleted_at !== b.deleted_at ||
+      a.content !== b.content ||
+      a.created_at !== b.created_at
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const areSeatsEqual = (prev = [], next = []) => {
+  if (prev === next) return true;
+  if (!Array.isArray(prev) || !Array.isArray(next) || prev.length !== next.length) return false;
+  for (let i = 0; i < prev.length; i += 1) {
+    const a = prev[i];
+    const b = next[i];
+    if (!a || !b) return false;
+    if (
+      a.seat_no !== b.seat_no ||
+      String(a.user_id || '') !== String(b.user_id || '') ||
+      Boolean(a.locked) !== Boolean(b.locked) ||
+      Boolean(a.is_self_muted) !== Boolean(b.is_self_muted) ||
+      Boolean(a.is_forced_muted) !== Boolean(b.is_forced_muted)
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const areParticipantsEqual = (prev = [], next = []) => {
+  if (prev === next) return true;
+  if (!Array.isArray(prev) || !Array.isArray(next) || prev.length !== next.length) return false;
+  for (let i = 0; i < prev.length; i += 1) {
+    const a = prev[i];
+    const b = next[i];
+    if (!a || !b) return false;
+    if (
+      String(a.user_id || '') !== String(b.user_id || '') ||
+      (a.avatar_url || '') !== (b.avatar_url || '') ||
+      (a.display_name || '') !== (b.display_name || '') ||
+      (a.name || '') !== (b.name || '')
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
+const areMutesMapsEqual = (prev, next) => {
+  if (prev === next) return true;
+  if (!(prev instanceof Map) || !(next instanceof Map) || prev.size !== next.size) return false;
+  for (const [k, v] of prev.entries()) {
+    if (!next.has(k)) return false;
+    const nv = next.get(k);
+    if (
+      Boolean(v?.is_active) !== Boolean(nv?.is_active) ||
+      (v?.muted_until || null) !== (nv?.muted_until || null)
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
 
 
 const KICK_OPTIONS = [
@@ -538,6 +612,7 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
   const roomRef = useRef(null);
   const roomResetAtRef = useRef(null);
   const lastChatClearedAtRef = useRef(0);
+  const sessionChatSinceMsRef = useRef(0);
   const retireChannelsRef = useRef(null);
   const unloadSentRef = useRef(false);
   const exitPromiseRef = useRef(null);
@@ -625,6 +700,7 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
   const [showPeople, setShowPeople] = useState(false);
   const [currentPeopleRanked, setCurrentPeopleRanked] = useState([]);
   const [messages, setMessages] = useState([]);
+  const [sessionChatSinceIso, setSessionChatSinceIso] = useState(null);
   const [roomGiftMessages, setRoomGiftMessages] = useState([]);
   const [roomGiftEffects, setRoomGiftEffects] = useState([]);
   const [vehicleEntrances, setVehicleEntrances] = useState([]);
@@ -632,6 +708,10 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
   const selfEntranceTriggeredRef = useRef('');
   const admittedGiftVisualsRef = useRef(new Set());
   useEffect(() => {
+    sessionChatSinceMsRef.current = 0;
+    setSessionChatSinceIso(null);
+    setMessages([]);
+    setRoomGiftMessages([]);
     setRoomGiftEffects([]);
     setVehicleEntrances([]);
     vehicleCooldownRef.current.clear();
@@ -1015,7 +1095,7 @@ export default function LiveRoomPage({ persistentRoomId = null, isMinimized = fa
         if (error) throw error;
 
         const { data: profileData } = await supabase
-          .from('v_user_profile_with_wallet')
+          .from('v_user_profile_public')
           .select('id, name, avatar_url, is_vip, vip_number')
           .eq('id', user.id)
           .maybeSingle();
@@ -1247,7 +1327,7 @@ return {
   const [roomBackgroundUploading, setRoomBackgroundUploading] = useState(false);
   const [roomBackgroundMediaFailed, setRoomBackgroundMediaFailed] = useState(false);
   const [bgVisible, setBgVisible] = useState(true);
-  const bgInitializedRef = useRef(false);
+  const prevBgUrlRef = useRef(null);
   const [bannedList, setBannedList] = useState([]);
   const [loadingBans, setLoadingBans] = useState(false);
   const [seatMenuOpen, setSeatMenuOpen] = useState(false);
@@ -1266,15 +1346,19 @@ return {
   }, [room?.background_url]);
 
   useEffect(() => {
-    if (!bgInitializedRef.current) {
-      bgInitializedRef.current = true;
-      return;
+    const nextUrl = room?.background_url || null;
+    const prevUrl = prevBgUrlRef.current;
+    prevBgUrlRef.current = nextUrl;
+
+    if (!prevUrl || !nextUrl || prevUrl === nextUrl) {
+      setBgVisible(true);
+      return undefined;
     }
 
     setBgVisible(false);
     const timer = setTimeout(() => {
       setBgVisible(true);
-    }, 300);
+    }, 220);
 
     return () => clearTimeout(timer);
   }, [room?.background_url]);
@@ -3798,7 +3882,7 @@ useEffect(() => {
             (prev || []).map(u => [u.user_id || u.id, u])
           );
 
-          return (result || []).map(seat => {
+          const nextSeats = (result || []).map(seat => {
             const id = seat.user_id || seat.id;
             const existing = prevMap.get(id);
 
@@ -3808,8 +3892,9 @@ useEffect(() => {
               is_forced_muted: existing?.is_forced_muted ?? false,
             };
           });
+
+          return areSeatsEqual(prev, nextSeats) ? prev : nextSeats;
         });
-        console.log('[MIC_SEATS_MERGED]', result);
       }
       return result;
     } catch (err) {
@@ -3882,8 +3967,18 @@ useEffect(() => {
       });
 
       if (isCurrent()) {
-        setActiveParticipants(combined);
-        setParticipantsMap(newParticipantsMap);
+        setActiveParticipants((prev) => (areParticipantsEqual(prev, combined) ? prev : combined));
+        setParticipantsMap((prev) => {
+          const prevKeys = Object.keys(prev || {});
+          const nextKeys = Object.keys(newParticipantsMap);
+          if (
+            prevKeys.length === nextKeys.length &&
+            nextKeys.every((k) => prev?.[k]?.name === newParticipantsMap[k]?.name && prev?.[k]?.avatar_url === newParticipantsMap[k]?.avatar_url)
+          ) {
+            return prev;
+          }
+          return newParticipantsMap;
+        });
       }
       return combined;
     } catch (err) {
@@ -3902,15 +3997,15 @@ useEffect(() => {
     const invalidator = createChatInvalidator({
       roomId, isCurrent: () => active,
       read: async () => {
-        const state = await readCanonicalChat(supabase, roomId);
+        const state = await readCanonicalChat(supabase, roomId, sessionChatSinceIso);
         if (active) await messageReaderRef.current?.refresh();
         return state;
       },
       apply: state => {
         setRoom(prev => prev ? { ...prev, chat_disabled: state.chat_disabled } : prev);
-        const clearedAt = lastChatClearedAtRef.current || 0;
+        const floorMs = Math.max(lastChatClearedAtRef.current || 0, sessionChatSinceMsRef.current || 0);
         const filteredGifts = (state.gifts || []).filter(
-          (g) => !clearedAt || new Date(g.created_at).getTime() >= clearedAt
+          (g) => !floorMs || new Date(g.created_at).getTime() >= floorMs
         );
         const canonicalGifts = normalizeGiftHistoryForRoomMessages(filteredGifts);
         setRoomGiftMessages(prev => [...prev.filter(row => row.type !== 'gift' && row.content_type !== 'gift'), ...canonicalGifts]);
@@ -3922,19 +4017,22 @@ useEffect(() => {
       invalidator.stop();
       if (chatInvalidatorRef.current === invalidator) chatInvalidatorRef.current = null;
     };
-  }, [roomId, user?.id, isJoinedToRoom, admittedContext]);
+  }, [roomId, user?.id, isJoinedToRoom, admittedContext, sessionChatSinceIso]);
 
   const fetchMessages = async () => {
     await messageReaderRef.current?.refresh();
   };
 
   useEffect(() => {
-    if (!roomId || !user?.id || !isJoinedToRoom || admittedContext !== `${roomId}:${user.id}`) {
-      setMessages([]);
+    if (!roomId || !user?.id || !isJoinedToRoom || admittedContext !== `${roomId}:${user.id}` || !sessionChatSinceIso) {
+      setMessages((prev) => (prev.length === 0 ? prev : []));
       return;
     }
     const reader = createRoomMessageReader({
-      client: supabase, roomId, onMessages: setMessages,
+      client: supabase,
+      roomId,
+      sinceIso: sessionChatSinceIso,
+      onMessages: (rows) => setMessages((prev) => (areRoomMessagesEqual(prev, rows) ? prev : rows)),
     });
     messageReaderRef.current = reader;
     void reader.start();
@@ -3942,7 +4040,7 @@ useEffect(() => {
       if (messageReaderRef.current === reader) messageReaderRef.current = null;
       reader.stop();
     };
-  }, [roomId, user?.id, isJoinedToRoom, admittedContext]);
+  }, [roomId, user?.id, isJoinedToRoom, admittedContext, sessionChatSinceIso]);
 
   const fetchGiftHistory = async (overrideResetAt = undefined) => {
     if (!roomId) return [];
@@ -4432,12 +4530,18 @@ useEffect(() => {
 
       if (!mountedRef.current) return;
 
-      setMutesMap(mutes);
+      setMutesMap((prev) => (areMutesMapsEqual(prev, mutes) ? prev : mutes));
       setMyRoomRole(role);
       setModeratorsMap(mods);
 
       const rebuiltTotals = rebuildMicGiftTotalsFromEvents(giftHistory);
-      const normalizedGiftHistory = normalizeGiftHistoryForRoomMessages(giftHistory);
+      const chatFloorMs = Math.max(lastChatClearedAtRef.current || 0, sessionChatSinceMsRef.current || 0);
+      const sessionGifts = (giftHistory || []).filter((g) => {
+        if (!chatFloorMs) return true;
+        const ts = Date.parse(g?.created_at || '');
+        return !Number.isFinite(ts) || ts >= chatFloorMs;
+      });
+      const normalizedGiftHistory = normalizeGiftHistoryForRoomMessages(sessionGifts);
       setRoomGiftMessages(normalizedGiftHistory);
 
       setMicGiftTotals((prev) => {
@@ -4466,7 +4570,7 @@ useEffect(() => {
     try {
       if (user?.id) {
         const { data: profileData } = await supabase
-          .from('v_user_profile_with_wallet')
+          .from('v_user_profile_public')
           .select('is_vip, vip_until, vip_number')
           .eq('id', user.id)
           .maybeSingle();
@@ -4576,6 +4680,16 @@ useEffect(() => {
       }
       if (!isCurrent()) return false;
       gate.accepted = scope;
+      if (!sessionChatSinceMsRef.current) {
+        const rawServerTs = data?.admitted_at || data?.joined_at || data?.server_now || null;
+        const parsedMs = rawServerTs ? Date.parse(rawServerTs) : NaN;
+        const baseMs = Number.isFinite(parsedMs)
+          ? parsedMs
+          : Date.now() + (serverOffsetMsRef.current || 0);
+        const floorMs = Math.max(0, baseMs - 1500);
+        sessionChatSinceMsRef.current = floorMs;
+        setSessionChatSinceIso(new Date(floorMs).toISOString());
+      }
       setAccessDeniedMessage("");
       setIsJoinedToRoom(true);
       seatCleanupGateRef.current.accept(cleanupTicket);
@@ -4654,6 +4768,10 @@ useEffect(() => {
     seatCleanupGateRef.current.leave(roomId, user?.id);
     chatInvalidatorRef.current?.stop();
     messageReaderRef.current?.stop();
+    sessionChatSinceMsRef.current = 0;
+    setSessionChatSinceIso(null);
+    setMessages([]);
+    setRoomGiftMessages([]);
     setAdmittedContext(null);
     setIsJoinedToRoom(false);
     if (!user?.id || !roomId) return;
@@ -4700,7 +4818,6 @@ useEffect(() => {
 
       setDemoVisitors([]);
       pkScoredGiftIdsRef.current.clear();
-      await loadActiveParticipants();
       await cleanupStaleMicSeats();
     } catch (e) {
       console.error('[ROOM_LEAVE_ERROR]', e);
@@ -5684,11 +5801,19 @@ useEffect(() => {
         clearTimeout(largeGiftBannerTimerRef.current);
         largeGiftBannerTimerRef.current = null;
       }
-      try { await stopVoice(); } catch {}
-      try { roomMusicPlayer.cleanup(); } catch {}
-      try { await leaveRoomPresence(); } catch {}
-      try { await retireChannelsRef.current?.(); } catch {}
-      try { await closeAndExitRoom?.({ fromExitHandler: !navigateToRooms }); } catch {}
+      const cleanupWork = Promise.allSettled([
+        stopVoice(),
+        Promise.resolve().then(() => roomMusicPlayer.cleanup()),
+        leaveRoomPresence(),
+        Promise.resolve().then(() => retireChannelsRef.current?.()),
+      ]);
+      await Promise.race([
+        cleanupWork,
+        new Promise((resolve) => setTimeout(resolve, 1500)),
+      ]);
+      try {
+        await closeAndExitRoom?.({ skipExitHandler: true });
+      } catch {}
       if (navigateToRooms) {
         navigate("/rooms", { replace: true });
       }
@@ -6544,35 +6669,37 @@ useEffect(() => {
     pkParticipantsRef.current = pkParticipants;
   }, [pkParticipants]);
 
-  const combinedMessages = [...messages, ...roomGiftMessages]
-    .sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
+  const combinedMessages = useMemo(
+    () =>
+      [...messages, ...roomGiftMessages].sort(
+        (a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0)
+      ),
+    [messages, roomGiftMessages]
+  );
 
-  const visibleMessages = combinedMessages.filter((m) => {
-    const clearedAt = lastChatClearedAtRef.current || 0;
-    if (!clearedAt) return true;
-    const ts = m?.created_at ? new Date(m.created_at).getTime() : 0;
-    return !Number.isFinite(ts) || ts >= clearedAt;
-  });
+  const visibleMessages = useMemo(() => {
+    const floorMs = Math.max(lastChatClearedAtRef.current || 0, sessionChatSinceMsRef.current || 0);
+    if (!floorMs) return combinedMessages;
+    return combinedMessages.filter((m) => {
+      const ts = m?.created_at ? new Date(m.created_at).getTime() : 0;
+      return !Number.isFinite(ts) || ts === 0 || ts >= floorMs;
+    });
+  }, [combinedMessages]);
+
+  const lastVisibleMessageId = visibleMessages.length
+    ? visibleMessages[visibleMessages.length - 1]?.id
+    : null;
 
   useEffect(() => {
-    const scrollToBottom = () => {
-      if (chatBottomRef.current) {
-        chatBottomRef.current.scrollIntoView({
-          behavior: "smooth",
-          block: "end",
-        });
-      }
+    if (userScrolledUpRef.current) return undefined;
 
+    const timer = setTimeout(() => {
       if (chatScrollRef.current) {
         chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
       }
-    };
-
-    if (userScrolledUpRef.current) return;
-
-    const timer = setTimeout(scrollToBottom, 50);
+    }, 50);
     return () => clearTimeout(timer);
-  }, [visibleMessages]);
+  }, [visibleMessages.length, lastVisibleMessageId]);
 
   useEffect(() => {
     if (!pkSession?.id) return;
@@ -6757,6 +6884,7 @@ useEffect(() => {
     }
 
     let cancelled = false;
+    let lastCleanupMs = 0;
     const syncDemoAndStale = async () => {
       try {
         const res = await tickSurfaceDemoVisitors("voice_room", roomId);
@@ -6770,16 +6898,23 @@ useEffect(() => {
         }
       } catch { }
 
-      try {
-        await supabase.rpc("cleanup_stale_live_room_participants", { p_room_id: roomId });
-        if (!cancelled) {
-          await loadActiveParticipants();
-        }
-      } catch { }
+      const now = Date.now();
+      if (now - lastCleanupMs >= 60000) {
+        lastCleanupMs = now;
+        try {
+          const { data: cleanedCount, error: cleanErr } = await supabase.rpc(
+            "cleanup_stale_live_room_participants",
+            { p_room_id: roomId }
+          );
+          if (!cancelled && !cleanErr && Number(cleanedCount || 0) > 0) {
+            await loadActiveParticipants();
+          }
+        } catch { }
+      }
     };
 
     void syncDemoAndStale();
-    const interval = setInterval(syncDemoAndStale, 25000);
+    const interval = setInterval(syncDemoAndStale, 30000);
     return () => {
       cancelled = true;
       clearInterval(interval);
@@ -6836,8 +6971,9 @@ useEffect(() => {
 
       setActiveSpeakers((prev) => {
         const next = {};
+        const prevKeys = Object.keys(prev || {});
         const ids = new Set([
-          ...Object.keys(prev || {}),
+          ...prevKeys,
           ...Object.keys(levels || {}),
         ]);
 
@@ -6855,6 +6991,14 @@ useEffect(() => {
           }
         });
 
+        const nextKeys = Object.keys(next);
+        if (prevKeys.length === 0 && nextKeys.length === 0) return prev;
+        if (
+          prevKeys.length === nextKeys.length &&
+          nextKeys.every((k) => Math.abs(Number(prev[k] || 0) - Number(next[k] || 0)) <= 0.015)
+        ) {
+          return prev;
+        }
         return next;
       });
     };
@@ -6917,7 +7061,17 @@ useEffect(() => {
         console.error("[VOICE] sync muted users failed", e);
       }
 
-      setMutedUsers(next);
+      setMutedUsers((prev) => {
+        const prevKeys = Object.keys(prev || {});
+        const nextKeys = Object.keys(next);
+        if (
+          prevKeys.length === nextKeys.length &&
+          nextKeys.every((k) => Boolean(prev[k]) === Boolean(next[k]))
+        ) {
+          return prev;
+        }
+        return next;
+      });
     };
 
     syncMutedState();
@@ -6947,33 +7101,27 @@ useEffect(() => {
   }, [voiceStatus]);
 
   useEffect(() => {
-    const onVis = () => {
-      if (!user?.id) return;
-      if (document.visibilityState === "visible") ensureJoinedToRoom();
-      else touchPresence();
+    const onVis = async () => {
+      if (!user?.id || !roomId) return;
+      if (document.visibilityState === "visible") {
+        if (admissionAttemptRef.current.accepted === `${roomId}:${user.id}`) {
+          try {
+            const { data: touched, error: touchErr } = await supabase.rpc(
+              "touch_live_room_presence",
+              { p_room_id: roomId }
+            );
+            if (!touchErr && touched?.success === true) return;
+          } catch {}
+        }
+        ensureJoinedToRoom();
+      } else {
+        touchPresence();
+      }
     };
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomId, user?.id]);
-
-  useEffect(() => {
-    if (!roomId || !user?.id || !isJoinedToRoom) return;
-
-    const interval = setInterval(async () => {
-      try {
-        await supabase
-          .from('live_room_participants')
-          .update({ last_seen_at: new Date().toISOString() })
-          .eq('room_id', roomId)
-          .eq('user_id', user.id)
-          .is('left_at', null);
-      } catch (err) {
-      }
-    }, 20000);
-
-    return () => clearInterval(interval);
-  }, [roomId, user?.id, isJoinedToRoom]);
 
   useEffect(() => {
     if (!roomId || !user?.id) {
@@ -7254,15 +7402,14 @@ useEffect(() => {
         if (!isCurrent()) return;
         try {
           const ppl = await loadActiveParticipants();
-          const [, req, , mutes] = await Promise.all([
+          const [, , mutes] = await Promise.all([
             loadMicSeats(),
             loadMicRequests(),
-            fetchMessages(),
             fetchMutes(),
           ]);
           if (!mountedRef.current || !isCurrent()) return;
 
-          setMutesMap(mutes);
+          setMutesMap((prev) => (areMutesMapsEqual(prev, mutes) ? prev : mutes));
 
           const currentIds = new Set((ppl || []).map((x) => String(x.user_id)));
           const prevIds = lastJoinIdsRef.current || new Set();
@@ -7279,7 +7426,7 @@ useEffect(() => {
           lastJoinIdsRef.current = currentIds;
         } catch {
         }
-      }, 2500);
+      }, 8000);
       pollRef.current = polling;
     };
 
@@ -7607,7 +7754,9 @@ useEffect(() => {
           if (!isCurrent()) return;
           try {
             const m = await fetchMutes();
-            if (mountedRef.current && isCurrent()) setMutesMap(m);
+            if (mountedRef.current && isCurrent()) {
+              setMutesMap((prev) => (areMutesMapsEqual(prev, m) ? prev : m));
+            }
           } catch { }
         }
       );
@@ -8400,7 +8549,7 @@ useEffect(() => {
       return <div className="hidden pointer-events-none" aria-hidden="true" />;
     }
     return (
-      <div className="fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col items-center justify-center p-6">
+      <div className="fixed inset-0 z-40 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col items-center justify-center p-6">
         <div className="bg-white border rounded-xl p-10 flex items-center justify-center gap-3">
           <Loader2 className="w-5 h-5 animate-spin" />
           <span className="text-slate-600">{t("s2.liveRoom.loadingRoom")}</span>
@@ -8414,7 +8563,7 @@ useEffect(() => {
       return <div className="hidden pointer-events-none" aria-hidden="true" />;
     }
     return (
-      <div className="fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col items-center justify-center p-6">
+      <div className="fixed inset-0 z-40 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col items-center justify-center p-6">
         <div className="w-full max-w-sm bg-white border border-rose-200 rounded-2xl p-6 text-center shadow-sm space-y-4">
           <div className="text-rose-700 font-semibold text-sm">
             {accessDeniedMessage || t("s2.liveRoom.roomNotFound")}
@@ -8484,7 +8633,7 @@ useEffect(() => {
     };
 
     return (
-      <div className="fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 z-40 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex items-center justify-center p-4">
         <div className="fixed inset-0 bg-black/65" />
         <div className="relative w-full max-w-sm bg-white rounded-2xl shadow-xl border p-5">
           <div className="text-4xl text-center">🔒</div>
@@ -8545,7 +8694,7 @@ useEffect(() => {
       className={
         isMinimized
           ? "hidden pointer-events-none"
-          : "fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col"
+          : "fixed inset-0 z-40 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col"
       }
       aria-hidden={isMinimized ? "true" : undefined}
       style={{
@@ -8553,8 +8702,6 @@ useEffect(() => {
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
-        transition: 'opacity 0.3s ease',
-        opacity: bgVisible ? 1 : 0
       }}>
       <style>{SPARKLE_CSS}</style>
       <RoomCoverReminder room={room} userId={user?.id} onChoose={() => setShowSettings(true)} />
