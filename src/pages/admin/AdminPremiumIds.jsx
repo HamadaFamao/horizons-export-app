@@ -314,8 +314,10 @@ function StoreCosmeticsStudio() {
         form.subtype === 'vehicle'
           ? buildVehicleStyleMeta()
           : form.subtype === 'chat_bubble'
-            ? { bg: form.bubble_bg, border: form.bubble_border, text: form.bubble_text }
-            : { frame_style: 'classic_minimal' };
+            ? { ...(form.existingStyleMeta || {}), bg: form.bubble_bg, border: form.bubble_border, text: form.bubble_text }
+            : form.subtype === 'avatar_frame'
+              ? { ...(form.existingStyleMeta || {}), frame_style: form.existingStyleMeta?.frame_style || 'classic_minimal' }
+              : { ...(form.existingStyleMeta || {}) };
 
       await adminUpsertStoreCatalogItem({
         item_code: code,

@@ -1,0 +1,282 @@
+export const calculateRewardLevel = (cost) => {
+  if (cost < 10) return 1;
+  if (cost < 50) return Math.ceil(cost / 10);
+  if (cost < 100) return Math.ceil(cost / 20) + 2;
+  return Math.ceil(cost / 50) + 4;
+};
+
+export function detectAnimationAssetType(fileOrUrl = '', explicitMime = '') {
+  const mime = String(explicitMime || '').toLowerCase().trim();
+  const target = String(fileOrUrl || '').toLowerCase();
+  if (mime === 'video/mp4' || /\.mp4([?#]|$)/i.test(target)) return 'video/mp4';
+  if (mime === 'video/webm' || /\.webm([?#]|$)/i.test(target)) return 'video/webm';
+  if (mime === 'image/gif' || /\.gif([?#]|$)/i.test(target)) return 'image/gif';
+  if (mime === 'application/json' || /\.json([?#]|$)/i.test(target)) return 'application/json';
+  if (/lottie/.test(mime) || /\.lottie([?#]|$)/i.test(target)) return 'application/lottie+json';
+  if (mime === 'image/webp' || /\.webp([?#]|$)/i.test(target)) return 'image/webp';
+  if (mime === 'image/png' || /\.png([?#]|$)/i.test(target)) return 'image/png';
+  if (mime === 'image/jpeg' || /\.(jpe?g)([?#]|$)/i.test(target)) return 'image/jpeg';
+  if (mime === 'image/svg+xml' || /\.svg([?#]|$)/i.test(target)) return 'image/svg+xml';
+  return mime || '';
+}
+
+function cloneJsonObject(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return JSON.parse(JSON.stringify(value));
+}
+
+function stableSortJson(value) {
+  if (Array.isArray(value)) return value.map(stableSortJson);
+  if (value && typeof value === 'object') {
+    const sorted = {};
+    for (const key of Object.keys(value).sort()) {
+      sorted[key] = stableSortJson(value[key]);
+    }
+    return sorted;
+  }
+  return value;
+}
+
+function jsonEqual(a, b) {
+  return JSON.stringify(stableSortJson(a || {})) === JSON.stringify(stableSortJson(b || {}));
+}
+
+function normalizeNullableText(value) {
+  if (value == null) return null;
+  const trimmed = String(value).trim();
+  return trimmed ? trimmed : null;
+}
+
+function normalizeInt(value, fallback = 0) {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.trunc(n) : fallback;
+}
+
+export function giftToFormState(gift = {}) {
+  const liveAr = gift.metadata?.live_ar || {};
+  return {
+    code: gift.code ?? '',
+    name_en: gift.name_en ?? '',
+    name_ar: gift.name_ar ?? '',
+    category: gift.category || 'general',
+    is_vip_only: Boolean(gift.is_vip_only),
+    is_lucky: Boolean(gift.is_lucky),
+    is_exclusive: Boolean(gift.is_exclusive),
+    bag_only: Boolean(gift.bag_only),
+    cost: gift.cost ?? 0,
+    gems_awarded: gift.gems_awarded ?? 0,
+    reward_level: gift.reward_level ?? 0,
+    icon_url: gift.icon_url ?? '',
+    animation_asset_url: gift.animation_asset_url ?? '',
+    animation_type: gift.animation_type || 'floating',
+    animation_asset_type: gift.animation_asset_type ?? '',
+    animation_duration_ms: gift.animation_duration_ms ?? 3000,
+    effect_level: gift.effect_level || 'small',
+    show_in_room_overlay: gift.show_in_room_overlay !== false,
+    show_in_room_chat: gift.show_in_room_chat !== false,
+    show_in_global_ticker: Boolean(gift.show_in_global_ticker),
+    overlay_image_url: gift.overlay_image_url ?? '',
+    ticker_image_url: gift.ticker_image_url ?? '',
+    sound_key: gift.sound_key ?? '',
+    blend_mode: gift.metadata?.presentation?.blend_mode === 'normal' ? 'normal' : 'screen',
+    is_room_gift_enabled: gift.is_room_gift_enabled !== false,
+    is_profile_gift_enabled: gift.is_profile_gift_enabled !== false,
+    is_active: gift.is_active !== false,
+    sort_order: gift.sort_order ?? 0,
+    chat_unlock_hours: gift.chat_unlock_hours ?? 0,
+    live_ar_enabled: Boolean(liveAr.enabled),
+    live_ar_preset: liveAr.preset || 'royal_crown',
+    live_ar_duration_ms: liveAr.durationMs ?? gift.animation_duration_ms ?? 8000,
+    existingMetadata: cloneJsonObject(gift.metadata),
+  };
+}
+
+export function buildGiftCreatePayload(form = {}) {
+  const cost = Math.max(1, normalizeInt(form.cost, 1) || 1);
+  const gems_awarded = Math.max(0, normalizeInt(form.gems_awarded, cost));
+  const reward_level = Math.max(0, normalizeInt(form.reward_level, calculateRewardLevel(cost)));
+
+  const baseMeta = cloneJsonObject(form.existingMetadata);
+  baseMeta.presentation = {
+    ...(baseMeta.presentation || {}),
+    blend_mode: form.blend_mode === 'normal' ? 'normal' : 'screen',
+  };
+
+  if (form.live_ar_enabled) {
+    baseMeta.live_ar = {
+      ...(baseMeta.live_ar || {}),
+      enabled: true,
+      preset: form.live_ar_preset || 'royal_crown',
+      durationMs: Math.max(1000, normalizeInt(form.live_ar_duration_ms, 8000)),
+    };
+    baseMeta.tier_group = 'live_ar';
+  } else {
+    delete baseMeta.live_ar;
+    if (!baseMeta.tier_group) {
+      baseMeta.tier_group = cost < 100 ? 'small' : cost < 1000 ? 'medium' : 'grand';
+    }
+  }
+
+  return {
+    code: String(form.code ?? '').trim(),
+    name_en: String(form.name_en ?? '').trim(),
+    name_ar: normalizeNullableText(form.name_ar),
+    cost,
+    gems_awarded,
+    sort_order: normalizeInt(form.sort_order, 0),
+    reward_level,
+    is_active: form.is_active !== false,
+    is_room_gift_enabled: form.is_room_gift_enabled !== false,
+    is_profile_gift_enabled: form.is_profile_gift_enabled !== false,
+    icon_url: normalizeNullableText(form.icon_url),
+    animation_type: form.animation_type || 'floating',
+    animation_asset_url: normalizeNullableText(form.animation_asset_url),
+    animation_asset_type: normalizeNullableText(form.animation_asset_type),
+    animation_duration_ms: Math.max(
+      1000,
+      normalizeInt(form.live_ar_enabled ? form.live_ar_duration_ms : form.animation_duration_ms, 3000)
+    ),
+    effect_level: form.effect_level || 'small',
+    overlay_image_url: normalizeNullableText(form.overlay_image_url),
+    ticker_image_url: normalizeNullableText(form.ticker_image_url),
+    sound_key: normalizeNullableText(form.sound_key),
+    show_in_room_chat: form.show_in_room_chat !== false,
+    show_in_room_overlay: form.show_in_room_overlay !== false,
+    show_in_global_ticker: Boolean(form.show_in_global_ticker),
+    category: form.category || 'general',
+    is_vip_only: Boolean(form.is_vip_only),
+    is_lucky: Boolean(form.is_lucky),
+    is_exclusive: Boolean(form.is_exclusive),
+    bag_only: Boolean(form.bag_only),
+    chat_unlock_hours: Math.max(0, normalizeInt(form.chat_unlock_hours, 0)),
+    metadata: baseMeta,
+  };
+}
+
+export function buildGiftUpdatePatch(originalGift = {}, form = {}) {
+  const patch = {};
+
+  const origCode = String(originalGift.code ?? '').trim();
+  const nextCode = String(form.code ?? '').trim();
+  if (nextCode !== origCode) patch.code = nextCode;
+
+  const origNameEn = String(originalGift.name_en ?? '').trim();
+  const nextNameEn = String(form.name_en ?? '').trim();
+  if (nextNameEn !== origNameEn) patch.name_en = nextNameEn;
+
+  const nullableTextFields = [
+    'name_ar',
+    'icon_url',
+    'animation_asset_url',
+    'animation_asset_type',
+    'overlay_image_url',
+    'ticker_image_url',
+    'sound_key',
+  ];
+  for (const field of nullableTextFields) {
+    const origVal = normalizeNullableText(originalGift[field]);
+    const nextVal = normalizeNullableText(form[field]);
+    if (nextVal !== origVal) patch[field] = nextVal;
+  }
+
+  const defaultedTextFields = [
+    ['category', 'general'],
+    ['animation_type', 'floating'],
+    ['effect_level', 'small'],
+  ];
+  for (const [field, fallback] of defaultedTextFields) {
+    const origVal = originalGift[field] || fallback;
+    const nextVal = form[field] || fallback;
+    if (nextVal !== origVal) patch[field] = nextVal;
+  }
+
+  const origCost = normalizeInt(originalGift.cost, 0);
+  const rawNextCost = normalizeInt(form.cost, origCost);
+  const nextCost = rawNextCost === origCost ? origCost : Math.max(1, rawNextCost);
+  if (nextCost !== origCost) patch.cost = nextCost;
+
+  const origGems = normalizeInt(originalGift.gems_awarded, 0);
+  const nextGems = Math.max(0, normalizeInt(form.gems_awarded, origGems));
+  if (nextGems !== origGems) patch.gems_awarded = nextGems;
+
+  const origRewardLevel = normalizeInt(originalGift.reward_level, 0);
+  const nextRewardLevel = Math.max(0, normalizeInt(form.reward_level, origRewardLevel));
+  if (nextRewardLevel !== origRewardLevel) patch.reward_level = nextRewardLevel;
+
+  const origSortOrder = normalizeInt(originalGift.sort_order, 0);
+  const nextSortOrder = normalizeInt(form.sort_order, origSortOrder);
+  if (nextSortOrder !== origSortOrder) patch.sort_order = nextSortOrder;
+
+  const origChatUnlock = normalizeInt(originalGift.chat_unlock_hours, 0);
+  const nextChatUnlock = Math.max(0, normalizeInt(form.chat_unlock_hours, origChatUnlock));
+  if (nextChatUnlock !== origChatUnlock) patch.chat_unlock_hours = nextChatUnlock;
+
+  const origDuration = normalizeInt(originalGift.animation_duration_ms, 3000);
+  const nextDuration = Math.max(
+    1000,
+    normalizeInt(
+      form.live_ar_enabled ? form.live_ar_duration_ms : form.animation_duration_ms,
+      origDuration
+    )
+  );
+  if (nextDuration !== origDuration) patch.animation_duration_ms = nextDuration;
+
+  const defaultTrueBooleans = [
+    'is_active',
+    'is_room_gift_enabled',
+    'is_profile_gift_enabled',
+    'show_in_room_chat',
+    'show_in_room_overlay',
+  ];
+  for (const field of defaultTrueBooleans) {
+    const origVal = originalGift[field] !== false;
+    const nextVal = form[field] !== false;
+    if (nextVal !== origVal) patch[field] = nextVal;
+  }
+
+  const defaultFalseBooleans = [
+    'show_in_global_ticker',
+    'is_vip_only',
+    'is_lucky',
+    'is_exclusive',
+    'bag_only',
+  ];
+  for (const field of defaultFalseBooleans) {
+    const origVal = Boolean(originalGift[field]);
+    const nextVal = Boolean(form[field]);
+    if (nextVal !== origVal) patch[field] = nextVal;
+  }
+
+  const origMeta = cloneJsonObject(originalGift.metadata);
+  const nextMeta = cloneJsonObject(originalGift.metadata);
+
+  const origBlend = origMeta.presentation?.blend_mode === 'normal' ? 'normal' : 'screen';
+  const nextBlend = form.blend_mode === 'normal' ? 'normal' : 'screen';
+  if (nextBlend !== origBlend || origMeta.presentation) {
+    nextMeta.presentation = {
+      ...(nextMeta.presentation || {}),
+      blend_mode: nextBlend,
+    };
+  }
+
+  if (form.live_ar_enabled) {
+    nextMeta.live_ar = {
+      ...(origMeta.live_ar || {}),
+      enabled: true,
+      preset: form.live_ar_preset || 'royal_crown',
+      durationMs: Math.max(1000, normalizeInt(form.live_ar_duration_ms, 8000)),
+    };
+    nextMeta.tier_group = 'live_ar';
+  } else if (origMeta.live_ar) {
+    delete nextMeta.live_ar;
+    if (nextMeta.tier_group === 'live_ar') {
+      nextMeta.tier_group = nextCost < 100 ? 'small' : nextCost < 1000 ? 'medium' : 'grand';
+    }
+  }
+
+  if (!jsonEqual(nextMeta, origMeta)) {
+    patch.metadata = nextMeta;
+  }
+
+  return patch;
+}

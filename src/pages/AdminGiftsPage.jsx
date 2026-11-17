@@ -18,6 +18,13 @@ import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import GiftPresentation from '@/components/gifts/GiftPresentation';
+import {
+  calculateRewardLevel,
+  detectAnimationAssetType,
+  giftToFormState,
+  buildGiftCreatePayload,
+  buildGiftUpdatePatch,
+} from '@/lib/adminGiftPayload';
 import { GIFT_SOUND_PRESETS, playGiftSound } from '@/lib/giftSoundEngine';
 import { Pencil, Trash2, Plus, Loader2, Upload, Gift, Sparkles, ArrowUpRight, Play, Volume2 } from 'lucide-react';
 
@@ -146,29 +153,7 @@ const TAB_RULES = {
   all: null,
 };
 
-const calculateRewardLevel = (cost) => {
-  if (cost < 10) return 1;
-  if (cost < 50) return Math.ceil(cost / 10);
-  if (cost < 100) return Math.ceil(cost / 20) + 2;
-  return Math.ceil(cost / 50) + 4;
-};
-
 const AR_GIFT_PRESETS = AR_ACCESSORY_PRESETS.filter((p) => p.id !== 'none');
-
-function detectAnimationAssetType(fileOrUrl = '', explicitMime = '') {
-  const mime = String(explicitMime || '').toLowerCase().trim();
-  const target = String(fileOrUrl || '').toLowerCase();
-  if (mime === 'video/mp4' || /\.mp4([?#]|$)/i.test(target)) return 'video/mp4';
-  if (mime === 'video/webm' || /\.webm([?#]|$)/i.test(target)) return 'video/webm';
-  if (mime === 'image/gif' || /\.gif([?#]|$)/i.test(target)) return 'image/gif';
-  if (mime === 'application/json' || /\.json([?#]|$)/i.test(target)) return 'application/json';
-  if (/lottie/.test(mime) || /\.lottie([?#]|$)/i.test(target)) return 'application/lottie+json';
-  if (mime === 'image/webp' || /\.webp([?#]|$)/i.test(target)) return 'image/webp';
-  if (mime === 'image/png' || /\.png([?#]|$)/i.test(target)) return 'image/png';
-  if (mime === 'image/jpeg' || /\.(jpe?g)([?#]|$)/i.test(target)) return 'image/jpeg';
-  if (mime === 'image/svg+xml' || /\.svg([?#]|$)/i.test(target)) return 'image/svg+xml';
-  return mime || '';
-}
 
 export default function AdminGiftsPage() {
   const { t, i18n } = useTranslation();
@@ -364,66 +349,15 @@ export default function AdminGiftsPage() {
     setIsCreateModalOpen(true);
   };
 
-  const buildPayloadFromForm = () => {
-    const rules = TAB_RULES[activeTab];
-    const cost = Math.max(1, Number(form.cost) || 1);
-    const gems_awarded = rules?.gems_formula
-      ? rules.gems_formula(cost)
-      : Math.max(0, Number(form.gems_awarded) || 0);
-    const baseMeta = { ...(form.existingMetadata || {}) };
-    baseMeta.presentation = {
-      ...(baseMeta.presentation || {}),
-      blend_mode: form.blend_mode === 'normal' ? 'normal' : 'screen',
-    };
-    if (form.live_ar_enabled) {
-      baseMeta.live_ar = {
-        enabled: true,
-        preset: form.live_ar_preset || 'royal_crown',
-        durationMs: Number(form.live_ar_duration_ms) || 8000,
-      };
-      baseMeta.tier_group = 'live_ar';
-    } else {
-      delete baseMeta.live_ar;
-      baseMeta.tier_group = cost < 100 ? 'small' : cost < 1000 ? 'medium' : 'grand';
-    }
-
-    return {
-      code: form.code?.trim(),
-      name_en: form.name_en?.trim(),
-      name_ar: form.name_ar?.trim() || null,
-      cost,
-      gems_awarded,
-      sort_order: Number(form.sort_order) || 0,
-      reward_level: calculateRewardLevel(cost),
-      is_active: form.is_active !== false,
-      is_room_gift_enabled: form.is_room_gift_enabled !== false,
-      is_profile_gift_enabled: form.is_profile_gift_enabled !== false,
-      icon_url: form.icon_url || null,
-      animation_type: form.animation_type || 'floating',
-      animation_asset_url: form.animation_asset_url || null,
-      animation_asset_type: form.animation_asset_type || null,
-      animation_duration_ms: Number(form.live_ar_enabled ? form.live_ar_duration_ms : form.animation_duration_ms) || 3000,
-      effect_level: form.effect_level || 'small',
-      overlay_image_url: form.overlay_image_url || null,
-      ticker_image_url: form.ticker_image_url || null,
-      sound_key: form.sound_key || null,
-      show_in_room_chat: form.show_in_room_chat !== false,
-      show_in_room_overlay: form.show_in_room_overlay !== false,
-      show_in_global_ticker: !!form.show_in_global_ticker,
-      category: form.category || 'general',
-      is_vip_only: !!form.is_vip_only,
-      is_lucky: !!form.is_lucky,
-      is_exclusive: !!form.is_exclusive,
-      bag_only: !!form.bag_only,
-      chat_unlock_hours: Number(form.chat_unlock_hours) || 0,
-      metadata: baseMeta,
-    };
-  };
+  const buildPreviewGift = () =>
+    selectedGift
+      ? { ...selectedGift, ...buildGiftCreatePayload(form), ...buildGiftUpdatePatch(selectedGift, form) }
+      : buildGiftCreatePayload(form);
 
   const handleCreateGift = async () => {
     setSaving(true);
     try {
-      const { error } = await supabase.from('gift_catalog').insert([buildPayloadFromForm()]);
+      const { error } = await supabase.from('gift_catalog').insert([buildGiftCreatePayload(form)]);
       if (error) throw error;
       toast({ title: t('phase8.admin_gifts.created_success'), className: 'bg-green-50 border-green-200 text-green-800' });
       setIsCreateModalOpen(false);
@@ -440,11 +374,14 @@ export default function AdminGiftsPage() {
     if (!selectedGift) return;
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from('gift_catalog')
-        .update(buildPayloadFromForm())
-        .eq('id', selectedGift.id);
-      if (error) throw error;
+      const patch = buildGiftUpdatePatch(selectedGift, form);
+      if (Object.keys(patch).length > 0) {
+        const { error } = await supabase
+          .from('gift_catalog')
+          .update(patch)
+          .eq('id', selectedGift.id);
+        if (error) throw error;
+      }
       toast({ title: t('phase8.admin_gifts.updated_success'), className: 'bg-green-50 border-green-200 text-green-800' });
       setIsEditModalOpen(false);
       setSelectedGift(null);
@@ -459,42 +396,7 @@ export default function AdminGiftsPage() {
 
   const openEditModal = (gift) => {
     setSelectedGift(gift);
-    const liveAr = gift.metadata?.live_ar || {};
-    setForm({
-      code: gift.code || '',
-      name_en: gift.name_en || '',
-      name_ar: gift.name_ar || '',
-      category: gift.category || 'general',
-      is_vip_only: gift.is_vip_only || false,
-      is_lucky: gift.is_lucky || false,
-      is_exclusive: gift.is_exclusive || false,
-      bag_only: gift.bag_only || false,
-      cost: gift.cost || 0,
-      gems_awarded: gift.gems_awarded || 0,
-      reward_level: gift.reward_level || 0,
-      icon_url: gift.icon_url || '',
-      animation_asset_url: gift.animation_asset_url || '',
-      animation_type: gift.animation_type || 'floating',
-      animation_asset_type: gift.animation_asset_type || '',
-      animation_duration_ms: gift.animation_duration_ms || 3000,
-      effect_level: gift.effect_level || 'small',
-      show_in_room_overlay: gift.show_in_room_overlay !== false,
-      show_in_room_chat: gift.show_in_room_chat !== false,
-      show_in_global_ticker: gift.show_in_global_ticker || false,
-      overlay_image_url: gift.overlay_image_url || '',
-      ticker_image_url: gift.ticker_image_url || '',
-      sound_key: gift.sound_key || '',
-      blend_mode: gift.metadata?.presentation?.blend_mode === 'normal' ? 'normal' : 'screen',
-      is_room_gift_enabled: gift.is_room_gift_enabled !== false,
-      is_profile_gift_enabled: gift.is_profile_gift_enabled !== false,
-      is_active: gift.is_active !== false,
-      sort_order: gift.sort_order || 0,
-      chat_unlock_hours: gift.chat_unlock_hours || 0,
-      live_ar_enabled: Boolean(liveAr.enabled),
-      live_ar_preset: liveAr.preset || 'royal_crown',
-      live_ar_duration_ms: liveAr.durationMs || gift.animation_duration_ms || 8000,
-      existingMetadata: gift.metadata || {},
-    });
+    setForm(giftToFormState(gift));
     setIsEditModalOpen(true);
   };
 
@@ -686,6 +588,10 @@ export default function AdminGiftsPage() {
             min="1"
             value={form.cost}
             onChange={(e) => {
+              if (selectedGift) {
+                setForm({ ...form, cost: e.target.value });
+                return;
+              }
               const cost = Number(e.target.value) || 0;
               const gems = form.is_lucky ? Math.round(cost * 0.1) : cost;
               setForm({
@@ -1059,7 +965,7 @@ export default function AdminGiftsPage() {
                     type="button"
                     variant="outline"
                     disabled={!form.icon_url && !form.animation_asset_url && !form.overlay_image_url}
-                    onClick={() => openGiftPreview(buildPayloadFromForm())}
+                    onClick={() => openGiftPreview(buildPreviewGift())}
                     className="border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
                   >
                     <Play className="w-4 h-4 me-1.5" />
@@ -1156,7 +1062,10 @@ export default function AdminGiftsPage() {
                         {isAr ? gift.name_ar || gift.name_en : gift.name_en}
                       </TableCell>
                       <TableCell dir="ltr">{gift.cost}</TableCell>
-                      <TableCell dir="ltr">{gift.gems_awarded}</TableCell>
+                      <TableCell dir="ltr">
+                        <span>{gift.gems_awarded}</span>
+                        <span className="block text-[10px] text-slate-400">Lv.{gift.reward_level ?? 0}</span>
+                      </TableCell>
                       <TableCell>
                         {gift.metadata?.live_ar?.enabled ? (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-fuchsia-100 text-fuchsia-800">
@@ -1233,7 +1142,7 @@ export default function AdminGiftsPage() {
               type="button"
               variant="outline"
               disabled={!form.icon_url && !form.animation_asset_url && !form.overlay_image_url}
-              onClick={() => openGiftPreview(buildPayloadFromForm())}
+              onClick={() => openGiftPreview(buildPreviewGift())}
               className="border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
             >
               <Play className="w-4 h-4 me-1.5" />

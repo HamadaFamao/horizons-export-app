@@ -23,6 +23,12 @@ import {
   giftMediaKind,
   giftPresentation,
 } from '../../src/lib/giftPresentation.js';
+import {
+  giftToFormState,
+  buildGiftCreatePayload,
+  buildGiftUpdatePatch,
+  detectAnimationAssetType,
+} from '../../src/lib/adminGiftPayload.js';
 import { supabase } from '../../src/lib/supabaseClient.js';
 
 let i18nReady = null;
@@ -1035,5 +1041,102 @@ describe('Mounted DOM audio & media player verification', () => {
       mountNode.parentNode?.removeChild(mountNode);
       mockSupa.restore();
     }
+  });
+
+  test('AdminGiftsPage media-only edits never mutate reward_level, gems_awarded, cost, or AR attach metadata', () => {
+    const galaxy = {
+      id: 125,
+      code: 'FAMO_UNIVERSE_GALAXY',
+      name_en: 'Famo Sovereign Galaxy',
+      name_ar: 'مجرة فامو السيادية',
+      category: 'general',
+      is_vip_only: false,
+      is_lucky: false,
+      is_exclusive: false,
+      bag_only: false,
+      cost: 30000,
+      gems_awarded: 30000,
+      reward_level: 30,
+      icon_url: '/gifts/phase8/universe-galaxy.svg',
+      animation_asset_url: '/gifts/lottie/famo-universe-galaxy.json',
+      animation_type: 'fullscreen',
+      animation_asset_type: 'application/json',
+      animation_duration_ms: 4500,
+      effect_level: 'global',
+      show_in_room_overlay: true,
+      show_in_room_chat: true,
+      show_in_global_ticker: true,
+      overlay_image_url: null,
+      ticker_image_url: null,
+      sound_key: 'fanfare',
+      is_room_gift_enabled: true,
+      is_profile_gift_enabled: true,
+      is_active: true,
+      sort_order: 230,
+      chat_unlock_hours: 0,
+      metadata: {
+        tier_group: 'grand',
+        theme: 'royal',
+        presentation: { blend_mode: 'screen' },
+      },
+    };
+
+    // 1. Opening and saving unmodified produces empty diff
+    const unchangedForm = giftToFormState(galaxy);
+    assert.deepEqual(buildGiftUpdatePatch(galaxy, unchangedForm), {});
+
+    // 2. Uploading only icon_url + .mp4 video only patches media + mime type
+    const nextIcon = 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/Gifts/icons/test.png';
+    const nextVideo = 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/Gifts/animations/phoenix.mp4';
+    const mediaOnlyForm = {
+      ...unchangedForm,
+      icon_url: nextIcon,
+      animation_asset_url: nextVideo,
+      animation_asset_type: detectAnimationAssetType(nextVideo, 'video/mp4'),
+    };
+    const mediaPatch = buildGiftUpdatePatch(galaxy, mediaOnlyForm);
+    assert.deepEqual(mediaPatch, {
+      icon_url: nextIcon,
+      animation_asset_url: nextVideo,
+      animation_asset_type: 'video/mp4',
+    });
+    assert.equal('reward_level' in mediaPatch, false);
+    assert.equal('cost' in mediaPatch, false);
+    assert.equal('gems_awarded' in mediaPatch, false);
+    assert.equal('metadata' in mediaPatch, false);
+
+    // 3. Editing reward_level back from 604 -> 30 persists 30 explicitly
+    const brokenGalaxy = { ...galaxy, reward_level: 604 };
+    const fixedForm = { ...giftToFormState(brokenGalaxy), reward_level: 30 };
+    assert.deepEqual(buildGiftUpdatePatch(brokenGalaxy, fixedForm), { reward_level: 30 });
+
+    // 4. Editing a Lucky gift never overwrites 10% gems_awarded (30) with cost (300)
+    const luckyGift = { ...galaxy, id: 108, code: 'FAMO_LUCKY_CHEST', is_lucky: true, cost: 300, gems_awarded: 30, reward_level: 13 };
+    const luckyPatch = buildGiftUpdatePatch(luckyGift, { ...giftToFormState(luckyGift), icon_url: nextIcon });
+    assert.deepEqual(luckyPatch, { icon_url: nextIcon });
+    assert.equal('gems_awarded' in luckyPatch, false);
+
+    // 5. Editing AR gift preserves metadata.live_ar.attach and durationMs
+    const arGift = {
+      ...galaxy,
+      id: 134,
+      code: 'AR_SHOULDER_DRAGON',
+      cost: 1500,
+      gems_awarded: 1500,
+      reward_level: 20,
+      is_profile_gift_enabled: false,
+      animation_duration_ms: 10000,
+      metadata: {
+        tier_group: 'live_ar',
+        live_ar: { enabled: true, preset: 'shoulder_dragon', durationMs: 10000, attach: 'shoulder' },
+      },
+    };
+    const arForm = giftToFormState(arGift);
+    const arPatch = buildGiftUpdatePatch(arGift, { ...arForm, animation_asset_url: nextVideo, animation_asset_type: 'video/mp4' });
+    assert.deepEqual(arPatch, { animation_asset_url: nextVideo, animation_asset_type: 'video/mp4' });
+
+    const arCreated = buildGiftCreatePayload(arForm);
+    assert.equal(arCreated.metadata.live_ar.attach, 'shoulder');
+    assert.equal(arCreated.reward_level, 20);
   });
 });
