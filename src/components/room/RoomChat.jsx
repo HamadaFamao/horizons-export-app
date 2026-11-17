@@ -107,8 +107,6 @@ const FALLBACK_AVATAR =
     <path d="M24 112c8-22 28-34 40-34s32 12 40 34" fill="#cbd5e1"/>
   </svg>`);
 
-const ENABLE_GIFT_MESSAGE_TEXT = true;
-
 const getVipNameStyle = (vipNumber) => {
   switch (Number(vipNumber)) {
     case 1:
@@ -593,7 +591,7 @@ export default function RoomChat({
                 );
               }
 
-              if (m.type === "gift_notification") {
+              if (m.type === "gift_notification" || m.type === "gift" || m.content_type === "gift") {
                 const receiverProfile = participantsMap?.[m.receiver_id];
                 const fallbackName =
                   receiverProfile?.display_name ||
@@ -607,6 +605,7 @@ export default function RoomChat({
                 return (
                   <div
                     key={m.id}
+                    data-testid="room-gift-chat-pill"
                     className="flex items-center gap-2 px-3 py-1.5 bg-amber-500/10 rounded-xl mx-2 my-1 flex-wrap"
                   >
                     <img
@@ -651,75 +650,6 @@ export default function RoomChat({
                       <span className="text-white/70 font-semibold">{m.name}</span>{" "}
                       {t("s2.roomChat.joinedRoom")}
                     </span>
-                  </div>
-                );
-              }
-
-              if (m.type === "gift" || m.content_type === "gift") {
-                return (
-                  <div key={m.id} className="bg-rose-50 border border-rose-100 rounded-xl p-2 mb-2 mx-2">
-                    <div className="flex items-start gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openUserCard?.(m.sender_id)}
-                        className="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden border bg-white flex items-center justify-center cursor-pointer shrink-0"
-                      >
-                        <img
-                          src={m.sender_avatar || FALLBACK_AVATAR}
-                          alt={m.sender_name}
-                          onError={(e) => {
-                            e.currentTarget.src = FALLBACK_AVATAR;
-                          }}
-                          className="w-full h-full object-cover"
-                        />
-                      </button>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => openUserCard?.(m.sender_id)}
-                              className="text-xs sm:text-sm font-bold text-rose-700 truncate hover:underline cursor-pointer text-start"
-                            >
-                              {m.sender_name}
-                            </button>
-                          </div>
-
-                          <div className="text-[10px] sm:text-[11px] text-rose-400 font-mono whitespace-nowrap">
-                            {new Date(m.created_at).toLocaleString(locale)}
-                          </div>
-                        </div>
-
-                        <div className="text-xs sm:text-sm text-rose-900 mt-0.5 flex items-center flex-wrap gap-1">
-                          <span>{t("s2.roomChat.sentVerb")}</span>
-                          <span className="font-bold">
-                            {m.gift_name} ×{m.quantity || 1}
-                          </span>
-                          <span>{t("s2.roomChat.toPreposition")}</span>
-                          <button
-                            type="button"
-                            onClick={() => openUserCard?.(m.receiver_id)}
-                            className="font-bold hover:underline cursor-pointer"
-                          >
-                            {m.receiver_name}
-                          </button>
-                          {m.gift_icon && (
-                            <img
-                              src={m.gift_icon}
-                              alt={t("s2.roomChat.giftAlt")}
-                              className="w-5 h-5 inline-block ms-1 object-contain"
-                            />
-                          )}
-                        </div>
-
-                        {ENABLE_GIFT_MESSAGE_TEXT && m.message?.trim() ? (
-                          <div className="mt-1 text-xs text-rose-700/80 italic break-words">
-                            &quot;{m.message.trim()}&quot;
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
                   </div>
                 );
               }

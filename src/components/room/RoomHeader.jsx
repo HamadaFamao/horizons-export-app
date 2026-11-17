@@ -501,7 +501,7 @@ export default function RoomHeader({
           />
         </button>
 
-        <div className="min-w-0 flex-1 max-w-[200px] flex flex-col justify-center gap-1">
+        <div className="min-w-[104px] sm:min-w-[124px] flex-1 max-w-[200px] flex flex-col justify-center gap-1">
           <div className="flex items-center gap-1.5 min-w-0">
             <button
               type="button"

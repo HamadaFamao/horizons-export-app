@@ -6711,8 +6711,9 @@ useEffect(() => {
 
   const visibleMessages = useMemo(() => {
     const floorMs = Math.max(lastChatClearedAtRef.current || 0, sessionChatSinceMsRef.current || 0);
-    if (!floorMs) return combinedMessages;
     return combinedMessages.filter((m) => {
+      if (m?.type === "gift" || m?.content_type === "gift") return false;
+      if (!floorMs) return true;
       const ts = m?.created_at ? new Date(m.created_at).getTime() : 0;
       return !Number.isFinite(ts) || ts === 0 || ts >= floorMs;
     });

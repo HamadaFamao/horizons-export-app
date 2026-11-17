@@ -2305,4 +2305,82 @@ describe('Phase 9.2 Hotfix — Mic Trigger Fix, Mobile Footer Mic, Rapid Emoji R
     assert.match(membersSrc, /useNavigate/);
     assert.match(mainSrc, /querySelector\(\s*['"]\[data-persistent-voice-host\]['"]\s*\)/);
   });
+
+  test('Phase 9.5: RoomChat removes legacy bg-rose-50 gift card and LiveRoomPage filters accounting gift rows from visibleMessages', () => {
+    const { React, renderToStaticMarkup, MemoryRouter, I18nextProvider, i18next, initReactI18next, RoomChat } = bundle;
+    const roomChatSrc = readRepoFile('src/components/room/RoomChat.jsx');
+    const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
+
+    assert.doesNotMatch(roomChatSrc, /bg-rose-50\s+border\s+border-rose-100/);
+
+    const visibleIdx = liveRoomSrc.indexOf('const visibleMessages = useMemo');
+    assert.ok(visibleIdx !== -1);
+    const visibleSlice = liveRoomSrc.slice(visibleIdx, visibleIdx + 450);
+    assert.match(visibleSlice, /m\?\.type\s*===\s*["']gift["']/);
+    assert.match(visibleSlice, /m\?\.content_type\s*===\s*["']gift["']/);
+
+    const i18nInst = i18next.createInstance();
+    i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: {
+        en: {
+          translation: {
+            s2: { roomChat: { sentVerb: 'sent', toPreposition: 'to', everyone: 'Everyone' } },
+          },
+        },
+      },
+    });
+
+    const html = renderToStaticMarkup(
+      React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(
+          I18nextProvider,
+          { i18n: i18nInst },
+          React.createElement(RoomChat, {
+            room: { id: 'room-gift-style', chat_disabled: false },
+            visibleMessages: [
+              {
+                id: 'gift_notif_1',
+                type: 'gift_notification',
+                sender_id: 'u1',
+                sender_name: 'Joe.',
+                receiver_id: 'u2',
+                receiver_name: 'Lala',
+                gift_name: 'Rose',
+                quantity: 1,
+                created_at: new Date().toISOString(),
+              },
+              {
+                id: 'gift-1',
+                type: 'gift',
+                content_type: 'gift',
+                sender_id: 'u1',
+                sender_name: 'Joe.',
+                receiver_id: 'u2',
+                receiver_name: 'Lala',
+                gift_name: 'Rose',
+                quantity: 1,
+                created_at: new Date().toISOString(),
+              },
+            ],
+            participantsMap: {},
+            moderatorsMap: new Map(),
+            isJoinedToRoom: true,
+            effectiveSeats: [],
+            user: { id: 'u1' },
+            text: '',
+            setText: () => {},
+            sendText: () => {},
+          })
+        )
+      )
+    );
+
+    assert.doesNotMatch(html, /border-rose-100|text-rose-900/);
+    const pillMatches = html.match(/data-testid="room-gift-chat-pill"/g) || [];
+    assert.equal(pillMatches.length, 2);
+  });
 });
