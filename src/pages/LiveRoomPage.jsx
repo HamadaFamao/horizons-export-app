@@ -2425,6 +2425,7 @@ useEffect(() => {
       ts: Date.now(),
     };
 
+    setShowEmojiPanel(false);
     showEmojiEffect(user.id, emoji.src, isOnSeat, emoji.flip, emoji.animation);
 
     if (channelRef.current) {
@@ -2434,8 +2435,6 @@ useEffect(() => {
         payload,
       });
     }
-
-    setShowEmojiPanel(false);
   };
 
   const restartRepeatHideTimer = () => {
@@ -4992,8 +4991,8 @@ useEffect(() => {
       return;
     }
 
-    if (micMode === "open") {
-      takeSeat();
+    if (micMode === "open" || canModerate) {
+      await takeSeat();
       return;
     }
 

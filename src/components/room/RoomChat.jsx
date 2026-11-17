@@ -342,7 +342,7 @@ export default function RoomChat({
     startRepeat,
     stopRepeat,
     handleRepeatClick,
-  } = useRoomEmojiInteraction(sendEmojiWithRecent);
+  } = useRoomEmojiInteraction(sendEmojiWithRecent, 5000);
 
   // Only preload raster image emojis; .lottie/.json are fetched by DotLottieReact/Lottie
   React.useEffect(() => {
@@ -406,9 +406,11 @@ export default function RoomChat({
     (s) => s.user_id && String(s.user_id) === String(user?.id)
   );
 
+  const isDirectTakeMic = Boolean(canModerate || room?.mic_mode === "open");
+
   const handleMicOrRequestClick = () => {
     if (!user?.id) return;
-    if (myPendingRequest && typeof onCancelMicRequest === "function") {
+    if (!isDirectTakeMic && myPendingRequest && typeof onCancelMicRequest === "function") {
       onCancelMicRequest(myPendingRequest);
       return;
     }
@@ -416,7 +418,7 @@ export default function RoomChat({
   };
 
   return (
-    <div dir={dir} className="flex flex-col min-h-0 h-full relative lg:w-2/3 bg-black/30 backdrop-blur-sm">
+    <div dir={dir} className="flex flex-col flex-1 min-h-0 w-full min-w-0 lg:h-full relative lg:w-2/3 bg-black/30 backdrop-blur-sm">
       <div
         ref={chatScrollRef}
         onScroll={handleScroll}
@@ -876,12 +878,40 @@ export default function RoomChat({
 
       <div
         ref={footerRef}
-        className="fixed lg:absolute inset-x-0 bottom-0 bg-black/45 backdrop-blur-sm px-2 sm:px-3 pt-2 z-20"
+        className="fixed lg:absolute inset-x-0 bottom-0 w-full max-w-full box-border bg-black/45 backdrop-blur-sm px-2 sm:px-3 pt-2 z-20"
         style={{
           bottom: bottomInsetExpr,
           paddingBottom: "max(env(safe-area-inset-bottom, 0px), 8px)",
         }}
       >
+        {!showEmojiPanel && !isGlobalMsgMode && lastUsedEmoji && showRepeatBtn ? (
+          <button
+            type="button"
+            disabled={myMutedActive}
+            onClick={handleRepeatClick}
+            onPointerDown={startRepeat}
+            onPointerUp={stopRepeat}
+            onLostPointerCapture={stopRepeat}
+            onPointerCancel={stopRepeat}
+            title={t("s2.roomChat.repeat")}
+            aria-label={t("s2.roomChat.repeat")}
+            data-testid="room-emoji-repeat-btn"
+            className={`absolute bottom-[calc(100%+10px)] start-2.5 sm:start-3 z-40 h-11 px-2.5 rounded-full bg-slate-900/85 hover:bg-slate-800/95 backdrop-blur-md border border-white/25 shadow-xl flex items-center gap-1.5 transition active:scale-90 disabled:opacity-40 ${
+              isAutoRepeating ? "ring-2 ring-amber-400 animate-pulse" : ""
+            }`}
+          >
+            <RoomEmojiAsset
+              src={lastUsedEmoji.src}
+              alt={lastUsedEmoji.label}
+              className="w-7 h-7 object-contain select-none"
+              style={lastUsedEmoji.flip ? { transform: "scaleX(-1)" } : undefined}
+            />
+            <span className="w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-xs font-black shadow-sm">
+              ↺
+            </span>
+          </button>
+        ) : null}
+
         {showEmojiPanel ? (
           <div
             className="absolute bottom-[70px] inset-x-2 z-50 bg-black/85 backdrop-blur-md rounded-2xl border border-white/10 shadow-2xl overflow-hidden"
@@ -985,7 +1015,7 @@ export default function RoomChat({
             }}
           />
         ) : (
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 w-full min-w-0">
             {seatedCheck ? (
               <button
                 type="button"
@@ -1025,37 +1055,44 @@ export default function RoomChat({
                   <Mic className="w-4 h-4 sm:w-5 sm:h-5" />
                 )}
               </button>
-            ) : !canModerate ? (
+            ) : (
               <button
                 type="button"
+                data-testid="room-footer-mic-btn"
                 onClick={handleMicOrRequestClick}
-                disabled={!user?.id || (Boolean(myPendingRequest) && typeof onCancelMicRequest !== "function")}
+                disabled={!user?.id || (!isDirectTakeMic && Boolean(myPendingRequest) && typeof onCancelMicRequest !== "function")}
                 className={`shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl border flex items-center justify-center transition-colors disabled:opacity-60 disabled:cursor-not-allowed backdrop-blur-sm ${
-                  myPendingRequest
+                  !isDirectTakeMic && myPendingRequest
                     ? "bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200"
                     : "bg-cyan-700 border-cyan-300 text-white hover:bg-cyan-600"
                 }`}
                 title={
-                  myPendingRequest
+                  !isDirectTakeMic && myPendingRequest
                     ? typeof onCancelMicRequest === "function"
                       ? t("s2.roomChat.cancelMicRequest")
                       : t("s2.roomChat.requestSent")
-                    : t("s2.roomChat.requestMic")
+                    : isDirectTakeMic
+                      ? t("s2.roomModals.takeMic")
+                      : t("s2.roomChat.requestMic")
                 }
                 aria-label={
-                  myPendingRequest && typeof onCancelMicRequest === "function"
-                    ? t("s2.roomChat.cancelMicRequest")
-                    : t("s2.roomChat.requestMic")
+                  !isDirectTakeMic && myPendingRequest
+                    ? typeof onCancelMicRequest === "function"
+                      ? t("s2.roomChat.cancelMicRequest")
+                      : t("s2.roomChat.requestSent")
+                    : isDirectTakeMic
+                      ? t("s2.roomModals.takeMic")
+                      : t("s2.roomChat.requestMic")
                 }
               >
                 <Mic className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
-            ) : null}
+            )}
 
             <Input
               dir="auto"
               maxLength={500}
-              className="flex-1 min-w-0 h-9 sm:h-10 bg-white/90 text-slate-900 placeholder:text-slate-400"
+              className="!w-auto flex-1 min-w-0 h-9 sm:h-10 px-2.5 text-xs sm:text-sm bg-white/90 text-slate-900 placeholder:text-slate-400"
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={
@@ -1088,32 +1125,6 @@ export default function RoomChat({
             >
               😊
             </button>
-
-            {/* Desktop inline secondary tools */}
-            {lastUsedEmoji && showRepeatBtn ? (
-              <button
-                type="button"
-                disabled={myMutedActive}
-                onClick={handleRepeatClick}
-                onPointerDown={startRepeat}
-                onPointerUp={stopRepeat}
-                onLostPointerCapture={stopRepeat}
-                onPointerCancel={stopRepeat}
-                className={`hidden sm:flex shrink-0 relative w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 items-center justify-center hover:bg-white/20 transition active:scale-90 disabled:opacity-40 ${
-                  isAutoRepeating ? "animate-pulse ring-2 ring-white/40" : ""
-                }`}
-              >
-                <RoomEmojiAsset
-                  src={lastUsedEmoji.src}
-                  alt={lastUsedEmoji.label}
-                  className="w-7 h-7 object-contain select-none"
-                  style={lastUsedEmoji.flip ? { transform: "scaleX(-1)" } : undefined}
-                />
-                <div className="absolute -top-1 -end-1 w-4 h-4 rounded-full bg-white/90 flex items-center justify-center text-[9px] font-black text-slate-700">
-                  ↺
-                </div>
-              </button>
-            ) : null}
 
             {isOnSeat && (
               <button

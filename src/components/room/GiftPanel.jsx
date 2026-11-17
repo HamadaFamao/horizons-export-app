@@ -127,6 +127,35 @@ export default function GiftPanel({
     [seatedUsers]
   );
 
+  const seatedIdSet = useMemo(
+    () => new Set(eligibleSeated.map((su) => String(su.user_id || su.id))),
+    [eligibleSeated]
+  );
+
+  // Room Gift Panel excludes self and prioritizes host then on-mic speakers
+  const selectableParticipants = useMemo(() => {
+    if (deliveryAdapter) return eligibleParticipants;
+    const withoutSelf = eligibleParticipants.filter(
+      (p) => String(p.user_id || p.id) !== String(user?.id)
+    );
+    return [...withoutSelf].sort((a, b) => {
+      const aid = String(a.user_id || a.id);
+      const bid = String(b.user_id || b.id);
+      const aHost = roomOwnerId && aid === String(roomOwnerId) ? 1 : 0;
+      const bHost = roomOwnerId && bid === String(roomOwnerId) ? 1 : 0;
+      if (aHost !== bHost) return bHost - aHost;
+      const aMic = seatedIdSet.has(aid) ? 1 : 0;
+      const bMic = seatedIdSet.has(bid) ? 1 : 0;
+      if (aMic !== bMic) return bMic - aMic;
+      return 0;
+    });
+  }, [deliveryAdapter, eligibleParticipants, user?.id, roomOwnerId, seatedIdSet]);
+
+  const selectableSeated = useMemo(
+    () => eligibleSeated.filter((su) => String(su.user_id || su.id) !== String(user?.id)),
+    [eligibleSeated, user?.id]
+  );
+
   const isUserActiveInRoom = (uid) => {
     if (!uid) return false;
     if (deliveryAdapter) {
@@ -136,18 +165,35 @@ export default function GiftPanel({
     return pool.some((p) => String(p.user_id || p.id) === String(uid));
   };
 
-  // Recipient — seeded from props when opening for a specific user
-  const [recipientMode, setRecipientMode] = useState(
-    initialRecipientId ? 'specific' : initialRecipientMode
-  );
-  const [specificRecipient, setSpecificRecipient] = useState(() => {
-    if (!initialRecipientId) return null;
-    const match = (allParticipants || []).find(
-      (p) => String(p.user_id || p.id) === String(initialRecipientId)
-    );
-    if (match && isDemoEntry(match)) return null;
-    return initialRecipientId;
+  // Recipient — seeded from props when opening for a specific user, or first active user in room
+  const userChoseModeRef = useRef(Boolean(initialRecipientId || deliveryAdapter));
+  const [recipientMode, setRecipientMode] = useState(() => {
+    if (initialRecipientId) return 'specific';
+    if (!deliveryAdapter && selectableParticipants.length > 0) return 'specific';
+    return initialRecipientMode;
   });
+  const [specificRecipient, setSpecificRecipient] = useState(() => {
+    if (initialRecipientId) {
+      const match = (allParticipants || []).find(
+        (p) => String(p.user_id || p.id) === String(initialRecipientId)
+      );
+      if (match && isDemoEntry(match)) return null;
+      return initialRecipientId;
+    }
+    if (!deliveryAdapter && selectableParticipants.length > 0) {
+      return selectableParticipants[0].user_id || selectableParticipants[0].id;
+    }
+    return null;
+  });
+
+  // If participants finish hydrating while panel is open and user hasn't picked a mode, auto-select first eligible room user
+  useEffect(() => {
+    if (deliveryAdapter || userChoseModeRef.current || specificRecipient) return;
+    if (selectableParticipants.length > 0) {
+      setRecipientMode('specific');
+      setSpecificRecipient(selectableParticipants[0].user_id || selectableParticipants[0].id);
+    }
+  }, [deliveryAdapter, selectableParticipants, specificRecipient]);
 
   // Quantity picker
   const [showQuantityPicker, setShowQuantityPicker] = useState(false);
@@ -156,14 +202,15 @@ export default function GiftPanel({
   // Auto-clear selected receiver if they leave the room while panel is open
   useEffect(() => {
     if (deliveryAdapter || !specificRecipient || !Array.isArray(allParticipants)) return;
-    const stillHere = eligibleParticipants.some(
+    const stillHere = selectableParticipants.some(
       (p) => String(p.user_id || p.id) === String(specificRecipient)
     );
     if (!stillHere) {
+      userChoseModeRef.current = true;
       setSpecificRecipient(null);
       setDeliveryError(t('s2.roomCore.giftErrRecipientLeft'));
     }
-  }, [allParticipants, eligibleParticipants, specificRecipient, deliveryAdapter, t]);
+  }, [allParticipants, selectableParticipants, specificRecipient, deliveryAdapter, t]);
 
   // Load bag items
   useEffect(() => {
@@ -315,7 +362,9 @@ export default function GiftPanel({
           .map((su) => su.user_id || su.id)
           .filter((id) => id && String(id) !== String(user.id));
       }
-      const candidate = specificRecipient || targetUserId || roomOwnerId;
+      const candidate = deliveryAdapter
+        ? (specificRecipient || targetUserId || roomOwnerId)
+        : (specificRecipient || targetUserId);
       if (!candidate || String(candidate) === String(user.id)) return [];
       return [candidate];
     };
@@ -514,7 +563,9 @@ export default function GiftPanel({
       }
 
       // ── SPECIFIC mode ──
-      const recipientId = specificRecipient || targetUserId || roomOwnerId;
+      const recipientId = deliveryAdapter
+        ? (specificRecipient || targetUserId || roomOwnerId)
+        : (specificRecipient || targetUserId);
       if (!recipientId || String(recipientId) === String(user?.id)) {
         setDeliveryError(t('s2.roomCore.selectRecipient'));
         return;
@@ -639,88 +690,110 @@ export default function GiftPanel({
       {/* Recipient Selector */}
       <div className="flex items-center gap-2 px-3 pb-2 shrink-0">
         <span className="text-[10px] text-white/40 shrink-0">{t('s2.roomCore.sendToLabel')}</span>
-        <div className="flex gap-1 overflow-x-auto scrollbar-none">
-          {[
-            { id: 'all', label: t('s2.roomCore.recipientAll') },
-            { id: 'mic', label: t('s2.roomCore.recipientAllOnMic') },
-            { id: 'specific', label: t('s2.roomCore.recipientSpecific') },
-          ]
-            .filter((mode) => !deliveryAdapter || mode.id === 'specific')
-            .map((mode) => (
-              <button
-                key={mode.id}
-                type="button"
-                onClick={() => {
-                  setRecipientMode(mode.id);
-                  setDeliveryError('');
-                }}
-                className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold transition ${
-                  recipientMode === mode.id
-                    ? 'bg-blue-500 text-white'
-                    : 'bg-white/10 text-white/50 hover:bg-white/20'
-                }`}
-              >
-                {mode.label}
-              </button>
-            ))}
+        <div className="flex gap-1.5 overflow-x-auto scrollbar-none">
+          {(deliveryAdapter
+            ? [{ id: 'specific', label: t('s2.roomCore.recipientSpecific') }]
+            : [
+                { id: 'all', label: `${t('s2.roomCore.recipientAll')} (${selectableParticipants.length})` },
+                { id: 'mic', label: `${t('s2.roomCore.recipientAllOnMic')} (${selectableSeated.length})` },
+              ]
+          ).map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              onClick={() => {
+                userChoseModeRef.current = true;
+                setRecipientMode(mode.id);
+                if (mode.id !== 'specific') {
+                  setSpecificRecipient(null);
+                }
+                setDeliveryError('');
+              }}
+              className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold transition ${
+                recipientMode === mode.id
+                  ? 'bg-blue-500 text-white shadow-sm'
+                  : 'bg-white/10 text-white/60 hover:bg-white/20'
+              }`}
+            >
+              {mode.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {recipientMode === 'all' && (
-        <div className="px-3 pb-2 shrink-0">
-          <p className="text-[10px] text-white/30 py-1">
+      {!deliveryAdapter && recipientMode === 'all' && (
+        <div className="px-3 pb-1 shrink-0">
+          <p className="text-[10px] text-blue-300/90 py-0.5">
             {t('s2.roomCore.giftVisibleToAll')}
           </p>
         </div>
       )}
 
-      {recipientMode === 'mic' && (
-        <div className="px-3 pb-2 shrink-0">
-          <p className="text-[10px] text-white/30 py-1">
-            {t('s2.roomCore.giftSentToAllOnMic', { count: eligibleSeated.length })}
+      {!deliveryAdapter && recipientMode === 'mic' && (
+        <div className="px-3 pb-1 shrink-0">
+          <p className="text-[10px] text-blue-300/90 py-0.5">
+            {t('s2.roomCore.giftSentToAllOnMic', { count: selectableSeated.length })}
           </p>
         </div>
       )}
 
-      {/* Specific — show eligible non-demo participants */}
-      {recipientMode === 'specific' && (
+      {/* Present room participants — ALWAYS visible in Voice Room Gift Panel */}
+      {(!deliveryAdapter || recipientMode === 'specific') && (
         <div
+          data-testid="gift-panel-users-strip"
           className={
             deliveryAdapter?.pk
               ? 'pk-gift-selector px-3 pb-2'
               : 'flex gap-2 px-3 pb-2 overflow-x-auto scrollbar-none shrink-0'
           }
         >
-          {eligibleParticipants.length === 0 ? (
-            <p className="text-[10px] text-white/30 py-2">{t('s2.roomCore.noUsersFound')}</p>
+          {selectableParticipants.length === 0 ? (
+            <p className="text-[10px] text-white/40 py-2">{t('s2.roomCore.noUsersFound')}</p>
           ) : (
-            eligibleParticipants.map((su) => {
+            selectableParticipants.map((su) => {
               const uid = su.user_id || su.id;
+              const isSelected =
+                recipientMode === 'specific' && String(specificRecipient) === String(uid);
+              const isOnMic = seatedIdSet.has(String(uid));
               return (
                 <button
                   key={uid}
                   type="button"
                   disabled={!!deliveryAdapter && sending}
-                  aria-pressed={specificRecipient === uid}
+                  aria-pressed={isSelected}
                   onClick={() => {
+                    userChoseModeRef.current = true;
+                    setRecipientMode('specific');
                     setSpecificRecipient(uid);
                     setDeliveryError('');
                   }}
-                  className={`shrink-0 flex flex-col items-center gap-1 p-1.5 rounded-xl transition ${
-                    specificRecipient === uid
-                      ? 'bg-blue-500/30 border border-blue-400/60'
-                      : 'bg-white/5 hover:bg-white/10'
+                  className={`shrink-0 relative flex flex-col items-center gap-1 p-1.5 rounded-xl transition ${
+                    isSelected
+                      ? 'bg-blue-500/35 border border-blue-400/80 shadow-sm'
+                      : 'bg-white/5 border border-transparent hover:bg-white/10'
                   }`}
                 >
-                  <img
-                    src={su.avatar_url || FALLBACK_AVATAR}
-                    alt={su.name || ''}
-                    onError={(e) => {
-                      e.currentTarget.src = FALLBACK_AVATAR;
-                    }}
-                    className="w-8 h-8 rounded-full object-cover"
-                  />
-                  <span className="text-[9px] text-white/70 truncate w-12 text-center">
+                  <div className="relative">
+                    <img
+                      src={su.avatar_url || FALLBACK_AVATAR}
+                      alt={su.name || ''}
+                      onError={(e) => {
+                        e.currentTarget.src = FALLBACK_AVATAR;
+                      }}
+                      className={`w-8 h-8 rounded-full object-cover ${
+                        isSelected ? 'ring-2 ring-blue-400' : ''
+                      }`}
+                    />
+                    {!deliveryAdapter && isOnMic ? (
+                      <span
+                        className="absolute -bottom-1 -end-1 w-4 h-4 rounded-full bg-amber-400 text-[9px] flex items-center justify-center shadow"
+                        aria-hidden="true"
+                      >
+                        🎙️
+                      </span>
+                    ) : null}
+                  </div>
+                  <span className="text-[9px] text-white/80 truncate w-12 text-center">
                     {deliveryAdapter?.pk && su.side ? `${su.side} · ` : ''}
                     {su.name}
                   </span>

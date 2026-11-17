@@ -169,6 +169,7 @@ DECLARE
   v_admitted_t2 timestamptz;
   v_joined_t1 timestamptz;
   v_joined_t2 timestamptz;
+  v_req_id bigint;
 BEGIN
   -- Select 5 clean QA real user accounts (with auth.users rows & profile quality) not currently owning active rooms
   SELECT u.id INTO v_owner_a
@@ -852,6 +853,156 @@ BEGIN
       v_joined_t2, v_joined_t1, v_admitted_t2, v_admitted_t1;
   END IF;
   RESET ROLE;
+
+  -- --------------------------------------------------------------------------
+  -- Test H: Phase 9.2 Mic Seats, Request Approvals, Invites & Deferred Trigger Commit
+  -- --------------------------------------------------------------------------
+  -- Force deferred constraint triggers (fix_b_media_seat / fix_b_media_admission / fix_b_media_room)
+  -- to fire immediately inside the rolled-back tx just as they do on real COMMIT!
+  SET CONSTRAINTS ALL IMMEDIATE;
+
+  PERFORM set_config('request.jwt.claim.sub', v_owner_b::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_owner_b::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_res := public.join_live_room(v_room_b, '');
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL H0: owner B join_live_room failed: %', v_res;
+  END IF;
+
+  v_res := public.set_live_room_mic_mode(v_room_b, 'requests');
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL H0b: set_live_room_mic_mode(requests) failed: %', v_res;
+  END IF;
+
+  -- 1) Owner takes seat with p_seat_no = NULL via take_mic_seat_mod_or_owner
+  v_res := public.take_mic_seat_mod_or_owner(v_room_b, NULL, NULL);
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE OR COALESCE((v_res->>'seat_no')::integer, 0) <> 1 THEN
+    RAISE EXCEPTION 'FAIL H1: take_mic_seat_mod_or_owner(NULL) failed: %', v_res;
+  END IF;
+
+  -- Assign v_mod_user as 'mod' in Room B (v_mod_user joins Room B below)
+  v_res := public.set_live_room_role(v_room_b, v_mod_user, 'mod');
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL H1b: set_live_room_role(mod) failed: %', v_res;
+  END IF;
+
+  -- 2) Guest requests mic in 'requests' mode; Owner approves -> Seat 2 + open mic session
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', v_guest_user::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_guest_user::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_res := public.request_live_room_mic(v_room_b, NULL);
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL H2a: guest request_live_room_mic failed: %', v_res;
+  END IF;
+  v_req_id := (v_res->>'request_id')::bigint;
+
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', v_owner_b::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_owner_b::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_res := public.approve_mic_request(v_room_b, v_req_id, NULL);
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE OR COALESCE((v_res->>'seat_no')::integer, 0) <> 2 THEN
+    RAISE EXCEPTION 'FAIL H2b: owner approve_mic_request failed: %', v_res;
+  END IF;
+
+  RESET ROLE;
+  IF NOT EXISTS (SELECT 1 FROM public.live_room_mic_seats WHERE room_id = v_room_b AND seat_no = 2 AND user_id = v_guest_user) THEN
+    RAISE EXCEPTION 'FAIL H2c: guest not seated on seat 2 after owner approve_mic_request';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.live_room_mic_sessions WHERE room_id = v_room_b AND seat_no = 2 AND user_id = v_guest_user AND ended_at IS NULL) THEN
+    RAISE EXCEPTION 'FAIL H2d: missing active live_room_mic_sessions row after approve_mic_request';
+  END IF;
+
+  -- 3) Guest leaves seat, requests again; Moderator joins Room B and approves request -> Seat 2
+  PERFORM set_config('request.jwt.claim.sub', v_guest_user::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_guest_user::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_res := public.leave_mic_seat(v_room_b);
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL H3a: leave_mic_seat failed: %', v_res;
+  END IF;
+
+  v_res := public.request_live_room_mic(v_room_b, NULL);
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL H3b: second request_live_room_mic failed: %', v_res;
+  END IF;
+  v_req_id := (v_res->>'request_id')::bigint;
+
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', v_mod_user::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_mod_user::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_res := public.join_live_room(v_room_b, '');
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL H3c: mod join_live_room failed: %', v_res;
+  END IF;
+
+  v_res := public.approve_mic_request(v_room_b, v_req_id, NULL);
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE OR COALESCE((v_res->>'seat_no')::integer, 0) <> 2 THEN
+    RAISE EXCEPTION 'FAIL H3d: mod approve_mic_request failed: %', v_res;
+  END IF;
+
+  -- 4) Guest leaves seat; Mod sends invite to seat 3; Guest accepts via frontend_accept_mic_invite -> Seat 3
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', v_guest_user::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_guest_user::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  PERFORM public.leave_mic_seat(v_room_b);
+
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', v_mod_user::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_mod_user::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_res := public.send_mic_invite(v_room_b, v_guest_user, 3);
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL H4a: send_mic_invite failed: %', v_res;
+  END IF;
+  v_req_id := (v_res->>'request_id')::bigint;
+
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', v_guest_user::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_guest_user::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_res := public.frontend_accept_mic_invite(v_room_b, v_req_id);
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE OR COALESCE((v_res->>'seat_no')::integer, 0) <> 3 THEN
+    RAISE EXCEPTION 'FAIL H4b: frontend_accept_mic_invite failed: %', v_res;
+  END IF;
+
+  -- 5) Owner switches to 'open' mode; Guest leaves seat and takes seat 4 directly via take_mic_seat
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', v_owner_b::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_owner_b::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_res := public.set_live_room_mic_mode(v_room_b, 'open');
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL H5a: set_live_room_mic_mode(open) failed: %', v_res;
+  END IF;
+
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', v_guest_user::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_guest_user::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  PERFORM public.leave_mic_seat(v_room_b);
+  v_res := public.take_mic_seat(v_room_b, 4, v_guest_user);
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE OR COALESCE((v_res->>'seat_no')::integer, 0) <> 4 THEN
+    RAISE EXCEPTION 'FAIL H5b: open-mode take_mic_seat(4) failed: %', v_res;
+  END IF;
+
+  RESET ROLE;
+  IF NOT EXISTS (SELECT 1 FROM public.live_room_mic_seats WHERE room_id = v_room_b AND seat_no = 4 AND user_id = v_guest_user) THEN
+    RAISE EXCEPTION 'FAIL H5c: guest not seated on seat 4 after take_mic_seat';
+  END IF;
 
   RAISE NOTICE 'PASS [2/2]: Behavioral verification suite passed all assertions cleanly (rolling back test mutations)';
 END $$;

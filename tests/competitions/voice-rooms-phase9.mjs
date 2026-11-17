@@ -198,6 +198,9 @@ function installMiniDom() {
     play() {
       return Promise.resolve();
     }
+    getBoundingClientRect() {
+      return { top: 0, left: 0, right: 320, bottom: 56, width: 320, height: 56 };
+    }
     querySelectorAll(sel) {
       const tag = sel.toUpperCase();
       const out = [];
@@ -379,9 +382,11 @@ before(async () => {
     export { default as GiftActivityBanner } from './src/components/room/GiftActivityBanner.jsx';
     export { default as RoomSeats } from './src/components/room/RoomSeats.jsx';
     export { default as RoomChat } from './src/components/room/RoomChat.jsx';
+    export { default as GiftPanel } from './src/components/room/GiftPanel.jsx';
     export { default as VoiceConnectionStatus } from './src/components/room/VoiceConnectionStatus.jsx';
     export { default as LeaderboardModal } from './src/components/LeaderboardModal.jsx';
     export { readCanonicalChat } from './src/lib/messageAuthority.js';
+    export { ROOM_EMOJIS } from './src/lib/roomEmojis.js';
 
     export {
       connectVoice,
@@ -1680,5 +1685,309 @@ describe('Phase 9.1 Hotfix — Ephemeral Chat, Exit Deadlock, Direct Global Butt
     assert.doesNotMatch(liveRoomSrc, /transition:\s*['"]opacity 0\.3s ease['"]\s*,\s*\n\s*opacity:\s*bgVisible/);
     assert.doesNotMatch(liveRoomSrc, /v_user_profile_with_wallet/);
     assert.doesNotMatch(roomChatSrc, /showMoreTools/);
+  });
+});
+
+describe('Phase 9.2 Hotfix — Mic Trigger Fix, Mobile Footer Mic, Rapid Emoji Repeat & Gift Panel Recipients', () => {
+  test('Phase 9.2 migration fixes invalidate_voice_media without bare column names and supports NULL seat auto-pick', () => {
+    const migration = readRepoFile(
+      'supabase/migrations/20261117170000_phase9_2_mic_seats_and_triggers_fix.sql'
+    );
+    assert.match(migration, /CREATE\s+OR\s+REPLACE\s+FUNCTION\s+famo_private\.invalidate_voice_media/i);
+    assert.match(migration, /to_jsonb\(OLD\)\s*-\s*'last_seen_at'/i);
+    assert.doesNotMatch(migration, /OLD\.admitted_at\s+IS\s+DISTINCT\s+FROM/i);
+    assert.match(
+      migration,
+      /take_mic_seat_mod_or_owner\s*\(\s*p_room_id\s+uuid,\s*p_seat_no\s+integer\s+DEFAULT\s+NULL/is
+    );
+    assert.match(migration, /lower\(r\.status\)\s*=\s*'approved'/i);
+  });
+
+  test('RoomChat shows unseated Mic button on mobile/desktop regardless of canModerate, sizes Input with !w-auto, and shows Rapid Repeat Emoji button immediately', async () => {
+    const restoreDom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      renderToStaticMarkup,
+      MemoryRouter,
+      I18nextProvider,
+      i18next,
+      initReactI18next,
+      RoomChat,
+      ROOM_EMOJIS,
+    } = bundle;
+
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: {} } },
+    });
+
+    const renderStatic = (props) =>
+      renderToStaticMarkup(
+        React.createElement(
+          MemoryRouter,
+          null,
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(RoomChat, props)
+          )
+        )
+      );
+
+    const baseProps = {
+      chatScrollRef: { current: null },
+      chatBottomRef: { current: null },
+      visibleMessages: [],
+      effectiveSeats: [{ seat_no: 1, user_id: null, locked: false }],
+      room: { id: 'r1', owner_user_id: 'owner-1', chat_disabled: false, mic_mode: 'requests' },
+      user: { id: 'visitor-1' },
+      isJoinedToRoom: true,
+      text: '',
+      setText: () => {},
+      sendText: () => {},
+      openGiftPanelForAll: () => {},
+      setShowEmojiPanel: () => {},
+      setIsGlobalMsgMode: () => {},
+      setShowTemplates: () => {},
+      setGlobalMsgText: () => {},
+      requestMic: () => {},
+    };
+
+    // Unseated visitor sees footer Mic button & !w-auto Input
+    const visitorHtml = renderStatic({ ...baseProps, canModerate: false });
+    assert.match(visitorHtml, /data-testid="room-footer-mic-btn"/);
+    assert.match(visitorHtml, /!w-auto/);
+    assert.doesNotMatch(visitorHtml, /class="[^"]*\bhidden sm:flex\b[^"]*data-testid="room-footer-mic-btn"/);
+
+    // Unseated moderator / staff visiting a room also sees footer Mic button
+    const modHtml = renderStatic({ ...baseProps, canModerate: true });
+    assert.match(modHtml, /data-testid="room-footer-mic-btn"/);
+
+    // Interactive click on first emoji -> floating repeat button pops up immediately without hidden sm:flex
+    const prevIO = globalThis.IntersectionObserver;
+    const prevRO = globalThis.ResizeObserver;
+    globalThis.IntersectionObserver = class {
+      observe() {}
+      disconnect() {}
+    };
+    globalThis.ResizeObserver = class {
+      observe() {}
+      disconnect() {}
+    };
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const sentEmojis = [];
+
+    const findReactProps = (node) => {
+      if (!node) return null;
+      const key = Object.keys(node).find((k) => k.startsWith('__reactProps'));
+      return key ? node[key] : null;
+    };
+
+    function EmojiHarness() {
+      const [showEmojiPanel, setShowEmojiPanel] = React.useState(true);
+      return React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(
+          I18nextProvider,
+          { i18n: i18nInst },
+          React.createElement(RoomChat, {
+            ...baseProps,
+            canModerate: false,
+            showEmojiPanel,
+            setShowEmojiPanel,
+            sendRoomEmoji: async (emoji) => {
+              sentEmojis.push(emoji.id);
+              setShowEmojiPanel(false);
+            },
+          })
+        )
+      );
+    }
+
+    try {
+      await act(async () => {
+        root.render(React.createElement(EmojiHarness));
+      });
+
+      const emojiGrid = host
+        .querySelectorAll('div')
+        .find((d) => (d.getAttribute('class') || '').includes('grid-cols-6'));
+      const firstEmojiBtn = emojiGrid?.querySelectorAll('button')[0];
+      assert.ok(firstEmojiBtn, 'Expected emoji grid button to render');
+
+      await act(async () => {
+        findReactProps(firstEmojiBtn).onClick({
+          stopPropagation() {},
+          preventDefault() {},
+        });
+      });
+
+      assert.deepEqual(sentEmojis, [ROOM_EMOJIS[0].id]);
+
+      const repeatBtn = host
+        .querySelectorAll('button')
+        .find((b) => b.getAttribute('data-testid') === 'room-emoji-repeat-btn');
+      assert.ok(repeatBtn, 'Expected rapid-repeat emoji button to appear after first emoji send');
+      assert.doesNotMatch(repeatBtn.getAttribute('class') || '', /\bhidden\b/);
+
+      await act(async () => {
+        findReactProps(repeatBtn).onClick({
+          stopPropagation() {},
+          preventDefault() {},
+        });
+      });
+      assert.deepEqual(sentEmojis, [ROOM_EMOJIS[0].id, ROOM_EMOJIS[0].id]);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      globalThis.IntersectionObserver = prevIO;
+      globalThis.ResizeObserver = prevRO;
+      restoreDom();
+    }
+  });
+
+  test('GiftPanel opened from room footer displays active non-demo, non-self room users for selection alongside All & On-Mic', async () => {
+    const restoreDom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      MemoryRouter,
+      I18nextProvider,
+      i18next,
+      initReactI18next,
+      GiftPanel,
+      supabase,
+    } = bundle;
+
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: {} } },
+    });
+
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const giftCalls = [];
+    supabase.rpc = async (fn, args) => {
+      if (fn === 'get_user_bag') return { data: { success: true, items: [] }, error: null };
+      if (fn === 'frontend_send_live_room_gift') {
+        giftCalls.push(args);
+        return { data: { success: true, event_id: 'evt-1' }, error: null };
+      }
+      return { data: null, error: null };
+    };
+    supabase.from = (table) => {
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        or: () => chain,
+        is: () => chain,
+        order: () =>
+          Promise.resolve({
+            data:
+              table === 'gift_catalog'
+                ? [
+                    {
+                      id: 101,
+                      code: 'rose',
+                      name_en: 'Rose',
+                      name_ar: 'وردة',
+                      cost: 10,
+                      category: 'general',
+                      is_active: true,
+                      is_vip_only: false,
+                      is_lucky: false,
+                      bag_only: false,
+                      is_exclusive: false,
+                    },
+                  ]
+                : [],
+            error: null,
+          }),
+      };
+      return chain;
+    };
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    const findReactProps = (node) => {
+      if (!node) return null;
+      const key = Object.keys(node).find((k) => k.startsWith('__reactProps'));
+      return key ? node[key] : null;
+    };
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(
+            MemoryRouter,
+            null,
+            React.createElement(
+              I18nextProvider,
+              { i18n: i18nInst },
+              React.createElement(GiftPanel, {
+                user: { id: 'self-user' },
+                room: { id: 'room-gift-ui', owner_user_id: 'owner-user' },
+                roomOwnerId: 'owner-user',
+                targetUserId: null,
+                initialRecipientId: null,
+                initialRecipientMode: 'all',
+                onClose: () => {},
+                onGiftSent: () => {},
+                userCoins: 500,
+                seatedUsers: [{ user_id: 'mic-user', name: 'Speaker Sara', avatar_url: null }],
+                allParticipants: [
+                  { user_id: 'self-user', name: 'Self User', avatar_url: null },
+                  { user_id: 'visitor-user', name: 'Visitor Ali', avatar_url: null },
+                  { user_id: 'mic-user', name: 'Speaker Sara', avatar_url: null },
+                  { user_id: 'owner-user', name: 'Room Owner', avatar_url: null },
+                  { user_id: 'demo-user', name: 'Demo Ghost', is_demo_visitor: true, avatar_url: null },
+                ],
+              })
+            )
+          )
+        );
+      });
+
+      const strip = host
+        .querySelectorAll('div')
+        .find((d) => d.getAttribute('data-testid') === 'gift-panel-users-strip');
+      assert.ok(strip, 'Expected gift-panel-users-strip to always render');
+
+      const stripText = strip.textContent;
+      assert.match(stripText, /Room Owner/);
+      assert.match(stripText, /Speaker Sara/);
+      assert.match(stripText, /Visitor Ali/);
+      assert.doesNotMatch(stripText, /Self User/);
+      assert.doesNotMatch(stripText, /Demo Ghost/);
+
+      // User can tap any specific room participant right from the footer-opened panel
+      const aliBtn = strip.querySelectorAll('button').find((b) => b.textContent.includes('Visitor Ali'));
+      assert.ok(aliBtn);
+      await act(async () => {
+        findReactProps(aliBtn).onClick({});
+      });
+      assert.equal(aliBtn.getAttribute('aria-pressed'), 'true');
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      restoreDom();
+    }
   });
 });
