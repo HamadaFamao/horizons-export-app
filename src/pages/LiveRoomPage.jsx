@@ -2515,7 +2515,20 @@ useEffect(() => {
       if (activePk.status !== "live") return;
       try {
         if (import.meta.env.VITE_STAFF_POLICY_V1 === 'true') {
-          await loadCurrentPkSession();
+          const refreshedPk = await loadCurrentPkSession();
+          if (refreshedPk && mountedRef.current && channelRef.current) {
+            await channelRef.current.send({
+              type: "broadcast",
+              event: "pk_score_updated",
+              payload: {
+                room_id: roomId,
+                pk_session_id: pkSessionId,
+                score_a: Number(refreshedPk?.score_a || 0),
+                score_b: Number(refreshedPk?.score_b || 0),
+                ts: Date.now(),
+              },
+            }).catch(() => {});
+          }
           return;
         }
         const { data: pkScoreRes, error: pkScoreErr } = await supabase.rpc(
@@ -8046,6 +8059,31 @@ useEffect(() => {
   }
 );
 
+      ch.on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "live_room_pk_sessions", filter: `room_id=eq.${roomId}` },
+        async (payload) => {
+          const row = payload?.new;
+          if (!row?.id || !mountedRef.current) return;
+          const activePk = pkSessionRef.current;
+          if (activePk?.id && String(activePk.id) === String(row.id)) {
+            setPkScores({
+              A: Number(row.score_a || 0),
+              B: Number(row.score_b || 0),
+            });
+            setPkSession((prev) =>
+              prev && String(prev.id) === String(row.id)
+                ? { ...prev, ...row }
+                : prev
+            );
+          }
+          if (payload.eventType === "INSERT" || (activePk?.status && row.status && row.status !== activePk.status)) {
+            await loadPkState();
+            await loadCurrentPkSession();
+          }
+        }
+      );
+
       channelRef.current = ch;
 
       ch.subscribe((status) => {
@@ -8539,6 +8577,143 @@ useEffect(() => {
       body.style.overscrollBehavior = prevBodyOverscroll;
     };
   }, [isMinimized]);
+
+  const handleRepeatFloatingGift = async () => {
+    if (!floatingRepeat || repeatSending) return;
+    if (!isJoinedToRoom || !user?.id || !room?.id) {
+      toast(t('s2.liveRoom.notInRoomError'), 1400);
+      return;
+    }
+
+    const { gift, quantity, recipientMode, recipientId } = floatingRepeat;
+    setRepeatSending(true);
+
+    try {
+      let targets = [];
+
+      if (recipientMode === 'all') {
+        targets = (activeParticipants || [])
+          .filter((p) => !p?.is_demo_visitor && p?.user_id && String(p.user_id) !== String(user.id))
+          .map((p) => p.user_id);
+      } else if (recipientMode === 'mic') {
+        targets = (seatedUsers || [])
+          .filter((su) => !su?.is_demo_visitor && su?.user_id && String(su.user_id) !== String(user.id))
+          .map((su) => su.user_id);
+      } else if (recipientId && String(recipientId) !== String(user.id)) {
+        const targetActive = (activeParticipants || []).find(
+          (p) => !p?.is_demo_visitor && String(p.user_id || p.id) === String(recipientId)
+        );
+        if (!targetActive) {
+          setFloatingRepeat(null);
+          toast(t('s2.liveRoom.receiverLeftRoom'), 1400);
+          return;
+        }
+        targets = [recipientId];
+      }
+
+      if (!targets.length) {
+        toast(t('s2.liveRoom.noRecipientsFound'), 1400);
+        return;
+      }
+
+      let sentCount = 0;
+      for (const targetId of targets) {
+        const { data, error } = await giftRequest(
+          supabase,
+          user.id,
+          'frontend_send_live_room_gift',
+          {
+            p_room_id: room.id,
+            p_receiver_id: targetId,
+            p_gift_id: gift.id,
+            p_message: null,
+            p_quantity: quantity,
+          }
+        );
+
+        if (error || !data?.success) {
+          if (targets.length === 1) {
+            toast(getLocalizedGiftError(error || data?.error), 1600);
+          }
+          continue;
+        }
+        sentCount += 1;
+
+        const { data: walletData } = await supabase
+          .from('wallets').select('coins')
+          .eq('user_id', user.id).maybeSingle();
+        if (walletData) setUserWalletCoins(walletData.coins || 0);
+
+        if (channelRef.current) {
+          const myParticipant = participantsMap[user.id];
+          const receiverProfile = participantsMap[targetId];
+          const primaryEventId =
+            data?.event_id ||
+            (Array.isArray(data?.event_ids) ? data.event_ids[0] : null);
+
+          await channelRef.current.send({
+            type: 'broadcast',
+            event: 'gift_sent',
+            payload: {
+              event_id: primaryEventId,
+              room_id: roomId,
+              sender_id: user.id,
+              sender_name: myParticipant?.name || myParticipant?.display_name || t('s2.liveRoom.defaultUser'),
+              sender_avatar: myParticipant?.avatar_url || null,
+              receiver_id: targetId,
+              receiver_name: receiverProfile?.name || receiverProfile?.display_name || t('s2.liveRoom.defaultUser'),
+              receiver_avatar: receiverProfile?.avatar_url || null,
+              is_to_all: recipientMode === 'all',
+              gift_id: gift.id,
+              gift_name: getGiftDisplayName(gift),
+              gift_icon: gift.icon_url,
+              gift_animation_url: gift.animation_asset_url,
+              animation_duration_ms: gift.animation_duration_ms,
+              quantity,
+              coins_spent: Number(data?.total_coins_spent ?? (gift.cost || 0) * quantity),
+              ts: Date.now(),
+            },
+          });
+
+          if (primaryEventId) {
+            await channelRef.current.send({
+              type: 'broadcast',
+              event: 'gift',
+              payload: {
+                event_id: primaryEventId,
+                room_id: roomId,
+                sender_id: user.id,
+                quantity,
+                ts: Date.now(),
+              },
+            });
+          }
+        }
+      }
+
+      if (sentCount > 0) {
+        if (pkSessionRef.current?.status === 'live') {
+          schedulePkScoreSync(pkSessionRef.current.id, 80);
+        }
+        if (showLeaderboard) {
+          scheduleLeaderboardRefresh(200);
+        }
+        if (floatingRepeatTimerRef.current) {
+          clearTimeout(floatingRepeatTimerRef.current);
+        }
+        floatingRepeatTimerRef.current = setTimeout(() => {
+          setFloatingRepeat(null);
+        }, 8000);
+
+        toastSuccess(t('s2.liveRoom.giftSentToast', { name: getGiftDisplayName(gift) }), 1400);
+      }
+    } catch (err) {
+      console.error('[REPEAT_GIFT_ERROR]', err);
+      toast(getLocalizedGiftError(err), 1400);
+    } finally {
+      setRepeatSending(false);
+    }
+  };
 
   // ==========================================
   // 8. Early Returns
@@ -9156,6 +9331,11 @@ useEffect(() => {
             lastSentGift={lastSentGift}
             showRepeatButton={showRepeatButton}
             handleRepeatLastGift={handleRepeatLastGift}
+            floatingRepeat={floatingRepeat}
+            onRepeatFloatingGift={handleRepeatFloatingGift}
+            onDismissFloatingRepeat={() => setFloatingRepeat(null)}
+            giftPanelOpen={giftPanelOpen}
+            getGiftDisplayName={getGiftDisplayName}
             isJoinedToRoom={isJoinedToRoom}
             repeatSending={repeatSending}
             myMutedActive={myMutedActive}
@@ -9522,169 +9702,6 @@ useEffect(() => {
         </div>
       )}
 
-      {floatingRepeat && !giftPanelOpen && (
-        <div className="fixed end-3 bottom-[calc(env(safe-area-inset-bottom,0px)+14.5rem)] z-[75] max-w-[calc(100vw-1.5rem)] flex items-center gap-2 bg-black/80 backdrop-blur-md rounded-full px-3 py-2 shadow-2xl border border-amber-500/40 animate-in fade-in duration-200">
-          <img
-            src={floatingRepeat.gift.icon_url}
-            alt={getGiftDisplayName(floatingRepeat.gift)}
-            className="w-8 h-8 object-contain shrink-0"
-          />
-          <div className="flex flex-col min-w-0">
-            <span className="text-white text-[10px] font-bold truncate max-w-[90px]">
-              {getGiftDisplayName(floatingRepeat.gift)}
-            </span>
-            <span className="text-amber-400 text-[9px]">
-              ×{floatingRepeat.quantity}
-            </span>
-          </div>
-          <button
-            type="button"
-            disabled={repeatSending}
-            onClick={async () => {
-              if (!floatingRepeat || repeatSending) return;
-              if (!isJoinedToRoom || !user?.id || !room?.id) {
-                toast(t('s2.liveRoom.notInRoomError'), 1400);
-                return;
-              }
-
-              const { gift, quantity, recipientMode, recipientId } = floatingRepeat;
-              setRepeatSending(true);
-
-              try {
-                let targets = [];
-
-                if (recipientMode === 'all') {
-                  targets = (activeParticipants || [])
-                    .filter((p) => !p?.is_demo_visitor && p?.user_id && String(p.user_id) !== String(user.id))
-                    .map((p) => p.user_id);
-                } else if (recipientMode === 'mic') {
-                  targets = (seatedUsers || [])
-                    .filter((su) => !su?.is_demo_visitor && su?.user_id && String(su.user_id) !== String(user.id))
-                    .map((su) => su.user_id);
-                } else if (recipientId && String(recipientId) !== String(user.id)) {
-                  const targetActive = (activeParticipants || []).find(
-                    (p) => !p?.is_demo_visitor && String(p.user_id || p.id) === String(recipientId)
-                  );
-                  if (!targetActive) {
-                    setFloatingRepeat(null);
-                    toast(t('s2.liveRoom.receiverLeftRoom'), 1400);
-                    return;
-                  }
-                  targets = [recipientId];
-                }
-
-                if (!targets.length) {
-                  toast(t('s2.liveRoom.noRecipientsFound'), 1400);
-                  return;
-                }
-
-                let sentCount = 0;
-                for (const targetId of targets) {
-                  const { data, error } = await giftRequest(
-                    supabase,
-                    user.id,
-                    'frontend_send_live_room_gift',
-                    {
-                      p_room_id: room.id,
-                      p_receiver_id: targetId,
-                      p_gift_id: gift.id,
-                      p_message: null,
-                      p_quantity: quantity,
-                    }
-                  );
-
-                  if (error || !data?.success) {
-                    if (targets.length === 1) {
-                      toast(getLocalizedGiftError(error || data?.error), 1600);
-                    }
-                    continue;
-                  }
-                  sentCount += 1;
-
-                  const { data: walletData } = await supabase
-                    .from('wallets').select('coins')
-                    .eq('user_id', user.id).maybeSingle();
-                  if (walletData) setUserWalletCoins(walletData.coins || 0);
-
-                  if (channelRef.current) {
-                    const myParticipant = participantsMap[user.id];
-                    const receiverProfile = participantsMap[targetId];
-                    const primaryEventId =
-                      data?.event_id ||
-                      (Array.isArray(data?.event_ids) ? data.event_ids[0] : null);
-
-                    await channelRef.current.send({
-                      type: 'broadcast',
-                      event: 'gift_sent',
-                      payload: {
-                        event_id: primaryEventId,
-                        room_id: roomId,
-                        sender_id: user.id,
-                        sender_name: myParticipant?.name || myParticipant?.display_name || t('s2.liveRoom.defaultUser'),
-                        sender_avatar: myParticipant?.avatar_url || null,
-                        receiver_id: targetId,
-                        receiver_name: receiverProfile?.name || receiverProfile?.display_name || t('s2.liveRoom.defaultUser'),
-                        receiver_avatar: receiverProfile?.avatar_url || null,
-                        is_to_all: recipientMode === 'all',
-                        gift_id: gift.id,
-                        gift_name: getGiftDisplayName(gift),
-                        gift_icon: gift.icon_url,
-                        gift_animation_url: gift.animation_asset_url,
-                        animation_duration_ms: gift.animation_duration_ms,
-                        quantity,
-                        coins_spent: Number(data?.total_coins_spent ?? (gift.cost || 0) * quantity),
-                        ts: Date.now(),
-                      },
-                    });
-
-                    if (primaryEventId) {
-                      await channelRef.current.send({
-                        type: 'broadcast',
-                        event: 'gift',
-                        payload: {
-                          event_id: primaryEventId,
-                          room_id: roomId,
-                          sender_id: user.id,
-                          quantity,
-                          ts: Date.now(),
-                        },
-                      });
-                    }
-                  }
-                }
-
-                if (sentCount > 0) {
-                  if (floatingRepeatTimerRef.current) {
-                    clearTimeout(floatingRepeatTimerRef.current);
-                  }
-                  floatingRepeatTimerRef.current = setTimeout(() => {
-                    setFloatingRepeat(null);
-                  }, 8000);
-
-                  toastSuccess(t('s2.liveRoom.giftSentToast', { name: getGiftDisplayName(gift) }), 1400);
-                }
-              } catch (err) {
-                console.error('[REPEAT_GIFT_ERROR]', err);
-                toast(getLocalizedGiftError(err), 1400);
-              } finally {
-                setRepeatSending(false);
-              }
-            }}
-            className="ms-1 bg-amber-500 text-white text-xs font-black px-3 py-1.5 rounded-full hover:bg-amber-400 transition active:scale-95 disabled:opacity-50"
-          >
-            {t('s2.liveRoom.repeatGiftButton')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setFloatingRepeat(null)}
-            className="text-white/40 hover:text-white/70 text-sm ms-1"
-            aria-label={t('s2.liveRoom.close')}
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
       {giftPanelOpen && (
         <div
           className="fixed inset-0 z-[80]"
@@ -9699,7 +9716,7 @@ useEffect(() => {
               room={room}
               targetUserId={giftPanelTarget}
               onClose={() => setGiftPanelOpen(false)}
-              onGiftSent={async ({ gift, quantity, recipientId, recipientMode, result }) => {
+              onGiftSent={async ({ gift, quantity, recipientMode, recipientId, result }) => {
                 const { data: walletData } = await supabase
                   .from('wallets')
                   .select('coins')
@@ -9756,6 +9773,13 @@ useEffect(() => {
                       },
                     });
                   }
+                }
+
+                if (pkSessionRef.current?.status === 'live') {
+                  schedulePkScoreSync(pkSessionRef.current.id, 80);
+                }
+                if (showLeaderboard) {
+                  scheduleLeaderboardRefresh(200);
                 }
 
                 toastSuccess(t('s2.liveRoom.giftSentToast', { name: getGiftDisplayName(gift) }), 1400);

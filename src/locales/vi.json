@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "Người nhận đã chọn vừa rời khỏi phòng",
       "minimizeRoom": "Thu nhỏ phòng",
       "reconnectingRoomAudio": "Đang kết nối lại âm thanh phòng...",
-      "tapToHearRoomMusic": "Chạm để nghe nhạc phòng"
+      "tapToHearRoomMusic": "Chạm để nghe nhạc phòng",
+      "roomLevelShort": "Cấp {{level}}",
+      "roomXpRemaining": "Còn {{xp}} XP để lên Cấp {{nextLevel}}",
+      "roomMaxLevel": "Đã đạt cấp tối đa"
     },
     "gamesLobby": {
       "title": "Trò chơi",

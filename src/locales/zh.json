@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "所选收礼人已离开房间",
       "minimizeRoom": "收起房间",
       "reconnectingRoomAudio": "正在重连房间音频...",
-      "tapToHearRoomMusic": "点击收听房间音乐"
+      "tapToHearRoomMusic": "点击收听房间音乐",
+      "roomLevelShort": "Lv.{{level}}",
+      "roomXpRemaining": "距离 Lv.{{nextLevel}} 还需 {{xp}} XP",
+      "roomMaxLevel": "已达最高等级"
     },
     "gamesLobby": {
       "title": "游戏",

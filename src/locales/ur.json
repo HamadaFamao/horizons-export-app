@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "منتخب وصول کنندہ روم چھوڑ چکا ہے",
       "minimizeRoom": "روم چھوٹا کریں",
       "reconnectingRoomAudio": "روم کی آڈیو دوبارہ منسلک ہو رہی ہے...",
-      "tapToHearRoomMusic": "روم کی موسیقی سننے کے لیے تھپتھپائیں"
+      "tapToHearRoomMusic": "روم کی موسیقی سننے کے لیے تھپتھپائیں",
+      "roomLevelShort": "لیول {{level}}",
+      "roomXpRemaining": "لیول {{nextLevel}} کے لیے {{xp}} XP باقی",
+      "roomMaxLevel": "زیادہ سے زیادہ لیول مکمل"
     },
     "gamesLobby": {
       "title": "گیمز",

@@ -381,8 +381,14 @@ before(async () => {
     export { default as GamesLobby } from './src/components/room/GamesLobby.jsx';
     export { default as GiftActivityBanner } from './src/components/room/GiftActivityBanner.jsx';
     export { default as RoomSeats } from './src/components/room/RoomSeats.jsx';
+    export { default as RoomHeader } from './src/components/room/RoomHeader.jsx';
     export { default as RoomChat } from './src/components/room/RoomChat.jsx';
     export { default as GiftPanel } from './src/components/room/GiftPanel.jsx';
+    export {
+      getRoomLevelProgress,
+      calculateRoomLevelFromXp,
+      getRoomXpThresholdForLevel,
+    } from './src/lib/roomLevelUtils.js';
     export { default as VoiceConnectionStatus } from './src/components/room/VoiceConnectionStatus.jsx';
     export { default as LeaderboardModal } from './src/components/LeaderboardModal.jsx';
     export { readCanonicalChat } from './src/lib/messageAuthority.js';
@@ -1987,6 +1993,281 @@ describe('Phase 9.2 Hotfix — Mic Trigger Fix, Mobile Footer Mic, Rapid Emoji R
       });
       supabase.rpc = origRpc;
       supabase.from = origFrom;
+      restoreDom();
+    }
+  });
+
+  test('Phase 9.3: RoomHeader displays room level & XP progress bar, and RoomCardModal shows remaining XP to next level', async () => {
+    const restoreDom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      MemoryRouter,
+      I18nextProvider,
+      i18next,
+      initReactI18next,
+      RoomHeader,
+      getRoomLevelProgress,
+      calculateRoomLevelFromXp,
+      getRoomXpThresholdForLevel,
+    } = bundle;
+
+    // Verify threshold and level formulas match PostgreSQL calculate_room_level_from_xp
+    assert.equal(getRoomXpThresholdForLevel(1), 0);
+    assert.equal(getRoomXpThresholdForLevel(2), 1000);
+    assert.equal(getRoomXpThresholdForLevel(3), 3000);
+    assert.equal(calculateRoomLevelFromXp(0), 1);
+    assert.equal(calculateRoomLevelFromXp(999), 1);
+    assert.equal(calculateRoomLevelFromXp(1000), 2);
+    assert.equal(calculateRoomLevelFromXp(2999), 2);
+    assert.equal(calculateRoomLevelFromXp(3000), 3);
+
+    const lv2Stats = getRoomLevelProgress({ room_level: 2, room_xp: 1500 });
+    assert.equal(lv2Stats.level, 2);
+    assert.equal(lv2Stats.nextLevel, 3);
+    assert.equal(lv2Stats.xpInLevel, 500);
+    assert.equal(lv2Stats.xpSpanForNext, 2000);
+    assert.equal(lv2Stats.remainingXp, 1500);
+    assert.equal(lv2Stats.progressPercent, 25);
+
+    const maxStats = getRoomLevelProgress({ room_level: 100, room_xp: 5000000 });
+    assert.equal(maxStats.isMaxLevel, true);
+    assert.equal(maxStats.remainingXp, 0);
+    assert.equal(maxStats.progressPercent, 100);
+
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'ar',
+      fallbackLng: 'en',
+      resources: {
+        ar: {
+          translation: {
+            s2: {
+              roomCore: {
+                roomLevel: 'مستوى الغرفة',
+                roomLevelShort: 'مستوى {{level}}',
+                roomXpRemaining: 'الخبرة المتبقية للمستوى {{nextLevel}}: {{xp}} XP',
+                roomMaxLevel: 'تم الوصول للحد الأقصى للمستوى',
+                open: 'مفتوحة',
+                followers: 'المتابعون',
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    const findReactProps = (node) => {
+      if (!node) return null;
+      const key = Object.keys(node).find((k) => k.startsWith('__reactProps'));
+      return key ? node[key] : null;
+    };
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(
+            MemoryRouter,
+            null,
+            React.createElement(
+              I18nextProvider,
+              { i18n: i18nInst },
+              React.createElement(RoomHeader, {
+                room: { id: 'room-lvl-1', title: 'Joe Room', room_level: 2, room_xp: 1500, is_locked: false },
+                hostUser: { id: 'host-1', name: 'Joe' },
+              })
+            )
+          )
+        );
+      });
+
+      const headerBar = host
+        .querySelectorAll('button')
+        .find((b) => b.getAttribute('data-testid') === 'room-header-level-bar');
+      assert.ok(headerBar, 'Expected compact room-header-level-bar in RoomHeader');
+      assert.match(headerBar.textContent, /مستوى 2/);
+
+      await act(async () => {
+        findReactProps(headerBar).onClick({});
+      });
+
+      const cardProgress = host
+        .querySelectorAll('div')
+        .find((d) => d.getAttribute('data-testid') === 'room-card-level-progress');
+      assert.ok(cardProgress, 'Expected RoomCardModal to render room-card-level-progress');
+      assert.match(cardProgress.textContent, /مستوى 2/);
+      assert.match(cardProgress.textContent, /الخبرة المتبقية للمستوى 3/);
+      assert.match(cardProgress.textContent, /500 \/ 2,000 XP|500 \/ 2/);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      restoreDom();
+    }
+  });
+
+  test('Phase 9.3: RoomChat anchors emoji repeat above 😊 and gift repeat directly above 🎁 (never mid-room 14.5rem)', async () => {
+    const restoreDom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      MemoryRouter,
+      I18nextProvider,
+      i18next,
+      initReactI18next,
+      RoomChat,
+      ROOM_EMOJIS,
+    } = bundle;
+
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'ar',
+      fallbackLng: 'en',
+      resources: {
+        ar: {
+          translation: {
+            s2: {
+              roomChat: { repeat: 'تكرار', sending: 'جاري الإرسال...' },
+              liveRoom: { repeatGiftButton: 'تكرار' },
+            },
+          },
+        },
+      },
+    });
+
+    const prevIO = globalThis.IntersectionObserver;
+    const prevRO = globalThis.ResizeObserver;
+    globalThis.IntersectionObserver = class {
+      observe() {}
+      disconnect() {}
+    };
+    globalThis.ResizeObserver = class {
+      observe() {}
+      disconnect() {}
+    };
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const chatScrollRef = { current: null };
+    const chatBottomRef = { current: null };
+    let repeatGiftClicked = 0;
+
+    const findReactProps = (node) => {
+      if (!node) return null;
+      const key = Object.keys(node).find((k) => k.startsWith('__reactProps'));
+      return key ? node[key] : null;
+    };
+
+    function AnchorHarness() {
+      const [showEmojiPanel, setShowEmojiPanel] = React.useState(true);
+      return React.createElement(
+        MemoryRouter,
+        null,
+        React.createElement(
+          I18nextProvider,
+          { i18n: i18nInst },
+          React.createElement(RoomChat, {
+            room: { id: 'room-anchor', chat_disabled: false },
+            chatScrollRef,
+            chatBottomRef,
+            visibleMessages: [],
+            participantsMap: {},
+            moderatorsMap: new Map(),
+            isJoinedToRoom: true,
+            repeatSending: false,
+            myMutedActive: false,
+            effectiveSeats: [],
+            user: { id: 'viewer-1' },
+            text: '',
+            setText: () => {},
+            sendText: () => {},
+            openGiftPanelForAll: () => {},
+            sending: false,
+            canModerate: false,
+            showEmojiPanel,
+            setShowEmojiPanel,
+            sendRoomEmoji: async () => setShowEmojiPanel(false),
+            floatingRepeat: {
+              gift: { id: 7022, name_ar: 'وردة', name_en: 'Rose', icon_url: '/rose.png' },
+              quantity: 5,
+              recipientMode: 'specific',
+              recipientId: 'target-1',
+            },
+            onRepeatFloatingGift: () => {
+              repeatGiftClicked += 1;
+            },
+            onDismissFloatingRepeat: () => {},
+            giftPanelOpen: false,
+            getGiftDisplayName: (g) => g.name_ar || g.name_en,
+            isOnSeat: false,
+            isGlobalMsgMode: false,
+            setIsGlobalMsgMode: () => {},
+          })
+        )
+      );
+    }
+
+    try {
+      await act(async () => {
+        root.render(React.createElement(AnchorHarness));
+      });
+
+      const emojiGrid = host
+        .querySelectorAll('div')
+        .find((d) => (d.getAttribute('class') || '').includes('grid-cols-6'));
+      await act(async () => {
+        findReactProps(emojiGrid.querySelectorAll('button')[0]).onClick({
+          stopPropagation() {},
+          preventDefault() {},
+        });
+      });
+
+      const emojiAnchor = host
+        .querySelectorAll('div')
+        .find((d) => d.getAttribute('data-testid') === 'room-emoji-anchor');
+      const giftAnchor = host
+        .querySelectorAll('div')
+        .find((d) => d.getAttribute('data-testid') === 'room-gift-anchor');
+      assert.ok(emojiAnchor, 'Expected room-emoji-anchor wrapping 😊');
+      assert.ok(giftAnchor, 'Expected room-gift-anchor wrapping 🎁');
+
+      const repeatEmojiBtn = emojiAnchor
+        .querySelectorAll('button')
+        .find((b) => b.getAttribute('data-testid') === 'room-emoji-repeat-btn');
+      assert.ok(repeatEmojiBtn, 'Expected emoji repeat button directly anchored above 😊');
+      assert.match(emojiAnchor.textContent, /😊/);
+      assert.equal(repeatEmojiBtn.contains(emojiAnchor), false);
+      assert.equal(emojiAnchor.contains(repeatEmojiBtn), true);
+
+      const repeatGiftPill = giftAnchor
+        .querySelectorAll('div')
+        .find((d) => d.getAttribute('data-testid') === 'room-gift-repeat-pill');
+      assert.ok(repeatGiftPill, 'Expected gift repeat pill directly anchored above 🎁');
+      assert.equal(giftAnchor.contains(repeatGiftPill), true);
+      assert.match(repeatGiftPill.textContent, /×5/);
+
+      const repeatGiftAction = repeatGiftPill.querySelectorAll('button')[0];
+      await act(async () => {
+        findReactProps(repeatGiftAction).onClick({});
+      });
+      assert.equal(repeatGiftClicked, 1);
+
+      const liveRoomSource = readRepoFile('src/pages/LiveRoomPage.jsx');
+      assert.doesNotMatch(liveRoomSource, /bottom-\[calc\(env\(safe-area-inset-bottom,0px\)\+14\.5rem\)\]/);
+      assert.match(liveRoomSource, /table:\s*["']live_room_pk_sessions["']/);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      globalThis.IntersectionObserver = prevIO;
+      globalThis.ResizeObserver = prevRO;
       restoreDom();
     }
   });

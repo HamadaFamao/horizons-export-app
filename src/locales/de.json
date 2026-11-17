@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "Der gewählte Empfänger hat den Raum verlassen",
       "minimizeRoom": "Raum minimieren",
       "reconnectingRoomAudio": "Raum-Audio wird neu verbunden...",
-      "tapToHearRoomMusic": "Tippen, um Raummusik zu hören"
+      "tapToHearRoomMusic": "Tippen, um Raummusik zu hören",
+      "roomLevelShort": "Lv.{{level}}",
+      "roomXpRemaining": "Noch {{xp}} XP bis Lv.{{nextLevel}}",
+      "roomMaxLevel": "Maximales Level erreicht"
     },
     "gamesLobby": {
       "title": "Spiele",

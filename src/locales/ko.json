@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "선택한 받는 사람이 방을 나갔습니다",
       "minimizeRoom": "방 최소화",
       "reconnectingRoomAudio": "방 오디오 다시 연결 중...",
-      "tapToHearRoomMusic": "방 음악을 들으려면 탭하세요"
+      "tapToHearRoomMusic": "방 음악을 들으려면 탭하세요",
+      "roomLevelShort": "Lv.{{level}}",
+      "roomXpRemaining": "Lv.{{nextLevel}}까지 {{xp}} XP 남음",
+      "roomMaxLevel": "최고 레벨 달성"
     },
     "gamesLobby": {
       "title": "게임",

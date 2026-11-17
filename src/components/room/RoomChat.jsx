@@ -154,6 +154,11 @@ export default function RoomChat({
   lastSentGift,
   showRepeatButton,
   handleRepeatLastGift,
+  floatingRepeat = null,
+  onRepeatFloatingGift,
+  onDismissFloatingRepeat,
+  giftPanelOpen = false,
+  getGiftDisplayName,
   isJoinedToRoom,
   repeatSending,
   myMutedActive,
@@ -839,43 +844,6 @@ export default function RoomChat({
         )}
       </div>
 
-      {lastSentGift && showRepeatButton && (
-        <div
-          className="fixed end-4 z-40 animate-in fade-in slide-in-from-bottom-2 duration-300"
-          style={{ bottom: "calc(80px + env(safe-area-inset-bottom, 0px))" }}
-        >
-          <button
-            type="button"
-            onClick={handleRepeatLastGift}
-            disabled={!isJoinedToRoom || repeatSending}
-            className="relative rounded-full h-12 sm:h-14 px-2 sm:px-3 pe-3 sm:pe-4 flex items-center gap-2 border border-pink-200/80 bg-white/90 backdrop-blur-md shadow-lg text-pink-600 transition-all duration-200 hover:scale-[1.03] active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed animate-[pulse_1.6s_ease-in-out_2]"
-            title={t("s2.roomChat.repeatLastGift")}
-          >
-            {Number(lastSentGift.quantity || 1) > 1 && (
-              <span className="absolute -top-1 -end-1 min-w-[24px] h-6 px-2 rounded-full bg-pink-500 text-white text-xs font-bold flex items-center justify-center shadow-md">
-                ×{lastSentGift.quantity}
-              </span>
-            )}
-
-            {lastSentGift.giftIconUrl ? (
-              <img
-                src={lastSentGift.giftIconUrl}
-                alt={t("s2.roomChat.giftAlt")}
-                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover bg-white shadow-sm shrink-0 border border-pink-100"
-              />
-            ) : (
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-pink-50 flex items-center justify-center text-lg shadow-sm shrink-0 border border-pink-100">
-                <span>{lastSentGift.giftEmoji || "🔁"}</span>
-              </div>
-            )}
-
-            <span className="text-xs sm:text-sm font-bold whitespace-nowrap">
-              {repeatSending ? t("s2.roomChat.sending") : t("s2.roomChat.repeat")}
-            </span>
-          </button>
-        </div>
-      )}
-
       <div
         ref={footerRef}
         className="fixed lg:absolute inset-x-0 bottom-0 w-full max-w-full box-border bg-black/45 backdrop-blur-sm px-2 sm:px-3 pt-2 z-20"
@@ -884,33 +852,6 @@ export default function RoomChat({
           paddingBottom: "max(env(safe-area-inset-bottom, 0px), 8px)",
         }}
       >
-        {!showEmojiPanel && !isGlobalMsgMode && lastUsedEmoji && showRepeatBtn ? (
-          <button
-            type="button"
-            disabled={myMutedActive}
-            onClick={handleRepeatClick}
-            onPointerDown={startRepeat}
-            onPointerUp={stopRepeat}
-            onLostPointerCapture={stopRepeat}
-            onPointerCancel={stopRepeat}
-            title={t("s2.roomChat.repeat")}
-            aria-label={t("s2.roomChat.repeat")}
-            data-testid="room-emoji-repeat-btn"
-            className={`absolute bottom-[calc(100%+10px)] start-2.5 sm:start-3 z-40 h-11 px-2.5 rounded-full bg-slate-900/85 hover:bg-slate-800/95 backdrop-blur-md border border-white/25 shadow-xl flex items-center gap-1.5 transition active:scale-90 disabled:opacity-40 ${
-              isAutoRepeating ? "ring-2 ring-amber-400 animate-pulse" : ""
-            }`}
-          >
-            <RoomEmojiAsset
-              src={lastUsedEmoji.src}
-              alt={lastUsedEmoji.label}
-              className="w-7 h-7 object-contain select-none"
-              style={lastUsedEmoji.flip ? { transform: "scaleX(-1)" } : undefined}
-            />
-            <span className="w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-xs font-black shadow-sm">
-              ↺
-            </span>
-          </button>
-        ) : null}
 
         {showEmojiPanel ? (
           <div
@@ -1115,16 +1056,49 @@ export default function RoomChat({
               }}
             />
 
-            <button
-              type="button"
-              disabled={myMutedActive}
-              onClick={() => setShowEmojiPanel((prev) => !prev)}
-              title={t("s2.roomChat.reactionsTitle")}
-              aria-label={t("s2.roomChat.reactionsTitle")}
-              className="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center text-lg sm:text-xl hover:bg-white/20 transition active:scale-95 disabled:opacity-40"
-            >
-              😊
-            </button>
+            <div className="relative shrink-0 flex items-center justify-center" data-testid="room-emoji-anchor">
+              {!showEmojiPanel && !isGlobalMsgMode && lastUsedEmoji && showRepeatBtn ? (
+                <button
+                  type="button"
+                  disabled={myMutedActive}
+                  onClick={handleRepeatClick}
+                  onPointerDown={startRepeat}
+                  onPointerUp={stopRepeat}
+                  onLostPointerCapture={stopRepeat}
+                  onPointerCancel={stopRepeat}
+                  title={t("s2.roomChat.repeat")}
+                  aria-label={t("s2.roomChat.repeat")}
+                  data-testid="room-emoji-repeat-btn"
+                  className={`absolute ${
+                    floatingRepeat && !giftPanelOpen
+                      ? "bottom-[calc(100%+62px)]"
+                      : "bottom-[calc(100%+10px)]"
+                  } left-1/2 -translate-x-1/2 z-40 h-10 px-2 rounded-full bg-slate-900/85 hover:bg-slate-800/95 backdrop-blur-md border border-white/25 shadow-xl flex items-center gap-1.5 transition active:scale-90 disabled:opacity-40 whitespace-nowrap ${
+                    isAutoRepeating ? "ring-2 ring-amber-400 animate-pulse" : ""
+                  }`}
+                >
+                  <RoomEmojiAsset
+                    src={lastUsedEmoji.src}
+                    alt={lastUsedEmoji.label}
+                    className="w-6 h-6 object-contain select-none"
+                    style={lastUsedEmoji.flip ? { transform: "scaleX(-1)" } : undefined}
+                  />
+                  <span className="w-4 h-4 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-[11px] font-black shadow-sm">
+                    ↺
+                  </span>
+                </button>
+              ) : null}
+              <button
+                type="button"
+                disabled={myMutedActive}
+                onClick={() => setShowEmojiPanel((prev) => !prev)}
+                title={t("s2.roomChat.reactionsTitle")}
+                aria-label={t("s2.roomChat.reactionsTitle")}
+                className="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center text-lg sm:text-xl hover:bg-white/20 transition active:scale-95 disabled:opacity-40"
+              >
+                😊
+              </button>
+            </div>
 
             {isOnSeat && (
               <button
@@ -1142,16 +1116,85 @@ export default function RoomChat({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={openGiftPanelForAll}
-              disabled={!isJoinedToRoom}
-              className="shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl border bg-white/20 hover:bg-rose-50/50 backdrop-blur-sm flex items-center justify-center text-rose-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              title={t("s2.roomChat.sendGiftTitle")}
-              aria-label={t("s2.roomChat.sendGiftTitle")}
-            >
-              <Gift className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
+            <div className="relative shrink-0 flex items-center justify-center" data-testid="room-gift-anchor">
+              {!giftPanelOpen && !showEmojiPanel && !isGlobalMsgMode && floatingRepeat ? (
+                <div
+                  data-testid="room-gift-repeat-pill"
+                  className="absolute bottom-[calc(100%+10px)] left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 bg-slate-900/90 backdrop-blur-md rounded-full px-2.5 py-1.5 shadow-2xl border border-amber-500/45 whitespace-nowrap animate-in fade-in duration-200"
+                >
+                  <div className="relative shrink-0">
+                    {floatingRepeat.gift?.icon_url ? (
+                      <img
+                        src={floatingRepeat.gift.icon_url}
+                        alt={
+                          typeof getGiftDisplayName === "function"
+                            ? getGiftDisplayName(floatingRepeat.gift)
+                            : floatingRepeat.gift?.name || t("s2.roomChat.giftAlt")
+                        }
+                        className="w-7 h-7 object-contain shrink-0 rounded-full bg-white/10"
+                      />
+                    ) : (
+                      <span className="w-7 h-7 flex items-center justify-center text-base">🎁</span>
+                    )}
+                    {Number(floatingRepeat.quantity || 1) > 1 && (
+                      <span className="absolute -top-1.5 -end-1.5 min-w-[18px] h-4 px-1 rounded-full bg-pink-500 text-white text-[10px] font-black flex items-center justify-center shadow">
+                        ×{floatingRepeat.quantity}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!isJoinedToRoom || repeatSending}
+                    onClick={onRepeatFloatingGift}
+                    className="bg-amber-500 text-white text-[11px] font-black px-2.5 py-1 rounded-full hover:bg-amber-400 transition active:scale-95 disabled:opacity-50"
+                  >
+                    {repeatSending
+                      ? t("s2.roomChat.sending")
+                      : t("s2.liveRoom.repeatGiftButton", { defaultValue: t("s2.roomChat.repeat") })}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onDismissFloatingRepeat}
+                    className="text-white/50 hover:text-white text-xs px-0.5 leading-none"
+                    aria-label={t("s2.liveRoom.close", { defaultValue: t("s2.roomCore.close") })}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ) : !giftPanelOpen && !showEmojiPanel && !isGlobalMsgMode && lastSentGift && showRepeatButton ? (
+                <div
+                  data-testid="room-gift-repeat-pill"
+                  className="absolute bottom-[calc(100%+10px)] left-1/2 -translate-x-1/2 z-40 whitespace-nowrap animate-in fade-in duration-200"
+                >
+                  <button
+                    type="button"
+                    onClick={handleRepeatLastGift}
+                    disabled={!isJoinedToRoom || repeatSending}
+                    className="relative rounded-full h-10 px-2.5 flex items-center gap-1.5 border border-pink-200/80 bg-white/95 backdrop-blur-md shadow-lg text-pink-600 transition-all duration-200 hover:scale-[1.03] active:scale-95 disabled:opacity-70"
+                    title={t("s2.roomChat.repeatLastGift")}
+                  >
+                    {Number(lastSentGift.quantity || 1) > 1 && (
+                      <span className="min-w-[20px] h-5 px-1 rounded-full bg-pink-500 text-white text-[10px] font-bold flex items-center justify-center">
+                        ×{lastSentGift.quantity}
+                      </span>
+                    )}
+                    <span className="text-xs font-bold whitespace-nowrap">
+                      {repeatSending ? t("s2.roomChat.sending") : t("s2.roomChat.repeat")}
+                    </span>
+                  </button>
+                </div>
+              ) : null}
+              <button
+                type="button"
+                onClick={openGiftPanelForAll}
+                disabled={!isJoinedToRoom}
+                className="shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl border bg-white/20 hover:bg-rose-50/50 backdrop-blur-sm flex items-center justify-center text-rose-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                title={t("s2.roomChat.sendGiftTitle")}
+                aria-label={t("s2.roomChat.sendGiftTitle")}
+              >
+                <Gift className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
+            </div>
 
             <button
               type="button"

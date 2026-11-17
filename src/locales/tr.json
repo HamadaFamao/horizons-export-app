@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "Seçilen alıcı odadan ayrıldı",
       "minimizeRoom": "Odayı Küçült",
       "reconnectingRoomAudio": "Oda sesi yeniden bağlanıyor...",
-      "tapToHearRoomMusic": "Oda müziğini duymak için dokunun"
+      "tapToHearRoomMusic": "Oda müziğini duymak için dokunun",
+      "roomLevelShort": "Sv.{{level}}",
+      "roomXpRemaining": "Sv.{{nextLevel}} için {{xp}} XP kaldı",
+      "roomMaxLevel": "Maksimum seviyeye ulaşıldı"
     },
     "gamesLobby": {
       "title": "Oyunlar",

@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "Penerima dipilih telah meninggalkan bilik",
       "minimizeRoom": "Kecilkan Bilik",
       "reconnectingRoomAudio": "Menyambung semula audio bilik...",
-      "tapToHearRoomMusic": "Ketik untuk mendengar muzik bilik"
+      "tapToHearRoomMusic": "Ketik untuk mendengar muzik bilik",
+      "roomLevelShort": "Tahap {{level}}",
+      "roomXpRemaining": "Baki {{xp}} XP ke Tahap {{nextLevel}}",
+      "roomMaxLevel": "Tahap maksimum dicapai"
     },
     "gamesLobby": {
       "title": "Permainan",

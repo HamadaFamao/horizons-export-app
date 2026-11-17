@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "گیرنده انتخاب‌شده اتاق را ترک کرده است",
       "minimizeRoom": "کوچک‌سازی اتاق",
       "reconnectingRoomAudio": "در حال اتصال مجدد به صدای اتاق...",
-      "tapToHearRoomMusic": "برای شنیدن موسیقی اتاق ضربه بزنید"
+      "tapToHearRoomMusic": "برای شنیدن موسیقی اتاق ضربه بزنید",
+      "roomLevelShort": "سطح {{level}}",
+      "roomXpRemaining": "{{xp}} XP باقی‌مانده تا سطح {{nextLevel}}",
+      "roomMaxLevel": "حداکثر سطح حاصل شد"
     },
     "gamesLobby": {
       "title": "بازی‌ها",

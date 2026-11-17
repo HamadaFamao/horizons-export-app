@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "O destinatário selecionado saiu da sala",
       "minimizeRoom": "Minimizar sala",
       "reconnectingRoomAudio": "Reconectando áudio da sala...",
-      "tapToHearRoomMusic": "Toque para ouvir a música da sala"
+      "tapToHearRoomMusic": "Toque para ouvir a música da sala",
+      "roomLevelShort": "Nív.{{level}}",
+      "roomXpRemaining": "Faltam {{xp}} XP para Nív.{{nextLevel}}",
+      "roomMaxLevel": "Nível máximo atingido"
     },
     "gamesLobby": {
       "title": "Jogos",

@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "चयनित प्राप्तकर्ता रूम छोड़ चुका है",
       "minimizeRoom": "रूम छोटा करें",
       "reconnectingRoomAudio": "रूम ऑडियो पुनः कनेक्ट हो रहा है...",
-      "tapToHearRoomMusic": "रूम संगीत सुनने के लिए टैप करें"
+      "tapToHearRoomMusic": "रूम संगीत सुनने के लिए टैप करें",
+      "roomLevelShort": "स्तर {{level}}",
+      "roomXpRemaining": "स्तर {{nextLevel}} के लिए {{xp}} XP शेष",
+      "roomMaxLevel": "अधिकतम स्तर प्राप्त"
     },
     "gamesLobby": {
       "title": "गेम्स",

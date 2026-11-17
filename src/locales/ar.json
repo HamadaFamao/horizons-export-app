@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "المستلم المحدد غادر الغرفة",
       "minimizeRoom": "تصغير الغرفة",
       "reconnectingRoomAudio": "جارٍ إعادة الاتصال بصوت الغرفة...",
-      "tapToHearRoomMusic": "اضغط لسماع موسيقى الغرفة"
+      "tapToHearRoomMusic": "اضغط لسماع موسيقى الغرفة",
+      "roomLevelShort": "مستوى {{level}}",
+      "roomXpRemaining": "الخبرة المتبقية للمستوى {{nextLevel}}: {{xp}} XP",
+      "roomMaxLevel": "تم الوصول للحد الأقصى للمستوى"
     },
     "gamesLobby": {
       "title": "الألعاب",

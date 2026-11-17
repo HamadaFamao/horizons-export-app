@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "Wybrany odbiorca opuścił pokój",
       "minimizeRoom": "Minimalizuj pokój",
       "reconnectingRoomAudio": "Ponowne łączenie dźwięku pokoju...",
-      "tapToHearRoomMusic": "Dotknij, aby posłuchać muzyki w pokoju"
+      "tapToHearRoomMusic": "Dotknij, aby posłuchać muzyki w pokoju",
+      "roomLevelShort": "Poz.{{level}}",
+      "roomXpRemaining": "Pozostało {{xp}} XP do Poz.{{nextLevel}}",
+      "roomMaxLevel": "Osiągnięto maksymalny poziom"
     },
     "gamesLobby": {
       "title": "Gry",

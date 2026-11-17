@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "選択した受取人はルームを退出しました",
       "minimizeRoom": "ルームを最小化",
       "reconnectingRoomAudio": "ルーム音声に再接続しています...",
-      "tapToHearRoomMusic": "タップしてルームの音楽を聴く"
+      "tapToHearRoomMusic": "タップしてルームの音楽を聴く",
+      "roomLevelShort": "Lv.{{level}}",
+      "roomXpRemaining": "Lv.{{nextLevel}}まで残り{{xp}} XP",
+      "roomMaxLevel": "最大レベル到達"
     },
     "gamesLobby": {
       "title": "ゲーム",

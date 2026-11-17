@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "Valgt mottaker har forlatt rommet",
       "minimizeRoom": "Minimer rom",
       "reconnectingRoomAudio": "Kobler til romlyd på nytt...",
-      "tapToHearRoomMusic": "Trykk for å høre rommusikk"
+      "tapToHearRoomMusic": "Trykk for å høre rommusikk",
+      "roomLevelShort": "Nivå {{level}}",
+      "roomXpRemaining": "{{xp}} XP gjenstår til nivå {{nextLevel}}",
+      "roomMaxLevel": "Maksnivå nådd"
     },
     "gamesLobby": {
       "title": "Spill",

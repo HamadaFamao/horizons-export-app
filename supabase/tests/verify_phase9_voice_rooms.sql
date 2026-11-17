@@ -23,6 +23,8 @@ DECLARE
   v_invoker_views integer;
   v_demo_cfg record;
   v_storage_loose integer;
+  v_rt_pk boolean;
+  v_view_has_xp boolean;
 BEGIN
   -- 1a. Historical stuck participants (>120s idle) = 0
   SELECT count(*) INTO v_stuck_participants
@@ -136,7 +138,34 @@ BEGIN
     RAISE EXCEPTION 'ASSERTION FAILED: found % room storage policies missing owner ownership check', v_storage_loose;
   END IF;
 
-  RAISE NOTICE 'PASS [1/1]: Static & hygiene checks succeeded (0 stuck participants, 0 duplicate active users, 0 orphan presence, realtime + views + policies verified)';
+  -- 1j. Phase 9.3: PK realtime publication, room XP level math, voice_rooms_public.room_xp, and staff policy invariant
+  SELECT EXISTS (
+    SELECT 1 FROM pg_publication_tables
+     WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'live_room_pk_sessions'
+  ) INTO v_rt_pk;
+  IF NOT v_rt_pk THEN
+    RAISE EXCEPTION 'ASSERTION FAILED: live_room_pk_sessions missing from supabase_realtime';
+  END IF;
+
+  SELECT EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = 'voice_rooms_public' AND column_name = 'room_xp'
+  ) INTO v_view_has_xp;
+  IF NOT v_view_has_xp THEN
+    RAISE EXCEPTION 'ASSERTION FAILED: voice_rooms_public missing room_xp column';
+  END IF;
+
+  IF public.calculate_room_level_from_xp(0) <> 1
+     OR public.calculate_room_level_from_xp(999) <> 1
+     OR public.calculate_room_level_from_xp(1000) <> 2
+     OR public.calculate_room_level_from_xp(2999) <> 2
+     OR public.calculate_room_level_from_xp(3000) <> 3 THEN
+    RAISE EXCEPTION 'ASSERTION FAILED: calculate_room_level_from_xp thresholds invalid';
+  END IF;
+
+  PERFORM famo_competitions.require_staff_policy();
+
+  RAISE NOTICE 'PASS [1/1]: Static & hygiene checks succeeded (0 stuck participants, 0 duplicate active users, 0 orphan presence, realtime + views + policies + Phase 9.3 XP verified)';
 END $$;
 
 -- ============================================================================
@@ -170,6 +199,14 @@ DECLARE
   v_joined_t1 timestamptz;
   v_joined_t2 timestamptz;
   v_req_id bigint;
+  v_paid_gift_id bigint;
+  v_paid_gift_cost bigint;
+  v_pk_id uuid;
+  v_xp_before bigint;
+  v_xp_after bigint;
+  v_lvl_after integer;
+  v_staff_sender uuid;
+  v_staff_receiver uuid;
 BEGIN
   -- Select 5 clean QA real user accounts (with auth.users rows & profile quality) not currently owning active rooms
   SELECT u.id INTO v_owner_a
@@ -1003,6 +1040,195 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.live_room_mic_seats WHERE room_id = v_room_b AND seat_no = 4 AND user_id = v_guest_user) THEN
     RAISE EXCEPTION 'FAIL H5c: guest not seated on seat 4 after take_mic_seat';
   END IF;
+
+  -- --------------------------------------------------------------------------
+  -- Test I (Phase 9.3): PK Scoring Including Staff, Room Leaderboard,
+  --                     Room XP/Level Progression & Staff Policy Integrity
+  -- --------------------------------------------------------------------------
+  SELECT g.id, g.cost
+    INTO v_paid_gift_id, v_paid_gift_cost
+    FROM public.gift_catalog g
+   WHERE g.is_active = true
+     AND NOT COALESCE(g.bag_only, false)
+     AND NOT COALESCE(g.is_exclusive, false)
+     AND NOT COALESCE(g.is_vip_only, false)
+     AND g.cost > 0
+   ORDER BY g.cost ASC
+   LIMIT 1;
+
+  IF v_paid_gift_id IS NULL THEN
+    RAISE EXCEPTION 'FAIL I0: no paid gift found in gift_catalog';
+  END IF;
+
+  -- Pick two real staff accounts (manager/admin/moderator) dynamically without altering staff_role
+  SELECT p.id INTO v_staff_sender
+    FROM public.profiles p
+    JOIN auth.users u ON u.id = p.id
+   WHERE (p.staff_role IN ('manager', 'admin', 'moderator') OR p.admin_role IN ('manager', 'admin') OR COALESCE(p.isadmin, false) = true)
+     AND p.id NOT IN (v_owner_a, v_owner_b, v_admin_user, v_mod_user, v_guest_user)
+     AND NOT EXISTS (SELECT 1 FROM public.live_room_participants lrp WHERE lrp.user_id = p.id AND lrp.left_at IS NULL)
+   ORDER BY (p.staff_role = 'manager') DESC, p.created_at ASC
+   LIMIT 1;
+
+  IF v_staff_sender IS NULL THEN
+    v_staff_sender := v_platform_admin;
+  END IF;
+
+  SELECT p.id INTO v_staff_receiver
+    FROM public.profiles p
+    JOIN auth.users u ON u.id = p.id
+   WHERE (p.staff_role IN ('moderator', 'admin', 'manager') OR p.admin_role IN ('manager', 'admin') OR COALESCE(p.isadmin, false) = true)
+     AND p.id NOT IN (v_owner_a, v_owner_b, v_admin_user, v_mod_user, v_guest_user, v_staff_sender)
+     AND NOT EXISTS (SELECT 1 FROM public.live_room_participants lrp WHERE lrp.user_id = p.id AND lrp.left_at IS NULL)
+   ORDER BY (p.staff_role = 'moderator') DESC, p.created_at ASC
+   LIMIT 1;
+
+  IF v_staff_receiver IS NULL THEN
+    SELECT p.id INTO v_staff_receiver
+      FROM public.profiles p
+      JOIN auth.users u ON u.id = p.id
+     WHERE (p.staff_role IN ('moderator', 'admin', 'manager') OR p.admin_role IN ('manager', 'admin') OR COALESCE(p.isadmin, false) = true)
+       AND p.id <> v_staff_sender
+     ORDER BY (p.staff_role = 'moderator') DESC
+     LIMIT 1;
+  END IF;
+
+  -- Ensure v_staff_sender & v_staff_receiver can join v_room_b cleanly inside this rolled-back txn
+  DELETE FROM public.live_room_mic_seats WHERE user_id IN (v_staff_sender, v_staff_receiver);
+  UPDATE public.live_room_participants SET left_at = clock_timestamp() WHERE user_id IN (v_staff_sender, v_staff_receiver) AND left_at IS NULL;
+
+  -- Seat v_staff_receiver on seat 3 and fund v_staff_sender wallet
+  PERFORM set_config('request.jwt.claim.sub', v_staff_receiver::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_staff_receiver::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_res := public.join_live_room(v_room_b, '');
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL I1a: staff receiver join_live_room failed: %', v_res;
+  END IF;
+  v_res := public.take_mic_seat(v_room_b, 3, v_staff_receiver);
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL I1b: staff receiver take_mic_seat(3) failed: %', v_res;
+  END IF;
+
+  RESET ROLE;
+  PERFORM public.ensure_wallet(v_staff_sender);
+  UPDATE public.wallets SET coins = COALESCE(coins, 0) + (v_paid_gift_cost * 2 + 5000) WHERE user_id = v_staff_sender;
+
+  SELECT COALESCE(room_xp, 0) INTO v_xp_before FROM public.live_rooms WHERE id = v_room_b;
+
+  -- Owner B joins & starts 1v1 PK (Side A = v_staff_receiver [moderator], Side B = v_guest_user)
+  PERFORM set_config('request.jwt.claim.sub', v_owner_b::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_owner_b::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_res := public.join_live_room(v_room_b, '');
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL I2a: owner B join_live_room failed: %', v_res;
+  END IF;
+
+  v_res := public.create_and_start_live_room_pk(
+    v_room_b,
+    '1v1',
+    60,
+    jsonb_build_array(
+      jsonb_build_object('user_id', v_staff_receiver, 'side', 'A', 'seat_no', 3),
+      jsonb_build_object('user_id', v_guest_user, 'side', 'B', 'seat_no', 4)
+    )
+  );
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL I2b: create_and_start_live_room_pk failed: %', v_res;
+  END IF;
+  v_pk_id := (v_res->>'pk_session_id')::uuid;
+
+  -- Switch to v_staff_sender (manager): joins room B and sends paid gift x2 to v_staff_receiver (moderator)!
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claim.sub', v_staff_sender::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_staff_sender::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_res := public.join_live_room(v_room_b, '');
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL I2d: staff sender join_live_room failed: %', v_res;
+  END IF;
+
+  -- Switch back to DEFERRED before send_gift_request (famo_gift_acceptance uses DEFERRABLE commit-time constraint triggers)
+  SET CONSTRAINTS ALL DEFERRED;
+
+  v_res := public.send_gift_request(
+    gen_random_uuid(),
+    'room',
+    jsonb_build_object(
+      'p_room_id', v_room_b,
+      'p_receiver_id', v_staff_receiver,
+      'p_gift_id', v_paid_gift_id,
+      'p_message', NULL,
+      'p_quantity', 2
+    )
+  );
+  IF COALESCE((v_res->'result'->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL I3a: send_gift_request(room) failed: %', v_res;
+  END IF;
+
+  SET CONSTRAINTS ALL IMMEDIATE;
+
+  v_res := public.get_live_room_pk_score(v_pk_id);
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE
+     OR COALESCE((v_res->>'score_a')::bigint, 0) < (v_paid_gift_cost * 2) THEN
+    RAISE EXCEPTION 'FAIL I3b: PK score_a did not increment for staff gift! expected>=% got=%', (v_paid_gift_cost * 2), v_res;
+  END IF;
+
+  -- Leaderboard must include both staff sender and staff receiver!
+  v_lb := public.get_live_room_leaderboard(v_room_b, 'senders', '24h', true);
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_lb) elem
+     WHERE elem->>'user_id' = v_staff_sender::text AND (elem->>'total_coins')::bigint >= (v_paid_gift_cost * 2)
+  ) THEN
+    RAISE EXCEPTION 'FAIL I4a: Room senders leaderboard missing staff sender! lb=%', v_lb;
+  END IF;
+
+  v_lb := public.get_live_room_leaderboard(v_room_b, 'receivers', '24h', true);
+  IF NOT EXISTS (
+    SELECT 1 FROM jsonb_array_elements(v_lb) elem
+     WHERE elem->>'user_id' = v_staff_receiver::text AND (elem->>'total_coins')::bigint >= (v_paid_gift_cost * 2)
+  ) THEN
+    RAISE EXCEPTION 'FAIL I4b: Room receivers leaderboard missing staff receiver! lb=%', v_lb;
+  END IF;
+
+  -- Finalize PK once expired -> Side A (v_staff_receiver, moderator) must win cleanly without pk_participant_missing
+  RESET ROLE;
+  UPDATE public.live_room_pk_sessions SET ends_at = clock_timestamp() - interval '1 second' WHERE id = v_pk_id;
+
+  PERFORM set_config('request.jwt.claim.sub', v_owner_b::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', v_owner_b::text, 'role', 'authenticated')::text, true);
+  SET LOCAL ROLE authenticated;
+
+  v_res := public.finish_live_room_pk_session(v_pk_id, 'A', NULL)::jsonb;
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE
+     OR v_res->>'winner_side' <> 'A'
+     OR v_res->>'winner_user_id' <> v_staff_receiver::text THEN
+    RAISE EXCEPTION 'FAIL I5: finish_live_room_pk_session failed for staff winner: %', v_res;
+  END IF;
+
+  -- Verify Room message + gift triggered room_xp & leveling works + require_staff_policy intact
+  v_res := public.send_live_room_message(v_room_b, 'text', 'Phase 9.3 XP chat test', NULL)::jsonb;
+  IF COALESCE((v_res->>'success')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'FAIL I6: send_live_room_message failed: %', v_res;
+  END IF;
+
+  RESET ROLE;
+  SELECT room_xp INTO v_xp_after FROM public.live_rooms WHERE id = v_room_b;
+  IF v_xp_after < v_xp_before + (v_paid_gift_cost * 2) + 5 THEN
+    RAISE EXCEPTION 'FAIL I6a: room_xp did not increment from gift + message (before=%, after=%)', v_xp_before, v_xp_after;
+  END IF;
+
+  PERFORM famo_private.award_live_room_xp(v_room_b, 1000);
+  SELECT room_level INTO v_lvl_after FROM public.live_rooms WHERE id = v_room_b;
+  IF COALESCE(v_lvl_after, 1) < 2 THEN
+    RAISE EXCEPTION 'FAIL I6b: room_level did not rise to >=2 after 1000 XP (lvl=%)', v_lvl_after;
+  END IF;
+
+  PERFORM famo_competitions.require_staff_policy();
 
   RAISE NOTICE 'PASS [2/2]: Behavioral verification suite passed all assertions cleanly (rolling back test mutations)';
 END $$;

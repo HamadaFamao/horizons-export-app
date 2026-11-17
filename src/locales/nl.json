@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "De geselecteerde ontvanger heeft de kamer verlaten",
       "minimizeRoom": "Kamer minimaliseren",
       "reconnectingRoomAudio": "Kameraudio opnieuw verbinden...",
-      "tapToHearRoomMusic": "Tik om kamermuziek te horen"
+      "tapToHearRoomMusic": "Tik om kamermuziek te horen",
+      "roomLevelShort": "Niv.{{level}}",
+      "roomXpRemaining": "Nog {{xp}} XP tot Niv.{{nextLevel}}",
+      "roomMaxLevel": "Hoogste niveau bereikt"
     },
     "gamesLobby": {
       "title": "Spellen",

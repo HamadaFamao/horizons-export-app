@@ -8,6 +8,7 @@ import ReportModal from "@/components/ReportModal";
 import PeopleInRoomButton from "@/components/room/PeopleInRoomButton";
 import MicRequestsButton from "@/components/room/MicRequestsButton";
 import { isRoomActivelyLocked } from "@/lib/roomLockRequest";
+import { getRoomLevelProgress } from "@/lib/roomLevelUtils";
 import {
   Lock,
   Unlock,
@@ -126,7 +127,7 @@ function RoomCardModal({
     </div>
   );
 
-  const roomLevel = room?.room_level ?? null;
+  const levelProgress = getRoomLevelProgress(room);
 
   return (
     <div dir={i18n.dir()} className="fixed inset-0 z-[65] flex items-end sm:items-center justify-center p-4 sm:p-0">
@@ -220,30 +221,63 @@ function RoomCardModal({
           </div>
 
           {/* Stats */}
-          <div className={`grid ${roomLevel !== null ? "grid-cols-2" : "grid-cols-1"} gap-3 mb-5`}>
-            {roomLevel !== null && (
-              <div className="bg-gradient-to-br from-amber-100 via-yellow-50 to-orange-100 border border-amber-300/50 rounded-2xl p-4 flex flex-col items-center justify-center gap-1 shadow-[0_4px_15px_-5px_rgba(251,191,36,0.4)] hover:shadow-[0_8px_25px_-5px_rgba(251,191,36,0.6)] hover:-translate-y-1 transition-all duration-300 relative overflow-hidden group">
-                <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover:animate-shimmer" />
-                <Star className="w-7 h-7 text-amber-500 drop-shadow-md group-hover:scale-110 transition-transform" fill="currentColor" />
-                <div className="text-[11px] text-amber-800 font-extrabold uppercase tracking-wider mt-1">
-                  {t("s2.roomCore.roomLevel")}
+          <div className="space-y-3 mb-5">
+            <div
+              data-testid="room-card-level-progress"
+              className="bg-gradient-to-br from-amber-100 via-yellow-50 to-orange-100 border border-amber-300/60 rounded-2xl p-4 flex flex-col gap-2.5 shadow-[0_4px_15px_-5px_rgba(251,191,36,0.4)] hover:shadow-[0_8px_25px_-5px_rgba(251,191,36,0.55)] transition-all duration-300 relative overflow-hidden group"
+            >
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full group-hover:animate-shimmer pointer-events-none" />
+              <div className="flex items-center justify-between gap-2 relative z-10">
+                <div className="flex items-center gap-2">
+                  <Star className="w-6 h-6 text-amber-500 drop-shadow-sm shrink-0" fill="currentColor" />
+                  <span className="text-xs text-amber-900 font-extrabold uppercase tracking-wider">
+                    {t("s2.roomCore.roomLevel")}
+                  </span>
                 </div>
-                <div className="text-2xl font-black text-amber-900 drop-shadow-sm">{roomLevel}</div>
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-amber-500 text-white text-sm font-black shadow-sm">
+                  {t("s2.roomCore.roomLevelShort", { level: levelProgress.level })}
+                </span>
               </div>
-            )}
+
+              <div className="relative z-10 w-full h-2.5 rounded-full bg-amber-200/80 overflow-hidden shadow-inner">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 transition-all duration-500"
+                  style={{ width: `${levelProgress.progressPercent}%` }}
+                />
+              </div>
+
+              <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] font-bold text-amber-900/90">
+                <span>
+                  {levelProgress.isMaxLevel
+                    ? t("s2.roomCore.roomMaxLevel")
+                    : t("s2.roomCore.roomXpRemaining", {
+                        xp: levelProgress.remainingXp.toLocaleString(),
+                        nextLevel: levelProgress.nextLevel,
+                      })}
+                </span>
+                {!levelProgress.isMaxLevel && (
+                  <span className="font-mono text-amber-800/80 shrink-0" dir="ltr">
+                    {levelProgress.xpInLevel.toLocaleString()} / {levelProgress.xpSpanForNext.toLocaleString()} XP
+                  </span>
+                )}
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={() => {
                 onClose();
                 onOpenFollowersModal?.();
               }}
-              className="rounded-2xl bg-rose-50 border border-rose-100 p-4 flex flex-col items-center justify-center gap-1 hover:bg-rose-100 transition active:scale-95 w-full"
+              className="rounded-2xl bg-rose-50 border border-rose-100 p-3.5 flex items-center justify-between gap-3 hover:bg-rose-100 transition active:scale-95 w-full"
             >
-              <Heart className="w-5 h-5 text-rose-500" fill="currentColor" />
-              <div className="text-xs font-black uppercase tracking-widest text-rose-400">
-                {t("s2.roomCore.followers")}
+              <div className="flex items-center gap-2">
+                <Heart className="w-5 h-5 text-rose-500" fill="currentColor" />
+                <span className="text-xs font-black uppercase tracking-wider text-rose-500">
+                  {t("s2.roomCore.followers")}
+                </span>
               </div>
-              <div className="text-2xl font-black text-rose-600">{followsCount}</div>
+              <div className="text-xl font-black text-rose-600">{followsCount}</div>
             </button>
           </div>
 
@@ -351,6 +385,7 @@ export default function RoomHeader({
 }) {
   const { t, i18n } = useTranslation();
   const [showRoomCard, setShowRoomCard] = useState(false);
+  const headerLevelProgress = getRoomLevelProgress(room);
 
   const isLocked = isRoomActivelyLocked(room);
 
@@ -466,19 +501,46 @@ export default function RoomHeader({
           />
         </button>
 
-        <div className="min-w-0 flex-1 max-w-[180px] flex flex-col justify-center gap-0.5">
+        <div className="min-w-0 flex-1 max-w-[200px] flex flex-col justify-center gap-1">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setShowRoomCard(true)}
+              className="font-bold text-slate-800 truncate text-[14px] text-start hover:text-indigo-600 transition-colors"
+            >
+              {room?.title}
+            </button>
+          </div>
           <button
             type="button"
+            data-testid="room-header-level-bar"
             onClick={() => setShowRoomCard(true)}
-            className="font-bold text-slate-800 truncate text-[14px] text-start w-full hover:text-indigo-600 transition-colors"
+            className="flex items-center gap-1.5 text-start group max-w-full"
+            title={
+              headerLevelProgress.isMaxLevel
+                ? t("s2.roomCore.roomMaxLevel")
+                : t("s2.roomCore.roomXpRemaining", {
+                    xp: headerLevelProgress.remainingXp.toLocaleString(),
+                    nextLevel: headerLevelProgress.nextLevel,
+                  })
+            }
           >
-            {room?.title}
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-black leading-none shrink-0 shadow-sm">
+              <Star className="w-2.5 h-2.5" fill="currentColor" />
+              {t("s2.roomCore.roomLevelShort", { level: headerLevelProgress.level })}
+            </span>
+            <span className="w-14 sm:w-20 h-1.5 rounded-full bg-amber-100 border border-amber-200/70 overflow-hidden shrink-0">
+              <span
+                className="block h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all duration-500"
+                style={{ width: `${headerLevelProgress.progressPercent}%` }}
+              />
+            </span>
+            {room?.topic ? (
+              <span className="text-[11px] text-slate-500 truncate min-w-0">
+                {room.topic}
+              </span>
+            ) : null}
           </button>
-          {room?.topic ? (
-            <div className="text-[11px] text-slate-500 truncate text-start">
-              {room.topic}
-            </div>
-          ) : null}
         </div>
 
         <div className="h-8 w-px bg-slate-200/60 mx-0.5 shrink-0" />

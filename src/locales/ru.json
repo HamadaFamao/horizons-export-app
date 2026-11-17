@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "Выбранный получатель покинул комнату",
       "minimizeRoom": "Свернуть комнату",
       "reconnectingRoomAudio": "Переподключение звука комнаты...",
-      "tapToHearRoomMusic": "Нажмите, чтобы услышать музыку комнаты"
+      "tapToHearRoomMusic": "Нажмите, чтобы услышать музыку комнаты",
+      "roomLevelShort": "Ур.{{level}}",
+      "roomXpRemaining": "Осталось {{xp}} XP до Ур.{{nextLevel}}",
+      "roomMaxLevel": "Достигнут макс. уровень"
     },
     "gamesLobby": {
       "title": "Игры",

@@ -4650,7 +4650,10 @@
       "giftErrRecipientLeft": "Il destinatario selezionato ha lasciato la stanza",
       "minimizeRoom": "Riduci stanza",
       "reconnectingRoomAudio": "Riconnessione audio della stanza...",
-      "tapToHearRoomMusic": "Tocca per ascoltare la musica della stanza"
+      "tapToHearRoomMusic": "Tocca per ascoltare la musica della stanza",
+      "roomLevelShort": "Liv.{{level}}",
+      "roomXpRemaining": "{{xp}} XP rimanenti al Liv.{{nextLevel}}",
+      "roomMaxLevel": "Livello massimo raggiunto"
     },
     "gamesLobby": {
       "title": "Giochi",
