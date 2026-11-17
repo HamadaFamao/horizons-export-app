@@ -658,8 +658,12 @@ SELECT
   room_xp
 FROM public.live_rooms;
 
+GRANT SELECT (room_xp) ON public.live_rooms TO anon, authenticated;
+
 REVOKE ALL ON public.voice_rooms_public FROM anon;
 GRANT SELECT ON public.voice_rooms_public TO authenticated, service_role;
+
+NOTIFY pgrst, 'reload schema';
 
 -- Guarantee Weekly Championships staff fairness policy was untouched
 DO $$

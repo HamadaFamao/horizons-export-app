@@ -1216,7 +1216,24 @@ BEGIN
     RAISE EXCEPTION 'FAIL I6: send_live_room_message failed: %', v_res;
   END IF;
 
+  -- Authenticated user must be able to SELECT * FROM public.voice_rooms_public (including room_xp)
+  SELECT row_to_json(v)::jsonb INTO v_res FROM public.voice_rooms_public v WHERE v.id = v_room_b;
+  IF v_res IS NULL OR NOT (v_res ? 'room_xp') THEN
+    RAISE EXCEPTION 'FAIL I6c: authenticated SELECT * FROM voice_rooms_public failed or missing room_xp: %', v_res;
+  END IF;
+
   RESET ROLE;
+  IF EXISTS (
+    SELECT 1 FROM pg_attribute a
+     JOIN pg_class c ON c.oid = a.attrelid
+     JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND c.relname = 'live_rooms'
+      AND a.attname IN ('pin_hash', 'lock_pin', 'metadata')
+      AND a.attacl IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL I6d: secret columns on live_rooms must remain ungranted!';
+  END IF;
+
   SELECT room_xp INTO v_xp_after FROM public.live_rooms WHERE id = v_room_b;
   IF v_xp_after < v_xp_before + (v_paid_gift_cost * 2) + 5 THEN
     RAISE EXCEPTION 'FAIL I6a: room_xp did not increment from gift + message (before=%, after=%)', v_xp_before, v_xp_after;
