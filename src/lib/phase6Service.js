@@ -274,8 +274,8 @@ export async function getRoomsBusinessMeta(roomIds) {
     const { data, error } = await supabase.rpc('get_rooms_business_meta', {
       p_room_ids: valid,
     });
-    if (error || !Array.isArray(data)) return {};
-    return Object.fromEntries(data.map((row) => [row.room_id, row]));
+    if (error || !data || typeof data !== 'object' || Array.isArray(data)) return {};
+    return data;
   } catch {
     return {};
   }
@@ -288,8 +288,8 @@ export async function getBroadcastsBusinessMeta(broadcastIds) {
     const { data, error } = await supabase.rpc('get_broadcasts_business_meta', {
       p_broadcast_ids: valid,
     });
-    if (error || !Array.isArray(data)) return {};
-    return Object.fromEntries(data.map((row) => [row.broadcast_id, row]));
+    if (error || !data || typeof data !== 'object' || Array.isArray(data)) return {};
+    return data;
   } catch {
     return {};
   }

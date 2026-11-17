@@ -1,20 +1,91 @@
-export const GIFT_RECIPIENT_UNAVAILABLE = 'gift_recipient_unavailable';
-export const HOST_UNAVAILABLE_MESSAGE = "The host is currently unavailable. Gifts can't be delivered right now.";
+import i18n from '@/i18n';
 
-export function isGiftRecipientUnavailable(error) {
-  return [error?.error_code, error?.error, error?.code, error?.message, error].some(value => value === GIFT_RECIPIENT_UNAVAILABLE);
+export const GIFT_RECIPIENT_UNAVAILABLE = 'gift_recipient_unavailable';
+export const RECEIVER_NOT_IN_ROOM = 'receiver_not_in_room';
+export const CANNOT_GIFT_DEMO_VISITOR = 'cannot_gift_demo_visitor';
+
+// Kept for backwards compatibility; callers should prefer roomGiftErrorMessage(error, t).
+export const HOST_UNAVAILABLE_MESSAGE = i18n.t('s2.roomCore.hostUnavailable');
+
+function extractErrorCode(error) {
+  return String(
+    error?.error_code || error?.error || error?.code || error?.message || error || ''
+  ).trim();
 }
 
-// Only approved user-facing messages; never display raw Database errors.
-export function roomGiftErrorMessage(error) {
-  if (isGiftRecipientUnavailable(error)) return HOST_UNAVAILABLE_MESSAGE;
-  const code = error?.error_code || error?.error || error?.message || error;
-  return ({
-    not_authenticated: 'Please sign in to send a gift.',
-    cannot_gift_yourself: 'Please choose another person to receive your gift.',
-    insufficient_coins: 'You do not have enough coins for this gift.',
-    gift_not_found: 'This gift is currently unavailable. Please choose another gift.',
-    gift_not_available_in_room: 'This gift is not available in this room.',
-    'Gift not in bag or out of stock': 'You have no more of this gift in your bag.',
-  })[code] || 'Your gift could not be delivered. Please try again later.';
+export function isGiftRecipientUnavailable(error) {
+  return [error?.error_code, error?.error, error?.code, error?.message, error].some(
+    (value) => value === GIFT_RECIPIENT_UNAVAILABLE
+  );
+}
+
+export function isReceiverNotInRoomError(error) {
+  const code = extractErrorCode(error).toLowerCase();
+  return (
+    code === RECEIVER_NOT_IN_ROOM ||
+    code.includes('receiver_not_in_room') ||
+    code.includes('recipient_not_in_room') ||
+    code.includes('user_not_in_room')
+  );
+}
+
+export function isDemoVisitorGiftError(error) {
+  const code = extractErrorCode(error).toLowerCase();
+  return (
+    code === CANNOT_GIFT_DEMO_VISITOR ||
+    code.includes('cannot_gift_demo_visitor') ||
+    code.includes('demo_visitor')
+  );
+}
+
+// Only approved user-facing localized messages; never display raw Database errors.
+export function roomGiftErrorMessage(error, translateFn = null) {
+  const tr = typeof translateFn === 'function' ? translateFn : (key, opts) => i18n.t(key, opts);
+
+  if (isGiftRecipientUnavailable(error)) {
+    return tr('s2.roomCore.hostUnavailable');
+  }
+  if (isDemoVisitorGiftError(error)) {
+    return tr('s2.roomCore.giftErrDemoVisitor');
+  }
+  if (isReceiverNotInRoomError(error)) {
+    return tr('s2.roomCore.giftErrRecipientLeft');
+  }
+
+  const rawCode = extractErrorCode(error);
+  const normalized = rawCode.toLowerCase();
+
+  if (normalized === 'not_authenticated' || normalized.includes('authentication_required')) {
+    return tr('s2.roomCore.giftErrSignIn');
+  }
+  if (normalized === 'cannot_gift_yourself' || normalized.includes('cannot_gift_yourself')) {
+    return tr('s2.roomCore.giftErrSelf');
+  }
+  if (normalized === 'insufficient_coins' || normalized.includes('insufficient_coins')) {
+    return tr('s2.roomCore.giftErrCoins');
+  }
+  if (normalized === 'gift_not_found' || normalized.includes('gift_not_found')) {
+    return tr('s2.roomCore.giftErrNotFound');
+  }
+  if (
+    normalized === 'gift_not_available_in_room' ||
+    normalized.includes('gift_not_available_in_room')
+  ) {
+    return tr('s2.liveRoom.giftErrNotAvailableInRoom');
+  }
+  if (normalized.includes('vip_only') || normalized.includes('is_vip_only')) {
+    return tr('s2.roomCore.giftVipOnly');
+  }
+  if (normalized.includes('exclusive')) {
+    return tr('s2.roomCore.giftErrExclusive');
+  }
+  if (/out of stock|not in bag|bag_empty|bag_item/i.test(rawCode)) {
+    return tr('s2.roomCore.giftErrBagEmpty');
+  }
+  if (normalized.includes('not_enough_coins_need:')) {
+    const coins = normalized.split(':')[1] || '';
+    return tr('s2.roomCore.notEnoughCoinsNeed', { coins });
+  }
+
+  return tr('s2.roomCore.giftErrFailed');
 }

@@ -2,7 +2,7 @@
 .famo-global-composer:not(.live-global-message *) { min-width: 0; }
 .famo-global-composer:not(.live-global-message *) .global-message-row {
   box-sizing: border-box; display: grid; grid-template-columns: 44px minmax(0,1fr) 100px 44px;
-  grid-template-areas: "clear input input input" "cost cost templates send"; gap: 6px; align-items: center; direction: ltr;
+  grid-template-areas: "clear input input input" "cost cost templates send"; gap: 6px; align-items: center;
   padding: 10px; border: 1px solid #c7e2e7; border-radius: 18px;
   background: linear-gradient(125deg,#effafd,#fffaf5 90%); box-shadow: 0 4px 16px #513b1510;
 }
@@ -11,7 +11,7 @@
 .famo-global-composer:not(.live-global-message *) .global-message-input::placeholder { color: #70777c; font-size: 12px; }
 .famo-global-composer:not(.live-global-message *) .global-message-editor:focus-within { border-color: #087e9b; box-shadow: 0 0 0 2px #087e9b18; }
 .famo-global-composer:not(.live-global-message *) .global-message-count { flex: none; color: #757166; font-size: 10px; font-variant-numeric: tabular-nums; }
-.famo-global-composer:not(.live-global-message *) .global-message-cost { grid-area: cost; color: #936019; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.famo-global-composer:not(.live-global-message *) .global-message-cost { grid-area: cost; color: #936019; font-size: 12px; font-weight: 700; white-space: nowrap; text-align: start; }
 .famo-global-composer:not(.live-global-message *) .global-message-templates { grid-area: templates; justify-self: end; width: 100px; font-size: 12px; color: #54606a; background: transparent; border: 0; min-height: 44px; border-radius: 10px; }
 .famo-global-composer:not(.live-global-message *) .global-message-send { grid-area: send; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #09728b; border-radius: 13px; background: linear-gradient(140deg,#10b7dd,#087e9b); color: white; font-size: 24px; box-shadow: 0 3px 8px #087e9b20; }
 .famo-global-composer:not(.live-global-message *) .global-message-send:disabled { opacity: .4; box-shadow: none; cursor: not-allowed; }

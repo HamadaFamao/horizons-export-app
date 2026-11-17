@@ -1,6 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import ProfileIdentityBadges from '@/components/ProfileIdentityBadges';
+import { CosmeticAvatar, CosmeticBadge } from '@/features/inventory/CosmeticAppearance';
+
+const FALLBACK_AVATAR = '/default-avatar.svg';
 
 function getRankBadge(index, t) {
   if (index === 0) {
@@ -34,43 +37,55 @@ function getRankBadge(index, t) {
   );
 }
 
-export default function ParticipantRosterRow({ person: p, index, openUserCard, identityFor }) {
+export default function ParticipantRosterRow({
+  person: p,
+  index,
+  openUserCard,
+  identityFor,
+  appearance = null,
+}) {
   const { t, i18n } = useTranslation();
   const isTopThree = Number.isInteger(index) && index < 3;
   const displayName = p.name || t('s2.roomCore.defaultUser');
+  const avatarSrc = p.avatar || p.avatar_url || FALLBACK_AVATAR;
 
   return (
     <button
-      key={p.user_id || index}
-      onClick={() => openUserCard(p.user_id)}
-      className={`group w-full text-left border rounded-xl p-3 transition-all duration-300 ease-out flex items-center justify-between gap-3 hover:-translate-y-1 hover:shadow-lg ${
+      type="button"
+      onClick={() => openUserCard?.(p.user_id, p)}
+      className={`group w-full text-start border rounded-xl p-3 transition-all duration-300 ease-out flex items-center justify-between gap-3 hover:-translate-y-1 hover:shadow-lg ${
         isTopThree
           ? index === 0
-            ? "bg-gradient-to-r from-yellow-50 to-white border-yellow-200 hover:border-yellow-400 gold-shine"
+            ? 'bg-gradient-to-r from-yellow-50 to-white border-yellow-200 hover:border-yellow-400 gold-shine'
             : index === 1
-              ? "bg-gradient-to-r from-slate-50 to-white border-slate-200 hover:border-slate-400"
-              : "bg-gradient-to-r from-amber-50 to-white border-amber-200 hover:border-amber-400"
-          : "bg-white border-slate-100 hover:border-slate-300 hover:bg-slate-50"
+              ? 'bg-gradient-to-r from-slate-50 to-white border-slate-200 hover:border-slate-400'
+              : 'bg-gradient-to-r from-amber-50 to-white border-amber-200 hover:border-amber-400'
+          : 'bg-white border-slate-100 hover:border-slate-300 hover:bg-slate-50'
       }`}
       title={t('s2.roomCore.openUserCard')}
     >
       <div className="flex items-center gap-3 min-w-0">
         <div className="relative shrink-0">
-          <img
-            src={p.avatar || "/default-avatar.png"}
-            alt={displayName}
-            className={`w-12 h-12 rounded-full object-cover border-2 bg-white transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3 ${
-              index === 0
-                ? "border-yellow-400 shadow-[0_0_12px_rgba(250,204,21,0.5)]"
-                : index === 1
-                  ? "border-slate-300 shadow-[0_0_12px_rgba(148,163,184,0.4)]"
-                  : index === 2
-                    ? "border-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.4)]"
-                    : "border-slate-200 group-hover:border-slate-300 group-hover:shadow-md"
-            }`}
-          />
+          <CosmeticAvatar compact appearance={appearance}>
+            <img
+              src={avatarSrc}
+              alt={displayName}
+              onError={(e) => {
+                e.currentTarget.src = FALLBACK_AVATAR;
+              }}
+              className={`w-12 h-12 rounded-full object-cover border-2 bg-white transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3 ${
+                index === 0
+                  ? 'border-yellow-400 shadow-[0_0_12px_rgba(250,204,21,0.5)]'
+                  : index === 1
+                    ? 'border-slate-300 shadow-[0_0_12px_rgba(148,163,184,0.4)]'
+                    : index === 2
+                      ? 'border-amber-500 shadow-[0_0_12px_rgba(245,158,11,0.4)]'
+                      : 'border-slate-200 group-hover:border-slate-300 group-hover:shadow-md'
+              }`}
+            />
+          </CosmeticAvatar>
           {index === 0 && (
-            <div className="absolute -top-2.5 -right-2.5 text-xl animate-bounce drop-shadow-md">
+            <div className="absolute -top-2.5 -end-2.5 text-xl animate-bounce drop-shadow-md">
               👑
             </div>
           )}
@@ -81,6 +96,7 @@ export default function ParticipantRosterRow({ person: p, index, openUserCard, i
             <span className="font-bold text-slate-900 truncate group-hover:text-blue-600 transition-colors">
               {displayName}
             </span>
+            <CosmeticBadge appearance={appearance} />
 
             {p.is_host ? (
               <span className="text-[10px] px-2 py-0.5 rounded-md bg-gradient-to-r from-amber-100 to-orange-100 text-amber-800 border border-amber-200 font-bold shadow-sm animate-pulse-soft tracking-wide">
@@ -91,22 +107,22 @@ export default function ParticipantRosterRow({ person: p, index, openUserCard, i
 
           {p.roleLabel && <small className="text-slate-600">{p.roleLabel}</small>}
           <div className="mt-1.5 flex items-center flex-wrap gap-2">
-            <ProfileIdentityBadges profile={identityFor(p.identity)} />
+            <ProfileIdentityBadges profile={identityFor?.(p.identity)} />
             {Number.isInteger(index) && getRankBadge(index, t)}
           </div>
         </div>
       </div>
 
-      <div className="text-right shrink-0 max-w-[35%] break-words transition-transform duration-300 group-hover:scale-105">
+      <div className="text-end shrink-0 max-w-[35%] break-words transition-transform duration-300 group-hover:scale-105">
         <div
           className={`font-black text-lg ${
             index === 0
-              ? "text-yellow-600"
+              ? 'text-yellow-600'
               : index === 1
-                ? "text-slate-600"
+                ? 'text-slate-600'
                 : index === 2
-                  ? "text-amber-600"
-                  : "text-slate-800"
+                  ? 'text-amber-600'
+                  : 'text-slate-800'
           }`}
         >
           {(p.support_coins || 0).toLocaleString(i18n.resolvedLanguage || i18n.language || undefined)}

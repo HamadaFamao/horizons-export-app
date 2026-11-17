@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 export default function MicRequestsButton({
   count = 0,
   onClick,
+  className = "",
 }) {
   const { t } = useTranslation();
 
@@ -16,19 +17,21 @@ export default function MicRequestsButton({
         count > 0
           ? "bg-gradient-to-r from-violet-500/40 via-fuchsia-500/40 to-pink-500/40 hover:from-violet-400/50 hover:via-fuchsia-400/50 hover:to-pink-400/50 text-white shadow-[0_0_15px_rgba(217,70,239,0.4)] border border-transparent"
           : "bg-gradient-to-b from-white/40 to-slate-100/40 hover:from-white/50 hover:to-white/50 text-slate-700 border border-slate-200/50 shadow-sm"
-      }`}
+      } ${className}`.trim()}
       title={t("s2.roomCore.micRequests")}
       aria-label={t("s2.roomCore.micRequests")}
     >
-      <Mic className={`w-4 h-4 ${count > 0 ? 'text-white animate-bounce' : 'text-slate-700'}`} />
-      <span className={`text-sm ${count > 0 ? 'animate-pulse' : ''}`}>🙋‍♂️</span>
+      <Mic className={`w-4 h-4 ${count > 0 ? "text-white animate-bounce" : "text-slate-700"}`} />
+      <span className={`text-sm ${count > 0 ? "animate-pulse" : ""}`} aria-hidden="true">
+        🙋‍♂️
+      </span>
 
       {count > 0 ? (
         <>
-          <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1 rounded-full bg-gradient-to-tr from-red-500 to-orange-500 text-white text-[10px] font-bold flex items-center justify-center shadow-[0_0_10px_rgba(239,68,68,0.8)] ring-1 ring-white animate-bounce z-10">
+          <span className="absolute -top-1.5 -end-1.5 min-w-[20px] h-[20px] px-1 rounded-full bg-gradient-to-tr from-red-500 to-orange-500 text-white text-[10px] font-bold flex items-center justify-center shadow-[0_0_10px_rgba(239,68,68,0.8)] ring-1 ring-white animate-bounce z-10">
             {count}
           </span>
-          <span className="absolute inset-0 rounded-lg border-2 border-fuchsia-400/50 animate-ping opacity-75" />
+          <span className="absolute inset-0 rounded-lg border-2 border-fuchsia-400/50 animate-ping opacity-75 pointer-events-none" />
         </>
       ) : null}
     </button>

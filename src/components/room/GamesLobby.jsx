@@ -10,6 +10,7 @@ const GAMES = [
     descriptionKey: 's2.gamesLobby.pkDesc',
     color: 'from-blue-600 to-purple-600',
     available: true,
+    modOnly: true,
   },
   {
     id: 'spin',
@@ -62,19 +63,28 @@ const GAMES = [
   },
 ];
 
-export default function GamesLobby({ staffPractice = false, open, onClose, onSelectGame, activeSpinSession }) {
+export default function GamesLobby({
+  staffPractice = false,
+  canModerate = false,
+  open,
+  onClose,
+  onSelectGame,
+  activeSpinSession,
+}) {
   const { t, i18n } = useTranslation();
-  const isRtl = i18n.dir() === 'rtl';
+  const dir = i18n.dir();
 
   if (!open) return null;
 
+  const visibleGames = GAMES.filter((g) => !g.modOnly || canModerate);
+
   return (
-    <div className="fixed inset-0 z-[85]" dir={isRtl ? 'rtl' : 'ltr'} onClick={onClose}>
+    <div className="fixed inset-0 z-[85]" dir={dir} onClick={onClose}>
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
       <div
-        className="absolute inset-x-0 bottom-0 bg-slate-900 rounded-t-3xl
-          shadow-2xl flex flex-col overflow-hidden max-h-[75vh]"
-        onClick={e => e.stopPropagation()}
+        className="absolute inset-x-0 bottom-0 bg-slate-900 rounded-t-3xl shadow-2xl flex flex-col overflow-hidden max-h-[75vh]"
+        style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Handle */}
         <div className="flex justify-center pt-2 pb-1">
@@ -82,53 +92,57 @@ export default function GamesLobby({ staffPractice = false, open, onClose, onSel
         </div>
 
         {/* Header */}
-        <div className="px-4 py-3 flex items-center justify-between
-          border-b border-white/10">
+        <div className="px-4 py-3 flex items-center justify-between border-b border-white/10">
           <div className="flex items-center gap-2">
             <span className="text-2xl">🎮</span>
             <span className="font-bold text-white text-lg">{t('s2.gamesLobby.title')}</span>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label={t('s2.gamesLobby.close')}
-            className="text-white/50 hover:text-white transition-colors"
+            className="text-white/50 hover:text-white transition-colors p-1"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {staffPractice && <p className="px-4 pt-3 text-xs text-teal-200">{t('s2.gamesLobby.staffPracticeNotice')}</p>}
+        {staffPractice && (
+          <p className="px-4 pt-3 text-xs text-teal-200">
+            {t('s2.gamesLobby.staffPracticeNotice')}
+          </p>
+        )}
+
         {/* Games Grid */}
         <div className="flex-1 overflow-y-auto p-4">
           <div className="grid grid-cols-3 gap-3">
-            {GAMES.map(game => (
+            {visibleGames.map((game) => (
               <button
                 key={game.id}
                 type="button"
                 title={t(game.descriptionKey)}
                 onClick={() => {
                   if (!game.available) return;
-                  onSelectGame(game.id);
+                  onSelectGame?.(game.id);
                 }}
                 disabled={!game.available}
-                className={`group flex flex-col items-center gap-2 p-3 rounded-2xl
-                  border transition-all duration-300 active:scale-95 relative
-                  ${game.available
+                className={`group flex flex-col items-center gap-2 p-3 rounded-2xl border transition-all duration-300 active:scale-95 relative ${
+                  game.available
                     ? 'border-white/10 bg-white/5 hover:bg-white/10 hover:shadow-[0_0_15px_rgba(255,255,255,0.15)] hover:-translate-y-1'
                     : 'border-white/5 bg-white/3 opacity-50 cursor-not-allowed'
-                  }`}
+                }`}
               >
                 {/* Icon */}
-                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br
-                  ${game.color} flex items-center justify-center
-                  text-2xl shadow-lg transition-transform duration-300
-                  ${game.available ? 'group-hover:scale-110 group-hover:rotate-6' : ''}`}>
+                <div
+                  className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${game.color} flex items-center justify-center text-2xl shadow-lg transition-transform duration-300 ${
+                    game.available ? 'group-hover:scale-110 group-hover:rotate-6' : ''
+                  }`}
+                >
                   <span className="drop-shadow-md whitespace-nowrap">{game.emoji}</span>
                 </div>
 
                 {/* Name */}
-                <span className="text-white font-bold text-xs text-center
-                  leading-tight">
+                <span className="text-white font-bold text-xs text-center leading-tight">
                   {t(game.nameKey)}
                 </span>
                 {game.subtitleKey && (
@@ -139,17 +153,12 @@ export default function GamesLobby({ staffPractice = false, open, onClose, onSel
 
                 {/* Badges */}
                 {game.id === 'spin' && activeSpinSession && (
-                  <span className={`absolute top-1.5 ${isRtl ? 'left-1.5' : 'right-1.5'} text-[8px]
-                    font-black px-1.5 py-0.5 rounded-full
-                    bg-emerald-500/20 text-emerald-400
-                    border border-emerald-500/30 animate-pulse`}>
+                  <span className="absolute top-1.5 end-1.5 text-[8px] font-black px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 animate-pulse">
                     {t('s2.gamesLobby.live')}
                   </span>
                 )}
                 {!game.available && (
-                  <span className={`absolute top-1.5 ${isRtl ? 'left-1.5' : 'right-1.5'} text-[8px]
-                    font-bold px-1.5 py-0.5 rounded-full
-                    bg-white/10 text-white/40`}>
+                  <span className="absolute top-1.5 end-1.5 text-[8px] font-bold px-1.5 py-0.5 rounded-full bg-white/10 text-white/40">
                     {t('s2.gamesLobby.soon')}
                   </span>
                 )}

@@ -1,7 +1,6 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import AppHeader from '@/components/AppHeader';
-import MiniRoomBar from "@/components/MiniRoomBar";
 
 const Layout = ({ children }) => {
   const location = useLocation();
@@ -30,7 +29,6 @@ const Layout = ({ children }) => {
         className={`famo-layout-main container mx-auto px-4 py-6 flex-1 ${showBottomNav ? 'pb-24 md:pb-6' : ''
           }`}
       >
-        <MiniRoomBar />
         {children}
       </main>
     </div>

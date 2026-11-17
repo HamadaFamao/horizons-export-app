@@ -46,3 +46,88 @@ export function createVoiceSeatCleanupGate({ now = () => Date.now(), intervalMs 
     },
   };
 }
+
+/**
+ * Fires keepalive RPC requests during `beforeunload` / `pagehide` so tab close
+ * cleanly invokes `leave_live_room` (evicting presence, participant row, and mic seat).
+ */
+export function sendLeaveRoomKeepalive({
+  supabaseUrl,
+  anonKey,
+  accessToken,
+  roomId,
+  ludoSessionId = null,
+  userId = null,
+  fetchImpl = typeof fetch === 'function' ? fetch : null,
+} = {}) {
+  if (!fetchImpl || !supabaseUrl || !anonKey || !accessToken || !roomId) return false;
+  const baseUrl = String(supabaseUrl).replace(/\/+$/, '');
+  const headers = {
+    apikey: anonKey,
+    Authorization: `Bearer ${accessToken}`,
+    'Content-Type': 'application/json',
+  };
+
+  if (ludoSessionId && userId) {
+    try {
+      void fetchImpl(`${baseUrl}/rest/v1/rpc/resign_ludo_game`, {
+        method: 'POST',
+        keepalive: true,
+        headers,
+        body: JSON.stringify({
+          p_session_id: ludoSessionId,
+          p_user_id: userId,
+        }),
+      }).catch(() => {});
+    } catch {}
+  }
+
+  try {
+    void fetchImpl(`${baseUrl}/rest/v1/rpc/leave_live_room`, {
+      method: 'POST',
+      keepalive: true,
+      headers,
+      body: JSON.stringify({
+        p_room_id: roomId,
+      }),
+    }).catch(() => {});
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Cooperates with DB single-room cleanup and `closeAndExitRoom()` by synchronously
+ * retiring the seat cleanup gate and calling `leave_live_room` (with direct table fallback).
+ */
+export async function exitRoomPresenceCleanly({ client, roomId, userId, gate = null } = {}) {
+  if (gate && typeof gate.leave === 'function') {
+    gate.leave(roomId, userId);
+  }
+  if (!client || !roomId || !userId) return false;
+
+  try {
+    const { error: rpcErr } = await client.rpc('leave_live_room', { p_room_id: roomId });
+    if (rpcErr) {
+      const nowIso = new Date().toISOString();
+      await Promise.allSettled([
+        client
+          .from('live_room_participants')
+          .update({ left_at: nowIso, last_seen_at: nowIso })
+          .eq('room_id', roomId)
+          .eq('user_id', userId),
+        client
+          .from('live_room_presence')
+          .delete()
+          .eq('user_id', userId)
+          .eq('room_id', roomId),
+      ]);
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+

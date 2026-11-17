@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabaseClient';
@@ -9,87 +9,202 @@ import DisplayLocation from '@/components/visual/DisplayLocation';
 import CreateRoomModal from '@/components/CreateRoomModal';
 import { BusinessCategoryChip, PromotedDisclosureChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { getRoomsBusinessMeta } from '@/lib/phase6Service';
+import { fetchActiveDemoVisitorCounts } from '@/lib/demoVisitorsService';
 
 const DEFAULT_ROOMS_ERROR = '__DEFAULT_ROOMS_LOAD_ERROR__';
+const ROOM_SELECT_FIELDS =
+  'id,title,topic,description,category,visibility,mic_mode,avatar_url,is_locked,lock_expires_at,max_mics,is_active,status,created_at,owner_user_id,public_room_id,business_page_id';
+
+function chunkArray(items, size = 40) {
+  const chunks = [];
+  for (let i = 0; i < items.length; i += size) {
+    chunks.push(items.slice(i, i + size));
+  }
+  return chunks;
+}
+
+function isRoomEffectivelyLocked(room) {
+  if (!room?.is_locked) return false;
+  if (!room?.lock_expires_at) return true;
+  const expiresMs = new Date(room.lock_expires_at).getTime();
+  return Number.isFinite(expiresMs) && expiresMs > Date.now();
+}
+
+function isVideoMediaUrl(url) {
+  return /\.(mp4|webm|mov)(\?.*)?$/i.test(String(url || '').trim());
+}
 
 export default function RoomsLobby() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { t, i18n } = useTranslation();
-  const isRtl = i18n.dir() === 'rtl';
 
   const [rooms, setRooms] = useState([]);
   const [recentRoomIds, setRecentRoomIds] = useState([]);
   const [followedRoomIds, setFollowedRoomIds] = useState(new Set());
+  const [failedCoverIds, setFailedCoverIds] = useState(() => new Set());
   const [activeTab, setActiveTab] = useState('popular');
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState('');
   const [openCreate, setOpenCreate] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const fetchVersionRef = useRef(0);
 
-  const fetchRooms = async () => {
+  const markCoverFailed = useCallback((roomId) => {
+    const key = String(roomId || '');
+    if (!key) return;
+    setFailedCoverIds((prev) => {
+      if (prev.has(key)) return prev;
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
+  }, []);
+
+  const fetchRooms = useCallback(async () => {
+    const requestVersion = ++fetchVersionRef.current;
     setErr('');
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      if (user?.id) {
+        try {
+          await supabase.rpc('cleanup_stale_live_room_participants', {
+            p_room_id: null,
+            p_idle_seconds: 90,
+          });
+        } catch {
+          // Non-blocking stale cleanup
+        }
+      }
+
+      let roomsQuery = supabase
         .from('live_rooms')
-        .select('id,title,topic,avatar_url,is_locked,max_mics,is_active,created_at,owner_user_id,public_room_id,business_page_id')
+        .select(ROOM_SELECT_FIELDS)
         .eq('is_active', true)
         .order('created_at', { ascending: false })
-        .limit(50);
+        .limit(500);
 
+      if (user?.id) {
+        roomsQuery = roomsQuery.or(`visibility.eq.public,owner_user_id.eq.${user.id}`);
+      } else {
+        roomsQuery = roomsQuery.eq('visibility', 'public');
+      }
+
+      const ownRoomPromise = user?.id
+        ? supabase
+            .from('live_rooms')
+            .select(ROOM_SELECT_FIELDS)
+            .eq('owner_user_id', user.id)
+            .eq('is_active', true)
+            .maybeSingle()
+        : Promise.resolve({ data: null });
+
+      const [{ data, error }, ownRes] = await Promise.all([roomsQuery, ownRoomPromise]);
       if (error) throw error;
+      if (requestVersion !== fetchVersionRef.current) return;
 
-      const baseRooms = Array.isArray(data) ? data : [];
+      const rawRooms = Array.isArray(data) ? [...data] : [];
+      if (ownRes?.data?.id && !rawRooms.some((r) => String(r.id) === String(ownRes.data.id))) {
+        rawRooms.unshift(ownRes.data);
+      }
+
+      const baseRooms = rawRooms.filter(
+        (r) =>
+          r.is_active !== false &&
+          (r.visibility !== 'hidden' || (user?.id && String(r.owner_user_id) === String(user.id)))
+      );
+
       if (baseRooms.length === 0) {
         setRooms([]);
+        setFailedCoverIds(new Set());
         return;
       }
 
       const roomIds = baseRooms.map((r) => r.id).filter(Boolean);
+      const chunks = chunkArray(roomIds, 40);
+      const freshCutoff = new Date(Date.now() - 120 * 1000).toISOString();
 
-      const [{ data: participantCounts }, { data: followsCounts }, metaMap] = await Promise.all([
-        supabase
-          .from('live_room_participants')
-          .select('room_id, user_id')
-          .in('room_id', roomIds)
-          .is('left_at', null),
-        supabase
-          .from('live_room_follows')
-          .select('room_id')
-          .in('room_id', roomIds),
+      const participantResults = await Promise.all(
+        chunks.map((chunk) =>
+          supabase
+            .from('live_room_participants')
+            .select('room_id, user_id')
+            .in('room_id', chunk)
+            .is('left_at', null)
+            .not('is_banned', 'is', true)
+            .or(`last_seen_at.is.null,last_seen_at.gt.${freshCutoff}`)
+            .limit(1000)
+        )
+      );
+
+      const followsResults = await Promise.all(
+        chunks.map((chunk) =>
+          supabase
+            .from('live_room_follows')
+            .select('room_id')
+            .in('room_id', chunk)
+            .limit(1000)
+        )
+      );
+
+      const [metaMap, demoCountsMap] = await Promise.all([
         getRoomsBusinessMeta(roomIds).catch(() => ({})),
+        user?.id
+          ? fetchActiveDemoVisitorCounts('voice_room').catch(() => ({}))
+          : Promise.resolve({}),
       ]);
 
-      const countsByRoomId = (participantCounts || []).reduce((acc, row) => {
-        const roomId = String(row.room_id);
-        acc[roomId] = (acc[roomId] || 0) + 1;
-        return acc;
-      }, {});
+      if (requestVersion !== fetchVersionRef.current) return;
 
-      const followsByRoomId = (followsCounts || []).reduce((acc, row) => {
-        const roomId = String(row.room_id);
-        acc[roomId] = (acc[roomId] || 0) + 1;
-        return acc;
-      }, {});
+      const participantSetsByRoom = {};
+      for (const res of participantResults) {
+        for (const row of res?.data || []) {
+          const rid = String(row.room_id || '');
+          const uid = String(row.user_id || '');
+          if (!rid || !uid) continue;
+          if (!participantSetsByRoom[rid]) participantSetsByRoom[rid] = new Set();
+          participantSetsByRoom[rid].add(uid);
+        }
+      }
 
-      const mergedRooms = baseRooms.map((room) => ({
-        ...room,
-        participant_count: countsByRoomId[String(room.id)] || 0,
-        follows_count: followsByRoomId[String(room.id)] || 0,
-        business_page: metaMap[room.id]?.business_page || null,
-        is_promoted: Boolean(metaMap[room.id]?.is_promoted),
-      }));
+      const followsByRoomId = {};
+      for (const res of followsResults) {
+        for (const row of res?.data || []) {
+          const rid = String(row.room_id || '');
+          if (!rid) continue;
+          followsByRoomId[rid] = (followsByRoomId[rid] || 0) + 1;
+        }
+      }
 
+      const mergedRooms = baseRooms.map((room) => {
+        const rid = String(room.id);
+        const realSet = participantSetsByRoom[rid] || new Set();
+        const demoCount = Math.max(0, Number(demoCountsMap?.[rid] || 0));
+        const totalParticipants = realSet.size + demoCount;
+        const meta = metaMap[room.id] || metaMap[rid] || null;
+        return {
+          ...room,
+          participant_count: totalParticipants,
+          follows_count: followsByRoomId[rid] || 0,
+          business_page: meta?.business_page || null,
+          business_name: meta?.business_name || meta?.business_page?.name || null,
+          is_promoted: Boolean(meta?.is_promoted),
+        };
+      });
+
+      setFailedCoverIds(new Set());
       setRooms(mergedRooms);
     } catch (e) {
+      if (requestVersion !== fetchVersionRef.current) return;
       console.error(e);
       setErr(e?.message || DEFAULT_ROOMS_ERROR);
       setRooms([]);
     } finally {
-      setLoading(false);
+      if (requestVersion === fetchVersionRef.current) {
+        setLoading(false);
+      }
     }
-  };
+  }, [user?.id]);
 
   const fetchUserFollows = useCallback(async () => {
     if (!user?.id) return;
@@ -101,33 +216,143 @@ export default function RoomsLobby() {
   }, [user?.id]);
 
   useEffect(() => {
-    window.history.replaceState(null, '', '/rooms');
     fetchRooms();
-  }, []);
+  }, [fetchRooms]);
 
   useEffect(() => {
-    const channel = supabase
+    let refreshTimer = null;
+    const scheduleRefresh = () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        fetchRooms();
+      }, 600);
+    };
+
+    const lockChannel = supabase
       .channel('rooms_lobby_lock_rt')
       .on('broadcast', { event: 'room_locked' }, ({ payload }) => {
+        if (!payload?.room_id) return;
         setRooms((prev) =>
           prev.map((room) =>
-            room.id === payload?.room_id ? { ...room, is_locked: true } : room
+            String(room.id) === String(payload.room_id)
+              ? {
+                  ...room,
+                  is_locked: true,
+                  lock_expires_at:
+                    payload.lock_expires_at !== undefined
+                      ? payload.lock_expires_at
+                      : room.lock_expires_at ?? null,
+                }
+              : room
           )
         );
       })
       .on('broadcast', { event: 'room_unlocked' }, ({ payload }) => {
+        if (!payload?.room_id) return;
         setRooms((prev) =>
           prev.map((room) =>
-            room.id === payload?.room_id ? { ...room, is_locked: false } : room
+            String(room.id) === String(payload.room_id)
+              ? { ...room, is_locked: false, lock_expires_at: null }
+              : room
           )
+        );
+      })
+      .on('broadcast', { event: 'room_updated' }, ({ payload }) => {
+        if (!payload?.room_id) return;
+        setRooms((prev) =>
+          prev.map((room) => {
+            if (String(room.id) !== String(payload.room_id)) return room;
+            const nextAvatar =
+              payload.avatar_url !== undefined ? payload.avatar_url : room.avatar_url;
+            if (nextAvatar !== room.avatar_url) {
+              setFailedCoverIds((curr) => {
+                if (!curr.has(String(room.id))) return curr;
+                const copy = new Set(curr);
+                copy.delete(String(room.id));
+                return copy;
+              });
+            }
+            return {
+              ...room,
+              ...(payload.title !== undefined ? { title: payload.title } : {}),
+              ...(payload.topic !== undefined ? { topic: payload.topic } : {}),
+              ...(payload.description !== undefined ? { description: payload.description } : {}),
+              ...(payload.category !== undefined ? { category: payload.category } : {}),
+              ...(payload.visibility !== undefined ? { visibility: payload.visibility } : {}),
+              ...(payload.mic_mode !== undefined ? { mic_mode: payload.mic_mode } : {}),
+              ...(payload.avatar_url !== undefined ? { avatar_url: payload.avatar_url } : {}),
+              ...(payload.is_locked !== undefined ? { is_locked: payload.is_locked } : {}),
+              ...(payload.lock_expires_at !== undefined
+                ? { lock_expires_at: payload.lock_expires_at }
+                : {}),
+            };
+          })
         );
       })
       .subscribe();
 
+    const pgChannel = supabase
+      .channel('rooms_lobby_live_rooms_pg')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'live_rooms' },
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            scheduleRefresh();
+            return;
+          }
+          if (payload.eventType === 'DELETE') {
+            const removedId = String(payload.old?.id || '');
+            if (!removedId) return;
+            setRooms((prev) => prev.filter((r) => String(r.id) !== removedId));
+            return;
+          }
+          if (payload.eventType === 'UPDATE' && payload.new?.id) {
+            const updated = payload.new;
+            const visible =
+              updated.is_active !== false &&
+              (updated.visibility !== 'hidden' ||
+                (user?.id && String(updated.owner_user_id) === String(user.id)));
+            setRooms((prev) => {
+              const exists = prev.some((r) => String(r.id) === String(updated.id));
+              if (!visible) {
+                return prev.filter((r) => String(r.id) !== String(updated.id));
+              }
+              if (!exists) {
+                scheduleRefresh();
+                return prev;
+              }
+              return prev.map((r) =>
+                String(r.id) === String(updated.id)
+                  ? {
+                      ...r,
+                      title: updated.title ?? r.title,
+                      topic: updated.topic ?? r.topic,
+                      description: updated.description ?? r.description,
+                      category: updated.category ?? r.category,
+                      visibility: updated.visibility ?? r.visibility,
+                      mic_mode: updated.mic_mode ?? r.mic_mode,
+                      avatar_url: updated.avatar_url ?? r.avatar_url,
+                      is_locked: Boolean(updated.is_locked),
+                      lock_expires_at: updated.lock_expires_at ?? null,
+                      max_mics: updated.max_mics ?? r.max_mics,
+                      is_active: updated.is_active !== false,
+                      business_page_id: updated.business_page_id ?? r.business_page_id,
+                    }
+                  : r
+              );
+            });
+          }
+        }
+      )
+      .subscribe();
+
     return () => {
-      supabase.removeChannel(channel);
+      if (refreshTimer) clearTimeout(refreshTimer);
+      supabase.removeChannel(lockChannel);
+      supabase.removeChannel(pgChannel);
     };
-  }, []);
+  }, [fetchRooms, user?.id]);
 
   useEffect(() => {
     try {
@@ -181,6 +406,10 @@ export default function RoomsLobby() {
     gridMode = false
   ) => {
     const resolvedActionLabel = actionLabel || t('s2.roomsLobby.join');
+    const isLocked = isRoomEffectivelyLocked(room);
+    const hasValidCover = Boolean(room.avatar_url) && !failedCoverIds.has(String(room.id));
+    const isVideoAvatar = hasValidCover && isVideoMediaUrl(room.avatar_url);
+
     return (
       <div
         key={room.id}
@@ -191,22 +420,34 @@ export default function RoomsLobby() {
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') handleOpenRoom(room.id);
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleOpenRoom(room.id);
+          }
         }}
       >
         <div className="relative w-full aspect-square bg-slate-100 flex items-center justify-center overflow-hidden">
-          {room.avatar_url ? (
-            <img
-              src={room.avatar_url}
-              alt={room.title || t('s2.roomsLobby.roomFallback')}
-              className="w-full h-full object-cover"
-              loading="lazy"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-                e.currentTarget.parentElement.innerHTML =
-                  '<svg class="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>';
-              }}
-            />
+          {hasValidCover ? (
+            isVideoAvatar ? (
+              <video
+                src={room.avatar_url}
+                className="w-full h-full object-cover"
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                onError={() => markCoverFailed(room.id)}
+              />
+            ) : (
+              <img
+                src={room.avatar_url}
+                alt={room.title || t('s2.roomsLobby.roomFallback')}
+                className="w-full h-full object-cover"
+                loading="lazy"
+                onError={() => markCoverFailed(room.id)}
+              />
+            )
           ) : (
             <Mic className="w-8 h-8 text-slate-400" />
           )}
@@ -217,17 +458,19 @@ export default function RoomsLobby() {
           )}
         </div>
 
-        <div className="p-2 flex flex-col flex-1">
-          <div className="mb-1 flex items-start justify-between gap-2">
+        <div className="p-2.5 flex flex-col flex-1">
+          <div className="mb-1.5 flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               <h3 className="font-semibold text-slate-900 line-clamp-1 text-xs flex items-center gap-1">
                 <span className="truncate">{room.title}</span>
-                {room.business_page?.is_verified && <VerifiedCheckBadge verified size="sm" />}
+                {room.business_page?.is_verified && (
+                  <VerifiedCheckBadge verified size="sm" tone="light" />
+                )}
               </h3>
               {room.business_page ? (
                 <div className="mt-0.5 flex items-center gap-1 flex-wrap">
                   <span className="text-[10px] font-medium text-amber-700 truncate max-w-[110px]">
-                    {room.business_page.name}
+                    {room.business_page.name || room.business_name}
                   </span>
                   <BusinessCategoryChip category={room.business_page.category} compact />
                 </div>
@@ -235,22 +478,30 @@ export default function RoomsLobby() {
                 <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">
                   📌 {room.topic}
                 </p>
+              ) : room.category ? (
+                <span className="inline-block mt-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                  {t(`s2.roomsLobby.category_${room.category}`, {
+                    defaultValue: t(`s2.roomModals.category_${room.category}`, {
+                      defaultValue: room.category,
+                    }),
+                  })}
+                </span>
               ) : null}
             </div>
-            {room.is_locked ? (
-              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+            {isLocked ? (
+              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
                 <Lock className="w-3 h-3" />
                 {t('s2.roomsLobby.locked')}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
                 <Unlock className="w-3 h-3" />
                 {t('s2.roomsLobby.open')}
               </span>
             )}
           </div>
 
-          <div className="mb-1 flex items-center gap-3 text-xs font-medium">
+          <div className="mb-1.5 flex items-center gap-3 text-xs font-medium">
             <span
               className={`flex items-center gap-1 ${
                 room.participant_count > 0 ? 'text-emerald-600' : 'text-slate-400'
@@ -277,7 +528,7 @@ export default function RoomsLobby() {
               {resolvedActionLabel}
             </Button>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] text-slate-500 font-mono">
+              <span className="text-[11px] text-slate-500 font-mono" dir="ltr">
                 {room.public_room_id
                   ? `#${room.public_room_id}`
                   : `#${String(room.id).slice(0, 8)}`}
@@ -336,8 +587,23 @@ export default function RoomsLobby() {
     return base.filter((room) => {
       const titleMatch = (room.title || '').toLowerCase().includes(q);
       const topicMatch = (room.topic || '').toLowerCase().includes(q);
-      const idMatch = String(room.public_room_id || '').includes(q);
-      return titleMatch || topicMatch || idMatch;
+      const categoryMatch = (room.category || '').toLowerCase().includes(q);
+      const descriptionMatch = (room.description || '').toLowerCase().includes(q);
+      const businessName = (room.business_page?.name || room.business_name || '').toLowerCase();
+      const businessMatch = businessName.includes(q);
+      const publicIdMatch = String(room.public_room_id || '').toLowerCase().includes(q);
+      const uuidShortMatch = String(room.id || '').slice(0, 8).toLowerCase().includes(q);
+      const uuidFullMatch = String(room.id || '').toLowerCase().includes(q);
+      return (
+        titleMatch ||
+        topicMatch ||
+        categoryMatch ||
+        descriptionMatch ||
+        businessMatch ||
+        publicIdMatch ||
+        uuidShortMatch ||
+        uuidFullMatch
+      );
     });
   }, [activeTab, favoriteRooms, recentRooms, popularRooms, searchQuery]);
 
@@ -345,8 +611,9 @@ export default function RoomsLobby() {
 
   const hasOwnActiveRoom = useMemo(
     () =>
+      Boolean(user?.id) &&
       Array.isArray(rooms) &&
-      rooms.some((room) => String(room.owner_user_id) === String(user?.id)),
+      rooms.some((room) => String(room.owner_user_id) === String(user.id)),
     [rooms, user?.id]
   );
 
@@ -379,7 +646,7 @@ export default function RoomsLobby() {
           {myRoom ? (
             <button
               type="button"
-              onClick={() => navigate(`/rooms/${myRoom.id}`)}
+              onClick={() => handleOpenRoom(myRoom.id)}
               className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200"
             >
               <span>🏠</span>
@@ -424,28 +691,22 @@ export default function RoomsLobby() {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={t('s2.roomsLobby.searchPlaceholder')}
-          className={`w-full border border-slate-200 rounded-full px-4 py-2.5 text-sm bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-300 ${
-            isRtl ? 'pl-10' : 'pr-10'
-          }`}
+          placeholder={t('s2.roomsLobby.searchPlaceholderExtended', {
+            defaultValue: t('s2.roomsLobby.searchPlaceholder'),
+          })}
+          className="w-full border border-slate-200 rounded-full ps-4 pe-10 py-2.5 text-sm bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-300"
         />
         {searchQuery ? (
           <button
             type="button"
             onClick={() => setSearchQuery('')}
             aria-label={t('s2.roomsLobby.clearSearchAria')}
-            className={`absolute ${
-              isRtl ? 'left-3' : 'right-3'
-            } top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg`}
+            className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-lg"
           >
             ×
           </button>
         ) : (
-          <span
-            className={`absolute ${
-              isRtl ? 'left-3' : 'right-3'
-            } top-1/2 -translate-y-1/2 text-slate-400 text-sm`}
-          >
+          <span className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">
             🔍
           </span>
         )}
@@ -527,9 +788,7 @@ export default function RoomsLobby() {
         <button
           type="button"
           onClick={() => setOpenCreate(true)}
-          className={`sm:hidden fixed bottom-[80px] ${
-            isRtl ? 'left-5' : 'right-5'
-          } z-50 min-w-[160px] rounded-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 text-white px-4 py-3 flex items-center justify-center gap-2 shadow-2xl shadow-fuchsia-500/30 hover:shadow-[0_0_30px_rgba(236,72,153,0.45)]`}
+          className="sm:hidden fixed bottom-[80px] end-5 z-50 min-w-[160px] rounded-full bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-500 text-white px-4 py-3 flex items-center justify-center gap-2 shadow-2xl shadow-fuchsia-500/30 hover:shadow-[0_0_30px_rgba(236,72,153,0.45)]"
           aria-label={t('s2.roomsLobby.createRoom')}
         >
           <Sparkles className="w-4 h-4" />
@@ -545,7 +804,7 @@ export default function RoomsLobby() {
           setOpenCreate(false);
           fetchRooms();
           const roomId = room?.id || room;
-          if (roomId) navigate(`/rooms/${roomId}`);
+          if (roomId) handleOpenRoom(roomId);
         }}
       />
     </div>

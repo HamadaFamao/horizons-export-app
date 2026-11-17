@@ -1,5 +1,5 @@
-import React, { Suspense, lazy, useEffect } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect, useRef } from 'react';
+import { Routes, Route, Navigate, useLocation, matchPath } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 
 import { createHostedIdentitySource } from '@/features/competitions/hosted-identity-source';
@@ -21,6 +21,7 @@ import PwaInstallButton from '@/components/PwaInstallButton';
 import { supabase } from '@/lib/supabaseClient';
 import ActiveBroadcastReturn from '@/components/broadcast/ActiveBroadcastReturn';
 import { useAuth } from '@/contexts/AuthContext';
+import { useMiniRoom } from '@/contexts/MiniRoomContext';
 import { CoinsProvider } from '@/contexts/CoinsContext';
 import { RewardsProvider } from '@/contexts/RewardsContext';
 import { UnreadProvider } from '@/context/UnreadContext';
@@ -151,13 +152,72 @@ function HorizonsPreviewBlocked() {
   );
 }
 
+function normalizeMatchedRoomId(rawId) {
+  const clean = String(rawId || '').trim();
+  if (!clean || clean === 'null' || clean === 'undefined') return null;
+  return clean;
+}
+
+function PersistentVoiceRoomHost() {
+  const { session, loading: authLoading, isHydrating } = useAuth();
+  const location = useLocation();
+  const { activeRoomId, miniRoomActive, openRoomSession, closeAndExitRoom } = useMiniRoom();
+
+  const routeMatch = matchPath('/rooms/:roomId', location.pathname);
+  const routeRoomId = normalizeMatchedRoomId(routeMatch?.params?.roomId);
+  const isAuthenticated = Boolean(session?.user?.id) && !authLoading && !isHydrating;
+  const lastVisitKeyRef = useRef(null);
+
+  useEffect(() => {
+    if (!authLoading && !isHydrating && !session?.user?.id && activeRoomId) {
+      void closeAndExitRoom();
+    }
+  }, [authLoading, isHydrating, session?.user?.id, activeRoomId, closeAndExitRoom]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !routeRoomId) {
+      if (!routeRoomId) {
+        lastVisitKeyRef.current = null;
+      }
+      return;
+    }
+    const visitKey = `${routeRoomId}:${location.key || location.pathname}${location.search || ''}`;
+    if (lastVisitKeyRef.current === visitKey) return;
+    lastVisitKeyRef.current = visitKey;
+    void openRoomSession(routeRoomId);
+  }, [isAuthenticated, routeRoomId, location.key, location.pathname, location.search, openRoomSession]);
+
+  const hostRoomId = isAuthenticated ? (activeRoomId || routeRoomId) : null;
+  if (!hostRoomId) return null;
+
+  const isMinimized =
+    Boolean(miniRoomActive) ||
+    !routeRoomId ||
+    String(routeRoomId) !== String(hostRoomId);
+
+  return (
+    <div
+      aria-hidden={isMinimized ? 'true' : undefined}
+      className={isMinimized ? 'hidden pointer-events-none' : 'contents'}
+      data-persistent-voice-host={hostRoomId}
+      data-minimized={isMinimized ? 'true' : 'false'}
+    >
+      <Suspense fallback={isMinimized ? null : <RouteLoadingFallback />}>
+        <LiveRoomPage
+          key={hostRoomId}
+          persistentRoomId={hostRoomId}
+          isMinimized={isMinimized}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
 function AppContent() {
   useUpdateLastSeen();
   usePageVisibility();
 
   const { user } = useAuth();
-  const location = useLocation();
-  const isChatRoute = location.pathname.startsWith('/messages/');
 
   useEffect(() => {
     const initUser = async () => {
@@ -228,8 +288,9 @@ function AppContent() {
   return (
     <div className="flex min-h-[100dvh] flex-col relative overflow-visible">
       <PwaInstallButton />
-      {!isChatRoute && <MiniRoomBar />}
+      <MiniRoomBar />
       <CompetitionPublicBridge identitySourceFactory={createHostedIdentitySource}>
+        <PersistentVoiceRoomHost />
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             {/* Website Layout */}
@@ -358,7 +419,7 @@ function AppContent() {
                 path="/rooms/:roomId"
                 element={
                   <ProtectedRoute>
-                    <LiveRoomPage />
+                    <div className="sr-only" aria-hidden="true" data-persistent-room-route="true" />
                   </ProtectedRoute>
                 }
               />

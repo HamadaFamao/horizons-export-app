@@ -1,6 +1,8 @@
 import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Bell } from "lucide-react";
+import { Bell, XCircle } from "lucide-react";
+
+const FALLBACK_AVATAR = "/default-avatar.svg";
 
 function getRequesterName(req, t) {
   return (
@@ -29,7 +31,7 @@ function getRequesterAvatar(req) {
     req?.requester_avatar ||
     req?.avatar_url ||
     req?.avatar ||
-    "/default-avatar.png"
+    FALLBACK_AVATAR
   );
 }
 
@@ -39,19 +41,22 @@ export default function MicRequestsModal({
   requests = [],
   onApprove,
   onReject,
+  onCancelMyRequest,
+  currentUserId = null,
   canModerate = false,
   openUserCard,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const decisionRef = useRef(null);
   const [decision, setDecision] = useState(null);
-  const decide = async (requestId, action, callback) => {
+
+  const decide = async (requestId, action, callback, arg) => {
     if (decisionRef.current) return;
     const current = { requestId, action };
     decisionRef.current = current;
     setDecision(current);
     try {
-      await callback?.(requestId);
+      await callback?.(arg ?? requestId);
     } finally {
       if (decisionRef.current === current) {
         decisionRef.current = null;
@@ -59,10 +64,11 @@ export default function MicRequestsModal({
       }
     }
   };
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[65]">
+    <div dir={i18n.dir()} className="fixed inset-0 z-[68]">
       <div
         className="absolute inset-0 bg-black/40"
         onClick={onClose}
@@ -75,6 +81,7 @@ export default function MicRequestsModal({
       >
         <div
           className="w-full max-w-md bg-white rounded-2xl shadow-xl border overflow-hidden flex flex-col max-h-[80vh]"
+          style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="px-4 py-3 border-b flex items-center justify-between shrink-0">
@@ -84,7 +91,8 @@ export default function MicRequestsModal({
             </div>
 
             <button
-              className="text-sm text-slate-600 hover:text-slate-900"
+              type="button"
+              className="min-h-[40px] px-2 text-sm text-slate-600 hover:text-slate-900"
               onClick={onClose}
             >
               {t("s2.roomModals.close")}
@@ -100,6 +108,10 @@ export default function MicRequestsModal({
               requests.map((req, index) => {
                 const requesterName = getRequesterName(req, t);
                 const requesterSecondary = getRequesterSecondary(req, t);
+                const isOwnRequest = Boolean(
+                  currentUserId && req?.user_id && String(req.user_id) === String(currentUserId)
+                );
+
                 return (
                   <div
                     key={req.id || req.user_id || index}
@@ -117,16 +129,16 @@ export default function MicRequestsModal({
                           alt={requesterName}
                           className="w-12 h-12 rounded-full object-cover bg-slate-100"
                           onError={(e) => {
-                            e.currentTarget.src = "/default-avatar.png";
+                            e.currentTarget.src = FALLBACK_AVATAR;
                           }}
                         />
                       </button>
 
-                      <div className="min-w-0">
+                      <div className="min-w-0 text-start">
                         <button
                           type="button"
                           onClick={() => openUserCard?.(req.user_id)}
-                          className="font-semibold text-slate-900 truncate hover:text-blue-600 transition text-left"
+                          className="font-semibold text-slate-900 truncate hover:text-blue-600 transition text-start block max-w-full"
                         >
                           {requesterName}
                         </button>
@@ -139,16 +151,29 @@ export default function MicRequestsModal({
                       </div>
                     </div>
 
-                    {canModerate ? (
+                    {isOwnRequest && typeof onCancelMyRequest === "function" ? (
+                      <button
+                        type="button"
+                        disabled={!!decision}
+                        aria-busy={decision?.requestId === req.id && decision.action === "cancel"}
+                        onClick={() => decide(req.id, "cancel", onCancelMyRequest, req)}
+                        className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-sm font-medium hover:bg-amber-100 transition disabled:opacity-60"
+                      >
+                        <XCircle className="w-4 h-4" />
+                        {decision?.requestId === req.id && decision.action === "cancel"
+                          ? t("s2.roomModals.cancelling")
+                          : t("s2.roomModals.cancelMyRequest")}
+                      </button>
+                    ) : canModerate ? (
                       <div className="flex items-center gap-2 shrink-0">
                         <button
                           type="button"
                           disabled={!!decision}
-                          aria-busy={decision?.requestId === req.id && decision.action === 'approve'}
-                          onClick={() => decide(req.id, 'approve', onApprove)}
-                          className="px-3 py-1.5 rounded-lg bg-green-600 text-white text-sm hover:bg-green-700 transition"
+                          aria-busy={decision?.requestId === req.id && decision.action === "approve"}
+                          onClick={() => decide(req.id, "approve", onApprove)}
+                          className="px-3 py-1.5 rounded-lg bg-green-600 text-white text-sm hover:bg-green-700 transition disabled:opacity-60"
                         >
-                          {decision?.requestId === req.id && decision.action === 'approve'
+                          {decision?.requestId === req.id && decision.action === "approve"
                             ? t("s2.roomModals.approving")
                             : t("s2.roomModals.approve")}
                         </button>
@@ -156,11 +181,11 @@ export default function MicRequestsModal({
                         <button
                           type="button"
                           disabled={!!decision}
-                          aria-busy={decision?.requestId === req.id && decision.action === 'reject'}
-                          onClick={() => decide(req.id, 'reject', onReject)}
-                          className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition"
+                          aria-busy={decision?.requestId === req.id && decision.action === "reject"}
+                          onClick={() => decide(req.id, "reject", onReject)}
+                          className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition disabled:opacity-60"
                         >
-                          {decision?.requestId === req.id && decision.action === 'reject'
+                          {decision?.requestId === req.id && decision.action === "reject"
                             ? t("s2.roomModals.rejecting")
                             : t("s2.roomModals.reject")}
                         </button>

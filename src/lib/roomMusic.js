@@ -1,3 +1,4 @@
+import { Track, RoomEvent } from 'livekit-client';
 import i18n from '@/i18n';
 import { supabase } from '@/lib/supabaseClient';
 
@@ -19,47 +20,64 @@ function tr(key, defaultValue, options = {}) {
   return defaultValue;
 }
 
-export const LICENSE_TYPE_LABELS = {
-  platform_original: { en: 'Famo Original', ar: 'إنتاج المنصة الأصلي' },
-  royalty_free: { en: 'Royalty-Free Licensed', ar: 'مرخص بدون حقوق ملكية' },
-  cc0: { en: 'Public Domain (CC0)', ar: 'ملكية عامة (CC0)' },
-  cc_by: { en: 'Creative Commons (CC-BY)', ar: 'مشاع إبداعي (CC-BY)' },
-  commercial_licensed: { en: 'Commercial License', ar: 'ترخيص تجاري معتمد' },
-  user_uploaded: { en: 'Community Upload', ar: 'رفع المجتمع' },
-  community: { en: 'Community Audio', ar: 'صوت المجتمع' },
-};
+const LICENSE_TYPE_KEYS = [
+  'platform_original',
+  'royalty_free',
+  'cc0',
+  'cc_by',
+  'commercial_licensed',
+  'user_uploaded',
+  'community',
+];
+
+export const LICENSE_TYPE_LABELS = LICENSE_TYPE_KEYS.reduce((acc, key) => {
+  acc[key] = {
+    get en() {
+      return tr(`music_lib.license.${key}`, key, { lng: 'en' });
+    },
+    get ar() {
+      return tr(`music_lib.license.${key}`, key, { lng: 'ar' });
+    },
+  };
+  return acc;
+}, {});
 
 export function getLocalizedLicenseLabel(licenseType) {
   const clean = String(licenseType || 'royalty_free').trim().toLowerCase();
-  const defaults = {
-    platform_original: 'Famo Original',
-    royalty_free: 'Royalty-Free Licensed',
-    cc0: 'Public Domain (CC0)',
-    cc_by: 'Creative Commons (CC-BY)',
-    commercial_licensed: 'Commercial License',
-    user_uploaded: 'Community Upload',
-    community: 'Community Audio',
-  };
-  const fallback = defaults[clean] || defaults.royalty_free;
-  return tr(`music_lib.license.${clean}`, fallback);
+  const key = LICENSE_TYPE_KEYS.includes(clean) ? clean : 'royalty_free';
+  return tr(`music_lib.license.${key}`, key);
 }
 
-export const AUDIO_CATEGORIES = [
-  { id: 'all', label: 'All', labelAr: 'الكل', en: 'All', ar: 'الكل' },
-  { id: 'community', label: 'Community', labelAr: 'إبداعات المجتمع', en: 'Community', ar: 'إبداعات المجتمع' },
-  { id: 'arabic', label: 'Oriental & Oud', labelAr: 'شرقي وعود', en: 'Oriental & Oud', ar: 'شرقي وعود' },
-  { id: 'chill', label: 'Chill & Lofi', labelAr: 'هادئ ولو-فاي', en: 'Chill & Lofi', ar: 'هادئ ولو-فاي' },
-  { id: 'upbeat', label: 'Upbeat Party', labelAr: 'حماسي وسهرة', en: 'Upbeat Party', ar: 'حماسي وسهرة' },
-  { id: 'gaming', label: 'Gaming', labelAr: 'ألعاب وتحدي', en: 'Gaming', ar: 'ألعاب وتحدي' },
-  { id: 'ambient', label: 'Ambient', labelAr: 'محيطي', en: 'Ambient', ar: 'محيطي' },
-  { id: 'sfx', label: 'Sound Effects', labelAr: 'مؤثرات صوتية', en: 'Sound Effects', ar: 'مؤثرات صوتية' },
+const AUDIO_CATEGORY_IDS = [
+  'all',
+  'community',
+  'arabic',
+  'chill',
+  'upbeat',
+  'gaming',
+  'ambient',
+  'sfx',
 ];
+
+export const AUDIO_CATEGORIES = AUDIO_CATEGORY_IDS.map((id) => ({
+  id,
+  get label() {
+    return tr(`music_lib.categories.${id}`, id);
+  },
+  get labelAr() {
+    return tr(`music_lib.categories.${id}`, id, { lng: 'ar' });
+  },
+  get en() {
+    return tr(`music_lib.categories.${id}`, id, { lng: 'en' });
+  },
+  get ar() {
+    return tr(`music_lib.categories.${id}`, id, { lng: 'ar' });
+  },
+}));
 
 export function getLocalizedCategoryLabel(categoryId) {
   const clean = String(categoryId || 'all').trim().toLowerCase();
-  const found = AUDIO_CATEGORIES.find((c) => c.id === clean);
-  const fallback = found ? found.label : clean;
-  return tr(`music_lib.categories.${clean}`, fallback);
+  return tr(`music_lib.categories.${clean}`, clean);
 }
 
 export function getLocalizedTrackTitle(track, langOverride) {
@@ -445,11 +463,6 @@ function isFamoRoomSongsStorageUrl(cleanUrl) {
 
 /**
  * Checks whether an audio URL is approved for playback across Famo surfaces.
- * Accepts:
- * - Built-in `synth://*` procedural audio and `/sounds/*` SFX
- * - Registered `platform_audio_tracks` catalog URLs (Personal & Global libraries)
- * - Authenticated user uploads & all 40 restored historical tracks in Famo's `room-songs` bucket
- * Rejects arbitrary third-party external http(s)://, blob:, and data: URLs.
  */
 export function isLicensedAudioUrl(url) {
   const clean = String(url || '').trim();
@@ -461,10 +474,6 @@ export function isLicensedAudioUrl(url) {
   return false;
 }
 
-/**
- * Looks up metadata (artist, original source, publisher, license badge, DB track UUID)
- * for any track URL or playlist item.
- */
 export function getLicensedTrackMeta(urlOrTrack) {
   if (!urlOrTrack) return null;
   if (typeof urlOrTrack === 'object') {
@@ -560,11 +569,6 @@ function extractTrackArray(data) {
   return null;
 }
 
-/**
- * Loads active, non-DMCA-muted tracks from `get_audio_library` (with graceful fallback to
- * `list_platform_audio_tracks`), registers their URLs in the client registry, and guarantees
- * built-in procedural synth + SFX tracks are available.
- */
 export async function fetchLicensedAudioLibrary(opts = {}) {
   const safeOpts = opts && typeof opts === 'object' ? opts : {};
   const scope = String(safeOpts.scope ?? safeOpts.p_scope ?? 'rooms').trim() || 'rooms';
@@ -652,9 +656,6 @@ export async function fetchLicensedAudioLibrary(opts = {}) {
   return merged;
 }
 
-/**
- * Submits a DMCA / audio copyright report through `submit_audio_copyright_report`.
- */
 export async function submitAudioCopyrightReport(payload = {}) {
   const safePayload = payload && typeof payload === 'object' ? payload : {};
   const rightsHolder = String(
@@ -723,6 +724,30 @@ export async function submitAudioCopyrightReport(payload = {}) {
   };
 }
 
+/**
+ * Computes exact live playback offset (seconds) from a start position + reference timestamp.
+ */
+export function computeSyncedPositionSec({
+  positionSec = 0,
+  startedAtMs = null,
+  durationSec = 0,
+  isPaused = false,
+  loop = false,
+  nowMs = Date.now(),
+} = {}) {
+  const base = Math.max(0, Number(positionSec) || 0);
+  const elapsed =
+    !isPaused && startedAtMs !== null && startedAtMs !== undefined && Number.isFinite(Number(startedAtMs))
+      ? Math.max(0, (Number(nowMs) - Number(startedAtMs)) / 1000)
+      : 0;
+  let total = base + elapsed;
+  const dur = Number(durationSec) || 0;
+  if (dur > 0) {
+    total = loop ? total % dur : Math.min(dur, total);
+  }
+  return Math.max(0, total);
+}
+
 // ============================================================================
 // Procedural Web Audio Synthesizer Presets (`synth://*` & SFX Fallback)
 // ============================================================================
@@ -737,10 +762,10 @@ const SYNTH_PRESETS = {
     leadWave: 'triangle',
     filterCutoff: 1550,
     chords: [
-      [53, 57, 60, 64], // Fmaj7
-      [52, 55, 59, 62], // Em7
-      [50, 53, 57, 60], // Dm7
-      [48, 52, 55, 59], // Cmaj7
+      [53, 57, 60, 64],
+      [52, 55, 59, 62],
+      [50, 53, 57, 60],
+      [48, 52, 55, 59],
     ],
     melody: [72, null, 69, 67, 64, null, 67, 69, 65, null, 62, 60, 64, null, 67, null],
   },
@@ -750,10 +775,10 @@ const SYNTH_PRESETS = {
     leadWave: 'triangle',
     filterCutoff: 1400,
     chords: [
-      [48, 55, 59, 64], // Cmaj9
-      [45, 52, 57, 60], // Am7
-      [50, 57, 60, 65], // Dm9
-      [43, 50, 55, 59], // G6
+      [48, 55, 59, 64],
+      [45, 52, 57, 60],
+      [50, 57, 60, 65],
+      [43, 50, 55, 59],
     ],
     melody: [76, null, 74, 72, null, 69, 67, null, 72, null, 71, 67, 64, null, 67, null],
   },
@@ -884,6 +909,7 @@ function canPublishMusicToLiveKit(lkRoom) {
   if (Array.isArray(perms.canPublishSources) && perms.canPublishSources.length > 0) {
     return (
       perms.canPublishSources.includes(0) ||
+      perms.canPublishSources.includes(Track.Source.Unknown) ||
       perms.canPublishSources.includes('unknown') ||
       perms.canPublishSources.includes('UNKNOWN')
     );
@@ -896,6 +922,7 @@ export class RoomMusicPlayer {
   constructor() {
     this.audioContext = null;
     this.synthMasterGain = null;
+    this.sfxGainNode = null;
     this.sourceNode = null;
     this.destination = null;
     this.audioEl = null;
@@ -903,10 +930,11 @@ export class RoomMusicPlayer {
 
     this.publication = null;
     this.participant = null;
+    this._lkRoom = null;
     this._unpublishPromise = Promise.resolve();
     this.epoch = 0;
 
-    this.mode = 'idle'; // 'idle' | 'audio' | 'synth'
+    this.mode = 'idle'; // 'idle' | 'audio' | 'synth' | 'remote'
     this.isPlaying = false;
     this.isPaused = false;
     this.volume = 0.8;
@@ -915,10 +943,28 @@ export class RoomMusicPlayer {
     this.onEnded = null;
     this.onCopyrightBlocked = null;
 
+    this.autoplayBlocked = false;
+    this._pendingAutoplayUnlock = null;
+    this._autoplayGestureCleanup = null;
+
+    this._voiceDucked = false;
+    this._voiceDuckRatio = 0.28;
+    this._sfxDucked = false;
+    this._sfxDuckTimer = null;
+    this._activeSfxAudios = new Set();
+
+    this._duckUnbind = null;
+    this._duckReleaseTimer = null;
+    this._driftTimer = null;
+
+    this.startedAtMs = 0;
+    this.basePositionSec = 0;
     this._synthStartWallMs = 0;
     this._synthOffsetSec = 0;
     this._synthDurationSec = 60;
     this._synthStep = 0;
+
+    this._subscribers = new Set();
   }
 
   get synthCtx() {
@@ -929,6 +975,47 @@ export class RoomMusicPlayer {
     this.audioContext = ctx;
   }
 
+  get isDucked() {
+    return this._voiceDucked || this._sfxDucked;
+  }
+
+  getPlaybackSnapshot() {
+    return {
+      mode: this.mode,
+      isPlaying: this.isPlaying,
+      isPaused: this.isPaused,
+      autoplayBlocked: this.autoplayBlocked,
+      isDucked: this.isDucked,
+      volume: this.volume,
+      currentTime: this.getCurrentTime(),
+      duration: this.getDuration(),
+      startedAtMs: this.startedAtMs,
+      track: this.currentTrack,
+      lastError: this.lastError,
+    };
+  }
+
+  subscribe(listener) {
+    if (typeof listener !== 'function') return () => {};
+    this._subscribers.add(listener);
+    try {
+      listener(this.getPlaybackSnapshot());
+    } catch {}
+    return () => {
+      this._subscribers.delete(listener);
+    };
+  }
+
+  _emitState() {
+    if (this._subscribers.size === 0) return;
+    const snap = this.getPlaybackSnapshot();
+    for (const listener of Array.from(this._subscribers)) {
+      try {
+        listener(snap);
+      } catch {}
+    }
+  }
+
   getBuiltInTracks() {
     return BUILTIN_LICENSED_TRACKS.map(normalizeAudioTrackRecord).filter(Boolean);
   }
@@ -937,20 +1024,94 @@ export class RoomMusicPlayer {
     return isLicensedAudioUrl(url);
   }
 
+  _effectiveGainValue() {
+    const duckFactor = this._voiceDucked
+      ? this._voiceDuckRatio
+      : this._sfxDucked
+        ? 0.65
+        : 1;
+    return Math.max(0, Math.min(1, this.volume * duckFactor));
+  }
+
+  _applyCurrentGain() {
+    const effective = this._effectiveGainValue();
+    if (this.audioEl && !this.sourceNode) {
+      try {
+        this.audioEl.volume = effective;
+      } catch {}
+    }
+    if (this.synthMasterGain && this.audioContext && this.audioContext.state !== 'closed') {
+      const targetGain = this.isPaused && this.mode === 'synth' ? 0 : effective;
+      try {
+        this.synthMasterGain.gain.setTargetAtTime(targetGain, this.audioContext.currentTime, 0.04);
+      } catch {
+        this.synthMasterGain.gain.value = targetGain;
+      }
+    }
+    if (this.sfxGainNode && this.audioContext && this.audioContext.state !== 'closed') {
+      try {
+        this.sfxGainNode.gain.setTargetAtTime(this.volume, this.audioContext.currentTime, 0.02);
+      } catch {
+        this.sfxGainNode.gain.value = this.volume;
+      }
+    }
+  }
+
   getContext() {
     const Ctx = getAudioContextConstructor();
     if (!Ctx) return null;
     if (!this.audioContext || this.audioContext.state === 'closed') {
       this.audioContext = new Ctx();
+      this.synthMasterGain = null;
+      this.sfxGainNode = null;
+    }
+    if (!this.synthMasterGain) {
       this.synthMasterGain = this.audioContext.createGain();
-      this.synthMasterGain.gain.value = this.volume;
-      this.synthMasterGain.connect(this.audioContext.destination);
-    } else if (!this.synthMasterGain) {
-      this.synthMasterGain = this.audioContext.createGain();
-      this.synthMasterGain.gain.value = this.volume;
+      this.synthMasterGain.gain.value = this._effectiveGainValue();
       this.synthMasterGain.connect(this.audioContext.destination);
     }
+    if (!this.sfxGainNode) {
+      this.sfxGainNode = this.audioContext.createGain();
+      this.sfxGainNode.gain.value = this.volume;
+      this.sfxGainNode.connect(this.audioContext.destination);
+    }
     return this.audioContext;
+  }
+
+  _clearDriftCorrection() {
+    if (this._driftTimer) {
+      clearTimeout(this._driftTimer);
+      this._driftTimer = null;
+    }
+    if (this.audioEl) {
+      try {
+        this.audioEl.playbackRate = 1.0;
+      } catch {}
+    }
+  }
+
+  _clearAutoplayGestureListener() {
+    if (this._autoplayGestureCleanup) {
+      this._autoplayGestureCleanup();
+      this._autoplayGestureCleanup = null;
+    }
+  }
+
+  _armAutoplayGestureUnlock() {
+    if (typeof window === 'undefined' || this._autoplayGestureCleanup) return;
+    const onGesture = () => {
+      if (!this.autoplayBlocked) {
+        this._clearAutoplayGestureListener();
+        return;
+      }
+      void this.unlockAutoplay();
+    };
+    window.addEventListener('pointerdown', onGesture, { passive: true });
+    window.addEventListener('keydown', onGesture, { passive: true });
+    this._autoplayGestureCleanup = () => {
+      window.removeEventListener('pointerdown', onGesture);
+      window.removeEventListener('keydown', onGesture);
+    };
   }
 
   _stopSynthLoopOnly() {
@@ -961,12 +1122,11 @@ export class RoomMusicPlayer {
   }
 
   _stopHtmlAudioOnly() {
+    this._clearDriftCorrection();
     if (this.sourceNode) {
       try {
         this.sourceNode.disconnect();
-      } catch {
-        // Ignore disconnect error
-      }
+      } catch {}
       this.sourceNode = null;
     }
     if (this.audioEl) {
@@ -976,10 +1136,26 @@ export class RoomMusicPlayer {
         this.audioEl.pause();
         this.audioEl.removeAttribute('src');
         this.audioEl.load();
-      } catch {
-        // Ignore HTMLAudio cleanup error
-      }
+      } catch {}
       this.audioEl = null;
+    }
+  }
+
+  _stopActiveSfx() {
+    if (this._sfxDuckTimer) {
+      clearTimeout(this._sfxDuckTimer);
+      this._sfxDuckTimer = null;
+    }
+    this._sfxDucked = false;
+    for (const el of Array.from(this._activeSfxAudios)) {
+      try {
+        el.onended = null;
+        el.onerror = null;
+        el.pause();
+        el.removeAttribute('src');
+        el.load();
+      } catch {}
+      this._activeSfxAudios.delete(el);
     }
   }
 
@@ -988,16 +1164,12 @@ export class RoomMusicPlayer {
       if (this.synthMasterGain) {
         try {
           this.synthMasterGain.disconnect(this.destination);
-        } catch {
-          // Ignore if not connected
-        }
+        } catch {}
       }
       if (this.destination.stream) {
         try {
           this.destination.stream.getTracks().forEach((t) => t.stop());
-        } catch {
-          // Ignore track stop error
-        }
+        } catch {}
       }
       this.destination = null;
     }
@@ -1066,7 +1238,7 @@ export class RoomMusicPlayer {
     }
   }
 
-  async _startSynthTrack(trackMeta, epoch) {
+  async _startSynthTrack(trackMeta, epoch, startOffsetSec = 0) {
     const ctx = this.getContext();
     if (!ctx) return false;
 
@@ -1084,15 +1256,19 @@ export class RoomMusicPlayer {
     this._synthDurationSec = isSfx
       ? Math.max(2, Math.min(10, Number(trackMeta.duration_sec) || 3))
       : Math.max(8, Number(trackMeta.duration_sec) || 60);
-    this._synthOffsetSec = 0;
+    const clampedStart = Math.max(0, Math.min(this._synthDurationSec - 0.1, Number(startOffsetSec) || 0));
+    this._synthOffsetSec = clampedStart;
     this._synthStartWallMs = Date.now();
-    this._synthStep = 0;
+    this._synthStep = Math.floor((clampedStart * 1000) / Math.max(80, preset.stepMs));
     this.mode = 'synth';
     this.isPlaying = true;
     this.isPaused = false;
+    this.autoplayBlocked = false;
+    this.startedAtMs = Date.now() - clampedStart * 1000;
+    this.basePositionSec = clampedStart;
 
     if (this.synthMasterGain) {
-      this.synthMasterGain.gain.value = this.volume;
+      this.synthMasterGain.gain.value = this._effectiveGainValue();
     }
 
     this._triggerSynthStep(preset);
@@ -1114,10 +1290,16 @@ export class RoomMusicPlayer {
       this._triggerSynthStep(preset);
     }, preset.stepMs);
 
+    this._emitState();
     return true;
   }
 
-  async _startHtmlAudioTrack(trackMeta, epoch, requireWebAudioGraph = false) {
+  async _startHtmlAudioTrack(
+    trackMeta,
+    epoch,
+    requireWebAudioGraph = false,
+    { startPositionSec = 0, loop = false, isPaused = false } = {}
+  ) {
     if (typeof window === 'undefined' || typeof Audio === 'undefined') return false;
 
     const ctx = this.getContext();
@@ -1125,7 +1307,7 @@ export class RoomMusicPlayer {
       try {
         await ctx.resume();
       } catch {
-        // Ignore suspend error
+        // Ignore suspend error; handled via autoplayBlocked if play rejects
       }
     }
     if (epoch !== this.epoch) return false;
@@ -1145,8 +1327,27 @@ export class RoomMusicPlayer {
       };
     };
 
+    const seekOnLoad = (audio, targetSec) => {
+      const cleanSec = Math.max(0, Number(targetSec) || 0);
+      if (cleanSec <= 0.15) return;
+      const applySeek = () => {
+        if (epoch !== this.epoch || audio !== this.audioEl) return;
+        const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+        const finalPos = dur > 0 ? Math.min(Math.max(0, dur - 0.25), cleanSec) : cleanSec;
+        try {
+          audio.currentTime = finalPos;
+        } catch {}
+      };
+      if (audio.readyState >= 1) {
+        applySeek();
+      } else {
+        audio.addEventListener('loadedmetadata', applySeek, { once: true });
+      }
+    };
+
     const audio = new Audio();
     audio.preload = 'auto';
+    audio.loop = Boolean(loop);
     audio.crossOrigin = 'anonymous';
     audio.src = trackMeta.audio_url;
 
@@ -1155,20 +1356,29 @@ export class RoomMusicPlayer {
       try {
         this.sourceNode = ctx.createMediaElementSource(audio);
         this.sourceNode.connect(this.synthMasterGain);
-        this.synthMasterGain.gain.value = this.volume;
+        this.synthMasterGain.gain.value = this._effectiveGainValue();
         audio.volume = 1;
         routedThroughWebAudio = true;
       } catch {
         this.sourceNode = null;
-        audio.volume = this.volume;
+        audio.volume = this._effectiveGainValue();
       }
     } else {
-      audio.volume = this.volume;
+      audio.volume = this._effectiveGainValue();
     }
 
     bindEnded(audio);
     this.audioEl = audio;
     this.mode = 'audio';
+    seekOnLoad(audio, startPositionSec);
+
+    if (isPaused) {
+      this.isPlaying = false;
+      this.isPaused = true;
+      this.autoplayBlocked = false;
+      this._emitState();
+      return true;
+    }
 
     try {
       await audio.play();
@@ -1176,36 +1386,77 @@ export class RoomMusicPlayer {
         this._stopHtmlAudioOnly();
         return false;
       }
+      seekOnLoad(audio, startPositionSec);
+      this.autoplayBlocked = false;
+      this._clearAutoplayGestureListener();
       this.isPlaying = true;
       this.isPaused = false;
+      this._emitState();
       return true;
     } catch (err) {
       if (epoch !== this.epoch) return false;
+
+      if (err?.name === 'NotAllowedError') {
+        this.autoplayBlocked = true;
+        this.isPlaying = false;
+        this.isPaused = true;
+        this.lastError = 'AUTOPLAY_BLOCKED';
+        this._pendingAutoplayUnlock = {
+          trackMeta,
+          epoch,
+          startPositionSec,
+          startedAtMs: Date.now() - Math.max(0, Number(startPositionSec) || 0) * 1000,
+          loop,
+        };
+        this._armAutoplayGestureUnlock();
+        this._emitState();
+        return false;
+      }
+
       this._stopHtmlAudioOnly();
 
-      // If WebAudio CORS mode failed when LiveKit capture is not required, retry direct HTMLAudio
       if (!requireWebAudioGraph && /^https?:\/\//i.test(trackMeta.audio_url)) {
         try {
           const fallbackAudio = new Audio(trackMeta.audio_url);
           fallbackAudio.preload = 'auto';
-          fallbackAudio.volume = this.volume;
+          fallbackAudio.loop = Boolean(loop);
+          fallbackAudio.volume = this._effectiveGainValue();
           bindEnded(fallbackAudio);
           this.audioEl = fallbackAudio;
           this.mode = 'audio';
+          seekOnLoad(fallbackAudio, startPositionSec);
           await fallbackAudio.play();
           if (epoch !== this.epoch) {
             this._stopHtmlAudioOnly();
             return false;
           }
+          this.autoplayBlocked = false;
+          this._clearAutoplayGestureListener();
           this.isPlaying = true;
           this.isPaused = false;
+          this._emitState();
           return true;
-        } catch {
+        } catch (fallbackErr) {
+          if (fallbackErr?.name === 'NotAllowedError') {
+            this.autoplayBlocked = true;
+            this.isPlaying = false;
+            this.isPaused = true;
+            this.lastError = 'AUTOPLAY_BLOCKED';
+            this._pendingAutoplayUnlock = {
+              trackMeta,
+              epoch,
+              startPositionSec,
+              startedAtMs: Date.now() - Math.max(0, Number(startPositionSec) || 0) * 1000,
+              loop,
+            };
+            this._armAutoplayGestureUnlock();
+            this._emitState();
+            return false;
+          }
           this._stopHtmlAudioOnly();
         }
       }
 
-      // Fallback to procedural synthesizer on the SAME WebAudio graph
       const isSfx = trackMeta.track_kind === 'sfx' || trackMeta.category === 'sfx';
       const fallbackSlug = isSfx
         ? trackMeta.audio_url.includes('0403')
@@ -1224,13 +1475,77 @@ export class RoomMusicPlayer {
           ...trackMeta,
           audio_url: `synth://${fallbackSlug}`,
         },
-        epoch
+        epoch,
+        startPositionSec
       );
     }
   }
 
+  async unlockAutoplay() {
+    if (!this.autoplayBlocked && !this.isPaused) return this.isPlaying;
+    const epoch = this.epoch;
+    const pending = this._pendingAutoplayUnlock;
+
+    try {
+      if (this.audioContext?.state === 'suspended') {
+        await this.audioContext.resume();
+      }
+    } catch {}
+
+    if (epoch !== this.epoch) return false;
+
+    const targetPos = pending?.startedAtMs
+      ? computeSyncedPositionSec({
+          positionSec: 0,
+          startedAtMs: pending.startedAtMs,
+          durationSec: this.currentTrack?.duration_sec || 0,
+          loop: Boolean(pending.loop),
+        })
+      : this.getCurrentTime();
+
+    if (this.mode === 'audio' && this.audioEl) {
+      try {
+        if (targetPos > 0.2) {
+          const dur = this.getDuration();
+          this.audioEl.currentTime = dur > 0 ? Math.min(dur, targetPos) : targetPos;
+        }
+        await this.audioEl.play();
+        if (epoch !== this.epoch) return false;
+        this.autoplayBlocked = false;
+        this.lastError = null;
+        this._pendingAutoplayUnlock = null;
+        this._clearAutoplayGestureListener();
+        this.isPaused = false;
+        this.isPlaying = true;
+        this._emitState();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    if (pending?.trackMeta) {
+      this.autoplayBlocked = false;
+      this.lastError = null;
+      this._pendingAutoplayUnlock = null;
+      this._clearAutoplayGestureListener();
+      return this.playSong(pending.trackMeta, {
+        startPositionSec: targetPos,
+        loop: Boolean(pending.loop),
+      });
+    }
+
+    return false;
+  }
+
   async playSong(trackOrUrl, lkRoomOrOpts = null) {
     let lkRoom = null;
+    let startPositionSec = 0;
+    let startedAtMs = null;
+    let loop = false;
+    let isPaused = false;
+    let remoteStreamActive = false;
+
     if (lkRoomOrOpts && typeof lkRoomOrOpts === 'object') {
       if (lkRoomOrOpts.localParticipant) {
         lkRoom = lkRoomOrOpts;
@@ -1241,12 +1556,29 @@ export class RoomMusicPlayer {
         if (lkRoomOrOpts.lkRoom?.localParticipant) {
           lkRoom = lkRoomOrOpts.lkRoom;
         }
+        if (lkRoomOrOpts.startPositionSec !== undefined) {
+          startPositionSec = Number(lkRoomOrOpts.startPositionSec) || 0;
+        }
+        if (lkRoomOrOpts.startedAtMs !== undefined) {
+          startedAtMs = lkRoomOrOpts.startedAtMs;
+        }
+        if (lkRoomOrOpts.loop !== undefined) {
+          loop = Boolean(lkRoomOrOpts.loop);
+        }
+        if (lkRoomOrOpts.isPaused !== undefined) {
+          isPaused = Boolean(lkRoomOrOpts.isPaused);
+        }
+        if (lkRoomOrOpts.remoteStreamActive !== undefined) {
+          remoteStreamActive = Boolean(lkRoomOrOpts.remoteStreamActive);
+        }
       }
     }
 
     await this.stop();
     const epoch = ++this.epoch;
     this.lastError = null;
+    this.autoplayBlocked = false;
+    this._pendingAutoplayUnlock = null;
 
     const passedObject = trackOrUrl && typeof trackOrUrl === 'object' ? trackOrUrl : null;
     if (passedObject && isLicensedAudioUrl(passedObject.audio_url || passedObject.file_url || passedObject.url)) {
@@ -1261,6 +1593,7 @@ export class RoomMusicPlayer {
 
     if (!targetUrl) {
       this.lastError = 'EMPTY_AUDIO_URL';
+      this._emitState();
       return false;
     }
 
@@ -1275,10 +1608,9 @@ export class RoomMusicPlayer {
       if (typeof this.onCopyrightBlocked === 'function') {
         try {
           this.onCopyrightBlocked(targetUrl);
-        } catch {
-          // Ignore callback error
-        }
+        } catch {}
       }
+      this._emitState();
       return false;
     }
 
@@ -1307,6 +1639,25 @@ export class RoomMusicPlayer {
       );
 
     this.currentTrack = registeredMeta;
+    const computedStartSec = computeSyncedPositionSec({
+      positionSec: startPositionSec,
+      startedAtMs,
+      durationSec: registeredMeta?.duration_sec || 0,
+      isPaused,
+      loop,
+    });
+    this.basePositionSec = computedStartSec;
+    this.startedAtMs = Date.now() - computedStartSec * 1000;
+
+    // If LiveKit is already delivering a remote WebRTC room-music stream to this listener,
+    // mirror metadata & clock without double-playing a second local audio element.
+    if (remoteStreamActive || (!lkRoom?.localParticipant && this._lkRoom?.hasRemoteMusicTrack?.())) {
+      this.mode = 'remote';
+      this.isPlaying = !isPaused;
+      this.isPaused = isPaused;
+      this._emitState();
+      return true;
+    }
 
     const ctx = this.getContext();
     const wantLiveKitPublish = Boolean(ctx && canPublishMusicToLiveKit(lkRoom));
@@ -1316,11 +1667,17 @@ export class RoomMusicPlayer {
     }
 
     const started = targetUrl.startsWith('synth://')
-      ? await this._startSynthTrack(registeredMeta, epoch)
-      : await this._startHtmlAudioTrack(registeredMeta, epoch, wantLiveKitPublish);
+      ? await this._startSynthTrack(registeredMeta, epoch, computedStartSec)
+      : await this._startHtmlAudioTrack(registeredMeta, epoch, wantLiveKitPublish, {
+          startPositionSec: computedStartSec,
+          loop,
+          isPaused,
+        });
 
     if (!started || epoch !== this.epoch) {
-      if (epoch === this.epoch) await this.stop();
+      if (epoch === this.epoch && !this.autoplayBlocked) {
+        await this.stop();
+      }
       return false;
     }
 
@@ -1329,19 +1686,22 @@ export class RoomMusicPlayer {
       if (audioTrack && canPublishMusicToLiveKit(lkRoom)) {
         try {
           const lp = lkRoom.localParticipant;
-          const publication = await lp.publishTrack(audioTrack, {
-            name: 'music',
-            source: 'unknown',
-          });
+          const publication =
+            typeof lkRoom.publishRoomMusicTrack === 'function'
+              ? await lkRoom.publishRoomMusicTrack(audioTrack, { name: 'room-music' })
+              : await lp.publishTrack(audioTrack, {
+                  name: 'room-music',
+                  source: Track.Source.Unknown,
+                });
           if (epoch !== this.epoch) {
-            await Promise.resolve(
-              lp.unpublishTrack?.(publication?.track || audioTrack, true)
-            ).catch(() => {});
+            if (typeof lkRoom.unpublishRoomMusicTrack === 'function') {
+              await lkRoom.unpublishRoomMusicTrack().catch(() => {});
+            } else {
+              await Promise.resolve(lp.unpublishTrack?.(publication?.track || audioTrack, true)).catch(() => {});
+            }
             try {
               audioTrack.stop();
-            } catch {
-              // Ignore stop error
-            }
+            } catch {}
             return false;
           }
           this.participant = lp;
@@ -1363,7 +1723,130 @@ export class RoomMusicPlayer {
     return this.playSong(track, lkRoomOrOpts);
   }
 
-  async playSfx(sfxOrUrl, lkRoom = null) {
+  /**
+   * Synchronizes playback for live broadcasts & late joiners without restarting unchanged tracks
+   * unless drift exceeds threshold (smooth playbackRate catch-up for 0.35s-1.8s, seek for >1.8s).
+   */
+  async syncPlayback({
+    action = 'play',
+    fileUrl = '',
+    title = '',
+    artistName = '',
+    licenseType = 'royalty_free',
+    positionSec = 0,
+    startedAtMs = null,
+    durationSec = 0,
+    isPaused = false,
+    loop = false,
+    track = null,
+    lkRoom = null,
+  } = {}) {
+    const cleanAction = String(action || 'play').toLowerCase();
+    if (cleanAction === 'stop') {
+      await this.stop();
+      return true;
+    }
+
+    const activeLk = lkRoom || this._lkRoom;
+    const remoteHasMusic = Boolean(activeLk?.hasRemoteMusicTrack?.());
+
+    if (cleanAction === 'pause') {
+      if (Number.isFinite(Number(positionSec)) && Number(positionSec) >= 0) {
+        this.seekTo(Number(positionSec));
+      }
+      this.pause();
+      return true;
+    }
+
+    const cleanUrl = String(
+      fileUrl || track?.audio_url || track?.file_url || this.currentTrack?.audio_url || ''
+    ).trim();
+
+    if (!cleanUrl) return false;
+
+    const targetSec = computeSyncedPositionSec({
+      positionSec,
+      startedAtMs,
+      durationSec: durationSec || this.currentTrack?.duration_sec || 0,
+      isPaused: cleanAction === 'pause' || isPaused,
+      loop,
+    });
+
+    const sameTrack =
+      this.currentTrack &&
+      (this.currentTrack.audio_url === cleanUrl || this.currentTrack.file_url === cleanUrl) &&
+      this.mode !== 'idle';
+
+    if (sameTrack) {
+      this.startedAtMs = Date.now() - targetSec * 1000;
+      this.basePositionSec = targetSec;
+
+      if (this.autoplayBlocked) {
+        if (this._pendingAutoplayUnlock) {
+          this._pendingAutoplayUnlock.startedAtMs = this.startedAtMs;
+          this._pendingAutoplayUnlock.startPositionSec = targetSec;
+        }
+        return false;
+      }
+
+      if (remoteHasMusic && this.mode === 'remote') {
+        this.isPaused = Boolean(isPaused);
+        this.isPlaying = !this.isPaused;
+        this._emitState();
+        return true;
+      }
+
+      if (this.isPaused && !isPaused) {
+        this.seekTo(targetSec);
+        return this.resume();
+      }
+
+      const drift = targetSec - this.getCurrentTime();
+      if (cleanAction === 'seek' || Math.abs(drift) > 1.8) {
+        this._clearDriftCorrection();
+        this.seekTo(targetSec);
+      } else if (Math.abs(drift) > 0.35 && this.mode === 'audio' && this.audioEl) {
+        this._clearDriftCorrection();
+        try {
+          this.audioEl.playbackRate = drift > 0 ? 1.06 : 0.94;
+          this._driftTimer = setTimeout(() => {
+            this._driftTimer = null;
+            if (this.audioEl) {
+              try {
+                this.audioEl.playbackRate = 1.0;
+              } catch {}
+            }
+          }, 1500);
+        } catch {}
+      }
+      this._emitState();
+      return true;
+    }
+
+    const trackPayload = track || {
+      title: title || tr('music_lib.common.licensed_track', 'Licensed Track'),
+      file_url: cleanUrl,
+      audio_url: cleanUrl,
+      artist_name: artistName || tr('music_lib.common.famo_studio', 'Famo Studio'),
+      license_type: licenseType || 'royalty_free',
+      duration_sec: durationSec || 60,
+    };
+
+    return this.playSong(trackPayload, {
+      lkRoom: activeLk,
+      startPositionSec: targetSec,
+      startedAtMs: Date.now(),
+      isPaused,
+      loop,
+      remoteStreamActive: remoteHasMusic,
+    });
+  }
+
+  /**
+   * Independent SFX playback channel: NEVER overwrites active room music, currentTrack,
+   * isPlaying, or onEnded state.
+   */
+  async playSfx(sfxOrUrl) {
     const url = String(
       sfxOrUrl && typeof sfxOrUrl === 'object'
         ? sfxOrUrl.audio_url || sfxOrUrl.file_url || sfxOrUrl.url || ''
@@ -1371,28 +1854,56 @@ export class RoomMusicPlayer {
     ).trim();
 
     if (!isLicensedAudioUrl(url)) return false;
-
-    if (lkRoom && !this.isPlaying && canPublishMusicToLiveKit(lkRoom)) {
-      return this.playSong(sfxOrUrl, lkRoom);
-    }
-
     if (typeof window === 'undefined') return false;
+
+    const triggerDuck = (durationMs = 1500) => {
+      if (!this.isPlaying) return;
+      this._sfxDucked = true;
+      this._applyCurrentGain();
+      if (this._sfxDuckTimer) clearTimeout(this._sfxDuckTimer);
+      this._sfxDuckTimer = setTimeout(() => {
+        this._sfxDuckTimer = null;
+        this._sfxDucked = false;
+        this._applyCurrentGain();
+      }, durationMs);
+    };
 
     if (typeof Audio !== 'undefined' && !url.startsWith('synth://')) {
       try {
         const sfxAudio = new Audio(url);
         sfxAudio.volume = Math.min(1, Math.max(0, this.volume));
+        this._activeSfxAudios.add(sfxAudio);
+        const cleanupSfxEl = () => {
+          this._activeSfxAudios.delete(sfxAudio);
+          try {
+            sfxAudio.onended = null;
+            sfxAudio.onerror = null;
+            sfxAudio.removeAttribute('src');
+            sfxAudio.load();
+          } catch {}
+        };
+        sfxAudio.onended = () => {
+          cleanupSfxEl();
+          this._sfxDucked = false;
+          this._applyCurrentGain();
+        };
+        sfxAudio.onerror = cleanupSfxEl;
+        triggerDuck(2500);
         await sfxAudio.play();
         return true;
       } catch {
-        // Fall through to WebAudio synth chime
+        this._sfxDucked = false;
+        this._applyCurrentGain();
+        // Fall through to WebAudio synth chime on isolated sfxGainNode
       }
     }
 
     const ctx = this.getContext();
-    if (!ctx || !this.synthMasterGain) return false;
+    const sfxOut = this.sfxGainNode || this.synthMasterGain;
+    if (!ctx || !sfxOut) return false;
     try {
       if (ctx.state === 'suspended') await ctx.resume();
+      triggerDuck(900);
       const notes = url.includes('0404')
         ? [67, 72, 76, 79]
         : url.includes('0405')
@@ -1408,7 +1919,7 @@ export class RoomMusicPlayer {
         g.gain.linearRampToValueAtTime(0.14, base + idx * 0.09 + 0.02);
         g.gain.exponentialRampToValueAtTime(0.0008, base + idx * 0.09 + 0.45);
         osc.connect(g);
-        g.connect(this.synthMasterGain);
+        g.connect(sfxOut);
         osc.start(base + idx * 0.09);
         osc.stop(base + idx * 0.09 + 0.48);
       });
@@ -1418,15 +1929,89 @@ export class RoomMusicPlayer {
     }
   }
 
+  setDucked(ducked, duckRatio = 0.28) {
+    const nextDucked = Boolean(ducked);
+    const nextRatio = Math.max(0.05, Math.min(1, Number(duckRatio) || 0.28));
+    if (this._voiceDucked === nextDucked && this._voiceDuckRatio === nextRatio) return;
+    this._voiceDucked = nextDucked;
+    this._voiceDuckRatio = nextRatio;
+    this._applyCurrentGain();
+    this._emitState();
+  }
+
+  unbindSpeakingDucking() {
+    if (this._duckReleaseTimer) {
+      clearTimeout(this._duckReleaseTimer);
+      this._duckReleaseTimer = null;
+    }
+    if (this._duckUnbind) {
+      this._duckUnbind();
+      this._duckUnbind = null;
+    }
+    this._lkRoom = null;
+    this.setDucked(false);
+  }
+
+  bindSpeakingDucking(lkRoom, { duckRatio = 0.28, releaseDelayMs = 600 } = {}) {
+    this.unbindSpeakingDucking();
+    if (!lkRoom || typeof lkRoom.on !== 'function') return () => {};
+    this._lkRoom = lkRoom;
+
+    const evaluateSpeakers = (speakersArg = null) => {
+      const speakers = Array.isArray(speakersArg)
+        ? speakersArg
+        : Array.isArray(lkRoom.activeSpeakers)
+          ? lkRoom.activeSpeakers
+          : [];
+      const lp = lkRoom.localParticipant;
+      const localMicActive = Boolean(
+        lp?.isMicrophoneEnabled &&
+          lp?.getTrackPublication?.(Track.Source.Microphone)?.isMuted === false &&
+          lp?.isSpeaking
+      );
+      const someoneSpeaking = localMicActive || speakers.length > 0;
+
+      if (someoneSpeaking) {
+        if (this._duckReleaseTimer) {
+          clearTimeout(this._duckReleaseTimer);
+          this._duckReleaseTimer = null;
+        }
+        this.setDucked(true, duckRatio);
+      } else if (this._voiceDucked && !this._duckReleaseTimer) {
+        this._duckReleaseTimer = setTimeout(() => {
+          this._duckReleaseTimer = null;
+          this.setDucked(false, duckRatio);
+        }, releaseDelayMs);
+      }
+    };
+
+    const onSpeakersChanged = (speakers) => evaluateSpeakers(speakers);
+    const onMuteChange = () => evaluateSpeakers();
+
+    lkRoom.on(RoomEvent.ActiveSpeakersChanged, onSpeakersChanged);
+    lkRoom.on(RoomEvent.TrackMuted, onMuteChange);
+    lkRoom.on(RoomEvent.TrackUnmuted, onMuteChange);
+    lkRoom.on(RoomEvent.LocalTrackPublished, onMuteChange);
+    lkRoom.on(RoomEvent.LocalTrackUnpublished, onMuteChange);
+
+    this._duckUnbind = () => {
+      lkRoom.off?.(RoomEvent.ActiveSpeakersChanged, onSpeakersChanged);
+      lkRoom.off?.(RoomEvent.TrackMuted, onMuteChange);
+      lkRoom.off?.(RoomEvent.TrackUnmuted, onMuteChange);
+      lkRoom.off?.(RoomEvent.LocalTrackPublished, onMuteChange);
+      lkRoom.off?.(RoomEvent.LocalTrackUnpublished, onMuteChange);
+    };
+
+    return () => this.unbindSpeakingDucking();
+  }
+
   pause() {
-    if (!this.isPlaying || this.isPaused) return;
+    if (this.isPaused && !this.isPlaying) return;
 
     if (this.mode === 'audio' && this.audioEl) {
       try {
         this.audioEl.pause();
-      } catch {
-        // Ignore pause error
-      }
+      } catch {}
     } else if (this.mode === 'synth') {
       this._synthOffsetSec = this.getCurrentTime();
       if (this.synthMasterGain && this.audioContext && this.audioContext.state !== 'closed') {
@@ -1438,11 +2023,16 @@ export class RoomMusicPlayer {
       }
     }
 
+    this.basePositionSec = this.getCurrentTime();
     this.isPaused = true;
     this.isPlaying = false;
+    this._emitState();
   }
 
   async resume() {
+    if (this.autoplayBlocked) {
+      return this.unlockAutoplay();
+    }
     if (!this.isPaused) return this.isPlaying;
 
     const epoch = this.epoch;
@@ -1457,32 +2047,34 @@ export class RoomMusicPlayer {
           audio.pause();
           return false;
         }
-      } catch {
+      } catch (err) {
+        if (err?.name === 'NotAllowedError') {
+          this.autoplayBlocked = true;
+          this.lastError = 'AUTOPLAY_BLOCKED';
+          this._armAutoplayGestureUnlock();
+          this._emitState();
+        }
         return false;
       }
     } else if (this.mode === 'synth') {
       if (this.audioContext?.state === 'suspended') {
         try {
           await this.audioContext.resume();
-        } catch {
-          // Ignore resume error
-        }
+        } catch {}
       }
       if (epoch !== this.epoch) return false;
-      if (this.synthMasterGain && this.audioContext && this.audioContext.state !== 'closed') {
-        try {
-          this.synthMasterGain.gain.setTargetAtTime(this.volume, this.audioContext.currentTime, 0.02);
-        } catch {
-          this.synthMasterGain.gain.value = this.volume;
-        }
-      }
+      this._applyCurrentGain();
       this._synthStartWallMs = Date.now();
+    } else if (this.mode === 'remote') {
+      // Remote stream resume tracks UI state
     } else {
       return false;
     }
 
+    this.startedAtMs = Date.now() - this.basePositionSec * 1000;
     this.isPaused = false;
     this.isPlaying = true;
+    this._emitState();
     return true;
   }
 
@@ -1494,6 +2086,10 @@ export class RoomMusicPlayer {
     this.publication = null;
     this.participant = null;
 
+    this._clearAutoplayGestureListener();
+    this.autoplayBlocked = false;
+    this._pendingAutoplayUnlock = null;
+
     this._stopSynthLoopOnly();
     this._stopHtmlAudioOnly();
     this._detachStreamDestination();
@@ -1501,15 +2097,15 @@ export class RoomMusicPlayer {
     if (this.synthMasterGain && this.audioContext && this.audioContext.state !== 'closed') {
       try {
         this.synthMasterGain.gain.cancelScheduledValues(this.audioContext.currentTime);
-        this.synthMasterGain.gain.value = this.volume;
-      } catch {
-        // Ignore gain reset error
-      }
+        this.synthMasterGain.gain.value = this._effectiveGainValue();
+      } catch {}
     }
 
     this.mode = 'idle';
     this.isPlaying = false;
     this.isPaused = false;
+    this.startedAtMs = 0;
+    this.basePositionSec = 0;
     this._synthOffsetSec = 0;
     this._synthStartWallMs = 0;
 
@@ -1525,6 +2121,7 @@ export class RoomMusicPlayer {
     })();
 
     this._unpublishPromise = unpublishTask;
+    this._emitState();
     await unpublishTask;
   }
 
@@ -1533,18 +2130,8 @@ export class RoomMusicPlayer {
     if (!Number.isFinite(numeric)) return;
     const normalized = numeric > 1 ? Math.min(1, numeric / 100) : Math.max(0, Math.min(1, numeric));
     this.volume = normalized;
-
-    if (this.audioEl && !this.sourceNode) {
-      this.audioEl.volume = normalized;
-    }
-    if (this.synthMasterGain && this.audioContext && this.audioContext.state !== 'closed') {
-      const targetGain = this.isPaused && this.mode === 'synth' ? 0 : normalized;
-      try {
-        this.synthMasterGain.gain.setTargetAtTime(targetGain, this.audioContext.currentTime, 0.02);
-      } catch {
-        this.synthMasterGain.gain.value = targetGain;
-      }
-    }
+    this._applyCurrentGain();
+    this._emitState();
   }
 
   getVolume() {
@@ -1560,6 +2147,13 @@ export class RoomMusicPlayer {
       if (!this.isPlaying) return 0;
       const delta = Math.max(0, (Date.now() - this._synthStartWallMs) / 1000);
       return Math.min(this._synthDurationSec, this._synthOffsetSec + delta);
+    }
+    if (this.mode === 'remote') {
+      if (this.isPaused) return this.basePositionSec;
+      if (!this.isPlaying) return 0;
+      const dur = this.getDuration();
+      const elapsed = Math.max(0, (Date.now() - this.startedAtMs) / 1000);
+      return dur > 0 ? Math.min(dur, elapsed) : elapsed;
     }
     return 0;
   }
@@ -1581,17 +2175,26 @@ export class RoomMusicPlayer {
 
   seekTo(seconds) {
     const target = Math.max(0, Number(seconds) || 0);
+    const dur = this.getDuration();
+    const clamped = dur > 0 ? Math.min(dur, target) : target;
+    this.basePositionSec = clamped;
+    this.startedAtMs = Date.now() - clamped * 1000;
+
     if (this.mode === 'audio' && this.audioEl) {
-      const dur = this.getDuration();
-      this.audioEl.currentTime = dur > 0 ? Math.min(dur, target) : target;
+      try {
+        this.audioEl.currentTime = clamped;
+      } catch {}
     } else if (this.mode === 'synth') {
-      this._synthOffsetSec = Math.min(this._synthDurationSec, target);
+      this._synthOffsetSec = Math.min(this._synthDurationSec, clamped);
       this._synthStartWallMs = Date.now();
     }
+    this._emitState();
   }
 
   cleanup() {
     this.onEnded = null;
+    this.unbindSpeakingDucking();
+    this._stopActiveSfx();
     void this.stop();
     this.currentTrack = null;
 
@@ -1599,10 +2202,12 @@ export class RoomMusicPlayer {
       const ctx = this.audioContext;
       this.audioContext = null;
       this.synthMasterGain = null;
+      this.sfxGainNode = null;
       if (ctx.state !== 'closed') {
         Promise.resolve(ctx.close()).catch(() => {});
       }
     }
+    this._emitState();
   }
 
   destroy() {

@@ -15,15 +15,25 @@ export default function GlobalMessageComposer({
   setIsGlobalMsgMode,
   templatesBelow = false,
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const dir = i18n.dir();
+  const isRtl = dir === 'rtl';
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      if (!globalMsgText?.trim() || sendingGlobalMsg || globalMsgCooldown) return;
+      e.preventDefault();
+      sendGlobalMessage?.();
+    }
+  };
 
   return (
-    <div className="relative famo-global-composer">
+    <div dir={dir} className="relative famo-global-composer">
       {showTemplates && (
         <div
           className={
             (templatesBelow ? 'top-full mt-2 ' : 'bottom-full mb-2 ') +
-            `absolute left-0 right-0 z-50
+            `absolute inset-x-0 z-50
             bg-slate-900/95 backdrop-blur-md rounded-2xl shadow-2xl
             border border-amber-500/20 overflow-hidden`
           }
@@ -34,7 +44,7 @@ export default function GlobalMessageComposer({
             </span>
           </div>
           <div className="p-2 space-y-1 max-h-[200px] overflow-y-auto">
-            {GLOBAL_MESSAGE_TEMPLATES.map(template => {
+            {GLOBAL_MESSAGE_TEMPLATES.map((template) => {
               const templateText = t(`s2.roomChat.templateText_${template.id}`);
               const templateHint = t(`s2.roomChat.templateHint_${template.id}`);
               return (
@@ -45,11 +55,10 @@ export default function GlobalMessageComposer({
                     setGlobalMsgText(templateText);
                     setShowTemplates(false);
                   }}
-                  className="w-full text-left px-3 py-2 rounded-xl
-                    hover:bg-white/10 transition text-sm text-white/80"
+                  className="w-full text-start px-3 py-2 rounded-xl hover:bg-white/10 transition text-sm text-white/80"
                 >
                   {templateText}
-                  <span className="text-white/40 text-xs ml-1">
+                  <span className="text-white/40 text-xs ms-1">
                     {templateHint}
                   </span>
                 </button>
@@ -64,9 +73,11 @@ export default function GlobalMessageComposer({
           <input
             className="global-message-input"
             type="text"
+            dir="auto"
             value={globalMsgText}
             maxLength={100}
-            onChange={e => {
+            onKeyDown={handleKeyDown}
+            onChange={(e) => {
               if ([...e.target.value].length <= 100) setGlobalMsgText(e.target.value);
             }}
             placeholder={t('s2.roomChat.globalMessagePlaceholder')}
@@ -81,7 +92,7 @@ export default function GlobalMessageComposer({
         </div>
         <button
           type="button"
-          onClick={() => setShowTemplates(prev => !prev)}
+          onClick={() => setShowTemplates((prev) => !prev)}
           className="global-message-templates"
           title={t('s2.roomChat.templatesTitle')}
           aria-label={t('s2.roomChat.chooseTemplateAria')}
@@ -95,7 +106,11 @@ export default function GlobalMessageComposer({
           disabled={!globalMsgText.trim() || sendingGlobalMsg || globalMsgCooldown}
           className="global-message-send"
         >
-          {sendingGlobalMsg ? <Loader2 className="w-3 h-3 animate-spin" /> : '→'}
+          {sendingGlobalMsg ? (
+            <Loader2 className="w-3 h-3 animate-spin" />
+          ) : (
+            <span aria-hidden="true">{isRtl ? '←' : '→'}</span>
+          )}
         </button>
         <button
           type="button"

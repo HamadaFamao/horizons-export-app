@@ -37,6 +37,7 @@ export default function RoomMusicPanel({
   playLicensedTrack,
   pauseRoomMusic,
   resumeRoomMusic,
+  seekRoomMusic = null,
   stopMusic,
   musicProgress = 0,
   roomMusicPlayer,
@@ -61,6 +62,9 @@ export default function RoomMusicPanel({
   const [catalogVersion, setCatalogVersion] = useState(0);
   const [notice, setNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [musicAutoplayBlocked, setMusicAutoplayBlocked] = useState(() =>
+    Boolean(roomMusicPlayer?.autoplayBlocked)
+  );
 
   // DMCA / Copyright Report dialog state
   const [reportTarget, setReportTarget] = useState(null);
@@ -77,6 +81,18 @@ export default function RoomMusicPanel({
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!roomMusicPlayer || typeof roomMusicPlayer.subscribe !== 'function') {
+      setMusicAutoplayBlocked(Boolean(roomMusicPlayer?.autoplayBlocked));
+      return undefined;
+    }
+    return roomMusicPlayer.subscribe((snap) => {
+      if (mountedRef.current) {
+        setMusicAutoplayBlocked(Boolean(snap?.autoplayBlocked));
+      }
+    });
+  }, [roomMusicPlayer]);
 
   // Hydrate track metadata registry when opening directly into a populated Room Playlist
   useEffect(() => {
@@ -250,7 +266,7 @@ export default function RoomMusicPanel({
     <div
       dir={isRtl ? 'rtl' : 'ltr'}
       className={
-        embedded ? 'room-music-panel relative' : 'room-music-panel fixed inset-0 z-[85]'
+        embedded ? 'room-music-panel relative' : 'room-music-panel fixed inset-0 z-[92]'
       }
       onClick={() => setShowMusicPanel?.(false)}
     >
@@ -258,8 +274,9 @@ export default function RoomMusicPanel({
       <div
         className={
           (embedded ? 'relative ' : 'absolute inset-x-0 bottom-0 sm:max-w-lg sm:mx-auto ') +
-          'bg-slate-900 border-t sm:border border-white/10 rounded-t-3xl shadow-2xl max-h-[85vh] flex flex-col overflow-hidden text-white'
+          'bg-slate-900 border-t sm:border border-white/10 rounded-t-3xl shadow-2xl max-h-[min(85dvh,calc(100dvh-2rem))] flex flex-col overflow-hidden text-white'
         }
+        style={embedded ? undefined : { paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-center pt-2 pb-1 shrink-0">
@@ -294,6 +311,30 @@ export default function RoomMusicPanel({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Autoplay Blocked Prompt (Listener Tap-to-Hear) */}
+        {musicAutoplayBlocked && (
+          <div className="px-4 py-2.5 bg-amber-500/20 border-b border-amber-400/30 flex items-center justify-between gap-2 shrink-0">
+            <span className="text-xs font-semibold text-amber-100">
+              {t('s2.roomCore.tapToHearRoomMusic', {
+                defaultValue: 'Tap to hear room music',
+              })}
+            </span>
+            <button
+              type="button"
+              onClick={async () => {
+                const unlocked = await roomMusicPlayer?.unlockAutoplay?.();
+                if (mountedRef.current && unlocked) {
+                  setMusicAutoplayBlocked(false);
+                  setMusicPlaying?.(true);
+                }
+              }}
+              className="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-bold shrink-0 transition cursor-pointer"
+            >
+              {t('s2.roomCore.enableMusic', { defaultValue: 'Enable Music' })}
+            </button>
+          </div>
+        )}
 
         {/* Now Playing Bar */}
         {nowPlayingMeta && (
@@ -363,7 +404,7 @@ export default function RoomMusicPanel({
                       title={t('music_lib.controls.previous', { defaultValue: 'Previous' })}
                       aria-label={t('music_lib.controls.previous', { defaultValue: 'Previous' })}
                     >
-                      <SkipBack className="w-3.5 h-3.5" />
+                      <SkipBack className={`w-3.5 h-3.5 ${isRtl ? '-scale-x-100' : ''}`} />
                     </button>
 
                     <button
@@ -403,7 +444,7 @@ export default function RoomMusicPanel({
                       title={t('music_lib.controls.next', { defaultValue: 'Next' })}
                       aria-label={t('music_lib.controls.next', { defaultValue: 'Next' })}
                     >
-                      <SkipForward className="w-3.5 h-3.5" />
+                      <SkipForward className={`w-3.5 h-3.5 ${isRtl ? '-scale-x-100' : ''}`} />
                     </button>
 
                     <button
@@ -450,7 +491,12 @@ export default function RoomMusicPanel({
                   const percent = Number(e.target.value) / 100;
                   const duration = roomMusicPlayer.getDuration?.() || 0;
                   if (duration > 0) {
-                    roomMusicPlayer.seekTo(percent * duration);
+                    const targetSec = percent * duration;
+                    if (seekRoomMusic) {
+                      void seekRoomMusic(targetSec);
+                    } else {
+                      roomMusicPlayer.seekTo(targetSec);
+                    }
                   }
                 }}
                 className="mt-2 w-full accent-emerald-400 cursor-pointer"
@@ -570,16 +616,40 @@ export default function RoomMusicPanel({
             queuedUrls={playlistUrls}
             addingQueueUrl={addingTrackUrl}
             previewVolume={musicVolume}
+            onBeforePreview={async () => {
+              if (musicPlaying) {
+                if (pauseRoomMusic) {
+                  await Promise.resolve(pauseRoomMusic()).catch(() => {});
+                } else {
+                  roomMusicPlayer?.pause?.();
+                  setMusicPlaying?.(false);
+                }
+              }
+            }}
             onTracksLoaded={handleTracksLoaded}
             onUploadOpenChange={handleUploadOpenChange}
-            onTrackUploaded={(createdTrack) => {
+            onTrackUploaded={async (createdTrack) => {
               setCatalogVersion((v) => v + 1);
               if (
                 canModerate &&
                 addLicensedTrackToPlaylist &&
                 createdTrack?.track_kind !== 'sfx'
               ) {
-                void addLicensedTrackToPlaylist(createdTrack);
+                try {
+                  const res = await addLicensedTrackToPlaylist(createdTrack);
+                  if (res && (res.error || res.success === false)) {
+                    throw res.error || new Error('playlist_add_failed');
+                  }
+                } catch (err) {
+                  if (mountedRef.current) {
+                    setErrorMsg(
+                      err?.message ||
+                        t('music_lib.room.add_playlist_failed', {
+                          defaultValue: 'Uploaded to My Library, but could not add to room playlist.',
+                        })
+                    );
+                  }
+                }
               }
             }}
             onReportTrack={handleReportTrack}

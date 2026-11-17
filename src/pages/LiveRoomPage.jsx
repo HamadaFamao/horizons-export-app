@@ -13,13 +13,14 @@ import {getGiftTier} from '@/lib/roomGiftTier';
 import RoomMusicPanel from '@/components/room/RoomMusicPanel';
 import { giftRequest } from '@/lib/giftRequest';
 import { communityMessageRequest } from '@/lib/communityGlobalMessage';
-import { roomLockRequest } from '@/lib/roomLockRequest';
+import { roomLockRequest, roomLockError } from '@/lib/roomLockRequest';
 import VipBadge from '@/components/VipBadge';
 import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import { supabase } from "@/lib/supabaseClient";
+import { tickSurfaceDemoVisitors } from "@/lib/demoVisitorsService";
 import { ROOM_EMOJIS } from "@/lib/roomEmojis";
 import { useAuth } from "@/contexts/AuthContext";
 import useStaffBenefits from '@/hooks/useStaffBenefits';
@@ -27,19 +28,26 @@ import { useMiniRoom } from "@/contexts/MiniRoomContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import GiftPanel from "@/components/room/GiftPanel";
-import { isGiftRecipientUnavailable } from '@/lib/roomGiftErrors';
+import { isGiftRecipientUnavailable, roomGiftErrorMessage } from '@/lib/roomGiftErrors';
 import { getLevelFromXp } from "@/lib/xpLevelUtils";
 import PeopleInRoomButton from "@/components/room/PeopleInRoomButton";
 import PeopleInRoomModal from "@/components/room/PeopleInRoomModal";
 import MicRequestsButton from "@/components/room/MicRequestsButton";
 import MicRequestsModal from "@/components/room/MicRequestsModal";
 import PkButton from "@/components/room/PkButton";
-import PkModal from "@/components/room/PkModal";
+import PkModal, { PkHudCard, getLocalizedPkError } from "@/components/room/PkModal";
 import UserCardModal from "@/components/room/UserCardModal";
 import { fetchUserWallet } from "@/lib/walletUtils";
 import { connectVoice } from "@/lib/livekit";
 import { requestVoiceContext } from "@/lib/voiceContextProtocol.mjs";
-import { VOICE_FILTERS, applyVoiceFilter, cleanupFilters, setFilterMuted } from "@/lib/voiceFilters";
+import {
+  VOICE_FILTERS,
+  applyVoiceFilter,
+  applyLiveKitVoiceFilter,
+  cleanupLiveKitVoiceFilter,
+  cleanupFilters,
+  setFilterMuted,
+} from "@/lib/voiceFilters";
 import {
   roomMusicPlayer,
   isLicensedAudioUrl,
@@ -236,6 +244,7 @@ const SPARKLE_CSS = `
 }
 .gift-bounce {
   /* Removed: emoji animation CSS (wiggle, bounce, pulse, spin, shake, float) -- now handled by Lottie */
+}
 @keyframes marquee {
   0%   { transform: translateX(100%); }
   100% { transform: translateX(-100%); }
@@ -314,19 +323,42 @@ const PK_AUDIO_TRACKS = [
   '/sounds/pk-audio/crowd.mp3',
 ];
 
-export default function LiveRoomPage() {
+export default function LiveRoomPage({ persistentRoomId = null, isMinimized = false }) {
   // ==========================================
   // 1. Contexts & Router
   // ==========================================
   const { t } = useTranslation();
-  const { roomId } = useParams();
+  const { roomId: paramRoomId } = useParams();
+  const roomId = persistentRoomId || paramRoomId;
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const isRouteForThisRoom = Boolean(roomId && location.pathname === `/rooms/${roomId}`);
+  const urlInviteToken = isRouteForThisRoom ? (searchParams.get("invite") || null) : null;
+  const inviteTokenRef = useRef({ roomId: null, token: null });
+  if (inviteTokenRef.current.roomId !== roomId) {
+    inviteTokenRef.current = { roomId, token: urlInviteToken };
+  } else if (urlInviteToken) {
+    inviteTokenRef.current.token = urlInviteToken;
+  }
   const navigate = useNavigate();
   const { user } = useAuth();
   const staffPractice = useStaffPractice(user?.id);
   const staffPracticeRef = useRef(staffPractice);
   staffPracticeRef.current = staffPractice;
   const staffBenefits = useStaffBenefits(user?.id);
-  const { setMiniRoomActive, setRoomData, miniRoomActive } = useMiniRoom();
+  const {
+    miniRoomActive,
+    setMiniRoomActive,
+    roomData,
+    setRoomData,
+    activeRoomId,
+    minimizeRoom,
+    closeAndExitRoom,
+    roomControls,
+    updateRoomControls,
+    registerExitHandler,
+    registerControlActions,
+  } = useMiniRoom();
 
   const getGiftDisplayName = useCallback(
     (gift) =>
@@ -399,29 +431,88 @@ export default function LiveRoomPage() {
     [t]
   );
 
-  const getLocalizedRoomLockError = useCallback(
-    (error) => {
-      const message = String(error?.message || "");
-      if (message.includes("insufficient_coins")) return t("s2.liveRoom.lockErrInsufficientCoins");
-      if (message.includes("room_management_required")) return t("s2.liveRoom.lockErrManagementRequired");
-      if (message.includes("active_lock_plan_required")) return t("s2.liveRoom.lockErrPlanRequired");
-      if (message.includes("invalid_lock_pin")) return t("s2.liveRoom.lockErrInvalidPin");
-      return t("s2.liveRoom.lockErrUnconfirmed");
+  const getLocalizedGiftError = useCallback(
+    (error) => roomGiftErrorMessage(error, t),
+    [t]
+  );
+
+  const getLocalizedJoinError = useCallback(
+    (errorOrData) => {
+      const code = String(
+        errorOrData?.error ||
+        errorOrData?.error_code ||
+        errorOrData?.message ||
+        errorOrData ||
+        ""
+      );
+      const lower = code.toLowerCase();
+      const retryAfter = Number(errorOrData?.retry_after || 0);
+      if (lower.includes("pin_retry_later") || retryAfter > 0) {
+        return {
+          needsPin: true,
+          message: t("s2.liveRoom.pinRetryLater", { seconds: retryAfter || 30 }),
+        };
+      }
+      if (lower.includes("invalid_invite") || lower.includes("invite_expired") || lower.includes("invite_revoked")) {
+        return { needsPin: true, message: t("s2.liveRoom.invalidOrExpiredInvite") };
+      }
+      if (lower.includes("incorrect") && lower.includes("pin")) {
+        return { needsPin: true, message: t("s2.liveRoom.incorrectPin") };
+      }
+      if (lower.includes("invalid_pin") || lower.includes("invalid_lock_pin")) {
+        return { needsPin: true, message: t("s2.liveRoom.enterValid4DigitPin") };
+      }
+      if (lower.includes("pin_required") || lower.includes("room_locked") || /\bpin\b/i.test(code)) {
+        return { needsPin: true, message: "" };
+      }
+      if (lower.includes("banned")) {
+        return { needsPin: false, message: t("s2.liveRoom.bannedFromRoom") };
+      }
+      if (lower.includes("kicked")) {
+        return { needsPin: false, message: t("s2.liveRoom.kickedFromRoom") };
+      }
+      if (lower.includes("room_not_found") || lower.includes("room_inactive")) {
+        return { needsPin: false, message: t("s2.liveRoom.roomNotFound") };
+      }
+      return { needsPin: false, message: t("s2.liveRoom.failedJoinRoom") };
     },
     [t]
   );
 
-  const getLocalizedGiftError = useCallback(
-    (error) => {
-      if (isGiftRecipientUnavailable(error)) return t("s2.liveRoom.giftErrHostUnavailable");
-      const code = error?.error_code || error?.error || error?.message || error;
-      if (code === "not_authenticated") return t("s2.liveRoom.giftErrNotAuth");
-      if (code === "cannot_gift_yourself") return t("s2.liveRoom.giftErrSelf");
-      if (code === "insufficient_coins") return t("s2.liveRoom.giftErrInsufficientCoins");
-      if (code === "gift_not_found") return t("s2.liveRoom.giftErrNotFound");
-      if (code === "gift_not_available_in_room") return t("s2.liveRoom.giftErrNotAvailableInRoom");
-      if (String(code || "").startsWith("Gift not in bag")) return t("s2.liveRoom.giftErrOutOfStock");
-      return t("s2.liveRoom.giftErrDeliveryFailed");
+  const getLocalizedRpcError = useCallback(
+    (error, fallbackKey = "s2.liveRoom.failedGeneric") => {
+      const code = String(
+        error?.error_code ||
+        error?.error ||
+        error?.message ||
+        error ||
+        ""
+      ).trim();
+      const lower = code.toLowerCase();
+      if (!code) return t(fallbackKey);
+      if (lower === "not_in_room") return t("s2.liveRoom.notInRoomError");
+      if (lower === "not_authenticated") return t("s2.liveRoom.giftErrNotAuth");
+      if (lower.includes("room_management_required") || lower.includes("not_authorized") || lower.includes("forbidden") || lower.includes("permission")) {
+        return t("s2.liveRoom.notAllowed");
+      }
+      if (lower.includes("seat_locked")) return t("s2.liveRoom.seatLocked");
+      if (lower.includes("seat_occupied") || lower.includes("seat_not_available")) {
+        return t("s2.liveRoom.seatNotAvailable");
+      }
+      if (lower.includes("already_on_mic")) return t("s2.liveRoom.alreadyOnMic");
+      if (lower.includes("chat_disabled") || lower.includes("chat_locked")) {
+        return t("s2.roomChat.chatDisabledByHost");
+      }
+      if (lower.includes("muted")) return t("s2.roomChat.mutedByModeration");
+      if (lower.includes("receiver_not_in_room")) return t("s2.liveRoom.receiverLeftRoom");
+      if (lower.includes("cannot_gift_demo_visitor")) return t("s2.liveRoom.cannotGiftDemoVisitor");
+      if (lower.includes("pk_already_active")) return t("s2.liveRoom.pkAlreadyActive");
+      if (lower.includes("invalid_pk_duration")) return t("s2.liveRoom.invalidPkDuration");
+      if (lower.includes("not_enough") || lower.includes("participant")) {
+        return t("s2.liveRoom.selectedSeatsNeedUsers");
+      }
+      if (lower.includes("not_active_in_room")) return t("s2.liveRoom.notActiveInRoom");
+      return t(fallbackKey);
     },
     [t]
   );
@@ -439,7 +530,21 @@ export default function LiveRoomPage() {
   const roomBackgroundInputRef = useRef(null);
   const roomBackgroundVipInputRef = useRef(null);
 
-  const miniRoomActiveRef = useRef(false);
+  const miniRoomActiveRef = useRef(Boolean(isMinimized || miniRoomActive));
+  const isMinimizedRef = useRef(Boolean(isMinimized));
+  isMinimizedRef.current = Boolean(isMinimized);
+  miniRoomActiveRef.current = Boolean(isMinimized || miniRoomActive);
+  const voiceContextIdRef = useRef(null);
+  const roomRef = useRef(null);
+  const roomResetAtRef = useRef(null);
+  const lastChatClearedAtRef = useRef(0);
+  const retireChannelsRef = useRef(null);
+  const unloadSentRef = useRef(false);
+  const exitPromiseRef = useRef(null);
+  const exitCompletedRef = useRef(false);
+  const pkScoredGiftIdsRef = useRef(new Set());
+  const pkScoreSyncTimerRef = useRef(null);
+  const largeGiftBannerQueueRef = useRef([]);
   const activeLudoSessionIdRef = useRef(null);
   const accessTokenRef = useRef(null);
   const livekitRoomRef = useRef(null);
@@ -494,19 +599,29 @@ export default function LiveRoomPage() {
   // ==========================================
   const [joinTime] = useState(Date.now());
   const [room, setRoom] = useState(null);
+  roomRef.current = room;
   const [currentUserProfile, setCurrentUserProfile] = useState(null);
-  const [micMode, setMicMode] = useState("request");
+  const [micMode, setMicMode] = useState("requests");
   const [activeSpeakers, setActiveSpeakers] = useState({});
   const [voiceStatus, setVoiceStatus] = useState("idle");
   const [voiceAudioBlocked, setVoiceAudioBlocked] = useState(false);
   const [voiceError, setVoiceError] = useState(null);
   const [isMicMuted, setIsMicMuted] = useState(true);
+  const [isSpeakerMuted, setIsSpeakerMuted] = useState(false);
+  const isSpeakerMutedRef = useRef(false);
+  isSpeakerMutedRef.current = isSpeakerMuted;
   const [mutedUsers, setMutedUsers] = useState({});
   const [micSeats, setMicSeats] = useState([]);
   const [micRequests, setMicRequests] = useState([]);
   const [myMicInvites, setMyMicInvites] = useState([]);
   const [activeParticipants, setActiveParticipants] = useState([]);
+  const [demoVisitors, setDemoVisitors] = useState([]);
   const [participantsMap, setParticipantsMap] = useState({});
+  const [accessDeniedMessage, setAccessDeniedMessage] = useState("");
+  const [roomJumpTarget, setRoomJumpTarget] = useState(null);
+  const [inAppDialog, setInAppDialog] = useState(null);
+  const [inAppPromptValue, setInAppPromptValue] = useState("");
+  const [roomAdminsMap, setRoomAdminsMap] = useState(new Map());
   const [showPeople, setShowPeople] = useState(false);
   const [currentPeopleRanked, setCurrentPeopleRanked] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -623,8 +738,9 @@ export default function LiveRoomPage() {
   }, []);
 
   const addToGlobalMsgQueue = useCallback((notif) => {
+    if (!notif?.room_id) return;
     setGlobalMsgQueue(prev => {
-      const newRepeated = Array(10).fill({ ...notif });
+      const newRepeated = Array(2).fill({ ...notif });
 
       if (prev.length === 0) {
         setTimeout(() => processGlobalMsgQueue(), 100);
@@ -649,6 +765,7 @@ export default function LiveRoomPage() {
     const { data } = await supabase
       .from('global_messages')
       .select('*')
+      .not('room_id', 'is', null)
       .gte('created_at', sixtySecsAgo)
       .order('created_at', { ascending: false })
       .limit(1)
@@ -656,7 +773,7 @@ export default function LiveRoomPage() {
 
     console.log('[GLOBAL_MSG_FETCH_RESULT]', data);
 
-    if (!data) return;
+    if (!data || !data.room_id) return;
 
     const { data: profile } = await supabase
       .from('v_user_profile_public')
@@ -677,7 +794,7 @@ export default function LiveRoomPage() {
       created_at: data.created_at,
     };
 
-    const repeatsLeft = Math.max(1, Math.floor(timeLeft / 8000));
+    const repeatsLeft = Math.min(2, Math.max(1, Math.floor(timeLeft / 8000)));
     for (let i = 0; i < repeatsLeft; i++) {
       addToGlobalMsgQueue(notif);
     }
@@ -692,6 +809,7 @@ export default function LiveRoomPage() {
         async (payload) => {
           if (!payload?.new) return;
           const msg = payload.new;
+          if (!msg.room_id) return;
 
           const { data: profile } = await supabase
             .from('v_user_profile_public')
@@ -720,6 +838,35 @@ export default function LiveRoomPage() {
     };
   }, [addToGlobalMsgQueue]);
 
+  const showNextLargeGiftBanner = useCallback(() => {
+    if (!mountedRef.current) return;
+    if (largeGiftBannerQueueRef.current.length === 0) {
+      setLargeGiftBanner(null);
+      largeGiftBannerTimerRef.current = null;
+      return;
+    }
+    const nextBanner = largeGiftBannerQueueRef.current.shift();
+    setLargeGiftBanner(nextBanner);
+    if (largeGiftBannerTimerRef.current) {
+      clearTimeout(largeGiftBannerTimerRef.current);
+    }
+    largeGiftBannerTimerRef.current = setTimeout(() => {
+      largeGiftBannerTimerRef.current = null;
+      showNextLargeGiftBanner();
+    }, 8000);
+  }, []);
+
+  const enqueueLargeGiftBanner = useCallback((banner) => {
+    if (!banner) return;
+    largeGiftBannerQueueRef.current.push(banner);
+    if (largeGiftBannerQueueRef.current.length > 20) {
+      largeGiftBannerQueueRef.current = largeGiftBannerQueueRef.current.slice(-20);
+    }
+    if (!largeGiftBannerTimerRef.current) {
+      showNextLargeGiftBanner();
+    }
+  }, [showNextLargeGiftBanner]);
+
   const globalGiftChannelRef = useRef(null);
   const globalGiftSeenRef = useRef(new Set());
   const receiveGlobalGiftRef = useRef(null);
@@ -747,11 +894,7 @@ export default function LiveRoomPage() {
               animation_duration_ms: payload.animation_duration_ms }].slice(-20));
           }
 
-          // Show banner
-          if (largeGiftBannerTimerRef.current) {
-            clearTimeout(largeGiftBannerTimerRef.current);
-          }
-          setLargeGiftBanner({
+          enqueueLargeGiftBanner({
             senderName: payload.sender_name,
             senderAvatar: payload.sender_avatar,
             receiverName: payload.receiver_name,
@@ -764,9 +907,6 @@ export default function LiveRoomPage() {
             roomId: payload.room_id,
             isGlobal,
           });
-          largeGiftBannerTimerRef.current = setTimeout(() => {
-            setLargeGiftBanner(null);
-          }, 10000);
         };
     receiveGlobalGiftRef.current = receiveGlobalGift;
     const globalGiftChannel = supabase.channel('global_large_gifts')
@@ -778,7 +918,7 @@ export default function LiveRoomPage() {
       globalGiftChannelRef.current = null;
       supabase.removeChannel(globalGiftChannel);
     };
-  }, [roomId]);
+  }, [roomId, enqueueLargeGiftBanner]);
 
   const fetchRoomFollowState = async () => {
     if (!roomId) return;
@@ -989,61 +1129,110 @@ return {
   const [roomRole, setRoomRole] = useState('guest');
   const [moderatorsMap, setModeratorsMap] = useState(new Map());
   const buildModeratorsMap = (rows = []) =>
-  new Map(rows.map((row) => [String(row.user_id), true]));
+    new Map(rows.map((row) => [String(row.user_id), String(row.role || 'mod').toLowerCase()]));
   const [kickOpen, setKickOpen] = useState(false);
   const [kickTargetId, setKickTargetId] = useState(null);
   const [kickBusy, setKickBusy] = useState(false);
-  async function fetchCurrentPeopleRanked(targetRoomId) {
-  if (!targetRoomId) {
-    setCurrentPeopleRanked([]);
-    return;
-  }
 
-  const onlineUsers = Array.isArray(activeParticipants) ? activeParticipants : [];
-  const onlineIds = [...new Set(onlineUsers.map((p) => p.user_id).filter(Boolean))];
+  const activeDemoVisitors = useMemo(() => {
+    const realIds = new Set(
+      (activeParticipants || []).map((p) => String(p.user_id || p.id))
+    );
+    const now = Date.now();
+    return (demoVisitors || []).filter((v) => {
+      const uid = String(v?.user_id || v?.id || "");
+      if (!uid || realIds.has(uid)) return false;
+      if (v?.leave_after) {
+        const leaveAt = new Date(v.leave_after).getTime();
+        if (Number.isFinite(leaveAt) && leaveAt <= now) return false;
+      }
+      return true;
+    });
+  }, [demoVisitors, activeParticipants]);
 
-  if (!onlineIds.length) {
-    setCurrentPeopleRanked([]);
-    return;
-  }
-
-  const { data: sendersRows, error } = await supabase
-    .from("v_room_top_senders_alltime")
-    .select("*")
-    .eq("room_id", targetRoomId);
-
-  if (error) {
-    console.error("current people ranking error:", error);
-    setCurrentPeopleRanked([]);
-    return;
-  }
-
-  const sendersMap = new Map(
-    (sendersRows || []).map((row) => [row.sender_id, Number(row.total_coins || 0)])
+  const visibleParticipants = useMemo(
+    () => [...(activeParticipants || []), ...activeDemoVisitors],
+    [activeParticipants, activeDemoVisitors]
   );
 
-  const merged = onlineUsers.map((p) => ({
-    user_id: p.user_id,
-    name: p.display_name || t("s2.liveRoom.defaultUser"),
-    avatar: p.avatar_url || "",
-    is_host: p.user_id === room?.owner_user_id,
-    support_coins: sendersMap.get(p.user_id) || 0,
-    identity: p.raw_profile, // Reuse already-loaded profile for visual badges only.
-  }));
-
-  merged.sort((a, b) => {
-    if ((b.support_coins || 0) !== (a.support_coins || 0)) {
-      return (b.support_coins || 0) - (a.support_coins || 0);
+  async function fetchCurrentPeopleRanked(targetRoomId) {
+    if (!targetRoomId) {
+      setCurrentPeopleRanked([]);
+      return;
     }
-    return String(a.name || "").localeCompare(String(b.name || ""));
-  });
 
-  setCurrentPeopleRanked(merged);
-}
-useEffect(() => {
-  if (!roomId) return;
-  fetchCurrentPeopleRanked(roomId);
-}, [roomId, activeParticipants, room?.owner_user_id]);
+    const onlineUsers = Array.isArray(visibleParticipants) ? visibleParticipants : [];
+    const onlineIds = [...new Set(onlineUsers.map((p) => p.user_id).filter(Boolean))];
+
+    if (!onlineIds.length) {
+      setCurrentPeopleRanked([]);
+      return;
+    }
+
+    let sendersMap = new Map();
+    try {
+      const { data: sendersRows, error } = await supabase
+        .from("v_room_top_senders_alltime")
+        .select("*")
+        .eq("room_id", targetRoomId);
+
+      if (!error && Array.isArray(sendersRows)) {
+        sendersMap = new Map(
+          sendersRows.map((row) => [String(row.sender_id), Number(row.total_coins || 0)])
+        );
+      }
+    } catch (err) {
+      console.warn("current people ranking error:", err);
+    }
+
+    const merged = onlineUsers.map((p) => {
+      const uidStr = String(p.user_id || "");
+      const isHost = !!(room?.owner_user_id && uidStr === String(room.owner_user_id));
+      const roleStr = roomAdminsMap.has(uidStr)
+        ? "admin"
+        : moderatorsMap.has(uidStr)
+          ? "mod"
+          : null;
+      return {
+        user_id: p.user_id,
+        id: p.user_id,
+        name: p.display_name || p.name || t("s2.liveRoom.defaultUser"),
+        display_name: p.display_name || p.name || t("s2.liveRoom.defaultUser"),
+        avatar: p.avatar_url || "",
+        avatar_url: p.avatar_url || null,
+        is_host: isHost,
+        is_mod: roleStr === "mod",
+        is_room_admin: roleStr === "admin",
+        roleLabel: isHost
+          ? t("s2.liveRoom.roleHost")
+          : roleStr === "admin"
+            ? t("s2.liveRoom.roleAdmin")
+            : roleStr === "mod"
+              ? t("s2.liveRoom.roleMod")
+              : null,
+        is_demo_visitor: !!p.is_demo_visitor,
+        support_coins: p.is_demo_visitor ? 0 : (sendersMap.get(uidStr) || 0),
+        identity: p.raw_profile, // Reuse already-loaded profile for visual badges only.
+      };
+    });
+
+    merged.sort((a, b) => {
+      if (Boolean(a.is_demo_visitor) !== Boolean(b.is_demo_visitor)) {
+        return a.is_demo_visitor ? 1 : -1;
+      }
+      if ((b.support_coins || 0) !== (a.support_coins || 0)) {
+        return (b.support_coins || 0) - (a.support_coins || 0);
+      }
+      return String(a.name || "").localeCompare(String(b.name || ""));
+    });
+
+    setCurrentPeopleRanked(merged);
+  }
+  useEffect(() => {
+    if (!roomId) return;
+    fetchCurrentPeopleRanked(roomId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roomId, visibleParticipants, room?.owner_user_id, moderatorsMap, roomAdminsMap]);
 
   const [kickMinutes, setKickMinutes] = useState(10);
   const [banOpen, setBanOpen] = useState(false);
@@ -1192,7 +1381,6 @@ useEffect(() => {
     leaderboardTab === "weekly" ? "weekly" : "alltime"
   );
 }, [roomId, leaderboardTab]);
-  const [miniRoomMode, setMiniRoomMode] = useState(false);
   const [giftPanelOpen, setGiftPanelOpen] = useState(false);
   const [giftPanelTarget, setGiftPanelTarget] = useState(null);
   const [userWalletCoins, setUserWalletCoins] = useState(0);
@@ -1239,6 +1427,7 @@ useEffect(() => {
   const [pkDisplaySides, setPkDisplaySides] = useState({ A: [], B: [] });
   const [pkLoading, setPkLoading] = useState(false);
   const [pkBusy, setPkBusy] = useState(false);
+  const [pkError, setPkError] = useState("");
   const [pkRemainingMs, setPkRemainingMs] = useState(0);
   const [showPkModal, setShowPkModal] = useState(false);
   const [showGamesLobby, setShowGamesLobby] = useState(false);
@@ -1377,7 +1566,7 @@ useEffect(() => {
     const users = [];
     const seen = new Set();
     (effectiveSeats || []).forEach(seat => {
-      if (seat.user_id && seat.user_id !== user?.id && !seen.has(seat.user_id)) {
+      if (seat.user_id && String(seat.user_id) !== String(user?.id) && !seat.occupant?.is_demo_visitor && !seen.has(seat.user_id)) {
         seen.add(seat.user_id);
         users.push(seat.occupant || { id: seat.user_id, user_id: seat.user_id, name: t("s2.liveRoom.defaultUser") });
       }
@@ -1389,8 +1578,9 @@ useEffect(() => {
     const users = [];
     const seen = new Set();
     (activeParticipants || []).forEach(p => {
+      if (p?.is_demo_visitor) return;
       const uid = p.user_id || p.id;
-      if (uid && uid !== user?.id && !seen.has(uid)) {
+      if (uid && String(uid) !== String(user?.id) && !seen.has(uid)) {
         seen.add(uid);
         users.push(p);
       }
@@ -1419,7 +1609,7 @@ useEffect(() => {
       full_name: micLabel,
       avatar_url: null,
     };
-    return [allOption, micOption, ...activeParticipants];
+    return [allOption, micOption, ...(activeParticipants || []).filter((p) => !p?.is_demo_visitor)];
   }, [activeParticipants, t]);
 
   const pkSideA = useMemo(() => {
@@ -1558,34 +1748,42 @@ useEffect(() => {
     } finally { micChangePendingRef.current = false; setMicChangePending(false); }
   }, [isMicMuted, micSeats, user?.id, getLocalizedVoiceFailure]);
 
+  const toggleSpeakerMute = useCallback(() => {
+    const nextMuted = !isSpeakerMutedRef.current;
+    isSpeakerMutedRef.current = nextMuted;
+    setIsSpeakerMuted(nextMuted);
+    const lkRoom = livekitRoomRef.current;
+    if (lkRoom && typeof lkRoom.setSpeakerMuted === "function") {
+      lkRoom.setSpeakerMuted(nextMuted);
+    } else if (typeof document !== "undefined") {
+      document.querySelectorAll("audio[data-famo-voice-audio]").forEach((el) => {
+        el.muted = nextMuted;
+      });
+    }
+    if (typeof roomMusicPlayer?.setMuted === "function") {
+      roomMusicPlayer.setMuted(nextMuted);
+    }
+  }, []);
+
   // ==========================================
   // 5. Derived Variables
   // ==========================================
   const effectiveRole = String(roomRole || myRoomRole || "").toLowerCase();
-  const canModerate =
-    isOwner ||
-    effectiveRole === "host" ||
-    effectiveRole === "mod";
+  const isStaff = Boolean(
+    user?.isadmin === true ||
+    user?.isAdminOrManager === true ||
+    user?.staff_role ||
+    user?.admin_role ||
+    staffBenefits?.can_manage_rooms
+  );
+  const isRoomAdmin = effectiveRole === "admin";
+  const isMod = effectiveRole === "mod" || effectiveRole === "moderator";
+  const canManageSettings = Boolean(isOwner || isRoomAdmin || isStaff);
+  const canModerate = Boolean(isOwner || isRoomAdmin || isMod || isStaff);
   const isMicOpenMode = micMode === "open";
 
   const pendingRequests = micRequests.filter((r) => String(r.status || "").toLowerCase() === "pending");
   const myPendingRequest = user?.id ? pendingRequests.find((r) => String(r.user_id) === String(user.id)) : null;
-
-  const invites = pendingRequests.filter((r) => String(r.note || "").toLowerCase().startsWith("invite|") && user?.id && String(r.user_id) === String(user.id) && (() => { const note = String(r.note || ""); const m = note.match(/by:([0-9a-f-]+)/i); const by = m?.[1] || null; return !(by && String(by) === String(user.id)); })());
-
-  const myInviteRequest = user?.id
-    ? pendingRequests.find((r) => {
-      if (String(r.user_id) !== String(user.id)) return false;
-
-      const note = String(r.note || "");
-      if (!note.toLowerCase().startsWith("invite|")) return false;
-
-      const by = note.match(/by:([0-9a-f-]+)/i)?.[1] || null;
-      if (by && String(by) === String(user.id)) return false;
-
-      return true;
-    })
-    : null;
 
   // ==========================================
   // 6. Helper Functions
@@ -1653,6 +1851,15 @@ useEffect(() => {
       setGlobalMsgText('');
       setIsGlobalMsgMode(false);
       setShowTemplates(false);
+      if (user?.id) {
+        fetchUserWallet(user.id)
+          .then(({ data: walletRes }) => {
+            if (walletRes && mountedRef.current) {
+              setUserWalletCoins(walletRes.coins || 0);
+            }
+          })
+          .catch(() => {});
+      }
       toastSuccess(t('s2.liveRoom.globalMsgSent'), 1400);
     } catch (error) {
       toast(getLocalizedGlobalMsgError(error), 2500);
@@ -1699,29 +1906,7 @@ useEffect(() => {
 
     try {
       const lkRoom = livekitRoomRef.current;
-      
-      // Get current mic stream
-      if (!rawMicStreamRef.current) {
-        const stream = await navigator.mediaDevices.getUserMedia({ 
-          audio: true 
-        });
-        rawMicStreamRef.current = stream;
-      }
-
-      // Apply filter
-      const processedStream = await applyVoiceFilter(
-        filterId, 
-        rawMicStreamRef.current
-      );
-
-      // Replace LiveKit track with filtered stream
-      const audioTrack = processedStream.getAudioTracks()[0];
-      if (audioTrack && lkRoom.localParticipant) {
-        await lkRoom.localParticipant.publishTrack(audioTrack, {
-          name: 'microphone',
-          source: Track.Source.Microphone,
-        });
-      }
+      await applyLiveKitVoiceFilter(lkRoom, filterId);
 
       if (filterId === 'none') {
         toastSuccess(t('s2.liveRoom.voiceFilterRemoved'), 1200);
@@ -1844,7 +2029,7 @@ useEffect(() => {
           action: 'play',
           song_title: song.title,
           file_url: fileUrl,
-          artist_name: meta?.artist_name || 'Famo Studio',
+          artist_name: meta?.artist_name || t('s2.liveRoom.studioFallback'),
           license_type: meta?.license_type || 'royalty_free',
           song_index: index,
           started_by: user?.id,
@@ -1954,7 +2139,7 @@ useEffect(() => {
           action: 'play',
           song_title: meta.title || t('s2.liveRoom.licensedTrack'),
           file_url: trackUrl,
-          artist_name: meta.artist_name || 'Famo Studio',
+          artist_name: meta.artist_name || t('s2.liveRoom.studioFallback'),
           license_type: meta.license_type || 'royalty_free',
           song_index: null,
           started_by: user?.id,
@@ -2008,7 +2193,33 @@ useEffect(() => {
       await channelRef.current.send({
         type: 'broadcast',
         event: 'music_playing',
-        payload: { room_id: roomId, action: 'resume', started_by: user?.id, ts: Date.now() },
+        payload: {
+          room_id: roomId,
+          action: 'resume',
+          position_sec: roomMusicPlayer.getCurrentTime?.() || 0,
+          started_at_ms: Date.now(),
+          started_by: user?.id,
+          ts: Date.now(),
+        },
+      });
+    }
+  };
+
+  const seekRoomMusic = async (positionSec) => {
+    const targetSec = Math.max(0, Number(positionSec) || 0);
+    roomMusicPlayer.seekTo?.(targetSec);
+    if (canModerate && channelRef.current) {
+      await channelRef.current.send({
+        type: 'broadcast',
+        event: 'music_playing',
+        payload: {
+          room_id: roomId,
+          action: 'seek',
+          position_sec: targetSec,
+          started_at_ms: Date.now(),
+          started_by: user?.id,
+          ts: Date.now(),
+        },
       });
     }
   };
@@ -2167,14 +2378,26 @@ useEffect(() => {
   };
 
   const openGiftPanelForUser = (targetUser) => {
-    if (!targetUser?.id) return;
-    setGiftTarget(targetUser);
-    setGiftPanelTarget(targetUser.id);
+    if (!targetUser?.id && !targetUser?.user_id) return;
+    const uid = String(targetUser.user_id || targetUser.id);
+    if (targetUser?.is_demo_visitor || activeDemoVisitors.some((v) => String(v.user_id) === uid)) {
+      toast(t("s2.liveRoom.cannotGiftDemoVisitor"), 1600);
+      return;
+    }
+    const stillActive = (activeParticipantsRef.current || []).find(
+      (p) => String(p.user_id || p.id) === uid
+    );
+    if (!stillActive) {
+      toast(t("s2.liveRoom.receiverLeftRoom"), 1600);
+      return;
+    }
+    setGiftTarget(stillActive);
+    setGiftPanelTarget(uid);
     setGiftSelectedRecipient({
-      id: targetUser.id,
-      name: targetUser.name || targetUser.username || targetUser.display_name || targetUser.full_name || t("s2.liveRoom.defaultUser"),
-      isHost: String(targetUser.id) === String(room?.owner_user_id),
-      avatar_url: targetUser.avatar_url || targetUser.photo_url || targetUser.profile_image || targetUser.image || targetUser.avatar || null
+      id: uid,
+      name: stillActive.name || targetUser.name || targetUser.username || targetUser.display_name || targetUser.full_name || t("s2.liveRoom.defaultUser"),
+      isHost: uid === String(room?.owner_user_id),
+      avatar_url: stillActive.avatar_url || targetUser.avatar_url || targetUser.photo_url || targetUser.profile_image || targetUser.image || targetUser.avatar || null
     });
     setGiftTargetMode("single");
     setGiftPanelOpen(true);
@@ -2183,7 +2406,7 @@ useEffect(() => {
   const openGiftPanelForAll = () => {
     const allLabel = t('s2.liveRoom.everyoneInRoom');
     setGiftTarget(null);
-    setGiftPanelTarget(room?.owner_user_id || null);
+    setGiftPanelTarget(null);
     setGiftSelectedRecipient({
       id: 'all_users_virtual',
       user_id: 'all_users_virtual',
@@ -2197,31 +2420,78 @@ useEffect(() => {
     setGiftPanelOpen(true);
   };
 
+  const schedulePkScoreSync = useCallback((pkSessionId, delayMs = 150) => {
+    if (!pkSessionId) return;
+    if (pkScoreSyncTimerRef.current) {
+      clearTimeout(pkScoreSyncTimerRef.current);
+    }
+    pkScoreSyncTimerRef.current = setTimeout(async () => {
+      pkScoreSyncTimerRef.current = null;
+      const activePk = pkSessionRef.current;
+      if (!mountedRef.current || !activePk?.id || String(activePk.id) !== String(pkSessionId)) return;
+      if (activePk.status !== "live") return;
+      try {
+        if (import.meta.env.VITE_STAFF_POLICY_V1 === 'true') {
+          await loadCurrentPkSession();
+          return;
+        }
+        const { data: pkScoreRes, error: pkScoreErr } = await supabase.rpc(
+          "get_live_room_pk_score",
+          { p_pk_session_id: pkSessionId }
+        );
+        if (pkScoreErr) {
+          console.error("[PK_SCORE_RPC_ERROR]", pkScoreErr);
+          return;
+        }
+        if (pkScoreRes?.success && mountedRef.current) {
+          const nextScores = {
+            A: Number(pkScoreRes?.score_a || 0),
+            B: Number(pkScoreRes?.score_b || 0),
+          };
+          setPkScores(nextScores);
+          if (channelRef.current) {
+            await channelRef.current.send({
+              type: "broadcast",
+              event: "pk_score_updated",
+              payload: {
+                room_id: roomId,
+                pk_session_id: pkSessionId,
+                score_a: nextScores.A,
+                score_b: nextScores.B,
+                ts: Date.now(),
+              },
+            });
+          }
+        }
+      } catch (err) {
+        console.error("[PK_SCORE_SYNC_ERROR]", err);
+      }
+    }, delayMs);
+  }, [roomId]);
+
   const handleIncomingRoomGiftEvent = async (eventId, attempt = 0, overrideQuantity = null, shouldAffectPkDb = true, skipChatMessage = false, skipEffects = false) => {
     if (!eventId) return;
 
-    if (processedRoomGiftIdsRef.current.has(eventId)) {
+    const alreadyProcessedVisual = processedRoomGiftIdsRef.current.has(eventId);
+    const alreadyScoredPk = pkScoredGiftIdsRef.current.has(eventId);
+    if (alreadyProcessedVisual && (alreadyScoredPk || !shouldAffectPkDb)) {
       return;
     }
 
     if (processingRoomGiftIdsRef.current.has(eventId)) {
-      console.log("[ROOM_GIFT_EVENT_SKIPPED_ALREADY_PROCESSING]", { eventId, attempt });
       return;
     }
 
     processingRoomGiftIdsRef.current.add(eventId);
-    console.log("[ROOM_GIFT_EVENT_PROCESSING_START]", { eventId, attempt });
 
     try {
       const fullEvent = await fetchLiveRoomGiftEventFull(eventId);
-
-      console.log("[ROOM_GIFT_EVENT_FETCH_RESULT]", { eventId, attempt, fullEvent });
 
       if (!fullEvent) {
         processingRoomGiftIdsRef.current.delete(eventId);
         if (attempt < 5) {
           setTimeout(() => {
-            handleIncomingRoomGiftEvent(eventId, attempt + 1, overrideQuantity, shouldAffectPkDb, skipChatMessage);
+            handleIncomingRoomGiftEvent(eventId, attempt + 1, overrideQuantity, shouldAffectPkDb, skipChatMessage, skipEffects);
           }, 350);
         }
         return;
@@ -2229,37 +2499,23 @@ useEffect(() => {
 
       const effect = buildLiveRoomGiftEffect(fullEvent, i18n.language?.startsWith("ar") ? "ar" : "en");
       const finalQty = overrideQuantity || fullEvent?.quantity || 1;
-
-      console.log("[ROOM_GIFT_EVENT_FULL]", fullEvent);
-      console.log("[ROOM_GIFT_EFFECT_BUILT]", effect);
-
-      processedRoomGiftIdsRef.current.add(eventId);
-      processingRoomGiftIdsRef.current.delete(eventId);
-      console.log("[ROOM_GIFT_EVENT_MARKED_PROCESSED]", { eventId });
-
       const enrichedEvent = {
         ...fullEvent,
         quantity: finalQty,
       };
-
       const addedCoins = getEventTotalCoins(enrichedEvent, finalQty);
       const receiverId = fullEvent?.receiver_id;
 
-      if (receiverId && addedCoins > 0) {
-        setMicGiftTotalsReady(true);
-        micGiftTotalsHydratedRef.current = true;
-        setMicGiftTotals(prev => {
-          const nextTotal = (prev[receiverId] || 0) + addedCoins;
-          console.log('[MIC_GIFT_TOTALS_UPDATED]', {
-            receiverId,
-            addedCoins,
-            nextTotal
-          });
-          return {
+      if (!alreadyProcessedVisual) {
+        processedRoomGiftIdsRef.current.add(eventId);
+        if (receiverId && addedCoins > 0) {
+          setMicGiftTotalsReady(true);
+          micGiftTotalsHydratedRef.current = true;
+          setMicGiftTotals(prev => ({
             ...prev,
-            [receiverId]: nextTotal
-          };
-        });
+            [receiverId]: (prev[receiverId] || 0) + addedCoins,
+          }));
+        }
       }
 
       const currentPkSession = pkSessionRef.current;
@@ -2279,23 +2535,8 @@ useEffect(() => {
         (p) => String(p.user_id) === receiverIdStr
       );
 
-      console.log("[PK_PARTICIPANT_RESOLUTION]", {
-        receiverId: fullEvent?.receiver_id || null,
-        fromParticipantsCount: (currentPkParticipantsRaw || []).length,
-        fromDisplaySidesCount: ((currentPkDisplaySides.A || []).length + (currentPkDisplaySides.B || []).length),
-        effectiveCount: (effectivePkParticipants || []).length,
-        matchedSide: participant?.side || null
-      });
-
-      console.log("[PK_SCORE_PROCESS_MODE]", {
-        eventId,
-        shouldAffectPkDb,
-        receiverId: fullEvent?.receiver_id || null,
-        participantSide: participant?.side || null,
-        pkSessionId: currentPkSession?.id || null,
-      });
-
-      if (shouldAffectPkDb && participant && currentPkSession?.status === "live") {
+      if (!alreadyScoredPk && participant && currentPkSession?.status === "live") {
+        pkScoredGiftIdsRef.current.add(eventId);
         const nowMs = Date.now();
         const endsMs = currentPkSession?.ends_at
           ? new Date(currentPkSession.ends_at).getTime()
@@ -2303,59 +2544,26 @@ useEffect(() => {
 
         if (!endsMs || nowMs <= endsMs) {
           const pkAddedCoins = getPkEventCoins(enrichedEvent);
-
           if (pkAddedCoins > 0) {
-            if (import.meta.env.VITE_STAFF_POLICY_V1 === 'true') {
-              await loadCurrentPkSession();
-            } else {
-            const { data: pkScoreRes, error: pkScoreErr } = await supabase.rpc(
-              "get_live_room_pk_score",
-              {
-                p_pk_session_id: currentPkSession.id,
-              }
-            );
-
-            if (pkScoreErr) {
-              console.error("[PK_SCORE_RPC_ERROR]", pkScoreErr);
-            } else if (pkScoreRes?.success) {
-              const nextScores = {
-                A: Number(pkScoreRes?.score_a || 0),
-                B: Number(pkScoreRes?.score_b || 0),
-              };
-
-              setPkScores(nextScores);
-
-              console.log("[PK_SCORE_UPDATED_FROM_DB]", {
-                receiverId: fullEvent?.receiver_id,
-                side: participant.side,
-                pkAddedCoins,
-                nextScores,
-              });
-
-              if (channelRef.current) {
-                await channelRef.current.send({
-                  type: "broadcast",
-                  event: "pk_score_updated",
-                  payload: {
-                   room_id: roomId,
-                    pk_session_id: currentPkSession.id,
-                    score_a: nextScores.A,
-                    score_b: nextScores.B,
-                    ts: Date.now(),
-                  },
-                });
-              }
-            }
+            const isSender = Boolean(user?.id && String(fullEvent?.sender_id) === String(user.id));
+            // Only the gift sender triggers immediate debounced RPC + broadcast;
+            // room owner has a gentle 900ms backup if sender broadcast is missed.
+            if (isSender) {
+              schedulePkScoreSync(currentPkSession.id, 120);
+            } else if (isOwner) {
+              schedulePkScoreSync(currentPkSession.id, 950);
             }
           }
         }
       }
 
+      processingRoomGiftIdsRef.current.delete(eventId);
+
+      if (alreadyProcessedVisual) {
+        return;
+      }
+
       const seatTarget = getSeatScreenPosition(fullEvent?.receiver_id);
-      console.log('[ROOM_GIFT_TARGET_POSITION]', {
-        receiverId: fullEvent?.receiver_id,
-        seatTarget
-      });
 
       if (effect && !skipEffects && effect.show_in_room_overlay !== false && !admittedGiftVisualsRef.current.has(String(eventId))) {
         admittedGiftVisualsRef.current.add(String(eventId));
@@ -2368,27 +2576,13 @@ useEffect(() => {
           startMotion: false,
         };
 
-        console.log('[ADDING_TO_ROOM_GIFT_EFFECTS]', {
-          id: effectToAdd.id,
-          effect_level: effectToAdd.effect_level,
-          animation_type: effectToAdd.animation_type,
-        });
         setRoomGiftEffects((prev) => {
-          console.log('[SET_ROOM_GIFT_EFFECTS_CALLED]', {
-            newId: effectToAdd.id,
-            display_size: effectToAdd.display_size,
-            stack: new Error().stack?.split('\n').slice(1, 4).join(' | ')
-          });
-          // نشيل أي effect قديم بنفس الـ gift_id أو event_id
           const filtered = prev.filter((item) =>
             String(item.id) !== String(effectToAdd.id) &&
             String(item.event_id) !== String(effectToAdd.event_id)
           );
-          return [...filtered, effectToAdd].slice(-20); // Bound presentation backlog only.
+          return [...filtered, effectToAdd].slice(-20);
         });
-
-        // Each queued presentation owns its load/playback clock and cleanup.
-
       }
 
       const giftMsg = {
@@ -2427,21 +2621,17 @@ useEffect(() => {
       if (!skipChatMessage) {
         setRoomGiftMessages((prev) => {
           if (prev.some((m) => m.id === giftMsg.id)) return prev;
-          const nextMessages = [...prev, giftMsg];
-          console.log("[ROOM_GIFT_MESSAGES_UPDATED]", nextMessages);
-          return nextMessages;
+          return [...prev, giftMsg];
         });
       }
       scheduleLeaderboardRefresh(400);
-
-      processingRoomGiftIdsRef.current.delete(eventId);
     } catch (err) {
       console.error("[ROOM_GIFT_EVENT_ERROR]", err);
       processingRoomGiftIdsRef.current.delete(eventId);
 
       if (attempt < 5) {
         setTimeout(() => {
-          handleIncomingRoomGiftEvent(eventId, attempt + 1, overrideQuantity, shouldAffectPkDb, skipChatMessage);
+          handleIncomingRoomGiftEvent(eventId, attempt + 1, overrideQuantity, shouldAffectPkDb, skipChatMessage, skipEffects);
         }, 350);
       }
     }
@@ -2895,6 +3085,7 @@ useEffect(() => {
         await supabase.rpc('voice_media_close', { p_context_id: data.context.context_id });
         return;
       }
+      voiceContextIdRef.current = data?.context?.context_id || null;
       const token = data.token;
 
       const roomUrl = data?.url || import.meta.env.VITE_LIVEKIT_URL;
@@ -2902,6 +3093,15 @@ useEffect(() => {
 
       const lkRoom = await connectVoice(roomUrl, token, {
         client: supabase, context: data.context,
+        speakerMuted: isSpeakerMutedRef.current,
+        onReconnecting: () => {
+          if (attempt !== voiceAttemptRef.current) return;
+          setVoiceStatus('reconnecting');
+        },
+        onReconnected: () => {
+          if (attempt !== voiceAttemptRef.current) return;
+          setVoiceStatus('connected');
+        },
         onMicrophoneFailure: (error) => {
           if (attempt !== voiceAttemptRef.current) return;
           setIsMicMuted(true);
@@ -2910,6 +3110,7 @@ useEffect(() => {
         },
         onRetire: (error) => {
           if (attempt !== voiceAttemptRef.current) return;
+          voiceContextIdRef.current = null;
           livekitRoomRef.current = null;
           setIsMicMuted(true);
           setVoiceError(error || new Error('voice_context_retired'));
@@ -2919,6 +3120,10 @@ useEffect(() => {
 
       if (attempt !== voiceAttemptRef.current) { lkRoom.disconnect(); return; }
       livekitRoomRef.current = lkRoom;
+      if (isSpeakerMutedRef.current && typeof lkRoom.setSpeakerMuted === "function") {
+        lkRoom.setSpeakerMuted(true);
+      }
+      roomMusicPlayer.bindSpeakingDucking?.(lkRoom);
       const updateAudioPlayback = () => {
         if (livekitRoomRef.current === lkRoom) setVoiceAudioBlocked(!lkRoom.canPlaybackAudio);
       };
@@ -2939,10 +3144,19 @@ useEffect(() => {
     voiceAttemptRef.current += 1;
     voiceConnectingRef.current = false;
     voiceReconnectRef.current?.cancel();
+    voiceContextIdRef.current = null;
     try {
       setVoiceError(null);
-
+      roomMusicPlayer.unbindSpeakingDucking?.();
       const lkRoom = livekitRoomRef.current;
+      void cleanupLiveKitVoiceFilter(lkRoom).catch(() => {});
+      cleanupFilters();
+      if (rawMicStreamRef.current) {
+        rawMicStreamRef.current.getTracks().forEach((tr) => tr.stop());
+        rawMicStreamRef.current = null;
+      }
+      setActiveFilter('none');
+
       if (lkRoom) {
         lkRoom.disconnect();
       }
@@ -2981,23 +3195,26 @@ useEffect(() => {
     const unique = Array.from(new Set((ids || []).filter(Boolean)));
     if (unique.length === 0) return new Map();
 
-    const { data, error } = await supabase
-      .from("v_user_profile_public")
-      .select("id,name,avatar_url,gender,age,country,living_in,plan,verified,is_vip,vip_until,vip_number,occupation")
-      .in("id", unique);
-
-    if (error) throw error;
-
     const m = new Map();
-    (data || []).forEach((p) => {
-      const normalized = {
-        ...p,
-        name: p?.name || t("s2.liveRoom.defaultUser"),
-        avatar_url: p?.avatar_url || null,
-      };
-      m.set(p.id, normalized);
-      profilesCacheRef.current.set(p.id, normalized);
-    });
+    for (let i = 0; i < unique.length; i += 50) {
+      const batch = unique.slice(i, i + 50);
+      const { data, error } = await supabase
+        .from("v_user_profile_public")
+        .select("id,name,avatar_url,gender,age,country,living_in,plan,verified,is_vip,vip_until,vip_number,occupation")
+        .in("id", batch);
+
+      if (error) throw error;
+
+      (data || []).forEach((p) => {
+        const normalized = {
+          ...p,
+          name: p?.name || t("s2.liveRoom.defaultUser"),
+          avatar_url: p?.avatar_url || null,
+        };
+        m.set(p.id, normalized);
+        profilesCacheRef.current.set(p.id, normalized);
+      });
+    }
     return m;
   };
 
@@ -3163,6 +3380,21 @@ useEffect(() => {
 
   const kickUserNow = async () => {
     if (!kickTargetId || !roomId || !user?.id) return;
+    const targetIdStr = String(kickTargetId);
+    const isTargetOwnerOrAdminOrMod =
+      (room?.owner_user_id && targetIdStr === String(room.owner_user_id)) ||
+      roomAdminsMap.has(targetIdStr) ||
+      moderatorsMap.has(targetIdStr);
+    if (!canManageSettings && isTargetOwnerOrAdminOrMod) {
+      toast(t("s2.liveRoom.notAllowed"), 1400);
+      closeKickConfirm();
+      return;
+    }
+    if (!isOwner && room?.owner_user_id && targetIdStr === String(room.owner_user_id)) {
+      toast(t("s2.liveRoom.notAllowed"), 1400);
+      closeKickConfirm();
+      return;
+    }
     setKickBusy(true);
 
     try {
@@ -3174,6 +3406,7 @@ useEffect(() => {
           user_id: kickTargetId,
           banned_by: user.id,
           banned_until: bannedUntilIso,
+          reason: null,
           is_active: true,
           revoked_at: null,
         },
@@ -3181,26 +3414,33 @@ useEffect(() => {
       );
       if (banErr) throw banErr;
 
-        // أخرجه من الروم
-        const { error: partErr } = await supabase
-          .from("live_room_participants")
-          .update({ left_at: new Date().toISOString() })
-          .eq("room_id", roomId)
-          .eq("user_id", kickTargetId)
-          .is("left_at", null);
-        if (partErr) throw partErr;
+      const { error: partErr } = await supabase
+        .from("live_room_participants")
+        .update({ left_at: new Date().toISOString(), last_seen_at: new Date().toISOString() })
+        .eq("room_id", roomId)
+        .eq("user_id", kickTargetId)
+        .is("left_at", null);
+      if (partErr) throw partErr;
+
+      await supabase
+        .from("live_room_presence")
+        .delete()
+        .eq("room_id", roomId)
+        .eq("user_id", kickTargetId)
+        .catch(() => {});
 
       try {
         await supabase.rpc("remove_user_from_mic", { p_room_id: roomId, p_user_id: kickTargetId });
       } catch { }
 
       await broadcastKick({ targetUserId: kickTargetId, untilIso: bannedUntilIso, isBan: false });
+      await Promise.all([loadActiveParticipants(), loadMicSeats()]);
 
       closeKickConfirm();
       toast(t("s2.liveRoom.kickedForMinutes", { minutes: kickMinutes }), 1400);
     } catch (e) {
       console.error(e);
-      setErr(e?.message || t("s2.liveRoom.failedKickUser"));
+      toast(getLocalizedRpcError(e, "s2.liveRoom.failedKickUser"), 1800);
       setKickBusy(false);
     }
   };
@@ -3221,9 +3461,15 @@ useEffect(() => {
 
   const banUserNow = async () => {
     if (!banTargetId || !user?.id || !roomId) return;
+    const targetIdStr = String(banTargetId);
+    const isTargetOwnerOrAdminOrMod =
+      (room?.owner_user_id && targetIdStr === String(room.owner_user_id)) ||
+      roomAdminsMap.has(targetIdStr) ||
+      moderatorsMap.has(targetIdStr);
 
-    if (!isOwner && room?.owner_user_id && String(banTargetId) === String(room?.owner_user_id)) {
+    if ((!isOwner && room?.owner_user_id && targetIdStr === String(room.owner_user_id)) || (!canManageSettings && isTargetOwnerOrAdminOrMod)) {
       toast(t("s2.liveRoom.notAllowed"), 1400);
+      closeBanConfirm();
       return;
     }
 
@@ -3246,18 +3492,27 @@ useEffect(() => {
       );
       if (banErr) throw banErr;
 
-      await supabase
+      const { error: partErr } = await supabase
         .from("live_room_participants")
-        .update({ left_at: new Date().toISOString() })
+        .update({ left_at: new Date().toISOString(), last_seen_at: new Date().toISOString() })
         .eq("room_id", roomId)
         .eq("user_id", banTargetId)
         .is("left_at", null);
+      if (partErr) console.warn('[BAN_PARTICIPANT_UPDATE]', partErr);
+
+      await supabase
+        .from("live_room_presence")
+        .delete()
+        .eq("room_id", roomId)
+        .eq("user_id", banTargetId)
+        .catch(() => {});
 
       try {
         await supabase.rpc("remove_user_from_mic", { p_room_id: roomId, p_user_id: banTargetId });
       } catch { }
 
       await broadcastKick({ targetUserId: banTargetId, untilIso: null, isBan: true });
+      await Promise.all([loadActiveParticipants(), loadMicSeats()]);
 
       closeBanConfirm();
       toast(t("s2.liveRoom.userBanned"), 1400);
@@ -3268,7 +3523,7 @@ useEffect(() => {
       }
     } catch (e) {
       console.error(e);
-      setErr(e?.message || t("s2.liveRoom.failedBanUser"));
+      toast(getLocalizedRpcError(e, "s2.liveRoom.failedBanUser"), 1800);
       setBanBusy(false);
     }
   };
@@ -3369,8 +3624,10 @@ useEffect(() => {
       }
 
       if (mountedRef.current) {
+        roomResetAtRef.current = data?.gift_counters_reset_at || null;
+        roomRef.current = data;
         setRoom(data);
-        setMicMode(data?.mic_mode || "request");
+        setMicMode(data?.mic_mode === "open" ? "open" : "requests");
       }
       return data;
     } catch (e) {
@@ -3422,31 +3679,33 @@ useEffect(() => {
   };
 
   const loadModerators = async () => {
-  if (!roomId) return;
+    if (!roomId) return;
 
-  try {
-    const { data, error } = await supabase
-  .from("live_room_roles")
-  .select("user_id")
-  .eq("room_id", roomId)
-  .eq("role", "mod")
-  .eq("is_active", true)
-  .is("revoked_at", null);
+    try {
+      const { data, error } = await supabase
+        .from("live_room_roles")
+        .select("user_id, role")
+        .eq("room_id", roomId)
+        .in("role", ["mod", "admin"])
+        .eq("is_active", true)
+        .is("revoked_at", null);
 
-    if (error) throw error;
+      if (error) throw error;
 
-    const nextMap = buildModeratorsMap(data || []);
+      const modRows = (data || []).filter((r) => String(r.role).toLowerCase() === "mod");
+      const adminRows = (data || []).filter((r) => String(r.role).toLowerCase() === "admin");
 
-    if (mountedRef.current) {
-      setModeratorsMap(nextMap);
+      const nextModsMap = buildModeratorsMap(modRows);
+      const nextAdminsMap = buildModeratorsMap(adminRows);
+
+      if (mountedRef.current) {
+        setModeratorsMap(nextModsMap);
+        setRoomAdminsMap(nextAdminsMap);
+      }
+    } catch (err) {
+      console.error("[MODERATORS_LOAD_ERROR]", err);
     }
-
-    console.log("MODERATORS RAW:", data);
-console.log("MODERATORS MAP:", nextMap);
-  } catch (err) {
-    console.error("[MODERATORS_LOAD_ERROR]", err);
-  }
-};
+  };
 
   const cleanupStaleMicSeats = async () => {
     await seatCleanupGateRef.current.cleanup(supabase, roomId, user?.id);
@@ -3525,14 +3784,12 @@ console.log("MODERATORS MAP:", nextMap);
       }
 
       if (result.length === 0) {
-        result = [
-          { seat_no: 1, user_id: null, locked: false },
-          { seat_no: 2, user_id: null, locked: false },
-          { seat_no: 3, user_id: null, locked: false },
-          { seat_no: 4, user_id: null, locked: false },
-          { seat_no: 5, user_id: null, locked: false },
-          { seat_no: 6, user_id: null, locked: false }
-        ];
+        const fallbackCount = Math.max(2, Math.min(12, Number(roomRef.current?.max_mics || 6)));
+        result = Array.from({ length: fallbackCount }, (_, idx) => ({
+          seat_no: idx + 1,
+          user_id: null,
+          locked: false,
+        }));
       }
 
       if (mountedRef.current && request === micSeatLoadRef.current && requestedRoom === micSeatRoomRef.current && scope === roomReadScopeRef.current) {
@@ -3591,16 +3848,19 @@ console.log("MODERATORS MAP:", nextMap);
         return [];
       }
 
-      const ids = rows.map((r) => r.user_id);
+      const ids = [...new Set(rows.map((r) => r.user_id).filter(Boolean))];
+      const profilesData = [];
+      for (let i = 0; i < ids.length; i += 50) {
+        const batch = ids.slice(i, i + 50);
+        const { data: batchProfiles, error: profilesError } = await supabase
+          .from('v_user_profile_public')
+          .select('id,profile_id,name,gender,age,from,bio,interests,plan,verified,last_seen,avatar_url,occupation,lookingfor,living_in,country,marital_status,from_country_code,living_in_country_code,living_in_code,from_code,marital,is_active_at,vip_number,is_vip,vip_until,last_seen_at,level,xp,public_badge,room_badge')
+          .in('id', batch);
+        if (profilesError) throw profilesError;
+        if (Array.isArray(batchProfiles)) profilesData.push(...batchProfiles);
+      }
 
-      const { data: profilesData, error: profilesError } = await supabase
-        .from('v_user_profile_public')
-        .select('id,profile_id,name,gender,age,from,bio,interests,plan,verified,last_seen,avatar_url,occupation,lookingfor,living_in,country,marital_status,from_country_code,living_in_country_code,living_in_code,from_code,marital,is_active_at,vip_number,is_vip,vip_until,last_seen_at,level,xp,public_badge,room_badge')
-        .in('id', ids);
-
-      if (profilesError) throw profilesError;
-
-      const profilesMap = new Map((profilesData || []).map(p => [p.id, p]));
+      const profilesMap = new Map(profilesData.map(p => [p.id, p]));
       const newParticipantsMap = {};
 
       const combined = rows.map((r) => {
@@ -3648,7 +3908,11 @@ console.log("MODERATORS MAP:", nextMap);
       },
       apply: state => {
         setRoom(prev => prev ? { ...prev, chat_disabled: state.chat_disabled } : prev);
-        const canonicalGifts = normalizeGiftHistoryForRoomMessages(state.gifts);
+        const clearedAt = lastChatClearedAtRef.current || 0;
+        const filteredGifts = (state.gifts || []).filter(
+          (g) => !clearedAt || new Date(g.created_at).getTime() >= clearedAt
+        );
+        const canonicalGifts = normalizeGiftHistoryForRoomMessages(filteredGifts);
         setRoomGiftMessages(prev => [...prev.filter(row => row.type !== 'gift' && row.content_type !== 'gift'), ...canonicalGifts]);
       },
     });
@@ -3680,10 +3944,14 @@ console.log("MODERATORS MAP:", nextMap);
     };
   }, [roomId, user?.id, isJoinedToRoom, admittedContext]);
 
-  const fetchGiftHistory = async () => {
+  const fetchGiftHistory = async (overrideResetAt = undefined) => {
     if (!roomId) return [];
 
     try {
+      const effectiveResetAt =
+        overrideResetAt !== undefined
+          ? overrideResetAt
+          : (roomResetAtRef.current ?? room?.gift_counters_reset_at);
       let all = [];
       let from = 0;
       const pageSize = 1000;
@@ -3695,8 +3963,8 @@ console.log("MODERATORS MAP:", nextMap);
           .eq("room_id", roomId)
           .order("created_at", { ascending: false });
 
-        if (room?.gift_counters_reset_at) {
-          query = query.gte("created_at", room.gift_counters_reset_at);
+        if (effectiveResetAt) {
+          query = query.gte("created_at", effectiveResetAt);
         }
 
         const { data, error } = await query.range(from, from + pageSize - 1);
@@ -3752,14 +4020,21 @@ console.log("MODERATORS MAP:", nextMap);
     try {
       const { data, error } = await supabase
         .from("live_room_roles")
-        .select("user_id")
+        .select("user_id, role")
         .eq("room_id", roomId)
-        .eq("role", "mod")
-        .eq("is_active", true);
+        .in("role", ["mod", "admin"])
+        .eq("is_active", true)
+        .is("revoked_at", null);
       if (error) throw error;
-      const m = new Map();
-      (data || []).forEach((row) => m.set(row.user_id, true));
-      return m;
+      const mods = new Map();
+      const admins = new Map();
+      (data || []).forEach((row) => {
+        const r = String(row.role || "").toLowerCase();
+        if (r === "admin") admins.set(String(row.user_id), "admin");
+        else mods.set(String(row.user_id), "mod");
+      });
+      if (mountedRef.current) setRoomAdminsMap(admins);
+      return mods;
     } catch {
       return new Map();
     }
@@ -3807,14 +4082,15 @@ console.log("MODERATORS MAP:", nextMap);
 
   const handleAcceptMyInvite = async (invite) => {
     if (!invite || !roomId) return;
-    console.log('[MIC_INVITE_ACCEPT_START]', { roomId, requestId: invite.id });
     try {
       const { data, error } = await supabase.rpc('frontend_accept_mic_invite', {
         p_room_id: roomId,
         p_request_id: invite.id
       });
-      console.log('[MIC_INVITE_ACCEPT_RESULT]', { data, error });
       if (error) throw error;
+      if (data && data.success === false) {
+        throw new Error(data.error || 'failed_accept_invite');
+      }
 
       toastSuccess(t("s2.liveRoom.inviteAccepted"), 1200);
       await loadMyMicInvites();
@@ -3822,20 +4098,21 @@ console.log("MODERATORS MAP:", nextMap);
       await loadMicRequests();
       await loadActiveParticipants();
     } catch (err) {
-      toast(err?.message || t("s2.liveRoom.failedAcceptInvite"), 1400);
+      toast(getLocalizedRpcError(err, "s2.liveRoom.failedAcceptInvite"), 1400);
     }
   };
 
   const handleRejectMyInvite = async (invite) => {
     if (!invite || !roomId) return;
-    console.log('[MIC_INVITE_REJECT_START]', { roomId, requestId: invite.id });
     try {
       const { data, error } = await supabase.rpc('frontend_reject_mic_invite', {
         p_room_id: roomId,
         p_request_id: invite.id
       });
-      console.log('[MIC_INVITE_REJECT_RESULT]', { data, error });
       if (error) throw error;
+      if (data && data.success === false) {
+        throw new Error(data.error || 'failed_reject_invite');
+      }
 
       toast(t("s2.liveRoom.inviteRejected"), 1200);
       await loadMyMicInvites();
@@ -3843,9 +4120,57 @@ console.log("MODERATORS MAP:", nextMap);
       await loadMicRequests();
       await loadActiveParticipants();
     } catch (err) {
-      toast(err?.message || t("s2.liveRoom.failedRejectInvite"), 1400);
+      toast(getLocalizedRpcError(err, "s2.liveRoom.failedRejectInvite"), 1400);
     }
   };
+
+  const computePkMvpsForSession = useCallback((session, players, eventsSource) => {
+    if (!session?.started_at || !Array.isArray(players) || !players.length) {
+      return { A: [], B: [] };
+    }
+    const startMs = new Date(session.started_at).getTime();
+    const endMs = session?.ends_at ? new Date(session.ends_at).getTime() : Date.now();
+    const receiverSide = new Map();
+    players.forEach((p) => {
+      if (p?.user_id && p?.side) receiverSide.set(String(p.user_id), p.side);
+    });
+    const buckets = { A: new Map(), B: new Map() };
+    (eventsSource || []).forEach((ev) => {
+      const ts = ev?.created_at ? new Date(ev.created_at).getTime() : 0;
+      if (!ts || ts < startMs || (Number.isFinite(endMs) && ts > endMs + 5000)) return;
+      const side = ev?.receiver_id ? receiverSide.get(String(ev.receiver_id)) : null;
+      if (!side || !ev?.sender_id) return;
+      const coins = getPkEventCoins(ev);
+      if (coins <= 0) return;
+      const sid = String(ev.sender_id);
+      const prev = buckets[side].get(sid) || {
+        user_id: ev.sender_id,
+        name: ev.sender_name || t("s2.liveRoom.defaultUser"),
+        avatar_url: ev.sender_avatar || null,
+        coins: 0,
+      };
+      prev.coins += coins;
+      if (!prev.avatar_url && ev.sender_avatar) prev.avatar_url = ev.sender_avatar;
+      buckets[side].set(sid, prev);
+    });
+    const sortTop3 = (map) =>
+      Array.from(map.values())
+        .sort((a, b) => b.coins - a.coins)
+        .slice(0, 3);
+    return {
+      A: sortTop3(buckets.A),
+      B: sortTop3(buckets.B),
+    };
+  }, [t]);
+
+  const livePkMvps = useMemo(() => {
+    if (!pkSession?.id) return { A: [], B: [] };
+    const effectivePlayers =
+      (pkParticipants || []).length > 0
+        ? pkParticipants
+        : [...(pkDisplaySides?.A || []), ...(pkDisplaySides?.B || [])];
+    return computePkMvpsForSession(pkSession, effectivePlayers, roomGiftMessages);
+  }, [pkSession, pkParticipants, pkDisplaySides, roomGiftMessages, computePkMvpsForSession]);
 
   const loadCurrentPkSession = async (isCurrent = pkReadFenceRef.current.begin()) => {
     if (!roomId) return null;
@@ -3865,20 +4190,30 @@ console.log("MODERATORS MAP:", nextMap);
 
       if (!isCurrent() || !mountedRef.current) return undefined;
 
-      console.log("[PK_SESSION_DB_SCORE]", {
-        pkSessionId: data?.id || null,
-        scoreA: Number(data?.score_a || 0),
-        scoreB: Number(data?.score_b || 0),
-      });
-
       if (data?.status === 'finished' && pkShownResultRef.current !== data.id &&
           (pkSessionRef.current?.id === data.id || Date.now() - new Date(data.ends_at).getTime() < 30000)) {
         const players = await loadPkParticipants(data.id, isCurrent);
         if (!isCurrent() || !mountedRef.current) return undefined;
         pkShownResultRef.current = data.id;
+        const finalScoreA = Number(data.score_a || 0);
+        const finalScoreB = Number(data.score_b || 0);
+        const resolvedWinner =
+          data.winner_side ||
+          (finalScoreA === finalScoreB ? "draw" : finalScoreA > finalScoreB ? "A" : "B");
+        const mvps = computePkMvpsForSession(data, players, roomGiftMessagesRef.current || []);
         if (mountedRef.current) {
-          setPkResultData({ winnerSide: data.winner_side, scoreA: Number(data.score_a), scoreB: Number(data.score_b),
-            session: data, sideAPlayers: players.filter(p => p.side === 'A'), sideBPlayers: players.filter(p => p.side === 'B') });
+          setPkResultData({
+            winnerSide: resolvedWinner,
+            scoreA: finalScoreA,
+            scoreB: finalScoreB,
+            session: data,
+            sideAPlayers: players.filter(p => p.side === 'A'),
+            sideBPlayers: players.filter(p => p.side === 'B'),
+            topSupportersA: mvps.A,
+            topSupportersB: mvps.B,
+            sideAMvps: mvps.A,
+            sideBMvps: mvps.B,
+          });
           setPkResultOpen(true);
         }
       }
@@ -4060,8 +4395,72 @@ console.log("MODERATORS MAP:", nextMap);
     }
   };
 
+  const hydrateJoinedRoomData = async (roomDataArg = null) => {
+    const activeRoom = roomDataArg || roomRef.current;
+    if (!activeRoom || !roomId) return;
+
+    await Promise.all([
+      fetchRoomFollowState(),
+      loadActiveParticipants(),
+      loadMicSeats(),
+      loadPkState(),
+      fetchPlaylist(),
+    ]);
+
+    const { data: spinData } = await supabase
+      .from('room_spin_sessions')
+      .select('*')
+      .eq('room_id', roomId)
+      .eq('is_staff_practice', staffPracticeRef.current)
+      .in('status', ['waiting', 'spinning'])
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (mountedRef.current) setActiveSpinSession(spinData || null);
+
+    try {
+      const [req, , mutes, role, mods, giftHistory] = await Promise.all([
+        loadMicRequests(),
+        fetchMessages(),
+        fetchMutes(),
+        fetchMyRole(),
+        fetchModerators(),
+        fetchGiftHistory(activeRoom?.gift_counters_reset_at ?? null),
+      ]);
+
+      await loadMyMicInvites();
+
+      if (!mountedRef.current) return;
+
+      setMutesMap(mutes);
+      setMyRoomRole(role);
+      setModeratorsMap(mods);
+
+      const rebuiltTotals = rebuildMicGiftTotalsFromEvents(giftHistory);
+      const normalizedGiftHistory = normalizeGiftHistoryForRoomMessages(giftHistory);
+      setRoomGiftMessages(normalizedGiftHistory);
+
+      setMicGiftTotals((prev) => {
+        const next = { ...(prev || {}) };
+        Object.entries(rebuiltTotals || {}).forEach(([userId, total]) => {
+          next[userId] = Math.max(Number(next[userId] || 0), Number(total || 0));
+        });
+        return next;
+      });
+
+      setMicGiftTotalsReady(true);
+      micGiftTotalsHydratedRef.current = true;
+      processedRoomGiftIdsRef.current.clear();
+
+      await refreshMicRequestsState();
+    } catch (innerErr) {
+      console.error('[ROOM_NON_CORE_LOAD_ERROR]', innerErr);
+    }
+  };
+
   const fetchAll = async () => {
     setErr("");
+    setAccessDeniedMessage("");
     setLoading(true);
 
     try {
@@ -4088,109 +4487,14 @@ console.log("MODERATORS MAP:", nextMap);
         return;
       }
 
-      await fetchRoomFollowState();
-
-      const joined = await ensureJoinedToRoom(null, roomData);
-
       await loadRoomRole(roomData.owner_user_id);
 
-      if (joined) {
-        await loadActiveParticipants();
-        await loadMicSeats();
+      const joined = await ensureJoinedToRoom(null, roomData);
+      if (!joined) {
+        return;
       }
 
-      await loadPkState();
-
-      // Load active spin session
-      const { data: spinData } = await supabase
-        .from('room_spin_sessions')
-        .select('*')
-        .eq('room_id', roomId)
-        .eq('is_staff_practice', staffPracticeRef.current)
-        .in('status', ['waiting', 'spinning'])
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      setActiveSpinSession(spinData || null);
-
-      await fetchPlaylist();
-
-      try {
-        const [req, , mutes, role, mods, giftHistory] = await Promise.all([
-          loadMicRequests(),
-          fetchMessages(),
-          fetchMutes(),
-          fetchMyRole(),
-          fetchModerators(),
-          fetchGiftHistory(),
-        ]);
-
-        await loadMyMicInvites();
-
-        if (!mountedRef.current) return;
-
-        setMutesMap(mutes);
-        setMyRoomRole(role);
-        setModeratorsMap(mods);
-
-        const rebuiltTotals = rebuildMicGiftTotalsFromEvents(giftHistory);
-        console.log('[MIC_GIFT_TOTALS_REBUILT]', rebuiltTotals);
-
-        const normalizedGiftHistory = normalizeGiftHistoryForRoomMessages(giftHistory);
-        setRoomGiftMessages(normalizedGiftHistory);
-
-        console.log("[PK_HISTORY_INIT]", {
-          giftHistoryCount: (giftHistory || []).length,
-          normalizedGiftHistoryCount: normalizedGiftHistory.length
-        });
-
-        setTimeout(() => {
-          if (!mountedRef.current) return;
-
-          const rebuilt = rebuildPkScoresNow({
-            session: pkSessionRef.current,
-            participants: pkParticipantsRef.current,
-            roomGiftMessagesSource: normalizedGiftHistory,
-          });
-
-          // setPkScores(rebuilt); // REMOVED to use DB score
-
-          console.log("[PK_SCORE_REBUILD_AFTER_FETCHALL]", {
-            sessionId: pkSessionRef.current?.id || null,
-            participantsCount: (pkParticipantsRef.current || []).length,
-            displaySidesCount:
-              (pkDisplaySidesRef.current?.A || []).length +
-              (pkDisplaySidesRef.current?.B || []).length,
-            normalizedGiftHistoryCount: normalizedGiftHistory.length,
-            rebuiltA: rebuilt?.A || 0,
-            rebuiltB: rebuilt?.B || 0,
-          });
-        }, 0);
-
-        setMicGiftTotals((prev) => {
-          const next = { ...(prev || {}) };
-          Object.entries(rebuiltTotals || {}).forEach(([userId, total]) => {
-            next[userId] = Math.max(Number(next[userId] || 0), Number(total || 0));
-          });
-          return next;
-        });
-
-        setMicGiftTotalsReady(true);
-        micGiftTotalsHydratedRef.current = true;
-
-        console.log('[MIC_GIFT_TOTALS_READY]', {
-          roomId,
-          ready: true,
-          totalsCount: Object.keys(rebuiltTotals || {}).length
-        });
-
-        processedRoomGiftIdsRef.current.clear();
-
-        await refreshMicRequestsState();
-
-      } catch (innerErr) {
-        console.error('[ROOM_NON_CORE_LOAD_ERROR]', innerErr);
-      }
+      await hydrateJoinedRoomData(roomData);
     } catch (e) {
       console.error(e);
     } finally {
@@ -4217,11 +4521,6 @@ console.log("MODERATORS MAP:", nextMap);
 
       setMicGiftTotalsReady(true);
       micGiftTotalsHydratedRef.current = true;
-
-      console.log('[MIC_GIFT_TOTALS_BOOTSTRAPPED]', {
-        roomId,
-        totalsCount: Object.keys(rebuiltTotals || {}).length
-      });
     } catch (err) {
       console.error('[MIC_GIFT_TOTALS_BOOTSTRAP_ERROR]', err);
       setMicGiftTotalsReady(true);
@@ -4229,23 +4528,55 @@ console.log("MODERATORS MAP:", nextMap);
     }
   };
 
-  const ensureJoinedToRoom = async (candidatePin = null) => {
+  const ensureJoinedToRoom = async (candidatePin = null, roomDataArg = null) => {
     if (!roomId || !user?.id) return false;
     const scope = `${roomId}:${user.id}`;
     const gate = admissionAttemptRef.current;
     if (gate.scope !== scope || gate.leaving) return false;
-    const pin = candidatePin || null;
-    if (gate.pending?.pin === pin) return gate.pending.promise;
+    const pin = candidatePin ? String(candidatePin).trim() : null;
+    if (pin && !/^\d{4}$/.test(pin)) {
+      setShowJoinPinModal(true);
+      setJoinPinError(t("s2.liveRoom.enterValid4DigitPin"));
+      return false;
+    }
+    const activeInviteToken =
+      inviteTokenRef.current?.roomId === roomId ? inviteTokenRef.current.token : null;
+    if (gate.pending?.pin === pin && gate.pending?.invite === activeInviteToken) {
+      return gate.pending.promise;
+    }
     const epoch = ++gate.epoch;
     const isCurrent = () => mountedRef.current && admissionAttemptRef.current === gate && gate.epoch === epoch && !gate.leaving;
     const cleanupTicket = seatCleanupGateRef.current.begin(roomId, user.id);
     const operation = (async () => {
     try {
-      const {data, error} = await admitVoiceRoom(supabase, roomId, pin);
+      let rpcRes = null;
+      if (!pin && !activeInviteToken) {
+        const { data: accessOk, error: accessErr } = await supabase.rpc('room_admission_access', { p_room_id: roomId });
+        if (!accessErr && accessOk === true) {
+          const resumed = await supabase.rpc('touch_live_room_presence', { p_room_id: roomId });
+          if (!resumed.error && resumed.data?.success === true) {
+            rpcRes = resumed;
+          }
+        }
+      }
+      if (!rpcRes) {
+        rpcRes = await supabase.rpc('join_live_room', {
+          p_room_id: roomId,
+          p_pin: pin || '',
+          p_invite_token: activeInviteToken || null,
+        });
+      }
+      const { data, error } = rpcRes;
       if (error) throw error;
-      if (data?.success !== true) throw Object.assign(new Error(data?.error || 'Failed to join room'), { admissionDenied: true });
+      if (data?.success !== true) {
+        throw Object.assign(new Error(data?.error || 'failed_join_room'), {
+          admissionDenied: true,
+          rpcData: data,
+        });
+      }
       if (!isCurrent()) return false;
       gate.accepted = scope;
+      setAccessDeniedMessage("");
       setIsJoinedToRoom(true);
       seatCleanupGateRef.current.accept(cleanupTicket);
       setShowJoinPinModal(false); setJoinPinInput(""); setJoinPinError("");
@@ -4253,6 +4584,9 @@ console.log("MODERATORS MAP:", nextMap);
       await loadMicSeats();
       if (!isCurrent()) return false;
       setAdmittedContext(scope);
+      if (pin) {
+        await hydrateJoinedRoomData(roomDataArg || roomRef.current);
+      }
       if (selfEntranceTriggeredRef.current !== scope) {
         selfEntranceTriggeredRef.current = scope;
         void triggerRoomVehicleEntrance(
@@ -4267,8 +4601,6 @@ console.log("MODERATORS MAP:", nextMap);
       const denied = error?.admissionDenied === true || ['42501', '28000', '28P01', 'PGRST301', 'PGRST302'].includes(error?.code)
         || [401, 403].includes(error?.status);
       if (gate.accepted === scope && !denied) {
-        // A timeout checking an existing session does not revoke admission.
-        // The independent server snapshots still enforce every room permission.
         seatCleanupGateRef.current.accept(cleanupTicket);
         console.warn('[ROOM_ADMISSION_REFRESH_FAILED]', error?.code || error?.name || 'network');
         return true;
@@ -4277,16 +4609,21 @@ console.log("MODERATORS MAP:", nextMap);
       seatCleanupGateRef.current.reject(cleanupTicket);
       setIsJoinedToRoom(false);
       setAdmittedContext(null);
-      const message = error?.message || 'Failed to join room';
-      if (/PIN/i.test(message)) {
+      const parsed = getLocalizedJoinError(error?.rpcData || error);
+      if (parsed.needsPin) {
         setShowJoinPinModal(true);
-        setJoinPinError(candidatePin ? message : "");
+        setJoinPinError(parsed.message);
         setErr("");
-      } else { setShowJoinPinModal(false); setErr(message); }
+        setAccessDeniedMessage("");
+      } else {
+        setShowJoinPinModal(false);
+        setAccessDeniedMessage(parsed.message);
+        setErr(parsed.message);
+      }
       return false;
     }
     })();
-    gate.pending = { pin, promise: operation };
+    gate.pending = { pin, invite: activeInviteToken, promise: operation };
     try { return await operation; }
     finally { if (gate.epoch === epoch && gate.pending?.promise === operation) gate.pending = null; }
   };
@@ -4295,11 +4632,14 @@ console.log("MODERATORS MAP:", nextMap);
     if (!user?.id || !roomId) return;
 
     try {
-      await supabase
-        .from("live_room_presence")
-        .update({ last_seen: new Date().toISOString() })
-        .eq("user_id", user.id)
-        .eq("room_id", roomId);
+      const { error } = await supabase.rpc("touch_live_room_presence", { p_room_id: roomId });
+      if (error) {
+        await supabase
+          .from("live_room_presence")
+          .update({ last_seen: new Date().toISOString() })
+          .eq("user_id", user.id)
+          .eq("room_id", roomId);
+      }
     } catch { }
   };
 
@@ -4358,6 +4698,8 @@ console.log("MODERATORS MAP:", nextMap);
           .eq("room_id", roomId);
       }
 
+      setDemoVisitors([]);
+      pkScoredGiftIdsRef.current.clear();
       await loadActiveParticipants();
       await cleanupStaleMicSeats();
     } catch (e) {
@@ -4367,7 +4709,7 @@ console.log("MODERATORS MAP:", nextMap);
 
   const sendText = async () => {
     if (!isJoinedToRoom) {
-      setErr('not_in_room');
+      setErr(t('s2.liveRoom.notInRoomError'));
       return;
     }
 
@@ -4387,12 +4729,12 @@ console.log("MODERATORS MAP:", nextMap);
 
       if (error) throw error;
       if (data?.success === false) {
-        throw new Error(data?.error || t('s2.liveRoom.failedSendMessage'));
+        throw new Error(getLocalizedRpcError({ message: data?.error }, 's2.liveRoom.failedSendMessage'));
       }
 
       setText('');
     } catch (e) {
-      setErr(e?.message || t('s2.liveRoom.failedSendMessage'));
+      setErr(getLocalizedRpcError(e, 's2.liveRoom.failedSendMessage'));
     } finally {
       setSending(false);
     }
@@ -4426,11 +4768,13 @@ console.log("MODERATORS MAP:", nextMap);
       if (error) throw error;
 
       const ok = data?.success ?? data?.success === true;
-      if (data && ok === false) throw new Error(data?.error || t("s2.liveRoom.failedTakeSeat"));
+      if (data && ok === false) {
+        throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedTakeSeat"));
+      }
 
       await loadMicSeats();
     } catch (e) {
-      setErr(e?.message || t("s2.liveRoom.failedTakeSeat"));
+      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedTakeSeat"));
     }
   };
 
@@ -4457,27 +4801,38 @@ console.log("MODERATORS MAP:", nextMap);
 
       if (error) throw error;
       const ok = data?.success ?? data?.success === true;
-      if (data && ok === false) throw new Error(data?.error || t("s2.liveRoom.failedTakeSeat"));
+      if (data && ok === false) {
+        throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedTakeSeat"));
+      }
 
       await loadMicSeats();
     } catch (err) {
-      throw err;
+      throw new Error(getLocalizedRpcError(err, "s2.liveRoom.failedTakeSeat"));
     }
   };
 
   const setRoomMicMode = async (mode) => {
-    if (!roomId) return;
+    if (!roomId || !canManageSettings) return;
+    const normalizedMode = String(mode || "").toLowerCase() === "open" ? "open" : "requests";
     const { data, error } = await supabase.rpc("set_live_room_mic_mode", {
       p_room_id: roomId,
-      p_mode: mode,
+      p_mode: normalizedMode,
     });
-    if (error) throw error;
-    if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedUpdateMicMode"));
-    setMicMode(mode);
+    if (error) throw new Error(getLocalizedRpcError(error, "s2.liveRoom.failedUpdateMicMode"));
+    if (!data?.success) throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedUpdateMicMode"));
+    setMicMode(normalizedMode);
+    setRoom((prev) => (prev ? { ...prev, mic_mode: normalizedMode } : prev));
+    if (channelRef.current) {
+      void channelRef.current.send({
+        type: "broadcast",
+        event: "room_updated",
+        payload: { room_id: roomId, mic_mode: normalizedMode, ts: Date.now() },
+      }).catch(() => {});
+    }
   };
 
   const setSeatLocked = async (seatNo, locked) => {
-    if (!roomId || !seatNo) return;
+    if (!roomId || !seatNo || !canModerate) return;
 
     const { data, error } = await supabase.rpc("set_mic_seat_locked", {
       p_room_id: roomId,
@@ -4485,8 +4840,8 @@ console.log("MODERATORS MAP:", nextMap);
       p_locked: !!locked,
     });
 
-    if (error) throw error;
-    if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedUpdateSeatLock"));
+    if (error) throw new Error(getLocalizedRpcError(error, "s2.liveRoom.failedUpdateSeatLock"));
+    if (!data?.success) throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedUpdateSeatLock"));
   };
 
   const moveMicSeat = async (toSeatNo) => {
@@ -4505,8 +4860,8 @@ console.log("MODERATORS MAP:", nextMap);
       p_to_seat_no: Number(toSeatNo),
     });
 
-    if (error) throw error;
-    if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedMoveSeat"));
+    if (error) throw new Error(getLocalizedRpcError(error, "s2.liveRoom.failedMoveSeat"));
+    if (!data?.success) throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedMoveSeat"));
 
     await loadMicSeats();
   };
@@ -4549,21 +4904,52 @@ console.log("MODERATORS MAP:", nextMap);
         if (data?.error?.toLowerCase().includes('duplicate') || data?.error?.toLowerCase().includes('already exists')) {
           throw new Error(t("s2.liveRoom.pendingMicRequestExists"));
         }
-        throw new Error(data?.error || t("s2.liveRoom.failedRequestMic"));
+        throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedRequestMic"));
       }
 
       void refreshMicRequestsState();
       toastSuccess(t("s2.liveRoom.micRequestSent"), 1400);
     } catch (e) {
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
-      setErr(e?.message || t("s2.liveRoom.failedRequestMic"));
+      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedRequestMic"));
+    }
+  };
+
+  const cancelMicRequest = async () => {
+    if (!user?.id || !roomId) return;
+    try {
+      const { data, error } = await supabase.rpc("cancel_live_room_mic_request", {
+        p_room_id: roomId,
+      });
+      if (error) {
+        const { error: fallbackErr } = await supabase
+          .from("live_room_mic_requests")
+          .update({ status: "canceled" })
+          .eq("room_id", roomId)
+          .eq("user_id", user.id)
+          .eq("status", "pending");
+        if (fallbackErr) throw fallbackErr;
+      } else if (data?.success === false) {
+        throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedCancelMicRequest"));
+      }
+      if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
+      await refreshMicRequestsState();
+      toast(t("s2.liveRoom.micRequestCancelled"), 1400);
+    } catch (e) {
+      if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
+      toast(getLocalizedRpcError(e, "s2.liveRoom.failedCancelMicRequest"), 1600);
     }
   };
 
   const removeFromMic = async (targetUserId) => {
-    if (!targetUserId) return;
+    if (!targetUserId || !canModerate) return;
+    const targetIdStr = String(targetUserId);
+    const isTargetOwnerOrPrivileged =
+      (room?.owner_user_id && targetIdStr === String(room.owner_user_id)) ||
+      roomAdminsMap.has(targetIdStr) ||
+      moderatorsMap.has(targetIdStr);
 
-    if (!isOwner && String(targetUserId) === String(room?.owner_user_id)) {
+    if ((!isOwner && room?.owner_user_id && targetIdStr === String(room.owner_user_id)) || (!canManageSettings && isTargetOwnerOrPrivileged)) {
       toast(t("s2.liveRoom.notAllowed"), 1200);
       return;
     }
@@ -4574,11 +4960,11 @@ console.log("MODERATORS MAP:", nextMap);
         p_user_id: targetUserId,
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedGeneric"));
+      if (!data?.success) throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedGeneric"));
 
       await loadMicSeats();
     } catch (e) {
-      setErr(e?.message || t("s2.liveRoom.failedRemoveFromMic"));
+      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedRemoveFromMic"));
     }
   };
 
@@ -4599,7 +4985,7 @@ console.log("MODERATORS MAP:", nextMap);
     try {
       const { data, error } = await supabase.rpc("leave_mic_seat", { p_room_id: leavingRoom });
       if (error) throw error;
-      if (data?.success !== true) throw new Error(data?.error || t("s2.liveRoom.failedLeaveSeat"));
+      if (data?.success !== true) throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedLeaveSeat"));
       if (!mountedRef.current || micSeatRoomRef.current !== leavingRoom || admissionAttemptRef.current.scope !== `${leavingRoom}:${leavingUser}`) return;
       // The server has committed. Invalidate reads begun before that commit so
       // an older response cannot put the departed user back onto their seat.
@@ -4608,7 +4994,7 @@ console.log("MODERATORS MAP:", nextMap);
         ? { ...seat, user_id: null, is_self_muted: false, is_forced_muted: false } : seat));
       setIsMicMuted(true);
       void livekitRoomRef.current?.setVoiceMicrophoneEnabled(false).catch(() => {});
-      // Cleanup voice filters
+      void cleanupLiveKitVoiceFilter(livekitRoomRef.current).catch(() => {});
       cleanupFilters();
       setActiveFilter('none');
       if (rawMicStreamRef.current) {
@@ -4619,7 +5005,7 @@ console.log("MODERATORS MAP:", nextMap);
       void loadMicSeats();
     } catch (e) {
       if (!mountedRef.current || roomReadScopeRef.current !== operation.scope || leaveSeatPendingRef.current !== operation) return;
-      setErr(e?.message || t("s2.liveRoom.failedLeaveSeat"));
+      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedLeaveSeat"));
     } finally {
       if (leaveSeatPendingRef.current === operation) {
         leaveSeatPendingRef.current = null;
@@ -4629,96 +5015,148 @@ console.log("MODERATORS MAP:", nextMap);
   };
 
   const muteUser = async (targetUserId) => {
-    if (!targetUserId || !user?.id) return;
+    if (!targetUserId || !user?.id || !canModerate) return;
+    const targetIdStr = String(targetUserId);
+    const isTargetOwner = Boolean(room?.owner_user_id && targetIdStr === String(room.owner_user_id));
+    const isTargetModOrAdmin = roomAdminsMap.has(targetIdStr) || moderatorsMap.has(targetIdStr);
+    if ((!isOwner && isTargetOwner) || (!canManageSettings && isTargetModOrAdmin)) {
+      toast(t("s2.liveRoom.notAllowed"), 1200);
+      return;
+    }
 
     try {
-      const { error } = await supabase.from("live_room_mutes").upsert(
-        {
-          room_id: roomId,
-          user_id: targetUserId,
-          muted_by: user.id,
-          muted_until: null,
-          is_active: true,
-          revoked_at: null,
-        },
-        { onConflict: "room_id,user_id" }
-      );
+      const { data, error } = await supabase.rpc("mute_room_user", {
+        p_room_id: roomId,
+        p_user_id: targetUserId,
+        p_minutes: null,
+        p_reason: null,
+      });
       if (error) throw error;
+      if (data?.success === false) {
+        throw new Error(data?.error || "not_allowed");
+      }
+      const nextMutes = await fetchMutes();
+      if (mountedRef.current) setMutesMap(nextMutes);
+      toastSuccess(t("s2.liveRoom.userMutedToast"), 1200);
     } catch (e) {
-      setErr(e?.message || t("s2.liveRoom.failedMuteUser"));
+      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedMuteUser"));
     }
   };
 
   const unmuteUser = async (targetUserId) => {
-    if (!targetUserId || !user?.id) return;
+    if (!targetUserId || !user?.id || !canModerate) return;
+    const targetIdStr = String(targetUserId);
+    const isTargetOwner = Boolean(room?.owner_user_id && targetIdStr === String(room.owner_user_id));
+    const isTargetModOrAdmin = roomAdminsMap.has(targetIdStr) || moderatorsMap.has(targetIdStr);
+    if ((!isOwner && isTargetOwner) || (!canManageSettings && isTargetModOrAdmin)) {
+      toast(t("s2.liveRoom.notAllowed"), 1200);
+      return;
+    }
 
     try {
-      const { error } = await supabase
-        .from("live_room_mutes")
-        .update({ is_active: false, revoked_at: new Date().toISOString(), muted_by: user.id })
-        .eq("room_id", roomId)
-        .eq("user_id", targetUserId);
-
+      const { data, error } = await supabase.rpc("unmute_room_user", {
+        p_room_id: roomId,
+        p_user_id: targetUserId,
+      });
       if (error) throw error;
+      if (data?.success === false) {
+        throw new Error(data?.error || "not_allowed");
+      }
+      const nextMutes = await fetchMutes();
+      if (mountedRef.current) setMutesMap(nextMutes);
+      toastSuccess(t("s2.liveRoom.userUnmutedToast"), 1200);
     } catch (e) {
-      setErr(e?.message || t("s2.liveRoom.failedUnmuteUser"));
+      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedUnmuteUser"));
     }
   };
 
-  const assignModerator = async (targetUserId) => {
-    if (!isOwner || !targetUserId) return;
+  const assignModerator = async (targetUserId, role = "mod") => {
+    if (!canManageSettings || !targetUserId) return;
+    const targetIdStr = String(targetUserId);
+    if (room?.owner_user_id && targetIdStr === String(room.owner_user_id)) return;
+    const normalizedRole = role === "admin" && (isOwner || isStaff) ? "admin" : "mod";
     try {
-      const { error } = await supabase.from("live_room_roles").upsert(
-        {
-          room_id: roomId,
-          user_id: targetUserId,
-          role: "mod",
-          is_active: true,
-          revoked_at: null,
-          created_by: user.id
-        },
-        { onConflict: "room_id,user_id" }
-      );
+      const { data, error } = await supabase.rpc("set_live_room_role", {
+        p_room_id: roomId,
+        p_target_user_id: targetUserId,
+        p_role: normalizedRole,
+      });
       if (error) throw error;
+      if (data?.success === false) {
+        throw new Error(data?.error || "not_allowed");
+      }
 
       await loadRoomRole();
+      await loadModerators();
       await loadActiveParticipants();
 
-      const mods = await fetchModerators();
-      if (mountedRef.current) setModeratorsMap(mods);
-      toastSuccess(t("s2.liveRoom.moderatorAssigned"), 1200);
+      if (channelRef.current) {
+        void channelRef.current.send({
+          type: "broadcast",
+          event: "role_updated",
+          payload: { room_id: roomId, user_id: targetUserId, role: normalizedRole, ts: Date.now() },
+        }).catch(() => {});
+      }
+
+      toastSuccess(
+        normalizedRole === "admin"
+          ? t("s2.liveRoom.roomAdminAssigned")
+          : t("s2.liveRoom.moderatorAssigned"),
+        1200
+      );
     } catch (e) {
-      setErr(e?.message || t("s2.liveRoom.failedAssignModerator"));
+      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedAssignModerator"));
     }
   };
 
   const removeModerator = async (targetUserId) => {
-    if (!isOwner || !targetUserId) return;
+    if (!canManageSettings || !targetUserId) return;
+    const targetIdStr = String(targetUserId);
+    if (room?.owner_user_id && targetIdStr === String(room.owner_user_id)) return;
+    if (roomAdminsMap.has(targetIdStr) && !isOwner && !isStaff) {
+      toast(t("s2.liveRoom.notAllowed"), 1200);
+      return;
+    }
     try {
-      const { error } = await supabase
-        .from("live_room_roles")
-        .update({ is_active: false, revoked_at: new Date().toISOString() })
-        .eq("room_id", roomId)
-        .eq("user_id", targetUserId);
+      const { data, error } = await supabase.rpc("revoke_live_room_role", {
+        p_room_id: roomId,
+        p_target_user_id: targetUserId,
+      });
       if (error) throw error;
-      const mods = await fetchModerators();
-      if (mountedRef.current) setModeratorsMap(mods);
+      if (data?.success === false) {
+        throw new Error(data?.error || "not_allowed");
+      }
+      await loadRoomRole();
+      await loadModerators();
+      await loadActiveParticipants();
+      if (channelRef.current) {
+        void channelRef.current.send({
+          type: "broadcast",
+          event: "role_updated",
+          payload: { room_id: roomId, user_id: targetUserId, role: null, ts: Date.now() },
+        }).catch(() => {});
+      }
       toastSuccess(t("s2.liveRoom.moderatorRemoved"), 1200);
     } catch (e) {
-      setErr(e?.message || t("s2.liveRoom.failedRemoveModerator"));
+      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedRemoveModerator"));
     }
   };
 
   const inviteUserToMic = async (selectedInviteUserId) => {
-    if (!user?.id || !roomId) return;
+    if (!user?.id || !roomId || !canModerate) return;
 
     const initialTargetUserId = inviteTargetUserId || selectedInviteUserId;
 
     if (!initialTargetUserId) { toast(t("s2.liveRoom.selectUserFirst"), 1200); return; }
     if (!seatMenuSeatNo) { toast(t("s2.liveRoom.selectSeatFirst"), 1200); return; }
 
+    if (String(initialTargetUserId).startsWith("demo:")) {
+      toast(t("s2.liveRoom.userNoLongerActive"), 1200);
+      return;
+    }
+
     const targetUser = participantsMap[initialTargetUserId] || activeParticipants.find(p => String(p.user_id) === String(initialTargetUserId));
-    if (!targetUser) {
+    if (!targetUser || targetUser?.is_demo_visitor) {
       toast(t("s2.liveRoom.userNoLongerActive"), 1200);
       setInviteOpen(false);
       setInviteTargetUserId(null);
@@ -4743,20 +5181,28 @@ console.log("MODERATORS MAP:", nextMap);
     if (isMicOpenMode) {
       const seat = micSeats.find(s => s.seat_no === selectedSeatNo);
       if (seat && !seat.user_id) {
-        const { data, error } = await supabase.rpc("take_mic_seat_mod_or_owner", {
-          p_room_id: roomId,
-          p_seat_no: selectedSeatNo,
-          p_target_user_id: finalTargetUserId
-        });
-        if (error) throw error;
+        try {
+          const { data, error } = await supabase.rpc("take_mic_seat_mod_or_owner", {
+            p_room_id: roomId,
+            p_seat_no: selectedSeatNo,
+            p_target_user_id: finalTargetUserId
+          });
+          if (error) throw error;
+          if (data && data?.success === false) {
+            throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedTakeSeat"));
+          }
 
-        await loadMicSeats();
+          await loadMicSeats();
 
-        toast(t("s2.liveRoom.invitedUserToMic"), 1200);
-        setInviteOpen(false);
-        setInviteTargetUserId(null);
-        closeSeatMenu();
-        return;
+          toastSuccess(t("s2.liveRoom.invitedUserToMic"), 1200);
+          setInviteOpen(false);
+          setInviteTargetUserId(null);
+          closeSeatMenu();
+          return;
+        } catch (err) {
+          toast(getLocalizedRpcError(err, "s2.liveRoom.failedSendInvite"), 1400);
+          return;
+        }
       }
     }
 
@@ -4769,78 +5215,28 @@ console.log("MODERATORS MAP:", nextMap);
     if (existing) { toast(t("s2.liveRoom.inviteAlreadySent"), 1200); return; }
 
     try {
-      console.log('[MIC_INVITE_RPC_START]', {
-        roomId,
-        targetUserId: finalTargetUserId,
-        selectedSeatNo
-      });
-
       const { data, error } = await supabase.rpc('send_mic_invite', {
         p_room_id: roomId,
         p_target_user_id: finalTargetUserId,
         p_seat_no: selectedSeatNo
       });
 
-      console.log('[MIC_INVITE_RPC_RESULT]', { data, error });
-
       if (error) {
         throw error;
       }
 
       if (!data?.success) {
-        throw new Error(data?.error || 'mic_invite_failed');
+        throw new Error(getLocalizedRpcError({ message: data?.error }, 's2.liveRoom.failedSendInvite'));
       }
 
-      const req = await loadMicRequests();
+      await loadMicRequests();
 
-      toast(t("s2.liveRoom.micInviteSent"), 1200);
+      toastSuccess(t("s2.liveRoom.micInviteSent"), 1200);
       setInviteOpen(false);
       setInviteTargetUserId(null);
       closeSeatMenu();
     } catch (err) {
-      toast(err?.message || t("s2.liveRoom.failedSendInvite"), 1400);
-    }
-  };
-
-  const acceptInvite = async (inviteReq) => {
-    if (!inviteReq || !user?.id || !roomId) return;
-    if (String(inviteReq.user_id) !== String(user.id)) return;
-    try {
-      const alreadyOnMic = (micSeats || []).some(
-        (s) => s.user_id && String(s.user_id) === String(user.id)
-      );
-      if (alreadyOnMic) {
-        toast(t("s2.liveRoom.alreadyOnMicError"), 1400);
-        await supabase.rpc("frontend_reject_mic_invite", { p_room_id: roomId, p_request_id: inviteReq.id });
-        return;
-      }
-
-      const { data, error } = await supabase.rpc("frontend_accept_mic_invite", {
-        p_room_id: roomId,
-        p_request_id: inviteReq.id,
-      });
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedAcceptInvite"));
-
-      toastSuccess(t("s2.liveRoom.inviteAccepted"), 1200);
-      await loadMyMicInvites();
-      await loadMicSeats();
-    } catch (e) {
-      toast(e?.message || t("s2.liveRoom.failedGeneric"), 1400);
-    }
-  };
-
-  const rejectInvite = async (inviteReq) => {
-    if (!inviteReq || !user?.id || !roomId) return;
-    if (String(inviteReq.user_id) !== String(user.id)) return;
-    try {
-      const { error } = await supabase.rpc("frontend_reject_mic_invite", { p_room_id: roomId, p_request_id: inviteReq.id });
-      if (error) throw error;
-
-      toast(t("s2.liveRoom.inviteRejected"), 1200);
-      await loadMyMicInvites();
-    } catch (e) {
-      toast(e?.message || t("s2.liveRoom.failedGeneric"), 1400);
+      toast(getLocalizedRpcError(err, "s2.liveRoom.failedSendInvite"), 1400);
     }
   };
 
@@ -4854,36 +5250,30 @@ console.log("MODERATORS MAP:", nextMap);
         p_seat_no: null,
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedApprove"));
+      if (!data?.success) throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedApprove"));
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
       completeMicRequest(requestId);
       void Promise.all([loadMicSeats(), loadActiveParticipants(), refreshMicRequestsState()]);
       toastSuccess(data.already_on_mic ? t("s2.liveRoom.alreadyOnMicCleared") : t("s2.liveRoom.micRequestApproved"), 1600);
     } catch (e) {
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
-      setErr(e?.message || t("s2.liveRoom.failedApproveMicRequest"));
+      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedApproveMicRequest"));
     }
   };
 
   const rejectRequest = async (requestId) => {
     try {
-      console.log('[MIC_REQUEST_REJECT_START]', {
-        requestId: requestId
-      });
-
       const { data, error } = await supabase.rpc('frontend_reject_live_room_mic_request', {
         p_request_id: requestId,
-        p_reason: 'Rejected by host'
+        p_reason: t('s2.liveRoom.rejectedByHostReason')
       });
-
-      console.log('[MIC_REQUEST_REJECT_RESULT]', { data, error });
 
       if (error) {
         throw error;
       }
 
       if (!data?.success) {
-        throw new Error(data?.error || 'mic_request_reject_failed');
+        throw new Error(getLocalizedRpcError({ message: data?.error }, 's2.liveRoom.failedRejectMicRequest'));
       }
 
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
@@ -4892,7 +5282,7 @@ console.log("MODERATORS MAP:", nextMap);
       toast(t("s2.liveRoom.micRequestRejected"), 1400);
     } catch (e) {
       if (!mountedRef.current || roomReadScopeRef.current !== roomReadScope) return;
-      setErr(e?.message || t("s2.liveRoom.failedRejectMicRequest"));
+      setErr(getLocalizedRpcError(e, "s2.liveRoom.failedRejectMicRequest"));
     }
   };
 
@@ -4909,34 +5299,40 @@ console.log("MODERATORS MAP:", nextMap);
     setRoomAvatarVipUploading(false);
   };
 
+  const persistUploadedRoomMedia = async (targetRoomId, field, value) => {
+    const { data, error } = await supabase.rpc('update_live_room_settings_secure', {
+      p_room_id: targetRoomId,
+      p_patch: { [field]: value },
+    });
+    if (error) throw error;
+    if (data?.success === false) {
+      throw new Error(getLocalizedRpcError({ message: data?.error }, 's2.liveRoom.uploadFailedGeneric'));
+    }
+    const mergedValue = data?.room?.[field] ?? value;
+    setRoom((prev) => (prev ? { ...prev, [field]: mergedValue } : prev));
+    if (channelRef.current) {
+      void channelRef.current.send({
+        type: 'broadcast',
+        event: 'room_updated',
+        payload: { room_id: targetRoomId, [field]: mergedValue, ts: Date.now() },
+      }).catch(() => {});
+    }
+    return mergedValue;
+  };
+
   const handleRoomAvatarUpload = async (e) => {
-    if (!isOwner) {
-      toast(t("s2.liveRoom.onlyOwnersAvatar"));
+    if (!canManageSettings) {
+      toast(t("s2.liveRoom.onlyManagersAvatar"));
       return;
     }
-
-    console.log('[ROOM_AVATAR_UPLOAD] User is owner, proceeding with upload', {
-      userId: user?.id,
-      roomOwnerId: room?.owner_user_id,
-      roomId
-    });
 
     const file = e.target.files?.[0];
     if (!file) return;
 
-    console.log('[ROOM_AVATAR_UPLOAD] Starting upload:', {
-      fileName: file.name,
-      fileType: file.type,
-      fileSize: file.size,
-      roomId,
-      userId: user?.id,
-      isOwner
-    });
-
-    // Validate file size (e.g., max 5MB)
     const maxSize = 5 * 1024 * 1024; // 5MB
     if (file.size > maxSize) {
       toast(t("s2.liveRoom.fileTooLarge5MB"));
+      if (roomAvatarInputRef.current) roomAvatarInputRef.current.value = '';
       return;
     }
 
@@ -4946,33 +5342,6 @@ console.log("MODERATORS MAP:", nextMap);
       const ext = getExt(file);
       const path = `${roomId}/avatar.${ext}`;
 
-      console.log('[ROOM_AVATAR_UPLOAD] Uploading to path:', path);
-
-      // Check if bucket exists by trying to list its contents
-      console.log('[ROOM_AVATAR_UPLOAD] Checking bucket by listing contents...');
-      const { data: files, error: listContentsError } = await supabase.storage
-        .from('room_avatars')
-        .list('', { limit: 1 });
-
-      if (listContentsError) {
-        console.error('[ROOM_AVATAR_UPLOAD] List contents error:', listContentsError);
-        // If we can't list contents, bucket might not exist or no permissions
-        console.log('[ROOM_AVATAR_UPLOAD] Bucket may not exist or no list permissions, trying upload anyway...');
-      } else {
-        console.log('[ROOM_AVATAR_UPLOAD] Bucket exists (can list contents), files found:', files?.length || 0);
-      }
-
-      // Also try the old method
-      const { data: allBuckets, error: listError } = await supabase.storage.listBuckets();
-      if (listError) {
-        console.error('[ROOM_AVATAR_UPLOAD] List buckets error:', listError);
-      } else {
-        const bucketExists = allBuckets?.some(b => b.name === 'room_avatars');
-        console.log('[ROOM_AVATAR_UPLOAD] Bucket in list:', bucketExists, 'All buckets:', allBuckets?.map(b => b.name));
-      }
-
-      // Try to upload to storage
-      console.log('[ROOM_AVATAR_UPLOAD] Attempting upload...');
       const { error: uploadError } = await supabase.storage
         .from('room_avatars')
         .upload(path, file, {
@@ -4982,65 +5351,27 @@ console.log("MODERATORS MAP:", nextMap);
         });
 
       if (uploadError) {
-        console.error('[ROOM_AVATAR_UPLOAD] Upload error:', uploadError);
-
-        // If bucket doesn't exist, provide helpful error message
         if (uploadError.message?.includes('not found') || uploadError.message?.includes('does not exist')) {
-          throw new Error('Storage bucket "room_avatars" does not exist. Please create it in your Supabase dashboard: Storage > Create bucket > Name: "room_avatars" > Make it public > Allow PNG/GIF files. See SUPABASE_BUCKETS.md for detailed instructions.');
+          throw new Error(t('s2.liveRoom.storageBucketMissing', { bucket: 'room_avatars' }));
         }
-
-        throw new Error(`Upload failed: ${uploadError.message}`);
+        throw new Error(t('s2.liveRoom.uploadFailedGeneric'));
       }
 
-      console.log('[ROOM_AVATAR_UPLOAD] Upload successful');
-
-      // Get public URL
       const { data: publicUrlData } = supabase.storage
         .from('room_avatars')
         .getPublicUrl(path);
 
-      const avatarUrl = publicUrlData.publicUrl;
-      console.log('[ROOM_AVATAR_UPLOAD] Public URL:', avatarUrl);
+      const baseAvatarUrl = publicUrlData?.publicUrl;
+      if (!baseAvatarUrl) throw new Error(t('s2.liveRoom.uploadFailedGeneric'));
+      const avatarUrl = `${baseAvatarUrl}${baseAvatarUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
 
-      // Update room avatar_url
-      console.log('[ROOM_AVATAR_UPLOAD] Attempting database update', {
-        roomId,
-        avatarUrl,
-        userId: user?.id,
-        roomOwnerId: room?.owner_user_id
-      });
-
-      // Get current auth user to ensure it's the same
-      const { data: authData, error: authError } = await supabase.auth.getUser();
-      if (authError || !authData.user) {
-        throw new Error('Authentication error: ' + authError?.message);
-      }
-      const authUserId = authData.user.id;
-      console.log('[ROOM_AVATAR_UPLOAD] Auth user ID:', authUserId, 'matches user.id:', user?.id === authUserId);
-
-      const { error: updateError } = await supabase
-        .from('live_rooms')
-        .update({ avatar_url: avatarUrl })
-        .eq('id', roomId)
-        .eq('owner_user_id', authUserId);
-
-      if (updateError) {
-        console.error('[ROOM_AVATAR_UPLOAD] Update error:', updateError);
-        throw updateError;
-      }
-
-      console.log('[ROOM_AVATAR_UPLOAD] Database update successful');
-
-      // Update local room state
-      setRoom(prev => prev ? { ...prev, avatar_url: avatarUrl } : prev);
-
+      await persistUploadedRoomMedia(roomId, 'avatar_url', avatarUrl);
       toastSuccess(t("s2.liveRoom.roomAvatarUpdated"));
     } catch (error) {
       console.error('[ROOM_AVATAR_UPLOAD] Error:', error);
-      toast(t("s2.liveRoom.failedUploadAvatar", { error: error.message }));
+      toast(t("s2.liveRoom.failedUploadAvatar", { error: error.message || t('s2.liveRoom.uploadFailedGeneric') }));
     } finally {
       setRoomAvatarUploading(false);
-      // Reset input
       if (roomAvatarInputRef.current) {
         roomAvatarInputRef.current.value = '';
       }
@@ -5048,12 +5379,12 @@ console.log("MODERATORS MAP:", nextMap);
   };
 
   const handleRoomAvatarVipUpload = async (e) => {
-    if (!isOwner) {
-      toast(t("s2.liveRoom.onlyOwnersAvatar"));
+    if (!canManageSettings) {
+      toast(t("s2.liveRoom.onlyManagersAvatar"));
       return;
     }
 
-    if (!isVipActive(currentUserProfile)) {
+    if (!isVipActive(currentUserProfile) && !isStaff) {
       toast(t("s2.liveRoom.vipOnlyFeature"), 1400);
       if (roomAvatarVipInputRef.current) {
         roomAvatarVipInputRef.current.value = '';
@@ -5089,35 +5420,23 @@ console.log("MODERATORS MAP:", nextMap);
 
       if (uploadError) {
         if (uploadError.message?.includes('not found') || uploadError.message?.includes('does not exist')) {
-          throw new Error('Storage bucket "room_avatars" does not exist. Please create it in your Supabase dashboard: Storage > Create bucket > Name: "room_avatars" > Make it public.');
+          throw new Error(t('s2.liveRoom.storageBucketMissing', { bucket: 'room_avatars' }));
         }
-        throw new Error(`Upload failed: ${uploadError.message}`);
+        throw new Error(t('s2.liveRoom.uploadFailedGeneric'));
       }
 
       const { data: publicUrlData } = supabase.storage
         .from('room_avatars')
         .getPublicUrl(path);
 
-      const avatarUrl = publicUrlData.publicUrl;
+      const baseAvatarUrl = publicUrlData?.publicUrl;
+      if (!baseAvatarUrl) throw new Error(t('s2.liveRoom.uploadFailedGeneric'));
+      const avatarUrl = `${baseAvatarUrl}${baseAvatarUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
 
-      const { data: authData, error: authError } = await supabase.auth.getUser();
-      if (authError || !authData.user) {
-        throw new Error('Authentication error: ' + authError?.message);
-      }
-      const authUserId = authData.user.id;
-
-      const { error: updateError } = await supabase
-        .from('live_rooms')
-        .update({ avatar_url: avatarUrl })
-        .eq('id', roomId)
-        .eq('owner_user_id', authUserId);
-
-      if (updateError) throw updateError;
-
-      setRoom((prev) => (prev ? { ...prev, avatar_url: avatarUrl } : prev));
+      await persistUploadedRoomMedia(roomId, 'avatar_url', avatarUrl);
       toastSuccess(t("s2.liveRoom.roomAvatarUpdated"));
     } catch (error) {
-      toast(t("s2.liveRoom.failedUploadAvatar", { error: error.message }));
+      toast(t("s2.liveRoom.failedUploadAvatar", { error: error.message || t('s2.liveRoom.uploadFailedGeneric') }));
     } finally {
       setRoomAvatarVipUploading(false);
       if (roomAvatarVipInputRef.current) {
@@ -5127,8 +5446,8 @@ console.log("MODERATORS MAP:", nextMap);
   };
 
   const handleRoomBackgroundUpload = async (e) => {
-    if (!isOwner) {
-      toast(t("s2.liveRoom.onlyOwnersBackground"));
+    if (!canManageSettings) {
+      toast(t("s2.liveRoom.onlyManagersBackground"));
       return;
     }
 
@@ -5167,16 +5486,14 @@ console.log("MODERATORS MAP:", nextMap);
       const targetRoomId = room?.id;
       const currentUserId = user?.id;
       if (!targetRoomId) {
-        throw new Error('Room not found');
+        throw new Error(t('s2.liveRoom.roomNotFound'));
       }
       if (!currentUserId) {
-        throw new Error('User not found');
+        throw new Error(t('s2.liveRoom.userNotFound'));
       }
 
       const ext = getExt(file);
       const filePath = `${targetRoomId}/${currentUserId}/background.${ext}`;
-
-      console.log('[ROOM_BACKGROUND_UPLOAD] Starting upload', { roomId: targetRoomId, filePath, fileName: file.name });
 
       const { error: uploadError } = await supabase.storage
         .from('room_backgrounds')
@@ -5189,44 +5506,28 @@ console.log("MODERATORS MAP:", nextMap);
       if (uploadError) {
         console.error('[ROOM_BACKGROUND_UPLOAD] Upload error:', uploadError);
         if (uploadError.message?.includes('not found') || uploadError.message?.includes('does not exist')) {
-          throw new Error('Storage bucket "room_backgrounds" does not exist. Please create it in your Supabase dashboard or via create-buckets.sh.');
+          throw new Error(t('s2.liveRoom.storageBucketMissing', { bucket: 'room_backgrounds' }));
         }
-        throw new Error(`Upload failed: ${uploadError.message}`);
+        throw new Error(t('s2.liveRoom.uploadFailedGeneric'));
       }
 
       const { data: publicUrlData } = supabase.storage
         .from('room_backgrounds')
         .getPublicUrl(filePath);
 
-      const newUrl = publicUrlData?.publicUrl;
-      if (!newUrl) {
-        throw new Error('Failed to obtain public background URL');
+      const baseBgUrl = publicUrlData?.publicUrl;
+      if (!baseBgUrl) {
+        throw new Error(t('s2.liveRoom.uploadFailedGeneric'));
       }
+      const newUrl = `${baseBgUrl}${baseBgUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
 
-      // Pure background update flow: update current room only, never create/insert.
-      const { data: authData, error: authError } = await supabase.auth.getUser();
-      if (authError || !authData?.user?.id) {
-        throw new Error('Authentication error: ' + (authError?.message || 'Not authenticated'));
-      }
-      const authUserId = authData.user.id;
-
-      const { error: updateError } = await supabase
-        .from('live_rooms')
-        .update({ background_url: newUrl })
-        .eq('id', targetRoomId)
-        .eq('owner_user_id', authUserId);
-
-      if (updateError) {
-        console.error('[ROOM_BACKGROUND_UPLOAD] Update error:', updateError);
-        throw updateError;
-      }
-
-      setRoom(prev => prev ? { ...prev, background_url: newUrl } : prev);
-      await handleBackgroundChanged(newUrl);
+      const savedUrl = await persistUploadedRoomMedia(targetRoomId, 'background_url', newUrl);
+      setRoomBackgroundMediaFailed(false);
+      await handleBackgroundChanged(savedUrl);
       toastSuccess(t("s2.liveRoom.roomBackgroundUpdated"));
     } catch (error) {
       console.error('[ROOM_BACKGROUND_UPLOAD] Error:', error);
-      toast(t("s2.liveRoom.failedUploadBackground", { error: error.message }));
+      toast(t("s2.liveRoom.failedUploadBackground", { error: error.message || t('s2.liveRoom.uploadFailedGeneric') }));
     } finally {
       setRoomBackgroundUploading(false);
       if (roomBackgroundInputRef.current) {
@@ -5237,24 +5538,35 @@ console.log("MODERATORS MAP:", nextMap);
 
   const handleBackgroundChanged = useCallback(async (newUrl) => {
     if (!channelRef.current) return;
-    await channelRef.current.send({
-      type: "broadcast",
-      event: "background_changed",
-      payload: {
-        room_id: roomId,
-        background_url: newUrl,
-        ts: Date.now(),
-      },
-    });
+    await Promise.all([
+      channelRef.current.send({
+        type: "broadcast",
+        event: "background_changed",
+        payload: {
+          room_id: roomId,
+          background_url: newUrl,
+          ts: Date.now(),
+        },
+      }),
+      channelRef.current.send({
+        type: "broadcast",
+        event: "room_updated",
+        payload: {
+          room_id: roomId,
+          background_url: newUrl,
+          ts: Date.now(),
+        },
+      }),
+    ]).catch(() => {});
   }, [roomId]);
 
   const handleRoomBackgroundVipUpload = async (e) => {
-    if (!isOwner) {
-      toast(t("s2.liveRoom.onlyOwnersBackground"));
+    if (!canManageSettings) {
+      toast(t("s2.liveRoom.onlyManagersBackground"));
       return;
     }
 
-    if (!isVipActive(currentUserProfile)) {
+    if (!isVipActive(currentUserProfile) && !isStaff) {
       toast(t("s2.liveRoom.vipOnlyFeature"), 1400);
       if (roomBackgroundVipInputRef.current) {
         roomBackgroundVipInputRef.current.value = '';
@@ -5286,16 +5598,14 @@ console.log("MODERATORS MAP:", nextMap);
       const targetRoomId = room?.id;
       const currentUserId = user?.id;
       if (!targetRoomId) {
-        throw new Error('Room not found');
+        throw new Error(t('s2.liveRoom.roomNotFound'));
       }
       if (!currentUserId) {
-        throw new Error('User not found');
+        throw new Error(t('s2.liveRoom.userNotFound'));
       }
 
       const ext = getExt(file);
       const filePath = `${targetRoomId}/${currentUserId}/background.${ext}`;
-
-      console.log('[ROOM_BACKGROUND_VIP_UPLOAD] Starting upload', { roomId: targetRoomId, filePath, fileName: file.name });
 
       const { error: uploadError } = await supabase.storage
         .from('room_backgrounds')
@@ -5308,42 +5618,28 @@ console.log("MODERATORS MAP:", nextMap);
       if (uploadError) {
         console.error('[ROOM_BACKGROUND_VIP_UPLOAD] Upload error:', uploadError);
         if (uploadError.message?.includes('not found') || uploadError.message?.includes('does not exist')) {
-          throw new Error('Storage bucket "room_backgrounds" does not exist. Please create it in your Supabase dashboard or via create-buckets.sh.');
+          throw new Error(t('s2.liveRoom.storageBucketMissing', { bucket: 'room_backgrounds' }));
         }
-        throw new Error(`Upload failed: ${uploadError.message}`);
+        throw new Error(t('s2.liveRoom.uploadFailedGeneric'));
       }
 
       const { data: publicUrlData } = supabase.storage
         .from('room_backgrounds')
         .getPublicUrl(filePath);
 
-      const newUrl = publicUrlData?.publicUrl;
-      if (!newUrl) {
-        throw new Error('Failed to obtain public background URL');
+      const baseBgUrl = publicUrlData?.publicUrl;
+      if (!baseBgUrl) {
+        throw new Error(t('s2.liveRoom.uploadFailedGeneric'));
       }
+      const newUrl = `${baseBgUrl}${baseBgUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
 
-      const { data: authData, error: authError } = await supabase.auth.getUser();
-      if (authError || !authData?.user?.id) {
-        throw new Error('Authentication error: ' + (authError?.message || 'Not authenticated'));
-      }
-      const authUserId = authData.user.id;
-
-      const { error: updateError } = await supabase
-        .from('live_rooms')
-        .update({ background_url: newUrl })
-        .eq('id', targetRoomId)
-        .eq('owner_user_id', authUserId);
-
-      if (updateError) {
-        console.error('[ROOM_BACKGROUND_VIP_UPLOAD] Update error:', updateError);
-        throw updateError;
-      }
-
-      setRoom(prev => prev ? { ...prev, background_url: newUrl } : prev);
+      const savedUrl = await persistUploadedRoomMedia(targetRoomId, 'background_url', newUrl);
+      setRoomBackgroundMediaFailed(false);
+      await handleBackgroundChanged(savedUrl);
       toastSuccess(t("s2.liveRoom.roomBackgroundUpdated"));
     } catch (error) {
       console.error('[ROOM_BACKGROUND_VIP_UPLOAD] Error:', error);
-      toast(t("s2.liveRoom.failedUploadBackground", { error: error.message }));
+      toast(t("s2.liveRoom.failedUploadBackground", { error: error.message || t('s2.liveRoom.uploadFailedGeneric') }));
     } finally {
       setRoomBackgroundUploading(false);
       if (roomBackgroundVipInputRef.current) {
@@ -5373,20 +5669,64 @@ console.log("MODERATORS MAP:", nextMap);
     setInviteOnlyMode(false);
   };
 
-  const handleExitRoom = async () => {
+  const performFullRoomExit = useCallback(async ({ navigateToRooms = true } = {}) => {
+    if (exitPromiseRef.current) return exitPromiseRef.current;
+    exitCompletedRef.current = true;
+    const operation = (async () => {
+      setLeaveRoomOpen(false);
+      isMinimizedRef.current = false;
+      miniRoomActiveRef.current = false;
+      if (pkScoreSyncTimerRef.current) {
+        clearTimeout(pkScoreSyncTimerRef.current);
+        pkScoreSyncTimerRef.current = null;
+      }
+      if (largeGiftBannerTimerRef.current) {
+        clearTimeout(largeGiftBannerTimerRef.current);
+        largeGiftBannerTimerRef.current = null;
+      }
+      try { await stopVoice(); } catch {}
+      try { roomMusicPlayer.cleanup(); } catch {}
+      try { await leaveRoomPresence(); } catch {}
+      try { await retireChannelsRef.current?.(); } catch {}
+      try { await closeAndExitRoom?.({ fromExitHandler: !navigateToRooms }); } catch {}
+      if (navigateToRooms) {
+        navigate("/rooms", { replace: true });
+      }
+    })();
+    exitPromiseRef.current = operation;
+    try {
+      await operation;
+    } finally {
+      if (exitPromiseRef.current === operation) {
+        exitPromiseRef.current = null;
+      }
+    }
+  }, [closeAndExitRoom, navigate]);
+
+  const handleMinimizeRoom = useCallback(() => {
+    if (!roomId || !room) return;
     setLeaveRoomOpen(false);
-    await stopVoice();
-    await leaveRoomPresence();
-    navigate("/rooms", { replace: true });
+    isMinimizedRef.current = true;
+    miniRoomActiveRef.current = true;
+    minimizeRoom(roomId, {
+      id: roomId,
+      name: room?.title || t("s2.liveRoom.defaultRoomTitle"),
+      title: room?.title || t("s2.liveRoom.defaultRoomTitle"),
+      avatar_url: room?.avatar_url || null,
+      cover_image: room?.avatar_url || room?.background_url || null,
+      host_name: hostUser?.name || hostUser?.display_name || "",
+      host_avatar: hostUser?.avatar_url || null,
+      participant_count: visibleParticipants.length,
+    });
+    navigate("/");
+  }, [roomId, room, hostUser, visibleParticipants.length, minimizeRoom, navigate, t]);
+
+  const handleExitRoom = async () => {
+    await performFullRoomExit({ navigateToRooms: true });
   };
 
-  const handleResetMicGiftCounters = async () => {
+  const executeResetMicGiftCounters = async () => {
     if (!roomId || !canModerate) return;
-
-    const confirmed = window.confirm(t("s2.liveRoom.confirmResetGiftCounters"));
-if (!confirmed) return;
-
-    console.log('[ROOM_GIFT_RESET_CONFIRMED]', { roomId });
 
     try {
       const { data, error } = await supabase.rpc("reset_live_room_gift_counters", {
@@ -5394,13 +5734,18 @@ if (!confirmed) return;
       });
 
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedResetCounters"));
+      if (!data?.success) {
+        throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedResetCounters"));
+      }
 
       const resetAt = data?.reset_at || new Date().toISOString();
+      roomResetAtRef.current = resetAt;
 
       setMicGiftTotals({});
       setMicGiftTotalsReady(true);
-
+      setRoomGiftMessages((prev) =>
+        (prev || []).filter((row) => row.type !== "gift" && row.content_type !== "gift")
+      );
       setRoom((prev) => ({
         ...(prev || {}),
         gift_counters_reset_at: resetAt
@@ -5422,21 +5767,21 @@ if (!confirmed) return;
         });
       }
 
-      toast(t("s2.liveRoom.supportCountersReset"), 1400);
-
-      console.log("[ROOM_GIFT_COUNTERS_RESET]", {
-        roomId,
-        resetAt
-      });
-
-      await fetchAll();
+      scheduleLeaderboardRefresh(200);
+      toastSuccess(t("s2.liveRoom.supportCountersReset"), 1400);
     } catch (err) {
       console.error("[RESET_GIFT_COUNTERS_ERROR]", err);
-      toast(err?.message || t("s2.liveRoom.failedResetCounters"), 1400);
+      toast(getLocalizedRpcError(err, "s2.liveRoom.failedResetCounters"), 1600);
     }
   };
 
+  const handleResetMicGiftCounters = async () => {
+    if (!roomId || !canModerate) return;
+    setInAppDialog({ type: "reset_gift_counters" });
+  };
+
   const handleClearChat = async () => {
+    if (!roomId || !canModerate) return;
     try {
       const { error } = await supabase.rpc("clear_live_room_messages", {
         p_room_id: roomId,
@@ -5444,6 +5789,8 @@ if (!confirmed) return;
 
       if (error) throw error;
 
+      const clearedAtIso = new Date().toISOString();
+      lastChatClearedAtRef.current = Date.now();
       setMessages([]);
       setRoomGiftMessages([]);
 
@@ -5451,46 +5798,160 @@ if (!confirmed) return;
         await channelRef.current.send({
           type: "broadcast",
           event: "chat_cleared",
-          payload: { room_id: roomId, ts: Date.now() },
+          payload: { room_id: roomId, cleared_at: clearedAtIso, ts: Date.now() },
         });
       }
 
       toastSuccess(t("s2.liveRoom.chatCleared"), 1400);
     } catch (err) {
-      toast(err?.message || t("s2.liveRoom.failedClearChat"), 1400);
+      toast(getLocalizedRpcError(err, "s2.liveRoom.failedClearChat"), 1600);
     }
   };
 
+  const handleUpdateRoomSettings = async (patch) => {
+    if (!canManageSettings || !roomId || !patch || typeof patch !== "object") return false;
+    const { data, error } = await supabase.rpc("update_live_room_settings_secure", {
+      p_room_id: roomId,
+      p_patch: patch,
+    });
+    if (error) throw new Error(getLocalizedRpcError(error, "s2.liveRoom.failedGeneric"));
+    if (data?.success === false) {
+      throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedGeneric"));
+    }
+
+    const updatedRoom = data?.room || patch;
+    if (updatedRoom?.mic_mode) {
+      setMicMode(String(updatedRoom.mic_mode).toLowerCase() === "open" ? "open" : "requests");
+    }
+    if (updatedRoom?.background_url !== undefined) {
+      setRoomBackgroundMediaFailed(false);
+    }
+    setRoom((prev) => (prev ? { ...prev, ...updatedRoom } : prev));
+    if (updatedRoom?.max_mics !== undefined) {
+      void loadMicSeats();
+    }
+    if (channelRef.current) {
+      void channelRef.current.send({
+        type: "broadcast",
+        event: "room_updated",
+        payload: {
+          room_id: roomId,
+          ...updatedRoom,
+          ts: Date.now(),
+        },
+      }).catch(() => {});
+    }
+    return updatedRoom;
+  };
+
   const handleToggleChat = async () => {
+    if (!roomId || !canModerate) return;
     try {
       const newChatDisabled = !room?.chat_disabled;
 
-      const { error } = await supabase
-        .from("live_rooms")
-        .update({ chat_disabled: newChatDisabled })
-        .eq("id", room?.id);
+      const { data, error } = await supabase.rpc("toggle_live_room_chat_disabled", {
+        p_room_id: roomId,
+        p_disabled: newChatDisabled,
+      });
 
       if (error) throw error;
+      if (data?.success === false) {
+        throw new Error(data?.error || "failed_update_chat_status");
+      }
 
-      setRoom((prev) => ({ ...prev, chat_disabled: !prev?.chat_disabled }));
+      const verifiedDisabled =
+        typeof data?.chat_disabled === "boolean" ? data.chat_disabled : newChatDisabled;
+
+      setRoom((prev) => (prev ? { ...prev, chat_disabled: verifiedDisabled } : prev));
 
       if (channelRef.current) {
         await channelRef.current.send({
           type: "broadcast",
           event: "chat_toggled",
-          payload: { room_id: roomId, chat_disabled: newChatDisabled },
+          payload: { room_id: roomId, chat_disabled: verifiedDisabled },
         });
       }
 
-      toast(newChatDisabled ? t("s2.liveRoom.chatDisabledToast") : t("s2.liveRoom.chatEnabledToast"), 1400);
+      toast(verifiedDisabled ? t("s2.liveRoom.chatDisabledToast") : t("s2.liveRoom.chatEnabledToast"), 1400);
     } catch (err) {
-      toast(err?.message || t("s2.liveRoom.failedUpdateChatStatus"), 1400);
+      toast(getLocalizedRpcError(err, "s2.liveRoom.failedUpdateChatStatus"), 1600);
+    }
+  };
+
+  const handleSetRoomPin = async (lockPin, isLocked = true) => {
+    if (!canManageSettings || !roomId) return;
+    if (!/^\d{4}$/.test(String(lockPin || ""))) {
+      toast(t("s2.liveRoom.enterValid4DigitPin"), 1400);
+      return;
+    }
+    const { data, error } = await supabase.rpc("set_room_pin_secure", {
+      p_room_id: roomId,
+      p_pin: String(lockPin),
+      p_is_locked: Boolean(isLocked),
+    });
+    if (error) throw error;
+    if (data?.success === false) throw new Error(data?.error || "invalid_lock_pin");
+
+    const nextLocked = data?.is_locked ?? Boolean(isLocked);
+    const nextExpiresAt = data?.lock_expires_at ?? (nextLocked ? room?.lock_expires_at ?? null : null);
+    setRoom((prev) =>
+      prev ? { ...prev, is_locked: nextLocked, lock_expires_at: nextExpiresAt } : prev
+    );
+
+    if (channelRef.current) {
+      void channelRef.current.send({
+        type: "broadcast",
+        event: nextLocked ? "room_locked" : "room_unlocked",
+        payload: {
+          room_id: roomId,
+          is_locked: nextLocked,
+          lock_expires_at: nextExpiresAt,
+          ts: Date.now(),
+        },
+      }).catch(() => {});
+    }
+
+    const globalChannel = supabase.channel("rooms_lobby_lock_rt");
+    void Promise.resolve()
+      .then(() =>
+        globalChannel.send({
+          type: "broadcast",
+          event: nextLocked ? "room_locked" : "room_unlocked",
+          payload: { room_id: roomId, is_locked: nextLocked, lock_expires_at: nextExpiresAt },
+        })
+      )
+      .finally(() => supabase.removeChannel(globalChannel).catch(() => {}));
+
+    toastSuccess(t("s2.liveRoom.roomLockedSuccess"), 1400);
+  };
+
+  const handleCreateDirectInvite = async (validHours = 24) => {
+    if (!canManageSettings || !roomId) return null;
+    const { data, error } = await supabase.rpc("create_room_direct_invite", {
+      p_room_id: roomId,
+      p_valid_hours: Number(validHours) || 24,
+    });
+    if (error) throw new Error(getLocalizedRpcError(error, "s2.liveRoom.failedGeneric"));
+    if (!data?.success || !data?.token) {
+      throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedGeneric"));
+    }
+    return data;
+  };
+
+  const handleRevokeDirectInvites = async () => {
+    if (!canManageSettings || !roomId) return;
+    const { data, error } = await supabase.rpc("revoke_room_direct_invites", {
+      p_room_id: roomId,
+    });
+    if (error) throw new Error(getLocalizedRpcError(error, "s2.liveRoom.failedGeneric"));
+    if (data?.success === false) {
+      throw new Error(getLocalizedRpcError({ message: data?.error }, "s2.liveRoom.failedGeneric"));
     }
   };
 
   const handleLockRoom = async (durationHours, _coinsCost, lockPin) => {
     try {
-      if (!user?.id || !roomId) return;
+      if (!user?.id || !roomId || !canManageSettings) return;
 
       if (!/^\d{4}$/.test(String(lockPin || ""))) {
         toast(t("s2.liveRoom.enterValid4DigitPin"), 1400);
@@ -5498,64 +5959,66 @@ if (!confirmed) return;
       }
 
       const duration = Number(durationHours || 0);
+      if (duration <= 0) {
+        await handleSetRoomPin(String(lockPin), true);
+        return;
+      }
+
       const request = await roomLockRequest(user.id, roomId, true, duration, String(lockPin));
       const { data: result, error } = await supabase.rpc('set_room_lock_secure', {
         p_room_id: roomId, p_locked: true, p_duration_hours: duration,
         p_pin: String(lockPin), p_request_id: request.id,
       });
-      if (error || !result?.success) throw error || new Error('lock_not_confirmed');
+      if (error || !result?.success) throw error || new Error(result?.error || 'lock_not_confirmed');
       request.confirm();
       const cost = Number(result.coins_spent || 0);
       const nextLockExpiresAtForBroadcast = result.lock_expires_at;
       setRoom(prev => ({ ...prev, is_locked: result.is_locked, lock_expires_at: result.lock_expires_at }));
 
       if (channelRef.current) {
-  await Promise.resolve().then(() => channelRef.current.send({
-    type: "broadcast",
-    event: "room_locked",
-    payload: {
-      room_id: roomId,
-      is_locked: result.is_locked,
-      lock_expires_at: nextLockExpiresAtForBroadcast,
-      ts: Date.now(),
-    },
-  })).catch(() => { /* The authoritative lock already succeeded; a broadcast is best effort. */ });
-}
+        await Promise.resolve().then(() => channelRef.current.send({
+          type: "broadcast",
+          event: "room_locked",
+          payload: {
+            room_id: roomId,
+            is_locked: result.is_locked,
+            lock_expires_at: nextLockExpiresAtForBroadcast,
+            ts: Date.now(),
+          },
+        })).catch(() => {});
+      }
 
-// broadcast global for lobby
-const globalChannel = supabase.channel('rooms_lobby_lock_rt');
-await Promise.resolve().then(() => globalChannel.send({
-  type: "broadcast",
-  event: "room_locked",
-  payload: { room_id: roomId, is_locked: result.is_locked },
-})).catch(() => { /* Do not present a completed charge as a failed operation. */ });
-supabase.removeChannel(globalChannel).catch(() => { });
+      const globalChannel = supabase.channel('rooms_lobby_lock_rt');
+      await Promise.resolve().then(() => globalChannel.send({
+        type: "broadcast",
+        event: "room_locked",
+        payload: { room_id: roomId, is_locked: result.is_locked },
+      })).catch(() => {});
+      supabase.removeChannel(globalChannel).catch(() => {});
 
       if (cost > 0) {
-        fetchUserWallet(user.id).catch(() => { });
+        fetchUserWallet(user.id).catch(() => {});
       }
       toastSuccess(result.is_locked ? t("s2.liveRoom.roomLockedSuccess") : t("s2.liveRoom.roomLockConfirmed"), 1400);
     } catch (err) {
-      toast(getLocalizedRoomLockError(err), 2500);
+      toast(roomLockError(err, t), 2500);
     }
   };
 
   const handleUnlockRoom = async () => {
     try {
-      if (!roomId) return;
+      if (!roomId || !canManageSettings) return;
 
-      const request = await roomLockRequest(user.id, roomId, false, 0, null);
-      const { data: result, error } = await supabase.rpc('set_room_lock_secure', {
-        p_room_id: roomId, p_locked: false, p_duration_hours: 0, p_pin: null, p_request_id: request.id,
+      const { data: result, error } = await supabase.rpc("unlock_live_room_secure", {
+        p_room_id: roomId,
       });
-      if (error || !result?.success) throw error || new Error('unlock_not_confirmed');
-      request.confirm();
+      if (error || result?.success === false) {
+        throw error || new Error(result?.error || "unlock_not_confirmed");
+      }
 
-      let preservedLockExpiresAt = room?.lock_expires_at ?? null;
-      setRoom((prev) => {
-        preservedLockExpiresAt = prev?.lock_expires_at ?? null;
-        return { ...prev, is_locked: false };
-      });
+      setRoom((prev) =>
+        prev ? { ...prev, is_locked: false, lock_expires_at: null } : prev
+      );
 
       if (channelRef.current) {
         await channelRef.current.send({
@@ -5564,34 +6027,62 @@ supabase.removeChannel(globalChannel).catch(() => { });
           payload: {
             room_id: roomId,
             is_locked: false,
-            lock_expires_at: room?.lock_expires_at,
+            lock_expires_at: null,
             ts: Date.now(),
           },
-        });
+        }).catch(() => {});
       }
 
-      // broadcast global for lobby
-const globalChannel = supabase.channel('rooms_lobby_lock_rt');
-await globalChannel.send({
-  type: "broadcast",
-  event: "room_unlocked",
-  payload: { room_id: roomId, is_locked: false, lock_expires_at: room?.lock_expires_at },
-});
-supabase.removeChannel(globalChannel);
+      const globalChannel = supabase.channel('rooms_lobby_lock_rt');
+      await globalChannel.send({
+        type: "broadcast",
+        event: "room_unlocked",
+        payload: { room_id: roomId, is_locked: false, lock_expires_at: null },
+      }).catch(() => {});
+      supabase.removeChannel(globalChannel).catch(() => {});
 
-toastSuccess(t("s2.liveRoom.roomUnlocked"), 1400);
+      toastSuccess(t("s2.liveRoom.roomUnlocked"), 1400);
     } catch (err) {
-      toast(err?.message || t("s2.liveRoom.failedUnlockRoom"), 1400);
+      toast(roomLockError(err, t), 1600);
     }
   };
 
-  const handleStartPkSession = async () => {
-    if (!pkSession?.id || !canModerate) return;
+  const handleFinishPkNow = async () => {
+    if (!pkSession?.id || !canModerate || pkBusy) return;
+    setPkBusy(true);
+    try {
+      const winnerSide =
+        pkScores.A > pkScores.B ? "A" : pkScores.B > pkScores.A ? "B" : null;
+      const { data, error } = await supabase.rpc("finish_live_room_pk_session", {
+        p_pk_session_id: pkSession.id,
+        p_winner_side: winnerSide,
+        p_winner_user_id: null,
+      });
+      if (error) throw error;
+      if (data?.success === false) throw new Error(data?.error || "pk_finish_failed");
+      pkScoredGiftIdsRef.current.clear();
+      await loadPkState();
+      await loadCurrentPkSession();
+      if (channelRef.current) {
+        void channelRef.current.send({
+          type: "broadcast",
+          event: "pk_result",
+          payload: { room_id: roomId, pk_session_id: pkSession.id, ts: Date.now() },
+        }).catch(() => {});
+      }
+    } catch (err) {
+      toast(getLocalizedPkError(err, t), 1600);
+    } finally {
+      setPkBusy(false);
+    }
+  };
 
-    const input = window.prompt(t("s2.liveRoom.promptPkDuration"), "5");
-    const minutes = Number(input || 0);
+  const confirmStartPkSession = async (pkSessionId, rawMinutes) => {
+    const targetSessionId = pkSessionId || pkSession?.id;
+    if (!targetSessionId || !canModerate) return;
 
-    if (!minutes || minutes < 1) {
+    const minutes = Number(rawMinutes || 0);
+    if (!Number.isFinite(minutes) || minutes < 1 || minutes > 60) {
       toast(t("s2.liveRoom.invalidPkDuration"), 1400);
       return;
     }
@@ -5599,14 +6090,20 @@ toastSuccess(t("s2.liveRoom.roomUnlocked"), 1400);
     setPkBusy(true);
     try {
       const { data, error } = await supabase.rpc("start_live_room_pk_session", {
-        p_pk_session_id: pkSession.id,
-        p_duration_seconds: minutes * 60,
+        p_pk_session_id: targetSessionId,
+        p_duration_seconds: Math.round(minutes) * 60,
       });
 
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedStartPk"));
+      if (!data?.success) {
+        throw new Error(data?.error || "pk_start_failed");
+      }
 
-      toast(t("s2.liveRoom.pkStarted"), 1400);
+      setPkError("");
+      setPkResultData(null);
+      setPkResultOpen(false);
+      pkScoredGiftIdsRef.current.clear();
+      toastSuccess(t("s2.liveRoom.pkStarted"), 1400);
       await loadPkState();
 
       if (channelRef.current) {
@@ -5615,35 +6112,42 @@ toastSuccess(t("s2.liveRoom.roomUnlocked"), 1400);
           event: "pk_updated",
           payload: {
             room_id: roomId,
-            pk_session_id: pkSession.id,
+            pk_session_id: targetSessionId,
             ts: Date.now(),
           }
         });
       }
     } catch (err) {
       console.error("[PK_START_ERROR]", err);
-      toast(err?.message || t("s2.liveRoom.failedStartPk"), 1400);
+      toast(getLocalizedPkError(err, t), 1600);
     } finally {
       setPkBusy(false);
     }
   };
 
-  const handleCancelPkSession = async () => {
+  const handleStartPkSession = async () => {
     if (!pkSession?.id || !canModerate) return;
+    setInAppPromptValue("5");
+    setInAppDialog({ type: "pk_start", pkSessionId: pkSession.id });
+  };
 
-    const confirmed = window.confirm(t("s2.liveRoom.confirmCancelPk"));
-    if (!confirmed) return;
+  const confirmCancelPkSession = async (pkSessionId) => {
+    const targetSessionId = pkSessionId || pkSession?.id;
+    if (!targetSessionId || !canModerate) return;
 
     setPkBusy(true);
     try {
       const { data, error } = await supabase.rpc("cancel_live_room_pk_session", {
-        p_pk_session_id: pkSession.id,
-        p_reason: "Cancelled from room UI"
+        p_pk_session_id: targetSessionId,
+        p_reason: t("s2.liveRoom.cancelledFromRoomUi")
       });
 
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedCancelPk"));
+      if (!data?.success) {
+        throw new Error(data?.error || "pk_cancel_failed");
+      }
 
+      pkScoredGiftIdsRef.current.clear();
       toast(t("s2.liveRoom.pkCancelled"), 1400);
       await loadPkState();
 
@@ -5653,22 +6157,35 @@ toastSuccess(t("s2.liveRoom.roomUnlocked"), 1400);
           event: "pk_updated",
           payload: {
             room_id: roomId,
-            pk_session_id: pkSession.id,
+            pk_session_id: targetSessionId,
             ts: Date.now(),
           }
         });
       }
     } catch (err) {
       console.error("[PK_CANCEL_ERROR]", err);
-      toast(err?.message || t("s2.liveRoom.failedCancelPk"), 1400);
+      toast(getLocalizedPkError(err, t), 1600);
     } finally {
       setPkBusy(false);
     }
   };
 
-  const handleCreatePk = async () => {
+  const handleCancelPkSession = async () => {
+    if (!pkSession?.id || !canModerate) return;
+    setInAppDialog({ type: "pk_cancel", pkSessionId: pkSession.id });
+  };
+
+  const handleCreatePk = async (minutesFromModal) => {
     if (pkBusy || !canModerate) return;
+    setPkError("");
     const requiredCount = getRequiredPkTeamSize(pkMode);
+    const effectiveMinutes = Math.round(Number(minutesFromModal || pkDuration || 5));
+    if (!Number.isInteger(effectiveMinutes) || effectiveMinutes < 1 || effectiveMinutes > 60) {
+      const msg = t("s2.liveRoom.invalidPkDuration");
+      setPkError(msg);
+      toast(msg, 1400);
+      return;
+    }
 
     const selectedSeatsA =
       pkSeatsA && pkSeatsA.length > 0
@@ -5685,13 +6202,17 @@ toastSuccess(t("s2.liveRoom.roomUnlocked"), 1400);
           : [];
 
     if (selectedSeatsA.length !== requiredCount || selectedSeatsB.length !== requiredCount) {
-      toast(t("s2.liveRoom.selectExactSeatsEachSide", { count: requiredCount }), 1400);
+      const msg = t("s2.liveRoom.selectExactSeatsEachSide", { count: requiredCount });
+      setPkError(msg);
+      toast(msg, 1400);
       return;
     }
 
     const overlap = selectedSeatsA.some((seat) => selectedSeatsB.includes(seat));
     if (overlap) {
-      toast(t("s2.liveRoom.sameSeatBothSides"), 1400);
+      const msg = t("s2.liveRoom.sameSeatBothSides");
+      setPkError(msg);
+      toast(msg, 1400);
       return;
     }
 
@@ -5703,7 +6224,9 @@ toastSuccess(t("s2.liveRoom.roomUnlocked"), 1400);
     );
 
     if (selectedA.length !== requiredCount || selectedB.length !== requiredCount) {
-      toast(t("s2.liveRoom.selectedSeatsNeedUsers"), 1400);
+      const msg = t("s2.liveRoom.selectedSeatsNeedUsers");
+      setPkError(msg);
+      toast(msg, 1400);
       return;
     }
 
@@ -5713,14 +6236,16 @@ toastSuccess(t("s2.liveRoom.roomUnlocked"), 1400);
       const { data, error } = await supabase.rpc('create_and_start_live_room_pk', {
         p_room_id: roomId,
         p_mode: pkMode,
-        p_duration_seconds: Number(pkDuration) * 60,
+        p_duration_seconds: effectiveMinutes * 60,
         p_participants: [
           ...selectedA.map(s => ({ user_id: s.user_id, side: 'A', seat_no: Number(s.seat_no) })),
           ...selectedB.map(s => ({ user_id: s.user_id, side: 'B', seat_no: Number(s.seat_no) })),
         ],
       });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || t("s2.liveRoom.failedStartPk"));
+      if (!data?.success) {
+        throw new Error(data?.error || "pk_create_failed");
+      }
       const session = { id: data.pk_session_id };
 
       const nextDisplaySides = {
@@ -5740,6 +6265,10 @@ toastSuccess(t("s2.liveRoom.roomUnlocked"), 1400);
         })),
       };
 
+      setPkError("");
+      setPkResultData(null);
+      setPkResultOpen(false);
+      pkScoredGiftIdsRef.current.clear();
       setPkDisplaySides(nextDisplaySides);
       setShowPkModal(false);
       setPkSeatA("");
@@ -5767,7 +6296,9 @@ toastSuccess(t("s2.liveRoom.roomUnlocked"), 1400);
       }
     } catch (err) {
       console.error("[PK_CREATE_ERROR]", err);
-      toast(err?.message || t("s2.liveRoom.failedStartPk"), 1400);
+      const msg = getLocalizedPkError(err, t);
+      setPkError(msg);
+      toast(msg, 1600);
     } finally {
       setPkBusy(false);
     }
@@ -5775,10 +6306,14 @@ toastSuccess(t("s2.liveRoom.roomUnlocked"), 1400);
 
   const renderRoleBadge = (uid) => {
     if (!uid) return null;
-    if (String(uid) === String(room?.owner_user_id)) {
+    const uidStr = String(uid);
+    if (room?.owner_user_id && uidStr === String(room.owner_user_id)) {
       return <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-white shadow-sm">{t("s2.liveRoom.roleHost")}</span>;
     }
-    if (moderatorsMap.has(uid)) {
+    if (roomAdminsMap.has(uidStr)) {
+      return <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-500 text-white shadow-sm">{t("s2.liveRoom.roleAdmin")}</span>;
+    }
+    if (moderatorsMap.has(uidStr)) {
       return <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-500 text-white shadow-sm">{t("s2.liveRoom.roleMod")}</span>;
     }
     return null;
@@ -5884,30 +6419,6 @@ useEffect(() => {
     pkTimerIntervalRef.current = null;
   };
 }, [pkSession?.id, pkSession?.status, pkSession?.ends_at]);
-
-useEffect(() => {
-  if (!pkSession?.id) return;
-  if (pkSession?.status !== 'live') return;
-  if (!pkSession?.end_at) return;
-
-  const updateRemaining = () => {
-    const now = Date.now() + serverOffsetMsRef.current;
-    const end = new Date(pkSession.ends_at).getTime();
-    setPkRemainingMs(Math.max(0, end - now));
-  };
-
-  updateRemaining();
-
-  if (pkTimerIntervalRef.current) {
-    clearInterval(pkTimerIntervalRef.current);
-  }
-
-  pkTimerIntervalRef.current = setInterval(updateRemaining, 100);
-
-  return () => {
-    clearInterval(pkTimerIntervalRef.current);
-  };
-}, [pkSession?.id, pkSession?.status, pkSession?.end_at]);
 
   useEffect(() => {
     console.log("[PK_MULTI_STATE]", {
@@ -6036,11 +6547,12 @@ useEffect(() => {
   const combinedMessages = [...messages, ...roomGiftMessages]
     .sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0));
 
-  const visibleMessages = combinedMessages.filter(m => 
-  m.type === 'spin_result' || 
-  m.type === 'join_notification' ||
-  new Date(m.created_at).getTime() >= joinTime
-);
+  const visibleMessages = combinedMessages.filter((m) => {
+    const clearedAt = lastChatClearedAtRef.current || 0;
+    if (!clearedAt) return true;
+    const ts = m?.created_at ? new Date(m.created_at).getTime() : 0;
+    return !Number.isFinite(ts) || ts >= clearedAt;
+  });
 
   useEffect(() => {
     const scrollToBottom = () => {
@@ -6135,18 +6647,6 @@ useEffect(() => {
     pkDisplaySidesRef.current = pkDisplaySides || { A: [], B: [] };
   }, [pkDisplaySides]);
 
-  useEffect(() => {
-    pkSessionRef.current = pkSession;
-  }, [pkSession]);
-
-  useEffect(() => {
-    pkParticipantsRef.current = pkParticipants;
-  }, [pkParticipants]);
-
-  useEffect(() => {
-    pkDisplaySidesRef.current = pkDisplaySides || { A: [], B: [] };
-  }, [pkDisplaySides]);
-
 
   useEffect(() => {
     roomGiftMessagesRef.current = roomGiftMessages || [];
@@ -6186,7 +6686,6 @@ useEffect(() => {
     startVoice();
 
     return () => {
-      if (miniRoomActiveRef.current) return;
       stopVoice();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -6205,6 +6704,107 @@ useEffect(() => {
     setIsMicMuted(true);
     startVoice();
   }, [voiceHasSeat, roomId, user?.id, admittedContext]);
+
+  const performFullRoomExitRef = useRef(performFullRoomExit);
+  performFullRoomExitRef.current = performFullRoomExit;
+  const toggleMicMuteRef = useRef(toggleMicMute);
+  toggleMicMuteRef.current = toggleMicMute;
+  const toggleSpeakerMuteRef = useRef(toggleSpeakerMute);
+  toggleSpeakerMuteRef.current = toggleSpeakerMute;
+
+  useEffect(() => {
+    if (!roomId) return undefined;
+    registerExitHandler?.(() => performFullRoomExitRef.current?.({ navigateToRooms: false }));
+    registerControlActions?.({
+      toggleMicMute: () => toggleMicMuteRef.current?.(),
+      toggleSpeakerMute: () => toggleSpeakerMuteRef.current?.(),
+    });
+    return () => {
+      registerExitHandler?.(null);
+      registerControlActions?.(null);
+    };
+  }, [roomId, registerExitHandler, registerControlActions]);
+
+  useEffect(() => {
+    if (!roomId) return;
+    updateRoomControls?.({
+      isOnMic: voiceHasSeat,
+      isMicMuted,
+      isSpeakerMuted,
+      participantCount: visibleParticipants.length,
+    });
+  }, [roomId, voiceHasSeat, isMicMuted, isSpeakerMuted, visibleParticipants.length, updateRoomControls]);
+
+  useEffect(() => {
+    if (!roomId || !room?.id) return;
+    setRoomData?.((prev) => ({
+      ...(prev || {}),
+      id: roomId,
+      name: room?.title || t("s2.liveRoom.defaultRoomTitle"),
+      title: room?.title || t("s2.liveRoom.defaultRoomTitle"),
+      avatar_url: room?.avatar_url || null,
+      cover_image: room?.avatar_url || room?.background_url || null,
+      host_name: hostUser?.name || hostUser?.display_name || prev?.host_name || "",
+      host_avatar: hostUser?.avatar_url || prev?.host_avatar || null,
+      participant_count: visibleParticipants.length,
+    }));
+  }, [roomId, room?.id, room?.title, room?.avatar_url, room?.background_url, hostUser?.name, hostUser?.display_name, hostUser?.avatar_url, visibleParticipants.length, setRoomData, t]);
+
+  useEffect(() => {
+    if (!roomId || !user?.id || !isJoinedToRoom) {
+      setDemoVisitors([]);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const syncDemoAndStale = async () => {
+      try {
+        const res = await tickSurfaceDemoVisitors("voice_room", roomId);
+        if (!cancelled) {
+          const nextVisitors = Array.isArray(res)
+            ? res
+            : Array.isArray(res?.visitors)
+              ? res.visitors
+              : [];
+          setDemoVisitors(nextVisitors);
+        }
+      } catch { }
+
+      try {
+        await supabase.rpc("cleanup_stale_live_room_participants", { p_room_id: roomId });
+        if (!cancelled) {
+          await loadActiveParticipants();
+        }
+      } catch { }
+    };
+
+    void syncDemoAndStale();
+    const interval = setInterval(syncDemoAndStale, 25000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [roomId, user?.id, isJoinedToRoom]);
+
+  useEffect(() => {
+    if (!isJoinedToRoom || !(activeParticipants || []).length) return;
+    const activeIds = new Set(
+      (activeParticipants || []).map((p) => String(p.user_id || p.id))
+    );
+    if (giftPanelTarget && !activeIds.has(String(giftPanelTarget))) {
+      setGiftPanelTarget(null);
+      if (giftPanelOpen) {
+        toast(t("s2.liveRoom.receiverLeftRoom"), 1400);
+      }
+    }
+    if (
+      floatingRepeat?.recipientMode === "specific" &&
+      floatingRepeat?.recipientId &&
+      !activeIds.has(String(floatingRepeat.recipientId))
+    ) {
+      setFloatingRepeat(null);
+    }
+  }, [isJoinedToRoom, activeParticipants, giftPanelTarget, giftPanelOpen, floatingRepeat, t]);
 
   useEffect(() => {
     const lkRoom = livekitRoomRef.current;
@@ -6380,12 +6980,15 @@ useEffect(() => {
       return () => {
         mountedRef.current = false;
         if (repeatHideTimerRef.current) clearTimeout(repeatHideTimerRef.current);
+        if (pkScoreSyncTimerRef.current) clearTimeout(pkScoreSyncTimerRef.current);
         roomMusicPlayer.cleanup();
         clearInterval(musicProgressIntervalRef.current);
       };
     }
 
     mountedRef.current = true;
+    unloadSentRef.current = false;
+    exitCompletedRef.current = false;
 
     const init = async () => {
       await fetchAll();
@@ -6398,41 +7001,81 @@ useEffect(() => {
       await touchPresence();
     }, 20000);
 
-    const onBeforeUnload = () => {
-      if (miniRoomActiveRef.current) return;
-      // keepalive: true guarantees the request completes even after the page unloads.
-      // This handles the browser-close case where async calls are normally cancelled.
-      if (activeLudoSessionIdRef.current && user?.id && accessTokenRef.current) {
-        fetch(
-          `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/resign_ludo_game`,
-          {
-            method: 'POST',
+    const sendKeepaliveExit = () => {
+      if (unloadSentRef.current) return;
+      unloadSentRef.current = true;
+
+      const supaUrl = import.meta.env.VITE_SUPABASE_URL;
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+      const token = accessTokenRef.current;
+
+      if (supaUrl && anonKey && token) {
+        const headers = {
+          apikey: anonKey,
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        };
+
+        if (activeLudoSessionIdRef.current && user?.id) {
+          fetch(`${supaUrl}/rest/v1/rpc/resign_ludo_game`, {
+            method: "POST",
             keepalive: true,
-            headers: {
-              apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${accessTokenRef.current}`,
-              'Content-Type': 'application/json',
-            },
+            headers,
             body: JSON.stringify({
               p_session_id: activeLudoSessionIdRef.current,
               p_user_id: user.id,
             }),
-          }
-        ).catch(() => {});
+          }).catch(() => {});
+        }
+
+        if (voiceContextIdRef.current) {
+          fetch(`${supaUrl}/rest/v1/rpc/voice_media_close`, {
+            method: "POST",
+            keepalive: true,
+            headers,
+            body: JSON.stringify({
+              p_context_id: voiceContextIdRef.current,
+            }),
+          }).catch(() => {});
+        }
+
+        if (roomId) {
+          fetch(`${supaUrl}/rest/v1/rpc/leave_live_room`, {
+            method: "POST",
+            keepalive: true,
+            headers,
+            body: JSON.stringify({
+              p_room_id: roomId,
+            }),
+          }).catch(() => {});
+        }
       }
-      leaveRoomPresence();
     };
+
+    const onBeforeUnload = () => {
+      sendKeepaliveExit();
+    };
+    const onPageHide = (e) => {
+      if (e?.persisted) return;
+      sendKeepaliveExit();
+    };
+
     window.addEventListener("beforeunload", onBeforeUnload);
+    window.addEventListener("pagehide", onPageHide);
 
     return () => {
       mountedRef.current = false;
       if (repeatHideTimerRef.current) clearTimeout(repeatHideTimerRef.current);
+      if (pkScoreSyncTimerRef.current) clearTimeout(pkScoreSyncTimerRef.current);
       roomMusicPlayer.cleanup();
       clearInterval(musicProgressIntervalRef.current);
       clearInterval(heartbeat);
       window.removeEventListener("beforeunload", onBeforeUnload);
-      if (miniRoomActiveRef.current) return;
-      leaveRoomPresence();
+      window.removeEventListener("pagehide", onPageHide);
+      if (!exitCompletedRef.current) {
+        exitCompletedRef.current = true;
+        leaveRoomPresence();
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomId, user?.id]);
@@ -6595,6 +7238,7 @@ useEffect(() => {
         try { await supabase.removeChannel(channel); } catch { }
       }));
     };
+    retireChannelsRef.current = () => retireChannels(ownedChannels);
 
     const stopPolling = () => {
       if (polling) {
@@ -6694,19 +7338,13 @@ useEffect(() => {
 
       ch.on("broadcast", { event: "gift" }, async ({ payload }) => {
         try {
-          console.log("[ROOM_GIFT_BROADCAST_RECEIVED]", payload);
-
           const eventId = payload?.event_id;
           const payloadRoomId = payload?.room_id;
           const qty = payload?.quantity || 1;
-          const broadcastEffectLevel = payload?.effect_level || null;
-          const broadcastAnimationType = payload?.animation_type || null;
 
           if (!eventId) return;
           if (payloadRoomId && String(payloadRoomId) !== String(roomId)) return;
-          if (processedRoomGiftIdsRef.current.has(eventId)) return;
 
-          // PK score always affects DB regardless of who sent the gift
           await handleIncomingRoomGiftEvent(eventId, 0, qty, true, true, false);
         } catch (err) {
           console.error("[ROOM_GIFT_BROADCAST_ERROR]", err);
@@ -6718,9 +7356,13 @@ useEffect(() => {
           if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
 
           const resetAt = payload?.reset_at || new Date().toISOString();
+          roomResetAtRef.current = resetAt;
 
           setMicGiftTotals({});
           setMicGiftTotalsReady(true);
+          setRoomGiftMessages((prev) =>
+            (prev || []).filter((row) => row.type !== "gift" && row.content_type !== "gift")
+          );
           setRoom((prev) => ({
             ...(prev || {}),
             gift_counters_reset_at: resetAt
@@ -6730,7 +7372,7 @@ useEffect(() => {
             sessionStorage.removeItem(getMicGiftTotalsStorageKey(roomId));
           } catch { }
 
-          await fetchAll();
+          scheduleLeaderboardRefresh(200);
         } catch (err) {
           console.error("[ROOM_GIFT_COUNTERS_RESET_BROADCAST_ERROR]", err);
         }
@@ -6779,11 +7421,11 @@ useEffect(() => {
           // postgres listener below. gift_sent is a compatibility banner, not
           // a second price-selected renderer. Old clients already send both.
           const tier = getGiftTier(Number(payload?.coins_spent || 0));
-          if (['large', 'global'].includes(tier)) {
+          if (payload?.show_in_global_ticker || ['large', 'global'].includes(tier)) {
             const globalPayload = {
               ...payload, event_id: payload.event_id ? 'room:' + roomId + ':' + payload.event_id : undefined,
               animation_url: payload.gift_animation_url || payload.gift_icon,
-              is_global: tier === 'global',
+              is_global: tier === 'global' || Boolean(payload?.show_in_global_ticker),
             };
             // The Global transport does not echo to its sender by default.
             // Every origin viewer admits its banner locally; media still enters
@@ -6859,11 +7501,7 @@ useEffect(() => {
           try {
             if (!payload?.new) return;
             const event = payload.new;
-            console.log('[GIFT_EVENT_RT]', event);
-            // The broadcast "gift" listener (shouldAffectPkDb=true) is authoritative for PK scoring.
-            // This postgres_changes listener is unreliable (often doesn't fire), so display-only (shouldAffectPkDb=false).
-            if (processedRoomGiftIdsRef.current.has(event.id)) return;
-            await handleIncomingRoomGiftEvent(event.id, 0, null, false);
+            await handleIncomingRoomGiftEvent(event.id, 0, null, true);
           } catch (err) {
             console.error('[GIFT_EVENT_RT_ERROR]', err);
           }
@@ -6893,16 +7531,14 @@ useEffect(() => {
       ch.on("broadcast", { event: "pk_score_updated" }, async ({ payload }) => {
         try {
           if (payload?.room_id && String(payload.room_id) === String(roomId)) {
-            if (import.meta.env.VITE_STAFF_POLICY_V1 === 'true') {
-              await loadCurrentPkSession();
-            } else {
             setPkScores({
               A: Number(payload?.score_a || 0),
               B: Number(payload?.score_b || 0),
             });
+            if (import.meta.env.VITE_STAFF_POLICY_V1 === 'true') {
+              await loadCurrentPkSession();
             }
 
-            // Refresh leaderboard if open
             if (showLeaderboard) {
               scheduleLeaderboardRefresh(300);
             }
@@ -6915,10 +7551,6 @@ useEffect(() => {
       ch.on("broadcast", { event: "pk_updated" }, async ({ payload }) => {
         try {
           if (payload?.room_id && String(payload.room_id) === String(roomId)) {
-            console.log("[PK_BROADCAST_DISPLAY_SYNC]", {
-              hasDisplaySides: !!payload?.display_sides,
-              displaySides: payload?.display_sides || null
-            });
             if (payload?.display_sides) {
               setPkDisplaySides(payload.display_sides);
             }
@@ -6931,7 +7563,10 @@ useEffect(() => {
       });
 
       ch.on("broadcast", { event: "pk_result" }, async ({ payload }) => {
-        if (String(payload?.room_id) === String(roomId)) await loadPkState();
+        if (String(payload?.room_id) === String(roomId)) {
+          await loadPkState();
+          await loadCurrentPkSession();
+        }
       });
 
       ch.on(
@@ -6980,20 +7615,70 @@ useEffect(() => {
       ch.on(
         "postgres_changes",
         { event: "*", schema: "public", table: "live_room_roles", filter: `room_id=eq.${roomId}` },
-        async (payload) => {
+        async () => {
           try {
-            await loadRoomRole();
+            await Promise.all([loadRoomRole(), loadModerators()]);
           } catch { }
         }
       );
 
+      ch.on("broadcast", { event: "role_updated" }, async ({ payload }) => {
+        if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
+        try {
+          await Promise.all([loadRoomRole(), loadModerators(), loadActiveParticipants()]);
+        } catch { }
+      });
+
+      ch.on("broadcast", { event: "room_updated" }, async ({ payload }) => {
+        if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
+        const allowedPatch = {};
+        [
+          "title",
+          "topic",
+          "welcome_message",
+          "description",
+          "avatar_url",
+          "background_url",
+          "mic_mode",
+          "max_mics",
+          "room_type",
+          "business_account_id",
+          "is_locked",
+          "lock_expires_at",
+          "chat_disabled",
+        ].forEach((k) => {
+          if (payload && payload[k] !== undefined) allowedPatch[k] = payload[k];
+        });
+        if (Object.keys(allowedPatch).length > 0) {
+          if (allowedPatch.background_url !== undefined) {
+            setRoomBackgroundMediaFailed(false);
+          }
+          if (allowedPatch.mic_mode !== undefined) {
+            setMicMode(String(allowedPatch.mic_mode).toLowerCase() === "open" ? "open" : "requests");
+          }
+          setRoom((prev) => (prev ? { ...prev, ...allowedPatch } : prev));
+          if (allowedPatch.max_mics !== undefined) {
+            void loadMicSeats();
+          }
+        }
+      });
+
       ch.on("broadcast", { event: "chat_cleared" }, ({ payload }) => {
-  void chatInvalidatorRef.current?.hint(payload);
-});
+        if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
+        const clearedMs = payload?.cleared_at ? new Date(payload.cleared_at).getTime() : Date.now();
+        lastChatClearedAtRef.current = Number.isFinite(clearedMs) ? clearedMs : Date.now();
+        setMessages([]);
+        setRoomGiftMessages([]);
+        void chatInvalidatorRef.current?.hint(payload);
+      });
 
       ch.on("broadcast", { event: "chat_toggled" }, ({ payload }) => {
-  void chatInvalidatorRef.current?.hint(payload);
-});
+        if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
+        if (typeof payload?.chat_disabled === "boolean") {
+          setRoom((prev) => (prev ? { ...prev, chat_disabled: payload.chat_disabled } : prev));
+        }
+        void chatInvalidatorRef.current?.hint(payload);
+      });
 
       ch.on("broadcast", { event: "room_locked" }, ({ payload }) => {
   if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
@@ -7030,6 +7715,7 @@ useEffect(() => {
       ch.on("broadcast", { event: "background_changed" }, ({ payload }) => {
         if (payload?.room_id && String(payload.room_id) !== String(roomId)) return;
         if (payload?.background_url !== undefined) {
+          setRoomBackgroundMediaFailed(false);
           setRoom(prev => prev ? { ...prev, background_url: payload.background_url } : prev);
         }
       });
@@ -7108,14 +7794,41 @@ useEffect(() => {
         }
 
         if (payload?.action === 'pause') {
-          if (fromOtherUser) roomMusicPlayer.pause();
+          if (fromOtherUser) {
+            if (typeof payload?.position_sec === 'number') {
+              roomMusicPlayer.seekTo?.(payload.position_sec);
+            }
+            roomMusicPlayer.pause();
+          }
           setMusicPlaying(false);
           return;
         }
 
         if (payload?.action === 'resume') {
-          if (fromOtherUser) void roomMusicPlayer.resume();
+          if (fromOtherUser) {
+            if (typeof roomMusicPlayer.syncPlayback === 'function' && payload?.file_url) {
+              void roomMusicPlayer.syncPlayback({
+                action: 'resume',
+                fileUrl: payload.file_url,
+                positionSec: payload?.position_sec || 0,
+                startedAtMs: payload?.started_at_ms || payload?.ts || Date.now(),
+                lkRoom: livekitRoomRef.current,
+              });
+            } else {
+              if (typeof payload?.position_sec === 'number') {
+                roomMusicPlayer.seekTo?.(payload.position_sec);
+              }
+              void roomMusicPlayer.resume();
+            }
+          }
           setMusicPlaying(true);
+          return;
+        }
+
+        if (payload?.action === 'seek') {
+          if (fromOtherUser && typeof payload?.position_sec === 'number') {
+            roomMusicPlayer.seekTo?.(payload.position_sec);
+          }
           return;
         }
 
@@ -7139,12 +7852,26 @@ useEffect(() => {
                 title: payload.song_title || t('s2.liveRoom.licensedAudio'),
                 file_url: payload.file_url,
                 audio_url: payload.file_url,
-                artist_name: payload.artist_name || 'Famo Studio',
+                artist_name: payload.artist_name || t('s2.liveRoom.studioFallback'),
                 license_type: payload.license_type || 'royalty_free',
               };
             setActiveLicensedTrack(meta);
             if (fromOtherUser) {
-              void roomMusicPlayer.playSong(payload.file_url);
+              if (typeof roomMusicPlayer.syncPlayback === 'function') {
+                void roomMusicPlayer.syncPlayback({
+                  action: 'play',
+                  fileUrl: payload.file_url,
+                  title: meta.title,
+                  artistName: meta.artist_name,
+                  licenseType: meta.license_type,
+                  positionSec: payload?.position_sec || 0,
+                  startedAtMs: payload?.started_at_ms || payload?.ts || Date.now(),
+                  track: meta,
+                  lkRoom: livekitRoomRef.current,
+                });
+              } else {
+                void roomMusicPlayer.playSong(payload.file_url);
+              }
             }
           }
           if (fromOtherUser) {
@@ -7160,10 +7887,11 @@ useEffect(() => {
     if (!payload?.new) return;
     const updated = publicVoiceRoomFields(payload.new);
 
-    // حدّث كل التغييرات دفعة واحدة
     setRoom(prev => prev ? { ...prev, ...updated } : prev);
+    if (updated.mic_mode) {
+      setMicMode(String(updated.mic_mode).toLowerCase() === "open" ? "open" : "requests");
+    }
 
-    // لو الغرفة اتحظرت - اطرد الكل
     if (updated.is_active === false) {
       setTimeout(() => navigate('/rooms', { replace: true }), 2000);
     }
@@ -7312,9 +8040,22 @@ useEffect(() => {
                   created_at: new Date().toISOString(),
                 }]);
               }
-            } else if (payload.new?.left_at && !payload.old?.left_at) {
+            } else if (payload.new?.left_at || payload.new?.is_banned) {
               await loadActiveParticipants();
             }
+          }
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: 'DELETE',
+            schema: 'public',
+            table: 'live_room_participants',
+            filter: `room_id=eq.${roomId}`
+          },
+          async () => {
+            if (!isCurrent()) return;
+            await loadActiveParticipants();
           }
         )
         .subscribe();
@@ -7372,11 +8113,11 @@ useEffect(() => {
     return () => {
       active = false;
       mountedRef.current = false;
+      retireChannelsRef.current = null;
       stopPolling();
       if (largeGiftBannerTimerRef.current) {
         clearTimeout(largeGiftBannerTimerRef.current);
       }
-      if (miniRoomActiveRef.current) return;
       rtCleanupRef.current = Promise.all([rtCleanupRef.current, retireChannels(ownedChannels)]);
     };
   }, [roomId, user?.id]);
@@ -7600,11 +8341,16 @@ useEffect(() => {
     }
   };
 
+  const leaveRoomOpenRef = useRef(leaveRoomOpen);
+  leaveRoomOpenRef.current = leaveRoomOpen;
+
   useEffect(() => {
+    if (isMinimized) return undefined;
+
     const handleBack = (e) => {
       e.preventDefault();
 
-      if (leaveRoomOpen) {
+      if (leaveRoomOpenRef.current) {
         setLeaveRoomOpen(false);
         window.history.pushState(null, "", window.location.href);
         return;
@@ -7614,18 +8360,16 @@ useEffect(() => {
       window.history.pushState(null, "", window.location.href);
     };
 
-    // أول ما الصفحة تفتح
     window.history.pushState(null, "", window.location.href);
-
     window.addEventListener("popstate", handleBack);
 
     return () => {
       window.removeEventListener("popstate", handleBack);
     };
-  }, []);
+  }, [isMinimized]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || isMinimized) return undefined;
 
     const html = document.documentElement;
     const body = document.body;
@@ -7646,12 +8390,15 @@ useEffect(() => {
       body.style.overflow = prevBodyOverflow;
       body.style.overscrollBehavior = prevBodyOverscroll;
     };
-  }, []);
+  }, [isMinimized]);
 
   // ==========================================
   // 8. Early Returns
   // ==========================================
   if (loading) {
+    if (isMinimized) {
+      return <div className="hidden pointer-events-none" aria-hidden="true" />;
+    }
     return (
       <div className="fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col items-center justify-center p-6">
         <div className="bg-white border rounded-xl p-10 flex items-center justify-center gap-3">
@@ -7662,10 +8409,24 @@ useEffect(() => {
     );
   }
 
-  if (!room) {
+  if (!room || (accessDeniedMessage && !showJoinPinModal)) {
+    if (isMinimized) {
+      return <div className="hidden pointer-events-none" aria-hidden="true" />;
+    }
     return (
-      <div className="fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col p-6">
-        <div className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-4 shrink-0">{t("s2.liveRoom.roomNotFound")}</div>
+      <div className="fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col items-center justify-center p-6">
+        <div className="w-full max-w-sm bg-white border border-rose-200 rounded-2xl p-6 text-center shadow-sm space-y-4">
+          <div className="text-rose-700 font-semibold text-sm">
+            {accessDeniedMessage || t("s2.liveRoom.roomNotFound")}
+          </div>
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => navigate("/rooms", { replace: true })}
+          >
+            {t("s2.liveRoom.backToRooms")}
+          </Button>
+        </div>
       </div>
     );
   }
@@ -7683,7 +8444,6 @@ useEffect(() => {
   const cardVerified = !!selectedUserProfile?.verified;
   const cardPlan = selectedUserProfile?.plan || "free";
   const cardIsMod = !!selectedUserIsMod;
-  console.log("selectedUserIsMod:", selectedUserIsMod);
   const cardAge = selectedUserProfile?.age ?? null;
   const cardGender = selectedUserProfile?.gender ?? null;
   const cardCountry = selectedUserProfile?.country ?? null;
@@ -7706,103 +8466,96 @@ useEffect(() => {
     String(invite.note || '').startsWith('invite|')
   );
 
-  if (miniRoomMode) {
-    return (
-      <div className="fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col p-4">
-        <div className="bg-white border rounded-xl p-4 flex items-center justify-between shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
-              <Mic className="w-5 h-5 animate-pulse" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center justify-between">
-                <div className="font-semibold text-slate-900">{t("s2.liveRoom.leaveRoomQuestion")}</div>
-
-                <button
-                  onClick={() => setLeaveRoomOpen(false)}
-                  className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-gray-100"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="text-xs text-slate-500 truncate">{t("s2.liveRoom.liveRoomRunning")}</div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Button variant="outline" size="sm" onClick={() => setMiniRoomMode(false)}>
-              {t("s2.liveRoom.returnToRoom")}
-            </Button>
-            <Button className="bg-rose-600 hover:bg-rose-700 text-white" size="sm" onClick={handleExitRoom}>
-              {t("s2.liveRoom.exit")}
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   // ==========================================
   // 10. Return JSX
   // ==========================================
 
+  if (showJoinPinModal && room?.is_locked && !canManageSettings) {
+    if (isMinimized) {
+      return <div className="hidden pointer-events-none" aria-hidden="true" />;
+    }
+    const submitPinJoin = async () => {
+      if (!/^\d{4}$/.test(joinPinInput)) {
+        setJoinPinError(t("s2.liveRoom.enterValid4DigitPin"));
+        return;
+      }
+      setJoinPinError("");
+      await ensureJoinedToRoom(joinPinInput, room);
+    };
 
-  if (showJoinPinModal && room?.is_locked && !canModerate) {
     return (
       <div className="fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex items-center justify-center p-4">
         <div className="fixed inset-0 bg-black/65" />
         <div className="relative w-full max-w-sm bg-white rounded-2xl shadow-xl border p-5">
           <div className="text-4xl text-center">🔒</div>
           <div className="text-lg font-semibold text-slate-900 text-center mt-2">{t("s2.liveRoom.roomLockedTitle")}</div>
+          <p className="mt-1.5 text-xs text-slate-500 text-center leading-relaxed">
+            {t("s2.liveRoom.lockedRoomInviteHint")}
+          </p>
 
           <input
             type="text"
             inputMode="numeric"
+            autoFocus
             maxLength={4}
             value={joinPinInput}
             onChange={(e) => {
               setJoinPinInput(String(e.target.value || "").replace(/\D/g, "").slice(0, 4));
               setJoinPinError("");
             }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void submitPinJoin();
+              }
+            }}
             placeholder={t("s2.liveRoom.enter4DigitPin")}
-            className="mt-4 w-full border rounded-xl px-3 py-2 text-sm"
+            className="mt-4 w-full border rounded-xl px-3 py-2 text-sm text-center tracking-[0.4em] font-semibold"
           />
 
           {joinPinError ? (
             <div className="mt-2 text-sm text-red-600 text-center">{joinPinError}</div>
           ) : null}
 
-          <Button
-            className="mt-4 w-full"
-            onClick={async () => {
-              if (!/^\d{4}$/.test(joinPinInput)) {
-                setJoinPinError(t("s2.liveRoom.incorrectPin"));
-                return;
-              }
-
-              setJoinPinError("");
-              await ensureJoinedToRoom(joinPinInput, room);
-            }}
-          >
-            {t("s2.liveRoom.enter")}
-          </Button>
+          <div className="mt-4 flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1"
+              onClick={() => navigate("/rooms", { replace: true })}
+            >
+              {t("s2.liveRoom.cancel")}
+            </Button>
+            <Button
+              type="button"
+              className="flex-1"
+              onClick={submitPinJoin}
+            >
+              {t("s2.liveRoom.enter")}
+            </Button>
+          </div>
         </div>
       </div>
     );
   }
 
-
-
   return (
     <GiftAudioProvider surface="room" contextId={roomId} isHost={isOwner} userId={user?.id}>
-    <div className="fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col"
-         style={{
-           backgroundImage: room?.background_url && !isVideoBackground(room.background_url) && !roomBackgroundMediaFailed ? `url(${room.background_url})` : undefined,
-           backgroundSize: 'cover',
-           backgroundPosition: 'center',
-           backgroundRepeat: 'no-repeat',
-           transition: 'opacity 0.3s ease',
-           opacity: bgVisible ? 1 : 0
-         }}>
+    <div
+      className={
+        isMinimized
+          ? "hidden pointer-events-none"
+          : "fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col"
+      }
+      aria-hidden={isMinimized ? "true" : undefined}
+      style={{
+        backgroundImage: room?.background_url && !isVideoBackground(room.background_url) && !roomBackgroundMediaFailed ? `url(${room.background_url})` : undefined,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+        transition: 'opacity 0.3s ease',
+        opacity: bgVisible ? 1 : 0
+      }}>
       <style>{SPARKLE_CSS}</style>
       <RoomCoverReminder room={room} userId={user?.id} onChoose={() => setShowSettings(true)} />
       {inRoomMsgNotif && (
@@ -7953,7 +8706,7 @@ useEffect(() => {
               <div ref={inRoomChatBottomRef} />
             </div>
 
-            <div className="px-3 py-3 border-t bg-white flex items-center gap-2 shrink-0">
+            <div className="px-3 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] border-t bg-white flex items-center gap-2 shrink-0">
               <input
                 type="text"
                 value={inRoomChatText}
@@ -8044,9 +8797,11 @@ useEffect(() => {
       ) : null}
 
       <RoomHeader
-  room={room}
-  hostUser={hostUser}
+        room={room}
+        hostUser={hostUser}
         setLeaveRoomOpen={setLeaveRoomOpen}
+        onLeave={() => setLeaveRoomOpen(true)}
+        onMinimize={handleMinimizeRoom}
         openUserCard={openUserCard}
         copyRoomId={copyRoomId}
         isFollowingRoom={isFollowingRoom}
@@ -8071,18 +8826,28 @@ useEffect(() => {
         handleRejectMyInvite={handleRejectMyInvite}
         largeGiftBanner={largeGiftBanner}
         onLargeGiftBannerClick={(banner) => {
-          if (!banner?.roomId) return;
-          if (banner.roomId === roomId) return;
-          setShowRoomJoinConfirm(true);
-          setActiveGlobalMsg({
-            senderName: banner.senderName,
-            senderAvatar: banner.senderAvatar,
-            message: t("s2.liveRoom.sentGiftBanner", { giftName: banner.giftName }),
-            room_id: banner.roomId,
+          const targetRoomId = banner?.roomId || banner?.room_id;
+          if (!targetRoomId || String(targetRoomId) === String(roomId)) return;
+          setRoomJumpTarget({
+            roomId: targetRoomId,
+            senderName: banner.senderName || t("s2.liveRoom.defaultUser"),
+            senderAvatar: banner.senderAvatar || null,
+            message: t("s2.liveRoom.sentGiftBanner", { giftName: banner.giftName || t("s2.liveRoom.defaultGift") }),
           });
+          setShowRoomJoinConfirm(true);
         }}
         activeGlobalMsg={activeGlobalMsg}
-        onGlobalMsgClick={() => setShowRoomJoinConfirm(true)}
+        onGlobalMsgClick={() => {
+          const targetRoomId = activeGlobalMsg?.room_id || activeGlobalMsg?.roomId;
+          if (!targetRoomId || String(targetRoomId) === String(roomId)) return;
+          setRoomJumpTarget({
+            roomId: targetRoomId,
+            senderName: activeGlobalMsg.senderName || t("s2.liveRoom.defaultUser"),
+            senderAvatar: activeGlobalMsg.senderAvatar || null,
+            message: activeGlobalMsg.message || "",
+          });
+          setShowRoomJoinConfirm(true);
+        }}
       />
 
       <VoiceConnectionStatus status={voiceStatus} error={voiceError} onRetry={startVoice} audioBlocked={voiceAudioBlocked} onEnableAudio={async () => {
@@ -8105,6 +8870,7 @@ useEffect(() => {
           playLicensedTrack={playLicensedTrack}
           pauseRoomMusic={pauseRoomMusic}
           resumeRoomMusic={resumeRoomMusic}
+          seekRoomMusic={seekRoomMusic}
           stopMusic={stopMusic}
           musicProgress={musicProgress}
           roomMusicPlayer={roomMusicPlayer}
@@ -8120,8 +8886,8 @@ useEffect(() => {
       )}
 
       <div
-  className="relative flex-1 min-h-0 flex flex-col bg-transparent sm:border sm:rounded-xl sm:mx-4 sm:mb-4 overflow-hidden"
->
+        className="relative flex-1 min-h-0 flex flex-col bg-transparent sm:border sm:rounded-xl sm:mx-4 sm:mb-4 overflow-hidden"
+      >
 
         {err ? <div className="shrink-0 px-4 py-2 text-sm border-b bg-rose-50 text-rose-700">{err}</div> : null}
         {successMsg ? (
@@ -8131,289 +8897,24 @@ useEffect(() => {
         ) : null}
 
         {pkSession ? (
-          <div className="fixed top-2 left-1/2 -translate-x-1/2 w-[96%] max-w-md z-50 rounded-[32px] p-1.5 sm:p-2.5 bg-white/40 backdrop-blur-2xl border border-white/60 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.15)] transition-all duration-300">
-            <style>{`
-              @keyframes scorePop {
-                0% { transform: scale(1); }
-                50% { transform: scale(1.15); }
-                100% { transform: scale(1); }
-              }
-              .animate-score-pop {
-                animation: scorePop 0.3s ease-out;
-              }
-              @keyframes giftGlow {
-                0%, 100% { filter: drop-shadow(0 0 2px rgba(251, 191, 36, 0.3)); transform: scale(1); }
-                50% { filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.8)); transform: scale(1.08); }
-              }
-              .animate-gift-glow {
-                animation: giftGlow 2.5s ease-in-out infinite;
-              }
-              @keyframes ribbonShine {
-                0% { transform: translateX(-150%) skewX(-20deg); }
-                50%, 100% { transform: translateX(250%) skewX(-20deg); }
-              }
-              .animate-ribbon-shine {
-                animation: ribbonShine 2.5s ease-in-out infinite;
-              }
-            `}</style>
-
-            <div className="relative grid grid-cols-[1fr_auto_1fr] items-start gap-1.5 sm:gap-3 rounded-[24px] bg-white/20 shadow-inner px-2 py-4 sm:px-4 sm:py-6 overflow-hidden border border-white/80 backdrop-blur-sm">
-              <div className="absolute top-0 left-0 w-[50%] h-full bg-gradient-to-r from-fuchsia-400/10 via-fuchsia-300/5 to-transparent pointer-events-none" />
-              <div className="absolute top-0 right-0 w-[50%] h-full bg-gradient-to-l from-cyan-400/10 via-cyan-300/5 to-transparent pointer-events-none" />
-
-              <div className="relative z-10 min-w-0 flex flex-col items-start text-left">
-                <div className="inline-flex items-center rounded-full bg-fuchsia-100/80 border border-fuchsia-200/50 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-fuchsia-600 shadow-sm">
-                  {t("s2.liveRoom.sideA")}
-                </div>
-
-                <div
-                  key={pkScores?.A}
-                  className="mt-1.5 sm:mt-2 text-3xl sm:text-5xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-fuchsia-500 to-pink-600 drop-shadow-[0_2px_8px_rgba(217,70,239,0.3)] animate-score-pop origin-left"
-                >
-                  {Number(pkScores?.A || 0).toLocaleString()}
-                </div>
-
-                {pkSideA.length === 0 ? (
-                  <div className="mt-3 flex items-center justify-center h-9 sm:h-10 rounded-xl border border-dashed border-fuchsia-200 bg-fuchsia-50/50 px-3 w-full max-w-[120px]">
-                    <span className="text-[10px] sm:text-[11px] font-semibold text-fuchsia-400">
-                      {t("s2.liveRoom.noPlayer")}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="mt-3 flex flex-col gap-2 items-start min-w-0 w-full">
-                    {pkSideA.map((p) => (
-                      <div
-                        key={p.id}
-                        onClick={() => openUserCard(p.user_id)}
-                        title={t("s2.liveRoom.openUserCard")}
-                        className="group relative flex items-center gap-2 sm:gap-2.5 rounded-xl sm:rounded-2xl border border-fuchsia-100/80 bg-gradient-to-r from-fuchsia-50/60 to-white/90 p-1.5 sm:p-2 shadow-sm hover:shadow-md hover:-translate-y-[1px] transition cursor-pointer w-full text-left"
-                      >
-                        <img
-                          src={p.avatar_url || FALLBACK_AVATAR}
-                          alt={p.display_name || t("s2.liveRoom.defaultUser")}
-                          className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover shrink-0 ring-2 ring-fuchsia-100 shadow-sm"
-                        />
-
-                        <div className="flex-1 min-w-0 flex flex-col justify-center">
-                          <div className="truncate text-[11px] sm:text-[13px] font-extrabold text-slate-800">
-                            {p.display_name || t("s2.liveRoom.defaultUser")}
-                          </div>
-                          <div className="text-[9px] sm:text-[10px] font-bold text-fuchsia-600/70">
-                            #{p.seat_no}
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openGiftPanelForUser({
-                              id: p.user_id,
-                              name: p.display_name || t("s2.liveRoom.defaultUser"),
-                              username: p.display_name || t("s2.liveRoom.defaultUser"),
-                              avatar_url: p.avatar_url || FALLBACK_AVATAR,
-                            });
-                          }}
-                          title={t("s2.liveRoom.sendGift")}
-                          className={`shrink-0 relative overflow-hidden inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-pink-400 to-rose-600 text-white border border-pink-300/60 hover:scale-110 active:scale-95 transition-all duration-300 ${pkSession.status === "live"
-                            ? "shadow-[0_4px_10px_rgba(225,29,72,0.4),inset_0_2px_4px_rgba(255,255,255,0.5),inset_0_-2px_4px_rgba(0,0,0,0.2)] hover:shadow-[0_6px_14px_rgba(225,29,72,0.5),inset_0_2px_4px_rgba(255,255,255,0.7),inset_0_-2px_4px_rgba(0,0,0,0.2)]"
-                            : "shadow-sm opacity-80 hover:opacity-100 saturate-[0.85]"
-                            }`}
-                        >
-                          <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-white/60 to-transparent pointer-events-none" />
-
-                          <div className={`relative z-10 w-4 h-4 sm:w-5 sm:h-5 transition-all duration-300 ${pkSession.status === "live"
-                            ? "drop-shadow-md animate-gift-glow brightness-110"
-                            : "drop-shadow-sm brightness-90 opacity-85"
-                            }`}>
-                            <div className="absolute bottom-0 left-[5%] w-[90%] h-[60%] bg-gradient-to-b from-purple-400 to-purple-600 rounded-[3px] shadow-[inset_0_1px_3px_rgba(255,255,255,0.6)] overflow-hidden">
-                              <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-white/40 to-transparent" />
-                              <div className="absolute left-1/2 -translate-x-1/2 w-[24%] h-full bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-600 shadow-[0_0_2px_rgba(0,0,0,0.4),inset_0_0_4px_rgba(255,255,255,0.6)] border-x border-amber-200/50 overflow-hidden">
-                                <div className="absolute top-0 left-0 w-[200%] h-full bg-gradient-to-r from-transparent via-white/70 to-transparent animate-ribbon-shine" />
-                              </div>
-                            </div>
-
-                            <div className="absolute top-[20%] left-0 w-full h-[24%] bg-gradient-to-b from-purple-300 to-purple-500 rounded-[3px] shadow-[0_2px_4px_rgba(0,0,0,0.2),inset_0_1px_3px_rgba(255,255,255,0.7)] overflow-hidden z-10">
-                              <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-white/50 to-transparent" />
-                              <div className="absolute left-1/2 -translate-x-1/2 w-[24%] h-full bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-500 shadow-[inset_0_1px_2px_rgba(255,255,255,0.8)] border-x border-amber-200/60 overflow-hidden">
-                                <div className="absolute top-0 left-0 w-[200%] h-full bg-gradient-to-r from-transparent via-white/80 to-transparent animate-ribbon-shine" />
-                              </div>
-                            </div>
-
-                            <div className="absolute top-[2%] left-1/2 -translate-x-1/2 w-[75%] h-[28%] flex justify-center z-20">
-                              <div className="relative overflow-hidden w-[45%] h-full border-[1px] border-amber-400/90 rounded-tl-full rounded-bl-full rounded-tr-[2px] rounded-br-[2px] bg-gradient-to-br from-yellow-200 via-amber-400 to-amber-600 shadow-[0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_2px_rgba(255,255,255,0.8)] -rotate-12 translate-x-[15%] translate-y-[10%]">
-                                <div className="absolute top-0 left-0 w-[200%] h-full bg-gradient-to-r from-transparent via-white/80 to-transparent animate-ribbon-shine" />
-                              </div>
-                              <div className="relative overflow-hidden w-[45%] h-full border-[1px] border-amber-400/90 rounded-tr-full rounded-br-full rounded-tl-[2px] rounded-bl-[2px] bg-gradient-to-bl from-yellow-200 via-amber-400 to-amber-600 shadow-[0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_2px_rgba(255,255,255,0.8)] rotate-12 -translate-x-[15%] translate-y-[10%]">
-                                <div className="absolute top-0 left-0 w-[200%] h-full bg-gradient-to-r from-transparent via-white/80 to-transparent animate-ribbon-shine" />
-                              </div>
-                              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[25%] h-[80%] bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-600 rounded-[2px] shadow-[0_1px_3px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.9)] border border-amber-300/80 z-30 overflow-hidden">
-                                <div className="absolute top-0 left-0 w-[200%] h-full bg-gradient-to-r from-transparent via-white/90 to-transparent animate-ribbon-shine" />
-                              </div>
-                            </div>
-                          </div>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="relative z-10 flex flex-col items-center justify-start pt-1 sm:pt-2 px-1">
-                <div className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5 sm:mb-2">
-                  {t(`s2.liveRoom.pkStatus_${pkSession.status}`)}
-                </div>
-
-                <div className="relative flex items-center justify-center w-full">
-                  <div className="absolute right-[50%] w-[100px] sm:w-[140px] h-[2px] bg-gradient-to-l from-fuchsia-500/50 to-transparent pointer-events-none" />
-                  <div className="absolute left-[50%] w-[100px] sm:w-[140px] h-[2px] bg-gradient-to-r from-cyan-500/50 to-transparent pointer-events-none" />
-
-                  <div className={`relative flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-slate-900 via-black to-slate-800 shadow-[0_0_25px_rgba(245,158,11,0.4),inset_0_2px_10px_rgba(255,255,255,0.1)] border-[2px] sm:border-[3px] border-amber-500/80 z-10 ${pkSession.status === "live" ? "animate-pulse" : ""}`}>
-                    <span className="text-xl sm:text-2xl font-black italic text-transparent bg-clip-text bg-gradient-to-br from-yellow-200 via-amber-400 to-orange-600 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-                      {t("s2.liveRoom.vs")}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-2 sm:mt-3 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-white/90 shadow-sm border border-slate-200/60 backdrop-blur-md">
-                  <span className="text-[11px] sm:text-sm font-black text-slate-700 tabular-nums tracking-tight">
-                    {pkSession.status === "live" ? pkRemainingLabel : t("s2.liveRoom.pkLabel")}
-                  </span>
-                </div>
-
-                {pkSession.title ? (
-                  <div className="mt-1.5 truncate max-w-[70px] sm:max-w-[100px] text-[9px] sm:text-[11px] font-bold text-slate-500 text-center">
-                    {pkSession.title}
-                  </div>
-                ) : null}
-              </div>
-
-              <div className="relative z-10 min-w-0 flex flex-col items-end text-right">
-                <div className="inline-flex items-center rounded-full bg-cyan-100/80 border border-cyan-200/50 px-2.5 sm:px-3 py-0.5 sm:py-1 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-cyan-600 shadow-sm">
-                  {t("s2.liveRoom.sideB")}
-                </div>
-
-                <div
-                  key={pkScores?.B}
-                  className="mt-1.5 sm:mt-2 text-3xl sm:text-5xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-cyan-400 to-blue-600 drop-shadow-[0_2px_8px_rgba(6,182,212,0.3)] animate-score-pop origin-right"
-                >
-                  {Number(pkScores?.B || 0).toLocaleString()}
-                </div>
-
-                {pkSideB.length === 0 ? (
-                  <div className="mt-3 flex items-center justify-center h-9 sm:h-10 rounded-xl border border-dashed border-cyan-200 bg-cyan-50/50 px-3 w-full max-w-[120px]">
-                    <span className="text-[10px] sm:text-[11px] font-semibold text-cyan-400">
-                      {t("s2.liveRoom.noPlayer")}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="mt-3 flex flex-col gap-2 items-end min-w-0 w-full">
-                    {pkSideB.map((p) => (
-                      <div
-                        key={p.id}
-                        onClick={() => openUserCard(p.user_id)}
-                        title={t("s2.liveRoom.openUserCard")}
-                        className="group relative flex items-center gap-2 sm:gap-2.5 rounded-xl sm:rounded-2xl border border-cyan-100/80 bg-gradient-to-l from-cyan-50/60 to-white/90 p-1.5 sm:p-2 shadow-sm hover:shadow-md hover:-translate-y-[1px] transition cursor-pointer w-full flex-row-reverse text-right"
-                      >
-                        <img
-                          src={p.avatar_url || FALLBACK_AVATAR}
-                          alt={p.display_name || t("s2.liveRoom.defaultUser")}
-                          className="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover shrink-0 ring-2 ring-cyan-100 shadow-sm"
-                        />
-
-                        <div className="flex-1 min-w-0 flex flex-col justify-center">
-                          <div className="truncate text-[11px] sm:text-[13px] font-extrabold text-slate-800">
-                            {p.display_name || t("s2.liveRoom.defaultUser")}
-                          </div>
-                          <div className="text-[9px] sm:text-[10px] font-bold text-cyan-600/70">
-                            #{p.seat_no}
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openGiftPanelForUser({
-                              id: p.user_id,
-                              name: p.display_name || t("s2.liveRoom.defaultUser"),
-                              username: p.display_name || t("s2.liveRoom.defaultUser"),
-                              avatar_url: p.avatar_url || FALLBACK_AVATAR,
-                            });
-                          }}
-                          title={t("s2.liveRoom.sendGift")}
-                          className={`shrink-0 relative overflow-hidden inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-b from-pink-400 to-rose-600 text-white border border-pink-300/60 hover:scale-110 active:scale-95 transition-all duration-300 ${pkSession.status === "live"
-                            ? "shadow-[0_4px_10px_rgba(225,29,72,0.4),inset_0_2px_4px_rgba(255,255,255,0.5),inset_0_-2px_4px_rgba(0,0,0,0.2)] hover:shadow-[0_6px_14px_rgba(225,29,72,0.5),inset_0_2px_4px_rgba(255,255,255,0.7),inset_0_-2px_4px_rgba(0,0,0,0.2)]"
-                            : "shadow-sm opacity-80 hover:opacity-100 saturate-[0.85]"
-                            }`}
-                        >
-                          <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-white/60 to-transparent pointer-events-none" />
-
-                          <div className={`relative z-10 w-4 h-4 sm:w-5 sm:h-5 transition-all duration-300 ${pkSession.status === "live"
-                            ? "drop-shadow-md animate-gift-glow brightness-110"
-                            : "drop-shadow-sm brightness-90 opacity-85"
-                            }`}>
-                            <div className="absolute bottom-0 left-[5%] w-[90%] h-[60%] bg-gradient-to-b from-purple-400 to-purple-600 rounded-[3px] shadow-[inset_0_1px_3px_rgba(255,255,255,0.6)] overflow-hidden">
-                              <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-white/40 to-transparent" />
-                              <div className="absolute left-1/2 -translate-x-1/2 w-[24%] h-full bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-600 shadow-[0_0_2px_rgba(0,0,0,0.4),inset_0_0_4px_rgba(255,255,255,0.6)] border-x border-amber-200/50 overflow-hidden">
-                                <div className="absolute top-0 left-0 w-[200%] h-full bg-gradient-to-r from-transparent via-white/70 to-transparent animate-ribbon-shine" />
-                              </div>
-                            </div>
-
-                            <div className="absolute top-[20%] left-0 w-full h-[24%] bg-gradient-to-b from-purple-300 to-purple-500 rounded-[3px] shadow-[0_2px_4px_rgba(0,0,0,0.2),inset_0_1px_3px_rgba(255,255,255,0.7)] overflow-hidden z-10">
-                              <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-white/50 to-transparent" />
-                              <div className="absolute left-1/2 -translate-x-1/2 w-[24%] h-full bg-gradient-to-b from-yellow-200 via-yellow-400 to-amber-500 shadow-[inset_0_1px_2px_rgba(255,255,255,0.8)] border-x border-amber-200/60 overflow-hidden">
-                                <div className="absolute top-0 left-0 w-[200%] h-full bg-gradient-to-r from-transparent via-white/80 to-transparent animate-ribbon-shine" />
-                              </div>
-                            </div>
-
-                            <div className="absolute top-[2%] left-1/2 -translate-x-1/2 w-[75%] h-[28%] flex justify-center z-20">
-                              <div className="relative overflow-hidden w-[45%] h-full border-[1px] border-amber-400/90 rounded-tl-full rounded-bl-full rounded-tr-[2px] rounded-br-[2px] bg-gradient-to-br from-yellow-200 via-amber-400 to-amber-600 shadow-[0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_2px_rgba(255,255,255,0.8)] -rotate-12 translate-x-[15%] translate-y-[10%]">
-                                <div className="absolute top-0 left-0 w-[200%] h-full bg-gradient-to-r from-transparent via-white/80 to-transparent animate-ribbon-shine" />
-                              </div>
-                              <div className="relative overflow-hidden w-[45%] h-full border-[1px] border-amber-400/90 rounded-tr-full rounded-br-full rounded-tl-[2px] rounded-bl-[2px] bg-gradient-to-bl from-yellow-200 via-amber-400 to-amber-600 shadow-[0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_2px_rgba(255,255,255,0.8)] rotate-12 -translate-x-[15%] translate-y-[10%]">
-                                <div className="absolute top-0 left-0 w-[200%] h-full bg-gradient-to-r from-transparent via-white/80 to-transparent animate-ribbon-shine" />
-                              </div>
-                              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[25%] h-[80%] bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-600 rounded-[2px] shadow-[0_1px_3px_rgba(0,0,0,0.4),inset_0_1px_1px_rgba(255,255,255,0.9)] border border-amber-300/80 z-30 overflow-hidden">
-                                <div className="absolute top-0 left-0 w-[200%] h-full bg-gradient-to-r from-transparent via-white/90 to-transparent animate-ribbon-shine" />
-                              </div>
-                            </div>
-                          </div>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {canModerate ? (
-              <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-                {pkSession.status === "pending" ? (
-                  <Button
-                    size="sm"
-                    onClick={handleStartPkSession}
-                    disabled={pkBusy}
-                    className="rounded-full px-5 sm:px-6 font-bold bg-gradient-to-r from-slate-800 to-slate-900 text-white shadow-md hover:shadow-lg transition-all"
-                  >
-                    {t("s2.liveRoom.startPk")}
-                  </Button>
-                ) : null}
-
-                {pkSession.status === "pending" || pkSession.status === "live" ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleCancelPkSession}
-                    disabled={pkBusy}
-                    className="rounded-full px-5 sm:px-6 font-bold border-slate-200 bg-white/80 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all shadow-sm"
-                  >
-                    {t("s2.liveRoom.cancelPk")}
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
+          <PkHudCard
+            pkSession={pkSession}
+            pkScores={pkScores}
+            pkSideA={pkSideA}
+            pkSideB={pkSideB}
+            pkRemainingLabel={pkRemainingLabel}
+            pkRemainingMs={pkRemainingMs}
+            mvpA={livePkMvps.A[0] || null}
+            mvpB={livePkMvps.B[0] || null}
+            canModerate={canModerate}
+            pkBusy={pkBusy}
+            onStartPendingPk={(mins) => void confirmStartPkSession(pkSession?.id, mins)}
+            onCancelPk={() => void confirmCancelPkSession(pkSession?.id)}
+            onFinishPk={handleFinishPkNow}
+            onOpenUserCard={openUserCard}
+            onSendGiftToUser={openGiftPanelForUser}
+            fallbackAvatar={FALLBACK_AVATAR}
+          />
         ) : null}
 
         <div className="flex-1 min-h-0 flex flex-col lg:flex-row relative overflow-hidden">
@@ -8431,11 +8932,17 @@ useEffect(() => {
             removeFromMic={removeFromMic}
             leaveMySeat={leaveMySeat}
             leaveSeatPending={leaveSeatPending}
+            toggleMicMute={toggleMicMute}
+            isMicMuted={isMicMuted}
+            micChangePending={micChangePending}
             openSeatMenu={openSeatMenu}
             openUserCard={openUserCard}
             toast={toast}
             micMode={micMode}
             takeSeat={takeSeat}
+            requestMic={requestMic}
+            myPendingRequest={myPendingRequest}
+            onCancelMicRequest={cancelMicRequest}
             renderRoleBadge={renderRoleBadge}
             micGiftTotals={micGiftTotals}
             micGiftTotalsReady={micGiftTotalsReady}
@@ -8443,7 +8950,7 @@ useEffect(() => {
           />
 
           {/* Side action column */}
-          <div className="absolute right-0 bottom-16 z-30 flex flex-col gap-2 pr-1.5">
+          <div className="absolute end-2 sm:end-3 bottom-[calc(env(safe-area-inset-bottom,0px)+5.25rem)] z-30 flex flex-col gap-2">
             {/* Follow */}
             <button
               onClick={toggleFollowRoom}
@@ -8514,6 +9021,7 @@ useEffect(() => {
             voiceConnecting={voiceStatus === "connecting"}
             requestMic={requestMic}
             myPendingRequest={myPendingRequest}
+            onCancelMicRequest={cancelMicRequest}
             text={text}
             setText={setText}
             sendText={sendText}
@@ -8548,6 +9056,18 @@ useEffect(() => {
       
       <RoomModals
         onBackgroundChanged={handleBackgroundChanged}
+        onRoomUpdated={(patch) => {
+          if (!patch) return;
+          if (patch.mic_mode) {
+            setMicMode(String(patch.mic_mode).toLowerCase() === "open" ? "open" : "requests");
+          }
+          setRoom((prev) => (prev ? { ...prev, ...patch } : prev));
+        }}
+        onUpdateRoomSettings={handleUpdateRoomSettings}
+        onSetMicMode={setRoomMicMode}
+        onSetRoomPin={handleSetRoomPin}
+        onCreateDirectInvite={handleCreateDirectInvite}
+        onRevokeDirectInvites={handleRevokeDirectInvites}
         isVIP={isVipActive(currentUserProfile)}
         hasAnimatedBackgroundAccess={user?.features?.background_video === true}
         handleResetMicGiftCounters={handleResetMicGiftCounters}
@@ -8566,6 +9086,15 @@ useEffect(() => {
         seatMenuSeatNo={seatMenuSeatNo}
         setSeatMenuSeatNo={setSeatMenuSeatNo}
         canModerate={canModerate}
+        canManageSettings={canManageSettings}
+        isRoomAdmin={isRoomAdmin}
+        isStaff={isStaff}
+        roomRole={effectiveRole}
+        micMode={micMode}
+        toggleMicMute={toggleMicMute}
+        isMicMuted={isMicMuted}
+        micChangePending={micChangePending}
+        leaveMySeat={leaveMySeat}
         inviteOnlyMode={inviteOnlyMode}
         setInviteOnlyMode={setInviteOnlyMode}
         inviteTargetUserId={inviteTargetUserId}
@@ -8587,6 +9116,7 @@ useEffect(() => {
         onToggleChat={handleToggleChat}
         openBansTab={openBansTab}
         room={room}
+        hostUser={hostUser}
         isOwner={isOwner}
         roomAvatarInputRef={roomAvatarInputRef}
         handleRoomAvatarUpload={handleRoomAvatarUpload}
@@ -8611,8 +9141,10 @@ useEffect(() => {
         pendingRequests={pendingRequests}
         acceptRequest={acceptRequest}
         rejectRequest={rejectRequest}
+        cancelMyMicRequest={cancelMicRequest}
         leaveRoomOpen={leaveRoomOpen}
         setLeaveRoomOpen={setLeaveRoomOpen}
+        onMinimize={handleMinimizeRoom}
         roomId={roomId}
         setRoomData={setRoomData}
         miniRoomActiveRef={miniRoomActiveRef}
@@ -8627,6 +9159,7 @@ useEffect(() => {
         showPkModal={showPkModal}
         setShowPkModal={setShowPkModal}
         pkBusy={pkBusy}
+        pkError={pkError}
         pkMode={pkMode}
         setPkMode={setPkMode}
         pkSeatsA={pkSeatsA}
@@ -8660,6 +9193,7 @@ useEffect(() => {
         mentionUser={mentionUser}
         openGiftPanelForUser={openGiftPanelForUser}
         goToProfilePage={goToProfilePage}
+        removeFromMic={removeFromMic}
         muteUser={muteUser}
         unmuteUser={unmuteUser}
         openKickConfirm={openKickConfirm}
@@ -8672,7 +9206,7 @@ useEffect(() => {
       {showFollowersModal && (
         <div className="fixed inset-0 z-[95]" onClick={() => setShowFollowersModal(false)}>
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
-          <div className="absolute inset-0 flex items-end justify-center p-3">
+          <div className="absolute inset-0 flex items-end justify-center p-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)]">
             <div
               className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[70vh]"
               onClick={(e) => e.stopPropagation()}
@@ -8711,7 +9245,7 @@ useEffect(() => {
                           is_vip: follower.is_vip,
                         });
                       }}
-                      className="w-full flex items-center gap-3 p-2.5 rounded-2xl border border-slate-100 hover:bg-slate-50 transition text-left"
+                      className="w-full flex items-center gap-3 p-2.5 rounded-2xl border border-slate-100 hover:bg-slate-50 transition text-start"
                     >
                       <div className="relative shrink-0">
                         <img
@@ -8721,7 +9255,7 @@ useEffect(() => {
                           className="w-11 h-11 rounded-full object-cover border-2 border-white shadow-sm"
                         />
                         {follower.is_vip && (
-                          <div className="absolute -top-1 -right-1 text-xs">👑</div>
+                          <div className="absolute -top-1 -end-1 text-xs">👑</div>
                         )}
                       </div>
 
@@ -8738,7 +9272,7 @@ useEffect(() => {
                         </div>
                       </div>
 
-                      <div className="text-slate-300 text-xs">›</div>
+                      <div className="text-slate-300 text-xs rtl:rotate-180">›</div>
                     </button>
                   ))
                 )}
@@ -8764,6 +9298,7 @@ useEffect(() => {
                 <div className="relative">
                   <img
                     src={giftOverlay.senderAvatar || FALLBACK_AVATAR}
+                    onError={(e) => { e.currentTarget.src = FALLBACK_AVATAR; }}
                     alt={giftOverlay.senderName}
                     className="w-12 h-12 rounded-full object-cover
                       border-2 border-amber-400 shadow-lg
@@ -8778,16 +9313,16 @@ useEffect(() => {
 
               {/* Arrow + Gift */}
               <div className="flex flex-col items-center gap-1">
-                {/* Gift image */}
                 <div className="w-20 h-20 drop-shadow-2xl
                   filter drop-shadow-[0_0_12px_rgba(245,158,11,0.6)]">
-                  <img
-                    src={giftOverlay.giftIcon}
-                    alt={giftOverlay.giftName}
-                    className="w-full h-full object-contain"
-                  />
+                  {giftOverlay.giftIcon ? (
+                    <img
+                      src={giftOverlay.giftIcon}
+                      alt={giftOverlay.giftName}
+                      className="w-full h-full object-contain"
+                    />
+                  ) : null}
                 </div>
-                {/* Gift name + quantity */}
                 <div className="bg-black/70 backdrop-blur-sm
                   rounded-full px-3 py-1 flex items-center gap-1.5">
                   <span className="text-amber-300 text-xs font-black">
@@ -8799,39 +9334,35 @@ useEffect(() => {
                     </span>
                   )}
                 </div>
-                {/* Coins */}
                 <span className="text-yellow-400 text-[10px] font-bold">
                   🪙 {giftOverlay.coinsSpent?.toLocaleString()}
                 </span>
               </div>
 
               {/* Arrow */}
-              <div className="text-amber-400 text-2xl font-black
-                drop-shadow-lg">
-                →
+              <div className="text-amber-400 text-2xl font-black drop-shadow-lg">
+                <span className="inline-block rtl:rotate-180">→</span>
               </div>
 
               {/* Receiver */}
               <div className="flex flex-col items-center gap-1">
                 <div className="relative">
-                  <img
-                    src={giftOverlay.isToAll
-                      ? null
-                      : (giftOverlay.receiverAvatar || FALLBACK_AVATAR)}
-                    alt={giftOverlay.receiverName}
-                    className="w-12 h-12 rounded-full object-cover
-                      border-2 border-rose-400 shadow-lg
-                      shadow-rose-500/30"
-                    onError={e => e.currentTarget.src = FALLBACK_AVATAR}
-                  />
-                  {giftOverlay.isToAll && (
+                  {giftOverlay.isToAll ? (
                     <div className="w-12 h-12 rounded-full
                       bg-gradient-to-br from-rose-500 to-pink-600
                       border-2 border-rose-400 shadow-lg
-                      flex items-center justify-center text-xl
-                      absolute inset-0">
+                      flex items-center justify-center text-xl">
                       🌍
                     </div>
+                  ) : (
+                    <img
+                      src={giftOverlay.receiverAvatar || FALLBACK_AVATAR}
+                      alt={giftOverlay.receiverName}
+                      className="w-12 h-12 rounded-full object-cover
+                        border-2 border-rose-400 shadow-lg
+                        shadow-rose-500/30"
+                      onError={(e) => { e.currentTarget.src = FALLBACK_AVATAR; }}
+                    />
                   )}
                 </div>
                 <span className="text-white text-[11px] font-bold
@@ -8846,14 +9377,14 @@ useEffect(() => {
       )}
 
       {floatingRepeat && !giftPanelOpen && (
-        <div className="fixed bottom-20 right-4 z-[75] flex items-center gap-2 bg-black/80 backdrop-blur-md rounded-full px-3 py-2 shadow-2xl border border-amber-500/40 animate-in slide-in-from-right duration-300">
+        <div className="fixed end-3 bottom-[calc(env(safe-area-inset-bottom,0px)+14.5rem)] z-[75] max-w-[calc(100vw-1.5rem)] flex items-center gap-2 bg-black/80 backdrop-blur-md rounded-full px-3 py-2 shadow-2xl border border-amber-500/40 animate-in fade-in duration-200">
           <img
             src={floatingRepeat.gift.icon_url}
             alt={getGiftDisplayName(floatingRepeat.gift)}
-            className="w-8 h-8 object-contain"
+            className="w-8 h-8 object-contain shrink-0"
           />
-          <div className="flex flex-col">
-            <span className="text-white text-[10px] font-bold">
+          <div className="flex flex-col min-w-0">
+            <span className="text-white text-[10px] font-bold truncate max-w-[90px]">
               {getGiftDisplayName(floatingRepeat.gift)}
             </span>
             <span className="text-amber-400 text-[9px]">
@@ -8861,31 +9392,39 @@ useEffect(() => {
             </span>
           </div>
           <button
+            type="button"
+            disabled={repeatSending}
             onClick={async () => {
-              if (!floatingRepeat) return;
-              
+              if (!floatingRepeat || repeatSending) return;
+              if (!isJoinedToRoom || !user?.id || !room?.id) {
+                toast(t('s2.liveRoom.notInRoomError'), 1400);
+                return;
+              }
+
               const { gift, quantity, recipientMode, recipientId } = floatingRepeat;
+              setRepeatSending(true);
 
               try {
-                // Determine targets based on mode
                 let targets = [];
-                
+
                 if (recipientMode === 'all') {
-                  targets = Object.values(participantsMap || {})
-                    .filter(p => p.user_id && 
-                      String(p.user_id) !== String(user?.id))
-                    .map(p => p.user_id);
+                  targets = (activeParticipants || [])
+                    .filter((p) => !p?.is_demo_visitor && p?.user_id && String(p.user_id) !== String(user.id))
+                    .map((p) => p.user_id);
                 } else if (recipientMode === 'mic') {
                   targets = (seatedUsers || [])
-                    .filter(su => su.user_id && 
-                      String(su.user_id) !== String(user?.id))
-                    .map(su => su.user_id);
-                } else {
-                  // specific
-                  if (recipientId && 
-                      String(recipientId) !== String(user?.id)) {
-                    targets = [recipientId];
+                    .filter((su) => !su?.is_demo_visitor && su?.user_id && String(su.user_id) !== String(user.id))
+                    .map((su) => su.user_id);
+                } else if (recipientId && String(recipientId) !== String(user.id)) {
+                  const targetActive = (activeParticipants || []).find(
+                    (p) => !p?.is_demo_visitor && String(p.user_id || p.id) === String(recipientId)
+                  );
+                  if (!targetActive) {
+                    setFloatingRepeat(null);
+                    toast(t('s2.liveRoom.receiverLeftRoom'), 1400);
+                    return;
                   }
+                  targets = [recipientId];
                 }
 
                 if (!targets.length) {
@@ -8893,11 +9432,14 @@ useEffect(() => {
                   return;
                 }
 
+                let sentCount = 0;
                 for (const targetId of targets) {
-                  const { data, error } = await giftRequest(supabase, user.id, 
+                  const { data, error } = await giftRequest(
+                    supabase,
+                    user.id,
                     'frontend_send_live_room_gift',
                     {
-                      p_room_id: room?.id,
+                      p_room_id: room.id,
                       p_receiver_id: targetId,
                       p_gift_id: gift.id,
                       p_message: null,
@@ -8905,30 +9447,37 @@ useEffect(() => {
                     }
                   );
 
-                  if (error || !data?.success) continue;
+                  if (error || !data?.success) {
+                    if (targets.length === 1) {
+                      toast(getLocalizedGiftError(error || data?.error), 1600);
+                    }
+                    continue;
+                  }
+                  sentCount += 1;
 
-                  // Refresh coins
                   const { data: walletData } = await supabase
                     .from('wallets').select('coins')
                     .eq('user_id', user.id).maybeSingle();
                   if (walletData) setUserWalletCoins(walletData.coins || 0);
 
-                  // Broadcasts
                   if (channelRef.current) {
                     const myParticipant = participantsMap[user.id];
                     const receiverProfile = participantsMap[targetId];
-                    
+                    const primaryEventId =
+                      data?.event_id ||
+                      (Array.isArray(data?.event_ids) ? data.event_ids[0] : null);
+
                     await channelRef.current.send({
                       type: 'broadcast',
                       event: 'gift_sent',
                       payload: {
-                        event_id: data?.event_id,
+                        event_id: primaryEventId,
                         room_id: roomId,
                         sender_id: user.id,
-                        sender_name: myParticipant?.name || t('s2.liveRoom.userFallback'),
+                        sender_name: myParticipant?.name || myParticipant?.display_name || t('s2.liveRoom.defaultUser'),
                         sender_avatar: myParticipant?.avatar_url || null,
                         receiver_id: targetId,
-                        receiver_name: receiverProfile?.name || t('s2.liveRoom.userFallback'),
+                        receiver_name: receiverProfile?.name || receiverProfile?.display_name || t('s2.liveRoom.defaultUser'),
                         receiver_avatar: receiverProfile?.avatar_url || null,
                         is_to_all: recipientMode === 'all',
                         gift_id: gift.id,
@@ -8937,46 +9486,53 @@ useEffect(() => {
                         gift_animation_url: gift.animation_asset_url,
                         animation_duration_ms: gift.animation_duration_ms,
                         quantity,
-                        coins_spent: gift.cost * quantity,
+                        coins_spent: Number(data?.total_coins_spent ?? (gift.cost || 0) * quantity),
                         ts: Date.now(),
                       },
                     });
 
-                    await channelRef.current.send({
-                      type: 'broadcast',
-                      event: 'gift',
-                      payload: {
-                        event_id: data.event_id,
-                        room_id: roomId,
-                        sender_id: user.id,
-                        quantity,
-                        ts: Date.now(),
-                      },
-                    });
+                    if (primaryEventId) {
+                      await channelRef.current.send({
+                        type: 'broadcast',
+                        event: 'gift',
+                        payload: {
+                          event_id: primaryEventId,
+                          room_id: roomId,
+                          sender_id: user.id,
+                          quantity,
+                          ts: Date.now(),
+                        },
+                      });
+                    }
                   }
                 }
 
-                // Reset timer
-                if (floatingRepeatTimerRef.current) {
-                  clearTimeout(floatingRepeatTimerRef.current);
-                }
-                floatingRepeatTimerRef.current = setTimeout(() => {
-                  setFloatingRepeat(null);
-                }, 8000);
+                if (sentCount > 0) {
+                  if (floatingRepeatTimerRef.current) {
+                    clearTimeout(floatingRepeatTimerRef.current);
+                  }
+                  floatingRepeatTimerRef.current = setTimeout(() => {
+                    setFloatingRepeat(null);
+                  }, 8000);
 
-                toastSuccess(t('s2.liveRoom.giftSentToast', { name: getGiftDisplayName(gift) }), 1400);
+                  toastSuccess(t('s2.liveRoom.giftSentToast', { name: getGiftDisplayName(gift) }), 1400);
+                }
               } catch (err) {
                 console.error('[REPEAT_GIFT_ERROR]', err);
-                toast(t('s2.liveRoom.failedToRepeatGift'), 1400);
+                toast(getLocalizedGiftError(err), 1400);
+              } finally {
+                setRepeatSending(false);
               }
             }}
-            className="ml-1 bg-amber-500 text-white text-xs font-black px-3 py-1.5 rounded-full hover:bg-amber-400 transition active:scale-95"
+            className="ms-1 bg-amber-500 text-white text-xs font-black px-3 py-1.5 rounded-full hover:bg-amber-400 transition active:scale-95 disabled:opacity-50"
           >
             {t('s2.liveRoom.repeatGiftButton')}
           </button>
           <button
+            type="button"
             onClick={() => setFloatingRepeat(null)}
-            className="text-white/40 hover:text-white/70 text-sm ml-1"
+            className="text-white/40 hover:text-white/70 text-sm ms-1"
+            aria-label={t('s2.liveRoom.close')}
           >
             ✕
           </button>
@@ -8991,16 +9547,13 @@ useEffect(() => {
           }}
         >
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
-          <div className="absolute inset-x-0 bottom-0">
+          <div className="absolute inset-x-0 bottom-0 pb-[env(safe-area-inset-bottom,0px)]">
             <GiftPanel
               user={user}
               room={room}
-              targetUserId={giftPanelTarget || room?.owner_user_id}
+              targetUserId={giftPanelTarget}
               onClose={() => setGiftPanelOpen(false)}
               onGiftSent={async ({ gift, quantity, recipientId, recipientMode, result }) => {
-                // Panel closes immediately via GiftPanel after send
-
-                // Refresh coins
                 const { data: walletData } = await supabase
                   .from('wallets')
                   .select('coins')
@@ -9017,16 +9570,16 @@ useEffect(() => {
                     ? t('s2.liveRoom.everyone')
                     : receiverProfile?.name ||
                       receiverProfile?.display_name ||
-                      t('s2.liveRoom.userFallback');
+                      t('s2.liveRoom.defaultUser');
 
                   await channelRef.current.send({
                     type: 'broadcast',
                     event: 'gift_sent',
                     payload: {
                       event_id: result?.event_id,
-                        room_id: roomId,
+                      room_id: roomId,
                       sender_id: user.id,
-                      sender_name: myParticipant?.name || myParticipant?.display_name || t('s2.liveRoom.userFallback'),
+                      sender_name: myParticipant?.name || myParticipant?.display_name || t('s2.liveRoom.defaultUser'),
                       sender_avatar: myParticipant?.avatar_url || null,
                       receiver_id: recipientId,
                       receiver_name: receiverName,
@@ -9035,11 +9588,11 @@ useEffect(() => {
                       gift_id: gift.id,
                       gift_name: getGiftDisplayName(gift),
                       gift_icon: gift.icon_url,
-                        gift_animation_url: gift.animation_asset_url,
-                        animation_duration_ms: gift.animation_duration_ms,
+                      gift_animation_url: gift.animation_asset_url,
+                      animation_duration_ms: gift.animation_duration_ms,
                       gift_animation_type: gift.animation_type || null,
                       quantity,
-                      coins_spent: gift.cost * quantity,
+                      coins_spent: (gift.cost || 0) * quantity,
                       ts: Date.now(),
                     },
                   });
@@ -9073,11 +9626,16 @@ useEffect(() => {
               userCoins={userWalletCoins}
               seatedUsers={seatedUsers}
               allParticipants={
-                Object.values(participantsMap || {}).map(p => ({
-                  user_id: p.id || p.user_id,
-                  name: p.name || p.display_name || t('s2.liveRoom.userFallback'),
-                  avatar_url: p.avatar_url || null,
-                }))
+                (activeParticipants || [])
+                  .filter((p) => !p?.is_demo_visitor)
+                  .map((p) => {
+                    const prof = participantsMap[String(p.user_id)] || p;
+                    return {
+                      user_id: p.user_id || prof.id,
+                      name: prof.name || prof.display_name || t('s2.liveRoom.defaultUser'),
+                      avatar_url: prof.avatar_url || null,
+                    };
+                  })
               }
               roomOwnerId={room?.owner_user_id}
               initialRecipientId={giftPanelTarget}
@@ -9087,40 +9645,55 @@ useEffect(() => {
         </div>
       )}
 
-      {showRoomJoinConfirm && activeGlobalMsg && (
+      {showRoomJoinConfirm && roomJumpTarget && (
         <div className="fixed inset-0 z-[95] flex items-center justify-center">
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            onClick={() => setShowRoomJoinConfirm(false)} />
+            onClick={() => {
+              setShowRoomJoinConfirm(false);
+              setRoomJumpTarget(null);
+            }} />
           <div className="relative bg-white rounded-2xl shadow-2xl
             p-6 mx-4 max-w-sm w-full">
             <div className="text-center">
               <img
-                src={activeGlobalMsg.senderAvatar || FALLBACK_AVATAR}
-                alt={activeGlobalMsg.senderName}
+                src={roomJumpTarget.senderAvatar || FALLBACK_AVATAR}
+                onError={(e) => { e.currentTarget.src = FALLBACK_AVATAR; }}
+                alt={roomJumpTarget.senderName}
                 className="w-16 h-16 rounded-full object-cover
                   mx-auto mb-3 border-2 border-amber-400"
               />
               <h3 className="text-lg font-bold text-gray-900 mb-1">
-                {activeGlobalMsg.senderName}
+                {roomJumpTarget.senderName}
               </h3>
-              <p className="text-sm text-gray-600 mb-4 italic">
-                "{activeGlobalMsg.message}"
-              </p>
+              {roomJumpTarget.message ? (
+                <p className="text-sm text-gray-600 mb-4 italic">
+                  "{roomJumpTarget.message}"
+                </p>
+              ) : null}
               <p className="text-sm text-gray-500 mb-6">
                 {t('s2.liveRoom.visitTheirRoomPrompt')}
               </p>
               <div className="flex gap-3">
                 <button
-                  onClick={() => setShowRoomJoinConfirm(false)}
+                  type="button"
+                  onClick={() => {
+                    setShowRoomJoinConfirm(false);
+                    setRoomJumpTarget(null);
+                  }}
                   className="flex-1 py-2.5 rounded-xl border border-gray-200
                     text-gray-700 font-semibold hover:bg-gray-50 transition"
                 >
                   {t('s2.liveRoom.stayHere')}
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
+                    const targetId = roomJumpTarget.roomId;
                     setShowRoomJoinConfirm(false);
-                    navigate(`/rooms/${activeGlobalMsg.room_id}`);
+                    setRoomJumpTarget(null);
+                    if (targetId && String(targetId) !== String(roomId)) {
+                      navigate(`/rooms/${targetId}`);
+                    }
                   }}
                   className="flex-1 py-2.5 rounded-xl bg-amber-500
                     text-white font-semibold hover:bg-amber-600 transition"
@@ -9138,6 +9711,7 @@ useEffect(() => {
         open={showGamesLobby}
         onClose={() => setShowGamesLobby(false)}
         activeSpinSession={activeSpinSession}
+        canModerate={canModerate}
         onSelectGame={(gameId) => {
           setShowGamesLobby(false);
           if (gameId === 'spin') setShowSpinGame(true);
@@ -9152,14 +9726,14 @@ useEffect(() => {
       />
 
       <SpinGame
-          key={`${user?.id}:${staffPractice}`}
-          staffPractice={staffPractice}
+        key={`${user?.id}:${staffPractice}`}
+        staffPractice={staffPractice}
         open={showSpinGame}
         onClose={() => setShowSpinGame(false)}
         roomId={roomId}
         user={user}
         canModerate={canModerate}
-        activeParticipants={activeParticipants}
+        activeParticipants={(activeParticipants || []).filter((p) => !p?.is_demo_visitor)}
         userCoins={userWalletCoins}
         onSpinResult={async ({ winnerName, winnerAvatar,
           winnerId, winnerCoins,
@@ -9177,34 +9751,26 @@ useEffect(() => {
             created_at: new Date(now + 1000).toISOString(),
           };
 
-            console.log('[SPIN_RESULT_MSG]', resultMsg);
+          setRoomGiftMessages(prev => {
+            if (prev.some(m => m.id === resultMsg.id)) return prev;
+            return [...prev, resultMsg];
+          });
 
-            // Add locally
-            setRoomGiftMessages(prev => {
-              if (prev.some(m => m.id === resultMsg.id)) return prev;
-              return [...prev, resultMsg];
+          if (channelRef.current) {
+            channelRef.current.send({
+              type: 'broadcast',
+              event: 'spin_result',
+              payload: {
+                room_id: roomId,
+                ...resultMsg,
+                ts: Date.now(),
+              },
             });
-            
-            // Broadcast via main room channel
-            if (channelRef.current) {
-              channelRef.current.send({
-                type: 'broadcast',
-                event: 'spin_result',
-                payload: {
-                  room_id: roomId,
-                  ...resultMsg,
-                  ts: Date.now(),
-                },
-              });
-            }
+          }
 
-          console.log('[SPIN_WIN_CHECK]', { winnerCoins, BIG_WIN_THRESHOLD: 5000 });
           const BIG_WIN_THRESHOLD = 5000;
           if (winnerCoins >= BIG_WIN_THRESHOLD) {
-            if (largeGiftBannerTimerRef.current) {
-              clearTimeout(largeGiftBannerTimerRef.current);
-            }
-            setLargeGiftBanner({
+            enqueueLargeGiftBanner({
               senderName: winnerName,
               senderAvatar: winnerAvatar,
               receiverName: t('s2.liveRoom.coinsAmount', { amount: winnerCoins.toLocaleString() }),
@@ -9215,9 +9781,6 @@ useEffect(() => {
               roomId: roomId,
               isGlobal: winnerCoins >= 50000,
             });
-            largeGiftBannerTimerRef.current = setTimeout(() => {
-              setLargeGiftBanner(null);
-            }, 10000);
 
             if (globalGiftChannelRef.current) {
               globalGiftChannelRef.current.send({
@@ -9252,8 +9815,8 @@ useEffect(() => {
       />
 
       <RaceGame
-          key={`${user?.id}:${staffPractice}`}
-          staffPractice={staffPractice}
+        key={`${user?.id}:${staffPractice}`}
+        staffPractice={staffPractice}
         open={showRaceGame}
         onClose={() => setShowRaceGame(false)}
         roomId={roomId}
@@ -9302,13 +9865,8 @@ useEffect(() => {
             });
           }
 
-          // Global banner for big wins
           if (winnerCoins >= 5000) {
-            if (largeGiftBannerTimerRef.current) {
-              clearTimeout(largeGiftBannerTimerRef.current);
-            }
-
-            const bannerData = {
+            enqueueLargeGiftBanner({
               senderName: winnerName,
               senderAvatar: winnerAvatar,
               receiverName: `🪙 ${winnerCoins.toLocaleString()}`,
@@ -9318,12 +9876,7 @@ useEffect(() => {
               isToAll: false,
               roomId: roomId,
               isGlobal: winnerCoins >= 50000,
-            };
-
-            setLargeGiftBanner(bannerData);
-            largeGiftBannerTimerRef.current = setTimeout(() => {
-              setLargeGiftBanner(null);
-            }, 10000);
+            });
 
             if (globalGiftChannelRef.current) {
               globalGiftChannelRef.current.send({
@@ -9349,8 +9902,8 @@ useEffect(() => {
       />
 
       <LudoGame
-          key={`${user?.id}:${staffPractice}`}
-          staffPractice={staffPractice}
+        key={`${user?.id}:${staffPractice}`}
+        staffPractice={staffPractice}
         open={showLudoGame}
         onClose={() => setShowLudoGame(false)}
         roomId={roomId}
@@ -9433,13 +9986,8 @@ useEffect(() => {
             });
           }
 
-          // Global banner for big wins
           const bigWinValue = teamMode ? effectivePerPlayerPrize : winnerCoins;
           if (bigWinValue >= 5000) {
-            if (largeGiftBannerTimerRef.current) {
-              clearTimeout(largeGiftBannerTimerRef.current);
-            }
-
             const bannerSenderName = teamMode && winnerTeam
               ? t('s2.liveRoom.ludoTeamWonBanner', { team: winnerTeam })
               : winnerName;
@@ -9456,7 +10004,7 @@ useEffect(() => {
               ? effectivePerPlayerPrize >= 50000
               : winnerCoins >= 50000;
 
-            setLargeGiftBanner({
+            enqueueLargeGiftBanner({
               senderName: bannerSenderName,
               senderAvatar: bannerSenderAvatar,
               receiverName: bannerReceiverName,
@@ -9469,9 +10017,6 @@ useEffect(() => {
               roomId: roomId,
               isGlobal: isGlobalBanner,
             });
-            largeGiftBannerTimerRef.current = setTimeout(() => {
-              setLargeGiftBanner(null);
-            }, 10000);
 
             if (globalGiftChannelRef.current) {
               globalGiftChannelRef.current.send({
@@ -9532,7 +10077,6 @@ useEffect(() => {
             ts: Date.now(),
           };
 
-          // Send via the already-subscribed global channel
           if (globalGiftChannelRef.current) {
             globalGiftChannelRef.current.send({
               type: 'broadcast',
@@ -9541,9 +10085,7 @@ useEffect(() => {
             });
           }
 
-          // Show locally for sender immediately (listener filters out same room)
-          if (largeGiftBannerTimerRef.current) clearTimeout(largeGiftBannerTimerRef.current);
-          setLargeGiftBanner({
+          enqueueLargeGiftBanner({
             senderName: myName,
             senderAvatar: myAvatar,
             receiverName: `🪙 ${winAmount.toLocaleString()}`,
@@ -9554,7 +10096,6 @@ useEffect(() => {
             roomId: roomId,
             isGlobal,
           });
-          largeGiftBannerTimerRef.current = setTimeout(() => setLargeGiftBanner(null), 10000);
         }}
       />
 
@@ -9580,9 +10121,7 @@ useEffect(() => {
               ? `🎁 ${giftName}`
               : `🪙 ${(coinsWon || 0).toLocaleString()}`;
 
-            // عرض للاعب نفسه
-            if (largeGiftBannerTimerRef.current) clearTimeout(largeGiftBannerTimerRef.current);
-            setLargeGiftBanner({
+            enqueueLargeGiftBanner({
               senderName: currentUserProfile?.name || t('s2.liveRoom.playerFallback'),
               senderAvatar: currentUserProfile?.avatar_url || null,
               receiverName,
@@ -9593,9 +10132,7 @@ useEffect(() => {
               roomId,
               isGlobal,
             });
-            largeGiftBannerTimerRef.current = setTimeout(() => setLargeGiftBanner(null), 10000);
 
-            // بعت لباقي اللاعبين
             if (globalGiftChannelRef.current) {
               globalGiftChannelRef.current.send({
                 type: 'broadcast',
@@ -9693,9 +10230,109 @@ useEffect(() => {
   </div>
 )}
 
+      {inAppDialog && (
+        <div
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+          onClick={() => setInAppDialog(null)}
+        >
+          <div
+            className="w-full max-w-sm bg-white rounded-2xl shadow-2xl border p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {inAppDialog.type === "pk_start" ? (
+              <>
+                <div className="text-lg font-bold text-slate-900 mb-1">
+                  {t("s2.liveRoom.startPk")}
+                </div>
+                <p className="text-sm text-slate-500 mb-4">
+                  {t("s2.liveRoom.promptPkDuration")}
+                </p>
+                <Input
+                  type="number"
+                  min={1}
+                  max={60}
+                  inputMode="numeric"
+                  autoFocus
+                  value={inAppPromptValue}
+                  onChange={(e) => setInAppPromptValue(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      const pkId = inAppDialog.pkSessionId;
+                      setInAppDialog(null);
+                      void confirmStartPkSession(pkId, inAppPromptValue);
+                    }
+                  }}
+                />
+                <div className="flex gap-3 mt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => setInAppDialog(null)}
+                  >
+                    {t("s2.liveRoom.cancel")}
+                  </Button>
+                  <Button
+                    type="button"
+                    className="flex-1 bg-slate-900 text-white hover:bg-slate-800"
+                    disabled={pkBusy}
+                    onClick={() => {
+                      const pkId = inAppDialog.pkSessionId;
+                      setInAppDialog(null);
+                      void confirmStartPkSession(pkId, inAppPromptValue);
+                    }}
+                  >
+                    {t("s2.liveRoom.startPk")}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-lg font-bold text-slate-900 mb-2">
+                  {inAppDialog.type === "reset_gift_counters"
+                    ? t("s2.liveRoom.confirmResetGiftCountersTitle")
+                    : t("s2.liveRoom.cancelPk")}
+                </div>
+                <p className="text-sm text-slate-600 mb-5">
+                  {inAppDialog.type === "reset_gift_counters"
+                    ? t("s2.liveRoom.confirmResetGiftCounters")
+                    : t("s2.liveRoom.confirmCancelPk")}
+                </p>
+                <div className="flex gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => setInAppDialog(null)}
+                  >
+                    {t("s2.liveRoom.cancel")}
+                  </Button>
+                  <Button
+                    type="button"
+                    className="flex-1 bg-rose-600 hover:bg-rose-700 text-white"
+                    onClick={() => {
+                      const dialog = inAppDialog;
+                      setInAppDialog(null);
+                      if (dialog.type === "reset_gift_counters") {
+                        void executeResetMicGiftCounters();
+                      } else if (dialog.type === "pk_cancel") {
+                        void confirmCancelPkSession(dialog.pkSessionId);
+                      }
+                    }}
+                  >
+                    {t("s2.liveRoom.confirm")}
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       <TriviaGame
-          key={`${user?.id}:${staffPractice}`}
-          staffPractice={staffPractice}
+        key={`${user?.id}:${staffPractice}`}
+        staffPractice={staffPractice}
         open={showTriviaGame}
         onClose={() => setShowTriviaGame(false)}
         roomId={roomId}
@@ -9741,8 +10378,7 @@ useEffect(() => {
           }
 
           if (winnerCoins >= 10000) {
-            if (largeGiftBannerTimerRef.current) clearTimeout(largeGiftBannerTimerRef.current);
-            setLargeGiftBanner({
+            enqueueLargeGiftBanner({
               senderName: winnerName,
               senderAvatar: winnerAvatar,
               receiverName: `🪙 ${winnerCoins.toLocaleString()}`,
@@ -9753,7 +10389,6 @@ useEffect(() => {
               roomId: roomId,
               isGlobal: winnerCoins >= 50000,
             });
-            largeGiftBannerTimerRef.current = setTimeout(() => setLargeGiftBanner(null), 10000);
           }
         }}
       />
