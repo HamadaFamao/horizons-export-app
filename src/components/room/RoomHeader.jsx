@@ -385,7 +385,6 @@ export default function RoomHeader({
 }) {
   const { t, i18n } = useTranslation();
   const [showRoomCard, setShowRoomCard] = useState(false);
-  const headerLevelProgress = getRoomLevelProgress(room);
 
   const isLocked = isRoomActivelyLocked(room);
 
@@ -484,13 +483,13 @@ export default function RoomHeader({
 
       <div
         dir={i18n.dir()}
-        className="relative shrink-0 p-2 sm:p-3 border-b border-slate-200/60 bg-white/60 backdrop-blur-lg flex items-center gap-2.5 sm:gap-3 overflow-x-auto whitespace-nowrap hide-scrollbar shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)]"
+        className="relative shrink-0 px-2 py-1.5 sm:p-3 border-b border-slate-200/60 bg-white/60 backdrop-blur-lg flex items-center gap-1 sm:gap-2.5 overflow-x-auto whitespace-nowrap hide-scrollbar shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)]"
       >
         {/* Room avatar — opens room card */}
         <button
           type="button"
           onClick={() => setShowRoomCard(true)}
-          className="relative group shrink-0 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center cursor-pointer border-2 border-white shadow-md hover:shadow-[0_0_20px_rgba(99,102,241,0.4)] hover:border-indigo-100 transition-all duration-300 hover:scale-105"
+          className="relative group shrink-0 w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200 flex items-center justify-center cursor-pointer border-2 border-white shadow-md hover:shadow-[0_0_20px_rgba(99,102,241,0.4)] hover:border-indigo-100 transition-all duration-300 hover:scale-105"
           title={t("s2.roomCore.roomInfo")}
           aria-label={t("s2.roomCore.roomInfo")}
         >
@@ -501,49 +500,23 @@ export default function RoomHeader({
           />
         </button>
 
-        <div className="min-w-[104px] sm:min-w-[124px] flex-1 max-w-[200px] flex flex-col justify-center gap-1">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <button
-              type="button"
-              onClick={() => setShowRoomCard(true)}
-              className="font-bold text-slate-800 truncate text-[14px] text-start hover:text-indigo-600 transition-colors"
-            >
-              {room?.title}
-            </button>
-          </div>
+        <div className="min-w-[44px] flex-1 overflow-hidden flex flex-col justify-center min-h-[36px]">
           <button
             type="button"
-            data-testid="room-header-level-bar"
+            data-testid="room-header-title-button"
             onClick={() => setShowRoomCard(true)}
-            className="flex items-center gap-1.5 text-start group max-w-full"
-            title={
-              headerLevelProgress.isMaxLevel
-                ? t("s2.roomCore.roomMaxLevel")
-                : t("s2.roomCore.roomXpRemaining", {
-                    xp: headerLevelProgress.remainingXp.toLocaleString(),
-                    nextLevel: headerLevelProgress.nextLevel,
-                  })
-            }
+            className="font-bold text-slate-800 truncate text-[13px] sm:text-[14px] leading-tight text-start hover:text-indigo-600 transition-colors w-full"
           >
-            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-black leading-none shrink-0 shadow-sm">
-              <Star className="w-2.5 h-2.5" fill="currentColor" />
-              {t("s2.roomCore.roomLevelShort", { level: headerLevelProgress.level })}
-            </span>
-            <span className="w-14 sm:w-20 h-1.5 rounded-full bg-amber-100 border border-amber-200/70 overflow-hidden shrink-0">
-              <span
-                className="block h-full rounded-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all duration-500"
-                style={{ width: `${headerLevelProgress.progressPercent}%` }}
-              />
-            </span>
-            {room?.topic ? (
-              <span className="text-[11px] text-slate-500 truncate min-w-0">
-                {room.topic}
-              </span>
-            ) : null}
+            {room?.title}
           </button>
+          {room?.topic ? (
+            <span className="text-[10px] sm:text-[11px] text-slate-500 truncate text-start leading-tight mt-0.5">
+              {room.topic}
+            </span>
+          ) : null}
         </div>
 
-        <div className="h-8 w-px bg-slate-200/60 mx-0.5 shrink-0" />
+        <div className="hidden sm:block h-8 w-px bg-slate-200/60 mx-0.5 shrink-0" />
 
         <PeopleInRoomButton
           people={currentPeopleRanked}
@@ -551,7 +524,7 @@ export default function RoomHeader({
         />
 
         {canModerate ? (
-          <div className="relative shrink-0 group flex items-center justify-center w-10 h-10">
+          <div className="relative shrink-0 group flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10">
             {pendingRequests.length > 0 ? (
               <div className="absolute inset-0 bg-blue-400/40 blur-md rounded-xl group-hover:bg-blue-400/60 transition-all duration-300 animate-pulse" />
             ) : null}
@@ -574,24 +547,24 @@ export default function RoomHeader({
 
         <Button
           variant="outline"
-          className="relative shrink-0 h-10 w-10 rounded-xl bg-gradient-to-br from-yellow-100/50 via-amber-200/50 to-yellow-300/50 border border-yellow-300/50 text-yellow-900 shadow-[0_0_15px_rgba(251,191,36,0.3)] hover:shadow-[0_0_25px_rgba(251,191,36,0.5)] transition-all duration-300 hover:scale-110 p-0 flex items-center justify-center group overflow-hidden backdrop-blur-md"
+          className="relative shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-gradient-to-br from-yellow-100/50 via-amber-200/50 to-yellow-300/50 border border-yellow-300/50 text-yellow-900 shadow-[0_0_15px_rgba(251,191,36,0.3)] hover:shadow-[0_0_25px_rgba(251,191,36,0.5)] transition-all duration-300 hover:scale-110 p-0 flex items-center justify-center group overflow-hidden backdrop-blur-md"
           onClick={() => setShowLeaderboard?.(true)}
           title={t("s2.roomCore.leaderboard")}
           aria-label={t("s2.roomCore.leaderboard")}
         >
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/60 to-transparent -translate-x-full animate-shimmer" />
-          <span className="text-xl relative z-10 group-hover:animate-bounce drop-shadow-md">🏆</span>
+          <span className="text-lg sm:text-xl relative z-10 group-hover:animate-bounce drop-shadow-md">🏆</span>
         </Button>
 
         {canModerate ? (
           <Button
             variant="outline"
-            className="shrink-0 h-10 w-10 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-indigo-600 hover:border-indigo-200 hover:shadow-[0_0_15px_rgba(99,102,241,0.15)] transition-all duration-300 hover:rotate-90 p-0 flex items-center justify-center"
+            className="shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-indigo-600 hover:border-indigo-200 hover:shadow-[0_0_15px_rgba(99,102,241,0.15)] transition-all duration-300 hover:rotate-90 p-0 flex items-center justify-center"
             onClick={openSettings}
             title={t("s2.roomCore.settings")}
             aria-label={t("s2.roomCore.settings")}
           >
-            <Settings className="w-5 h-5" />
+            <Settings className="w-4 h-4 sm:w-5 sm:h-5" />
           </Button>
         ) : null}
 

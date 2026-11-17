@@ -1997,7 +1997,7 @@ describe('Phase 9.2 Hotfix — Mic Trigger Fix, Mobile Footer Mic, Rapid Emoji R
     }
   });
 
-  test('Phase 9.3: RoomHeader displays room level & XP progress bar, and RoomCardModal shows remaining XP to next level', async () => {
+  test('Phase 9.6: RoomHeader omits XP bar from top header for full-width fit and renders XP progress bar inside RoomCardModal', async () => {
     const restoreDom = installMiniDom();
     const {
       React,
@@ -2089,11 +2089,16 @@ describe('Phase 9.2 Hotfix — Mic Trigger Fix, Mobile Footer Mic, Rapid Emoji R
       const headerBar = host
         .querySelectorAll('button')
         .find((b) => b.getAttribute('data-testid') === 'room-header-level-bar');
-      assert.ok(headerBar, 'Expected compact room-header-level-bar in RoomHeader');
-      assert.match(headerBar.textContent, /مستوى 2/);
+      assert.equal(headerBar, undefined, 'XP bar must be hidden from RoomHeader top bar');
+
+      const titleBtn = host
+        .querySelectorAll('button')
+        .find((b) => b.getAttribute('data-testid') === 'room-header-title-button');
+      assert.ok(titleBtn, 'Expected room-header-title-button in RoomHeader');
+      assert.match(titleBtn.textContent, /Joe Room/);
 
       await act(async () => {
-        findReactProps(headerBar).onClick({});
+        findReactProps(titleBtn).onClick({});
       });
 
       const cardProgress = host
