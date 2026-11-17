@@ -119,6 +119,8 @@ export const AR_ACCESSORY_PRESETS = [
   { id: 'butterfly_halo', icon: '🦋', labelKey: 'studio_ai.ar.acc_butterfly_halo', defaultLabel: 'Butterfly Halo' },
   { id: 'masquerade', icon: '🎭', labelKey: 'studio_ai.ar.acc_masquerade', defaultLabel: 'Gold Mask' },
   { id: 'starlight_tiara', icon: '✨', labelKey: 'studio_ai.ar.acc_starlight_tiara', defaultLabel: 'Star Tiara' },
+  { id: 'shoulder_dragon', icon: '🐉', labelKey: 'phase8.ar.acc_shoulder_dragon', defaultLabel: 'Guardian Dragon' },
+  { id: 'royal_mantle', icon: '👑', labelKey: 'phase8.ar.acc_royal_mantle', defaultLabel: 'Royal Cape' },
 ];
 
 export const DEFAULT_AR_EFFECTS = Object.freeze({
@@ -1092,6 +1094,121 @@ function renderWearableAccessory(ctx, pts, width, height, accessory, timeSec = 0
     ctx.strokeStyle = '#fbbf24';
     ctx.lineWidth = Math.max(2, maskW * 0.018);
     ctx.stroke();
+  } else if (accessory === 'shoulder_dragon') {
+    const flap = Math.sin(timeSec * 7.2);
+    const sx = chin.x + outerEyeSpan * 1.05;
+    const sy = chin.y + faceHeight * 0.36 + flap * 4;
+    const sc = Math.max(24, outerEyeSpan * 0.62);
+    ctx.translate(sx, sy);
+    ctx.rotate(roll * 0.5);
+
+    ctx.shadowColor = 'rgba(245, 158, 11, 0.72)';
+    ctx.shadowBlur = 14;
+
+    // Animated Dragon Wing
+    ctx.save();
+    ctx.rotate(-0.35 + flap * 0.38);
+    const wingGrad = ctx.createLinearGradient(-sc * 0.9, -sc * 0.8, 0, sc * 0.2);
+    wingGrad.addColorStop(0, '#ef4444');
+    wingGrad.addColorStop(0.6, '#f59e0b');
+    wingGrad.addColorStop(1, '#fef08a');
+    ctx.fillStyle = wingGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-sc * 0.9, -sc * 0.95, -sc * 1.15, -sc * 0.1, -sc * 0.65, sc * 0.25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+
+    // Dragon Body & Perched Crest
+    const bodyGrad = ctx.createLinearGradient(0, -sc * 0.5, sc * 0.4, sc * 0.6);
+    bodyGrad.addColorStop(0, '#fde047');
+    bodyGrad.addColorStop(0.5, '#f59e0b');
+    bodyGrad.addColorStop(1, '#991b1b');
+    ctx.fillStyle = bodyGrad;
+    ctx.beginPath();
+    ctx.moveTo(-sc * 0.28, sc * 0.42);
+    ctx.quadraticCurveTo(-sc * 0.1, -sc * 0.18, sc * 0.12, -sc * 0.45);
+    ctx.lineTo(sc * 0.42, -sc * 0.32);
+    ctx.lineTo(sc * 0.24, -sc * 0.12);
+    ctx.quadraticCurveTo(sc * 0.46, sc * 0.22, sc * 0.08, sc * 0.48);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fffbeb';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Cyan eye & tiny flame puff
+    ctx.beginPath();
+    ctx.arc(sc * 0.18, -sc * 0.3, Math.max(2, sc * 0.06), 0, Math.PI * 2);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fill();
+    const sparkPulse = 0.55 + 0.45 * Math.sin(timeSec * 9);
+    ctx.fillStyle = `rgba(253, 224, 71, ${sparkPulse.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(sc * 0.56 + sparkPulse * 6, -sc * 0.26 - sparkPulse * 5, sc * 0.11, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (accessory === 'royal_mantle') {
+    // 1. Imperial Crimson & 24K Gold Mantle draped below chin across shoulders
+    ctx.save();
+    const mantleW = outerEyeSpan * 3.1;
+    const mantleH = faceHeight * 0.95;
+    ctx.translate(chin.x, chin.y + faceHeight * 0.45);
+    ctx.rotate(roll * 0.4);
+
+    const capeGrad = ctx.createLinearGradient(0, -mantleH * 0.25, 0, mantleH * 0.65);
+    capeGrad.addColorStop(0, 'rgba(153, 27, 27, 0.92)');
+    capeGrad.addColorStop(1, 'rgba(69, 10, 10, 0.96)');
+    ctx.fillStyle = capeGrad;
+    ctx.beginPath();
+    ctx.moveTo(-mantleW * 0.5, mantleH * 0.55);
+    ctx.quadraticCurveTo(-mantleW * 0.38, -mantleH * 0.18, -mantleW * 0.16, -mantleH * 0.12);
+    ctx.quadraticCurveTo(0, mantleH * 0.14, mantleW * 0.16, -mantleH * 0.12);
+    ctx.quadraticCurveTo(mantleW * 0.38, -mantleH * 0.18, mantleW * 0.5, mantleH * 0.55);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = Math.max(2.5, outerEyeSpan * 0.032);
+    ctx.stroke();
+
+    // Central Sapphire Brooch
+    ctx.beginPath();
+    ctx.arc(0, mantleH * 0.08, Math.max(5, outerEyeSpan * 0.12), 0, Math.PI * 2);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fill();
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Floating Imperial Crown above forehead
+    const crownW = outerEyeSpan * 1.38;
+    const crownH = crownW * 0.52;
+    const upX = Math.sin(roll) * (faceHeight * 0.36);
+    const upY = -Math.cos(roll) * (faceHeight * 0.36);
+    ctx.translate(forehead.x + upX, forehead.y + upY);
+    ctx.rotate(roll);
+    const cg = ctx.createLinearGradient(-crownW * 0.4, -crownH, crownW * 0.4, 0);
+    cg.addColorStop(0, '#fef08a');
+    cg.addColorStop(0.5, '#f59e0b');
+    cg.addColorStop(1, '#b45309');
+    ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.moveTo(-crownW * 0.42, crownH * 0.22);
+    ctx.lineTo(-crownW * 0.48, -crownH * 0.3);
+    ctx.lineTo(-crownW * 0.2, 0);
+    ctx.lineTo(0, -crownH * 0.72);
+    ctx.lineTo(crownW * 0.2, 0);
+    ctx.lineTo(crownW * 0.48, -crownH * 0.3);
+    ctx.lineTo(crownW * 0.42, crownH * 0.22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#fffbeb';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
   }
 
   ctx.restore();
@@ -1225,3 +1342,104 @@ export function renderArEffectsOnCanvas(ctx, width, height, arConfig, { timeSec 
     }
   });
 }
+
+function syntheticPortraitLandmarks(timeSec = 0) {
+  const bobY = Math.sin(timeSec * 1.8) * 0.01;
+  const swayX = Math.sin(timeSec * 1.1) * 0.008;
+  const pts = [];
+  for (let i = 0; i < 478; i += 1) {
+    pts.push({ x: 0.5 + swayX, y: 0.42 + bobY, z: 0 });
+  }
+  const set = (idx, x, y) => {
+    pts[idx] = { x: x + swayX, y: y + bobY, z: 0 };
+  };
+  // Eyes, bridge, forehead, nose tip, cheeks, chin, jaw width
+  set(33, 0.37, 0.38);
+  set(133, 0.44, 0.38);
+  set(159, 0.405, 0.375);
+  set(145, 0.405, 0.388);
+  set(362, 0.56, 0.38);
+  set(263, 0.63, 0.38);
+  set(386, 0.595, 0.375);
+  set(374, 0.595, 0.388);
+  set(168, 0.5, 0.38);
+  set(10, 0.5, 0.25);
+  set(4, 0.5, 0.45);
+  set(152, 0.5, 0.58);
+  set(205, 0.39, 0.48);
+  set(425, 0.61, 0.48);
+  set(234, 0.31, 0.46);
+  set(454, 0.69, 0.46);
+  return pts;
+}
+
+/**
+ * Renders a Live Face & Person-Interactive AR Gift overlay frame directly onto a transparent
+ * canvas sitting atop a broadcaster's stage tile, tracking the live <video> element via
+ * MediaPipe FaceLandmarker with graceful upper-body portrait fallback when camera is idle.
+ */
+export function renderLiveGiftArFrame(ctx, videoEl, width, height, presetId, { timeSec = 0 } = {}) {
+  if (!ctx || !width || !height) return false;
+  ctx.clearRect(0, 0, width, height);
+
+  const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const hasVideoFrame =
+    Boolean(videoEl) &&
+    videoEl.readyState >= 2 &&
+    Number(videoEl.videoWidth) > 0 &&
+    Number(videoEl.videoHeight) > 0;
+
+  let trackedFace = false;
+
+  if (hasVideoFrame) {
+    if (!landmarkerInstance) {
+      void ensureFaceLandmarker();
+    } else if (nowMs - lastDetectWallMs >= MIN_DETECT_INTERVAL_MS) {
+      lastDetectWallMs = nowMs;
+      ensureDetectScratch(videoEl.videoWidth, videoEl.videoHeight);
+      if (detectCtx && detectCanvas) {
+        detectCtx.drawImage(videoEl, 0, 0, detectCanvas.width, detectCanvas.height);
+        try {
+          const detection = landmarkerInstance.detectForVideo(detectCanvas, nextFaceTimestampMs());
+          const rawLandmarks = detection?.faceLandmarks || [];
+          if (rawLandmarks.length) {
+            stabilizeLandmarks(rawLandmarks);
+            lastBlendshapes = detection?.faceBlendshapes || [];
+          }
+        } catch {
+          /* keep last smoothed pose or portrait fallback */
+        }
+      }
+    }
+
+    if (smoothedFaces.length) {
+      trackedFace = true;
+      smoothedFaces.forEach((pts, idx) => {
+        renderWearableAccessory(ctx, pts, width, height, presetId || 'royal_crown', timeSec);
+        updateAndRenderExpressionSparkles(ctx, pts, lastBlendshapes?.[idx], width, height, nowMs);
+      });
+    }
+  }
+
+  if (!trackedFace) {
+    const fallbackPts = syntheticPortraitLandmarks(timeSec);
+    renderWearableAccessory(ctx, fallbackPts, width, height, presetId || 'royal_crown', timeSec);
+  }
+
+  // Ambient festive sparkles orbiting the gift moment
+  ctx.save();
+  for (let i = 0; i < 6; i += 1) {
+    const ang = timeSec * 1.4 + (i * Math.PI) / 3;
+    const px = width * 0.5 + Math.cos(ang) * width * 0.34;
+    const py = height * 0.32 + Math.sin(ang * 1.3) * height * 0.14;
+    const alpha = 0.4 + 0.5 * Math.sin(timeSec * 4 + i);
+    ctx.fillStyle = `rgba(253, 224, 71, ${Math.max(0.15, alpha).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(px, py, 3 + (i % 3), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  return trackedFace;
+}
+

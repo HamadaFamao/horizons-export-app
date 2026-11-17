@@ -68,6 +68,7 @@ import LeaderboardModal from "@/components/LeaderboardModal";
 import RoomHeader from "@/components/room/RoomHeader";
 import RoomSeats from "@/components/room/RoomSeats";
 import RoomChat from "@/components/room/RoomChat";
+import VehicleEntranceOverlay from "@/components/cosmetics/VehicleEntranceOverlay";
 import RoomModals from "@/components/room/RoomModals";
 import GamesLobby from "@/components/room/GamesLobby";
 import SpinGame from "@/components/room/SpinGame";
@@ -510,8 +511,15 @@ export default function LiveRoomPage() {
   const [messages, setMessages] = useState([]);
   const [roomGiftMessages, setRoomGiftMessages] = useState([]);
   const [roomGiftEffects, setRoomGiftEffects] = useState([]);
+  const [vehicleEntrances, setVehicleEntrances] = useState([]);
+  const vehicleCooldownRef = useRef(new Map());
+  const selfEntranceTriggeredRef = useRef('');
   const admittedGiftVisualsRef = useRef(new Set());
-  useEffect(() => { setRoomGiftEffects([]); }, [roomId]);
+  useEffect(() => {
+    setRoomGiftEffects([]);
+    setVehicleEntrances([]);
+    vehicleCooldownRef.current.clear();
+  }, [roomId]);
   const [seatEmojiEffects, setSeatEmojiEffects] = useState([]);
   const [chatEmojiEffects, setChatEmojiEffects] = useState([]);
   const [showEmojiPanel, setShowEmojiPanel] = useState(false);
@@ -1467,14 +1475,53 @@ useEffect(() => {
     return map;
   }, [pkParticipants]);
 
+  const triggerRoomVehicleEntrance = useCallback(
+    async (targetUserId, displayName, avatarUrl) => {
+      if (!roomId || !targetUserId) return;
+      const nowMs = Date.now();
+      const last = vehicleCooldownRef.current.get(String(targetUserId)) || 0;
+      if (nowMs - last < 8000) return;
+      vehicleCooldownRef.current.set(String(targetUserId), nowMs);
+
+      try {
+        const { data, error } = await supabase.rpc("cosmetic_appearance_read", {
+          p_surface: "room",
+          p_context: roomId,
+          p_targets: [targetUserId],
+        });
+        if (error || !Array.isArray(data?.items)) return;
+        const veh = data.items.find((x) => x.slot === "vehicle");
+        if (!veh || !mountedRef.current) return;
+        setVehicleEntrances((prev) =>
+          [
+            ...prev,
+            {
+              ...veh,
+              key: `${targetUserId}_${nowMs}`,
+              user_id: targetUserId,
+              user_name: displayName || t("s2.liveRoom.defaultUser"),
+              user_avatar: avatarUrl || FALLBACK_AVATAR,
+            },
+          ].slice(-5)
+        );
+      } catch {
+        /* non-blocking entrance presentation */
+      }
+    },
+    [roomId, t]
+  );
+
   const pushJoinNotif = useCallback(
     (p) => {
       if (!p?.user_id) return;
+      const name = p?.display_name || t("s2.liveRoom.defaultUser");
+      const avatar = p?.avatar_url || FALLBACK_AVATAR;
+
+      void triggerRoomVehicleEntrance(p.user_id, name, avatar);
+
       if (user?.id && String(p.user_id) === String(user.id)) return;
 
       const id = `${p.user_id}_${Date.now()}`;
-      const name = p?.display_name || t("s2.liveRoom.defaultUser");
-      const avatar = p?.avatar_url || FALLBACK_AVATAR;
 
       setJoinNotifs((prev) => {
         const next = [{ id, user_id: p.user_id, name, avatar_url: avatar, ts: Date.now() }, ...prev];
@@ -1486,7 +1533,7 @@ useEffect(() => {
         setJoinNotifs((prev) => prev.filter((x) => x.id !== id));
       }, 3500);
     },
-    [user?.id, t]
+    [user?.id, t, triggerRoomVehicleEntrance]
   );
 
   const micChangePendingRef = useRef(false);
@@ -4205,6 +4252,14 @@ console.log("MODERATORS MAP:", nextMap);
       await loadMicSeats();
       if (!isCurrent()) return false;
       setAdmittedContext(scope);
+      if (selfEntranceTriggeredRef.current !== scope) {
+        selfEntranceTriggeredRef.current = scope;
+        void triggerRoomVehicleEntrance(
+          user.id,
+          currentUserProfile?.name || user?.name || t("s2.liveRoom.defaultUser"),
+          currentUserProfile?.avatar_url || user?.avatar_url || FALLBACK_AVATAR
+        );
+      }
       return true;
     } catch (error) {
       if (!isCurrent()) return false;
@@ -7941,6 +7996,9 @@ useEffect(() => {
       {roomGiftEffects[0] && <GiftPresentation key={roomGiftEffects[0].id}
         gift={roomGiftEffects[0]} surface="room"
         onComplete={() => setRoomGiftEffects(prev => prev.slice(1))} />}
+      {vehicleEntrances[0] && <VehicleEntranceOverlay key={vehicleEntrances[0].key}
+        entrance={vehicleEntrances[0]}
+        onComplete={() => setVehicleEntrances(prev => prev.slice(1))} />}
 
       <div className="relative z-10 flex flex-col h-full overflow-hidden">
       {joinNotifs.length > 0 ? (

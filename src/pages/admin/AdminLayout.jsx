@@ -218,7 +218,7 @@ const AdminLayout = () => {
       href: 'messages',
       icon: Bell,
       iconEmoji: '🔔',
-      permission: 'can_manage_notifications',
+      permission: 'can_send_notifications',
     },
     {
       id: 'seed',
@@ -238,18 +238,19 @@ const AdminLayout = () => {
     },
   ];
 
-  const hasManageUsersAccess =
-    permissions?.can_manage_users === true ||
+  const isTopManager =
+    user?.isadmin === true ||
     staffRole === 'manager' ||
-    user?.isadmin === true;
+    staffRole === 'super_admin';
 
   const navItems = allNavItems.filter((item) => {
     if (!item.permission) return true;
     if (item.permission === 'can_manage_rewards') {
-      return canShowCompetitionAdmin(competitionAccess);
+      return isTopManager || canShowCompetitionAdmin(competitionAccess);
     }
-    if (item.permission === 'can_manage_users') {
-      return hasManageUsersAccess;
+    if (isTopManager) return true;
+    if (item.permission === 'can_send_notifications') {
+      return Boolean(permissions?.can_send_notifications || permissions?.can_manage_notifications);
     }
     return permissions?.[item.permission] === true;
   });

@@ -1,5 +1,5 @@
 .famo-avatar-frame{display:inline-grid;position:relative;width:150px;aspect-ratio:1;isolation:isolate;flex:0 0 auto;--frame-glow:#e6b84e40}
-.famo-avatar-frame--silver{--frame-glow:#b7d3ee40}.famo-avatar-frame--bronze{--frame-glow:#da986940}.famo-avatar-frame--rose{--frame-glow:#e68cb340}
+.famo-avatar-frame--silver{--frame-glow:#b7d3ee40}.famo-avatar-frame--bronze{--frame-glow:#da986940}.famo-avatar-frame--rose{--frame-glow:#e68cb340}.famo-avatar-frame--emerald{--frame-glow:#10b98140}.famo-avatar-frame--obsidian{--frame-glow:#d4af3744}.famo-avatar-frame--teal{--frame-glow:#2dd4bf40}.famo-avatar-frame--violet{--frame-glow:#a855f740}
 .famo-avatar-frame__portrait{position:absolute;inset:19.5%;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#f9e9ef,#dfccdf);overflow:hidden}
 .famo-avatar-frame__art{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 6px #301d3440)}
 .famo-avatar-frame__portrait>.champ-avatar{width:100%;height:100%;flex-basis:auto;border:0;font-size:clamp(20px,4vw,38px);background:linear-gradient(140deg,#f5e2eb,#bdadc9);color:#62465d}

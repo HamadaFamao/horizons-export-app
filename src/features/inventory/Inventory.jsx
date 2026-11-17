@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Backpack, Check, RefreshCw, ShoppingBag } from 'lucide-react';
+import { Backpack, Check, Play, RefreshCw, ShoppingBag } from 'lucide-react';
 import AvatarFrame from '@/features/accessories/AvatarFrame';
 import { STORE_COLLECTION, getCatalogItemName } from '@/features/accessories/catalog';
+import VehicleEntranceOverlay from '@/components/cosmetics/VehicleEntranceOverlay';
 import { createInventoryController } from './adapter';
 import './inventory.css';
 
@@ -13,7 +14,8 @@ function resolveInventoryItemName(item) {
   const matched = STORE_COLLECTION.find(
     (design) => design.catalog_id === item.item_id && design.revision === item.revision
   );
-  return matched ? getCatalogItemName(matched) : item.name;
+  if (matched) return getCatalogItemName({ ...matched, ...item });
+  return getCatalogItemName(item) || item.name;
 }
 
 export function EquippedPreview({ items = [] }) {
@@ -25,7 +27,10 @@ export function EquippedPreview({ items = [] }) {
   const vehicle = equipped('vehicle');
   const design =
     frame &&
-    STORE_COLLECTION.find((x) => x.catalog_id === frame.item_id && x.revision === frame.revision);
+    (STORE_COLLECTION.find(
+      (x) => x.catalog_id === frame.item_id && x.revision === frame.revision
+    ) ||
+      frame);
 
   return (
     <section className="bag-preview" aria-label={t('s4.inventory.equippedPreviewAria')}>
@@ -63,6 +68,7 @@ export function InventoryView({ state, onRefresh, onEquip, arabic = false, local
   const { t, i18n } = useTranslation();
   const [tab, setTab] = useState('frame');
   const [now, setNow] = useState(Date.now());
+  const [previewVehicle, setPreviewVehicle] = useState(null);
   const dir = arabic ? 'rtl' : i18n.dir();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
 
@@ -168,20 +174,37 @@ export function InventoryView({ state, onRefresh, onEquip, arabic = false, local
                             })
                           : t('s4.inventory.noExpiry')}
                     </p>
-                    <button
-                      type="button"
-                      disabled={state.busy || !x.available}
-                      onClick={() => onEquip(x.slot, x.equipped ? null : x.award_id)}
-                    >
-                      {x.equipped && x.available ? (
-                        <>
-                          <Check size={16} />
-                          {t('s4.inventory.equippedRemove')}
-                        </>
-                      ) : (
-                        t('s4.inventory.equip')
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={state.busy || !x.available}
+                        onClick={() => onEquip(x.slot, x.equipped ? null : x.award_id)}
+                      >
+                        {x.equipped && x.available ? (
+                          <>
+                            <Check size={16} />
+                            {t('s4.inventory.equippedRemove')}
+                          </>
+                        ) : (
+                          t('s4.inventory.equip')
+                        )}
+                      </button>
+                      {x.slot === 'vehicle' && x.available && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPreviewVehicle({
+                              ...x,
+                              user_name: t('phase8.vehicle.preview_rider'),
+                            })
+                          }
+                          className="!bg-slate-800 !text-amber-300"
+                        >
+                          <Play size={14} />
+                          {t('phase8.vehicle.preview_entrance')}
+                        </button>
                       )}
-                    </button>
+                    </div>
                   </div>
                 </article>
               ))}
@@ -193,6 +216,11 @@ export function InventoryView({ state, onRefresh, onEquip, arabic = false, local
         <p>{t('s4.inventory.giftBagFooter')}</p>
         <Link to="/rooms">{t('s4.inventory.openRooms')}</Link>
       </footer>
+
+      <VehicleEntranceOverlay
+        entrance={previewVehicle}
+        onComplete={() => setPreviewVehicle(null)}
+      />
     </main>
   );
 }

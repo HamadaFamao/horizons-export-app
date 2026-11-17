@@ -14,6 +14,15 @@ export const useCoins = () => {
   return context;
 };
 
+export const useCoinsOptional = () =>
+  useContext(CoinsContext) || {
+    balance: 0,
+    gems: 0,
+    transactions: [],
+    loading: false,
+    fetchWalletData: async () => {},
+  };
+
 export const CoinsProvider = ({ children }) => {
   const { user } = useAuth();
   const [balance, setBalance] = useState(0);

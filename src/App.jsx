@@ -108,6 +108,8 @@ const BusinessPagesHub = lazy(() => import('@/pages/BusinessPagesHub'));
 const AdsCenterPage = lazy(() => import('@/pages/AdsCenterPage'));
 const AdminBusinessPages = lazy(() => import('@/pages/admin/AdminBusinessPages'));
 const AdminPhase6Hub = lazy(() => import('@/pages/admin/AdminPhase6Hub'));
+const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'));
+import AdminSectionGuard from '@/components/admin/AdminSectionGuard';
 
 const RouteLoadingFallback = () => (
   <div
@@ -570,28 +572,29 @@ function AppContent() {
             >
               <Route index element={<Navigate to="dashboard" />} />
               <Route path="dashboard" element={<AdminOverview />} />
-              <Route path="users" element={<AdminUsers />} />
-              <Route path="users/migration" element={<AccountMigrationPage />} />
-              <Route path="users/migration-history" element={<MigrationHistoryPage />} />
-              <Route path="users/identity-manager" element={<IdentityManagerPage />} />
-              <Route path="rooms" element={<AdminRooms />} />
-              <Route path="visual-content" element={<AdminVisualContent />} />
-              <Route path="/admin/agencies" element={<AdminAgencies />} />
-              <Route path="business-pages" element={<AdminBusinessPages />} />
-              <Route path="ads-verification" element={<AdminPhase6Hub />} />
+              <Route path="users" element={<AdminSectionGuard permission="can_manage_users"><AdminUsers /></AdminSectionGuard>} />
+              <Route path="users/migration" element={<AdminSectionGuard permission="can_manage_tools"><AccountMigrationPage /></AdminSectionGuard>} />
+              <Route path="users/migration-history" element={<AdminSectionGuard permission="can_manage_tools"><MigrationHistoryPage /></AdminSectionGuard>} />
+              <Route path="users/identity-manager" element={<AdminSectionGuard permission="can_manage_tools"><IdentityManagerPage /></AdminSectionGuard>} />
+              <Route path="rooms" element={<AdminSectionGuard permission="can_manage_rooms"><AdminRooms /></AdminSectionGuard>} />
+              <Route path="visual-content" element={<AdminSectionGuard permission="can_manage_banners"><AdminVisualContent /></AdminSectionGuard>} />
+              <Route path="/admin/agencies" element={<AdminSectionGuard permission="can_manage_agencies"><AdminAgencies /></AdminSectionGuard>} />
+              <Route path="business-pages" element={<AdminSectionGuard permission="can_manage_business_pages"><AdminBusinessPages /></AdminSectionGuard>} />
+              <Route path="ads-verification" element={<AdminSectionGuard permission="can_manage_ads_verification"><AdminPhase6Hub /></AdminSectionGuard>} />
               <Route path="business-ads" element={<Navigate to="/admin/ads-verification" replace />} />
-              <Route path="reports" element={<AdminReports />} />
-              <Route path="seed" element={<AdminSeed />} />
-              <Route path="tools/profile-id" element={<ProfileIdTool />} />
-              <Route path="withdrawals" element={<AdminWithdrawals />} />
-              <Route path="staff" element={<AdminStaff />} />
-              <Route path="competitions" element={<AdminCompetitions />} />
+              <Route path="reports" element={<AdminSectionGuard permission="can_manage_reports"><AdminReports /></AdminSectionGuard>} />
+              <Route path="seed" element={<AdminSectionGuard permission="can_manage_seed"><AdminSeed /></AdminSectionGuard>} />
+              <Route path="tools/profile-id" element={<AdminSectionGuard permission="can_manage_tools"><ProfileIdTool /></AdminSectionGuard>} />
+              <Route path="withdrawals" element={<AdminSectionGuard permission="can_manage_withdrawals"><AdminWithdrawals /></AdminSectionGuard>} />
+              <Route path="staff" element={<AdminSectionGuard permission="can_manage_staff"><AdminStaff /></AdminSectionGuard>} />
+              <Route path="competitions" element={<AdminSectionGuard permission="can_manage_rewards"><AdminCompetitions /></AdminSectionGuard>} />
               <Route path="rewards" element={<Navigate to="/admin/competitions" replace />} />
-              <Route path="coins" element={<AdminCoins />} />
-              <Route path="plans" element={<AdminPlans />} />
-              <Route path="premium-ids" element={<AdminPremiumIds />} />
-              <Route path="gifts" element={<AdminGiftsPage />} />
-              <Route path="messages" element={<AdminMessages />} />
+              <Route path="coins" element={<AdminSectionGuard permission="can_manage_coins"><AdminCoins /></AdminSectionGuard>} />
+              <Route path="plans" element={<AdminSectionGuard permission="can_manage_plans"><AdminPlans /></AdminSectionGuard>} />
+              <Route path="premium-ids" element={<AdminSectionGuard permission="can_manage_store"><AdminPremiumIds /></AdminSectionGuard>} />
+              <Route path="gifts" element={<AdminSectionGuard permission="can_manage_gifts"><AdminGiftsPage /></AdminSectionGuard>} />
+              <Route path="messages" element={<AdminSectionGuard permission="can_send_notifications"><AdminMessages /></AdminSectionGuard>} />
+              <Route path="settings" element={<AdminSectionGuard permission="can_manage_settings"><AdminSettings /></AdminSectionGuard>} />
             </Route>
           </Routes>
         </Suspense>

@@ -2,9 +2,32 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import LegacyGiftMedia from './LegacyGiftMedia';
+import LiveFaceGiftOverlay from '@/components/broadcast/LiveFaceGiftOverlay';
 import { giftPresentation, giftFrame, giftProfile, videoStallLimit } from '../../lib/giftPresentation.js';
 
 export default function GiftPresentation({ gift, surface = 'room', container, onComplete }) {
+  if (gift?.metadata?.live_ar?.enabled) {
+    return (
+      <LiveFaceGiftOverlay
+        gift={gift}
+        surface={surface}
+        container={container}
+        onComplete={onComplete}
+      />
+    );
+  }
+
+  return (
+    <StandardGiftPresentation
+      gift={gift}
+      surface={surface}
+      container={container}
+      onComplete={onComplete}
+    />
+  );
+}
+
+function StandardGiftPresentation({ gift, surface = 'room', container, onComplete }) {
   const { t, i18n } = useTranslation();
   const spec = giftPresentation(gift);
   const [source, setSource] = useState({ url: spec.url, kind: spec.kind });
@@ -24,6 +47,12 @@ export default function GiftPresentation({ gift, surface = 'room', container, on
   const loaded = useRef(false);
   const timer = useRef(null);
   const media = useRef(null);
+
+  const effectLevel = String(gift?.effect_level || 'small').toLowerCase();
+  const animType = String(gift?.animation_type || 'floating').toLowerCase();
+  const isGrandTier =
+    animType === 'fullscreen' || effectLevel === 'global' || effectLevel === 'large';
+  const isMediumTier = !isGrandTier && (animType === 'burst' || animType === 'sparkle' || effectLevel === 'medium');
 
   const finish = () => {
     if (completed.current) return;
@@ -59,20 +88,37 @@ export default function GiftPresentation({ gift, surface = 'room', container, on
     const height = media.current?.naturalHeight || media.current?.videoHeight;
     if (width && height) setAspect(width / height);
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      entrance.current = frameElement.current?.animate?.(
+      const keyframes =
         source.kind === 'video'
           ? [
-              { opacity: 0, scale: '.96' },
-              { opacity: 1, scale: '1' },
+              { opacity: 0, transform: 'translate(-50%, -50%) scale(0.96)' },
+              { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' },
             ]
-          : [
-              { opacity: 0, scale: '.96', offset: 0 },
-              { opacity: 1, scale: '1', offset: Math.min(0.12, 120 / spec.durationMs) },
-              { opacity: 1, scale: '1', offset: 1 - Math.min(0.2, 200 / spec.durationMs) },
-              { opacity: 0, scale: '1', offset: 1 },
-            ],
-        { duration: source.kind === 'video' ? 120 : spec.durationMs, easing: 'linear' }
-      );
+          : isGrandTier
+            ? [
+                { opacity: 0, transform: 'translate(-50%, -44%) scale(0.62)', offset: 0 },
+                { opacity: 1, transform: 'translate(-50%, -52%) scale(1.14)', offset: 0.16 },
+                { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 0.3 },
+                { opacity: 1, transform: 'translate(-50%, -51%) scale(1.05)', offset: 0.78 },
+                { opacity: 0, transform: 'translate(-50%, -56%) scale(0.96)', offset: 1 },
+              ]
+            : isMediumTier
+              ? [
+                  { opacity: 0, transform: 'translate(-50%, -42%) scale(0.74)', offset: 0 },
+                  { opacity: 1, transform: 'translate(-50%, -51%) scale(1.08)', offset: 0.18 },
+                  { opacity: 1, transform: 'translate(-50%, -50%) scale(1)', offset: 0.8 },
+                  { opacity: 0, transform: 'translate(-50%, -58%) scale(0.92)', offset: 1 },
+                ]
+              : [
+                  { opacity: 0, transform: 'translate(-50%, -35%) scale(0.84)', offset: 0 },
+                  { opacity: 1, transform: 'translate(-50%, -50%) scale(1.03)', offset: 0.16 },
+                  { opacity: 1, transform: 'translate(-50%, -54%) scale(1)', offset: 0.8 },
+                  { opacity: 0, transform: 'translate(-50%, -68%) scale(0.94)', offset: 1 },
+                ];
+      entrance.current = frameElement.current?.animate?.(keyframes, {
+        duration: source.kind === 'video' ? 140 : spec.durationMs,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      });
     }
     if (source.kind === 'video') {
       lastProgress.current = performance.now();
@@ -123,7 +169,7 @@ export default function GiftPresentation({ gift, surface = 'room', container, on
         giftFrame(
           bounds?.width ?? document.documentElement.clientWidth,
           bounds?.height ?? document.documentElement.clientHeight,
-          spec.animated,
+          spec.animated || isGrandTier || isMediumTier,
           surface,
           aspect,
           giftProfile(gift, aspect),
@@ -144,7 +190,7 @@ export default function GiftPresentation({ gift, surface = 'room', container, on
       observer?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [container, surface, spec.animated, aspect, gift]);
+  }, [container, surface, spec.animated, isGrandTier, isMediumTier, aspect, gift]);
 
   useEffect(() => {
     if (done) return;
@@ -225,6 +271,9 @@ export default function GiftPresentation({ gift, surface = 'room', container, on
         zIndex: surface === 'room' ? 65 : 20,
         pointerEvents: 'none',
         overflow: 'hidden',
+        background: isGrandTier
+          ? 'radial-gradient(circle at 50% 48%, rgba(245,158,11,0.22), rgba(15,23,42,0.34) 55%, transparent 85%)'
+          : undefined,
       }}
     >
       <div
@@ -238,9 +287,23 @@ export default function GiftPresentation({ gift, surface = 'room', container, on
           top: frame.top,
           transform: 'translate(-50%, -50%)',
           opacity: ready ? 1 : 0,
-          filter: 'drop-shadow(0 2px 5px rgba(0,0,0,.25))',
+          filter: isGrandTier
+            ? 'drop-shadow(0 0 26px rgba(251, 191, 36, 0.55))'
+            : isMediumTier
+              ? 'drop-shadow(0 0 16px rgba(192, 132, 252, 0.42))'
+              : 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28))',
         }}
       >
+        {(isGrandTier || isMediumTier) && source.kind === 'image' && (
+          <div
+            aria-hidden="true"
+            className={`absolute -inset-6 rounded-full pointer-events-none ${
+              isGrandTier
+                ? 'bg-gradient-to-tr from-amber-400/25 via-rose-400/15 to-cyan-300/25 blur-xl animate-pulse'
+                : 'bg-purple-400/20 blur-lg animate-pulse'
+            }`}
+          />
+        )}
         {source.kind === 'legacy' ? (
           <LegacyGiftMedia
             src={source.url}
@@ -271,7 +334,7 @@ export default function GiftPresentation({ gift, surface = 'room', container, on
             ref={media}
             src={playbackUrl || undefined}
             alt={alt}
-            style={style}
+            style={{ ...style, position: 'relative' }}
             loading="eager"
             onLoad={start}
             onError={fail}

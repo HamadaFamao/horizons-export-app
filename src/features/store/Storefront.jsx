@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -25,10 +25,12 @@ import {
   STORE_COLLECTION,
   accessoryOffer,
   getCatalogItemName,
+  mergeStoreCatalogWithDb,
 } from '../accessories/catalog';
+import VehicleEntranceOverlay from '@/components/cosmetics/VehicleEntranceOverlay';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuth } from '@/contexts/AuthContext';
-import { useCoins } from '@/contexts/CoinsContext';
+import { useCoinsOptional } from '@/contexts/CoinsContext';
 import { useToast } from '@/components/ui/use-toast';
 import { Button } from '@/components/ui/button';
 import RecipientGiftPicker from '@/components/economy/RecipientGiftPicker';
@@ -109,7 +111,7 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
   const dir = arabic ? 'rtl' : i18n.dir();
 
   const { user, profile } = useAuth();
-  const { balance, fetchWalletData } = useCoins();
+  const { balance, fetchWalletData } = useCoinsOptional();
   const { toast } = useToast();
 
   const [dbCatalogMap, setDbCatalogMap] = useState({});
@@ -120,8 +122,9 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
   const [recipient, setRecipient] = useState(null);
   const [giftMessage, setGiftMessage] = useState('');
   const [checkoutState, setCheckoutState] = useState(null); // { item, paymentMode }
+  const [previewVehicle, setPreviewVehicle] = useState(null);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     document.scrollingElement?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, []);
@@ -161,17 +164,7 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
   const activeVipTier = vipInfo.isVip ? Number(vipInfo.tier || 0) : 0;
 
   const mergedItems = useMemo(() => {
-    return items.map((item) => {
-      const dbRow = dbCatalogMap[item.id];
-      if (!dbRow) return item;
-      return {
-        ...item,
-        acquisition: dbRow.acquisition_mode || item.acquisition,
-        price_coins: dbRow.price_coins ?? item.price_coins,
-        price_usd: dbRow.price_usd ?? item.price_usd,
-        min_vip_tier: dbRow.min_vip_tier ?? item.min_vip_tier,
-      };
-    });
+    return mergeStoreCatalogWithDb(items, Object.values(dbCatalogMap));
   }, [items, dbCatalogMap]);
 
   const current = CATEGORY_DEFS.find((c) => c.id === params.get('category')) || CATEGORY_DEFS[0];
@@ -435,6 +428,26 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
                 <Dialog.Description>{t('s4.store.dialog.description')}</Dialog.Description>
                 <AccessoryPrice item={selected} />
 
+                {selected.subtype === 'vehicle' && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const v = selected;
+                      setSelected(null);
+                      setPreviewVehicle({
+                        ...v,
+                        user_name: profile?.name || user?.name || t('phase8.vehicle.preview_rider'),
+                        user_avatar: profile?.avatar_url || '/default-avatar.svg',
+                      });
+                    }}
+                    className="mt-3 rounded-full border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 font-bold text-xs"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 me-1.5 text-amber-600" />
+                    {t('phase8.vehicle.preview_entrance')}
+                  </Button>
+                )}
+
                 <div className="w-full space-y-3 mt-4 text-start">
                   {selected.acquisition === 'coins' ? (
                     <>
@@ -569,6 +582,11 @@ export function Storefront({ arabic = false, items = STORE_COLLECTION, premiumId
           }}
         />
       )}
+
+      <VehicleEntranceOverlay
+        entrance={previewVehicle}
+        onComplete={() => setPreviewVehicle(null)}
+      />
     </main>
   );
 }

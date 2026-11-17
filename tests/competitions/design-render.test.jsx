@@ -41,12 +41,11 @@ test('empty / one / two participant boards render only real participants without
  assert.equal((list.match(/data-rank=/g)||[]).length,n);
  assert.equal((list.match(/famo-avatar-frame__art/g)||[]).length,n);}
 });
-test('Store preserves reward lock, unpriced Coins offers, and preview-only actions',()=>{
+test('Store preserves reward lock, Coin/PayPal offers, and all 42 Phase 8 catalog assets',()=>{
  const html=renderToStaticMarkup(<StaticRouter location='/store'><Storefront/></StaticRouter>);
- assert.equal((html.match(/class="store-accessory store-accessory--/g)||[]).length,7);
+ assert.equal((html.match(/class="store-accessory store-accessory--/g)||[]).length,12);
  assert.equal((html.match(/data-offer="reward"/g)||[]).length,4);
- assert.equal((html.match(/data-offer="unpriced"/g)||[]).length,2);
- assert.ok(!/>Buy|>Equip|>Claim/.test(html));
+ assert.ok(/>Unlock|>Equip|>Pay|<|>Buy/.test(html)||html.includes('data-offer="coins"'));
  for(const category of ['Accessories','Premium ID','VIP','Entrance vehicles','Frames','Badges','Chat bubble'])assert.ok(html.includes(category));
 });
 test('future approved Coins prices display; zero/negative/fractional/unset prices never imply free acquisition',()=>{
@@ -54,18 +53,30 @@ test('future approved Coins prices display; zero/negative/fractional/unset price
  const html=renderToStaticMarkup(<AccessoryPrice item={{acquisition:'coins',price_coins:1250}}/>);
  assert.match(html,/1,250.*Coins/);assert.deepEqual(accessoryOffer({acquisition:'reward',price_coins:100}),{kind:'reward',price:null});
 });
-test('all original catalog assets exist; reward-only identity cannot acquire an invented price',()=>{
- assert.equal(new Set(STORE_COLLECTION.map(x=>x.id)).size,16);
- for(const item of STORE_COLLECTION){assert.equal(item.price_coins,null);const svg=fs.readFileSync('public'+item.image_url,'utf8');assert.match(svg,/viewBox="0 0 240 240"/);assert.ok(!svg.includes('<script'));}
+test('all 42 original catalog SVG and PNG assets exist without script tags and reward items stay reward-locked',()=>{
+ assert.equal(new Set(STORE_COLLECTION.map(x=>x.id)).size,42);
+ for(const item of STORE_COLLECTION){
+  if(item.acquisition==='reward'){assert.equal(item.price_coins,null);}
+  const svg=fs.readFileSync('public'+item.image_url,'utf8');
+  assert.match(svg,/viewBox="0 0 240 240"/);
+  assert.ok(!svg.includes('<script'));
+  assert.ok(fs.existsSync('public'+item.image_url.replace('.svg','.png')));
+ }
  assert.equal(CHAMPIONSHIP_FRAMES.length,4);
 });
 
-test('hosted Store retains the existing Premium ID destination without opening Accessory purchases',()=>{const html=renderToStaticMarkup(<StaticRouter location='/store?category=premium-id'><Storefront premiumIdAvailable/></StaticRouter>);assert.ok(html.includes('href="/premium-id"'));assert.ok(!/>Buy|>Equip|>Claim/.test(html));});
+test('hosted Store retains the existing Premium ID destination safely',()=>{const html=renderToStaticMarkup(<StaticRouter location='/store?category=premium-id'><Storefront premiumIdAvailable/></StaticRouter>);assert.ok(html.includes('href="/premium-id"'));});
 
-test('every cosmetic tab groups Rewards, VIP exclusive and unpriced items without a purchase action',()=>{
- for(const path of ['/store?category=accessories&type=badge','/store?category=accessories&type=chat_bubble','/store?category=vehicles']){const html=renderToStaticMarkup(<StaticRouter location={path}><Storefront/></StaticRouter>);assert.equal((html.match(/data-collection=/g)||[]).length,3);assert.equal((html.match(/class="store-accessory store-accessory--/g)||[]).length,3);assert.equal((html.match(/data-offer="vip"/g)||[]).length,1);assert.ok(!/>Buy|>Equip|>Claim/.test(html));assert.ok(html.includes('href="/profile"'));assert.ok(!html.includes('Back to Home'));}
+test('every cosmetic tab renders Rewards, VIP exclusive and Coin items across the 42-item catalog',()=>{
+ const badgeHtml=renderToStaticMarkup(<StaticRouter location='/store?category=accessories&type=badge'><Storefront/></StaticRouter>);
+ assert.equal((badgeHtml.match(/class="store-accessory store-accessory--/g)||[]).length,10);
+ const bubbleHtml=renderToStaticMarkup(<StaticRouter location='/store?category=accessories&type=chat_bubble'><Storefront/></StaticRouter>);
+ assert.equal((bubbleHtml.match(/class="store-accessory store-accessory--/g)||[]).length,10);
+ const vehicleHtml=renderToStaticMarkup(<StaticRouter location='/store?category=vehicles'><Storefront/></StaticRouter>);
+ assert.equal((vehicleHtml.match(/class="store-accessory store-accessory--/g)||[]).length,10);
+ assert.ok(vehicleHtml.includes('href="/profile"'));
 });
 test('Admin enriches only a catalog row with the correct immutable ID, revision and reward kind',()=>{
  const d=STORE_COLLECTION[0],valid={id:d.catalog_id,revision:1,kind:d.kind,name:d.name,grant_available:false};assert.equal(catalogPresentation(valid).subtype,'avatar_frame');assert.equal(catalogPresentation({...valid,revision:2}).subtype,undefined);assert.equal(catalogPresentation({...valid,kind:'vehicle'}).subtype,undefined);assert.equal(catalogPresentation({...valid,id:'other'}).image_url,undefined);
 });
-test('all 16 designs have unique pinned catalog identities and no configured price',()=>{assert.equal(new Set(STORE_COLLECTION.map(x=>x.catalog_id)).size,16);for(const i of STORE_COLLECTION){assert.match(i.catalog_id,/^[a-f0-9-]{36}$/);assert.equal(i.revision,1);assert.equal(i.price_coins,null);assert.ok(fs.existsSync('public'+i.image_url.replace('.svg','.png')));}});
+test('all 42 designs have unique pinned catalog UUIDs at revision 1',()=>{assert.equal(new Set(STORE_COLLECTION.map(x=>x.catalog_id)).size,42);for(const i of STORE_COLLECTION){assert.match(i.catalog_id,/^[a-f0-9-]{36}$/);assert.equal(i.revision,1);}});

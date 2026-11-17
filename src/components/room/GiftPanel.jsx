@@ -73,6 +73,7 @@ export default function GiftPanel({
     (i18n.language?.startsWith('ar') ? (gift?.name_ar || gift?.name_en) : (gift?.name_en || gift?.name_ar)) || '';
 
   const [activeCategory, setActiveCategory] = useState('general');
+  const [tierFilter, setTierFilter] = useState('all'); // 'all' | 'small' | 'medium' | 'grand'
   const navigate = useNavigate();
   const [gifts, setGifts] = useState({});
   const [loading, setLoading] = useState(true);
@@ -156,8 +157,10 @@ export default function GiftPanel({
         const grouped = {
           general: (data || []).filter(g =>
             g.category === 'general' && !g.is_vip_only &&
-            !g.is_lucky && !g.bag_only && !g.is_exclusive
+            !g.is_lucky && !g.bag_only && !g.is_exclusive &&
+            !g.metadata?.live_ar?.enabled
           ),
+          live_ar: (data || []).filter(g => g.metadata?.live_ar?.enabled === true),
           vip: (data || []).filter(g => g.is_vip_only && !g.is_exclusive),
           lucky: (data || []).filter(g => g.is_lucky),
           exclusive: (data || []).filter(g =>
@@ -531,74 +534,113 @@ export default function GiftPanel({
             <p className="text-white/40 text-sm">{t('s2.roomCore.noGiftsAvailable')}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-4 gap-2">
-            {(gifts[activeCategory] || []).map(gift => {
-              const giftName = getGiftDisplayName(gift);
-              return (
-                <button
-                  key={gift.id}
-                  onClick={() =>
-                    setSelectedGift(selectedGift?.id === gift.id ? null : gift)
-                  }
-                  className={`flex flex-col items-center gap-1 p-2 rounded-2xl transition active:scale-95 ${
-                    selectedGift?.id === gift.id
-                      ? 'bg-amber-500/30 border border-amber-500/60'
-                      : gift.is_exclusive
-                        ? 'bg-amber-900/20 hover:bg-amber-900/30 border border-amber-500/30'
-                        : 'bg-white/5 hover:bg-white/10 border border-transparent'
-                  }`}
-                >
-                  <div className="w-14 h-14 flex items-center justify-center">
-                    <GiftAsset
-                      url={gift.animation_asset_url || gift.icon_url}
-                      alt={giftName}
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
+          <>
+            {activeCategory === 'general' && (
+              <div className="flex items-center gap-1.5 pb-2.5 overflow-x-auto scrollbar-none">
+                {[
+                  { id: 'all', label: t('phase8.gifts.tier_all') },
+                  { id: 'small', label: t('phase8.gifts.tier_small') },
+                  { id: 'medium', label: t('phase8.gifts.tier_medium') },
+                  { id: 'grand', label: t('phase8.gifts.tier_grand') },
+                ].map(tf => (
+                  <button
+                    key={tf.id}
+                    type="button"
+                    onClick={() => setTierFilter(tf.id)}
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold transition ${
+                      tierFilter === tf.id
+                        ? 'bg-amber-400/90 text-slate-950'
+                        : 'bg-white/10 text-white/60 hover:bg-white/20'
+                    }`}
+                  >
+                    {tf.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="grid grid-cols-4 gap-2">
+              {(gifts[activeCategory] || [])
+                .filter(gift => {
+                  if (activeCategory !== 'general' || tierFilter === 'all') return true;
+                  const c = Number(gift.cost || 0);
+                  if (tierFilter === 'small') return c < 100;
+                  if (tierFilter === 'medium') return c >= 100 && c < 1000;
+                  return c >= 1000;
+                })
+                .map(gift => {
+                  const giftName = getGiftDisplayName(gift);
+                  return (
+                    <button
+                      key={gift.id}
+                      onClick={() =>
+                        setSelectedGift(selectedGift?.id === gift.id ? null : gift)
+                      }
+                      className={`flex flex-col items-center gap-1 p-2 rounded-2xl transition active:scale-95 ${
+                        selectedGift?.id === gift.id
+                          ? 'bg-amber-500/30 border border-amber-500/60'
+                          : gift.is_exclusive
+                            ? 'bg-amber-900/20 hover:bg-amber-900/30 border border-amber-500/30'
+                            : 'bg-white/5 hover:bg-white/10 border border-transparent'
+                      }`}
+                    >
+                      <div className="w-14 h-14 flex items-center justify-center">
+                        <GiftAsset
+                          url={gift.animation_asset_url || gift.icon_url}
+                          alt={giftName}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
 
-                  <p className="text-[10px] text-white/70 font-medium truncate w-full text-center leading-tight">
-                    {giftName}
-                  </p>
+                      <p className="text-[10px] text-white/70 font-medium truncate w-full text-center leading-tight">
+                        {giftName}
+                      </p>
 
-                  <div className="flex items-center gap-0.5">
-                    {gift.is_bag_gift ? (
-                      <>
-                        <span className="text-[10px] text-purple-400">🎒</span>
-                        <span className="text-[10px] text-purple-300 font-bold">
-                          ×{gift.quantity}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-[10px] text-yellow-400">🪙</span>
-                        <span className="text-[10px] text-yellow-300 font-bold">
-                          {gift.cost}
-                        </span>
-                      </>
-                    )}
-                  </div>
+                      <div className="flex items-center gap-0.5">
+                        {gift.is_bag_gift ? (
+                          <>
+                            <span className="text-[10px] text-purple-400">🎒</span>
+                            <span className="text-[10px] text-purple-300 font-bold">
+                              ×{gift.quantity}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="text-[10px] text-yellow-400">🪙</span>
+                            <span className="text-[10px] text-yellow-300 font-bold">
+                              {gift.cost}
+                            </span>
+                          </>
+                        )}
+                      </div>
 
-                  {gift.is_lucky && (
-                    <div className="text-[9px] bg-purple-500/40 text-purple-300 rounded-full px-1.5 py-0.5 font-bold">
-                      {t('s2.roomCore.badgeLucky')}
-                    </div>
-                  )}
+                      {gift.metadata?.live_ar?.enabled && (
+                        <div className="text-[9px] bg-fuchsia-500/40 text-fuchsia-200 rounded-full px-1.5 py-0.5 font-bold">
+                          🎭 {t('phase8.ar.short_badge')}
+                        </div>
+                      )}
 
-                  {gift.is_exclusive && (
-                    <div className="text-[9px] bg-amber-500/40 text-amber-300 rounded-full px-1.5 py-0.5 font-bold">
-                      {t('s2.roomCore.badgeExclusive')}
-                    </div>
-                  )}
+                      {gift.is_lucky && (
+                        <div className="text-[9px] bg-purple-500/40 text-purple-300 rounded-full px-1.5 py-0.5 font-bold">
+                          {t('s2.roomCore.badgeLucky')}
+                        </div>
+                      )}
 
-                  {gift.is_vip_only && (
-                    <div className="text-[9px] bg-amber-500/40 text-amber-300 rounded-full px-1.5 py-0.5 font-bold">
-                      {t('s2.roomCore.badgeVip')}
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+                      {gift.is_exclusive && (
+                        <div className="text-[9px] bg-amber-500/40 text-amber-300 rounded-full px-1.5 py-0.5 font-bold">
+                          {t('s2.roomCore.badgeExclusive')}
+                        </div>
+                      )}
+
+                      {gift.is_vip_only && (
+                        <div className="text-[9px] bg-amber-500/40 text-amber-300 rounded-full px-1.5 py-0.5 font-bold">
+                          {t('s2.roomCore.badgeVip')}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+            </div>
+          </>
         )}
       </div>
 

@@ -12,7 +12,7 @@ export function createAppearanceReader({read,onChange,clock=()=>performance.now(
    const result=await read(abort.signal);if(disposed||version!==generation)return;
    const ttl=Math.min(APPEARANCE_MAX_AGE,Number(result.valid_for_ms));const remaining=ttl-(clock()-started);
    if(!Number.isFinite(remaining)||remaining<=0)return;
-   const map={};for(const x of result.items){if(!['frame','badge','chat_bubble'].includes(x.slot))continue;(map[x.user_id]??={})[x.slot]=x;}
+   const map={};for(const x of result.items){if(!['frame','badge','chat_bubble','vehicle'].includes(x.slot))continue;(map[x.user_id]??={})[x.slot]=x;}
    onChange(map);expiry=schedule(()=>{if(!disposed&&version===generation)onChange({});},remaining);
   }catch{/* Missing adapter, denied access or unavailable network means plain appearance. */}
   finally{if(!disposed&&version===generation)refresh=schedule(update,4000);}

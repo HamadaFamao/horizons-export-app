@@ -1,0 +1,200 @@
+.famo-vehicle-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 20px;
+}
+
+.famo-vehicle-stage--scoped {
+  position: absolute;
+}
+
+.famo-vehicle-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 48%, var(--veh-glow, rgba(245, 158, 11, 0.28)), rgba(15, 23, 42, 0.42) 60%, transparent 90%);
+  animation: veh-fade 4.2s ease-in-out forwards;
+}
+
+.famo-vehicle-track {
+  position: relative;
+  width: min(380px, 86vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.famo-vehicle-streaks {
+  position: absolute;
+  inset-inline: -35%;
+  height: 4px;
+  top: 52%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--veh-accent, #f59e0b), #ffffff, transparent);
+  filter: blur(2px);
+  opacity: 0.78;
+}
+
+.famo-vehicle-streaks--2 {
+  top: 64%;
+  height: 2px;
+  opacity: 0.55;
+  transform: scaleX(0.75);
+}
+
+.famo-vehicle-craft {
+  position: relative;
+  width: min(260px, 68vw);
+  height: min(210px, 52vw);
+  object-fit: contain;
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 22px var(--veh-glow, rgba(245, 158, 11, 0.45)));
+  will-change: transform, opacity;
+}
+
+.famo-vehicle-stage--hyper_drift .famo-vehicle-track {
+  animation: veh-hyper-drift 4.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.famo-vehicle-stage--cyber_warp .famo-vehicle-track {
+  animation: veh-cyber-warp 4.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.famo-vehicle-stage--ocean_wave .famo-vehicle-track {
+  animation: veh-ocean-wave 4.2s ease-in-out forwards;
+}
+
+.famo-vehicle-stage--sky_descent .famo-vehicle-track {
+  animation: veh-sky-descent 4.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.famo-vehicle-stage--royal_glide .famo-vehicle-track {
+  animation: veh-royal-glide 4.2s ease-out forwards;
+}
+
+.famo-vehicle-stage--celestial_flight .famo-vehicle-track {
+  animation: veh-celestial-flight 4.2s ease-in-out forwards;
+}
+
+.famo-vehicle-banner {
+  pointer-events: auto;
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(360px, 90vw);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid var(--veh-accent, #f59e0b);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+  color: #ffffff;
+  animation: veh-banner 4.2s ease forwards;
+}
+
+.famo-vehicle-banner img {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 2px solid var(--veh-accent, #f59e0b);
+  flex-shrink: 0;
+}
+
+.famo-vehicle-banner-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: start;
+}
+
+.famo-vehicle-banner-text strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.famo-vehicle-banner-text span {
+  font-size: 11px;
+  color: #fde68a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes veh-fade {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  84% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes veh-banner {
+  0% { opacity: 0; transform: translateY(14px) scale(0.92); }
+  14% { opacity: 1; transform: translateY(0) scale(1); }
+  84% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-8px) scale(0.95); }
+}
+
+@keyframes veh-hyper-drift {
+  0% { opacity: 0; transform: translateX(-70vw) skewX(-8deg) scale(0.7); }
+  18% { opacity: 1; transform: translateX(0) skewX(3deg) scale(1.06); }
+  26% { transform: translateX(0) skewX(0deg) scale(1); }
+  76% { opacity: 1; transform: translateX(0) scale(1.03); }
+  100% { opacity: 0; transform: translateX(70vw) skewX(8deg) scale(0.8); }
+}
+
+@keyframes veh-cyber-warp {
+  0% { opacity: 0; transform: scale(0.35) translateY(-16px); filter: brightness(1.8); }
+  16% { opacity: 1; transform: scale(1.1) translateY(0); filter: brightness(1.25); }
+  24% { transform: scale(1); filter: brightness(1); }
+  78% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 0; transform: translateX(65vw) scale(0.6); filter: brightness(1.8); }
+}
+
+@keyframes veh-ocean-wave {
+  0% { opacity: 0; transform: translate(-55vw, 14px) rotate(-2deg) scale(0.82); }
+  22% { opacity: 1; transform: translate(0, -6px) rotate(1.5deg) scale(1.03); }
+  45% { transform: translate(0, 5px) rotate(-1.5deg) scale(1); }
+  72% { opacity: 1; transform: translate(0, -4px) rotate(1deg) scale(1.02); }
+  100% { opacity: 0; transform: translate(55vw, 10px) scale(0.84); }
+}
+
+@keyframes veh-sky-descent {
+  0% { opacity: 0; transform: translate(-45vw, -36vh) rotate(12deg) scale(0.55); }
+  22% { opacity: 1; transform: translate(0, 0) rotate(-2deg) scale(1.05); }
+  30% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  78% { opacity: 1; transform: translate(0, -6px) scale(1.03); }
+  100% { opacity: 0; transform: translate(55vw, -28vh) rotate(-12deg) scale(0.65); }
+}
+
+@keyframes veh-royal-glide {
+  0% { opacity: 0; transform: translateY(28px) scale(0.86); }
+  20% { opacity: 1; transform: translateY(0) scale(1.02); }
+  78% { opacity: 1; transform: translateY(-4px) scale(1); }
+  100% { opacity: 0; transform: translateY(-20px) scale(0.92); }
+}
+
+@keyframes veh-celestial-flight {
+  0% { opacity: 0; transform: translate(-48vw, 24px) rotate(-6deg) scale(0.7); }
+  24% { opacity: 1; transform: translate(0, -10px) rotate(2deg) scale(1.07); }
+  52% { transform: translate(0, 4px) rotate(-1deg) scale(1.02); }
+  78% { opacity: 1; transform: translate(0, -8px) scale(1.04); }
+  100% { opacity: 0; transform: translate(52vw, -24vh) rotate(8deg) scale(0.75); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .famo-vehicle-stage * {
+    animation-duration: 2.2s !important;
+  }
+}

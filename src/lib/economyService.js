@@ -411,3 +411,74 @@ export async function adminListPaymentOrders(limit = 100) {
   if (error) throw error;
   return data || [];
 }
+
+export async function adminUpsertStoreCatalogItem(item) {
+  const { data, error } = await supabase.rpc('admin_upsert_store_catalog_item', {
+    p_item_code: item.item_code,
+    p_subtype: item.subtype,
+    p_name_en: item.name_en,
+    p_name_ar: item.name_ar || null,
+    p_image_url: item.image_url || null,
+    p_acquisition_mode: item.acquisition_mode || 'coins',
+    p_price_coins:
+      item.acquisition_mode === 'coins' && item.price_coins != null
+        ? Number(item.price_coins)
+        : null,
+    p_price_usd:
+      item.acquisition_mode === 'coins' && item.price_usd != null
+        ? Number(item.price_usd)
+        : null,
+    p_min_vip_tier:
+      item.acquisition_mode === 'vip' ? Number(item.min_vip_tier || 2) : null,
+    p_tone: item.tone || 'gold',
+    p_style_meta: item.style_meta || {},
+    p_is_active: item.is_active !== false,
+    p_sort_order: Number(item.sort_order || 0),
+  });
+  if (error) throw error;
+  emitWalletUpdated();
+  return data;
+}
+
+export async function adminGrantOrRevokeStoreCosmetic({
+  targetUserId,
+  itemCode,
+  action = 'grant',
+  days = null,
+  reason = null,
+}) {
+  const { data, error } = await supabase.rpc('admin_grant_or_revoke_store_cosmetic', {
+    p_target_user_id: targetUserId,
+    p_item_code: itemCode,
+    p_action: action,
+    p_days: days != null && Number(days) > 0 ? Number(days) : null,
+    p_reason: reason || null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function adminListStoreCosmeticGrants(search = '', limit = 60) {
+  const { data, error } = await supabase.rpc('admin_list_store_cosmetic_grants', {
+    p_search: search || null,
+    p_limit: Number(limit || 60),
+  });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function adminGrantGiftToUserBag({
+  targetUserId,
+  giftId,
+  quantity = 1,
+  reason = null,
+}) {
+  const { data, error } = await supabase.rpc('admin_grant_gift_to_user_bag', {
+    p_target_user_id: targetUserId,
+    p_gift_id: Number(giftId),
+    p_quantity: Number(quantity || 1),
+    p_reason: reason || null,
+  });
+  if (error) throw error;
+  return data;
+}

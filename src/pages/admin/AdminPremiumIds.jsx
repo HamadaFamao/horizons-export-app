@@ -2,27 +2,833 @@ import PremiumIdAuction from '@/components/PremiumIdAuction';
 const auctionEnabled=import.meta.env.VITE_PREMIUM_AUCTION_ENABLED==='true';
 const auctionRpc=(method,params)=>supabase.rpc(method,params);
 import PremiumIdDialog from '@/components/PremiumIdDialog';
-import React,{useEffect,useMemo,useState,useRef} from 'react';
+import React,{useCallback,useEffect,useMemo,useState,useRef} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useAuth} from '@/contexts/AuthContext';
 import {useAdminPermissions} from '@/contexts/AdminPermissionsContext';
 import {supabase} from '@/lib/supabaseClient';
 import {createPremiumIdClient} from '@/lib/premiumIdClient';
 import {premiumIdEnabled} from '@/lib/premiumIdFeature';
-import {adminSearchUsersLookup} from '@/lib/economyService';
+import {
+  adminGrantOrRevokeStoreCosmetic,
+  adminListStoreCosmeticGrants,
+  adminSearchUsersLookup,
+  adminUpsertStoreCatalogItem,
+  fetchStoreCatalogItems,
+} from '@/lib/economyService';
+import { useToast } from '@/components/ui/use-toast';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
+import VehicleEntranceOverlay from '@/components/cosmetics/VehicleEntranceOverlay';
+import { Car, CheckCircle2, Coins, Crown, Gem, Gift, Hash, Loader2, Pencil, Play, Plus, RefreshCw, Sparkles, Trash2, Upload } from 'lucide-react';
 import '../premium-id.css';
+
+const SUBTYPES = [
+  { id: 'all', icon: '✨', key: 'phase8.admin_store.filter_all' },
+  { id: 'avatar_frame', icon: '⭕', key: 's4.store.filters.avatar_frame' },
+  { id: 'badge', icon: '🎖️', key: 's4.store.filters.badge' },
+  { id: 'chat_bubble', icon: '💬', key: 's4.store.filters.chat_bubble' },
+  { id: 'vehicle', icon: '🏎️', key: 's4.store.subtypes.vehicle' },
+];
+
+const TONES = ['gold', 'silver', 'bronze', 'rose', 'teal', 'violet', 'emerald', 'sapphire', 'neon', 'obsidian', 'pearl'];
+const MOTION_PRESETS = ['hyper_drift', 'cyber_warp', 'ocean_wave', 'sky_descent', 'royal_glide', 'celestial_flight'];
+
+function emptyCosmeticForm() {
+  return {
+    item_code: '',
+    subtype: 'avatar_frame',
+    name_en: '',
+    name_ar: '',
+    image_url: '',
+    acquisition_mode: 'coins',
+    price_coins: 2000,
+    price_usd: 2.0,
+    min_vip_tier: 3,
+    tone: 'gold',
+    motion: 'hyper_drift',
+    bubble_bg: 'linear-gradient(130deg,#fffbeb,#fde68a)',
+    bubble_border: '#d97706',
+    bubble_text: '#78350f',
+    is_active: true,
+    sort_order: 30,
+  };
+}
+
 export default function AdminPremiumIds(){
- const {t}=useTranslation();
+ const {t, i18n}=useTranslation();
  const {user}=useAuth();
- const {permissions,loading:permLoading}=useAdminPermissions()||{};
- const canManageStore=permissions?.can_manage_store===true;
- if(!premiumIdEnabled||!user?.id)return <p>{t('phase6.admin.store_unavailable',{defaultValue:'Premium ID management is not available yet.'})}</p>;
+ const {permissions,staffRole,loading:permLoading}=useAdminPermissions()||{};
+ const [topTab,setTopTab]=useState('cosmetics'); // 'cosmetics' | 'grants' | 'premium_ids'
+ const isTopManager=user?.isadmin===true||['manager','super_admin'].includes(staffRole);
+ const canManageStore=isTopManager||permissions?.can_manage_store===true;
+ if(!user?.id)return null;
  if(permLoading)return <p className="p-6 text-sm text-gray-500">{t('phase6.admin.loading_permissions',{defaultValue:'Loading permissions...'})}</p>;
  if(!canManageStore)return <p className="p-6 text-sm font-medium text-red-600">{t('phase6.admin.store_no_permission',{defaultValue:'You do not have permission to access Store Administration.'})}</p>;
- return <Panel key={user.id} accountId={user.id}/>;
-}
-function Panel({accountId}){
 
+ return (
+  <div className="space-y-6" dir={i18n.dir()}>
+   <div className="bg-white rounded-2xl border shadow-sm p-2 flex flex-wrap gap-2">
+    <button
+     type="button"
+     onClick={()=>setTopTab('cosmetics')}
+     className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition ${topTab==='cosmetics'?'bg-slate-900 text-white shadow':'text-slate-600 hover:bg-slate-100'}`}
+    >
+     <Gem className="w-4 h-4"/>
+     {t('phase8.admin_store.tab_cosmetics')}
+    </button>
+    <button
+     type="button"
+     onClick={()=>setTopTab('grants')}
+     className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition ${topTab==='grants'?'bg-slate-900 text-white shadow':'text-slate-600 hover:bg-slate-100'}`}
+    >
+     <Gift className="w-4 h-4"/>
+     {t('phase8.admin_store.tab_grants')}
+    </button>
+    {premiumIdEnabled && (
+     <button
+      type="button"
+      onClick={()=>setTopTab('premium_ids')}
+      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition ${topTab==='premium_ids'?'bg-slate-900 text-white shadow':'text-slate-600 hover:bg-slate-100'}`}
+     >
+      <Hash className="w-4 h-4"/>
+      {t('phase8.admin_store.tab_premium_ids')}
+     </button>
+    )}
+   </div>
+
+   {topTab==='cosmetics' ? (
+    <StoreCosmeticsStudio />
+   ) : topTab==='grants' ? (
+    <StoreManualGrantsTab />
+   ) : premiumIdEnabled ? (
+    <Panel key={user.id} accountId={user.id}/>
+   ) : (
+    <p>{t('phase6.admin.store_unavailable',{defaultValue:'Premium ID management is not available yet.'})}</p>
+   )}
+  </div>
+ );
+}
+
+function StoreCosmeticsStudio() {
+  const { t, i18n } = useTranslation();
+  const { toast } = useToast();
+  const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [subtypeFilter, setSubtypeFilter] = useState('all');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingCode, setEditingCode] = useState(null);
+  const [form, setForm] = useState(emptyCosmeticForm);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [previewVehicle, setPreviewVehicle] = useState(null);
+
+  const loadCatalog = useCallback(async () => {
+    setLoading(true);
+    try {
+      const rows = await fetchStoreCatalogItems(true);
+      setItems(rows);
+    } catch (e) {
+      toast({ title: t('common.error'), description: e.message, variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  }, [toast, t]);
+
+  useEffect(() => {
+    loadCatalog();
+  }, [loadCatalog]);
+
+  const openCreate = () => {
+    setEditingCode(null);
+    setForm(emptyCosmeticForm());
+    setModalOpen(true);
+  };
+
+  const openEdit = (item) => {
+    setEditingCode(item.item_code);
+    const meta = item.style_meta || {};
+    setForm({
+      item_code: item.item_code,
+      subtype: item.subtype || 'avatar_frame',
+      name_en: item.name_en || '',
+      name_ar: item.name_ar || '',
+      image_url: item.image_url || '',
+      acquisition_mode: item.acquisition_mode || 'coins',
+      price_coins: item.price_coins ?? 2000,
+      price_usd: item.price_usd ?? 2.0,
+      min_vip_tier: item.min_vip_tier ?? 3,
+      tone: item.tone || 'gold',
+      motion: meta.motion || 'hyper_drift',
+      bubble_bg: meta.bg || 'linear-gradient(130deg,#fffbeb,#fde68a)',
+      bubble_border: meta.border || '#d97706',
+      bubble_text: meta.text || '#78350f',
+      is_active: item.is_active !== false,
+      sort_order: item.sort_order ?? 30,
+    });
+    setModalOpen(true);
+  };
+
+  const handleUploadAsset = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    try {
+      const ext = file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+      const safeSlug = (form.item_code || 'cosmetic').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+      const filePath = `store-cosmetics/${safeSlug}-${Date.now()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage
+        .from('Gifts')
+        .upload(filePath, file, { upsert: true });
+      if (uploadErr) throw uploadErr;
+      const { data: pub } = supabase.storage.from('Gifts').getPublicUrl(filePath);
+      setForm((prev) => ({ ...prev, image_url: pub.publicUrl }));
+      toast({
+        title: t('phase8.admin_store.upload_success'),
+        className: 'bg-green-50 border-green-200 text-green-800',
+      });
+    } catch (err) {
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleSave = async () => {
+    const code = (form.item_code || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+    if (!code || !form.name_en.trim()) {
+      toast({ title: t('common.error'), description: t('phase8.admin_store.required_fields'), variant: 'destructive' });
+      return;
+    }
+    setSaving(true);
+    try {
+      const styleMeta =
+        form.subtype === 'vehicle'
+          ? { motion: form.motion, accent: form.bubble_border || '#f59e0b' }
+          : form.subtype === 'chat_bubble'
+            ? { bg: form.bubble_bg, border: form.bubble_border, text: form.bubble_text }
+            : { frame_style: 'classic_minimal' };
+
+      await adminUpsertStoreCatalogItem({
+        item_code: code,
+        subtype: form.subtype,
+        name_en: form.name_en.trim(),
+        name_ar: form.name_ar.trim() || form.name_en.trim(),
+        image_url: form.image_url.trim() || null,
+        acquisition_mode: form.acquisition_mode,
+        price_coins: Number(form.price_coins),
+        price_usd: Number(form.price_usd),
+        min_vip_tier: Number(form.min_vip_tier),
+        tone: form.tone,
+        style_meta: styleMeta,
+        is_active: form.is_active,
+        sort_order: Number(form.sort_order || 0),
+      });
+      toast({
+        title: t('phase8.admin_store.saved_success'),
+        className: 'bg-green-50 border-green-200 text-green-800',
+      });
+      setModalOpen(false);
+      await loadCatalog();
+    } catch (e) {
+      toast({ title: t('common.error'), description: e.message, variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleActive = async (item) => {
+    try {
+      await adminUpsertStoreCatalogItem({
+        ...item,
+        is_active: item.is_active === false,
+      });
+      await loadCatalog();
+    } catch (e) {
+      toast({ title: t('common.error'), description: e.message, variant: 'destructive' });
+    }
+  };
+
+  const filtered = items.filter((x) => subtypeFilter === 'all' || x.subtype === subtypeFilter);
+
+  return (
+    <div className="space-y-5">
+      <div className="bg-white rounded-2xl border shadow-sm p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {t('phase8.admin_store.title')}
+          </h1>
+          <p className="text-sm text-slate-500 mt-0.5">
+            {t('phase8.admin_store.subtitle')}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button type="button" onClick={openCreate} className="bg-rose-600 hover:bg-rose-700 text-white">
+            <Plus className="w-4 h-4 me-1.5" />
+            {t('phase8.admin_store.add_item')}
+          </Button>
+          <Button type="button" variant="outline" onClick={loadCatalog} disabled={loading}>
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {SUBTYPES.map((st) => {
+          const cnt = st.id === 'all' ? items.length : items.filter((x) => x.subtype === st.id).length;
+          return (
+            <button
+              key={st.id}
+              type="button"
+              onClick={() => setSubtypeFilter(st.id)}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold border transition ${
+                subtypeFilter === st.id
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <span>{st.icon}</span>
+              <span>{t(st.key)}</span>
+              <span className="opacity-75" dir="ltr">({cnt})</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {loading ? (
+        <div className="py-16 text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto text-rose-500" />
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filtered.map((item) => (
+            <div
+              key={item.item_code}
+              className={`rounded-2xl border bg-white p-4 shadow-sm flex flex-col justify-between gap-3 ${
+                item.is_active === false ? 'opacity-60' : ''
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-16 h-16 rounded-xl bg-slate-50 border flex items-center justify-center shrink-0 p-1.5">
+                  <img
+                    src={item.image_url || '/default-avatar.svg'}
+                    alt={item.name_en}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-bold text-slate-900 truncate">
+                      {isAr ? item.name_ar || item.name_en : item.name_en}
+                    </h3>
+                    <Badge className={item.is_active !== false ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}>
+                      {item.is_active !== false ? t('phase8.common.active') : t('phase8.common.hidden')}
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] font-mono text-slate-400 truncate mt-0.5">{item.item_code}</p>
+                  <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                    <Badge variant="outline" className="text-[10px]">
+                      {item.subtype}
+                    </Badge>
+                    {item.acquisition_mode === 'coins' ? (
+                      <Badge className="bg-amber-100 text-amber-800 text-[10px]" dir="ltr">
+                        🪙 {item.price_coins} · ${Number(item.price_usd || 0).toFixed(2)}
+                      </Badge>
+                    ) : item.acquisition_mode === 'vip' ? (
+                      <Badge className="bg-purple-100 text-purple-800 text-[10px]">
+                        👑 VIP {item.min_vip_tier || 2}+
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-sky-100 text-sky-800 text-[10px]">
+                        🏆 {t('s4.store.price.rewards')}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t">
+                {item.subtype === 'vehicle' && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      setPreviewVehicle({
+                        ...item,
+                        user_name: t('phase8.vehicle.preview_rider'),
+                      })
+                    }
+                    className="text-xs text-amber-700 border-amber-200 bg-amber-50 hover:bg-amber-100"
+                  >
+                    <Play className="w-3.5 h-3.5 me-1" />
+                    {t('phase8.vehicle.preview_entrance')}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => toggleActive(item)}
+                  className="text-xs"
+                >
+                  {item.is_active !== false ? t('phase8.common.hide') : t('phase8.common.activate')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => openEdit(item)}
+                  className="bg-slate-900 hover:bg-slate-800 text-white text-xs"
+                >
+                  <Pencil className="w-3.5 h-3.5 me-1" />
+                  {t('common.edit')}
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" dir={i18n.dir()}>
+          <DialogHeader>
+            <DialogTitle>
+              {editingCode ? t('phase8.admin_store.edit_item') : t('phase8.admin_store.add_item')}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>{t('phase8.admin_store.item_code')}</Label>
+                <Input
+                  value={form.item_code}
+                  disabled={Boolean(editingCode)}
+                  onChange={(e) => setForm({ ...form, item_code: e.target.value })}
+                  placeholder="famo-royal-crown-v1"
+                />
+              </div>
+              <div>
+                <Label>{t('phase8.admin_store.subtype')}</Label>
+                <select
+                  className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
+                  value={form.subtype}
+                  disabled={Boolean(editingCode)}
+                  onChange={(e) => setForm({ ...form, subtype: e.target.value })}
+                >
+                  <option value="avatar_frame">{t('s4.store.filters.avatar_frame')}</option>
+                  <option value="badge">{t('s4.store.filters.badge')}</option>
+                  <option value="chat_bubble">{t('s4.store.filters.chat_bubble')}</option>
+                  <option value="vehicle">{t('s4.store.subtypes.vehicle')}</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>{t('phase8.admin_store.name_en')}</Label>
+                <Input
+                  value={form.name_en}
+                  onChange={(e) => setForm({ ...form, name_en: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label>{t('phase8.admin_store.name_ar')}</Label>
+                <Input
+                  value={form.name_ar}
+                  onChange={(e) => setForm({ ...form, name_ar: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label>{t('phase8.admin_store.artwork_url')}</Label>
+              <div className="flex gap-2 items-center mt-1">
+                <Input
+                  value={form.image_url}
+                  onChange={(e) => setForm({ ...form, image_url: e.target.value })}
+                  placeholder="https://... or /accessories/..."
+                  className="flex-1"
+                />
+                <label className="cursor-pointer shrink-0">
+                  <input
+                    type="file"
+                    accept="image/*,.svg,.webp,.png"
+                    className="hidden"
+                    onChange={handleUploadAsset}
+                  />
+                  <Button type="button" variant="outline" size="sm" disabled={uploading} asChild>
+                    <span>
+                      {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Upload className="w-4 h-4 me-1" />{t('phase8.common.upload')}</>}
+                    </span>
+                  </Button>
+                </label>
+              </div>
+              {form.image_url && (
+                <div className="mt-2 p-2 rounded-xl border bg-slate-50 inline-flex items-center gap-3">
+                  <img src={form.image_url} alt="" className="w-14 h-14 object-contain" />
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label>{t('phase8.admin_store.acquisition')}</Label>
+                <select
+                  className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
+                  value={form.acquisition_mode}
+                  onChange={(e) => setForm({ ...form, acquisition_mode: e.target.value })}
+                >
+                  <option value="coins">{t('phase8.admin_store.acq_coins')}</option>
+                  <option value="vip">{t('phase8.admin_store.acq_vip')}</option>
+                  <option value="reward">{t('phase8.admin_store.acq_reward')}</option>
+                </select>
+              </div>
+              <div>
+                <Label>{t('phase8.admin_store.tone')}</Label>
+                <select
+                  className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
+                  value={form.tone}
+                  onChange={(e) => setForm({ ...form, tone: e.target.value })}
+                >
+                  {TONES.map((tn) => (
+                    <option key={tn} value={tn}>{tn}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {form.acquisition_mode === 'coins' && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label>{t('phase8.admin_store.price_coins')}</Label>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={form.price_coins}
+                    onChange={(e) => {
+                      const c = Number(e.target.value || 0);
+                      setForm({ ...form, price_coins: e.target.value, price_usd: (c / 1000).toFixed(2) });
+                    }}
+                  />
+                </div>
+                <div>
+                  <Label>{t('phase8.admin_store.price_usd')}</Label>
+                  <Input
+                    type="number"
+                    min="0.1"
+                    step="0.1"
+                    value={form.price_usd}
+                    onChange={(e) => setForm({ ...form, price_usd: e.target.value })}
+                  />
+                </div>
+              </div>
+            )}
+
+            {form.acquisition_mode === 'vip' && (
+              <div>
+                <Label>{t('phase8.admin_store.min_vip_tier')}</Label>
+                <select
+                  className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
+                  value={form.min_vip_tier}
+                  onChange={(e) => setForm({ ...form, min_vip_tier: Number(e.target.value) })}
+                >
+                  {[1, 2, 3, 4, 5].map((tier) => (
+                    <option key={tier} value={tier}>VIP {tier}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {form.subtype === 'vehicle' && (
+              <div>
+                <Label>{t('phase8.admin_store.vehicle_motion')}</Label>
+                <select
+                  className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
+                  value={form.motion}
+                  onChange={(e) => setForm({ ...form, motion: e.target.value })}
+                >
+                  {MOTION_PRESETS.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {form.subtype === 'chat_bubble' && (
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <Label className="text-xs">{t('phase8.admin_store.bubble_bg')}</Label>
+                  <Input value={form.bubble_bg} onChange={(e) => setForm({ ...form, bubble_bg: e.target.value })} />
+                </div>
+                <div>
+                  <Label className="text-xs">{t('phase8.admin_store.bubble_border')}</Label>
+                  <Input value={form.bubble_border} onChange={(e) => setForm({ ...form, bubble_border: e.target.value })} />
+                </div>
+                <div>
+                  <Label className="text-xs">{t('phase8.admin_store.bubble_text')}</Label>
+                  <Input value={form.bubble_text} onChange={(e) => setForm({ ...form, bubble_text: e.target.value })} />
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3 items-center">
+              <div>
+                <Label>{t('phase8.admin_store.sort_order')}</Label>
+                <Input
+                  type="number"
+                  value={form.sort_order}
+                  onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value || 0) })}
+                />
+              </div>
+              <label className="flex items-center gap-2 text-sm font-medium mt-5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.is_active}
+                  onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+                />
+                {t('phase8.common.active_in_store')}
+              </label>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setModalOpen(false)} disabled={saving}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="button" onClick={handleSave} disabled={saving} className="bg-rose-600 hover:bg-rose-700 text-white">
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('common.save')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <VehicleEntranceOverlay
+        entrance={previewVehicle}
+        onComplete={() => setPreviewVehicle(null)}
+      />
+    </div>
+  );
+}
+
+function StoreManualGrantsTab() {
+  const { t, i18n } = useTranslation();
+  const { toast } = useToast();
+  const isAr = (i18n.resolvedLanguage || i18n.language || 'en').toLowerCase().startsWith('ar');
+  const [items, setItems] = useState([]);
+  const [grants, setGrants] = useState([]);
+  const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [targetUser, setTargetUser] = useState(null);
+  const [selectedCode, setSelectedCode] = useState('');
+  const [permanent, setPermanent] = useState(false);
+  const [days, setDays] = useState(30);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const loadAll = useCallback(async (q = search) => {
+    setLoading(true);
+    try {
+      const [cat, gr] = await Promise.all([
+        fetchStoreCatalogItems(true),
+        adminListStoreCosmeticGrants(q, 80),
+      ]);
+      setItems(cat);
+      if (!selectedCode && cat.length > 0) setSelectedCode(cat[0].item_code);
+      setGrants(gr);
+    } catch (e) {
+      toast({ title: t('common.error'), description: e.message, variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  }, [toast, t, search, selectedCode]);
+
+  useEffect(() => {
+    loadAll('');
+  }, []);
+
+  const handleGrant = async () => {
+    if (!targetUser?.id || !selectedCode) {
+      toast({ title: t('common.error'), description: t('phase8.admin_store.select_user_item'), variant: 'destructive' });
+      return;
+    }
+    setBusy(true);
+    try {
+      await adminGrantOrRevokeStoreCosmetic({
+        targetUserId: targetUser.id,
+        itemCode: selectedCode,
+        action: 'grant',
+        days: permanent ? null : Number(days || 30),
+        reason: reason.trim() || 'Admin manual grant',
+      });
+      toast({
+        title: t('phase8.admin_store.grant_success'),
+        className: 'bg-green-50 border-green-200 text-green-800',
+      });
+      setReason('');
+      await loadAll(search);
+    } catch (e) {
+      toast({ title: t('common.error'), description: e.message, variant: 'destructive' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRevoke = async (row) => {
+    setBusy(true);
+    try {
+      await adminGrantOrRevokeStoreCosmetic({
+        targetUserId: row.user_id,
+        itemCode: row.item_code,
+        action: 'revoke',
+      });
+      toast({ title: t('phase8.admin_store.revoke_success') });
+      await loadAll(search);
+    } catch (e) {
+      toast({ title: t('common.error'), description: e.message, variant: 'destructive' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-white rounded-2xl border shadow-sm p-5 space-y-4">
+        <h2 className="text-xl font-bold text-slate-900">
+          {t('phase8.admin_store.manual_grant_title')}
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <AdminUserLookupField
+            label={t('phase7.user_lookup.label')}
+            valueUser={targetUser}
+            disabled={busy}
+            onSelect={setTargetUser}
+          />
+          <div className="space-y-2">
+            <Label>{t('phase8.admin_store.choose_cosmetic')}</Label>
+            <select
+              className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
+              value={selectedCode}
+              onChange={(e) => setSelectedCode(e.target.value)}
+              disabled={busy}
+            >
+              {items.map((it) => (
+                <option key={it.item_code} value={it.item_code}>
+                  [{it.subtype}] {isAr ? it.name_ar || it.name_en : it.name_en}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+          <div className="space-y-1">
+            <label className="flex items-center gap-2 text-sm font-medium cursor-pointer mb-2">
+              <input
+                type="checkbox"
+                checked={permanent}
+                onChange={(e) => setPermanent(e.target.checked)}
+              />
+              {t('phase8.admin_store.permanent_grant')}
+            </label>
+            {!permanent && (
+              <div>
+                <Label>{t('phase8.admin_store.duration_days')}</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  max="3650"
+                  value={days}
+                  onChange={(e) => setDays(e.target.value)}
+                />
+              </div>
+            )}
+          </div>
+          <div>
+            <Label>{t('phase8.admin_store.grant_reason')}</Label>
+            <Input
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder={t('phase8.admin_store.reason_placeholder')}
+            />
+          </div>
+          <Button
+            type="button"
+            onClick={handleGrant}
+            disabled={busy || !targetUser?.id || !selectedCode}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white"
+          >
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Gift className="w-4 h-4 me-1.5" />{t('phase8.admin_store.confirm_grant')}</>}
+          </Button>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border shadow-sm p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-bold text-slate-900">
+            {t('phase8.admin_store.active_grants_list')}
+          </h3>
+          <div className="flex items-center gap-2">
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('phase8.admin_store.search_grants')}
+              className="w-64"
+            />
+            <Button type="button" variant="outline" size="sm" onClick={() => loadAll(search)} disabled={loading}>
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="py-10 text-center"><Loader2 className="w-6 h-6 animate-spin mx-auto text-slate-400" /></div>
+        ) : grants.length === 0 ? (
+          <p className="text-sm text-slate-500 text-center py-6">{t('phase8.admin_store.no_grants')}</p>
+        ) : (
+          <div className="divide-y">
+            {grants.map((g) => (
+              <div key={g.award_id} className="py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <img
+                    src={g.image_url || '/default-avatar.svg'}
+                    alt=""
+                    className="w-11 h-11 rounded-xl border bg-slate-50 object-contain p-1"
+                  />
+                  <div>
+                    <p className="font-bold text-sm text-slate-900">
+                      {isAr ? g.item_name_ar || g.item_name_en : g.item_name_en}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {g.user_name} (<span dir="ltr">#{g.profile_id}</span>) · {g.mode} ·{' '}
+                      {g.expires_at ? new Date(g.expires_at).toLocaleDateString() : t('phase8.admin_store.permanent_badge')}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="destructive"
+                  disabled={busy}
+                  onClick={() => handleRevoke(g)}
+                >
+                  <Trash2 className="w-3.5 h-3.5 me-1" />
+                  {t('phase8.admin_store.revoke_btn')}
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Panel({accountId}){
  const lookupSequence=useRef(0), sending=useRef(false);
  const [mode,setMode]=useState('award'),[permanent,setPermanent]=useState(false),[modalError,setModalError]=useState(''),[offers,setOffers]=useState([]),[offersError,setOffersError]=useState(''),[success,setSuccess]=useState(null);
  const expiry=value=>value==='infinity'?'Permanent · no expiry':new Date(value).toLocaleString();
