@@ -3,15 +3,21 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import LegacyGiftMedia from './LegacyGiftMedia';
 import LiveFaceGiftOverlay from '@/components/broadcast/LiveFaceGiftOverlay';
+import { useGiftAudio } from '@/contexts/GiftAudioContext';
+import { playGiftSound } from '@/lib/giftSoundEngine';
 import { giftPresentation, giftFrame, giftProfile, videoStallLimit } from '../../lib/giftPresentation.js';
 
-export default function GiftPresentation({ gift, surface = 'room', container, onComplete }) {
+export default function GiftPresentation({ gift, surface = 'room', container, muted, onComplete }) {
+  const { effectiveMuted: ctxMuted } = useGiftAudio();
+  const isMuted = typeof muted === 'boolean' ? muted : ctxMuted;
+
   if (gift?.metadata?.live_ar?.enabled) {
     return (
       <LiveFaceGiftOverlay
         gift={gift}
         surface={surface}
         container={container}
+        muted={isMuted}
         onComplete={onComplete}
       />
     );
@@ -22,13 +28,15 @@ export default function GiftPresentation({ gift, surface = 'room', container, on
       gift={gift}
       surface={surface}
       container={container}
+      muted={isMuted}
       onComplete={onComplete}
     />
   );
 }
 
-function StandardGiftPresentation({ gift, surface = 'room', container, onComplete }) {
+function StandardGiftPresentation({ gift, surface = 'room', container, muted = false, onComplete }) {
   const { t, i18n } = useTranslation();
+  const isMuted = Boolean(muted);
   const spec = giftPresentation(gift);
   const [source, setSource] = useState({ url: spec.url, kind: spec.kind });
   const [playbackUrl, setPlaybackUrl] = useState(null);
@@ -47,6 +55,9 @@ function StandardGiftPresentation({ gift, surface = 'room', container, onComplet
   const loaded = useRef(false);
   const timer = useRef(null);
   const media = useRef(null);
+  const soundRef = useRef(null);
+  const isMutedRef = useRef(isMuted);
+  isMutedRef.current = isMuted;
 
   const effectLevel = String(gift?.effect_level || 'small').toLowerCase();
   const animType = String(gift?.animation_type || 'floating').toLowerCase();
@@ -54,12 +65,18 @@ function StandardGiftPresentation({ gift, surface = 'room', container, onComplet
     animType === 'fullscreen' || effectLevel === 'global' || effectLevel === 'large';
   const isMediumTier = !isGrandTier && (animType === 'burst' || animType === 'sparkle' || effectLevel === 'medium');
 
+  const stopSound = () => {
+    soundRef.current?.stop?.();
+    soundRef.current = null;
+  };
+
   const finish = () => {
     if (completed.current) return;
     completed.current = true;
     clearInterval(stall.current);
     entrance.current?.cancel();
     clearTimeout(timer.current);
+    stopSound();
     setDone(true);
     callback.current?.();
   };
@@ -68,6 +85,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, onComplet
     if (completed.current) return;
     clearInterval(stall.current);
     entrance.current?.cancel();
+    stopSound();
     if (spec.fallback && source.url !== spec.fallback) {
       clearTimeout(timer.current);
       loaded.current = false;
@@ -84,6 +102,10 @@ function StandardGiftPresentation({ gift, surface = 'room', container, onComplet
     loaded.current = true;
     clearTimeout(timer.current);
     setReady(true);
+    if (gift?.sound_key) {
+      stopSound();
+      soundRef.current = playGiftSound(gift.sound_key, { muted: isMutedRef.current });
+    }
     const width = media.current?.naturalWidth || media.current?.videoWidth;
     const height = media.current?.naturalHeight || media.current?.videoHeight;
     if (width && height) setAspect(width / height);
@@ -193,6 +215,46 @@ function StandardGiftPresentation({ gift, surface = 'room', container, onComplet
   }, [container, surface, spec.animated, isGrandTier, isMediumTier, aspect, gift]);
 
   useEffect(() => {
+    if (media.current?.tagName === 'VIDEO') {
+      media.current.muted = isMuted;
+    }
+    soundRef.current?.setMuted?.(isMuted);
+  }, [isMuted]);
+
+  const playVideoSafely = async () => {
+    const video = media.current;
+    if (!video || completed.current) return;
+    if (!video.paused) {
+      start();
+      return;
+    }
+    const wantMuted = Boolean(isMutedRef.current);
+    video.muted = wantMuted;
+    try {
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.then === 'function') {
+        await playPromise;
+      }
+    } catch {
+      if (completed.current || !media.current) return;
+      if (!wantMuted) {
+        try {
+          media.current.muted = true;
+          const fallbackPromise = media.current.play();
+          if (fallbackPromise && typeof fallbackPromise.then === 'function') {
+            await fallbackPromise;
+          }
+          return;
+        } catch {
+          if (!completed.current) fail();
+          return;
+        }
+      }
+      fail();
+    }
+  };
+
+  useEffect(() => {
     if (done) return;
     if (!source.url || document.hidden) {
       finish();
@@ -234,6 +296,7 @@ function StandardGiftPresentation({ gift, surface = 'room', container, onComplet
       controller.abort();
       clearTimeout(timer.current);
       loaded.current = false;
+      stopSound();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       document.removeEventListener('visibilitychange', hidden);
       if (element?.tagName === 'VIDEO') {
@@ -255,6 +318,21 @@ function StandardGiftPresentation({ gift, surface = 'room', container, onComplet
     objectPosition: 'center',
     borderRadius: 0,
   };
+  const blendMode =
+    gift?.metadata?.presentation?.blend_mode === 'normal' ? 'normal' : 'screen';
+  const isVideoScreen = source.kind === 'video' && blendMode === 'screen';
+  const videoStyle = {
+    ...style,
+    mixBlendMode: blendMode,
+    ...(isVideoScreen
+      ? {
+          WebkitMaskImage:
+            'radial-gradient(ellipse 94% 94% at 50% 50%, #000 74%, transparent 100%)',
+          maskImage:
+            'radial-gradient(ellipse 94% 94% at 50% 50%, #000 74%, transparent 100%)',
+        }
+      : {}),
+  };
   const alt =
     (i18n.dir() === 'rtl' && gift.name_ar
       ? gift.name_ar
@@ -271,9 +349,11 @@ function StandardGiftPresentation({ gift, surface = 'room', container, onComplet
         zIndex: surface === 'room' ? 65 : 20,
         pointerEvents: 'none',
         overflow: 'hidden',
-        background: isGrandTier
-          ? 'radial-gradient(circle at 50% 48%, rgba(245,158,11,0.22), rgba(15,23,42,0.34) 55%, transparent 85%)'
-          : undefined,
+        mixBlendMode: isVideoScreen ? 'screen' : undefined,
+        background:
+          isGrandTier && !isVideoScreen
+            ? 'radial-gradient(circle at 50% 48%, rgba(245,158,11,0.22), rgba(15,23,42,0.34) 55%, transparent 85%)'
+            : undefined,
       }}
     >
       <div
@@ -287,11 +367,15 @@ function StandardGiftPresentation({ gift, surface = 'room', container, onComplet
           top: frame.top,
           transform: 'translate(-50%, -50%)',
           opacity: ready ? 1 : 0,
-          filter: isGrandTier
-            ? 'drop-shadow(0 0 26px rgba(251, 191, 36, 0.55))'
-            : isMediumTier
-              ? 'drop-shadow(0 0 16px rgba(192, 132, 252, 0.42))'
-              : 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28))',
+          mixBlendMode: source.kind === 'video' ? blendMode : undefined,
+          filter:
+            source.kind === 'video'
+              ? undefined
+              : isGrandTier
+                ? 'drop-shadow(0 0 26px rgba(251, 191, 36, 0.55))'
+                : isMediumTier
+                  ? 'drop-shadow(0 0 16px rgba(192, 132, 252, 0.42))'
+                  : 'drop-shadow(0 2px 6px rgba(0, 0, 0, 0.28))',
         }}
       >
         {(isGrandTier || isMediumTier) && source.kind === 'image' && (
@@ -316,17 +400,17 @@ function StandardGiftPresentation({ gift, surface = 'room', container, onComplet
           <video
             key={source.url}
             ref={media}
-            src={playbackUrl || undefined}
+            src={playbackUrl || source.url}
             aria-label={alt}
-            style={style}
+            style={videoStyle}
             autoPlay
-            muted
+            muted={isMuted}
             playsInline
             preload="auto"
             onPlaying={start}
             onEnded={finish}
             onError={fail}
-            onCanPlay={() => media.current?.play()?.catch(fail)}
+            onCanPlay={playVideoSafely}
           />
         ) : (
           <img

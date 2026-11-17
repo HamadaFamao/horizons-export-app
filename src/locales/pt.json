@@ -9247,7 +9247,16 @@
       "search_grants": "Search user, #ID, or item...",
       "no_grants": "No active store grants match this search.",
       "permanent_badge": "Permanent",
-      "revoke_btn": "Revoke"
+      "revoke_btn": "Revoke",
+      "vehicle_badge_video": "🎬 Vídeo",
+      "vehicle_badge_animated": "✨ Animado",
+      "blend_mode": "Modo de transparência do vídeo",
+      "blend_screen": "Screen — Fundo preto transparente (#000000)",
+      "blend_normal": "Normal — Vídeo padrão",
+      "vehicle_video_url": "Vídeo / Animação de entrada do veículo (.mp4, .webm, .gif, .json, .lottie)",
+      "vehicle_video_hint": "A miniatura fica na URL de arte acima; a entrada reproduz este vídeo/Lottie.",
+      "vehicle_sound_url": "Efeito sonoro do veículo (predefinido ou .mp3/.wav)",
+      "sound_none": "Nenhum / Áudio nativo do vídeo"
     },
     "admin_gifts": {
       "title": "Gifts & Interactive Live AR Studio",
@@ -9303,7 +9312,32 @@
       "select_gift": "Choose Gift",
       "quantity": "Quantity",
       "deactivate_title": "Deactivate Gift",
-      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?"
+      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?",
+      "animation_hint": "Suporta .mp4, .webm, .gif, .json (Lottie), .lottie, .svg, .png",
+      "asset_type": "Tipo",
+      "blend_mode": "Modo de transparência do vídeo",
+      "blend_screen": "Screen — Fundo preto transparente (#000000)",
+      "blend_normal": "Normal — Vídeo padrão",
+      "animation_duration": "Duração de exibição (ms)",
+      "sound_preset": "Efeito sonoro predefinido ou áudio personalizado",
+      "sound_none": "Nenhum / Áudio nativo do vídeo",
+      "preview_gift": "Pré-visualizar presente"
+    },
+    "gift_audio": {
+      "host_muted_badge": "Presentes sem som",
+      "host_active_badge": "Áudio de presentes ativo",
+      "host_muted_by_host": "Silenciado pelo host",
+      "personal_unmuted_badge": "Ativo (só você)",
+      "personal_muted_badge": "Mudo (só você)",
+      "tooltip_host_muted": "Ativar efeitos sonoros de presentes e veículos para todos",
+      "tooltip_host_active": "Silenciar efeitos sonoros de presentes e veículos para todos nesta sessão",
+      "tooltip_viewer_personal_unmuted": "Reproduzindo áudio de presentes só no seu aparelho. Toque para seguir o host.",
+      "tooltip_viewer_host_muted": "O host silenciou o áudio de presentes. Toque para ativar só para você.",
+      "tooltip_viewer_personal_muted": "Áudio de presentes silenciado só no seu aparelho. Toque para ativar.",
+      "tooltip_viewer_active": "Áudio de presentes ativo. Toque para silenciar só para você.",
+      "studio_label": "Áudio de presentes e veículos",
+      "host_muted_all": "Mudo para todos",
+      "host_active_all": "Ativo para todos"
     }
   }
 }

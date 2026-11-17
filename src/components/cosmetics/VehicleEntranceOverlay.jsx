@@ -1,7 +1,10 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { getCatalogItemName, STORE_COLLECTION } from '@/features/accessories/catalog';
+import { useGiftAudio } from '@/contexts/GiftAudioContext';
+import { playGiftSound } from '@/lib/giftSoundEngine';
+import LegacyGiftMedia from '@/components/gifts/LegacyGiftMedia';
 import './vehicle-entrance.css';
 
 const TONE_GLOW = {
@@ -16,33 +19,136 @@ const TONE_GLOW = {
   obsidian: 'rgba(212, 175, 55, 0.32)',
 };
 
+export function safeVehicleMediaUrl(rawUrl) {
+  if (typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  if (/(\.\.|\\|%2e%2e)/i.test(trimmed) || trimmed.startsWith('//')) {
+    return '';
+  }
+  if (trimmed.startsWith('/accessories/') || trimmed.startsWith('/gifts/')) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    const decodedPath = decodeURIComponent(parsed.pathname);
+    if (decodedPath.includes('..') || decodedPath.includes('\\')) {
+      return '';
+    }
+    if (
+      parsed.protocol === 'https:' &&
+      parsed.hostname.endsWith('.supabase.co') &&
+      parsed.hostname.length > '.supabase.co'.length &&
+      parsed.pathname.startsWith('/storage/v1/object/public/')
+    ) {
+      return trimmed;
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+export function vehicleMediaKind(url) {
+  if (!url) return 'image';
+  if (/\.(mp4|webm)([?#]|$)/i.test(url)) return 'video';
+  if (/\.(json|lottie)([?#]|$)/i.test(url)) return 'legacy';
+  return 'image';
+}
+
 export default function VehicleEntranceOverlay({
   entrance,
   container = null,
+  muted,
   onComplete,
 }) {
   const { t, i18n } = useTranslation();
+  const { effectiveMuted: ctxMuted } = useGiftAudio();
+  const isMuted = typeof muted === 'boolean' ? muted : ctxMuted;
+  const isMutedRef = useRef(isMuted);
+  isMutedRef.current = isMuted;
   const doneRef = useRef(onComplete);
   doneRef.current = onComplete;
+  const videoRef = useRef(null);
+  const soundRef = useRef(null);
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  const matched = entrance
+    ? STORE_COLLECTION.find(
+        (x) =>
+          (entrance.item_code && x.id === entrance.item_code) ||
+          (entrance.item_id && x.catalog_id === entrance.item_id) ||
+          (entrance.id && x.id === entrance.id)
+      ) || null
+    : null;
+
+  const primaryMediaUrl = entrance
+    ? safeVehicleMediaUrl(entrance.style_meta?.video_url) ||
+      safeVehicleMediaUrl(entrance.image_url) ||
+      safeVehicleMediaUrl(matched?.style_meta?.video_url) ||
+      safeVehicleMediaUrl(matched?.image_url)
+    : '';
+  const fallbackImageUrl = entrance
+    ? safeVehicleMediaUrl(entrance.image_url) || safeVehicleMediaUrl(matched?.image_url)
+    : '';
+  const canFallbackFromVideo =
+    Boolean(fallbackImageUrl) &&
+    fallbackImageUrl !== primaryMediaUrl &&
+    vehicleMediaKind(fallbackImageUrl) !== 'video';
+
+  const mediaUrl =
+    videoFailed && canFallbackFromVideo ? fallbackImageUrl : primaryMediaUrl;
+  const mediaKind = vehicleMediaKind(mediaUrl);
+
+  const soundSource = entrance
+    ? entrance.style_meta?.sound_url ||
+      entrance.style_meta?.sound_key ||
+      matched?.style_meta?.sound_url ||
+      matched?.style_meta?.sound_key ||
+      ''
+    : '';
 
   useEffect(() => {
-    if (!entrance) return undefined;
-    const ms = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 2300 : 4200;
+    setVideoFailed(false);
+  }, [entrance, primaryMediaUrl]);
+
+  const finishEntrance = () => {
+    soundRef.current?.stop?.();
+    soundRef.current = null;
+    doneRef.current?.();
+  };
+
+  useEffect(() => {
+    if (!entrance || typeof window === 'undefined') return undefined;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const ms =
+      mediaKind === 'video' ? (reduced ? 5000 : 8500) : reduced ? 2300 : 4200;
     const timer = setTimeout(() => {
+      soundRef.current?.stop?.();
+      soundRef.current = null;
       doneRef.current?.();
     }, ms);
     return () => clearTimeout(timer);
-  }, [entrance]);
+  }, [entrance, mediaKind]);
+
+  useEffect(() => {
+    if (!entrance || typeof window === 'undefined' || !soundSource) return undefined;
+    soundRef.current?.stop?.();
+    soundRef.current = playGiftSound(soundSource, { muted: isMutedRef.current });
+    return () => {
+      soundRef.current?.stop?.();
+      soundRef.current = null;
+    };
+  }, [entrance, soundSource]);
+
+  useEffect(() => {
+    if (videoRef.current) {
+      videoRef.current.muted = isMuted;
+    }
+    soundRef.current?.setMuted?.(isMuted);
+  }, [isMuted]);
 
   if (!entrance || typeof document === 'undefined') return null;
-
-  const matched =
-    STORE_COLLECTION.find(
-      (x) =>
-        (entrance.item_code && x.id === entrance.item_code) ||
-        (entrance.item_id && x.catalog_id === entrance.item_id) ||
-        (entrance.id && x.id === entrance.id)
-    ) || null;
 
   const motion =
     entrance.style_meta?.motion ||
@@ -51,7 +157,10 @@ export default function VehicleEntranceOverlay({
   const tone = entrance.tone || matched?.tone || 'gold';
   const accent = entrance.style_meta?.accent || matched?.style_meta?.accent || '#f59e0b';
   const glow = TONE_GLOW[tone] || TONE_GLOW.gold;
-  const imageUrl = entrance.image_url || matched?.image_url;
+  const blendMode =
+    (entrance.style_meta?.blend_mode || matched?.style_meta?.blend_mode) === 'normal'
+      ? 'normal'
+      : 'screen';
   const vehicleTitle =
     getCatalogItemName({ ...matched, ...entrance }) ||
     entrance.name_ar ||
@@ -61,47 +170,128 @@ export default function VehicleEntranceOverlay({
   const target = container instanceof Element ? container : document.body;
   const scoped = target !== document.body;
 
+  const handleVideoCanPlay = async () => {
+    const video = videoRef.current;
+    if (!video || !video.paused) return;
+    const wantMuted = Boolean(isMutedRef.current);
+    video.muted = wantMuted;
+    try {
+      const p = video.play();
+      if (p && typeof p.then === 'function') await p;
+    } catch {
+      if (!videoRef.current) return;
+      if (!wantMuted) {
+        try {
+          videoRef.current.muted = true;
+          const p2 = videoRef.current.play();
+          if (p2 && typeof p2.then === 'function') await p2;
+          return;
+        } catch {
+          handleVideoError();
+          return;
+        }
+      }
+      handleVideoError();
+    }
+  };
+
+  const handleVideoError = () => {
+    if (canFallbackFromVideo && !videoFailed) {
+      setVideoFailed(true);
+    } else {
+      finishEntrance();
+    }
+  };
+
+  const videoBlendStyle = {
+    mixBlendMode: blendMode === 'normal' ? 'normal' : 'screen',
+    ...(blendMode === 'screen'
+      ? {
+          WebkitMaskImage:
+            'radial-gradient(ellipse 94% 94% at 50% 50%, #000 76%, transparent 100%)',
+          maskImage:
+            'radial-gradient(ellipse 94% 94% at 50% 50%, #000 76%, transparent 100%)',
+        }
+      : {}),
+  };
+
   return createPortal(
-    <div
-      className={`famo-vehicle-stage famo-vehicle-stage--${motion}${
-        scoped ? ' famo-vehicle-stage--scoped' : ''
-      }`}
-      style={{ '--veh-accent': accent, '--veh-glow': glow }}
-      dir={i18n.dir()}
-      role="status"
-      aria-live="polite"
-    >
-      <div className="famo-vehicle-backdrop" />
-      <div className="famo-vehicle-track">
-        <div className="famo-vehicle-streaks" aria-hidden="true" />
-        <div className="famo-vehicle-streaks famo-vehicle-streaks--2" aria-hidden="true" />
-        {imageUrl && (
-          <img
-            src={imageUrl}
-            alt={vehicleTitle}
-            className="famo-vehicle-craft"
-            draggable="false"
-          />
-        )}
-        <button
-          type="button"
-          onClick={() => doneRef.current?.()}
-          className="famo-vehicle-banner"
+    <>
+      {mediaKind === 'video' && mediaUrl && (
+        <div
+          className={`famo-vehicle-video-layer${
+            scoped ? ' famo-vehicle-video-layer--scoped' : ''
+          }`}
+          style={{ mixBlendMode: blendMode === 'normal' ? 'normal' : 'screen' }}
+          aria-hidden="true"
         >
-          {entrance.user_avatar ? (
-            <img src={entrance.user_avatar} alt={entrance.user_name || ''} />
-          ) : null}
-          <span className="famo-vehicle-banner-text">
-            <strong>{entrance.user_name || t('phase8.vehicle.arriving_guest')}</strong>
-            <span>
-              {t('phase8.vehicle.entered_with', {
-                vehicle: vehicleTitle,
-              })}
+          <video
+            ref={videoRef}
+            src={mediaUrl}
+            className="famo-vehicle-craft famo-vehicle-craft--video"
+            autoPlay
+            playsInline
+            muted={isMuted}
+            preload="auto"
+            style={videoBlendStyle}
+            onEnded={finishEntrance}
+            onError={handleVideoError}
+            onCanPlay={handleVideoCanPlay}
+          />
+        </div>
+      )}
+      <div
+        className={`famo-vehicle-stage famo-vehicle-stage--${motion}${
+          mediaKind === 'video' ? ' famo-vehicle-stage--video' : ''
+        }${scoped ? ' famo-vehicle-stage--scoped' : ''}`}
+        style={{ '--veh-accent': accent, '--veh-glow': glow }}
+        dir={i18n.dir()}
+        role="status"
+        aria-live="polite"
+      >
+        <div className="famo-vehicle-backdrop" />
+        <div className="famo-vehicle-track">
+          <div className="famo-vehicle-streaks" aria-hidden="true" />
+          <div className="famo-vehicle-streaks famo-vehicle-streaks--2" aria-hidden="true" />
+          {mediaKind === 'legacy' && mediaUrl && (
+            <div className="famo-vehicle-craft">
+              <LegacyGiftMedia
+                src={mediaUrl}
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                onReady={() => {}}
+                onComplete={finishEntrance}
+                onError={finishEntrance}
+              />
+            </div>
+          )}
+          {mediaKind === 'image' && mediaUrl && (
+            <img
+              src={mediaUrl}
+              alt={vehicleTitle}
+              className="famo-vehicle-craft"
+              draggable="false"
+            />
+          )}
+          <button
+            type="button"
+            onClick={finishEntrance}
+            className="famo-vehicle-banner"
+          >
+            {entrance.user_avatar ? (
+              <img src={entrance.user_avatar} alt={entrance.user_name || ''} />
+            ) : null}
+            <span className="famo-vehicle-banner-text">
+              <strong>{entrance.user_name || t('phase8.vehicle.arriving_guest')}</strong>
+              <span>
+                {t('phase8.vehicle.entered_with', {
+                  vehicle: vehicleTitle,
+                })}
+              </span>
             </span>
-          </span>
-        </button>
+          </button>
+        </div>
       </div>
-    </div>,
+    </>,
     target
   );
 }

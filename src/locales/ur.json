@@ -9247,7 +9247,16 @@
       "search_grants": "Search user, #ID, or item...",
       "no_grants": "No active store grants match this search.",
       "permanent_badge": "Permanent",
-      "revoke_btn": "Revoke"
+      "revoke_btn": "Revoke",
+      "vehicle_badge_video": "🎬 ویڈیو",
+      "vehicle_badge_animated": "✨ متحرک",
+      "blend_mode": "ویڈیو شفافیت بلینڈ موڈ",
+      "blend_screen": "Screen — شفاف سیاہ پس منظر (#000000)",
+      "blend_normal": "Normal — عام ویڈیو",
+      "vehicle_video_url": "گاڑی کے داخلے کی ویڈیو / اینیمیشن (.mp4, .webm, .gif, .json, .lottie)",
+      "vehicle_video_hint": "کارڈ کی تصویر اوپر آرٹ ورک URL میں رہتی ہے؛ داخلے پر یہ ویڈیو/Lottie چلے گی۔",
+      "vehicle_sound_url": "گاڑی کا صوتی اثر (تیار یا .mp3/.wav)",
+      "sound_none": "کوئی نہیں / ویڈیو کی اپنی آواز"
     },
     "admin_gifts": {
       "title": "Gifts & Interactive Live AR Studio",
@@ -9303,7 +9312,32 @@
       "select_gift": "Choose Gift",
       "quantity": "Quantity",
       "deactivate_title": "Deactivate Gift",
-      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?"
+      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?",
+      "animation_hint": ".mp4، .webm، .gif، .json (Lottie)، .lottie، .svg، .png کی سہولت",
+      "asset_type": "قسم",
+      "blend_mode": "ویڈیو شفافیت بلینڈ موڈ",
+      "blend_screen": "Screen — شفاف سیاہ پس منظر (#000000)",
+      "blend_normal": "Normal — عام ویڈیو",
+      "animation_duration": "دکھانے کا دورانیہ (ملی سیکنڈ)",
+      "sound_preset": "تیار صوتی اثر یا حسبِ منشا آڈیو",
+      "sound_none": "کوئی نہیں / ویڈیو کی اپنی آواز",
+      "preview_gift": "تحفے کا پیش نظارہ"
+    },
+    "gift_audio": {
+      "host_muted_badge": "تحائف کی آواز بند",
+      "host_active_badge": "تحائف کی آواز چالو",
+      "host_muted_by_host": "میزبان نے بند کیا",
+      "personal_unmuted_badge": "چالو (صرف آپ)",
+      "personal_muted_badge": "بند (صرف آپ)",
+      "tooltip_host_muted": "سب کے لیے تحائف اور گاڑیوں کے صوتی اثرات چالو کریں",
+      "tooltip_host_active": "اس سیشن میں سب کے لیے تحائف اور گاڑیوں کی آواز بند کریں",
+      "tooltip_viewer_personal_unmuted": "تحائف کی آواز صرف آپ کے آلے پر چل رہی ہے۔ میزبان کی ترتیبات کے لیے ٹیپ کریں۔",
+      "tooltip_viewer_host_muted": "میزبان نے تحائف کی آواز بند کر دی ہے۔ صرف اپنے لیے چلانے کو ٹیپ کریں۔",
+      "tooltip_viewer_personal_muted": "تحائف کی آواز صرف آپ کے آلے پر بند ہے۔ چالو کرنے کو ٹیپ کریں۔",
+      "tooltip_viewer_active": "تحائف کی آواز چالو ہے۔ صرف اپنے لیے بند کرنے کو ٹیپ کریں۔",
+      "studio_label": "تحائف اور گاڑی کی آواز",
+      "host_muted_all": "سب کے لیے بند",
+      "host_active_all": "سب کے لیے چالو"
     }
   }
 }

@@ -9247,7 +9247,16 @@
       "search_grants": "Search user, #ID, or item...",
       "no_grants": "No active store grants match this search.",
       "permanent_badge": "Permanent",
-      "revoke_btn": "Revoke"
+      "revoke_btn": "Revoke",
+      "vehicle_badge_video": "🎬 视频",
+      "vehicle_badge_animated": "✨ 动效",
+      "blend_mode": "视频透明混合模式",
+      "blend_screen": "Screen — 黑色背景透明融合 (#000000)",
+      "blend_normal": "Normal — 标准视频",
+      "vehicle_video_url": "座驾入场视频 / 动效 (.mp4, .webm, .gif, .json, .lottie)",
+      "vehicle_video_hint": "卡片缩略图仍使用上方图片链接；入场时将播放此视频或 Lottie 动效。",
+      "vehicle_sound_url": "座驾音效（预设或 .mp3/.wav）",
+      "sound_none": "无 / 使用视频原声"
     },
     "admin_gifts": {
       "title": "Gifts & Interactive Live AR Studio",
@@ -9303,7 +9312,32 @@
       "select_gift": "Choose Gift",
       "quantity": "Quantity",
       "deactivate_title": "Deactivate Gift",
-      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?"
+      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?",
+      "animation_hint": "支持 .mp4、.webm、.gif、.json (Lottie)、.lottie、.svg、.png",
+      "asset_type": "类型",
+      "blend_mode": "视频透明混合模式",
+      "blend_screen": "Screen — 黑色背景透明融合 (#000000)",
+      "blend_normal": "Normal — 标准视频",
+      "animation_duration": "显示时长（毫秒）",
+      "sound_preset": "预设音效或自定义音频",
+      "sound_none": "无 / 使用视频原声",
+      "preview_gift": "预览礼物"
+    },
+    "gift_audio": {
+      "host_muted_badge": "礼物已静音",
+      "host_active_badge": "礼物音效开启",
+      "host_muted_by_host": "主播已静音",
+      "personal_unmuted_badge": "已开启（仅自己）",
+      "personal_muted_badge": "已静音（仅自己）",
+      "tooltip_host_muted": "为所有人开启礼物与座驾音效",
+      "tooltip_host_active": "为本场所有人静音礼物与座驾音效",
+      "tooltip_viewer_personal_unmuted": "礼物音效仅在您的设备播放。点击跟随房主/主播静音设置。",
+      "tooltip_viewer_host_muted": "房主/主播已静音礼物音效。点击仅为您自己开启。",
+      "tooltip_viewer_personal_muted": "礼物音效仅在您的设备静音。点击开启。",
+      "tooltip_viewer_active": "礼物音效已开启。点击仅为您自己静音。",
+      "studio_label": "礼物与座驾音效",
+      "host_muted_all": "全员静音",
+      "host_active_all": "全员开启"
     }
   }
 }

@@ -9247,7 +9247,16 @@
       "search_grants": "ابحث بالاسم أو #المعرف أو العنصر...",
       "no_grants": "لا توجد منح نشطة مطابقة للبحث.",
       "permanent_badge": "دائم",
-      "revoke_btn": "سحب"
+      "revoke_btn": "سحب",
+      "vehicle_badge_video": "🎬 فيديو",
+      "vehicle_badge_animated": "✨ متحرك",
+      "blend_mode": "وضع شفافية خلفية الفيديو",
+      "blend_screen": "دمج Screen — إزالة الخلفية السوداء تلقائياً",
+      "blend_normal": "عادي Normal — فيديو بدون دمج",
+      "vehicle_video_url": "فيديو أو حركة دخول المركبة (.mp4, .webm, .gif, .json, .lottie)",
+      "vehicle_video_hint": "تبقى صورة البطاقة في رابط الصورة أعلاه، بينما يعمل هذا الفيديو/الحركة عند الدخول.",
+      "vehicle_sound_url": "صوت دخول المركبة (مؤثر جاهز أو .mp3/.wav)",
+      "sound_none": "بدون صوت إضافي (أو صوت الفيديو الأصلي)"
     },
     "admin_gifts": {
       "title": "استوديو إدارة الهدايا والهدايا التفاعلية للوجه",
@@ -9303,7 +9312,32 @@
       "select_gift": "اختر الهدية",
       "quantity": "الكمية",
       "deactivate_title": "تعطيل الهدية",
-      "deactivate_confirm": "هل تريد إخفاء الهدية \"{{name}}\" من القائمة النشطة؟"
+      "deactivate_confirm": "هل تريد إخفاء الهدية \"{{name}}\" من القائمة النشطة؟",
+      "animation_hint": "يدعم صيغ .mp4 و.webm و.gif و.json (Lottie) و.lottie و.svg و.png",
+      "asset_type": "النوع",
+      "blend_mode": "وضع شفافية خلفية الفيديو",
+      "blend_screen": "دمج Screen — إزالة الخلفية السوداء تلقائياً",
+      "blend_normal": "عادي Normal — فيديو بدون دمج",
+      "animation_duration": "مدة العرض (مللي ثانية)",
+      "sound_preset": "مؤثر صوتي جاهز أو ملف صوت مخصص",
+      "sound_none": "بدون صوت إضافي (أو صوت الفيديو الأصلي)",
+      "preview_gift": "معاينة الهدية"
+    },
+    "gift_audio": {
+      "host_muted_badge": "صوت الهدايا مكتوم",
+      "host_active_badge": "صوت الهدايا مفعّل",
+      "host_muted_by_host": "مكتوم من المضيف",
+      "personal_unmuted_badge": "مفعّل (لك فقط)",
+      "personal_muted_badge": "مكتوم (لك فقط)",
+      "tooltip_host_muted": "إلغاء كتم مؤثرات صوت الهدايا والمركبات للجميع",
+      "tooltip_host_active": "كتم مؤثرات صوت الهدايا والمركبات للجميع في هذه الجلسة",
+      "tooltip_viewer_personal_unmuted": "صوت الهدايا يعمل على جهازك فقط. اضغط للعودة لوضع المضيف.",
+      "tooltip_viewer_host_muted": "قام المضيف بكتم صوت الهدايا. اضغط لتشغيله لديك فقط.",
+      "tooltip_viewer_personal_muted": "صوت الهدايا مكتوم على جهازك فقط. اضغط لتشغيله.",
+      "tooltip_viewer_active": "صوت الهدايا مفعّل. اضغط لكتمه لديك فقط.",
+      "studio_label": "صوت الهدايا والمركبات",
+      "host_muted_all": "مكتوم للجميع",
+      "host_active_all": "مفعّل للجميع"
     }
   }
 }

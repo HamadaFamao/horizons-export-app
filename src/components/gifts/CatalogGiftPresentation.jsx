@@ -17,7 +17,7 @@ export default function CatalogGiftPresentation({ gift, onComplete, ...props }) 
           const result = await supabase
             .from('gift_catalog')
             .select(
-              'code,name_en,name_ar,effect_level,animation_type,metadata,icon_url,animation_asset_url,animation_asset_type,animation_duration_ms,show_in_room_overlay'
+              'code,name_en,name_ar,effect_level,animation_type,metadata,icon_url,animation_asset_url,animation_asset_type,animation_duration_ms,sound_key,show_in_room_overlay'
             )
             .eq('id', gift.gift_id)
             .abortSignal(controller.signal)

@@ -7,11 +7,15 @@ import { GIFT_CATEGORIES } from '@/lib/giftCategories';
 import { Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { isGiftRecipientUnavailable } from '@/lib/roomGiftErrors';
+import LegacyGiftMedia from '@/components/gifts/LegacyGiftMedia';
 
 const QUANTITY_PRESETS = [5, 10, 15, 20, 50, 100, 150, 250, 500, 1000];
 
 const isVideoAsset = (url) =>
   /\.(mp4|webm)(\?|#|$)/i.test(String(url || ''));
+
+const isLottieAsset = (url) =>
+  /\.(json|lottie)(\?|#|$)/i.test(String(url || ''));
 
 function getLocalizedGiftError(error, t) {
   if (isGiftRecipientUnavailable(error)) return t('s2.roomCore.hostUnavailable');
@@ -25,13 +29,44 @@ function getLocalizedGiftError(error, t) {
   return t('s2.roomCore.giftErrFailed');
 }
 
-export const GiftAsset = ({ url, alt, className }) => {
-  if (!url) return <span className="text-3xl">🎁</span>;
+export const GiftAsset = ({ url, fallbackUrl, alt, className }) => {
+  const [lottieFailed, setLottieFailed] = useState(false);
 
-  if (isVideoAsset(url)) {
+  useEffect(() => {
+    setLottieFailed(false);
+  }, [url]);
+
+  const resolvedUrl = url || fallbackUrl;
+  if (!resolvedUrl) return <span className="text-3xl">🎁</span>;
+
+  if (isLottieAsset(resolvedUrl)) {
+    if (lottieFailed && fallbackUrl && fallbackUrl !== resolvedUrl) {
+      return (
+        <img
+          src={fallbackUrl}
+          alt={alt}
+          className={className}
+          loading="lazy"
+        />
+      );
+    }
+    return (
+      <div className={className} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <LegacyGiftMedia
+          src={resolvedUrl}
+          style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+          onReady={() => {}}
+          onComplete={() => {}}
+          onError={() => setLottieFailed(true)}
+        />
+      </div>
+    );
+  }
+
+  if (isVideoAsset(resolvedUrl)) {
     return (
       <video
-        src={url}
+        src={resolvedUrl}
         className={className}
         autoPlay
         loop
@@ -44,7 +79,7 @@ export const GiftAsset = ({ url, alt, className }) => {
 
   return (
     <img
-      src={url}
+      src={resolvedUrl}
       alt={alt}
       className={className}
       loading="lazy"
@@ -585,7 +620,8 @@ export default function GiftPanel({
                     >
                       <div className="w-14 h-14 flex items-center justify-center">
                         <GiftAsset
-                          url={gift.animation_asset_url || gift.icon_url}
+                          url={gift.icon_url || gift.animation_asset_url}
+                          fallbackUrl={gift.icon_url}
                           alt={giftName}
                           className="w-full h-full object-contain"
                         />
@@ -674,6 +710,7 @@ export default function GiftPanel({
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <GiftAsset
                 url={selectedGift.animation_asset_url || selectedGift.icon_url}
+                fallbackUrl={selectedGift.icon_url}
                 alt={getGiftDisplayName(selectedGift)}
                 className="w-10 h-10 object-contain shrink-0"
               />

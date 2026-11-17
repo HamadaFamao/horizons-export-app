@@ -9247,7 +9247,16 @@
       "search_grants": "Search user, #ID, or item...",
       "no_grants": "No active store grants match this search.",
       "permanent_badge": "Permanent",
-      "revoke_btn": "Revoke"
+      "revoke_btn": "Revoke",
+      "vehicle_badge_video": "🎬 Vidéo",
+      "vehicle_badge_animated": "✨ Animé",
+      "blend_mode": "Mode de transparence vidéo",
+      "blend_screen": "Screen — Fond noir transparent (#000000)",
+      "blend_normal": "Normal — Vidéo standard",
+      "vehicle_video_url": "Vidéo / Animation d’entrée du véhicule (.mp4, .webm, .gif, .json, .lottie)",
+      "vehicle_video_hint": "La miniature reste dans l’URL d’illustration ci-dessus ; l’entrée lit cette vidéo/Lottie.",
+      "vehicle_sound_url": "Effet sonore du véhicule (prédéfini ou .mp3/.wav)",
+      "sound_none": "Aucun / Audio natif de la vidéo"
     },
     "admin_gifts": {
       "title": "Gifts & Interactive Live AR Studio",
@@ -9303,7 +9312,32 @@
       "select_gift": "Choose Gift",
       "quantity": "Quantity",
       "deactivate_title": "Deactivate Gift",
-      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?"
+      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?",
+      "animation_hint": "Prend en charge .mp4, .webm, .gif, .json (Lottie), .lottie, .svg, .png",
+      "asset_type": "Type",
+      "blend_mode": "Mode de transparence vidéo",
+      "blend_screen": "Screen — Fond noir transparent (#000000)",
+      "blend_normal": "Normal — Vidéo standard",
+      "animation_duration": "Durée d’affichage (ms)",
+      "sound_preset": "Effet sonore prédéfini ou audio personnalisé",
+      "sound_none": "Aucun / Audio natif de la vidéo",
+      "preview_gift": "Aperçu du cadeau"
+    },
+    "gift_audio": {
+      "host_muted_badge": "Cadeaux muets",
+      "host_active_badge": "Audio cadeaux actif",
+      "host_muted_by_host": "Coupé par l’hôte",
+      "personal_unmuted_badge": "Actif (vous seul)",
+      "personal_muted_badge": "Muet (vous seul)",
+      "tooltip_host_muted": "Réactiver les sons de cadeaux et véhicules pour tous",
+      "tooltip_host_active": "Couper les sons de cadeaux et véhicules pour tout le monde",
+      "tooltip_viewer_personal_unmuted": "Audio des cadeaux actif sur votre appareil uniquement. Appuyez pour suivre l’hôte.",
+      "tooltip_viewer_host_muted": "L’hôte a coupé l’audio des cadeaux. Appuyez pour l’activer pour vous seul.",
+      "tooltip_viewer_personal_muted": "Audio des cadeaux coupé sur votre appareil uniquement. Appuyez pour réactiver.",
+      "tooltip_viewer_active": "L’audio des cadeaux est actif. Appuyez pour le couper pour vous seul.",
+      "studio_label": "Audio cadeaux & véhicules",
+      "host_muted_all": "Coupé pour tous",
+      "host_active_all": "Actif pour tous"
     }
   }
 }

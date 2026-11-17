@@ -9247,7 +9247,16 @@
       "search_grants": "Search user, #ID, or item...",
       "no_grants": "No active store grants match this search.",
       "permanent_badge": "Permanent",
-      "revoke_btn": "Revoke"
+      "revoke_btn": "Revoke",
+      "vehicle_badge_video": "🎬 Video",
+      "vehicle_badge_animated": "✨ Animert",
+      "blend_mode": "Gjennomsiktig videoblandingsmodus",
+      "blend_screen": "Screen — Gjennomsiktig svart bakgrunn (#000000)",
+      "blend_normal": "Normal — Standard video",
+      "vehicle_video_url": "Inngangsvideo / animasjon for kjøretøy (.mp4, .webm, .gif, .json, .lottie)",
+      "vehicle_video_hint": "Kortbildet blir i grafikk-URL-en over; inngangseffekten spiller denne videoen/Lottie-filen.",
+      "vehicle_sound_url": "Kjøretøylyd (forhåndsinnstilling eller .mp3/.wav)",
+      "sound_none": "Ingen / Videoens egen lyd"
     },
     "admin_gifts": {
       "title": "Gifts & Interactive Live AR Studio",
@@ -9303,7 +9312,32 @@
       "select_gift": "Choose Gift",
       "quantity": "Quantity",
       "deactivate_title": "Deactivate Gift",
-      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?"
+      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?",
+      "animation_hint": "Støtter .mp4, .webm, .gif, .json (Lottie), .lottie, .svg, .png",
+      "asset_type": "Type",
+      "blend_mode": "Gjennomsiktig videoblandingsmodus",
+      "blend_screen": "Screen — Gjennomsiktig svart bakgrunn (#000000)",
+      "blend_normal": "Normal — Standard video",
+      "animation_duration": "Visningsvarighet (ms)",
+      "sound_preset": "Lydforhåndsinnstilling eller egen lydfil",
+      "sound_none": "Ingen / Videoens egen lyd",
+      "preview_gift": "Forhåndsvis gave"
+    },
+    "gift_audio": {
+      "host_muted_badge": "Gaver dempet",
+      "host_active_badge": "Gavelyd på",
+      "host_muted_by_host": "Dempet av vert",
+      "personal_unmuted_badge": "På (kun for deg)",
+      "personal_muted_badge": "Dempet (kun for deg)",
+      "tooltip_host_muted": "Slå på gave- og kjøretøylyder for alle",
+      "tooltip_host_active": "Demp gave- og kjøretøylyder for alle i denne økten",
+      "tooltip_viewer_personal_unmuted": "Gavelyd spilles kun på din enhet. Trykk for å følge vertens demping.",
+      "tooltip_viewer_host_muted": "Verten dempet gavelyd. Trykk for å slå på kun for deg.",
+      "tooltip_viewer_personal_muted": "Gavelyd dempet kun på din enhet. Trykk for å slå på.",
+      "tooltip_viewer_active": "Gavelyd er på. Trykk for å dempe kun for deg.",
+      "studio_label": "Gave- og kjøretøylyd",
+      "host_muted_all": "Dempet for alle",
+      "host_active_all": "På for alle"
     }
   }
 }

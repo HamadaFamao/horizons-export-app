@@ -9247,7 +9247,16 @@
       "search_grants": "Search user, #ID, or item...",
       "no_grants": "No active store grants match this search.",
       "permanent_badge": "Permanent",
-      "revoke_btn": "Revoke"
+      "revoke_btn": "Revoke",
+      "vehicle_badge_video": "🎬 Video",
+      "vehicle_badge_animated": "✨ Animasi",
+      "blend_mode": "Mode Transparansi Video",
+      "blend_screen": "Screen — Latar Hitam Transparan (#000000)",
+      "blend_normal": "Normal — Video Standar",
+      "vehicle_video_url": "Video / Animasi Masuk Kendaraan (.mp4, .webm, .gif, .json, .lottie)",
+      "vehicle_video_hint": "Thumbnail kartu tetap di URL Karya di atas; animasi masuk memutar video/Lottie ini.",
+      "vehicle_sound_url": "Efek Suara Kendaraan (Preset atau .mp3/.wav)",
+      "sound_none": "Tidak ada / Audio Bawaan Video"
     },
     "admin_gifts": {
       "title": "Gifts & Interactive Live AR Studio",
@@ -9303,7 +9312,32 @@
       "select_gift": "Choose Gift",
       "quantity": "Quantity",
       "deactivate_title": "Deactivate Gift",
-      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?"
+      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?",
+      "animation_hint": "Mendukung .mp4, .webm, .gif, .json (Lottie), .lottie, .svg, .png",
+      "asset_type": "Tipe",
+      "blend_mode": "Mode Transparansi Video",
+      "blend_screen": "Screen — Latar Hitam Transparan (#000000)",
+      "blend_normal": "Normal — Video Standar",
+      "animation_duration": "Durasi Tampil (ms)",
+      "sound_preset": "Preset Efek Suara atau Audio Kustom",
+      "sound_none": "Tidak ada / Audio Bawaan Video",
+      "preview_gift": "Pratinjau Hadiah"
+    },
+    "gift_audio": {
+      "host_muted_badge": "Audio hadiah bisu",
+      "host_active_badge": "Audio hadiah aktif",
+      "host_muted_by_host": "Dibisukan host",
+      "personal_unmuted_badge": "Aktif (Anda saja)",
+      "personal_muted_badge": "Bisu (Anda saja)",
+      "tooltip_host_muted": "Aktifkan efek suara hadiah & kendaraan untuk semua orang",
+      "tooltip_host_active": "Bisukan efek suara hadiah & kendaraan untuk semua orang di sesi ini",
+      "tooltip_viewer_personal_unmuted": "Audio hadiah diputar di perangkat Anda saja. Ketuk untuk mengikuti host.",
+      "tooltip_viewer_host_muted": "Host membisukan audio hadiah. Ketuk untuk mengaktifkan bagi Anda saja.",
+      "tooltip_viewer_personal_muted": "Audio hadiah dibisukan di perangkat Anda saja. Ketuk untuk mengaktifkan.",
+      "tooltip_viewer_active": "Audio hadiah aktif. Ketuk untuk membisukan bagi Anda saja.",
+      "studio_label": "Audio Hadiah & Kendaraan",
+      "host_muted_all": "Bisu untuk semua",
+      "host_active_all": "Aktif untuk semua"
     }
   }
 }

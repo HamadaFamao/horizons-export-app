@@ -9247,7 +9247,16 @@
       "search_grants": "Search user, #ID, or item...",
       "no_grants": "No active store grants match this search.",
       "permanent_badge": "Permanent",
-      "revoke_btn": "Revoke"
+      "revoke_btn": "Revoke",
+      "vehicle_badge_video": "🎬 Video",
+      "vehicle_badge_animated": "✨ Geanimeerd",
+      "blend_mode": "Video-transparantiemodus",
+      "blend_screen": "Screen — Transparante zwarte achtergrond (#000000)",
+      "blend_normal": "Normal — Standaardvideo",
+      "vehicle_video_url": "Voertuig-entreegvideo / animatie (.mp4, .webm, .gif, .json, .lottie)",
+      "vehicle_video_hint": "Kaartminiatuur blijft in de afbeeldings-URL hierboven; de entree speelt deze video/Lottie af.",
+      "vehicle_sound_url": "Voertuig-geluidseffect (preset of .mp3/.wav)",
+      "sound_none": "Geen / Origineel videogeluid"
     },
     "admin_gifts": {
       "title": "Gifts & Interactive Live AR Studio",
@@ -9303,7 +9312,32 @@
       "select_gift": "Choose Gift",
       "quantity": "Quantity",
       "deactivate_title": "Deactivate Gift",
-      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?"
+      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?",
+      "animation_hint": "Ondersteunt .mp4, .webm, .gif, .json (Lottie), .lottie, .svg, .png",
+      "asset_type": "Type",
+      "blend_mode": "Video-transparantiemodus",
+      "blend_screen": "Screen — Transparante zwarte achtergrond (#000000)",
+      "blend_normal": "Normal — Standaardvideo",
+      "animation_duration": "Weergaveduur (ms)",
+      "sound_preset": "Geluidseffect-preset of eigen audio",
+      "sound_none": "Geen / Origineel videogeleid",
+      "preview_gift": "Cadeau bekijken"
+    },
+    "gift_audio": {
+      "host_muted_badge": "Cadeaus gedempt",
+      "host_active_badge": "Cadeau-audio aan",
+      "host_muted_by_host": "Gedempt door host",
+      "personal_unmuted_badge": "Aan (alleen jij)",
+      "personal_muted_badge": "Gedempt (alleen jij)",
+      "tooltip_host_muted": "Schakel geluidseffecten voor cadeaus en voertuigen voor iedereen in",
+      "tooltip_host_active": "Demp geluidseffecten voor cadeaus en voertuigen voor iedereen in deze sessie",
+      "tooltip_viewer_personal_unmuted": "Cadeau-audio speelt alleen op jouw apparaat. Tik om de host te volgen.",
+      "tooltip_viewer_host_muted": "Host heeft cadeau-audio gedempt. Tik om alleen voor jezelf aan te zetten.",
+      "tooltip_viewer_personal_muted": "Cadeau-audio alleen op jouw apparaat gedempt. Tik om aan te zetten.",
+      "tooltip_viewer_active": "Cadeau-audio staat aan. Tik om alleen voor jezelf te dempen.",
+      "studio_label": "Cadeau- & voertuigaudio",
+      "host_muted_all": "Gedempt voor iedereen",
+      "host_active_all": "Aan voor iedereen"
     }
   }
 }

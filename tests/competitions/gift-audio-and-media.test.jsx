@@ -1,0 +1,1039 @@
+import test, { describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import React, { act } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createRoot } from 'react-dom/client';
+import i18next from 'i18next';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
+
+import {
+  resolveEffectiveMuted,
+  GiftAudioProvider,
+  useGiftAudio,
+  GiftAudioControlPill,
+} from '../../src/contexts/GiftAudioContext.jsx';
+import {
+  GIFT_SOUND_PRESETS,
+  isTrustedSoundUrl,
+  playGiftSound,
+} from '../../src/lib/giftSoundEngine.js';
+import {
+  giftMediaKind,
+  giftPresentation,
+} from '../../src/lib/giftPresentation.js';
+import { supabase } from '../../src/lib/supabaseClient.js';
+
+let i18nReady = null;
+function getTestI18n() {
+  if (!i18nReady) {
+    const inst = i18next.createInstance();
+    i18nReady = inst
+      .use(initReactI18next)
+      .init({
+        lng: 'en',
+        fallbackLng: 'en',
+        resources: { en: { translation: {} } },
+        interpolation: { escapeValue: false },
+      })
+      .then(() => inst);
+  }
+  return i18nReady;
+}
+
+function installDomShim() {
+  const prev = {
+    IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT,
+    Element: globalThis.Element,
+    HTMLElement: globalThis.HTMLElement,
+    HTMLIFrameElement: globalThis.HTMLIFrameElement,
+    SVGElement: globalThis.SVGElement,
+    Node: globalThis.Node,
+    document: globalThis.document,
+    window: globalThis.window,
+    matchMedia: globalThis.matchMedia,
+    getComputedStyle: globalThis.getComputedStyle,
+    requestAnimationFrame: globalThis.requestAnimationFrame,
+    cancelAnimationFrame: globalThis.cancelAnimationFrame,
+    AudioContext: globalThis.AudioContext,
+    location: globalThis.location,
+    localStorage: globalThis.localStorage,
+    sessionStorage: globalThis.sessionStorage,
+    addEventListener: globalThis.addEventListener,
+    removeEventListener: globalThis.removeEventListener,
+  };
+
+  class FakeStyle {
+    setProperty(k, v) {
+      this[k] = v;
+    }
+    removeProperty(k) {
+      delete this[k];
+    }
+  }
+
+  class FakeNode {
+    constructor(nodeType, nodeName) {
+      this.nodeType = nodeType;
+      this.nodeName = nodeName;
+      this.tagName = nodeName;
+      this.childNodes = [];
+      this.parentNode = null;
+      this.ownerDocument = null;
+      this._listeners = new Map();
+    }
+    get firstChild() {
+      return this.childNodes[0] || null;
+    }
+    get lastChild() {
+      return this.childNodes[this.childNodes.length - 1] || null;
+    }
+    get nextSibling() {
+      if (!this.parentNode) return null;
+      const idx = this.parentNode.childNodes.indexOf(this);
+      return idx >= 0 ? this.parentNode.childNodes[idx + 1] || null : null;
+    }
+    get previousSibling() {
+      if (!this.parentNode) return null;
+      const idx = this.parentNode.childNodes.indexOf(this);
+      return idx > 0 ? this.parentNode.childNodes[idx - 1] || null : null;
+    }
+    appendChild(child) {
+      return this.insertBefore(child, null);
+    }
+    insertBefore(child, ref) {
+      if (child.nodeType === 11) {
+        const children = [...child.childNodes];
+        for (const c of children) this.insertBefore(c, ref);
+        return child;
+      }
+      if (child.parentNode) child.parentNode.removeChild(child);
+      child.parentNode = this;
+      if (!ref) {
+        this.childNodes.push(child);
+      } else {
+        const idx = this.childNodes.indexOf(ref);
+        if (idx === -1) this.childNodes.push(child);
+        else this.childNodes.splice(idx, 0, child);
+      }
+      return child;
+    }
+    removeChild(child) {
+      const idx = this.childNodes.indexOf(child);
+      if (idx !== -1) this.childNodes.splice(idx, 1);
+      child.parentNode = null;
+      return child;
+    }
+    contains(node) {
+      let cur = node;
+      while (cur) {
+        if (cur === this) return true;
+        cur = cur.parentNode;
+      }
+      return false;
+    }
+    addEventListener(type, fn) {
+      if (!this._listeners.has(type)) this._listeners.set(type, new Set());
+      this._listeners.get(type).add(fn);
+    }
+    removeEventListener(type, fn) {
+      this._listeners.get(type)?.delete(fn);
+    }
+    dispatchEvent(ev) {
+      ev.target = ev.target || this;
+      ev.currentTarget = this;
+      for (const fn of [...(this._listeners.get(ev.type) || [])]) {
+        fn(ev);
+      }
+      if (ev.bubbles && this.parentNode) {
+        this.parentNode.dispatchEvent(ev);
+      }
+      return true;
+    }
+  }
+
+  class FakeElement extends FakeNode {
+    constructor(tag, ns = 'http://www.w3.org/1999/xhtml') {
+      super(1, ns === 'http://www.w3.org/2000/svg' ? tag : tag.toUpperCase());
+      this.attributes = new Map();
+      this.style = new FakeStyle();
+      this.namespaceURI = ns;
+      this._muted = false;
+      this.paused = true;
+      this.ended = false;
+      this.currentTime = 0;
+      this.videoWidth = 1080;
+      this.videoHeight = 1920;
+      this.naturalWidth = 512;
+      this.naturalHeight = 512;
+      this.classList = {
+        add: (...names) => {
+          const cur = new Set((this.className || '').split(/\s+/).filter(Boolean));
+          for (const n of names) cur.add(n);
+          this.className = [...cur].join(' ');
+        },
+        remove: (...names) => {
+          const cur = new Set((this.className || '').split(/\s+/).filter(Boolean));
+          for (const n of names) cur.delete(n);
+          this.className = [...cur].join(' ');
+        },
+        toggle: (name, force) => {
+          const cur = new Set((this.className || '').split(/\s+/).filter(Boolean));
+          const has = cur.has(name);
+          const next = force === undefined ? !has : Boolean(force);
+          if (next) cur.add(name);
+          else cur.delete(name);
+          this.className = [...cur].join(' ');
+          return next;
+        },
+        contains: (name) => (this.className || '').split(/\s+/).includes(name),
+      };
+    }
+    get muted() {
+      return this._muted;
+    }
+    set muted(v) {
+      this._muted = Boolean(v);
+    }
+    get className() {
+      return this.attributes.get('class') || '';
+    }
+    set className(v) {
+      this.attributes.set('class', String(v));
+    }
+    setAttribute(k, v) {
+      this.attributes.set(k, String(v));
+      if (k === 'muted') this._muted = true;
+    }
+    removeAttribute(k) {
+      this.attributes.delete(k);
+      if (k === 'muted') this._muted = false;
+    }
+    getAttribute(k) {
+      return this.attributes.has(k) ? this.attributes.get(k) : null;
+    }
+    hasAttribute(k) {
+      return this.attributes.has(k);
+    }
+    getBoundingClientRect() {
+      return { left: 0, top: 0, width: 390, height: 844, right: 390, bottom: 844 };
+    }
+    getBBox() {
+      return { x: 0, y: 0, width: 512, height: 512 };
+    }
+    getTotalLength() {
+      return 100;
+    }
+    getPointAtLength() {
+      return { x: 0, y: 0 };
+    }
+    getContext() {
+      return {
+        clearRect() {},
+        save() {},
+        restore() {},
+        beginPath() {},
+        closePath() {},
+        moveTo() {},
+        lineTo() {},
+        arc() {},
+        fill() {},
+        stroke() {},
+        translate() {},
+        scale() {},
+        rotate() {},
+        drawImage() {},
+        fillRect() {},
+        createLinearGradient() {
+          return { addColorStop() {} };
+        },
+        createRadialGradient() {
+          return { addColorStop() {} };
+        },
+        measureText() {
+          return { width: 10 };
+        },
+      };
+    }
+    querySelectorAll(sel) {
+      return this.queryBySelector(sel);
+    }
+    querySelector(sel) {
+      return this.queryBySelector(sel)[0] || null;
+    }
+    queryBySelector(sel) {
+      const out = [];
+      const attrMatch = /^\[([^\]=]+)(?:="([^"]*)")?\]$/.exec(sel);
+      const walk = (n) => {
+        if (n.nodeType === 1) {
+          if (attrMatch) {
+            const [, attr, val] = attrMatch;
+            if (val === undefined ? n.hasAttribute(attr) : n.getAttribute(attr) === val) {
+              out.push(n);
+            }
+          } else if (sel.startsWith('.')) {
+            const cls = sel.slice(1);
+            if ((n.className || '').split(/\s+/).includes(cls)) out.push(n);
+          } else if (n.tagName.toLowerCase() === sel.toLowerCase()) {
+            out.push(n);
+          }
+        }
+        for (const c of n.childNodes) walk(c);
+      };
+      for (const c of this.childNodes) walk(c);
+      return out;
+    }
+    play() {
+      this.paused = false;
+      return Promise.resolve();
+    }
+    pause() {
+      this.paused = true;
+    }
+    load() {}
+    animate() {
+      return { cancel() {} };
+    }
+    focus() {}
+    click() {
+      this.dispatchEvent({ type: 'click', bubbles: true, preventDefault() {} });
+    }
+    set innerHTML(v) {
+      this._innerHTML = String(v);
+      this.childNodes = [];
+    }
+    get innerHTML() {
+      return this._innerHTML || '';
+    }
+    set textContent(v) {
+      if (v === '' || v == null) {
+        this.childNodes = [];
+      } else {
+        const tn = new FakeNode(3, '#text');
+        tn.nodeValue = String(v);
+        tn.ownerDocument = this.ownerDocument;
+        this.childNodes = [tn];
+      }
+    }
+    get textContent() {
+      return this.childNodes
+        .map((c) => (c.nodeType === 3 ? c.nodeValue : c.textContent))
+        .join('');
+    }
+  }
+
+  const doc = new FakeNode(9, '#document');
+  doc.documentElement = new FakeElement('html');
+  doc.documentElement.clientWidth = 390;
+  doc.documentElement.clientHeight = 844;
+  doc.head = new FakeElement('head');
+  doc.body = new FakeElement('body');
+  doc.documentElement.appendChild(doc.head);
+  doc.documentElement.appendChild(doc.body);
+  doc.hidden = false;
+  doc.createElement = (tag) => {
+    const el = new FakeElement(tag);
+    el.ownerDocument = doc;
+    return el;
+  };
+  doc.createElementNS = (ns, tag) => {
+    const el = new FakeElement(tag, ns);
+    el.ownerDocument = doc;
+    return el;
+  };
+  doc.createTextNode = (t) => {
+    const n = new FakeNode(3, '#text');
+    n.nodeValue = String(t);
+    n.ownerDocument = doc;
+    return n;
+  };
+  doc.createComment = (t) => {
+    const n = new FakeNode(8, '#comment');
+    n.nodeValue = String(t);
+    n.ownerDocument = doc;
+    return n;
+  };
+  doc.createDocumentFragment = () => {
+    const n = new FakeNode(11, '#document-fragment');
+    n.ownerDocument = doc;
+    return n;
+  };
+  doc.querySelectorAll = (sel) => doc.documentElement.querySelectorAll(sel);
+  doc.querySelector = (sel) => doc.documentElement.querySelector(sel);
+  doc.getElementsByTagName = (tag) => doc.documentElement.querySelectorAll(tag);
+  doc.body.ownerDocument = doc;
+  doc.head.ownerDocument = doc;
+  doc.documentElement.ownerDocument = doc;
+  doc.activeElement = doc.body;
+  doc.defaultView = globalThis;
+
+  class FakeIFrameElement extends FakeElement {}
+
+  const gainLog = [];
+  class FakeGainNode {
+    constructor() {
+      this.gain = {
+        value: 0,
+        setValueAtTime: (v) => {
+          this.gain.value = v;
+          gainLog.push(v);
+        },
+        linearRampToValueAtTime: (v) => {
+          this.gain.value = v;
+        },
+        exponentialRampToValueAtTime: (v) => {
+          this.gain.value = v;
+        },
+        cancelScheduledValues: () => {},
+      };
+    }
+    connect() {}
+    disconnect() {}
+  }
+  class FakeAudioContext {
+    constructor() {
+      this.state = 'running';
+      this.currentTime = 1;
+      this.destination = {};
+      this.sampleRate = 44100;
+    }
+    createGain() {
+      return new FakeGainNode();
+    }
+    createOscillator() {
+      return {
+        type: 'sine',
+        frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+        connect() {},
+        disconnect() {},
+        start() {},
+        stop() {},
+      };
+    }
+    createBiquadFilter() {
+      return {
+        type: 'lowpass',
+        frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+        connect() {},
+      };
+    }
+    resume() {
+      return Promise.resolve();
+    }
+  }
+
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  globalThis.Element = FakeElement;
+  globalThis.HTMLElement = FakeElement;
+  globalThis.HTMLIFrameElement = FakeIFrameElement;
+  globalThis.SVGElement = FakeElement;
+  globalThis.Node = FakeNode;
+  globalThis.document = doc;
+  globalThis.window = globalThis;
+  globalThis.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {} });
+  globalThis.getComputedStyle = () => ({ visibility: 'visible', display: 'block' });
+  globalThis.requestAnimationFrame = (cb) => setTimeout(() => cb(performance.now()), 16);
+  globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
+  globalThis.AudioContext = FakeAudioContext;
+  globalThis.location = { search: '', pathname: '/', href: 'http://localhost/', origin: 'http://localhost' };
+  const mkStorage = () => {
+    const map = new Map();
+    return {
+      getItem: (k) => (map.has(k) ? map.get(k) : null),
+      setItem: (k, v) => map.set(String(k), String(v)),
+      removeItem: (k) => map.delete(k),
+      clear: () => map.clear(),
+    };
+  };
+  globalThis.localStorage = mkStorage();
+  globalThis.sessionStorage = mkStorage();
+  const winListeners = new Map();
+  globalThis.addEventListener = (type, fn) => {
+    if (!winListeners.has(type)) winListeners.set(type, new Set());
+    winListeners.get(type).add(fn);
+  };
+  globalThis.removeEventListener = (type, fn) => {
+    winListeners.get(type)?.delete(fn);
+  };
+
+  return {
+    doc,
+    gainLog,
+    restore() {
+      for (const [k, v] of Object.entries(prev)) {
+        if (v === undefined) delete globalThis[k];
+        else globalThis[k] = v;
+      }
+    },
+  };
+}
+
+function createMockSupabase(initialHostMuted = false) {
+  let hostMutedState = initialHostMuted;
+  const rpcCalls = [];
+  const broadcastsSent = [];
+  const channels = new Map();
+
+  const origRpc = supabase.rpc;
+  const origChannel = supabase.channel;
+  const origRemoveChannel = supabase.removeChannel;
+
+  supabase.rpc = async (fn, params) => {
+    rpcCalls.push({ fn, params });
+    if (fn === 'get_surface_gift_audio_muted') {
+      return { data: { host_muted: hostMutedState }, error: null };
+    }
+    if (fn === 'set_surface_gift_audio_muted') {
+      hostMutedState = Boolean(params?.p_muted);
+      return {
+        data: {
+          success: true,
+          surface: params?.p_surface,
+          context_id: params?.p_context_id,
+          host_muted: hostMutedState,
+        },
+        error: null,
+      };
+    }
+    return { data: null, error: null };
+  };
+
+  supabase.channel = (name) => {
+    const handlers = { broadcast: [], postgres_changes: [] };
+    const ch = {
+      name,
+      on(type, filter, cb) {
+        if (type === 'broadcast') handlers.broadcast.push({ filter, cb });
+        if (type === 'postgres_changes') handlers.postgres_changes.push({ filter, cb });
+        return ch;
+      },
+      subscribe() {
+        return ch;
+      },
+      async send(msg) {
+        broadcastsSent.push({ channel: name, msg });
+        return 'ok';
+      },
+      emitBroadcast(event, payload) {
+        for (const h of handlers.broadcast) {
+          if (!h.filter?.event || h.filter.event === event) {
+            h.cb({ payload });
+          }
+        }
+      },
+      emitPostgresChange(newRow) {
+        for (const h of handlers.postgres_changes) {
+          h.cb({ new: newRow });
+        }
+      },
+    };
+    channels.set(name, ch);
+    return ch;
+  };
+
+  supabase.removeChannel = async (ch) => {
+    if (ch?.name) channels.delete(ch.name);
+    return 'ok';
+  };
+
+  return {
+    rpcCalls,
+    broadcastsSent,
+    channels,
+    restore() {
+      supabase.rpc = origRpc;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+    },
+  };
+}
+
+test('resolveEffectiveMuted implements exact host vs personal mute truth table', () => {
+  assert.equal(resolveEffectiveMuted(false, null), false);
+  assert.equal(resolveEffectiveMuted(true, null), true);
+  assert.equal(resolveEffectiveMuted(true, 'unmuted'), false);
+  assert.equal(resolveEffectiveMuted(false, 'muted'), true);
+  assert.equal(resolveEffectiveMuted(true, 'muted'), true);
+  assert.equal(resolveEffectiveMuted(false, 'unmuted'), false);
+});
+
+test('GiftAudioProvider & useGiftAudio remain SSR-safe outside browser', async () => {
+  const testI18n = await getTestI18n();
+  function Probe() {
+    const ctx = useGiftAudio();
+    return (
+      <div
+        data-effective={String(ctx.effectiveMuted)}
+        data-host={String(ctx.hostMuted)}
+        data-override={String(ctx.personalOverride)}
+        data-is-host={String(ctx.isHost)}
+      />
+    );
+  }
+  const outsideHtml = renderToStaticMarkup(<Probe />);
+  assert.match(outsideHtml, /data-effective="false"/);
+  assert.match(outsideHtml, /data-host="false"/);
+  assert.match(outsideHtml, /data-override="null"/);
+  assert.match(outsideHtml, /data-is-host="false"/);
+
+  const insideSsrHtml = renderToStaticMarkup(
+    <I18nextProvider i18n={testI18n}>
+      <GiftAudioProvider surface="room" contextId="00000000-0000-4000-8000-000000000001" isHost>
+        <GiftAudioControlPill compact />
+      </GiftAudioProvider>
+    </I18nextProvider>
+  );
+  assert.match(insideSsrHtml, /data-surface="room"/);
+  assert.match(insideSsrHtml, /data-muted="false"/);
+});
+
+test('isTrustedSoundUrl & playGiftSound SSR no-op validation', () => {
+  assert.equal(isTrustedSoundUrl('/sounds/chime.mp3'), true);
+  assert.equal(
+    isTrustedSoundUrl('https://demo.supabase.co/storage/v1/object/public/gifts/sfx.mp3'),
+    true
+  );
+  assert.equal(isTrustedSoundUrl('//evil.example/a.mp3'), false);
+  assert.equal(isTrustedSoundUrl('/sounds/../secret.mp3'), false);
+  assert.equal(isTrustedSoundUrl('https://evil.example/storage/v1/object/public/a.mp3'), false);
+  assert.equal(isTrustedSoundUrl('http://demo.supabase.co/storage/v1/object/public/a.mp3'), false);
+  assert.equal(GIFT_SOUND_PRESETS.includes('engine_rev'), true);
+  assert.equal(GIFT_SOUND_PRESETS.includes('lion_roar'), true);
+
+  const noop = playGiftSound('chime_soft', { muted: false });
+  assert.equal(typeof noop.setMuted, 'function');
+  assert.equal(typeof noop.stop, 'function');
+  noop.setMuted(true);
+  noop.stop();
+});
+
+test('Every file in public/gifts/lottie/*.json parses cleanly with valid Bodymovin fields', () => {
+  const lottieDir = path.resolve('public/gifts/lottie');
+  const files = fs.readdirSync(lottieDir).filter((f) => f.endsWith('.json'));
+  assert.ok(files.length >= 37, `Expected >= 37 Lottie JSON files, got ${files.length}`);
+  for (const file of files) {
+    const raw = fs.readFileSync(path.join(lottieDir, file), 'utf8');
+    const data = JSON.parse(raw);
+    assert.equal(typeof data.v, 'string', `${file}: missing string v`);
+    assert.ok(data.v.length > 0, `${file}: empty v`);
+    assert.equal(typeof data.fr, 'number', `${file}: missing numeric fr`);
+    assert.ok(data.fr > 0, `${file}: fr must be > 0`);
+    assert.equal(typeof data.ip, 'number', `${file}: missing numeric ip`);
+    assert.equal(typeof data.op, 'number', `${file}: missing numeric op`);
+    assert.ok(data.op > data.ip, `${file}: op must be > ip`);
+    assert.equal(typeof data.w, 'number', `${file}: missing numeric w`);
+    assert.equal(typeof data.h, 'number', `${file}: missing numeric h`);
+    assert.ok(data.w > 0 && data.h > 0, `${file}: dimensions must be > 0`);
+    assert.ok(Array.isArray(data.layers) && data.layers.length > 0, `${file}: non-empty layers required`);
+  }
+});
+
+test('giftPresentation clamps duration up to 10000ms and detects Lottie legacy media', () => {
+  assert.equal(giftMediaKind('/gifts/lottie/famo-espresso.json', 'application/json'), 'legacy');
+  assert.equal(giftMediaKind('/gifts/video/dragon.mp4', 'video/mp4'), 'video');
+  assert.equal(
+    giftPresentation({ animation_asset_url: '/a.mp4', animation_duration_ms: 8000 }).durationMs,
+    8000
+  );
+  assert.equal(
+    giftPresentation({ animation_asset_url: '/a.mp4', animation_duration_ms: 15000 }).durationMs,
+    10000
+  );
+});
+
+describe('Mounted DOM audio & media player verification', () => {
+  let shim;
+  let testI18n;
+  let GiftPresentation;
+  let VehicleEntranceOverlay;
+  let safeVehicleMediaUrl;
+  let vehicleMediaKind;
+
+  before(async () => {
+    shim = installDomShim();
+    testI18n = await getTestI18n();
+    ({ default: GiftPresentation } = await import('../../src/components/gifts/GiftPresentation.jsx'));
+    ({
+      default: VehicleEntranceOverlay,
+      safeVehicleMediaUrl,
+      vehicleMediaKind,
+    } = await import('../../src/components/cosmetics/VehicleEntranceOverlay.jsx'));
+  });
+
+  after(() => {
+    shim?.restore();
+  });
+
+  test('playGiftSound synthesizes Web Audio presets and zeroes master gain on setMuted(true) & stop()', () => {
+    shim.gainLog.length = 0;
+    const handle = playGiftSound('chime_soft', { muted: false, volume: 0.6 });
+    assert.ok(shim.gainLog.includes(0.6), 'Expected initial gain to be 0.6');
+    handle.setMuted(true);
+    assert.equal(shim.gainLog.at(-1), 0, 'Expected gain to drop to 0 on setMuted(true)');
+    handle.setMuted(false);
+    assert.equal(shim.gainLog.at(-1), 0.6, 'Expected gain to restore to 0.6 on setMuted(false)');
+    handle.stop();
+    assert.equal(shim.gainLog.at(-1), 0, 'Expected gain to silence to 0 on stop()');
+  });
+
+  test('GiftAudioProvider lifecycle: host mute mutes viewers, viewer override is local only, host false->true resets viewer override', async () => {
+    const mockSupa = createMockSupabase(false);
+    const hostMount = shim.doc.createElement('div');
+    const viewerMount = shim.doc.createElement('div');
+    shim.doc.body.appendChild(hostMount);
+    shim.doc.body.appendChild(viewerMount);
+
+    let hostCtx = null;
+    let viewerCtx = null;
+    function Capture({ onCtx }) {
+      const ctx = useGiftAudio();
+      onCtx(ctx);
+      return <GiftAudioControlPill compact />;
+    }
+
+    const hostRoot = createRoot(hostMount);
+    const viewerRoot = createRoot(viewerMount);
+
+    let mountedOk = false;
+    try {
+      await act(async () => {
+        hostRoot.render(
+          <I18nextProvider i18n={testI18n}>
+            <GiftAudioProvider surface="room" contextId="11111111-1111-4111-8111-111111111111" isHost userId="host-1">
+              <Capture onCtx={(c) => { hostCtx = c; }} />
+            </GiftAudioProvider>
+          </I18nextProvider>
+        );
+        viewerRoot.render(
+          <I18nextProvider i18n={testI18n}>
+            <GiftAudioProvider surface="room" contextId="11111111-1111-4111-8111-111111111111" isHost={false} userId="viewer-1">
+              <Capture onCtx={(c) => { viewerCtx = c; }} />
+            </GiftAudioProvider>
+          </I18nextProvider>
+        );
+      });
+      mountedOk = true;
+
+      assert.equal(hostCtx.effectiveMuted, false);
+      assert.equal(viewerCtx.effectiveMuted, false);
+
+      // Viewer locally mutes while host is active (does NOT invoke host RPC)
+      const rpcCountBeforeViewer = mockSupa.rpcCalls.filter((c) => c.fn === 'set_surface_gift_audio_muted').length;
+      await act(async () => {
+        viewerCtx.togglePersonalMute();
+      });
+      assert.equal(viewerCtx.personalOverride, 'muted');
+      assert.equal(viewerCtx.effectiveMuted, true);
+      assert.equal(hostCtx.effectiveMuted, false);
+      assert.equal(
+        mockSupa.rpcCalls.filter((c) => c.fn === 'set_surface_gift_audio_muted').length,
+        rpcCountBeforeViewer
+      );
+
+      // Host mutes everyone via toggleHostMute()
+      let toggled = false;
+      await act(async () => {
+        toggled = await hostCtx.toggleHostMute();
+      });
+      assert.equal(toggled, true);
+      assert.equal(hostCtx.hostMuted, true);
+      assert.equal(hostCtx.effectiveMuted, true);
+      assert.equal(mockSupa.broadcastsSent.at(-1)?.msg?.event, 'gift_audio_state');
+      assert.equal(mockSupa.broadcastsSent.at(-1)?.msg?.payload?.host_muted, true);
+
+      // Deliver broadcast to viewer -> hostMuted false->true resets viewer's personalOverride and mutes viewer
+      const roomChannel = mockSupa.channels.get('gift-audio:room:11111111-1111-4111-8111-111111111111');
+      await act(async () => {
+        roomChannel.emitBroadcast('gift_audio_state', {
+          surface: 'room',
+          context_id: '11111111-1111-4111-8111-111111111111',
+          host_muted: true,
+        });
+      });
+      assert.equal(viewerCtx.hostMuted, true);
+      assert.equal(viewerCtx.personalOverride, null);
+      assert.equal(viewerCtx.effectiveMuted, true);
+
+      // Viewer unmutes locally only while host remains muted
+      await act(async () => {
+        viewerCtx.togglePersonalMute();
+      });
+      assert.equal(viewerCtx.hostMuted, true);
+      assert.equal(viewerCtx.personalOverride, 'unmuted');
+      assert.equal(viewerCtx.effectiveMuted, false);
+      assert.equal(hostCtx.effectiveMuted, true);
+
+      // Host unmutes -> clears viewer's 'unmuted' override back to null
+      await act(async () => {
+        roomChannel.emitPostgresChange({
+          surface: 'room',
+          context_id: '11111111-1111-4111-8111-111111111111',
+          host_muted: false,
+        });
+      });
+      assert.equal(viewerCtx.hostMuted, false);
+      assert.equal(viewerCtx.personalOverride, null);
+      assert.equal(viewerCtx.effectiveMuted, false);
+
+      // Viewer mutes locally, then host goes false -> true again -> viewer override resets to null
+      await act(async () => {
+        viewerCtx.togglePersonalMute();
+      });
+      assert.equal(viewerCtx.personalOverride, 'muted');
+      await act(async () => {
+        roomChannel.emitBroadcast('gift_audio_state', {
+          surface: 'room',
+          context_id: '11111111-1111-4111-8111-111111111111',
+          host_muted: true,
+        });
+      });
+      assert.equal(viewerCtx.hostMuted, true);
+      assert.equal(viewerCtx.personalOverride, null);
+      assert.equal(viewerCtx.effectiveMuted, true);
+    } finally {
+      if (mountedOk) {
+        await act(async () => {
+          hostRoot.unmount();
+          viewerRoot.unmount();
+        });
+      }
+      hostMount.parentNode?.removeChild(hostMount);
+      viewerMount.parentNode?.removeChild(viewerMount);
+      mockSupa.restore();
+    }
+  });
+
+  test('GiftPresentation respects effectiveMuted on <video>, applies screen blendMode by default, and renders LegacyGiftMedia for Lottie JSON', async () => {
+    const mockSupa = createMockSupabase(false);
+    const origFetch = globalThis.fetch;
+    const fetchedUrls = [];
+    globalThis.fetch = async (url) => {
+      fetchedUrls.push(String(url));
+      if (String(url).startsWith('/gifts/lottie/')) {
+        const filePath = path.resolve('public' + String(url));
+        const text = fs.readFileSync(filePath, 'utf8');
+        return {
+          ok: true,
+          async json() {
+            return JSON.parse(text);
+          },
+        };
+      }
+      return { ok: false, status: 404, async json() { return {}; } };
+    };
+
+    const container = shim.doc.createElement('div');
+    const mountNode = shim.doc.createElement('div');
+    shim.doc.body.appendChild(container);
+    shim.doc.body.appendChild(mountNode);
+    const root = createRoot(mountNode);
+
+    let audioCtx = null;
+    function Harness({ gift }) {
+      audioCtx = useGiftAudio();
+      return <GiftPresentation key={gift.id} gift={gift} surface="room" container={container} onComplete={() => {}} />;
+    }
+
+    let mountedOk = false;
+    try {
+      const videoGift = {
+        id: 'g-vid-1',
+        code: 'FAMO_ROYAL_PALACE',
+        name_en: 'Royal Palace',
+        animation_asset_url: 'https://demo.supabase.co/storage/v1/object/public/gifts/palace.mp4',
+        animation_asset_type: 'video/mp4',
+        animation_duration_ms: 8000,
+      };
+
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={testI18n}>
+            <GiftAudioProvider surface="room" contextId="22222222-2222-4222-8222-222222222222" isHost={false}>
+              <Harness gift={videoGift} />
+            </GiftAudioProvider>
+          </I18nextProvider>
+        );
+      });
+      mountedOk = true;
+
+      const videoEl = container.querySelector('video');
+      assert.ok(videoEl, 'Expected <video> inside GiftPresentation');
+      assert.equal(audioCtx.effectiveMuted, false);
+      assert.equal(videoEl.muted, false, 'Video must NOT be muted when effectiveMuted=false');
+      assert.equal(videoEl.hasAttribute('muted'), false, 'Video must NOT carry muted attribute when effectiveMuted=false');
+      assert.equal(videoEl.style.mixBlendMode, 'screen', 'Default video blend mode must be screen');
+
+      await act(async () => {
+        audioCtx.togglePersonalMute();
+      });
+      assert.equal(audioCtx.effectiveMuted, true);
+      assert.equal(videoEl.muted, true, 'Video MUST be muted when effectiveMuted=true');
+
+      const lottieGift = {
+        id: 'g-lottie-1',
+        code: 'FAMO_ESPRESSO',
+        name_en: 'Arabic Coffee',
+        animation_asset_url: '/gifts/lottie/famo-espresso.json',
+        animation_asset_type: 'application/json',
+        animation_duration_ms: 3500,
+      };
+
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={testI18n}>
+            <GiftAudioProvider surface="room" contextId="22222222-2222-4222-8222-222222222222" isHost={false}>
+              <Harness gift={lottieGift} />
+            </GiftAudioProvider>
+          </I18nextProvider>
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+
+      assert.equal(container.querySelector('video'), null);
+      assert.equal(container.querySelector('img'), null);
+      assert.ok(
+        fetchedUrls.includes('/gifts/lottie/famo-espresso.json'),
+        'Expected LegacyGiftMedia to fetch /gifts/lottie/famo-espresso.json'
+      );
+      const lottieEl = container.querySelector('[data-lottie-player="true"]');
+      assert.ok(lottieEl, 'Expected LegacyGiftMedia to render Lottie player');
+      assert.equal(lottieEl.getAttribute('data-lottie-version'), '5.7.4');
+      assert.ok(Number(lottieEl.getAttribute('data-lottie-layers')) > 0);
+    } finally {
+      if (mountedOk) {
+        await act(async () => {
+          root.unmount();
+        });
+      }
+      container.parentNode?.removeChild(container);
+      mountNode.parentNode?.removeChild(mountNode);
+      globalThis.fetch = origFetch;
+      mockSupa.restore();
+    }
+  });
+
+  test('VehicleEntranceOverlay renders <video> for .mp4 style_meta.video_url & image_url respecting effectiveMuted and rejects untrusted URLs', async () => {
+    assert.equal(safeVehicleMediaUrl('/accessories/vehicles/car.mp4'), '/accessories/vehicles/car.mp4');
+    assert.equal(safeVehicleMediaUrl('/gifts/lottie/car.json'), '/gifts/lottie/car.json');
+    assert.equal(
+      safeVehicleMediaUrl('https://demo.supabase.co/storage/v1/object/public/vehicles/ferrari.mp4'),
+      'https://demo.supabase.co/storage/v1/object/public/vehicles/ferrari.mp4'
+    );
+    assert.equal(safeVehicleMediaUrl('https://evil.invalid/payload.mp4'), '');
+    assert.equal(safeVehicleMediaUrl('http://demo.supabase.co/storage/v1/object/public/x.mp4'), '');
+    assert.equal(safeVehicleMediaUrl('//evil.invalid/x.mp4'), '');
+    assert.equal(safeVehicleMediaUrl('/accessories/../secret.mp4'), '');
+    assert.equal(safeVehicleMediaUrl('/gifts/a\\b.mp4'), '');
+    assert.equal(vehicleMediaKind('/accessories/v.mp4'), 'video');
+    assert.equal(vehicleMediaKind('/gifts/lottie/v.json'), 'legacy');
+    assert.equal(vehicleMediaKind('/accessories/v.png'), 'image');
+
+    const mockSupa = createMockSupabase(false);
+    const container = shim.doc.createElement('div');
+    const mountNode = shim.doc.createElement('div');
+    shim.doc.body.appendChild(container);
+    shim.doc.body.appendChild(mountNode);
+    const root = createRoot(mountNode);
+
+    let audioCtx = null;
+    function Harness({ entrance }) {
+      audioCtx = useGiftAudio();
+      return <VehicleEntranceOverlay entrance={entrance} container={container} onComplete={() => {}} />;
+    }
+
+    let mountedOk = false;
+    try {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={testI18n}>
+            <GiftAudioProvider surface="broadcast" contextId="33333333-3333-4333-8333-333333333333" isHost={false}>
+              <Harness
+                entrance={{
+                  key: 'veh-1',
+                  user_name: 'Yousef',
+                  name_en: 'Crimson Hypercar',
+                  image_url: '/accessories/vehicles/crimson.png',
+                  style_meta: {
+                    video_url: 'https://demo.supabase.co/storage/v1/object/public/vehicles/crimson.mp4',
+                    blend_mode: 'screen',
+                  },
+                }}
+              />
+            </GiftAudioProvider>
+          </I18nextProvider>
+        );
+      });
+      mountedOk = true;
+
+      const v1 = container.querySelector('video');
+      assert.ok(v1, 'Expected <video> when style_meta.video_url is .mp4');
+      assert.equal(v1.getAttribute('src'), 'https://demo.supabase.co/storage/v1/object/public/vehicles/crimson.mp4');
+      assert.equal(v1.muted, false);
+      assert.equal(v1.style.mixBlendMode, 'screen');
+
+      await act(async () => {
+        audioCtx.togglePersonalMute();
+      });
+      assert.equal(v1.muted, true, 'Vehicle <video> must sync muted=true when effectiveMuted=true');
+
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={testI18n}>
+            <GiftAudioProvider surface="broadcast" contextId="33333333-3333-4333-8333-333333333333" isHost={false}>
+              <Harness
+                entrance={{
+                  key: 'veh-2',
+                  user_name: 'Yousef',
+                  name_en: 'Aurora Coupe',
+                  image_url: '/accessories/vehicles/aurora.mp4',
+                }}
+              />
+            </GiftAudioProvider>
+          </I18nextProvider>
+        );
+      });
+      const v2 = container.querySelector('video');
+      assert.ok(v2, 'Expected <video> when entrance.image_url is .mp4');
+      assert.equal(v2.getAttribute('src'), '/accessories/vehicles/aurora.mp4');
+
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={testI18n}>
+            <GiftAudioProvider surface="broadcast" contextId="33333333-3333-4333-8333-333333333333" isHost={false}>
+              <Harness
+                entrance={{
+                  key: 'veh-evil',
+                  user_name: 'Mallory',
+                  name_en: 'Untrusted Ride',
+                  image_url: 'https://evil.invalid/malicious.png',
+                  style_meta: {
+                    video_url: 'https://evil.invalid/malicious.mp4',
+                  },
+                }}
+              />
+            </GiftAudioProvider>
+          </I18nextProvider>
+        );
+      });
+      assert.equal(container.querySelector('video'), null, 'Untrusted video_url must never render <video>');
+      const renderedImgs = container.querySelectorAll('img');
+      assert.equal(
+        renderedImgs.some((img) => String(img.getAttribute('src') || '').includes('evil.invalid')),
+        false,
+        'Untrusted image_url must never render <img>'
+      );
+    } finally {
+      if (mountedOk) {
+        await act(async () => {
+          root.unmount();
+        });
+      }
+      container.parentNode?.removeChild(container);
+      mountNode.parentNode?.removeChild(mountNode);
+      mockSupa.restore();
+    }
+  });
+});

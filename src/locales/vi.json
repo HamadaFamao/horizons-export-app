@@ -9247,7 +9247,16 @@
       "search_grants": "Search user, #ID, or item...",
       "no_grants": "No active store grants match this search.",
       "permanent_badge": "Permanent",
-      "revoke_btn": "Revoke"
+      "revoke_btn": "Revoke",
+      "vehicle_badge_video": "🎬 Video",
+      "vehicle_badge_animated": "✨ Hoạt ảnh",
+      "blend_mode": "Chế độ hòa trộn trong suốt video",
+      "blend_screen": "Screen — Nền đen trong suốt (#000000)",
+      "blend_normal": "Normal — Video tiêu chuẩn",
+      "vehicle_video_url": "Video / Hoạt ảnh xe xuất hiện (.mp4, .webm, .gif, .json, .lottie)",
+      "vehicle_video_hint": "Ảnh thu nhỏ thẻ giữ ở URL ảnh phía trên; hiệu ứng vào phòng phát video/Lottie này.",
+      "vehicle_sound_url": "Hiệu ứng âm thanh xe (mẫu có sẵn hoặc .mp3/.wav)",
+      "sound_none": "Không có / Âm thanh gốc của video"
     },
     "admin_gifts": {
       "title": "Gifts & Interactive Live AR Studio",
@@ -9303,7 +9312,32 @@
       "select_gift": "Choose Gift",
       "quantity": "Quantity",
       "deactivate_title": "Deactivate Gift",
-      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?"
+      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?",
+      "animation_hint": "Hỗ trợ .mp4, .webm, .gif, .json (Lottie), .lottie, .svg, .png",
+      "asset_type": "Loại",
+      "blend_mode": "Chế độ hòa trộn trong suốt video",
+      "blend_screen": "Screen — Nền đen trong suốt (#000000)",
+      "blend_normal": "Normal — Video tiêu chuẩn",
+      "animation_duration": "Thời lượng hiển thị (ms)",
+      "sound_preset": "Hiệu ứng âm thanh mẫu hoặc tệp âm thanh riêng",
+      "sound_none": "Không có / Âm thanh gốc của video",
+      "preview_gift": "Xem trước quà tặng"
+    },
+    "gift_audio": {
+      "host_muted_badge": "Đã tắt tiếng quà",
+      "host_active_badge": "Âm thanh quà bật",
+      "host_muted_by_host": "Chủ phòng đã tắt",
+      "personal_unmuted_badge": "Bật (chỉ bạn)",
+      "personal_muted_badge": "Tắt (chỉ bạn)",
+      "tooltip_host_muted": "Bật hiệu ứng âm thanh quà tặng & xe cho mọi người",
+      "tooltip_host_active": "Tắt hiệu ứng âm thanh quà tặng & xe cho mọi người trong phiên này",
+      "tooltip_viewer_personal_unmuted": "Âm thanh quà chỉ phát trên thiết bị của bạn. Nhấn để theo cài đặt chủ phòng.",
+      "tooltip_viewer_host_muted": "Chủ phòng đã tắt âm thanh quà. Nhấn để bật chỉ cho riêng bạn.",
+      "tooltip_viewer_personal_muted": "Âm thanh quà chỉ tắt trên thiết bị của bạn. Nhấn để bật lại.",
+      "tooltip_viewer_active": "Âm thanh quà đang bật. Nhấn để tắt chỉ cho riêng bạn.",
+      "studio_label": "Âm thanh Quà & Xe",
+      "host_muted_all": "Tắt cho tất cả",
+      "host_active_all": "Bật cho tất cả"
     }
   }
 }

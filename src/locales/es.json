@@ -9247,7 +9247,16 @@
       "search_grants": "Search user, #ID, or item...",
       "no_grants": "No active store grants match this search.",
       "permanent_badge": "Permanent",
-      "revoke_btn": "Revoke"
+      "revoke_btn": "Revoke",
+      "vehicle_badge_video": "🎬 Video",
+      "vehicle_badge_animated": "✨ Animado",
+      "blend_mode": "Modo de transparencia de video",
+      "blend_screen": "Screen — Estudio negro transparente (#000000)",
+      "blend_normal": "Normal — Video estándar",
+      "vehicle_video_url": "Video / Animación de entrada del vehículo (.mp4, .webm, .gif, .json, .lottie)",
+      "vehicle_video_hint": "La miniatura permanece en la URL de imagen arriba; la entrada reproduce este video/Lottie.",
+      "vehicle_sound_url": "Efecto de sonido del vehículo (predefinido o .mp3/.wav)",
+      "sound_none": "Ninguno / Audio nativo del video"
     },
     "admin_gifts": {
       "title": "Gifts & Interactive Live AR Studio",
@@ -9303,7 +9312,32 @@
       "select_gift": "Choose Gift",
       "quantity": "Quantity",
       "deactivate_title": "Deactivate Gift",
-      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?"
+      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?",
+      "animation_hint": "Admite .mp4, .webm, .gif, .json (Lottie), .lottie, .svg, .png",
+      "asset_type": "Tipo",
+      "blend_mode": "Modo de transparencia de video",
+      "blend_screen": "Screen — Estudio negro transparente (#000000)",
+      "blend_normal": "Normal — Video estándar",
+      "animation_duration": "Duración de visualización (ms)",
+      "sound_preset": "Efecto de sonido predefinido o audio personalizado",
+      "sound_none": "Ninguno / Audio nativo del video",
+      "preview_gift": "Previsualizar regalo"
+    },
+    "gift_audio": {
+      "host_muted_badge": "Regalos silenciados",
+      "host_active_badge": "Audio de regalos activo",
+      "host_muted_by_host": "Silenciado por anfitrión",
+      "personal_unmuted_badge": "Activo (solo tú)",
+      "personal_muted_badge": "Silenciado (solo tú)",
+      "tooltip_host_muted": "Activar efectos de sonido de regalos y vehículos para todos",
+      "tooltip_host_active": "Silenciar efectos de sonido de regalos y vehículos para todos en esta sesión",
+      "tooltip_viewer_personal_unmuted": "Reproduciendo audio de regalos solo en tu dispositivo. Toca para seguir al anfitrión.",
+      "tooltip_viewer_host_muted": "El anfitrión silenció el audio de regalos. Toca para activarlo solo para ti.",
+      "tooltip_viewer_personal_muted": "Audio de regalos silenciado solo en tu dispositivo. Toca para activarlo.",
+      "tooltip_viewer_active": "El audio de regalos está activo. Toca para silenciarlo solo para ti.",
+      "studio_label": "Audio de regalos y vehículos",
+      "host_muted_all": "Silenciado para todos",
+      "host_active_all": "Activo para todos"
     }
   }
 }

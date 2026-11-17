@@ -9247,7 +9247,16 @@
       "search_grants": "Search user, #ID, or item...",
       "no_grants": "No active store grants match this search.",
       "permanent_badge": "Permanent",
-      "revoke_btn": "Revoke"
+      "revoke_btn": "Revoke",
+      "vehicle_badge_video": "🎬 ویدیو",
+      "vehicle_badge_animated": "✨ متحرک",
+      "blend_mode": "حالت شفافیت پس‌زمینه ویدیو",
+      "blend_screen": "Screen — پس‌زمینه سیاه شفاف (#000000)",
+      "blend_normal": "Normal — ویدیوی استاندارد",
+      "vehicle_video_url": "ویدیو یا انیمیشن ورود خودرو (.mp4, .webm, .gif, .json, .lottie)",
+      "vehicle_video_hint": "تصویر کارت در نشانی بالا باقی می‌ماند و هنگام ورود این ویدیو/Lottie پخش می‌شود.",
+      "vehicle_sound_url": "افکت صوتی ورود خودرو (آماده یا .mp3/.wav)",
+      "sound_none": "بدون صدا / صدای اصلی ویدیو"
     },
     "admin_gifts": {
       "title": "Gifts & Interactive Live AR Studio",
@@ -9303,7 +9312,32 @@
       "select_gift": "Choose Gift",
       "quantity": "Quantity",
       "deactivate_title": "Deactivate Gift",
-      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?"
+      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?",
+      "animation_hint": "پشتیبانی از .mp4، .webm، .gif، .json (Lottie)، .lottie، .svg، .png",
+      "asset_type": "نوع",
+      "blend_mode": "حالت شفافیت پس‌زمینه ویدیو",
+      "blend_screen": "Screen — پس‌زمینه سیاه شفاف (#000000)",
+      "blend_normal": "Normal — ویدیوی استاندارد",
+      "animation_duration": "مدت نمایش (میلی‌ثانیه)",
+      "sound_preset": "افکت صوتی آماده یا فایل صدای دلخواه",
+      "sound_none": "بدون صدا / صدای اصلی ویدیو",
+      "preview_gift": "پیش‌نمایش هدیه"
+    },
+    "gift_audio": {
+      "host_muted_badge": "صدای هدایا بی‌صدا",
+      "host_active_badge": "صدای هدایا روشن",
+      "host_muted_by_host": "بی‌صدا توسط میزبان",
+      "personal_unmuted_badge": "روشن (فقط شما)",
+      "personal_muted_badge": "بی‌صدا (فقط شما)",
+      "tooltip_host_muted": "فعال‌سازی جلوه‌های صوتی هدایا و خودروها برای همه",
+      "tooltip_host_active": "بی‌صدا کردن جلوه‌های صوتی هدایا و خودروها برای همه در این نشست",
+      "tooltip_viewer_personal_unmuted": "صدای هدایا فقط روی دستگاه شما پخش می‌شود. برای پیروی از میزبان ضربه بزنید.",
+      "tooltip_viewer_host_muted": "میزبان صدای هدایا را قطع کرده است. برای فعال‌سازی فقط برای خودتان ضربه بزنید.",
+      "tooltip_viewer_personal_muted": "صدای هدایا فقط روی دستگاه شما قطع است. برای فعال‌سازی ضربه بزنید.",
+      "tooltip_viewer_active": "صدای هدایا روشن است. برای بی‌صدا کردن فقط برای خودتان ضربه بزنید.",
+      "studio_label": "صدای هدایا و خودرو",
+      "host_muted_all": "بی‌صدا برای همه",
+      "host_active_all": "روشن برای همه"
     }
   }
 }

@@ -9247,7 +9247,16 @@
       "search_grants": "Search user, #ID, or item...",
       "no_grants": "No active store grants match this search.",
       "permanent_badge": "Permanent",
-      "revoke_btn": "Revoke"
+      "revoke_btn": "Revoke",
+      "vehicle_badge_video": "🎬 Video",
+      "vehicle_badge_animated": "✨ Animato",
+      "blend_mode": "Modalità trasparenza video",
+      "blend_screen": "Screen — Studio nero trasparente (#000000)",
+      "blend_normal": "Normal — Video standard",
+      "vehicle_video_url": "Video / Animazione ingresso veicolo (.mp4, .webm, .gif, .json, .lottie)",
+      "vehicle_video_hint": "L’anteprima resta nell’URL immagine sopra; l’ingresso riproduce questo video/Lottie.",
+      "vehicle_sound_url": "Effetto sonoro veicolo (predefinito o .mp3/.wav)",
+      "sound_none": "Nessuno / Audio nativo del video"
     },
     "admin_gifts": {
       "title": "Gifts & Interactive Live AR Studio",
@@ -9303,7 +9312,32 @@
       "select_gift": "Choose Gift",
       "quantity": "Quantity",
       "deactivate_title": "Deactivate Gift",
-      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?"
+      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?",
+      "animation_hint": "Supporta .mp4, .webm, .gif, .json (Lottie), .lottie, .svg, .png",
+      "asset_type": "Tipo",
+      "blend_mode": "Modalità trasparenza video",
+      "blend_screen": "Screen — Studio nero trasparente (#000000)",
+      "blend_normal": "Normal — Video standard",
+      "animation_duration": "Durata visualizzazione (ms)",
+      "sound_preset": "Effetto sonoro predefinito o audio personalizzato",
+      "sound_none": "Nessuno / Audio nativo del video",
+      "preview_gift": "Anteprima regalo"
+    },
+    "gift_audio": {
+      "host_muted_badge": "Regali mutati",
+      "host_active_badge": "Audio regali attivo",
+      "host_muted_by_host": "Mutato dall’host",
+      "personal_unmuted_badge": "Attivo (solo tu)",
+      "personal_muted_badge": "Muto (solo tu)",
+      "tooltip_host_muted": "Riattiva gli effetti audio di regali e veicoli per tutti",
+      "tooltip_host_active": "Disattiva gli effetti audio di regali e veicoli per tutti in questa sessione",
+      "tooltip_viewer_personal_unmuted": "Audio regali attivo solo sul tuo dispositivo. Tocca per seguire l’host.",
+      "tooltip_viewer_host_muted": "L’host ha disattivato l’audio dei regali. Tocca per riattivarlo solo per te.",
+      "tooltip_viewer_personal_muted": "Audio regali disattivato solo sul tuo dispositivo. Tocca per riattivarlo.",
+      "tooltip_viewer_active": "L’audio dei regali è attivo. Tocca per disattivarlo solo per te.",
+      "studio_label": "Audio regali e veicoli",
+      "host_muted_all": "Muto per tutti",
+      "host_active_all": "Attivo per tutti"
     }
   }
 }

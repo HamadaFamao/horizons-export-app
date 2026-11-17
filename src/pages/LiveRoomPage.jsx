@@ -69,6 +69,7 @@ import RoomHeader from "@/components/room/RoomHeader";
 import RoomSeats from "@/components/room/RoomSeats";
 import RoomChat from "@/components/room/RoomChat";
 import VehicleEntranceOverlay from "@/components/cosmetics/VehicleEntranceOverlay";
+import { GiftAudioProvider, GiftAudioControlPill } from "@/contexts/GiftAudioContext";
 import RoomModals from "@/components/room/RoomModals";
 import GamesLobby from "@/components/room/GamesLobby";
 import SpinGame from "@/components/room/SpinGame";
@@ -7792,6 +7793,7 @@ useEffect(() => {
 
 
   return (
+    <GiftAudioProvider surface="room" contextId={roomId} isHost={isOwner} userId={user?.id}>
     <div className="fixed inset-0 w-screen h-[100dvh] max-h-[100dvh] overflow-hidden overscroll-none bg-gray-50 flex flex-col"
          style={{
            backgroundImage: room?.background_url && !isVideoBackground(room.background_url) && !roomBackgroundMediaFailed ? `url(${room.background_url})` : undefined,
@@ -8001,6 +8003,9 @@ useEffect(() => {
         onComplete={() => setVehicleEntrances(prev => prev.slice(1))} />}
 
       <div className="relative z-10 flex flex-col h-full overflow-hidden">
+      <div className="absolute top-2 sm:top-2.5 end-12 sm:end-14 z-30">
+        <GiftAudioControlPill compact />
+      </div>
       {joinNotifs.length > 0 ? (
         <div className="fixed top-3 left-0 right-0 z-[60] flex justify-center pointer-events-none">
           <div className="w-full max-w-md px-3 space-y-2">
@@ -9755,6 +9760,7 @@ useEffect(() => {
 
 
     </div>
+    </GiftAudioProvider>
   );
 }
 

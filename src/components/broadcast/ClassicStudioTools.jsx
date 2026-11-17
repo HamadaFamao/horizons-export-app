@@ -1,13 +1,22 @@
 import React from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
-import {Camera,Mic,Music,RefreshCw,Eye,Users,LayoutGrid,Shield,Image,MessageCircle,Download,Moon,Power,Radio,Sparkles,LogOut,Maximize2,Megaphone} from 'lucide-react';
+import {Camera,Mic,Music,RefreshCw,Eye,Users,LayoutGrid,Shield,Image,MessageCircle,Download,Moon,Power,Radio,Sparkles,LogOut,Maximize2,Megaphone,Volume2,VolumeX} from 'lucide-react';
 import LiveAppearance from './LiveAppearance';
 import LiveWelcomeEditor from './LiveWelcomeEditor';
 import {readBroadcastDiagnostics} from '@/lib/broadcastDiagnostics';
+import {useGiftAudio} from '@/contexts/GiftAudioContext';
 export default function ClassicStudioTools({state,userId,media,isHost,publisher,canPlayMusic=false,connected,busy,deviceBusy,preLive,setPanel,setAudienceView,onCamera,onMic,onSwitch,onAway,onEnd,onAppearance,sessionCover,setSessionCover,pkDiagnostics,pkEntryRef,onLeave,leaveDisabled,onToggleChrome,chromeHidden}){
  const navigate=useNavigate();
  const {t}=useTranslation();
+ const giftAudio=useGiftAudio();
+ const giftAudioStatus=isHost
+  ?(giftAudio.hostMuted?t('phase8.gift_audio.host_muted_all',{defaultValue:'Muted for all'}):t('phase8.gift_audio.host_active_all',{defaultValue:'On for all'}))
+  :giftAudio.hostMuted
+   ?(giftAudio.personalOverride==='unmuted'?t('phase8.gift_audio.personal_unmuted_badge',{defaultValue:'On (only you)'}):t('phase8.gift_audio.host_muted_by_host',{defaultValue:'Muted by host'}))
+   :(giftAudio.personalOverride==='muted'?t('phase8.gift_audio.personal_muted_badge',{defaultValue:'Muted (only you)'}):t('phase8.gift_audio.host_active_badge',{defaultValue:'Gift audio on'}));
+ const onGiftAudioToggle=()=>{if(isHost){void giftAudio.toggleHostMute();}else{giftAudio.togglePersonalMute();}};
+ const giftAudioButton=<button type="button" disabled={giftAudio.busy||!giftAudio.contextId} aria-pressed={!giftAudio.effectiveMuted} onClick={onGiftAudioToggle}>{giftAudio.effectiveMuted?<VolumeX/>:<Volume2/>}<span>{t('phase8.gift_audio.studio_label',{defaultValue:'Gift & Vehicle Audio'})} <small>{giftAudioStatus}</small></span></button>;
  const b=state.broadcast;
  const paused=isHost&&(b.host_away||b.state==='reconnecting');
  const diagnostic=import.meta.env.DEV||new URLSearchParams(location.search).get('liveDiagnostics')==='1';
@@ -22,6 +31,7 @@ export default function ClassicStudioTools({state,userId,media,isHost,publisher,
   <button disabled={!connected||!!deviceBusy||!media.camera} onClick={onSwitch}><RefreshCw/><span>{t('s3.studioTools.flipCamera')}</span></button>
   {(isHost||canPlayMusic)&&<button disabled={!connected||!!b.host_away} onClick={()=>setPanel('music')}><Music/><span>{t('s3.studioTools.musicLibrary')}{media.musicPlaying&&<> <small>{t('s3.studioTools.playing')}</small></>}</span></button>}
   <button disabled={!connected||!!b.host_away} onClick={()=>setPanel('audio')}><Radio/><span>{t('s3.studioTools.audioEffects')}</span></button>
+  {giftAudioButton}
  </div>}
  {publisher&&<h3>{t('s3.studioTools.presentation')}</h3>}
  {isHost&&<details><summary><MessageCircle/>{t('s3.studioTools.welcomeMessage')}</summary><LiveWelcomeEditor id={b.id}/></details>}
@@ -37,7 +47,7 @@ export default function ClassicStudioTools({state,userId,media,isHost,publisher,
   {isHost&&<button onClick={()=>setPanel('moderators')}><Shield/><span>{t('s3.studioTools.channelModerators')}</span></button>}
   {isHost&&diagnostic&&<button onClick={exportTrace}><Download/><span>{t('s3.studioTools.qaTrace')}</span></button>}
  </div>
- <div className="classic-control-grid">{onToggleChrome&&<button aria-pressed={chromeHidden} onClick={onToggleChrome}><Maximize2/><span>{chromeHidden?t('s3.studioTools.showControls'):t('s3.studioTools.focusOnVideo')}</span></button>}{!isHost&&onLeave&&<button disabled={leaveDisabled} onClick={onLeave}><LogOut/><span>{t('s3.studioTools.leaveLive')}</span></button>}</div>
+ <div className="classic-control-grid">{!publisher&&giftAudioButton}{onToggleChrome&&<button aria-pressed={chromeHidden} onClick={onToggleChrome}><Maximize2/><span>{chromeHidden?t('s3.studioTools.showControls'):t('s3.studioTools.focusOnVideo')}</span></button>}{!isHost&&onLeave&&<button disabled={leaveDisabled} onClick={onLeave}><LogOut/><span>{t('s3.studioTools.leaveLive')}</span></button>}</div>
  {isHost&&<h3>{t('s3.studioTools.channel')}</h3>}
  {isHost&&<details><summary><Image/>{t('s3.studioTools.channelLiveCover')}</summary><LiveAppearance userId={userId} cover={(sessionCover?b.cover_url:state.channelCover)||state.host.avatar_url} busy={busy||!!deviceBusy} sessionScope={sessionCover} onScope={setSessionCover} onChange={onAppearance}/></details>}
  {isHost&&<div className="classic-control-grid"><button onClick={()=>{setPanel(null);navigate(`/ads?format=promoted_room_live&broadcast=${b.id}`);}}><Megaphone/><span>{t('phase6.live.promote_live',{defaultValue:'Promote Live'})}</span></button></div>}

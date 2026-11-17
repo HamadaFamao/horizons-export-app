@@ -58,6 +58,57 @@
   will-change: transform, opacity;
 }
 
+.famo-vehicle-video-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 20px 84px;
+  overflow: hidden;
+}
+
+.famo-vehicle-video-layer--scoped {
+  position: absolute;
+}
+
+.famo-vehicle-craft--video {
+  width: min(540px, 92vw);
+  height: auto;
+  max-height: min(380px, 58vh);
+  object-fit: contain;
+  border: none;
+  outline: none;
+  background: transparent;
+  filter: none;
+  will-change: auto;
+}
+
+.famo-vehicle-stage--video {
+  z-index: 96;
+  justify-content: flex-end;
+  padding-bottom: max(28px, 10vh);
+}
+
+.famo-vehicle-stage--video .famo-vehicle-backdrop {
+  background: radial-gradient(circle at 50% 48%, transparent 28%, rgba(15, 23, 42, 0.28) 85%);
+  animation-duration: 8.5s;
+}
+
+.famo-vehicle-stage--video .famo-vehicle-track {
+  animation: veh-banner 8.5s ease forwards;
+}
+
+.famo-vehicle-stage--video .famo-vehicle-streaks {
+  display: none;
+}
+
+.famo-vehicle-stage--video .famo-vehicle-banner {
+  animation-duration: 8.5s;
+}
+
 .famo-vehicle-stage--hyper_drift .famo-vehicle-track {
   animation: veh-hyper-drift 4.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

@@ -2,7 +2,13 @@
 export function giftMediaKind(url, type = '') {
   const hint = String(type).toLowerCase();
   if (/^(video\/)?(mp4|webm)$/.test(hint) || /\.(mp4|webm)([?#]|$)/i.test(url || '')) return 'video';
-  if (/\.(json|lottie)([?#]|$)/i.test(url || '')) return 'legacy';
+  if (
+    hint === 'application/json' ||
+    /^(application\/)?(x-)?lottie(\+json)?$/.test(hint) ||
+    /\.(json|lottie)([?#]|$)/i.test(url || '')
+  ) {
+    return 'legacy';
+  }
   return 'image';
 }
 // Existing metadata may opt in; legacy size/effect tiers are intentionally ignored.
@@ -23,8 +29,8 @@ export function giftPresentation(gift = {}) {
   const url = gift.animation_asset_url || gift.animation_url || gift.overlay_image_url || gift.icon_url || '';
   const duration = Number(gift.animation_duration_ms);
   return { url, fallback: gift.icon_url || '', kind: giftMediaKind(url, gift.animation_asset_type),
-    animated: !!(gift.animation_asset_url || gift.animation_url) || /\.(gif|webp|mp4|webm)([?#]|$)/i.test(url),
-    durationMs: Number.isFinite(duration) && duration > 0 ? Math.min(8000, Math.max(1000, duration)) : 3000 };
+    animated: !!(gift.animation_asset_url || gift.animation_url) || /\.(gif|webp|mp4|webm|json|lottie)([?#]|$)/i.test(url),
+    durationMs: Number.isFinite(duration) && duration > 0 ? Math.min(10000, Math.max(1000, duration)) : 3000 };
 }
 export function giftFrame(width, height, animated, surface = 'room', aspect = 1, profile = aspect < .75 ? 'PORTRAIT' : 'STANDARD', bottomInset = 0) {
   const w = Math.max(0, width), h = Math.max(0, height);

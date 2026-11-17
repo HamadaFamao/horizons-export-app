@@ -17,7 +17,9 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
-import { Pencil, Trash2, Plus, Loader2, Upload, Gift, Sparkles, ArrowUpRight } from 'lucide-react';
+import GiftPresentation from '@/components/gifts/GiftPresentation';
+import { GIFT_SOUND_PRESETS, playGiftSound } from '@/lib/giftSoundEngine';
+import { Pencil, Trash2, Plus, Loader2, Upload, Gift, Sparkles, ArrowUpRight, Play, Volume2 } from 'lucide-react';
 
 const TAB_RULES = {
   small: {
@@ -153,6 +155,21 @@ const calculateRewardLevel = (cost) => {
 
 const AR_GIFT_PRESETS = AR_ACCESSORY_PRESETS.filter((p) => p.id !== 'none');
 
+function detectAnimationAssetType(fileOrUrl = '', explicitMime = '') {
+  const mime = String(explicitMime || '').toLowerCase().trim();
+  const target = String(fileOrUrl || '').toLowerCase();
+  if (mime === 'video/mp4' || /\.mp4([?#]|$)/i.test(target)) return 'video/mp4';
+  if (mime === 'video/webm' || /\.webm([?#]|$)/i.test(target)) return 'video/webm';
+  if (mime === 'image/gif' || /\.gif([?#]|$)/i.test(target)) return 'image/gif';
+  if (mime === 'application/json' || /\.json([?#]|$)/i.test(target)) return 'application/json';
+  if (/lottie/.test(mime) || /\.lottie([?#]|$)/i.test(target)) return 'application/lottie+json';
+  if (mime === 'image/webp' || /\.webp([?#]|$)/i.test(target)) return 'image/webp';
+  if (mime === 'image/png' || /\.png([?#]|$)/i.test(target)) return 'image/png';
+  if (mime === 'image/jpeg' || /\.(jpe?g)([?#]|$)/i.test(target)) return 'image/jpeg';
+  if (mime === 'image/svg+xml' || /\.svg([?#]|$)/i.test(target)) return 'image/svg+xml';
+  return mime || '';
+}
+
 export default function AdminGiftsPage() {
   const { t, i18n } = useTranslation();
   const { user } = useAuth();
@@ -175,7 +192,27 @@ export default function AdminGiftsPage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedGift, setSelectedGift] = useState(null);
+  const [previewGift, setPreviewGift] = useState(null);
+  const [previewSeq, setPreviewSeq] = useState(0);
   const [form, setForm] = useState(getEmptyFormData);
+  const testSoundRef = React.useRef(null);
+
+  const playTestSound = (soundKey) => {
+    testSoundRef.current?.stop?.();
+    testSoundRef.current = playGiftSound(soundKey, { muted: false });
+  };
+
+  useEffect(() => {
+    return () => {
+      testSoundRef.current?.stop?.();
+      testSoundRef.current = null;
+    };
+  }, []);
+
+  const openGiftPreview = (giftObj) => {
+    setPreviewSeq((n) => n + 1);
+    setPreviewGift(giftObj);
+  };
 
   // Grant Gift to User Bag Dialog state
   const [bagGrantOpen, setBagGrantOpen] = useState(false);
@@ -212,6 +249,7 @@ export default function AdminGiftsPage() {
       overlay_image_url: '',
       ticker_image_url: '',
       sound_key: '',
+      blend_mode: 'screen',
       is_room_gift_enabled: true,
       is_profile_gift_enabled: true,
       is_active: true,
@@ -333,6 +371,10 @@ export default function AdminGiftsPage() {
       ? rules.gems_formula(cost)
       : Math.max(0, Number(form.gems_awarded) || 0);
     const baseMeta = { ...(form.existingMetadata || {}) };
+    baseMeta.presentation = {
+      ...(baseMeta.presentation || {}),
+      blend_mode: form.blend_mode === 'normal' ? 'normal' : 'screen',
+    };
     if (form.live_ar_enabled) {
       baseMeta.live_ar = {
         enabled: true,
@@ -442,6 +484,7 @@ export default function AdminGiftsPage() {
       overlay_image_url: gift.overlay_image_url || '',
       ticker_image_url: gift.ticker_image_url || '',
       sound_key: gift.sound_key || '',
+      blend_mode: gift.metadata?.presentation?.blend_mode === 'normal' ? 'normal' : 'screen',
       is_room_gift_enabled: gift.is_room_gift_enabled !== false,
       is_profile_gift_enabled: gift.is_profile_gift_enabled !== false,
       is_active: gift.is_active !== false,
@@ -741,30 +784,46 @@ export default function AdminGiftsPage() {
         </div>
       </div>
 
-      <div className="space-y-1">
+      <div className="space-y-2">
         <Label>{t('phase8.admin_gifts.animation_url')}</Label>
         <div className="flex gap-2 items-center">
           <Input
             value={form.animation_asset_url || ''}
-            onChange={(e) => setForm({ ...form, animation_asset_url: e.target.value })}
+            onChange={(e) => {
+              const nextUrl = e.target.value;
+              const detected = detectAnimationAssetType(nextUrl);
+              setForm({
+                ...form,
+                animation_asset_url: nextUrl,
+                ...(detected ? { animation_asset_type: detected } : {}),
+              });
+            }}
             placeholder="https://... or /gifts/..."
             className="flex-1"
           />
           <label className="cursor-pointer">
             <input
               type="file"
-              accept="image/*,.svg,.gif,video/*"
+              accept=".mp4,.webm,.gif,.json,.lottie,image/*,video/mp4,video/webm,application/json"
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file)
+                e.target.value = '';
+                if (file) {
+                  const detected = detectAnimationAssetType(file.name, file.type);
                   handleUploadFile(
                     file,
                     'Gifts',
                     'animations',
-                    (url) => setForm((f) => ({ ...f, animation_asset_url: url })),
+                    (url) =>
+                      setForm((f) => ({
+                        ...f,
+                        animation_asset_url: url,
+                        animation_asset_type: detected || detectAnimationAssetType(url) || f.animation_asset_type,
+                      })),
                     setUploadingAnimation
                   );
+                }
               }}
             />
             <Button type="button" variant="outline" size="sm" disabled={uploadingAnimation} asChild>
@@ -774,23 +833,130 @@ export default function AdminGiftsPage() {
             </Button>
           </label>
         </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span>
+            {t('phase8.admin_gifts.animation_hint', {
+              defaultValue: isAr
+                ? 'يدعم صيغ .mp4 و.webm و.gif و.json (Lottie) و.lottie و.svg و.png'
+                : 'Supports .mp4, .webm, .gif, .json (Lottie), .lottie, .svg, .png',
+            })}
+          </span>
+          {form.animation_asset_type ? (
+            <span className="font-mono bg-slate-100 text-slate-700 px-2 py-0.5 rounded" dir="ltr">
+              {t('phase8.admin_gifts.asset_type', { defaultValue: isAr ? 'النوع' : 'Type' })}: {form.animation_asset_type}
+            </span>
+          ) : null}
+        </div>
       </div>
 
-      <div className="space-y-1">
-        <Label>{t('phase8.admin_gifts.sound_url')}</Label>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <Label>
+            {t('phase8.admin_gifts.blend_mode', {
+              defaultValue: isAr ? 'وضع شفافية خلفية الفيديو' : 'Video Transparency Blend Mode',
+            })}
+          </Label>
+          <select
+            className="w-full border rounded-lg px-3 py-2 text-sm bg-white mt-1"
+            value={form.blend_mode || 'screen'}
+            onChange={(e) => setForm({ ...form, blend_mode: e.target.value })}
+          >
+            <option value="screen">
+              {t('phase8.admin_gifts.blend_screen', {
+                defaultValue: isAr
+                  ? 'دمج Screen — إزالة الخلفية السوداء تلقائياً'
+                  : 'Screen — Transparent Black Studio (#000000)',
+              })}
+            </option>
+            <option value="normal">
+              {t('phase8.admin_gifts.blend_normal', {
+                defaultValue: isAr ? 'عادي Normal — فيديو بدون دمج' : 'Normal — Standard Video',
+              })}
+            </option>
+          </select>
+        </div>
+        {!form.live_ar_enabled && (
+          <div>
+            <Label>
+              {t('phase8.admin_gifts.animation_duration', {
+                defaultValue: isAr ? 'مدة العرض (مللي ثانية)' : 'Display Duration (ms)',
+              })}
+            </Label>
+            <Input
+              type="number"
+              min="1000"
+              max="10000"
+              step="500"
+              value={form.animation_duration_ms}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  animation_duration_ms: Math.min(10000, Math.max(1000, parseInt(e.target.value, 10) || 3000)),
+                })
+              }
+              className="mt-1"
+            />
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <Label>
+          {t('phase8.admin_gifts.sound_preset', {
+            defaultValue: isAr ? 'مؤثر صوتي جاهز أو ملف صوت مخصص' : 'Sound Effect Preset or Custom Audio',
+          })}
+        </Label>
+        <div className="flex gap-2 items-center">
+          <select
+            className="flex-1 border rounded-lg px-3 py-2 text-sm bg-white"
+            value={GIFT_SOUND_PRESETS.includes(form.sound_key) ? form.sound_key : form.sound_key ? '__custom__' : ''}
+            onChange={(e) => {
+              const val = e.target.value;
+              if (val !== '__custom__') {
+                setForm({ ...form, sound_key: val });
+              }
+            }}
+          >
+            <option value="">
+              {t('phase8.admin_gifts.sound_none', {
+                defaultValue: isAr ? 'بدون صوت إضافي (أو صوت الفيديو الأصلي)' : 'None / Video Native Audio',
+              })}
+            </option>
+            {GIFT_SOUND_PRESETS.map((preset) => (
+              <option key={preset} value={preset}>
+                {preset}
+              </option>
+            ))}
+            {form.sound_key && !GIFT_SOUND_PRESETS.includes(form.sound_key) && (
+              <option value="__custom__">{form.sound_key}</option>
+            )}
+          </select>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!form.sound_key}
+            onClick={() => playTestSound(form.sound_key)}
+            title={t('phase8.admin_gifts.sound_url')}
+          >
+            <Volume2 className="w-4 h-4" />
+          </Button>
+        </div>
         <div className="flex gap-2 items-center">
           <Input
             value={form.sound_key || ''}
             onChange={(e) => setForm({ ...form, sound_key: e.target.value })}
+            placeholder="chime_soft or https://.../sound.mp3"
             className="flex-1"
           />
           <label className="cursor-pointer">
             <input
               type="file"
-              accept="audio/*"
+              accept=".mp3,.wav,audio/*"
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];
+                e.target.value = '';
                 if (file)
                   handleUploadFile(
                     file,
@@ -888,13 +1054,25 @@ export default function AdminGiftsPage() {
                   <DialogTitle>{t('phase8.admin_gifts.create_gift')}</DialogTitle>
                 </DialogHeader>
                 {renderGiftForm()}
-                <DialogFooter>
-                  <Button variant="outline" onClick={() => setIsCreateModalOpen(false)} disabled={saving}>
-                    {t('common.cancel')}
+                <DialogFooter className="flex flex-wrap gap-2 sm:justify-between">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={!form.icon_url && !form.animation_asset_url && !form.overlay_image_url}
+                    onClick={() => openGiftPreview(buildPayloadFromForm())}
+                    className="border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                  >
+                    <Play className="w-4 h-4 me-1.5" />
+                    {t('phase8.admin_gifts.preview_gift', { defaultValue: isAr ? 'معاينة الهدية' : 'Preview Gift' })}
                   </Button>
-                  <Button onClick={handleCreateGift} disabled={saving} className="bg-rose-600 hover:bg-rose-700 text-white">
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('common.save')}
-                  </Button>
+                  <div className="flex gap-2">
+                    <Button variant="outline" onClick={() => setIsCreateModalOpen(false)} disabled={saving}>
+                      {t('common.cancel')}
+                    </Button>
+                    <Button onClick={handleCreateGift} disabled={saving} className="bg-rose-600 hover:bg-rose-700 text-white">
+                      {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('common.save')}
+                    </Button>
+                  </div>
                 </DialogFooter>
               </DialogContent>
             </Dialog>
@@ -953,11 +1131,25 @@ export default function AdminGiftsPage() {
                   filteredGifts.map((gift) => (
                     <TableRow key={gift.id}>
                       <TableCell>
-                        <img
-                          src={gift.icon_url || gift.animation_asset_url || '/default-avatar.svg'}
-                          alt=""
-                          className="w-10 h-10 object-contain rounded-lg bg-slate-50 border p-0.5"
-                        />
+                        {!gift.icon_url && /\.(mp4|webm)([?#]|$)/i.test(gift.animation_asset_url || '') ? (
+                          <video
+                            src={gift.animation_asset_url}
+                            muted
+                            playsInline
+                            preload="metadata"
+                            className="w-10 h-10 object-contain rounded-lg bg-slate-900 border p-0.5"
+                          />
+                        ) : !gift.icon_url && /\.(json|lottie)([?#]|$)/i.test(gift.animation_asset_url || '') ? (
+                          <div className="w-10 h-10 rounded-lg bg-amber-50 border border-amber-200 flex items-center justify-center">
+                            <Sparkles className="w-5 h-5 text-amber-600" />
+                          </div>
+                        ) : (
+                          <img
+                            src={gift.icon_url || gift.animation_asset_url || '/default-avatar.svg'}
+                            alt=""
+                            className="w-10 h-10 object-contain rounded-lg bg-slate-50 border p-0.5"
+                          />
+                        )}
                       </TableCell>
                       <TableCell className="font-mono text-xs">{gift.code}</TableCell>
                       <TableCell className="font-medium">
@@ -995,6 +1187,16 @@ export default function AdminGiftsPage() {
                       </TableCell>
                       <TableCell className="text-end">
                         <div className="flex justify-end gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openGiftPreview(gift)}
+                            className="text-amber-700 border-amber-200 bg-amber-50 hover:bg-amber-100"
+                            title={t('phase8.admin_gifts.preview_gift', { defaultValue: isAr ? 'معاينة الهدية' : 'Preview Gift' })}
+                          >
+                            <Play className="h-4 w-4" />
+                          </Button>
                           <Button variant="outline" size="sm" onClick={() => openEditModal(gift)}>
                             <Pencil className="h-4 w-4" />
                           </Button>
@@ -1026,13 +1228,25 @@ export default function AdminGiftsPage() {
             <DialogTitle>{t('phase8.admin_gifts.edit_gift')}</DialogTitle>
           </DialogHeader>
           {renderGiftForm()}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsEditModalOpen(false)} disabled={saving}>
-              {t('common.cancel')}
+          <DialogFooter className="flex flex-wrap gap-2 sm:justify-between">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!form.icon_url && !form.animation_asset_url && !form.overlay_image_url}
+              onClick={() => openGiftPreview(buildPayloadFromForm())}
+              className="border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+            >
+              <Play className="w-4 h-4 me-1.5" />
+              {t('phase8.admin_gifts.preview_gift', { defaultValue: isAr ? 'معاينة الهدية' : 'Preview Gift' })}
             </Button>
-            <Button onClick={handleEditGift} disabled={saving} className="bg-rose-600 hover:bg-rose-700 text-white">
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('common.save')}
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setIsEditModalOpen(false)} disabled={saving}>
+                {t('common.cancel')}
+              </Button>
+              <Button onClick={handleEditGift} disabled={saving} className="bg-rose-600 hover:bg-rose-700 text-white">
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('common.save')}
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -1119,6 +1333,16 @@ export default function AdminGiftsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {previewGift && (
+        <GiftPresentation
+          key={`admin-preview-${previewSeq}`}
+          gift={previewGift}
+          surface="room"
+          muted={false}
+          onComplete={() => setPreviewGift(null)}
+        />
+      )}
     </div>
   );
 }

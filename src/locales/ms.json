@@ -9247,7 +9247,16 @@
       "search_grants": "Search user, #ID, or item...",
       "no_grants": "No active store grants match this search.",
       "permanent_badge": "Permanent",
-      "revoke_btn": "Revoke"
+      "revoke_btn": "Revoke",
+      "vehicle_badge_video": "🎬 Video",
+      "vehicle_badge_animated": "✨ Beranimasi",
+      "blend_mode": "Mod Ketelusan Video",
+      "blend_screen": "Screen — Latar Hitam Lut Sinar (#000000)",
+      "blend_normal": "Normal — Video Standard",
+      "vehicle_video_url": "Video / Animasi Masuk Kenderaan (.mp4, .webm, .gif, .json, .lottie)",
+      "vehicle_video_hint": "Imej kecil kad kekal pada URL Karya di atas; animasi masuk memainkan video/Lottie ini.",
+      "vehicle_sound_url": "Kesan Bunyi Kenderaan (Pratetap atau .mp3/.wav)",
+      "sound_none": "Tiada / Audio Asal Video"
     },
     "admin_gifts": {
       "title": "Gifts & Interactive Live AR Studio",
@@ -9303,7 +9312,32 @@
       "select_gift": "Choose Gift",
       "quantity": "Quantity",
       "deactivate_title": "Deactivate Gift",
-      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?"
+      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?",
+      "animation_hint": "Menyokong .mp4, .webm, .gif, .json (Lottie), .lottie, .svg, .png",
+      "asset_type": "Jenis",
+      "blend_mode": "Mod Ketelusan Video",
+      "blend_screen": "Screen — Latar Hitam Lut Sinar (#000000)",
+      "blend_normal": "Normal — Video Standard",
+      "animation_duration": "Tempoh Paparan (ms)",
+      "sound_preset": "Pratetap Kesan Bunyi atau Audio Tersuai",
+      "sound_none": "Tiada / Audio Asal Video",
+      "preview_gift": "Pratonton Hadiah"
+    },
+    "gift_audio": {
+      "host_muted_badge": "Audio hadiah senyap",
+      "host_active_badge": "Audio hadiah hidup",
+      "host_muted_by_host": "Disenyapkan hos",
+      "personal_unmuted_badge": "Hidup (anda sahaja)",
+      "personal_muted_badge": "Senyap (anda sahaja)",
+      "tooltip_host_muted": "Nyahsenyapkan kesan bunyi hadiah & kenderaan untuk semua",
+      "tooltip_host_active": "Senyapkan kesan bunyi hadiah & kenderaan untuk semua dalam sesi ini",
+      "tooltip_viewer_personal_unmuted": "Audio hadiah dimainkan pada peranti anda sahaja. Ketik untuk ikut hos.",
+      "tooltip_viewer_host_muted": "Hos menyenyapkan audio hadiah. Ketik untuk hidupkan bagi anda sahaja.",
+      "tooltip_viewer_personal_muted": "Audio hadiah disenyapkan pada peranti anda sahaja. Ketik untuk hidupkan.",
+      "tooltip_viewer_active": "Audio hadiah aktif. Ketik untuk senyapkan bagi anda sahaja.",
+      "studio_label": "Audio Hadiah & Kenderaan",
+      "host_muted_all": "Senyap untuk semua",
+      "host_active_all": "Hidup untuk semua"
     }
   }
 }

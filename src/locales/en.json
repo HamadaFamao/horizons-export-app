@@ -9247,7 +9247,16 @@
       "search_grants": "Search user, #ID, or item...",
       "no_grants": "No active store grants match this search.",
       "permanent_badge": "Permanent",
-      "revoke_btn": "Revoke"
+      "revoke_btn": "Revoke",
+      "vehicle_badge_video": "🎬 Video",
+      "vehicle_badge_animated": "✨ Animated",
+      "blend_mode": "Video Transparency Blend Mode",
+      "blend_screen": "Screen — Transparent Black Studio (#000000)",
+      "blend_normal": "Normal — Standard Video",
+      "vehicle_video_url": "Vehicle Entrance Video / Animation (.mp4, .webm, .gif, .json, .lottie)",
+      "vehicle_video_hint": "Card thumbnail stays in Artwork URL above; entrance animation plays this video/Lottie.",
+      "vehicle_sound_url": "Vehicle Sound Effect (Preset or .mp3/.wav)",
+      "sound_none": "None / Video Native Audio"
     },
     "admin_gifts": {
       "title": "Gifts & Interactive Live AR Studio",
@@ -9303,7 +9312,32 @@
       "select_gift": "Choose Gift",
       "quantity": "Quantity",
       "deactivate_title": "Deactivate Gift",
-      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?"
+      "deactivate_confirm": "Hide \"{{name}}\" from the active gift catalog?",
+      "animation_hint": "Supports .mp4, .webm, .gif, .json (Lottie), .lottie, .svg, .png",
+      "asset_type": "Type",
+      "blend_mode": "Video Transparency Blend Mode",
+      "blend_screen": "Screen — Transparent Black Studio (#000000)",
+      "blend_normal": "Normal — Standard Video",
+      "animation_duration": "Display Duration (ms)",
+      "sound_preset": "Sound Effect Preset or Custom Audio",
+      "sound_none": "None / Video Native Audio",
+      "preview_gift": "Preview Gift"
+    },
+    "gift_audio": {
+      "host_muted_badge": "Gifts muted",
+      "host_active_badge": "Gift audio on",
+      "host_muted_by_host": "Muted by host",
+      "personal_unmuted_badge": "On (only you)",
+      "personal_muted_badge": "Muted (only you)",
+      "tooltip_host_muted": "Unmute gift & vehicle sound effects for everyone",
+      "tooltip_host_active": "Mute gift & vehicle sound effects for everyone in this session",
+      "tooltip_viewer_personal_unmuted": "Playing gift audio on your device only. Tap to follow host mute.",
+      "tooltip_viewer_host_muted": "Host muted gift audio. Tap to unmute for yourself only.",
+      "tooltip_viewer_personal_muted": "Gift audio muted on your device only. Tap to unmute.",
+      "tooltip_viewer_active": "Gift audio is on. Tap to mute for yourself only.",
+      "studio_label": "Gift & Vehicle Audio",
+      "host_muted_all": "Muted for all",
+      "host_active_all": "On for all"
     }
   }
 }

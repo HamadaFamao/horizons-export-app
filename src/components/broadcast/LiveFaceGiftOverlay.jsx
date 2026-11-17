@@ -3,20 +3,28 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Sparkles } from 'lucide-react';
 import { renderLiveGiftArFrame } from '@/lib/faceArEngine';
+import { useGiftAudio } from '@/contexts/GiftAudioContext';
+import { playGiftSound } from '@/lib/giftSoundEngine';
 
 export default function LiveFaceGiftOverlay({
   gift,
   surface = 'broadcast',
   container,
+  muted,
   onComplete,
 }) {
   const { t, i18n } = useTranslation();
+  const { effectiveMuted: ctxMuted } = useGiftAudio();
+  const isMuted = typeof muted === 'boolean' ? muted : ctxMuted;
+  const isMutedRef = useRef(isMuted);
+  isMutedRef.current = isMuted;
   const isAr = (i18n.resolvedLanguage || i18n.language || 'en')
     .toLowerCase()
     .startsWith('ar');
   const canvasRef = useRef(null);
   const doneRef = useRef(onComplete);
   doneRef.current = onComplete;
+  const soundRef = useRef(null);
 
   const liveAr = gift?.metadata?.live_ar || {};
   const preset = liveAr.preset || 'royal_crown';
@@ -27,21 +35,43 @@ export default function LiveFaceGiftOverlay({
 
   const recipientId = gift?.recipient_id || gift?.receiver_id || '';
   const targetTile =
-    surface === 'broadcast'
-      ? (recipientId &&
-          document.querySelector(`[data-participant-id="${recipientId}"]`)) ||
-        document.querySelector('.broadcast-main') ||
-        container ||
-        document.querySelector('.broadcast-stage')
-      : container || document.body;
+    typeof document === 'undefined'
+      ? null
+      : surface === 'broadcast'
+        ? (recipientId &&
+            document.querySelector(`[data-participant-id="${recipientId}"]`)) ||
+          document.querySelector('.broadcast-main') ||
+          container ||
+          document.querySelector('.broadcast-stage')
+        : container || document.body;
 
   useEffect(() => {
-    if (!gift) return undefined;
+    if (!gift || typeof document === 'undefined' || !targetTile) return undefined;
+    const soundSource = gift?.sound_key || 'sparkle_magic';
+    soundRef.current?.stop?.();
+    soundRef.current = playGiftSound(soundSource, {
+      muted: isMutedRef.current,
+      volume: gift?.sound_key ? 0.5 : 0.3,
+    });
+    return () => {
+      soundRef.current?.stop?.();
+      soundRef.current = null;
+    };
+  }, [gift, targetTile]);
+
+  useEffect(() => {
+    soundRef.current?.setMuted?.(isMuted);
+  }, [isMuted]);
+
+  useEffect(() => {
+    if (!gift || typeof document === 'undefined' || !targetTile) return undefined;
     let rafId = 0;
     let active = true;
     const startedAt = performance.now();
 
     const finishTimer = setTimeout(() => {
+      soundRef.current?.stop?.();
+      soundRef.current = null;
       if (active) doneRef.current?.();
     }, durationMs);
 

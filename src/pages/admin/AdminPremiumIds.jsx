@@ -24,7 +24,8 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import VehicleEntranceOverlay from '@/components/cosmetics/VehicleEntranceOverlay';
-import { Car, CheckCircle2, Coins, Crown, Gem, Gift, Hash, Loader2, Pencil, Play, Plus, RefreshCw, Sparkles, Trash2, Upload } from 'lucide-react';
+import { GIFT_SOUND_PRESETS, playGiftSound } from '@/lib/giftSoundEngine';
+import { Car, CheckCircle2, Coins, Crown, Gem, Gift, Hash, Loader2, Pencil, Play, Plus, RefreshCw, Sparkles, Trash2, Upload, Volume2 } from 'lucide-react';
 import '../premium-id.css';
 
 const SUBTYPES = [
@@ -45,6 +46,10 @@ function emptyCosmeticForm() {
     name_en: '',
     name_ar: '',
     image_url: '',
+    video_url: '',
+    blend_mode: 'screen',
+    sound_key: '',
+    accent: '#f59e0b',
     acquisition_mode: 'coins',
     price_coins: 2000,
     price_usd: 2.0,
@@ -56,6 +61,7 @@ function emptyCosmeticForm() {
     bubble_text: '#78350f',
     is_active: true,
     sort_order: 30,
+    existingStyleMeta: {},
   };
 }
 
@@ -126,7 +132,22 @@ function StoreCosmeticsStudio() {
   const [form, setForm] = useState(emptyCosmeticForm);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadingSound, setUploadingSound] = useState(false);
   const [previewVehicle, setPreviewVehicle] = useState(null);
+  const testSoundRef = useRef(null);
+
+  const playTestSound = (soundKey) => {
+    testSoundRef.current?.stop?.();
+    testSoundRef.current = playGiftSound(soundKey, { muted: false });
+  };
+
+  useEffect(() => {
+    return () => {
+      testSoundRef.current?.stop?.();
+      testSoundRef.current = null;
+    };
+  }, []);
 
   const loadCatalog = useCallback(async () => {
     setLoading(true);
@@ -159,6 +180,10 @@ function StoreCosmeticsStudio() {
       name_en: item.name_en || '',
       name_ar: item.name_ar || '',
       image_url: item.image_url || '',
+      video_url: meta.video_url || '',
+      blend_mode: meta.blend_mode === 'normal' ? 'normal' : 'screen',
+      sound_key: meta.sound_key || meta.sound_url || '',
+      accent: meta.accent || '#f59e0b',
       acquisition_mode: item.acquisition_mode || 'coins',
       price_coins: item.price_coins ?? 2000,
       price_usd: item.price_usd ?? 2.0,
@@ -170,6 +195,7 @@ function StoreCosmeticsStudio() {
       bubble_text: meta.text || '#78350f',
       is_active: item.is_active !== false,
       sort_order: item.sort_order ?? 30,
+      existingStyleMeta: meta,
     });
     setModalOpen(true);
   };
@@ -200,6 +226,82 @@ function StoreCosmeticsStudio() {
     }
   };
 
+  const handleUploadVehicleVideo = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingVideo(true);
+    try {
+      const ext = file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+      const safeSlug = (form.item_code || 'vehicle').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+      const filePath = `store-cosmetics/${safeSlug}-video-${Date.now()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage
+        .from('Gifts')
+        .upload(filePath, file, { upsert: true });
+      if (uploadErr) throw uploadErr;
+      const { data: pub } = supabase.storage.from('Gifts').getPublicUrl(filePath);
+      setForm((prev) => ({ ...prev, video_url: pub.publicUrl }));
+      toast({
+        title: t('phase8.admin_store.upload_success'),
+        className: 'bg-green-50 border-green-200 text-green-800',
+      });
+    } catch (err) {
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
+
+  const handleUploadVehicleSound = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingSound(true);
+    try {
+      const ext = file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3';
+      const safeSlug = (form.item_code || 'vehicle')
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, '-')
+        .slice(0, 60);
+      const filePath = `gift-sounds/vehicle-${safeSlug}-${Date.now()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage
+        .from('room-songs')
+        .upload(filePath, file, { upsert: true });
+      if (uploadErr) throw uploadErr;
+      const { data: pub } = supabase.storage.from('room-songs').getPublicUrl(filePath);
+      setForm((prev) => ({ ...prev, sound_key: pub.publicUrl }));
+      toast({
+        title: t('phase8.admin_store.upload_success'),
+        className: 'bg-green-50 border-green-200 text-green-800',
+      });
+    } catch (err) {
+      toast({ title: t('common.error'), description: err.message, variant: 'destructive' });
+    } finally {
+      setUploadingSound(false);
+    }
+  };
+
+  const buildVehicleStyleMeta = () => {
+    const nextMeta = {
+      ...(form.existingStyleMeta || {}),
+      motion: form.motion || 'hyper_drift',
+      accent: form.accent || form.existingStyleMeta?.accent || '#f59e0b',
+      blend_mode: form.blend_mode === 'normal' ? 'normal' : 'screen',
+    };
+    if (form.video_url?.trim()) {
+      nextMeta.video_url = form.video_url.trim();
+    } else {
+      delete nextMeta.video_url;
+    }
+    if (form.sound_key?.trim()) {
+      nextMeta.sound_key = form.sound_key.trim();
+    } else {
+      delete nextMeta.sound_key;
+      delete nextMeta.sound_url;
+    }
+    return nextMeta;
+  };
+
   const handleSave = async () => {
     const code = (form.item_code || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
     if (!code || !form.name_en.trim()) {
@@ -210,7 +312,7 @@ function StoreCosmeticsStudio() {
     try {
       const styleMeta =
         form.subtype === 'vehicle'
-          ? { motion: form.motion, accent: form.bubble_border || '#f59e0b' }
+          ? buildVehicleStyleMeta()
           : form.subtype === 'chat_bubble'
             ? { bg: form.bubble_bg, border: form.bubble_border, text: form.bubble_text }
             : { frame_style: 'classic_minimal' };
@@ -336,6 +438,22 @@ function StoreCosmeticsStudio() {
                     <Badge variant="outline" className="text-[10px]">
                       {item.subtype}
                     </Badge>
+                    {item.subtype === 'vehicle' &&
+                    (/\.(mp4|webm)([?#]|$)/i.test(item.style_meta?.video_url || item.image_url || '')) ? (
+                      <Badge className="bg-fuchsia-100 text-fuchsia-800 text-[10px]">
+                        {t('phase8.admin_store.vehicle_badge_video', {
+                          defaultValue: isAr ? '🎬 فيديو' : '🎬 Video',
+                        })}
+                      </Badge>
+                    ) : item.subtype === 'vehicle' &&
+                      (item.style_meta?.video_url ||
+                        /\.(gif|json|lottie)([?#]|$)/i.test(item.image_url || '')) ? (
+                      <Badge className="bg-indigo-100 text-indigo-800 text-[10px]">
+                        {t('phase8.admin_store.vehicle_badge_animated', {
+                          defaultValue: isAr ? '✨ متحرك' : '✨ Animated',
+                        })}
+                      </Badge>
+                    ) : null}
                     {item.acquisition_mode === 'coins' ? (
                       <Badge className="bg-amber-100 text-amber-800 text-[10px]" dir="ltr">
                         🪙 {item.price_coins} · ${Number(item.price_usd || 0).toFixed(2)}
@@ -546,17 +664,172 @@ function StoreCosmeticsStudio() {
             )}
 
             {form.subtype === 'vehicle' && (
-              <div>
-                <Label>{t('phase8.admin_store.vehicle_motion')}</Label>
-                <select
-                  className="w-full border rounded-lg px-3 py-2 text-sm bg-white"
-                  value={form.motion}
-                  onChange={(e) => setForm({ ...form, motion: e.target.value })}
-                >
-                  {MOTION_PRESETS.map((m) => (
-                    <option key={m} value={m}>{m}</option>
-                  ))}
-                </select>
+              <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/50 p-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <Label>{t('phase8.admin_store.vehicle_motion')}</Label>
+                    <select
+                      className="w-full border rounded-lg px-3 py-2 text-sm bg-white mt-1"
+                      value={form.motion}
+                      onChange={(e) => setForm({ ...form, motion: e.target.value })}
+                    >
+                      {MOTION_PRESETS.map((m) => (
+                        <option key={m} value={m}>{m}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <Label>
+                      {t('phase8.admin_store.blend_mode', {
+                        defaultValue: isAr ? 'وضع شفافية خلفية الفيديو' : 'Video Transparency Blend Mode',
+                      })}
+                    </Label>
+                    <select
+                      className="w-full border rounded-lg px-3 py-2 text-sm bg-white mt-1"
+                      value={form.blend_mode || 'screen'}
+                      onChange={(e) => setForm({ ...form, blend_mode: e.target.value })}
+                    >
+                      <option value="screen">
+                        {t('phase8.admin_store.blend_screen', {
+                          defaultValue: isAr
+                            ? 'دمج Screen — إزالة الخلفية السوداء تلقائياً'
+                            : 'Screen — Transparent Black Studio (#000000)',
+                        })}
+                      </option>
+                      <option value="normal">
+                        {t('phase8.admin_store.blend_normal', {
+                          defaultValue: isAr ? 'عادي Normal — فيديو بدون دمج' : 'Normal — Standard Video',
+                        })}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <Label>
+                    {t('phase8.admin_store.vehicle_video_url', {
+                      defaultValue: isAr
+                        ? 'فيديو أو حركة دخول المركبة (.mp4, .webm, .gif, .json, .lottie)'
+                        : 'Vehicle Entrance Video / Animation (.mp4, .webm, .gif, .json, .lottie)',
+                    })}
+                  </Label>
+                  <div className="flex gap-2 items-center mt-1">
+                    <Input
+                      value={form.video_url || ''}
+                      onChange={(e) => setForm({ ...form, video_url: e.target.value })}
+                      placeholder="https://...mp4 or /gifts/..."
+                      className="flex-1 bg-white"
+                    />
+                    <label className="cursor-pointer shrink-0">
+                      <input
+                        type="file"
+                        accept=".mp4,.webm,.gif,.json,.lottie,video/mp4,video/webm,image/gif,application/json"
+                        className="hidden"
+                        onChange={handleUploadVehicleVideo}
+                      />
+                      <Button type="button" variant="outline" size="sm" disabled={uploadingVideo} asChild>
+                        <span>
+                          {uploadingVideo ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <>
+                              <Upload className="w-4 h-4 me-1" />
+                              {t('phase8.common.upload')}
+                            </>
+                          )}
+                        </span>
+                      </Button>
+                    </label>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    {t('phase8.admin_store.vehicle_video_hint', {
+                      defaultValue: isAr
+                        ? 'تبقى صورة البطاقة في رابط الصورة أعلاه، بينما يعمل هذا الفيديو/الحركة عند الدخول.'
+                        : 'Card thumbnail stays in Artwork URL above; entrance animation plays this video/Lottie.',
+                    })}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>
+                    {t('phase8.admin_store.vehicle_sound_url', {
+                      defaultValue: isAr
+                        ? 'صوت دخول المركبة (مؤثر جاهز أو .mp3/.wav)'
+                        : 'Vehicle Sound Effect (Preset or .mp3/.wav)',
+                    })}
+                  </Label>
+                  <div className="flex gap-2 items-center">
+                    <select
+                      className="flex-1 border rounded-lg px-3 py-2 text-sm bg-white"
+                      value={
+                        GIFT_SOUND_PRESETS.includes(form.sound_key)
+                          ? form.sound_key
+                          : form.sound_key
+                            ? '__custom__'
+                            : ''
+                      }
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val !== '__custom__') {
+                          setForm({ ...form, sound_key: val });
+                        }
+                      }}
+                    >
+                      <option value="">
+                        {t('phase8.admin_store.sound_none', {
+                          defaultValue: isAr
+                            ? 'بدون صوت إضافي (أو صوت الفيديو الأصلي)'
+                            : 'None / Video Native Audio',
+                        })}
+                      </option>
+                      {GIFT_SOUND_PRESETS.map((preset) => (
+                        <option key={preset} value={preset}>
+                          {preset}
+                        </option>
+                      ))}
+                      {form.sound_key && !GIFT_SOUND_PRESETS.includes(form.sound_key) && (
+                        <option value="__custom__">{form.sound_key}</option>
+                      )}
+                    </select>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!form.sound_key}
+                      onClick={() => playTestSound(form.sound_key)}
+                    >
+                      <Volume2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  <div className="flex gap-2 items-center">
+                    <Input
+                      value={form.sound_key || ''}
+                      onChange={(e) => setForm({ ...form, sound_key: e.target.value })}
+                      placeholder="engine_rev or https://.../sound.mp3"
+                      className="flex-1 bg-white"
+                    />
+                    <label className="cursor-pointer shrink-0">
+                      <input
+                        type="file"
+                        accept=".mp3,.wav,audio/*"
+                        className="hidden"
+                        onChange={handleUploadVehicleSound}
+                      />
+                      <Button type="button" variant="outline" size="sm" disabled={uploadingSound} asChild>
+                        <span>
+                          {uploadingSound ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <>
+                              <Upload className="w-4 h-4 me-1" />
+                              {t('phase8.common.upload')}
+                            </>
+                          )}
+                        </span>
+                      </Button>
+                    </label>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -596,19 +869,46 @@ function StoreCosmeticsStudio() {
               </label>
             </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setModalOpen(false)} disabled={saving}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="button" onClick={handleSave} disabled={saving} className="bg-rose-600 hover:bg-rose-700 text-white">
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('common.save')}
-            </Button>
+          <DialogFooter className="flex flex-wrap gap-2 sm:justify-between">
+            {form.subtype === 'vehicle' && (form.video_url || form.image_url) ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  setPreviewVehicle({
+                    item_code: form.item_code || 'preview-vehicle',
+                    subtype: 'vehicle',
+                    name_en: form.name_en,
+                    name_ar: form.name_ar,
+                    image_url: form.image_url,
+                    tone: form.tone,
+                    style_meta: buildVehicleStyleMeta(),
+                    user_name: t('phase8.vehicle.preview_rider'),
+                  })
+                }
+                className="text-amber-700 border-amber-200 bg-amber-50 hover:bg-amber-100"
+              >
+                <Play className="w-4 h-4 me-1.5" />
+                {t('phase8.vehicle.preview_entrance')}
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={() => setModalOpen(false)} disabled={saving}>
+                {t('common.cancel')}
+              </Button>
+              <Button type="button" onClick={handleSave} disabled={saving} className="bg-rose-600 hover:bg-rose-700 text-white">
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : t('common.save')}
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <VehicleEntranceOverlay
         entrance={previewVehicle}
+        muted={false}
         onComplete={() => setPreviewVehicle(null)}
       />
     </div>
