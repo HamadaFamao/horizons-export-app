@@ -55,6 +55,7 @@ function setupServiceWorkerLifecycle() {
     const hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadControllerAtBoot || refreshing) return;
+      if (document.querySelector('[data-persistent-voice-host]')) return;
       refreshing = true;
       window.location.reload();
     });

@@ -3274,7 +3274,27 @@ useEffect(() => {
 
  const goToProfilePage = (userId) => {
   if (!userId) return;
-  window.open(`/user/${userId}`, "_blank", "noopener,noreferrer");
+  closeUserCard();
+  if (roomId && room) {
+    setLeaveRoomOpen(false);
+    isMinimizedRef.current = true;
+    miniRoomActiveRef.current = true;
+    minimizeRoom(roomId, {
+      id: roomId,
+      name: room?.title || t("s2.liveRoom.defaultRoomTitle"),
+      title: room?.title || t("s2.liveRoom.defaultRoomTitle"),
+      avatar_url: room?.avatar_url || null,
+      cover_image: room?.avatar_url || room?.background_url || null,
+      host_name: hostUser?.name || hostUser?.display_name || "",
+      host_avatar: hostUser?.avatar_url || null,
+      participant_count: visibleParticipants.length,
+    });
+  }
+  if (user?.id && String(userId) === String(user.id)) {
+    navigate("/profile");
+    return;
+  }
+  navigate(`/user/${userId}`);
 };
 
   const copyRoomId = async () => {
@@ -7159,7 +7179,33 @@ useEffect(() => {
 
     const heartbeat = setInterval(async () => {
       await touchPresence();
-    }, 20000);
+    }, 15000);
+
+    // Web Worker timer avoids browser background-tab interval throttling when browsing other tabs/apps
+    let heartbeatWorker = null;
+    let heartbeatWorkerUrl = null;
+    try {
+      if (
+        typeof Worker !== "undefined" &&
+        typeof Blob !== "undefined" &&
+        typeof URL !== "undefined" &&
+        typeof URL.createObjectURL === "function"
+      ) {
+        const blob = new Blob(
+          ['setInterval(() => postMessage("tick"), 15000);'],
+          { type: "application/javascript" }
+        );
+        heartbeatWorkerUrl = URL.createObjectURL(blob);
+        heartbeatWorker = new Worker(heartbeatWorkerUrl);
+        heartbeatWorker.onmessage = () => {
+          if (mountedRef.current && !exitCompletedRef.current) {
+            void touchPresence();
+          }
+        };
+      }
+    } catch {
+      heartbeatWorker = null;
+    }
 
     const sendKeepaliveExit = () => {
       if (unloadSentRef.current) return;
@@ -7230,6 +7276,12 @@ useEffect(() => {
       roomMusicPlayer.cleanup();
       clearInterval(musicProgressIntervalRef.current);
       clearInterval(heartbeat);
+      if (heartbeatWorker) {
+        try { heartbeatWorker.terminate(); } catch {}
+      }
+      if (heartbeatWorkerUrl) {
+        try { URL.revokeObjectURL(heartbeatWorkerUrl); } catch {}
+      }
       window.removeEventListener("beforeunload", onBeforeUnload);
       window.removeEventListener("pagehide", onPageHide);
       if (!exitCompletedRef.current) {
@@ -8526,33 +8578,6 @@ useEffect(() => {
       setInRoomChatSending(false);
     }
   };
-
-  const leaveRoomOpenRef = useRef(leaveRoomOpen);
-  leaveRoomOpenRef.current = leaveRoomOpen;
-
-  useEffect(() => {
-    if (isMinimized) return undefined;
-
-    const handleBack = (e) => {
-      e.preventDefault();
-
-      if (leaveRoomOpenRef.current) {
-        setLeaveRoomOpen(false);
-        window.history.pushState(null, "", window.location.href);
-        return;
-      }
-
-      setLeaveRoomOpen(true);
-      window.history.pushState(null, "", window.location.href);
-    };
-
-    window.history.pushState(null, "", window.location.href);
-    window.addEventListener("popstate", handleBack);
-
-    return () => {
-      window.removeEventListener("popstate", handleBack);
-    };
-  }, [isMinimized]);
 
   useEffect(() => {
     if (typeof window === "undefined" || isMinimized) return undefined;

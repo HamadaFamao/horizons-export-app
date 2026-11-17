@@ -2,6 +2,7 @@ import ProfileIdentity from '@/components/ProfileIdentity';
 import useSharedIdentities from '@/hooks/useSharedIdentities';
 import './agency-responsive.css';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
@@ -23,6 +24,7 @@ export default function AgencyMembersSection({
   limit = 200,
 }) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const locale = i18n.resolvedLanguage || i18n.language || 'en';
 
   const agencyId = useMemo(() => {
@@ -91,8 +93,8 @@ export default function AgencyMembersSection({
   const [decidingId, setDecidingId] = useState(null);
 
   const openMemberProfile = (m) => {
-    if (m?.profile_id) window.location.href = `/user/${m.profile_id}`;
-    else if (m?.user_id) window.location.href = `/user/${m.user_id}`;
+    if (m?.profile_id) navigate(`/user/${m.profile_id}`);
+    else if (m?.user_id) navigate(`/user/${m.user_id}`);
   };
 
   const fetchMembers = async () => {

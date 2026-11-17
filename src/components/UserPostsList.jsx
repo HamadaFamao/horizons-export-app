@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/lib/supabase';
 import { useToast } from '@/components/ui/use-toast';
@@ -15,6 +16,7 @@ const VISIBILITY_KEYS = {
 
 export default function UserPostsList({ userId, userName, onPostDeleted }) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const lang = i18n.resolvedLanguage || i18n.language || undefined;
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -86,7 +88,7 @@ export default function UserPostsList({ userId, userName, onPostDeleted }) {
   };
 
   const handleViewPost = (postId) => {
-    window.location.href = `/post/${postId}`;
+    navigate(`/post/${postId}`);
   };
 
   return (

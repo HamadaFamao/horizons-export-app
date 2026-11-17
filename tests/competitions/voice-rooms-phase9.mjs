@@ -2271,4 +2271,38 @@ describe('Phase 9.2 Hotfix — Mic Trigger Fix, Mobile Footer Mic, Rapid Emoji R
       restoreDom();
     }
   });
+
+  test('Phase 9.4: browsing profiles, posts, family rosters, or back navigation minimizes cleanly without dropping mic or leaving room', async () => {
+    const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
+    const appSrc = readRepoFile('src/App.jsx');
+    const postsSrc = readRepoFile('src/components/UserPostsList.jsx');
+    const membersSrc = readRepoFile('src/components/AgencyMembersSection.jsx');
+    const mainSrc = readRepoFile('src/main.jsx');
+
+    // 1. goToProfilePage minimizes cleanly in-app instead of window.open / hard leave
+    const goToIdx = liveRoomSrc.indexOf('const goToProfilePage');
+    assert.ok(goToIdx !== -1);
+    const goToSlice = liveRoomSrc.slice(goToIdx, goToIdx + 800);
+    assert.doesNotMatch(goToSlice, /window\.open\s*\(/);
+    assert.match(goToSlice, /minimizeRoom\s*\(/);
+    assert.match(goToSlice, /navigate\s*\(\s*`\/user\/\$\{userId\}`\s*\)/);
+
+    // 2. Back swipe/navigation no longer traps popstate into the Exit sheet
+    assert.doesNotMatch(liveRoomSrc, /window\.addEventListener\(\s*["']popstate["']/);
+
+    // 3. Background Worker heartbeat keeps last_seen_at alive in backgrounded tabs/apps
+    assert.match(liveRoomSrc, /new Worker\(heartbeatWorkerUrl\)/);
+    assert.match(liveRoomSrc, /heartbeatWorker\.terminate\(\)/);
+
+    // 4. PersistentVoiceRoomHost auto-minimizes on non-room routes and restores on returning to room
+    assert.match(appSrc, /if\s*\(\s*!effectiveRouteRoomId\s*&&\s*!miniRoomActive\s*\)\s*\{\s*minimizeRoom\(activeRoomId\)/);
+    assert.match(appSrc, /setMiniRoomActive\(false\)/);
+
+    // 5. Profile sub-components & SW controllerchange never hard-reload away an active room
+    assert.doesNotMatch(postsSrc, /window\.location\.href\s*=/);
+    assert.match(postsSrc, /useNavigate/);
+    assert.doesNotMatch(membersSrc, /window\.location\.href\s*=/);
+    assert.match(membersSrc, /useNavigate/);
+    assert.match(mainSrc, /querySelector\(\s*['"]\[data-persistent-voice-host\]['"]\s*\)/);
+  });
 });

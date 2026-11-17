@@ -162,7 +162,15 @@ function PersistentVoiceRoomHost() {
   const { session, loading: authLoading, isHydrating } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const { activeRoomId, exitedRoomId, miniRoomActive, openRoomSession, closeAndExitRoom } = useMiniRoom();
+  const {
+    activeRoomId,
+    exitedRoomId,
+    miniRoomActive,
+    minimizeRoom,
+    setMiniRoomActive,
+    openRoomSession,
+    closeAndExitRoom,
+  } = useMiniRoom();
 
   const routeMatch = matchPath('/rooms/:roomId', location.pathname);
   const routeRoomId = normalizeMatchedRoomId(routeMatch?.params?.roomId);
@@ -214,6 +222,30 @@ function PersistentVoiceRoomHost() {
     lastVisitKeyRef.current = visitKey;
     void openRoomSession(effectiveRouteRoomId);
   }, [isAuthenticated, routeRoomId, effectiveRouteRoomId, visitKey, openRoomSession, navigate]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !activeRoomId) return;
+    const isExited = exitedRoomId && String(exitedRoomId) === String(activeRoomId);
+    if (isExited) return;
+
+    if (!effectiveRouteRoomId && !miniRoomActive) {
+      minimizeRoom(activeRoomId);
+    } else if (
+      effectiveRouteRoomId &&
+      String(effectiveRouteRoomId) === String(activeRoomId) &&
+      miniRoomActive
+    ) {
+      setMiniRoomActive(false);
+    }
+  }, [
+    isAuthenticated,
+    activeRoomId,
+    exitedRoomId,
+    effectiveRouteRoomId,
+    miniRoomActive,
+    minimizeRoom,
+    setMiniRoomActive,
+  ]);
 
   const hostRoomId = isAuthenticated ? (activeRoomId || effectiveRouteRoomId) : null;
   if (!hostRoomId) return null;
