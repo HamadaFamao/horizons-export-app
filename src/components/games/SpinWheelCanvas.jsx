@@ -1,0 +1,381 @@
+import React, { useCallback, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+
+export const SEAT_COLORS = [
+  '#f43f5e',
+  '#f97316',
+  '#eab308',
+  '#22c55e',
+  '#06b6d4',
+  '#8b5cf6',
+  '#ec4899',
+  '#14b8a6',
+  '#6366f1',
+  '#84cc16',
+];
+
+export function useSpinAudio(soundMuted = false) {
+  const audioCtxRef = useRef(null);
+  const spinAudioRef = useRef(null);
+  const spinGainRef = useRef(null);
+  const soundMutedRef = useRef(Boolean(soundMuted));
+
+  const ensureAudioContext = useCallback(async () => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        audioCtxRef.current = new AudioCtx();
+      }
+      if (audioCtxRef.current.state === 'suspended') {
+        await audioCtxRef.current.resume();
+      }
+      return audioCtxRef.current;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const stopSpinSound = useCallback(() => {
+    try {
+      const sound = spinAudioRef.current;
+      const gain = spinGainRef.current;
+      const ctx = audioCtxRef.current;
+      if (!ctx || !sound?.carrier || !gain) return;
+      const now = ctx.currentTime;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      sound.carrier.stop(now + 0.2);
+      setTimeout(() => {
+        try {
+          sound.carrier.disconnect();
+          sound.filter?.disconnect?.();
+          gain.disconnect();
+        } catch {
+          // ignore
+        }
+      }, 240);
+    } catch {
+      // ignore
+    } finally {
+      spinAudioRef.current = null;
+      spinGainRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    soundMutedRef.current = Boolean(soundMuted);
+    if (soundMuted) {
+      stopSpinSound();
+    }
+  }, [soundMuted, stopSpinSound]);
+
+  const startSpinSound = useCallback(async () => {
+    try {
+      if (soundMutedRef.current || spinAudioRef.current) return;
+      const ctx = await ensureAudioContext();
+      if (!ctx) return;
+
+      const carrier = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      carrier.type = 'square';
+      carrier.frequency.setValueAtTime(28, ctx.currentTime);
+      carrier.frequency.exponentialRampToValueAtTime(1.5, ctx.currentTime + 5);
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1250, ctx.currentTime);
+      filter.Q.setValueAtTime(5, ctx.currentTime);
+
+      gain.gain.setValueAtTime(0, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.65, ctx.currentTime + 0.05);
+
+      carrier.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      carrier.start();
+
+      spinAudioRef.current = { carrier, filter };
+      spinGainRef.current = gain;
+    } catch {
+      // ignore
+    }
+  }, [ensureAudioContext]);
+
+  const playResultSound = useCallback(async () => {
+    try {
+      if (soundMutedRef.current) return;
+      const ctx = await ensureAudioContext();
+      if (!ctx) return;
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const startAt = ctx.currentTime + i * 0.09;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, startAt);
+        gain.gain.setValueAtTime(0, startAt);
+        gain.gain.linearRampToValueAtTime(0.18, startAt + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, startAt + 0.38);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startAt);
+        osc.stop(startAt + 0.4);
+      });
+    } catch {
+      // ignore
+    }
+  }, [ensureAudioContext]);
+
+  useEffect(() => {
+    return () => {
+      stopSpinSound();
+      try {
+        if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+          audioCtxRef.current.close();
+          audioCtxRef.current = null;
+        }
+      } catch {
+        // ignore
+      }
+    };
+  }, [stopSpinSound]);
+
+  return {
+    ensureAudioContext,
+    startSpinSound,
+    stopSpinSound,
+    playResultSound,
+  };
+}
+
+export default function SpinWheelCanvas({
+  slots = 4,
+  players = [],
+  rotation = 0,
+  size = 240,
+  spinning = false,
+  prizeCoins = 0,
+  staffPractice = false,
+  className = '',
+}) {
+  const { t } = useTranslation();
+  const canvasRef = useRef(null);
+  const imageCache = useRef({});
+  const drawRef = useRef(() => {});
+
+  const drawWheel = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio || 1) : 1;
+    const pxSize = Math.round(size * dpr);
+    if (canvas.width !== pxSize || canvas.height !== pxSize) {
+      canvas.width = pxSize;
+      canvas.height = pxSize;
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+
+    const center = size / 2;
+    const radius = Math.max(40, center - 12);
+    const totalSlots = Math.max(2, Number(slots) || 4);
+    const anglePerSlice = (2 * Math.PI) / totalSlots;
+
+    // Outer ambient glow + dark bezel
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(center, center, radius + 5, 0, Math.PI * 2);
+    ctx.shadowColor = spinning ? '#f59e0b' : 'rgba(251, 191, 36, 0.55)';
+    ctx.shadowBlur = spinning ? 20 : 12;
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+    ctx.restore();
+
+    // Metallic gold outer ring
+    const ringGrad = ctx.createLinearGradient(0, 0, size, size);
+    ringGrad.addColorStop(0, '#fef08a');
+    ringGrad.addColorStop(0.5, '#f59e0b');
+    ringGrad.addColorStop(1, '#b45309');
+    ctx.beginPath();
+    ctx.arc(center, center, radius + 3.5, 0, Math.PI * 2);
+    ctx.strokeStyle = ringGrad;
+    ctx.lineWidth = 6;
+    ctx.stroke();
+
+    // Draw slices
+    for (let i = 0; i < totalSlots; i += 1) {
+      const startAngle = rotation + i * anglePerSlice;
+      const endAngle = startAngle + anglePerSlice;
+      const player = players.find((p) => Number(p.seat_number) === i + 1) || players[i] || null;
+
+      ctx.beginPath();
+      ctx.moveTo(center, center);
+      ctx.arc(center, center, radius - 2, startAngle, endAngle);
+      ctx.closePath();
+
+      ctx.fillStyle = SEAT_COLORS[i % SEAT_COLORS.length];
+      ctx.fill();
+
+      const gloss = ctx.createRadialGradient(center, center, radius * 0.16, center, center, radius);
+      gloss.addColorStop(0, 'rgba(255,255,255,0.38)');
+      gloss.addColorStop(0.62, 'rgba(255,255,255,0)');
+      gloss.addColorStop(1, 'rgba(0,0,0,0.34)');
+      ctx.fillStyle = gloss;
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      const midAngle = startAngle + anglePerSlice / 2;
+      const labelRadius = radius * (totalSlots >= 8 ? 0.72 : 0.66);
+      const textX = center + labelRadius * Math.cos(midAngle);
+      const textY = center + labelRadius * Math.sin(midAngle);
+
+      if (player) {
+        const avatarSize = totalSlots >= 8 ? Math.max(22, size * 0.11) : Math.max(26, size * 0.13);
+        const drawAvatar = (img) => {
+          ctx.save();
+          ctx.translate(textX, textY);
+          ctx.rotate(midAngle + Math.PI / 2);
+
+          ctx.beginPath();
+          ctx.arc(0, -avatarSize * 0.25, avatarSize / 2 + 2, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(0, -avatarSize * 0.25, avatarSize / 2, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(img, -avatarSize / 2, -avatarSize * 0.75, avatarSize, avatarSize);
+          ctx.restore();
+
+          ctx.save();
+          ctx.translate(textX, textY);
+          ctx.rotate(midAngle + Math.PI / 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `800 ${size < 220 ? 10 : 12}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = 'rgba(15,23,42,0.92)';
+          const shortName = String(player.name || t('s2.spinGame.fallbackUser')).slice(0, 7);
+          ctx.strokeText(shortName, 0, avatarSize * 0.68);
+          ctx.fillText(shortName, 0, avatarSize * 0.68);
+          ctx.restore();
+        };
+
+        if (player.avatar_url && imageCache.current[player.avatar_url]) {
+          drawAvatar(imageCache.current[player.avatar_url]);
+        } else {
+          if (player.avatar_url && imageCache.current[player.avatar_url] !== false) {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+              imageCache.current[player.avatar_url] = img;
+              drawRef.current?.();
+            };
+            img.onerror = () => {
+              imageCache.current[player.avatar_url] = false;
+            };
+            img.src = player.avatar_url;
+          }
+          ctx.save();
+          ctx.translate(textX, textY);
+          ctx.rotate(midAngle + Math.PI / 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `800 ${size < 220 ? 11 : 13}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = 'rgba(15,23,42,0.9)';
+          const shortName = String(player.name || t('s2.spinGame.fallbackUser')).slice(0, 8);
+          ctx.strokeText(shortName, 0, 4);
+          ctx.fillText(shortName, 0, 4);
+          ctx.restore();
+        }
+      } else {
+        ctx.save();
+        ctx.translate(textX, textY);
+        ctx.rotate(midAngle + Math.PI / 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.font = `800 ${totalSlots >= 8 ? 11 : 13}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.shadowColor = 'rgba(0,0,0,0.75)';
+        ctx.shadowBlur = 4;
+        ctx.fillText(`#${i + 1}`, 0, 4);
+        ctx.restore();
+      }
+    }
+
+    // Rim jewel studs
+    const studCount = Math.max(12, totalSlots * 2);
+    for (let s = 0; s < studCount; s += 1) {
+      const a = rotation * 0.25 + (s * Math.PI * 2) / studCount;
+      const sx = center + (radius + 3.2) * Math.cos(a);
+      const sy = center + (radius + 3.2) * Math.sin(a);
+      ctx.beginPath();
+      ctx.arc(sx, sy, s % 2 === 0 ? 2.4 : 1.7, 0, Math.PI * 2);
+      ctx.fillStyle = s % 2 === 0 ? '#fef9c3' : '#ffffff';
+      ctx.fill();
+    }
+
+    // Center metallic hub
+    const hubRadius = Math.max(22, Math.round(size * 0.11));
+    ctx.beginPath();
+    ctx.arc(center, center, hubRadius, 0, Math.PI * 2);
+    ctx.fillStyle = '#0f172a';
+    ctx.fill();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    if (prizeCoins > 0 && !staffPractice) {
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = `900 ${size < 220 ? 9 : 10}px sans-serif`;
+      const compactPrize = prizeCoins >= 1000 ? `${(prizeCoins / 1000).toFixed(prizeCoins % 1000 === 0 ? 0 : 1)}K` : String(prizeCoins);
+      ctx.fillText(compactPrize, center, center + 3);
+    } else {
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = `700 ${size < 220 ? 15 : 18}px sans-serif`;
+      ctx.fillText('★', center, center + 6);
+    }
+  }, [slots, players, rotation, size, spinning, prizeCoins, staffPractice, t]);
+
+  drawRef.current = drawWheel;
+
+  useEffect(() => {
+    drawWheel();
+  }, [drawWheel]);
+
+  return (
+    <div
+      className={`relative inline-flex items-center justify-center select-none ${className}`}
+      style={{ width: size, height: size }}
+    >
+      {/* Top golden diamond pointer */}
+      <div
+        aria-hidden="true"
+        className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none"
+        style={{
+          width: 0,
+          height: 0,
+          borderLeft: '11px solid transparent',
+          borderRight: '11px solid transparent',
+          borderTop: '22px solid #fbbf24',
+          filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.65)) drop-shadow(0 0 8px rgba(251,191,36,0.85))',
+        }}
+      />
+      <canvas
+        ref={canvasRef}
+        style={{ width: size, height: size }}
+        className="rounded-full shadow-[0_0_32px_rgba(245,158,11,0.28)]"
+      />
+    </div>
+  );
+}

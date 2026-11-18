@@ -10,6 +10,8 @@ import CreateRoomModal from '@/components/CreateRoomModal';
 import { BusinessCategoryChip, PromotedDisclosureChip, VerifiedCheckBadge } from '@/components/business/BusinessBadges';
 import { getRoomsBusinessMeta } from '@/lib/phase6Service';
 import { fetchActiveDemoVisitorCounts } from '@/lib/demoVisitorsService';
+import { fetchActiveRoomGamesSummary, getRoomActiveGameMeta } from '@/lib/roomGameIndicators';
+import SpinWheelIcon from '@/components/games/SpinWheelIcon';
 
 const DEFAULT_ROOMS_ERROR = '__DEFAULT_ROOMS_LOAD_ERROR__';
 const ROOM_SELECT_FIELDS =
@@ -147,11 +149,12 @@ export default function RoomsLobby() {
         )
       );
 
-      const [metaMap, demoCountsMap] = await Promise.all([
+      const [metaMap, demoCountsMap, activeGamesMap] = await Promise.all([
         getRoomsBusinessMeta(roomIds).catch(() => ({})),
         user?.id
           ? fetchActiveDemoVisitorCounts('voice_room').catch(() => ({}))
           : Promise.resolve({}),
+        fetchActiveRoomGamesSummary(roomIds).catch(() => ({})),
       ]);
 
       if (requestVersion !== fetchVersionRef.current) return;
@@ -182,6 +185,7 @@ export default function RoomsLobby() {
         const demoCount = Math.max(0, Number(demoCountsMap?.[rid] || 0));
         const totalParticipants = realSet.size + demoCount;
         const meta = metaMap[room.id] || metaMap[rid] || null;
+        const gameSummary = activeGamesMap[rid] || null;
         return {
           ...room,
           participant_count: totalParticipants,
@@ -189,6 +193,8 @@ export default function RoomsLobby() {
           business_page: meta?.business_page || null,
           business_name: meta?.business_name || meta?.business_page?.name || null,
           is_promoted: Boolean(meta?.is_promoted),
+          active_game_summary: gameSummary,
+          active_games: gameSummary?.active_games || [],
         };
       });
 
@@ -221,11 +227,28 @@ export default function RoomsLobby() {
 
   useEffect(() => {
     let refreshTimer = null;
+    let gameRefreshTimer = null;
     const scheduleRefresh = () => {
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
         fetchRooms();
       }, 600);
+    };
+    const scheduleGamesRefresh = () => {
+      if (gameRefreshTimer) clearTimeout(gameRefreshTimer);
+      gameRefreshTimer = setTimeout(async () => {
+        const gameMap = await fetchActiveRoomGamesSummary([]);
+        setRooms((prev) =>
+          prev.map((r) => {
+            const summary = gameMap[String(r.id)] || null;
+            return {
+              ...r,
+              active_game_summary: summary,
+              active_games: summary?.active_games || [],
+            };
+          })
+        );
+      }, 350);
     };
 
     const lockChannel = supabase
@@ -345,10 +368,16 @@ export default function RoomsLobby() {
           }
         }
       )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_spin_sessions' }, scheduleGamesRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_race_sessions' }, scheduleGamesRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_ludo_sessions' }, scheduleGamesRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'room_trivia_sessions' }, scheduleGamesRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'live_room_pk_sessions' }, scheduleGamesRefresh)
       .subscribe();
 
     return () => {
       if (refreshTimer) clearTimeout(refreshTimer);
+      if (gameRefreshTimer) clearTimeout(gameRefreshTimer);
       supabase.removeChannel(lockChannel);
       supabase.removeChannel(pgChannel);
     };
@@ -409,6 +438,7 @@ export default function RoomsLobby() {
     const isLocked = isRoomEffectivelyLocked(room);
     const hasValidCover = Boolean(room.avatar_url) && !failedCoverIds.has(String(room.id));
     const isVideoAvatar = hasValidCover && isVideoMediaUrl(room.avatar_url);
+    const activeGameMeta = getRoomActiveGameMeta(room);
 
     return (
       <div
@@ -473,11 +503,41 @@ export default function RoomsLobby() {
                     {room.business_page.name || room.business_name}
                   </span>
                   <BusinessCategoryChip category={room.business_page.category} compact />
+                  {activeGameMeta ? (
+                    <span
+                      data-testid="room-lobby-active-game-badge"
+                      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-bold shrink-0 animate-pulse ${activeGameMeta.badgeClass}`}
+                    >
+                      {activeGameMeta.key === 'spin' ? (
+                        <SpinWheelIcon className="w-3 h-3" />
+                      ) : (
+                        <span>{activeGameMeta.emoji}</span>
+                      )}
+                      <span>{t(activeGameMeta.labelKey, { defaultValue: activeGameMeta.defaultLabel })}</span>
+                    </span>
+                  ) : null}
                 </div>
-              ) : room.topic ? (
-                <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">
-                  📌 {room.topic}
-                </p>
+              ) : room.topic || activeGameMeta ? (
+                <div className="mt-0.5 flex items-center gap-1.5 min-w-0 flex-wrap">
+                  {room.topic ? (
+                    <p className="text-[10px] text-slate-500 line-clamp-1 truncate min-w-0">
+                      📌 {room.topic}
+                    </p>
+                  ) : null}
+                  {activeGameMeta ? (
+                    <span
+                      data-testid="room-lobby-active-game-badge"
+                      className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-bold shrink-0 animate-pulse ${activeGameMeta.badgeClass}`}
+                    >
+                      {activeGameMeta.key === 'spin' ? (
+                        <SpinWheelIcon className="w-3 h-3" />
+                      ) : (
+                        <span>{activeGameMeta.emoji}</span>
+                      )}
+                      <span>{t(activeGameMeta.labelKey, { defaultValue: activeGameMeta.defaultLabel })}</span>
+                    </span>
+                  ) : null}
+                </div>
               ) : room.category ? (
                 <span className="inline-block mt-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
                   {t(`s2.roomsLobby.category_${room.category}`, {

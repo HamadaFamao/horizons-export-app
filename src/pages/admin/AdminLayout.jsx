@@ -26,6 +26,7 @@ import {
   Bell,
   Home,
   Megaphone,
+  Gamepad2,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAdminPermissions } from '@/contexts/AdminPermissionsContext';
@@ -194,6 +195,14 @@ const AdminLayout = () => {
       href: 'competitions',
       icon: Trophy,
       iconEmoji: '🏆',
+      permission: 'can_manage_rewards',
+    },
+    {
+      id: 'games',
+      label: t('s4.admin.layout.nav.games'),
+      href: 'games',
+      icon: Gamepad2,
+      iconEmoji: '🎡',
       permission: 'can_manage_rewards',
     },
     {

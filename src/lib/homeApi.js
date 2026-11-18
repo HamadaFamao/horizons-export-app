@@ -693,6 +693,48 @@ export async function loadHomeCrushShowcase(limit = 12) {
   return [];
 }
 
+async function loadHomeGamesShowcase() {
+  const [lobbyRes, boardRes] = await Promise.allSettled([
+    supabase.rpc('list_arcade_spin_lobby', {
+      p_focus_session_id: null,
+      p_invite_code: null,
+    }),
+    supabase.rpc('get_games_arcade_leaderboard', {
+      p_period: '7d',
+      p_limit: 3,
+    }),
+  ]);
+
+  const lobbyData =
+    lobbyRes.status === 'fulfilled' && !lobbyRes.value?.error
+      ? lobbyRes.value.data || {}
+      : {};
+  const leaders =
+    boardRes.status === 'fulfilled' && !boardRes.value?.error && Array.isArray(boardRes.value.data)
+      ? boardRes.value.data
+      : [];
+
+  const openRounds = Array.isArray(lobbyData.public_sessions)
+    ? lobbyData.public_sessions
+        .filter((s) => s && (s.status === 'waiting' || s.status === 'spinning'))
+        .slice(0, 4)
+        .map((s) => ({ kind: 'round', ...s }))
+    : [];
+
+  const leaderCards = leaders.slice(0, 3).map((row, idx) => ({
+    kind: 'leader',
+    rank: row.rank || idx + 1,
+    ...row,
+  }));
+
+  return [
+    ...openRounds,
+    { kind: 'quick_join', min_cost: 100, max_cost: 500 },
+    { kind: 'friends' },
+    ...leaderCards,
+  ];
+}
+
 export async function loadHomeInvitations(userId) {
   const results = await Promise.allSettled([
     loadRecommendedFamoPeople(18),
@@ -707,16 +749,19 @@ export async function loadHomeInvitations(userId) {
       : Promise.resolve([]),
     loadActiveHomeStories(30),
     loadHomeCrushShowcase(12),
+    loadHomeGamesShowcase(),
   ]);
   const ownProfileId =
     results[2].status === 'fulfilled' ? results[2].value[0]?.profile_id : null;
   const people = results[0].status === 'fulfilled' ? results[0].value : [];
   const stories = results[3].status === 'fulfilled' ? results[3].value : [];
   const crush = results[4].status === 'fulfilled' ? results[4].value : [];
+  const games = results[5].status === 'fulfilled' ? results[5].value : [];
   return {
     people: userId && !ownProfileId ? [] : eligibleHomePeople(people, ownProfileId),
     rooms: results[1].status === 'fulfilled' ? results[1].value : [],
     crush,
+    games,
     stories,
     moments: [],
     context: { mode: 'latest-public' },

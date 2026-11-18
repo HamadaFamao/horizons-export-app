@@ -1,6 +1,7 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import { X, Trophy, ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import SpinWheelIcon from '@/components/games/SpinWheelIcon';
 
 const GAMES = [
   {
@@ -14,7 +15,6 @@ const GAMES = [
   },
   {
     id: 'spin',
-    emoji: '🎡✨',
     nameKey: 's2.gamesLobby.spinName',
     descriptionKey: 's2.gamesLobby.spinDesc',
     color: 'from-amber-500 to-yellow-400',
@@ -69,6 +69,7 @@ export default function GamesLobby({
   open,
   onClose,
   onSelectGame,
+  onOpenArcade,
   activeSpinSession,
 }) {
   const { t, i18n } = useTranslation();
@@ -92,19 +93,33 @@ export default function GamesLobby({
         </div>
 
         {/* Header */}
-        <div className="px-4 py-3 flex items-center justify-between border-b border-white/10">
-          <div className="flex items-center gap-2">
+        <div className="px-4 py-3 flex items-center justify-between border-b border-white/10 gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <span className="text-2xl">🎮</span>
-            <span className="font-bold text-white text-lg">{t('s2.gamesLobby.title')}</span>
+            <span className="font-bold text-white text-lg truncate">{t('s2.gamesLobby.title')}</span>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('s2.gamesLobby.close')}
-            className="text-white/50 hover:text-white transition-colors p-1"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {typeof onOpenArcade === 'function' ? (
+              <button
+                type="button"
+                data-testid="games-lobby-arcade-btn"
+                onClick={onOpenArcade}
+                className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 px-3 py-1.5 text-xs font-extrabold text-amber-200 transition active:scale-95"
+              >
+                <Trophy className="w-3.5 h-3.5 text-amber-300" />
+                <span>{t('phase10.arcade.openArcadeShort', { defaultValue: 'صالة الألعاب' })}</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t('s2.gamesLobby.close')}
+              className="w-9 h-9 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {staffPractice && (
@@ -135,10 +150,14 @@ export default function GamesLobby({
                 {/* Icon */}
                 <div
                   className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${game.color} flex items-center justify-center text-2xl shadow-lg transition-transform duration-300 ${
-                    game.available ? 'group-hover:scale-110 group-hover:rotate-6' : ''
+                    game.available ? 'group-hover:scale-110 group-hover:rotate-3' : ''
                   }`}
                 >
-                  <span className="drop-shadow-md whitespace-nowrap">{game.emoji}</span>
+                  {game.id === 'spin' ? (
+                    <SpinWheelIcon className="w-11 h-11" live={Boolean(activeSpinSession)} />
+                  ) : (
+                    <span className="drop-shadow-md whitespace-nowrap">{game.emoji}</span>
+                  )}
                 </div>
 
                 {/* Name */}

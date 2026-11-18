@@ -319,6 +319,10 @@ export default function NotificationBell({ className }) {
       navigate('/agency');
       return;
     }
+    if (notif.entity_type === 'arcade_spin' && notif.entity_id) {
+      navigate(`/games?spin=${encodeURIComponent(notif.entity_id)}`);
+      return;
+    }
     if (notif.actor_profile_id) {
       navigate(`/user/${notif.actor_profile_id}`);
     }

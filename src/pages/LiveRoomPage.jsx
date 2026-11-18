@@ -81,6 +81,7 @@ import { GiftAudioProvider, GiftAudioControlPill } from "@/contexts/GiftAudioCon
 import RoomModals from "@/components/room/RoomModals";
 import GamesLobby from "@/components/room/GamesLobby";
 import SpinGame from "@/components/room/SpinGame";
+import SpinWheelIcon from "@/components/games/SpinWheelIcon";
 import RaceGame from "@/components/room/RaceGame";
 import LudoGame from "@/components/room/LudoGame";
 import CrackGame from "@/components/room/CrackGame";
@@ -1516,6 +1517,8 @@ useEffect(() => {
   const [showPkModal, setShowPkModal] = useState(false);
   const [showGamesLobby, setShowGamesLobby] = useState(false);
   const [showSpinGame, setShowSpinGame] = useState(false);
+  const [spinMinimized, setSpinMinimized] = useState(false);
+  const [dismissedSpinSessionId, setDismissedSpinSessionId] = useState(null);
   const [showRaceGame, setShowRaceGame] = useState(false);
   const [showCrackGame, setShowCrackGame] = useState(false);
   const [showSlotGame, setShowSlotGame] = useState(false);
@@ -1524,6 +1527,9 @@ useEffect(() => {
     if (!roomId) return;
     let active = true;
     setActiveSpinSession(null);
+    setShowSpinGame(false);
+    setSpinMinimized(false);
+    setDismissedSpinSessionId(null);
     supabase.from('room_spin_sessions').select('*').eq('room_id', roomId)
       .eq('is_staff_practice', staffPractice).in('status', ['waiting', 'spinning'])
       .order('created_at', {ascending:false}).limit(1).maybeSingle()
@@ -7736,6 +7742,8 @@ useEffect(() => {
             setActiveSpinSession(session);
           } else {
             setActiveSpinSession(null);
+            setSpinMinimized(false);
+            setDismissedSpinSessionId(null);
           }
         }
       );
@@ -9331,15 +9339,23 @@ useEffect(() => {
 
             {/* Games */}
             <button
-              onClick={() => setShowGamesLobby(true)}
+              onClick={() => {
+                if (activeSpinSession?.id) {
+                  setDismissedSpinSessionId(null);
+                  setSpinMinimized(false);
+                  setShowSpinGame(true);
+                  return;
+                }
+                setShowGamesLobby(true);
+              }}
               className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition active:scale-90 shadow-lg ${
                 activeSpinSession
-                  ? 'bg-amber-500 text-white shadow-amber-500/40 animate-pulse'
+                  ? 'bg-amber-500/90 text-white shadow-amber-500/40 ring-2 ring-amber-300/70'
                   : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
               }`}
-              title={t('s2.liveRoom.games')}
+              title={activeSpinSession ? t('s2.spinGame.title') : t('s2.liveRoom.games')}
             >
-              🎮
+              {activeSpinSession ? <SpinWheelIcon className="w-7 h-7" live /> : '🎮'}
             </button>
           </div>
 
@@ -9908,9 +9924,17 @@ useEffect(() => {
         onClose={() => setShowGamesLobby(false)}
         activeSpinSession={activeSpinSession}
         canModerate={canModerate}
+        onOpenArcade={() => {
+          setShowGamesLobby(false);
+          navigate('/games');
+        }}
         onSelectGame={(gameId) => {
           setShowGamesLobby(false);
-          if (gameId === 'spin') setShowSpinGame(true);
+          if (gameId === 'spin') {
+            setDismissedSpinSessionId(null);
+            setSpinMinimized(false);
+            setShowSpinGame(true);
+          }
           if (gameId === 'race') setShowRaceGame(true);
           if (gameId === 'ludo') setShowLudoGame(true);
           if (gameId === 'crack') setShowCrackGame(true);
@@ -9924,13 +9948,23 @@ useEffect(() => {
       <SpinGame
         key={`${user?.id}:${staffPractice}`}
         staffPractice={staffPractice}
-        open={showSpinGame}
-        onClose={() => setShowSpinGame(false)}
+        open={showSpinGame || (Boolean(activeSpinSession?.id) && dismissedSpinSessionId !== activeSpinSession.id)}
+        onClose={() => {
+          if (activeSpinSession?.id) setDismissedSpinSessionId(activeSpinSession.id);
+          setShowSpinGame(false);
+          setSpinMinimized(false);
+        }}
         roomId={roomId}
         user={user}
         canModerate={canModerate}
         activeParticipants={(activeParticipants || []).filter((p) => !p?.is_demo_visitor)}
+        participantsMap={participantsMap}
         userCoins={userWalletCoins}
+        initialSession={activeSpinSession}
+        inlineStage
+        minimized={spinMinimized}
+        onMinimizeChange={setSpinMinimized}
+        onSessionChange={(nextSess) => setActiveSpinSession(nextSess || null)}
         onSpinResult={async ({ winnerName, winnerAvatar,
           winnerId, winnerCoins,
           totalPlayers, entryCost }) => {

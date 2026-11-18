@@ -1,20 +1,20 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '@/lib/supabaseClient';
-import { Loader2, X, Settings } from 'lucide-react';
+import { Loader2, X, Minimize2, Volume2, VolumeX, Trash2, Sparkles } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import SpinWheelIcon from '@/components/games/SpinWheelIcon';
+import SpinWheelCanvas, { SEAT_COLORS, useSpinAudio } from '@/components/games/SpinWheelCanvas';
 
 const FALLBACK_AVATAR =
-  "data:image/svg+xml;utf8," +
-  encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" rx="64" fill="#f1f5f9"/><circle cx="64" cy="52" r="22" fill="#cbd5e1"/><path d="M24 112c8-22 28-34 40-34s32 12 40 34" fill="#cbd5e1"/></svg>`);
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" rx="64" fill="#f1f5f9"/><circle cx="64" cy="52" r="22" fill="#cbd5e1"/><path d="M24 112c8-22 28-34 40-34s32 12 40 34" fill="#cbd5e1"/></svg>'
+  );
 
 const MAX_PLAYERS_OPTIONS = [2, 4, 6, 8, 10];
 const ENTRY_COST_OPTIONS = [100, 200, 500, 1000, 5000, 10000];
-
-const SEAT_COLORS = [
-  '#f43f5e', '#f97316', '#eab308', '#22c55e',
-  '#06b6d4', '#8b5cf6', '#ec4899', '#14b8a6',
-  '#6366f1', '#84cc16',
-];
+const EMPTY_ARRAY = [];
+const EMPTY_OBJECT = {};
 
 export default function SpinGame({
   staffPractice = false,
@@ -23,21 +23,26 @@ export default function SpinGame({
   roomId,
   user,
   canModerate,
-  activeParticipants,
-  userCoins,
+  activeParticipants = EMPTY_ARRAY,
+  participantsMap = EMPTY_OBJECT,
+  userCoins = 0,
   onCoinsUpdated,
   onSpinResult,
+  initialSession = null,
+  inlineStage = true,
+  minimized = false,
+  onMinimizeChange,
+  onSessionChange,
 }) {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
-  const [sessions, setSessions] = useState([]);
-  const [currentSession, setCurrentSession] = useState(null);
+
+  const [currentSession, setCurrentSession] = useState(initialSession || null);
   const [players, setPlayers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
   const [maxPlayers, setMaxPlayers] = useState(4);
-  const [entryCost, setEntryCost] = useState(100);
-  useEffect(() => { setEntryCost(staffPractice ? 0 : ENTRY_COST_OPTIONS[0]); }, [staffPractice]);
+  const [entryCost, setEntryCost] = useState(staffPractice ? 0 : ENTRY_COST_OPTIONS[0]);
   const [spinning, setSpinning] = useState(false);
   const [winner, setWinner] = useState(null);
   const [winnerCoins, setWinnerCoins] = useState(0);
@@ -45,136 +50,265 @@ export default function SpinGame({
   const [rotation, setRotation] = useState(0);
   const [joining, setJoining] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [soundMuted, setSoundMuted] = useState(false);
-  const [showSettingsMenu, setShowSettingsMenu] = useState(false);
-  const canvasRef = useRef(null);
+
   const channelRef = useRef(null);
   const spinFrameRef = useRef(null);
   const finishTimeoutRef = useRef(null);
-  const audioCtxRef = useRef(null);
-  const spinAudioRef = useRef(null);
-  const spinGainRef = useRef(null);
-  const imageCache = useRef({});
-  const soundMutedRef = useRef(false);
   const handledFinishRef = useRef(null);
+  const currentSessionRef = useRef(currentSession);
+  currentSessionRef.current = currentSession;
+  const rotationRef = useRef(rotation);
+  rotationRef.current = rotation;
+  const participantsMapRef = useRef(participantsMap);
+  participantsMapRef.current = participantsMap;
+  const activeParticipantsRef = useRef(activeParticipants);
+  activeParticipantsRef.current = activeParticipants;
+  const onSessionChangeRef = useRef(onSessionChange);
+  onSessionChangeRef.current = onSessionChange;
+  const onSpinResultRef = useRef(onSpinResult);
+  onSpinResultRef.current = onSpinResult;
+  const initialSessionRef = useRef(initialSession);
+  initialSessionRef.current = initialSession;
+  const tRef = useRef(t);
+  tRef.current = t;
+  const lastNotifiedSessionSigRef = useRef(undefined);
+
+  const { ensureAudioContext, startSpinSound, stopSpinSound, playResultSound } = useSpinAudio(soundMuted);
 
   useEffect(() => {
-    soundMutedRef.current = soundMuted;
-  }, [soundMuted]);
+    setEntryCost(staffPractice ? 0 : ENTRY_COST_OPTIONS[0]);
+  }, [staffPractice]);
 
-  const ensureAudioContext = async () => {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return null;
-      if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
-      if (audioCtxRef.current.state === 'suspended') await audioCtxRef.current.resume();
-      return audioCtxRef.current;
-    } catch (_) {
-      return null;
+  useEffect(() => {
+    if (initialSession && (!currentSessionRef.current || currentSessionRef.current.id !== initialSession.id)) {
+      setCurrentSession(initialSession);
     }
-  };
+  }, [initialSession]);
 
-  const startSpinSound = async () => {
-    try {
-      if (soundMutedRef.current) return;
-      if (spinAudioRef.current) return;
-      const ctx = await ensureAudioContext();
-      if (!ctx) return;
+  const notifySessionChange = useCallback((nextSession) => {
+    const normalized = nextSession || null;
+    const nextSig = normalized
+      ? `${normalized.id ?? ''}:${normalized.status ?? ''}:${normalized.winner_id ?? ''}:${normalized.target_rotation ?? ''}`
+      : 'null';
+    if (lastNotifiedSessionSigRef.current === nextSig) return;
+    lastNotifiedSessionSigRef.current = nextSig;
+    onSessionChangeRef.current?.(normalized);
+  }, []);
 
-      const carrier = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
-      const gain = ctx.createGain();
-
-      // Ticking sound using a low-frequency square wave
-      carrier.type = 'square';
-      // Start fast (30 ticks per sec), slow down to 1.5 ticks per sec over 5 seconds
-      carrier.frequency.setValueAtTime(30, ctx.currentTime);
-      carrier.frequency.exponentialRampToValueAtTime(1.5, ctx.currentTime + 5);
-
-      // Bandpass filter to make it sound like a wooden peg/click
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(1200, ctx.currentTime);
-      filter.Q.setValueAtTime(5, ctx.currentTime);
-
-      gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.8, ctx.currentTime + 0.05);
-
-      carrier.connect(filter);
-      filter.connect(gain);
-      gain.connect(ctx.destination);
-
-      carrier.start();
-
-      spinAudioRef.current = { carrier, filter };
-      spinGainRef.current = gain;
-    } catch (_) {}
-  };
-
-  const stopSpinSound = () => {
-    try {
-      const sound = spinAudioRef.current;
-      const gain = spinGainRef.current;
-      const ctx = audioCtxRef.current;
-      if (!ctx || !sound?.carrier || !gain) return;
-
-      const now = ctx.currentTime;
-      gain.gain.cancelScheduledValues(now);
-      gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
-
-      sound.carrier.stop(now + 0.22);
-
-      setTimeout(() => {
-        try {
-          sound.carrier.disconnect();
-          if (sound.filter) sound.filter.disconnect();
-          gain.disconnect();
-        } catch (_) {}
-      }, 260);
-    } catch (_) {
-    } finally {
-      spinAudioRef.current = null;
-      spinGainRef.current = null;
-    }
-  };
-
-  const playResultSound = () => {
-    try {
-      if (soundMutedRef.current) return;
-      const ctx = audioCtxRef.current;
-      if (!ctx) return;
-      
-      // Celebratory Arpeggio
-      const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
-
-      notes.forEach((freq, i) => {
-        const t = ctx.currentTime + i * 0.1;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, t);
-        
-        gain.gain.setValueAtTime(0, t);
-        gain.gain.linearRampToValueAtTime(0.2, t + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
-        
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        
-        osc.start(t);
-        osc.stop(t + 0.45);
+  const hydratePlayerProfiles = useCallback((rows) => {
+    if (!Array.isArray(rows) || !rows.length) return [];
+    const mapArg = participantsMapRef.current;
+    const listArg = activeParticipantsRef.current;
+    const fallbackById = new Map();
+    if (mapArg && typeof mapArg === 'object') {
+      Object.values(mapArg).forEach((p) => {
+        if (p?.user_id || p?.id) fallbackById.set(String(p.user_id || p.id), p);
       });
-    } catch (_) {}
-  };
+    }
+    if (Array.isArray(listArg)) {
+      listArg.forEach((p) => {
+        if (p?.user_id || p?.id) fallbackById.set(String(p.user_id || p.id), p);
+      });
+    }
+    return rows.map((p) => {
+      const known = fallbackById.get(String(p.user_id));
+      return {
+        ...p,
+        name: p.name || known?.name || tRef.current('s2.spinGame.fallbackUser'),
+        avatar_url: p.avatar_url || known?.avatar_url || known?.avatar || null,
+      };
+    });
+  }, []);
 
-  // Load active session for this room
+  const loadPlayers = useCallback(
+    async (sessionId) => {
+      if (!sessionId) {
+        setPlayers([]);
+        return [];
+      }
+      const { data: playersData } = await supabase
+        .from('room_spin_players')
+        .select('*')
+        .eq('session_id', sessionId)
+        .is('refunded_at', null)
+        .order('seat_number', { ascending: true });
+
+      if (!playersData?.length) {
+        setPlayers([]);
+        return [];
+      }
+
+      const userIds = playersData.map((p) => p.user_id).filter(Boolean);
+      const { data: profiles } = await supabase
+        .from('v_user_profile_public')
+        .select('id, name, avatar_url')
+        .in('id', userIds);
+
+      const profilesMap = new Map((profiles || []).map((pr) => [String(pr.id), pr]));
+      const merged = hydratePlayerProfiles(
+        playersData.map((p) => ({
+          ...p,
+          name: profilesMap.get(String(p.user_id))?.name || p.name || null,
+          avatar_url: profilesMap.get(String(p.user_id))?.avatar_url || p.avatar_url || null,
+        }))
+      );
+      setPlayers(merged);
+      return merged;
+    },
+    [hydratePlayerProfiles]
+  );
+
+  const loadSnapshot = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!roomId) return;
+      if (!silent && !currentSessionRef.current && !initialSessionRef.current) {
+        setLoading(true);
+      }
+      try {
+        const { data, error } = await supabase.rpc('get_room_spin_snapshot', {
+          p_room_id: roomId,
+          p_staff_practice: Boolean(staffPractice),
+        });
+        if (!error && data && typeof data === 'object') {
+          const nextSess = data.session || null;
+          setCurrentSession(nextSess);
+          notifySessionChange(nextSess);
+          setPlayers(hydratePlayerProfiles(Array.isArray(data.players) ? data.players : []));
+          return;
+        }
+        // Safe fallback if RPC is unavailable in offline test harness
+        const { data: fallbackSess } = await supabase
+          .from('room_spin_sessions')
+          .select('*')
+          .eq('room_id', roomId)
+          .eq('is_staff_practice', staffPractice)
+          .in('status', ['waiting', 'spinning'])
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        setCurrentSession(fallbackSess || null);
+        notifySessionChange(fallbackSess || null);
+        if (fallbackSess?.id) {
+          await loadPlayers(fallbackSess.id);
+        } else {
+          setPlayers([]);
+        }
+      } catch {
+        // Degrade gracefully without hanging UI
+      } finally {
+        setLoading(false);
+      }
+    },
+    [roomId, staffPractice, hydratePlayerProfiles, loadPlayers, notifySessionChange]
+  );
+
+  const runSpinAnimation = useCallback(
+    (targetRotation, duration = 5000, onDone = null) => {
+      if (spinFrameRef.current) cancelAnimationFrame(spinFrameRef.current);
+      if (finishTimeoutRef.current) clearTimeout(finishTimeoutRef.current);
+
+      startSpinSound();
+      setSpinning(true);
+      setShowResult(false);
+      setWinner(null);
+
+      const startTime = Date.now();
+      const startRotation = rotationRef.current;
+
+      const animate = () => {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 4);
+        const currentRotation = startRotation + targetRotation * eased;
+        setRotation(currentRotation);
+
+        if (progress < 1) {
+          spinFrameRef.current = requestAnimationFrame(animate);
+        } else {
+          spinFrameRef.current = null;
+          stopSpinSound();
+          onDone?.();
+        }
+      };
+
+      spinFrameRef.current = requestAnimationFrame(animate);
+    },
+    [startSpinSound, stopSpinSound]
+  );
+
+  const handleFinishedSession = useCallback(
+    async (sessionRow) => {
+      if (!sessionRow?.id) return;
+      if (handledFinishRef.current === sessionRow.id) return;
+      handledFinishRef.current = sessionRow.id;
+
+      setCurrentSession(sessionRow);
+      notifySessionChange(null);
+      setSpinning(false);
+      stopSpinSound();
+
+      const playersList = await loadPlayers(sessionRow.id);
+      const winnerPlayer = playersList.find(
+        (p) => String(p.user_id) === String(sessionRow.winner_id)
+      );
+      if (!winnerPlayer) {
+        setTimeout(() => void loadSnapshot({ silent: true }), 800);
+        return;
+      }
+
+      setWinner(winnerPlayer);
+      setWinnerCoins(sessionRow.winner_coins || 0);
+      setShowResult(true);
+      playResultSound();
+
+      if (String(winnerPlayer.user_id) === String(user?.id)) {
+        if (!staffPractice) {
+          onSpinResultRef.current?.({
+            winnerName: winnerPlayer.name || tRef.current('s2.spinGame.fallbackUser'),
+            winnerAvatar: winnerPlayer.avatar_url || null,
+            winnerId: winnerPlayer.user_id,
+            winnerCoins: sessionRow.winner_coins || 0,
+            totalPlayers: playersList.length,
+            entryCost: sessionRow.entry_cost || 0,
+          });
+        }
+      }
+
+      finishTimeoutRef.current = setTimeout(() => {
+        setCurrentSession(null);
+        setPlayers([]);
+        setShowResult(false);
+        setWinner(null);
+        setWinnerCoins(0);
+        setRotation(0);
+        setSpinning(false);
+        handledFinishRef.current = null;
+        finishTimeoutRef.current = null;
+        void loadSnapshot({ silent: true });
+      }, 4500);
+    },
+    [loadPlayers, loadSnapshot, notifySessionChange, playResultSound, staffPractice, stopSpinSound, user?.id]
+  );
+
+  // Reset deduplicated notification signature on room or mode switch
+  useEffect(() => {
+    lastNotifiedSessionSigRef.current = undefined;
+  }, [roomId, staffPractice]);
+
+  // Fast open: fetch single RPC snapshot immediately (zero sequential waterfall)
   useEffect(() => {
     if (!open || !roomId) return;
-    cleanupStaleSessions().then(() => loadSession());
-  }, [open, roomId, staffPractice]);
+    setErrorMsg('');
+    setConfirmCancel(false);
+    void loadSnapshot({ silent: Boolean(initialSessionRef.current) });
+  }, [open, roomId, staffPractice, loadSnapshot]);
 
-  // Realtime subscription
+  // Room sessionRealtime channel (stable dependency list — no churn on session create)
   useEffect(() => {
     if (!open || !roomId) return;
 
@@ -183,398 +317,75 @@ export default function SpinGame({
       .on('broadcast', { event: 'spin_started' }, ({ payload }) => {
         if (!payload) return;
         const { sessionId, targetRotation, duration } = payload;
-        if (!currentSession?.id || String(sessionId) !== String(currentSession.id)) return;
+        const activeSess = currentSessionRef.current;
+        if (!activeSess?.id || String(sessionId) !== String(activeSess.id)) return;
         runSpinAnimation(targetRotation, duration || 5000, null);
       })
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'room_spin_sessions',
-        filter: `room_id=eq.${roomId}`,
-      }, ({ new: nextSession }) => {
-        if (nextSession?.id && Boolean(nextSession.is_staff_practice) !== staffPractice) return;
-        if (nextSession?.status === 'finished') {
-          handleFinishedSession(nextSession);
-          return;
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'room_spin_sessions',
+          filter: `room_id=eq.${roomId}`,
+        },
+        ({ new: nextSession }) => {
+          if (nextSession?.id && Boolean(nextSession.is_staff_practice) !== staffPractice) return;
+          if (nextSession?.status === 'finished') {
+            void handleFinishedSession(nextSession);
+            return;
+          }
+          if (nextSession?.status === 'cancelled') {
+            setCurrentSession(null);
+            notifySessionChange(null);
+            setPlayers([]);
+            setSpinning(false);
+            setConfirmCancel(false);
+            return;
+          }
+          void loadSnapshot({ silent: true });
         }
-        loadSession();
-      })
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'room_spin_players',
-      }, () => loadPlayers(currentSession?.id))
+      )
       .subscribe();
 
     channelRef.current = channel;
-
     return () => {
       channelRef.current = null;
       supabase.removeChannel(channel);
     };
-  }, [open, roomId, currentSession?.id, staffPractice]);
+  }, [open, roomId, staffPractice, runSpinAnimation, handleFinishedSession, loadSnapshot, notifySessionChange]);
 
-  const cleanupStaleSessions = async () => {
-    try {
-      // Find spinning sessions older than 2 minutes - they're stuck
-      const twoMinsAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
-      const { data: staleSessions } = await supabase
-        .from('room_spin_sessions')
-        .select('id, winner_id, selected_winner_id')
-        .eq('room_id', roomId)
-        .eq('is_staff_practice', staffPractice)
-        .eq('status', 'spinning')
-        .lt('started_at', twoMinsAgo);
-
-      if (!staleSessions?.length) return;
-
-      for (const session of staleSessions) {
-        // Try to finish via RPC if there's a winner, otherwise cancel
-        if (session.selected_winner_id || session.winner_id) {
-          // Find winner's seat number to finish properly
-          const { data: winnerPlayer } = await supabase
-            .from('room_spin_players')
-            .select('seat_number')
-            .eq('session_id', session.id)
-            .eq('user_id', session.selected_winner_id || session.winner_id)
-            .maybeSingle();
-
-          if (winnerPlayer?.seat_number) {
-            await supabase.rpc('finish_spin_session', {
-              p_session_id: session.id,
-              p_winner_seat: winnerPlayer.seat_number,
-            });
-            continue;
-          }
+  // Scoped players Realtime subscription ONLY for active sessionId
+  useEffect(() => {
+    if (!open || !currentSession?.id) return;
+    const playersChannel = supabase
+      .channel(`spin_players_${currentSession.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'room_spin_players',
+          filter: `session_id=eq.${currentSession.id}`,
+        },
+        () => {
+          void loadPlayers(currentSession.id);
         }
+      )
+      .subscribe();
 
-        // No winner info - just mark as finished and refund
-        await supabase.rpc('cancel_spin_session', {
-          p_session_id: session.id,
-          p_user_id: user?.id,
-        });
-      }
-    } catch (err) {
-      console.warn('[SPIN_CLEANUP_ERROR]', err);
-    }
-  };
-
-  const loadSession = async () => {
-    setLoading(true);
-    try {
-      const { data } = await supabase
-        .from('room_spin_sessions')
-        .select('*')
-        .eq('room_id', roomId)
-        .eq('is_staff_practice', staffPractice)
-        .in('status', ['waiting', 'spinning'])
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      // If session is stuck in 'spinning' with a winner already set, finish it
-      if (data?.status === 'spinning' && data?.winner_id) {
-        await handleFinishedSession(data);
-        setLoading(false);
-        return;
-      }
-
-      setCurrentSession(data || null);
-      if (data?.id) {
-        await loadPlayers(data.id);
-      } else {
-        setPlayers([]);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadPlayers = async (sessionId) => {
-    if (!sessionId) return [];
-    const { data: playersData } = await supabase
-      .from('room_spin_players')
-      .select('*')
-      .eq('session_id', sessionId)
-      .is('refunded_at', null)
-      .order('seat_number', { ascending: true });
-
-    if (!playersData?.length) {
-      setPlayers([]);
-      return [];
-    }
-
-    const userIds = playersData.map(p => p.user_id);
-    const { data: profiles } = await supabase
-      .from('v_user_profile_public')
-      .select('id, name, avatar_url')
-      .in('id', userIds);
-
-    const profilesMap = new Map((profiles || []).map(p => [p.id, p]));
-    const merged = playersData.map(p => ({
-      ...p,
-      name: profilesMap.get(p.user_id)?.name || t('s2.spinGame.fallbackUser'),
-      avatar_url: profilesMap.get(p.user_id)?.avatar_url || null,
-    }));
-
-    setPlayers(merged);
-    return merged;
-  };
-
-  const runSpinAnimation = (targetRotation, duration = 5000, onDone = null) => {
-    if (spinFrameRef.current) cancelAnimationFrame(spinFrameRef.current);
-    if (finishTimeoutRef.current) clearTimeout(finishTimeoutRef.current);
-
-    startSpinSound();
-    setSpinning(true);
-    setShowResult(false);
-    setWinner(null);
-
-    const startTime = Date.now();
-    const startRotation = rotation;
-
-    const animate = () => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 4);
-      const currentRotation = startRotation + targetRotation * eased;
-      setRotation(currentRotation);
-
-      if (progress < 1) {
-        spinFrameRef.current = requestAnimationFrame(animate);
-      } else {
-        spinFrameRef.current = null;
-        stopSpinSound();
-        onDone?.();
-      }
+    return () => {
+      supabase.removeChannel(playersChannel);
     };
+  }, [open, currentSession?.id, loadPlayers]);
 
-    spinFrameRef.current = requestAnimationFrame(animate);
-  };
-
-  const handleFinishedSession = async (sessionRow) => {
-    if (!sessionRow?.id) return;
-    if (handledFinishRef.current === sessionRow.id) return;
-    handledFinishRef.current = sessionRow.id;
-
-    setCurrentSession(sessionRow);
-    setSpinning(false);
-    stopSpinSound();
-
-    const playersList = await loadPlayers(sessionRow.id);
-    const winnerPlayer = playersList.find(p => String(p.user_id) === String(sessionRow.winner_id));
-    if (!winnerPlayer) {
-      setTimeout(() => loadSession(), 1000);
-      return;
-    }
-
-    setWinner(winnerPlayer);
-    setWinnerCoins(sessionRow.winner_coins || 0);
-    setShowResult(true);
-
-    if (String(winnerPlayer.user_id) === String(user?.id)) {
-      !staffPractice && onSpinResult?.({
-        winnerName: winnerPlayer.name || t('s2.spinGame.fallbackUser'),
-        winnerAvatar: winnerPlayer.avatar_url || null,
-        winnerId: winnerPlayer.user_id,
-        winnerCoins: sessionRow.winner_coins || 0,
-        totalPlayers: playersList.length,
-        entryCost: sessionRow.entry_cost || 0,
-      });
-    }
-
-    finishTimeoutRef.current = setTimeout(() => {
-      setCurrentSession(null);
-      setPlayers([]);
-      setShowResult(false);
-      setWinner(null);
-      setWinnerCoins(0);
-      setRotation(0);
-      setSpinning(false);
-      handledFinishRef.current = null;
-      finishTimeoutRef.current = null;
-      loadSession();
-    }, 5000);
-  };
-
-  // Draw wheel on canvas
-  useEffect(() => {
-    if (!canvasRef.current) return;
-    drawWheel();
-  }, [players, currentSession, rotation]);
-
-  const drawWheel = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const size = canvas.width;
-    const center = size / 2;
-    const radius = center - 15;
-
-    ctx.clearRect(0, 0, size, size);
-
-    // Outer glow for the wheel
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(center, center, radius, 0, Math.PI * 2);
-    ctx.shadowColor = '#fbbf24';
-    ctx.shadowBlur = 15;
-    ctx.fillStyle = '#000';
-    ctx.fill();
-    ctx.restore();
-
-    const slots = currentSession?.max_players || maxPlayers;
-    const anglePerSlice = (2 * Math.PI) / slots;
-
-    for (let i = 0; i < slots; i++) {
-      const startAngle = rotation + i * anglePerSlice;
-      const endAngle = startAngle + anglePerSlice;
-      const player = players[i];
-
-      // Slice
-      ctx.beginPath();
-      ctx.moveTo(center, center);
-      ctx.arc(center, center, radius, startAngle, endAngle);
-      ctx.closePath();
-      
-      // Base color
-      ctx.fillStyle = SEAT_COLORS[i % SEAT_COLORS.length];
-      ctx.fill();
-
-      // Glossy overlay for dazzling effect
-      const gloss = ctx.createRadialGradient(center, center, radius * 0.2, center, center, radius);
-      gloss.addColorStop(0, 'rgba(255,255,255,0.5)');
-      gloss.addColorStop(0.6, 'rgba(255,255,255,0)');
-      gloss.addColorStop(1, 'rgba(0,0,0,0.4)');
-      ctx.fillStyle = gloss;
-      ctx.fill();
-
-      // Stroke with glow
-      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-      ctx.lineWidth = 2;
-      ctx.shadowColor = 'rgba(255,255,255,0.8)';
-      ctx.shadowBlur = 5;
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-
-      // Text/Avatar label
-      const midAngle = startAngle + anglePerSlice / 2;
-      const textX = center + (radius * 0.7) * Math.cos(midAngle);
-      const textY = center + (radius * 0.7) * Math.sin(midAngle);
-
-      if (player) {
-        const avatarSize = 36;
-        if (player.avatar_url) {
-          const drawAvatarAndText = (img) => {
-            ctx.save();
-            ctx.translate(textX, textY);
-            ctx.rotate(midAngle + Math.PI / 2);
-            
-            // Glowing border for avatar
-            ctx.beginPath();
-            ctx.arc(0, -10, (avatarSize / 2) + 2, 0, Math.PI * 2);
-            ctx.fillStyle = '#ffffff';
-            ctx.shadowColor = '#fbbf24';
-            ctx.shadowBlur = 8;
-            ctx.fill();
-            ctx.shadowBlur = 0;
-
-            // Draw avatar
-            ctx.beginPath();
-            ctx.arc(0, -10, avatarSize / 2, 0, Math.PI * 2);
-            ctx.clip();
-            ctx.drawImage(img, -avatarSize / 2, -10 - avatarSize / 2, avatarSize, avatarSize);
-            ctx.restore();
-
-            // Name
-            ctx.save();
-            ctx.translate(textX, textY);
-            ctx.rotate(midAngle + Math.PI / 2);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '900 14px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.shadowColor = 'rgba(0,0,0,1)';
-            ctx.shadowBlur = 6;
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-            const shortName = (player.name || t('s2.spinGame.fallbackUser')).slice(0, 8);
-            ctx.strokeText(shortName, 0, 24);
-            ctx.fillText(shortName, 0, 24);
-            ctx.restore();
-          };
-
-          // Use cache to prevent flickering during spin animation
-          if (imageCache.current[player.avatar_url]) {
-            drawAvatarAndText(imageCache.current[player.avatar_url]);
-          } else {
-            const img = new Image();
-            img.crossOrigin = 'anonymous';
-            img.onload = () => {
-              imageCache.current[player.avatar_url] = img;
-              drawAvatarAndText(img);
-            };
-            img.src = player.avatar_url;
-          }
-        } else {
-          ctx.save();
-          ctx.translate(textX, textY);
-          ctx.rotate(midAngle + Math.PI / 2);
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '900 14px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.shadowColor = 'rgba(0,0,0,1)';
-          ctx.shadowBlur = 6;
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-          const shortName = (player.name || t('s2.spinGame.fallbackUser')).slice(0, 8);
-          ctx.strokeText(shortName, 0, 4);
-          ctx.fillText(shortName, 0, 4);
-          ctx.restore();
-        }
-      } else {
-        // Empty seat
-        ctx.save();
-        ctx.translate(textX, textY);
-        ctx.rotate(midAngle + Math.PI / 2);
-        ctx.fillStyle = 'rgba(255,255,255,0.9)';
-        ctx.font = 'bold 16px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.shadowColor = 'rgba(0,0,0,0.8)';
-        ctx.shadowBlur = 4;
-        ctx.fillText(`#${i + 1}`, 0, 4);
-        ctx.restore();
-      }
-    }
-
-    // Center circle
-    ctx.beginPath();
-    ctx.arc(center, center, 24, 0, Math.PI * 2);
-    ctx.fillStyle = '#1e293b';
-    ctx.fill();
-    
-    // Center border with glow
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 4;
-    ctx.shadowColor = '#fbbf24';
-    ctx.shadowBlur = 10;
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-
-    // Center icon
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 18px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('🎡', center, center + 6);
-  };
-
-  useEffect(() => {
-    if (showResult) playResultSound();
-  }, [showResult]);
-
+  // Clean reset on close
   useEffect(() => {
     if (open) return;
+    lastNotifiedSessionSigRef.current = undefined;
     stopSpinSound();
-    setShowSettingsMenu(false);
+    setConfirmCancel(false);
+    setErrorMsg('');
     if (spinFrameRef.current) {
       cancelAnimationFrame(spinFrameRef.current);
       spinFrameRef.current = null;
@@ -583,36 +394,25 @@ export default function SpinGame({
       clearTimeout(finishTimeoutRef.current);
       finishTimeoutRef.current = null;
     }
-    // Reset all game state when closed so it doesn't freeze next time
     setSpinning(false);
     setShowResult(false);
     setWinner(null);
     setWinnerCoins(0);
     setRotation(0);
     handledFinishRef.current = null;
-  }, [open]);
+  }, [open, stopSpinSound]);
 
   useEffect(() => {
     return () => {
       if (spinFrameRef.current) cancelAnimationFrame(spinFrameRef.current);
       if (finishTimeoutRef.current) clearTimeout(finishTimeoutRef.current);
       stopSpinSound();
-      try {
-        if (audioCtxRef.current) {
-          audioCtxRef.current.close();
-          audioCtxRef.current = null;
-        }
-      } catch (_) {}
     };
-  }, []);
-
-  useEffect(() => {
-    if (!soundMuted) return;
-    stopSpinSound();
-  }, [soundMuted]);
+  }, [stopSpinSound]);
 
   const createSession = async () => {
-    if (!canModerate || !roomId || !user?.id) return;
+    if (!canModerate || !roomId || !user?.id || creating) return;
+    setErrorMsg('');
     setCreating(true);
     try {
       const { data, error } = await supabase.rpc('create_spin_session', {
@@ -620,21 +420,22 @@ export default function SpinGame({
         p_max_players: maxPlayers,
         p_entry_cost: staffPractice ? 0 : entryCost,
       });
-
       if (error) throw error;
       setCurrentSession(data);
+      notifySessionChange(data);
       setPlayers([]);
     } catch (err) {
-      alert(err.message || t('s2.spinGame.errorCreateFailed'));
+      setErrorMsg(err?.message || t('s2.spinGame.errorCreateFailed'));
     } finally {
       setCreating(false);
     }
   };
 
   const joinSession = async () => {
-    if (!currentSession?.id || !user?.id) return;
-    if (userCoins < currentSession.entry_cost) {
-      alert(t('s2.spinGame.notEnoughCoinsJoin', { amount: currentSession.entry_cost }));
+    if (!currentSession?.id || !user?.id || joining) return;
+    setErrorMsg('');
+    if (!staffPractice && userCoins < currentSession.entry_cost) {
+      setErrorMsg(t('s2.spinGame.notEnoughCoinsJoin', { amount: currentSession.entry_cost }));
       return;
     }
     setJoining(true);
@@ -648,14 +449,15 @@ export default function SpinGame({
       onCoinsUpdated?.();
       await loadPlayers(currentSession.id);
     } catch (err) {
-      alert(err.message || t('s2.spinGame.errorJoinFailed'));
+      setErrorMsg(err?.message || t('s2.spinGame.errorJoinFailed'));
     } finally {
       setJoining(false);
     }
   };
 
   const leaveSession = async () => {
-    if (!currentSession?.id || !user?.id) return;
+    if (!currentSession?.id || !user?.id || leaving) return;
+    setErrorMsg('');
     setLeaving(true);
     try {
       const { data, error } = await supabase.rpc('leave_spin_session', {
@@ -667,45 +469,50 @@ export default function SpinGame({
       onCoinsUpdated?.();
       await loadPlayers(currentSession.id);
     } catch (err) {
-      alert(err.message || t('s2.spinGame.errorLeaveFailed'));
+      setErrorMsg(err?.message || t('s2.spinGame.errorLeaveFailed'));
     } finally {
       setLeaving(false);
     }
   };
 
   const cancelSession = async () => {
-    if (!currentSession?.id || !user?.id) return;
-    const confirmed = window.confirm(t('s2.spinGame.confirmCancelGame'));
-    if (!confirmed) return;
+    if (!currentSession?.id || !user?.id || cancelling) return;
+    setErrorMsg('');
+    setCancelling(true);
     try {
       const { data, error } = await supabase.rpc('cancel_spin_session', {
         p_session_id: currentSession.id,
         p_user_id: user.id,
       });
-
       if (error || !data?.success) {
-        throw new Error(data?.error === 'Cannot cancel after start'
-          ? t('s2.spinGame.errorCancelAfterStart')
-          : t('s2.spinGame.errorCancelUnconfirmed'));
+        throw new Error(
+          data?.error === 'Cannot cancel after start'
+            ? t('s2.spinGame.errorCancelAfterStart')
+            : t('s2.spinGame.errorCancelUnconfirmed')
+        );
       }
-
       onCoinsUpdated?.();
       setCurrentSession(null);
+      notifySessionChange(null);
       setPlayers([]);
       setSpinning(false);
       setShowResult(false);
       setWinner(null);
       setRotation(0);
+      setConfirmCancel(false);
       handledFinishRef.current = null;
     } catch (err) {
-      alert(err.message || t('s2.spinGame.errorCancelFailed'));
+      setErrorMsg(err?.message || t('s2.spinGame.errorCancelFailed'));
+    } finally {
+      setCancelling(false);
     }
   };
 
   const startSpin = async () => {
     if (!currentSession?.id || !canModerate) return;
+    setErrorMsg('');
     if (players.length < 2) {
-      alert(t('s2.spinGame.needMinPlayersToSpin'));
+      setErrorMsg(t('s2.spinGame.needMinPlayersToSpin'));
       return;
     }
 
@@ -714,41 +521,28 @@ export default function SpinGame({
       p_session_id: currentSession.id,
     });
     if (startError || !started?.success) {
-      alert(t('s2.spinGame.errorSpinStartFailed'));
+      setErrorMsg(t('s2.spinGame.errorSpinStartFailed'));
       return;
     }
-    const winnerPlayer = players.find(player => String(player.user_id) === String(started.winner_id));
+
+    let winnerPlayer = players.find((pl) => String(pl.user_id) === String(started.winner_id));
     if (!winnerPlayer) {
-      await loadPlayers(currentSession.id);
-      alert(t('s2.spinGame.errorGameChanged'));
-      return;
+      const reloaded = await loadPlayers(currentSession.id);
+      winnerPlayer = reloaded.find((pl) => String(pl.user_id) === String(started.winner_id));
+      if (!winnerPlayer) {
+        setErrorMsg(t('s2.spinGame.errorGameChanged'));
+        return;
+      }
     }
-    startSpinSound();
-    setSpinning(true);
-    setShowResult(false);
-    setWinner(null);
+
     const slots = currentSession.max_players;
     const anglePerSlice = (2 * Math.PI) / slots;
-
-    // Use actual seat_number - 1 for angle calculation
-    // since wheel slots are 0-indexed but seat_numbers are 1-indexed
     const winnerSeatIdx = winnerPlayer.seat_number - 1;
-
-    // Angle of the middle of the winner's slice
     const winnerMidAngle = winnerSeatIdx * anglePerSlice + anglePerSlice / 2;
-
-    // The pointer is at the TOP = -Math.PI / 2 in canvas coords
-    // We need winnerMidAngle + rotation = -Math.PI / 2 (mod 2π)
-    // So rotation = -Math.PI / 2 - winnerMidAngle
     const pointerAngle = -Math.PI / 2;
-
-    // Normalize to positive
-    const targetAngle = ((pointerAngle - winnerMidAngle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
-
-    // Add extra full spins for animation
+    const targetAngle = (((pointerAngle - winnerMidAngle) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
     const extraSpins = (6 + Math.floor(Math.random() * 4)) * 2 * Math.PI;
     const targetRotation = extraSpins + targetAngle;
-
     const duration = 5000;
 
     channelRef.current?.send({
@@ -768,356 +562,410 @@ export default function SpinGame({
           p_winner_seat: winnerPlayer.seat_number,
         });
         if (settleError || !settled?.success) {
-          alert(t('s2.spinGame.errorResultUnconfirmed'));
+          setErrorMsg(t('s2.spinGame.errorResultUnconfirmed'));
           return;
         }
         onCoinsUpdated?.();
-      }, 500);
+      }, 450);
     });
   };
 
-  const isJoined = players.some(p => String(p.user_id) === String(user?.id));
+  if (!open) return null;
+
+  const isJoined = players.some((p) => String(p.user_id) === String(user?.id));
   const isFull = players.length >= (currentSession?.max_players || 0);
   const totalPrize = (currentSession?.entry_cost || 0) * players.length;
   const netPrize = Math.floor(totalPrize * 0.9);
+  const setupPreviewPrize = Math.floor(entryCost * maxPlayers * 0.9);
 
-  if (!open) return null;
-
-  return (
-    <div className="fixed inset-0 z-[85]" dir={isRtl ? 'rtl' : 'ltr'} onClick={() => { setShowSettingsMenu(false); onClose(); }}>
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-      <div
-        className="absolute inset-x-0 bottom-0 bg-slate-900 rounded-t-3xl 
-          shadow-2xl flex flex-col overflow-hidden max-h-[85vh]"
-        onClick={e => e.stopPropagation()}
+  // Compact minimized pill inside room so mics & chat are 100% clear
+  if (inlineStage && minimized) {
+    return (
+      <button
+        type="button"
+        data-testid="spin-game-minimized-pill"
+        dir={isRtl ? 'rtl' : 'ltr'}
+        onClick={() => onMinimizeChange?.(false)}
+        className="fixed end-3 top-[118px] sm:top-[132px] z-[60] flex items-center gap-2 rounded-full bg-slate-950/90 backdrop-blur-lg border border-amber-400/50 px-3 py-1.5 shadow-[0_10px_28px_rgba(245,158,11,0.35)] hover:scale-105 transition active:scale-95"
       >
-        {staffPractice && <div role="status" className="px-4 py-2 text-xs text-teal-100 bg-teal-900/70 border-b border-teal-400/30">{t('s2.spinGame.staffPracticeBanner')}</div>}
-        {/* Header */}
-        <div className="flex justify-center pt-2 pb-1">
-          <div className="w-10 h-1 rounded-full bg-white/20" />
-        </div>
-        <div className="px-4 py-3 flex items-center justify-between 
-          border-b border-white/10">
-          <div className="flex items-center gap-2">
-            <span className="text-2xl">🎡</span>
-            <span className="font-bold text-white text-lg">{t('s2.spinGame.title')}</span>
+        <SpinWheelIcon className="w-6 h-6" live spinSlow={spinning} />
+        <div className="text-start">
+          <div className="text-[11px] font-black text-amber-200 leading-tight">
+            {t('s2.spinGame.title')}
           </div>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1 bg-amber-500/20 
-              border border-amber-500/30 rounded-full px-3 py-1">
-              <span className="text-sm">🪙</span>
-              <span className="text-amber-300 font-black text-sm">
-                {(userCoins || 0).toLocaleString()}
-              </span>
+          <div className="text-[10px] font-bold text-white/75 leading-tight" dir="ltr">
+            {currentSession ? `${players.length}/${currentSession.max_players}` : t('s2.gamesLobby.live')}
+          </div>
+        </div>
+      </button>
+    );
+  }
+
+  const cardShellClass = inlineStage
+    ? 'fixed left-1/2 -translate-x-1/2 top-[116px] sm:top-[128px] z-[60] w-[calc(100%-1.5rem)] max-w-[336px] max-h-[calc(100dvh-13.5rem)] rounded-3xl bg-slate-950/92 backdrop-blur-xl border border-amber-400/35 shadow-[0_20px_60px_rgba(0,0,0,0.72)] flex flex-col overflow-hidden pointer-events-auto'
+    : 'relative w-full max-w-md max-h-[86vh] rounded-3xl bg-slate-950 border border-amber-400/30 shadow-2xl flex flex-col overflow-hidden';
+
+  const stageBody = (
+    <div
+      data-testid="spin-game-stage"
+      dir={isRtl ? 'rtl' : 'ltr'}
+      className={cardShellClass}
+      onClick={(e) => e.stopPropagation()}
+    >
+      {/* Cosmic subtle wheel highlight */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-64 h-64 rounded-full bg-amber-500/15 blur-3xl"
+      />
+
+      {staffPractice ? (
+        <div role="status" className="px-3 py-1.5 text-[11px] font-semibold text-teal-100 bg-teal-900/80 border-b border-teal-400/30 relative z-10">
+          {t('s2.spinGame.staffPracticeBanner')}
+        </div>
+      ) : null}
+
+      {/* Compact Stage Header with large 36x36 minimize & close targets */}
+      <div className="relative z-10 px-3 py-2 flex items-center justify-between border-b border-white/10 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <SpinWheelIcon className="w-7 h-7" live={Boolean(currentSession)} spinSlow={spinning} />
+          <div className="min-w-0">
+            <div className="font-black text-white text-sm truncate leading-tight">
+              {t('s2.spinGame.title')}
             </div>
-            {currentSession && (
-              <div className="relative">
-                <button
-                  onClick={() => setShowSettingsMenu(v => !v)}
-                  className="text-white/50 hover:text-white p-0.5"
-                >
-                  <Settings className="w-5 h-5" />
-                </button>
-                {showSettingsMenu && (
-                  <div
-                    className={`absolute ${isRtl ? 'left-0' : 'right-0'} top-7 z-50 bg-slate-800 border border-white/10 rounded-xl shadow-xl min-w-[170px] overflow-hidden`}
-                    onClick={e => e.stopPropagation()}
-                  >
-                    <button
-                      onClick={() => setSoundMuted(v => !v)}
-                      className={`w-full ${isRtl ? 'text-right' : 'text-left'} px-4 py-2.5 text-white font-bold text-sm hover:bg-white/10 transition`}
-                    >
-                      {soundMuted ? t('s2.spinGame.unmuteSound') : t('s2.spinGame.muteSound')}
-                    </button>
-                    {canModerate && currentSession?.status === 'waiting' && (
-                      <button
-                        onClick={() => {
-                          setShowSettingsMenu(false);
-                          cancelSession();
-                        }}
-                        className={`w-full ${isRtl ? 'text-right' : 'text-left'} px-4 py-2.5 text-rose-400 font-bold text-sm hover:bg-rose-500/10 transition`}
-                      >
-                        {t('s2.spinGame.cancelGame')}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-            <button onClick={onClose} aria-label={t('s2.spinGame.close')} className="text-white/50 hover:text-white">
-              <X className="w-5 h-5" />
+            <div className="text-[10px] font-bold text-amber-300/90 leading-tight" dir="ltr">
+              🪙 {(userCoins || 0).toLocaleString()}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => setSoundMuted((v) => !v)}
+            aria-label={soundMuted ? t('s2.spinGame.unmuteSound') : t('s2.spinGame.muteSound')}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition"
+          >
+            {soundMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          </button>
+          {typeof onMinimizeChange === 'function' ? (
+            <button
+              type="button"
+              data-testid="spin-game-minimize-btn"
+              onClick={() => onMinimizeChange(true)}
+              aria-label={t('phase10.spin.minimize', { defaultValue: 'تصغير' })}
+              className="w-9 h-9 rounded-full flex items-center justify-center text-white/70 hover:text-amber-200 hover:bg-white/10 transition"
+            >
+              <Minimize2 className="w-4 h-4" />
             </button>
-          </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4">
-          {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-6 h-6 animate-spin text-white/50" />
-            </div>
-          ) : showResult && winner ? (
-            /* Winner Result */
-            <div className="flex flex-col items-center gap-4 py-8">
-              <div className="text-6xl animate-bounce">🏆</div>
-              <div className="text-white font-black text-2xl text-center">
-                {t('s2.spinGame.winnerTitle')}
-              </div>
-              <img
-                src={winner.avatar_url || FALLBACK_AVATAR}
-                alt={winner.name}
-                className="w-20 h-20 rounded-full border-4 border-amber-400 
-                  shadow-[0_0_30px_rgba(251,191,36,0.6)]"
-                onError={e => e.currentTarget.src = FALLBACK_AVATAR}
-              />
-              <div className="text-amber-300 font-black text-xl">
-                {winner.name}
-              </div>
-              <div className="bg-amber-500/20 border border-amber-500/40 
-                rounded-2xl px-6 py-3 text-center">
-                <div className="text-amber-300 text-sm font-bold">{t('s2.spinGame.wonLabel')}</div>
-                <div className="text-amber-200 text-3xl font-black">
-                  🪙 {winnerCoins.toLocaleString()}
-                </div>
-              </div>
-            </div>
-          ) : currentSession ? (
-            /* Active Session */
-            <div className="flex flex-col gap-4">
-              {/* Session Info */}
-              <div className="flex items-center justify-between 
-                bg-white/5 rounded-2xl px-4 py-3 gap-2">
-                <div>
-                  <div className="text-white/50 text-xs">{t('s2.spinGame.entryLabel')}</div>
-                  <div className="text-amber-300 font-black">
-                    🪙 {currentSession.entry_cost.toLocaleString()}
-                  </div>
-                </div>
-                <div className="text-center">
-                  <div className="text-white/50 text-xs">{t('s2.spinGame.playersLabel')}</div>
-                  <div className="text-white font-bold">
-                    {players.length} / {currentSession.max_players}
-                  </div>
-                </div>
-                <div className="text-center">
-                  <div className="text-white/50 text-xs">{t('s2.spinGame.prizeLabel')}</div>
-                  <div className="text-emerald-300 font-black">
-                    🪙 {netPrize.toLocaleString()}
-                  </div>
-                </div>
-                <div className={isRtl ? 'text-left' : 'text-right'}>
-                  <div className="text-white/50 text-xs">{t('s2.spinGame.myCoinsLabel')}</div>
-                  <div className={`font-black text-sm ${
-                    userCoins >= currentSession.entry_cost
-                      ? 'text-white'
-                      : 'text-rose-400'
-                  }`}>
-                    🪙 {(userCoins || 0).toLocaleString()}
-                  </div>
-                </div>
-              </div>
-
-              {/* Wheel */}
-              <div className="relative flex items-center justify-center my-4">
-                {/* Pointer */}
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 
-                  z-20 w-0 h-0"
-                  style={{
-                    borderLeft: '12px solid transparent',
-                    borderRight: '12px solid transparent',
-                    borderTop: '24px solid #fbbf24',
-                    filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.5)) drop-shadow(0 0px 10px rgba(251,191,36,0.8))',
-                  }}
-                />
-                <canvas
-                  ref={canvasRef}
-                  width={300}
-                  height={300}
-                  className="rounded-full shadow-[0_0_40px_rgba(251,191,36,0.2)]"
-                />
-              </div>
-
-              {/* Players List */}
-              <div className="grid grid-cols-2 gap-2">
-                {Array.from({ length: currentSession.max_players }, (_, i) => {
-                  const player = players.find(p => p.seat_number === i + 1);
-                  return (
-                    <div
-                      key={i}
-                      className={`rounded-xl border px-3 py-2 flex items-center gap-2 ${
-                        player
-                          ? 'border-white/10 bg-white/5'
-                          : 'border-white/5 bg-white/[0.03]'
-                      }`}
-                    >
-                      {player ? (
-                        <>
-                          <div
-                            className="w-3 h-3 rounded-full shrink-0"
-                            style={{ backgroundColor: SEAT_COLORS[i % SEAT_COLORS.length] }}
-                          />
-                          <img
-                            src={player.avatar_url || FALLBACK_AVATAR}
-                            alt={player.name}
-                            className="w-7 h-7 rounded-full object-cover shrink-0"
-                            onError={e => e.currentTarget.src = FALLBACK_AVATAR}
-                          />
-                          <span className="text-white text-xs font-bold truncate">
-                            {player.name}
-                          </span>
-                          {String(player.user_id) === String(user?.id) && (
-                            <span className={`text-[9px] text-amber-300 font-bold ${isRtl ? 'mr-auto' : 'ml-auto'} shrink-0`}>{t('s2.spinGame.youBadge')}</span>
-                          )}
-                        </>
-                      ) : (
-                        <span className="text-white/30 text-xs">
-                          {t('s2.spinGame.seatNumber', { seat: i + 1 })}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              {/* Actions */}
-              <div className="flex gap-2">
-                {!isJoined && !isFull && 
-                  currentSession.status === 'waiting' && (
-                  <button
-                    onClick={joinSession}
-                    disabled={joining || userCoins < currentSession.entry_cost}
-                    className="flex-1 py-3 rounded-2xl bg-amber-500 
-                      text-white font-black text-sm disabled:opacity-50
-                      hover:bg-amber-400 transition active:scale-95"
-                  >
-                    {joining ? (
-                      <Loader2 className="w-4 h-4 animate-spin mx-auto" />
-                    ) : (
-                      (staffPractice ? t('s2.spinGame.joinFreePractice') : t('s2.spinGame.joinWithCost', { amount: currentSession.entry_cost.toLocaleString() }))
-                    )}
-                  </button>
-                )}
-
-                {isJoined && currentSession.status === 'waiting' && (
-                  <button
-                    onClick={leaveSession}
-                    disabled={leaving}
-                    className="flex-1 py-3 rounded-2xl border border-white/20 
-                      text-white/70 font-bold text-sm
-                      hover:bg-white/10 transition active:scale-95"
-                  >
-                    {leaving ? (
-                      <Loader2 className="w-4 h-4 animate-spin mx-auto" />
-                    ) : t('s2.spinGame.leaveAndRefund')}
-                  </button>
-                )}
-
-                {canModerate && currentSession.status === 'waiting' && (
-                  <button
-                    onClick={startSpin}
-                    disabled={spinning || players.length < 2}
-                    className="flex-1 py-3 rounded-2xl bg-emerald-500 
-                      text-white font-black text-sm disabled:opacity-50
-                      hover:bg-emerald-400 transition active:scale-95"
-                  >
-                    {spinning ? (
-                      <Loader2 className="w-4 h-4 animate-spin mx-auto" />
-                    ) : t('s2.spinGame.spinAction')}
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : (
-            /* Create Session */
-            canModerate ? (
-              <div className="flex flex-col gap-5">
-                <div className="text-center text-white/50 text-sm">
-                  {t('s2.spinGame.noActiveCreatePrompt')}
-                </div>
-
-                {/* Max Players */}
-                <div>
-                  <div className="text-white/70 text-sm font-bold mb-2">
-                    {t('s2.spinGame.numberOfPlayers')}
-                  </div>
-                  <div className="grid grid-cols-4 gap-2">
-                    {MAX_PLAYERS_OPTIONS.map(n => (
-                      <button
-                        key={n}
-                        onClick={() => setMaxPlayers(n)}
-                        className={`py-3 rounded-xl font-black text-lg transition
-                          active:scale-95 ${
-                          maxPlayers === n
-                            ? 'bg-amber-500 text-white shadow-[0_0_15px_rgba(245,158,11,0.4)]'
-                            : 'bg-white/10 text-white/70 hover:bg-white/20'
-                        }`}
-                      >
-                        {n}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Entry Cost */}
-                <div>
-                  <div className="text-white/70 text-sm font-bold mb-2">
-                    {t('s2.spinGame.entryCostLabel')}
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(staffPractice ? [0] : ENTRY_COST_OPTIONS).map(c => (
-                      <button
-                        key={c}
-                        onClick={() => setEntryCost(c)}
-                        className={`py-2.5 rounded-xl font-bold text-sm transition
-                          active:scale-95 ${
-                          entryCost === c
-                            ? 'bg-amber-500 text-white shadow-[0_0_15px_rgba(245,158,11,0.4)]'
-                            : 'bg-white/10 text-white/70 hover:bg-white/20'
-                        }`}
-                      >
-                        {c.toLocaleString()}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Prize Preview */}
-                <div className="bg-white/5 rounded-2xl p-4 text-center">
-                  <div className="text-white/50 text-xs mb-1">
-                    {staffPractice ? t('s2.spinGame.practiceOnlyNoCoins') : t('s2.spinGame.winnerGetsAfterFee')}
-                  </div>
-                  <div className="text-amber-300 font-black text-2xl">
-                    🪙 {Math.floor(entryCost * maxPlayers * 0.9).toLocaleString()}
-                  </div>
-                  <div className="text-white/30 text-xs mt-1">
-                    {t('s2.spinGame.costTimesPlayers', { cost: entryCost.toLocaleString(), count: maxPlayers })}
-                  </div>
-                </div>
-
-                <button
-                  onClick={createSession}
-                  disabled={creating}
-                  className="w-full py-4 rounded-2xl bg-gradient-to-r 
-                    from-amber-500 to-yellow-400 text-white font-black 
-                    text-lg shadow-[0_0_20px_rgba(245,158,11,0.4)]
-                    hover:shadow-[0_0_30px_rgba(245,158,11,0.6)]
-                    transition active:scale-95 disabled:opacity-50"
-                >
-                  {creating ? (
-                    <Loader2 className="w-5 h-5 animate-spin mx-auto" />
-                  ) : t('s2.spinGame.createSpinGame')}
-                </button>
-              </div>
-            ) : (
-              <div className="text-center text-white/40 py-12">
-                <div className="text-4xl mb-3">🎡</div>
-                <div className="text-sm">{t('s2.spinGame.noActiveGame')}</div>
-                <div className="text-xs mt-1">
-                  {t('s2.spinGame.waitForHost')}
-                </div>
-              </div>
-            )
-          )}
+          ) : null}
+          <button
+            type="button"
+            data-testid="spin-game-close-btn"
+            onClick={() => onClose?.()}
+            aria-label={t('s2.spinGame.close')}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-white/75 hover:text-white hover:bg-rose-500/25 transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       </div>
+
+      {errorMsg ? (
+        <div
+          role="alert"
+          className="relative z-10 mx-3 mt-2 rounded-xl border border-rose-400/40 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-100 flex items-center justify-between gap-2"
+        >
+          <span className="truncate">{errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg('')} className="text-rose-200 hover:text-white shrink-0">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      ) : null}
+
+      <div className="relative z-10 flex-1 overflow-y-auto px-3 py-2.5 hide-scrollbar">
+        {loading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="w-6 h-6 animate-spin text-amber-400" />
+          </div>
+        ) : showResult && winner ? (
+          /* Winner Result */
+          <div className="flex flex-col items-center gap-2.5 py-3 text-center">
+            <div className="text-4xl animate-bounce">🏆</div>
+            <div className="text-white font-black text-lg">{t('s2.spinGame.winnerTitle')}</div>
+            <img
+              src={winner.avatar_url || FALLBACK_AVATAR}
+              alt={winner.name}
+              className="w-16 h-16 rounded-full border-4 border-amber-400 shadow-[0_0_24px_rgba(251,191,36,0.65)] object-cover"
+              onError={(e) => {
+                e.currentTarget.src = FALLBACK_AVATAR;
+              }}
+            />
+            <div className="text-amber-300 font-black text-base">{winner.name}</div>
+            <div className="bg-amber-500/20 border border-amber-500/40 rounded-2xl px-4 py-2">
+              <div className="text-amber-300 text-[11px] font-bold">{t('s2.spinGame.wonLabel')}</div>
+              <div className="text-amber-100 text-2xl font-black" dir="ltr">
+                🪙 {winnerCoins.toLocaleString()}
+              </div>
+            </div>
+          </div>
+        ) : currentSession ? (
+          /* Active Room Session */
+          <div className="flex flex-col gap-2.5">
+            {/* Compact Stats Strip */}
+            <div className="grid grid-cols-3 bg-white/5 border border-white/10 rounded-2xl px-2.5 py-2 text-center gap-1">
+              <div>
+                <div className="text-white/50 text-[10px]">{t('s2.spinGame.entryLabel')}</div>
+                <div className="text-amber-300 font-black text-xs" dir="ltr">
+                  🪙 {currentSession.entry_cost.toLocaleString()}
+                </div>
+              </div>
+              <div>
+                <div className="text-white/50 text-[10px]">{t('s2.spinGame.playersLabel')}</div>
+                <div className="text-white font-black text-xs" dir="ltr">
+                  {players.length} / {currentSession.max_players}
+                </div>
+              </div>
+              <div>
+                <div className="text-white/50 text-[10px]">{t('s2.spinGame.prizeLabel')}</div>
+                <div className="text-emerald-300 font-black text-xs" dir="ltr">
+                  🪙 {netPrize.toLocaleString()}
+                </div>
+              </div>
+            </div>
+
+            {/* Live Wheel */}
+            <div className="flex justify-center py-1">
+              <SpinWheelCanvas
+                slots={currentSession.max_players}
+                players={players}
+                rotation={rotation}
+                prizeCoins={netPrize}
+                size={inlineStage ? 186 : 236}
+                spinning={spinning}
+                staffPractice={staffPractice}
+              />
+            </div>
+
+            {/* Compact Seats Grid */}
+            <div className="grid grid-cols-2 gap-1.5">
+              {Array.from({ length: currentSession.max_players }, (_, i) => {
+                const player = players.find((p) => p.seat_number === i + 1);
+                return (
+                  <div
+                    key={i}
+                    className={`rounded-xl border px-2 py-1.5 flex items-center gap-1.5 ${
+                      player ? 'border-white/15 bg-white/10' : 'border-white/5 bg-white/[0.03]'
+                    }`}
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: SEAT_COLORS[i % SEAT_COLORS.length] }}
+                    />
+                    {player ? (
+                      <>
+                        <img
+                          src={player.avatar_url || FALLBACK_AVATAR}
+                          alt={player.name}
+                          className="w-5 h-5 rounded-full object-cover shrink-0"
+                          onError={(e) => {
+                            e.currentTarget.src = FALLBACK_AVATAR;
+                          }}
+                        />
+                        <span className="text-white text-[11px] font-bold truncate flex-1">
+                          {player.name}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-white/35 text-[11px] font-medium">
+                        {t('s2.spinGame.seatNumber', { seat: i + 1 })}
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
+              {!isJoined && !isFull && currentSession.status === 'waiting' ? (
+                <button
+                  type="button"
+                  onClick={joinSession}
+                  disabled={joining || (!staffPractice && userCoins < currentSession.entry_cost)}
+                  className="flex-1 min-w-[110px] py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs disabled:opacity-50 transition active:scale-95"
+                >
+                  {joining ? (
+                    <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                  ) : staffPractice ? (
+                    t('s2.spinGame.joinFreePractice')
+                  ) : (
+                    t('s2.spinGame.joinWithCost', { amount: currentSession.entry_cost.toLocaleString() })
+                  )}
+                </button>
+              ) : null}
+
+              {isJoined && currentSession.status === 'waiting' ? (
+                <button
+                  type="button"
+                  onClick={leaveSession}
+                  disabled={leaving}
+                  className="flex-1 min-w-[100px] py-2.5 px-3 rounded-xl border border-white/20 text-white/80 font-bold text-xs hover:bg-white/10 transition active:scale-95"
+                >
+                  {leaving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.spinGame.leaveAndRefund')}
+                </button>
+              ) : null}
+
+              {canModerate && currentSession.status === 'waiting' ? (
+                <button
+                  type="button"
+                  onClick={startSpin}
+                  disabled={spinning || players.length < 2}
+                  className="flex-1 min-w-[110px] py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs disabled:opacity-50 transition active:scale-95"
+                >
+                  {spinning ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.spinGame.spinAction')}
+                </button>
+              ) : null}
+            </div>
+
+            {/* Inline Cancel Round Controls (no window.confirm) */}
+            {canModerate && currentSession.status === 'waiting' ? (
+              <div className="pt-0.5">
+                {!confirmCancel ? (
+                  <button
+                    type="button"
+                    data-testid="spin-game-cancel-btn"
+                    onClick={() => setConfirmCancel(true)}
+                    className="w-full py-1.5 rounded-xl text-[11px] font-bold text-rose-300/90 hover:text-rose-200 hover:bg-rose-500/15 transition flex items-center justify-center gap-1"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{t('s2.spinGame.cancelGame')}</span>
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-1.5 rounded-xl bg-rose-500/15 border border-rose-400/30 p-1.5">
+                    <button
+                      type="button"
+                      data-testid="spin-game-confirm-cancel-btn"
+                      onClick={cancelSession}
+                      disabled={cancelling}
+                      className="flex-1 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black transition"
+                    >
+                      {cancelling ? <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto" /> : t('s2.liveRoom.confirm')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmCancel(false)}
+                      className="px-2.5 py-1.5 rounded-lg bg-white/10 text-white/80 text-[11px] font-bold hover:bg-white/20"
+                    >
+                      {t('common.cancel')}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : null}
+          </div>
+        ) : canModerate ? (
+          /* Luxury Live-Wheel Setup Screen */
+          <div data-testid="spin-game-setup-stage" className="flex flex-col gap-2.5">
+            <div className="relative flex flex-col items-center justify-center py-1 rounded-2xl bg-gradient-to-b from-amber-500/10 via-purple-500/5 to-transparent border border-amber-400/20">
+              <SpinWheelCanvas
+                slots={maxPlayers}
+                players={[]}
+                prizeCoins={setupPreviewPrize}
+                size={inlineStage ? 168 : 210}
+                staffPractice={staffPractice}
+              />
+              <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-extrabold text-amber-200">
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>
+                  {staffPractice
+                    ? t('s2.spinGame.practiceOnlyNoCoins')
+                    : `${t('s2.spinGame.prizeLabel')}: ${setupPreviewPrize.toLocaleString()}`}
+                </span>
+              </div>
+            </div>
+
+            {/* Player Count Pills */}
+            <div>
+              <div className="text-white/75 text-[11px] font-bold mb-1">
+                {t('s2.spinGame.numberOfPlayers')}
+              </div>
+              <div className="grid grid-cols-5 gap-1.5">
+                {MAX_PLAYERS_OPTIONS.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setMaxPlayers(n)}
+                    className={`py-1.5 rounded-xl font-black text-xs transition active:scale-95 ${
+                      maxPlayers === n
+                        ? 'bg-amber-500 text-slate-950 shadow-[0_0_12px_rgba(245,158,11,0.45)]'
+                        : 'bg-white/10 text-white/75 hover:bg-white/20'
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Entry Cost Pills */}
+            <div>
+              <div className="text-white/75 text-[11px] font-bold mb-1">
+                {t('s2.spinGame.entryCostLabel')}
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(staffPractice ? [0] : ENTRY_COST_OPTIONS).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setEntryCost(c)}
+                    className={`py-1.5 rounded-xl font-bold text-xs transition active:scale-95 ${
+                      entryCost === c
+                        ? 'bg-amber-500 text-slate-950 shadow-[0_0_12px_rgba(245,158,11,0.45)]'
+                        : 'bg-white/10 text-white/75 hover:bg-white/20'
+                    }`}
+                    dir="ltr"
+                  >
+                    {c.toLocaleString()}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={createSession}
+              disabled={creating}
+              className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-sm shadow-[0_0_20px_rgba(245,158,11,0.4)] hover:brightness-105 transition active:scale-95 disabled:opacity-50"
+            >
+              {creating ? (
+                <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+              ) : (
+                t('s2.spinGame.createSpinGame')
+              )}
+            </button>
+          </div>
+        ) : (
+          <div className="text-center text-white/60 py-6 flex flex-col items-center gap-2">
+            <SpinWheelIcon className="w-12 h-12" />
+            <div className="text-xs font-bold text-white/80">{t('s2.spinGame.noActiveGame')}</div>
+            <div className="text-[11px] text-white/50">{t('s2.spinGame.waitForHost')}</div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  if (inlineStage) {
+    return stageBody;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[85] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+      dir={isRtl ? 'rtl' : 'ltr'}
+      onClick={() => onClose?.()}
+    >
+      {stageBody}
     </div>
   );
 }

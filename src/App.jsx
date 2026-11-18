@@ -70,6 +70,7 @@ const PostPage = lazy(() => import('@/pages/PostPage'));
 const BlockedUsersPage = lazy(() => import('@/pages/BlockedUsersPage'));
 const RoomsLobby = lazy(() => import('@/pages/RoomsLobby'));
 const LiveRoomPage = lazy(() => import('@/pages/LiveRoomPage'));
+const GamesArcadePage = lazy(() => import('@/pages/GamesArcadePage'));
 
 const CreatorStudioPage = lazy(() => import('@/pages/CreatorStudioPage'));
 const CreateMomentPage = lazy(() => import('@/pages/CreateMomentPage'));
@@ -110,7 +111,14 @@ const AdsCenterPage = lazy(() => import('@/pages/AdsCenterPage'));
 const AdminBusinessPages = lazy(() => import('@/pages/admin/AdminBusinessPages'));
 const AdminPhase6Hub = lazy(() => import('@/pages/admin/AdminPhase6Hub'));
 const AdminSettings = lazy(() => import('@/pages/admin/AdminSettings'));
+const AdminGamesPage = lazy(() => import('@/pages/admin/AdminGamesPage'));
 import AdminSectionGuard from '@/components/admin/AdminSectionGuard';
+
+const AdminCompetitionsGuarded = () => (
+  <AdminSectionGuard permission="can_manage_rewards">
+    <AdminCompetitions />
+  </AdminSectionGuard>
+);
 
 const RouteLoadingFallback = () => (
   <div
@@ -468,6 +476,14 @@ function AppContent() {
 
               {/* Protected Routes */}
               <Route
+                path="/games"
+                element={
+                  <ProtectedRoute>
+                    <GamesArcadePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/rooms"
                 element={
                   <ProtectedRoute>
@@ -698,6 +714,7 @@ function AppContent() {
               <Route path="users/migration-history" element={<AdminSectionGuard permission="can_manage_tools"><MigrationHistoryPage /></AdminSectionGuard>} />
               <Route path="users/identity-manager" element={<AdminSectionGuard permission="can_manage_tools"><IdentityManagerPage /></AdminSectionGuard>} />
               <Route path="rooms" element={<AdminSectionGuard permission="can_manage_rooms"><AdminRooms /></AdminSectionGuard>} />
+              <Route path="games" element={<AdminSectionGuard permission="can_manage_rewards"><AdminGamesPage /></AdminSectionGuard>} />
               <Route path="visual-content" element={<AdminSectionGuard permission="can_manage_banners"><AdminVisualContent /></AdminSectionGuard>} />
               <Route path="/admin/agencies" element={<AdminSectionGuard permission="can_manage_agencies"><AdminAgencies /></AdminSectionGuard>} />
               <Route path="business-pages" element={<AdminSectionGuard permission="can_manage_business_pages"><AdminBusinessPages /></AdminSectionGuard>} />
@@ -708,7 +725,7 @@ function AppContent() {
               <Route path="tools/profile-id" element={<AdminSectionGuard permission="can_manage_tools"><ProfileIdTool /></AdminSectionGuard>} />
               <Route path="withdrawals" element={<AdminSectionGuard permission="can_manage_withdrawals"><AdminWithdrawals /></AdminSectionGuard>} />
               <Route path="staff" element={<AdminSectionGuard permission="can_manage_staff"><AdminStaff /></AdminSectionGuard>} />
-              <Route path="competitions" element={<AdminSectionGuard permission="can_manage_rewards"><AdminCompetitions /></AdminSectionGuard>} />
+              <Route path="competitions" element={<AdminCompetitionsGuarded />} />
               <Route path="rewards" element={<Navigate to="/admin/competitions" replace />} />
               <Route path="coins" element={<AdminSectionGuard permission="can_manage_coins"><AdminCoins /></AdminSectionGuard>} />
               <Route path="plans" element={<AdminSectionGuard permission="can_manage_plans"><AdminPlans /></AdminSectionGuard>} />

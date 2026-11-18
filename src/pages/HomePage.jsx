@@ -204,7 +204,7 @@ function HomeExperience() {
   }, [searchParams, setSearchParams]);
 
   if (posts.length && invitations && frozenTypes.current === null) {
-    frozenTypes.current = ['people', 'crush', 'rooms'].filter(
+    frozenTypes.current = ['people', 'crush', 'rooms', 'games'].filter(
       (type) => invitations?.[type]?.length
     );
   }

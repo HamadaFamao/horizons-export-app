@@ -87,14 +87,13 @@ export function HomeShowcaseView({
       <div className="home-explore-districts" ref={row}>
         {ordered.map((item) => {
           const Icon = icons[item.key] || Compass;
+          const rawDest = visualDestination(item.destination);
           const href =
             item.key === 'championships'
               ? '/championships'
-              : homeLiveDestination(
-                  item,
-                  visualDestination(item.destination),
-                  qaLive
-                );
+              : item.key === 'games' && (!rawDest || rawDest === '/rooms')
+                ? '/games'
+                : homeLiveDestination(item, rawDest, qaLive);
           const photo = Boolean(item.image_url);
           const cta =
             item.key === 'live'

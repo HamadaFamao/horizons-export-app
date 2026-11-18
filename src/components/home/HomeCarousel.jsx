@@ -16,6 +16,7 @@ import CountryDisplay from '@/components/CountryDisplay';
 import { profileLocations } from '@/lib/profileLocation';
 import { homePresence, homeCarouselRecords } from '@/lib/homeExperience';
 import HomeCrushShelf from './HomeCrushShelf';
+import HomeGamesShelf from './HomeGamesShelf';
 
 function PersonSlide({ person, now }) {
   const { t, i18n } = useTranslation();
@@ -136,6 +137,7 @@ export default function HomeCarousel({
   people,
   rooms,
   crush,
+  games,
   seed = 0,
   onExplorePeople,
 }) {
@@ -178,6 +180,10 @@ export default function HomeCarousel({
 
   if (type === 'crush') {
     return <HomeCrushShelf items={crush} seed={seed} />;
+  }
+
+  if (type === 'games') {
+    return <HomeGamesShelf items={games} seed={seed} />;
   }
 
   if (!records.length) return null;

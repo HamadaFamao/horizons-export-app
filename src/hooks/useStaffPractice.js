@@ -16,5 +16,5 @@ export default function useStaffPractice(userId) {
     window.addEventListener('focus', refresh);
     return () => { active = false; clearInterval(timer); window.removeEventListener('focus', refresh); };
   }, [userId]);
-  return snapshot?.userId === userId && snapshot.practice === true;
+  return Boolean(userId) && snapshot?.userId === userId && snapshot.practice === true;
 }
