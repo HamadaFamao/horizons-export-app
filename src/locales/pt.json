@@ -9609,7 +9609,11 @@
       "tabFriends": "Friends",
       "tabLeaderboard": "Leaderboard",
       "tabPublic": "Public",
-      "tabQuick": "Quick Match"
+      "tabQuick": "Quick Match",
+      "autoStartWhenFull": "Starts automatically as soon as all {{max}} players join",
+      "hubOpenPublicTitle": "Open Public Rounds Waiting Now",
+      "inviteFailed": "Invite failed — retry",
+      "noMatchingPublicRound": "No open public round matches your selected coin range right now. Try a wider range or open a new round!"
     },
     "homeShelf": {
       "createTable": "Create Table",

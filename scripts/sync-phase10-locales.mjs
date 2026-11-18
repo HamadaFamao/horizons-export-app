@@ -68,6 +68,10 @@ const EN = {
   'phase10.arcade.rewardsIconHint': 'Weekly Honor Rewards',
   'phase10.arcade.chooseModePrompt': 'Pick a mode to jump straight in',
   'phase10.arcade.roundTypeLabel': 'Round Type',
+  'phase10.arcade.noMatchingPublicRound': 'No open public round matches your selected coin range right now. Try a wider range or open a new round!',
+  'phase10.arcade.autoStartWhenFull': 'Starts automatically as soon as all {{max}} players join',
+  'phase10.arcade.inviteFailed': 'Invite failed — retry',
+  'phase10.arcade.hubOpenPublicTitle': 'Open Public Rounds Waiting Now',
 
   'phase10.homeShelf.title': 'Games Arcade · Spin Wheel',
   'phase10.homeShelf.subtitle': 'Join open coin tables, random match 100–500, or challenge friends.',
@@ -173,6 +177,10 @@ const AR = {
   'phase10.arcade.rewardsIconHint': 'جوائز لوحة الشرف الأسبوعية',
   'phase10.arcade.chooseModePrompt': 'اختر طريقة اللعب للبدء مباشرة دون تشتت',
   'phase10.arcade.roundTypeLabel': 'نوع الجولة',
+  'phase10.arcade.noMatchingPublicRound': 'لا توجد جولة عامة تنتظر لاعبين ضمن القيمة المحددة حالياً — جرّب توسيع النطاق أو افتح جولة جديدة',
+  'phase10.arcade.autoStartWhenFull': 'تبدأ الجولة تلقائياً فور اكتمال عدد اللاعبين ({{max}})',
+  'phase10.arcade.inviteFailed': 'تعذّر الإرسال — أعد المحاولة',
+  'phase10.arcade.hubOpenPublicTitle': 'جولات عامة مفتوحة تنتظر لاعبين الآن',
 
   'phase10.homeShelf.title': 'صالة الألعاب · عجلة الحظ',
   'phase10.homeShelf.subtitle': 'انضم لطاولات العملات المفتوحة أو التوافق السريع ١٠٠–٥٠٠ أو تحدَّ أصدقاءك.',

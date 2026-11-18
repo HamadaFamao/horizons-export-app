@@ -23,7 +23,6 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
 import { fetchUserWallet } from '@/lib/walletUtils';
-import useStaffPractice from '@/hooks/useStaffPractice';
 import DisplayLocation from '@/components/visual/DisplayLocation';
 import SpinWheelIcon from '@/components/games/SpinWheelIcon';
 import SpinWheelCanvas, { SEAT_COLORS, useSpinAudio } from '@/components/games/SpinWheelCanvas';
@@ -63,7 +62,6 @@ export default function GamesArcadePage() {
   const { t, i18n } = useTranslation();
   const isRtl = i18n.dir() === 'rtl';
   const { user } = useAuth();
-  const staffPractice = useStaffPractice(user?.id);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const urlSessionId = searchParams.get('spin') || null;
@@ -119,13 +117,13 @@ export default function GamesArcadePage() {
   const [errorMsg, setErrorMsg] = useState('');
   const [wheelRotation, setWheelRotation] = useState(0);
   const [isAnimatingSpin, setIsAnimatingSpin] = useState(false);
-  const [countdownSec, setCountdownSec] = useState(null);
   const [liveRooms, setLiveRooms] = useState([]);
 
   const spinFrameRef = useRef(null);
   const animatedSessionRef = useRef(null);
   const autoSettlingRef = useRef(null);
   const { ensureAudioContext, startSpinSound, stopSpinSound, playResultSound } = useSpinAudio(false);
+  const spinDepsRef = useRef({});
 
   const refreshWallet = useCallback(async () => {
     if (!user?.id) return;
@@ -228,6 +226,7 @@ export default function GamesArcadePage() {
       .channel('arcade_spin_lobby_rt')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'arcade_spin_sessions' }, schedule)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'arcade_spin_players' }, schedule)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'arcade_spin_invites' }, schedule)
       .subscribe();
 
     return () => {
@@ -265,6 +264,16 @@ export default function GamesArcadePage() {
     return lobby.focused_session || null;
   }, [focusedSessionId, allKnownSessions, lobby.focused_session]);
 
+  // Periodic silent lobby sync so open rounds, friend invites & auto-starts stay fresh
+  const activeSessionStatus = focusedKnownSession?.status || joinedSession?.status || null;
+  useEffect(() => {
+    const delayMs = activeSessionStatus === 'waiting' || activeSessionStatus === 'spinning' ? 1500 : 3000;
+    const timer = setInterval(() => {
+      void refreshLobby({ silent: true });
+    }, delayMs);
+    return () => clearInterval(timer);
+  }, [activeSessionStatus, refreshLobby]);
+
   const activeSession = useMemo(() => {
     if (activeView === 'hub') {
       return focusedKnownSession || joinedSession || null;
@@ -283,27 +292,41 @@ export default function GamesArcadePage() {
     return pool[0] || null;
   }, [activeView, modeTab, focusedKnownSession, joinedSession, urlSessionId, lobby.friends_sessions, lobby.public_sessions, user?.id]);
 
+  spinDepsRef.current = {
+    playResultSound,
+    refreshLiveRooms,
+    refreshLobby,
+    refreshWallet,
+    startSpinSound,
+    stopSpinSound,
+  };
+
   // Animate spin smoothly on client using server-picked target_rotation & started_at
+  const activeSpinId = activeSession?.id || null;
+  const activeSpinStatus = activeSession?.status || null;
+  const activeSpinTargetRot = activeSession?.target_rotation || null;
+  const activeSpinStartedAt = activeSession?.started_at || null;
+
   useEffect(() => {
-    if (!activeSession || activeSession.status !== 'spinning' || !activeSession.target_rotation) {
-      if (activeSession?.status === 'finished' && activeSession?.target_rotation) {
-        setWheelRotation(Number(activeSession.target_rotation));
-      } else if (activeSession?.status === 'waiting') {
+    if (!activeSpinId || activeSpinStatus !== 'spinning' || !activeSpinTargetRot) {
+      if (activeSpinStatus === 'finished' && activeSpinTargetRot) {
+        setWheelRotation(Number(activeSpinTargetRot));
+      } else if (activeSpinStatus === 'waiting') {
         setWheelRotation(0);
       }
-      return;
+      return undefined;
     }
 
-    if (animatedSessionRef.current === activeSession.id) return;
-    animatedSessionRef.current = activeSession.id;
+    if (animatedSessionRef.current === activeSpinId) return undefined;
+    animatedSessionRef.current = activeSpinId;
 
     if (spinFrameRef.current) cancelAnimationFrame(spinFrameRef.current);
-    const totalRot = Number(activeSession.target_rotation);
-    const startedMs = activeSession.started_at ? Date.parse(activeSession.started_at) : Date.now();
+    const totalRot = Number(activeSpinTargetRot);
+    const startedMs = activeSpinStartedAt ? Date.parse(activeSpinStartedAt) : Date.now();
     const duration = 4800;
 
     setIsAnimatingSpin(true);
-    void startSpinSound();
+    void spinDepsRef.current.startSpinSound?.();
 
     const step = () => {
       const elapsed = Math.max(0, Date.now() - startedMs);
@@ -316,15 +339,15 @@ export default function GamesArcadePage() {
       } else {
         spinFrameRef.current = null;
         setIsAnimatingSpin(false);
-        stopSpinSound();
-        if (autoSettlingRef.current !== activeSession.id) {
-          autoSettlingRef.current = activeSession.id;
-          void finishArcadeSpinSession(activeSession.id)
+        spinDepsRef.current.stopSpinSound?.();
+        if (autoSettlingRef.current !== activeSpinId) {
+          autoSettlingRef.current = activeSpinId;
+          void finishArcadeSpinSession(activeSpinId)
             .then(() => {
-              void playResultSound();
-              void refreshWallet();
-              void refreshLobby({ silent: true });
-              void refreshLiveRooms();
+              void spinDepsRef.current.playResultSound?.();
+              void spinDepsRef.current.refreshWallet?.();
+              void spinDepsRef.current.refreshLobby?.({ silent: true });
+              void spinDepsRef.current.refreshLiveRooms?.();
             })
             .catch(() => {});
         }
@@ -336,44 +359,7 @@ export default function GamesArcadePage() {
       if (spinFrameRef.current) cancelAnimationFrame(spinFrameRef.current);
       spinFrameRef.current = null;
     };
-  }, [
-    activeSession,
-    playResultSound,
-    refreshLiveRooms,
-    refreshLobby,
-    refreshWallet,
-    startSpinSound,
-    stopSpinSound,
-  ]);
-
-  // Countdown tick for public auto-start
-  useEffect(() => {
-    if (!activeSession || activeSession.status !== 'waiting' || !activeSession.auto_start_at) {
-      setCountdownSec(null);
-      return;
-    }
-    const targetMs = Date.parse(activeSession.auto_start_at);
-    if (!Number.isFinite(targetMs)) {
-      setCountdownSec(null);
-      return;
-    }
-
-    let triggered = false;
-    const updateTick = () => {
-      const rem = Math.max(0, Math.ceil((targetMs - Date.now()) / 1000));
-      setCountdownSec(rem);
-      if (rem === 0 && !triggered && user?.id) {
-        triggered = true;
-        void triggerArcadeSpinSession(activeSession.id)
-          .then(() => refreshLobby({ silent: true }))
-          .catch(() => {});
-      }
-    };
-
-    updateTick();
-    const timer = setInterval(updateTick, 1000);
-    return () => clearInterval(timer);
-  }, [activeSession, user?.id, refreshLobby]);
+  }, [activeSpinId, activeSpinStatus, activeSpinTargetRot, activeSpinStartedAt]);
 
   useEffect(() => {
     return () => {
@@ -445,18 +431,35 @@ export default function GamesArcadePage() {
       await ensureAudioContext();
       const res = await quickJoinArcadeSpin(minQuickCost, maxQuickCost);
       if (!res?.success) {
+        if (res?.error === 'no_matching_public_round' || res?.matched === 'none') {
+          setErrorMsg(
+            t('phase10.arcade.noMatchingPublicRound', {
+              defaultValue:
+                'لا توجد جولة عامة تنتظر لاعبين ضمن القيمة المحددة حالياً — جرّب توسيع النطاق أو افتح جولة جديدة',
+            })
+          );
+          return;
+        }
         throw new Error(res?.error || t('s2.spinGame.errorJoinFailed'));
       }
-      const matchedId = res?.session?.id || res?.session_id;
+      const matchedSess = res?.session || null;
+      const matchedId = matchedSess?.id || res?.session_id;
+      if (matchedSess?.id) {
+        setLobby((prev) => ({
+          ...prev,
+          focused_session: matchedSess,
+          public_sessions: (prev.public_sessions || []).map((s) =>
+            String(s.id) === String(matchedSess.id) ? matchedSess : s
+          ),
+        }));
+      }
       if (matchedId) {
         setFocusedSessionId(matchedId);
       }
       setModeTab('public');
       setActiveView('public');
       setBannerNotice(
-        res?.matched === 'joined' || res?.joined_existing
-          ? t('phase10.arcade.quickJoinedExisting', { defaultValue: 'تم إدخالك في جولة مناسبة فوراً!' })
-          : t('phase10.arcade.quickCreatedNew', { defaultValue: 'تم فتح جولة جديدة في نطاقك السعري وبانتظار اللاعبين' })
+        t('phase10.arcade.quickJoinedExisting', { defaultValue: 'تم إدخالك في جولة مناسبة فوراً!' })
       );
       await Promise.all([refreshWallet(), refreshLobby({ silent: true })]);
     } catch (err) {
@@ -466,22 +469,45 @@ export default function GamesArcadePage() {
     }
   };
 
+  const applyJoinedSessionState = useCallback((joinedSess, fallbackId = null) => {
+    const resolvedId = joinedSess?.id || fallbackId;
+    if (resolvedId) {
+      setFocusedSessionId(resolvedId);
+    }
+    if (joinedSess?.id) {
+      setLobby((prev) => ({
+        ...prev,
+        focused_session: joinedSess,
+        public_sessions: (prev.public_sessions || []).map((s) =>
+          String(s.id) === String(joinedSess.id) ? joinedSess : s
+        ),
+        friends_sessions: (prev.friends_sessions || []).map((s) =>
+          String(s.id) === String(joinedSess.id) ? joinedSess : s
+        ),
+      }));
+    }
+  }, []);
+
   const performJoinSession = async (sessionId, code = null) => {
     await ensureAudioContext();
     const res = await joinArcadeSpinSession(sessionId, code || joinCodeInput || urlInviteCode || null);
     if (!res?.success) {
       throw new Error(res?.error || t('s2.spinGame.errorJoinFailed'));
     }
-    setFocusedSessionId(sessionId);
+    applyJoinedSessionState(res?.session || null, sessionId);
     await Promise.all([refreshWallet(), refreshLobby({ silent: true })]);
   };
 
-  const handleJoinSession = async (sessionId, code = null) => {
+  const handleJoinSession = async (sessionId, code = null, nextMode = null) => {
     if (!user?.id || busyAction || !sessionId) return;
     setErrorMsg('');
     setBusyAction(true);
     try {
       await performJoinSession(sessionId, code);
+      if (nextMode) {
+        setModeTab(nextMode);
+        setActiveView(nextMode);
+      }
     } catch (err) {
       setErrorMsg(err?.message || t('s2.spinGame.errorJoinFailed'));
     } finally {
@@ -496,13 +522,26 @@ export default function GamesArcadePage() {
     setErrorMsg('');
     setBusyAction(true);
     try {
-      const lookup = await fetchArcadeSpinLobby({ inviteCode: clean });
-      if (!lookup?.focused_session?.id) {
-        throw new Error(t('phase10.arcade.codeNotFound', { defaultValue: 'لم يتم العثور على جولة بهذا الكود أو أنها انتهت' }));
+      await ensureAudioContext();
+      const res = await joinArcadeSpinSession(null, clean);
+      if (!res?.success) {
+        if (res?.error === 'code_not_found' || res?.error === 'session_not_found') {
+          throw new Error(
+            t('phase10.arcade.codeNotFound', {
+              defaultValue: 'لم يتم العثور على جولة بهذا الكود أو أنها انتهت.',
+            })
+          );
+        }
+        throw new Error(res?.error || t('s2.spinGame.errorJoinFailed'));
       }
-      setFocusedSessionId(lookup.focused_session.id);
-      setSearchParams({ spin: lookup.focused_session.id, code: clean, mode: 'friends' }, { replace: true });
-      await performJoinSession(lookup.focused_session.id, clean);
+      const joinedSess = res?.session || null;
+      applyJoinedSessionState(joinedSess, joinedSess?.id || null);
+      setModeTab('friends');
+      setActiveView('friends');
+      if (joinedSess?.id) {
+        setSearchParams({ spin: joinedSess.id, code: clean, mode: 'friends' }, { replace: true });
+      }
+      await Promise.all([refreshWallet(), refreshLobby({ silent: true })]);
     } catch (err) {
       setErrorMsg(err?.message || t('s2.spinGame.errorJoinFailed'));
     } finally {
@@ -578,7 +617,11 @@ export default function GamesArcadePage() {
     if (!activeSession?.id || !friendId) return;
     setInvitingIds((prev) => ({ ...prev, [friendId]: 'sending' }));
     try {
-      await inviteFriendToArcadeSpin(activeSession.id, friendId);
+      const res = await inviteFriendToArcadeSpin(activeSession.id, friendId);
+      if (res?.success === false) {
+        setInvitingIds((prev) => ({ ...prev, [friendId]: 'error' }));
+        return;
+      }
       setInvitingIds((prev) => ({ ...prev, [friendId]: 'sent' }));
     } catch {
       setInvitingIds((prev) => ({ ...prev, [friendId]: 'error' }));
@@ -606,6 +649,10 @@ export default function GamesArcadePage() {
       : null;
 
   const createPreviewPot = Math.floor(createCost * createMaxPlayers * 0.9);
+  const openPublicRounds = useMemo(
+    () => (lobby.public_sessions || []).filter((s) => s.status === 'waiting'),
+    [lobby.public_sessions]
+  );
   const visibleRoundCards = activeView === 'friends' ? lobby.friends_sessions : lobby.public_sessions;
 
   const activeViewTitle = useMemo(() => {
@@ -646,16 +693,6 @@ export default function GamesArcadePage() {
                 </div>
               </div>
             </div>
-
-            {countdownSec !== null && activeSession.status === 'waiting' ? (
-              <div
-                className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 text-xs font-black text-emerald-200"
-                dir="ltr"
-              >
-                <Clock className="w-3.5 h-3.5" />
-                <span>{countdownSec}s</span>
-              </div>
-            ) : null}
           </div>
 
           {activeSession.mode === 'friends' && activeSession.invite_code ? (
@@ -703,7 +740,7 @@ export default function GamesArcadePage() {
               prizeCoins={activeNetPrize}
               size={216}
               spinning={isAnimatingSpin || activeSession.status === 'spinning'}
-              staffPractice={staffPractice}
+              staffPractice={false}
             />
           </div>
 
@@ -784,7 +821,7 @@ export default function GamesArcadePage() {
                   </button>
                 ) : null}
 
-                {isCreatorActive && activePlayers.length >= 2 ? (
+                {activeSession.mode === 'friends' && isCreatorActive && activePlayers.length >= 2 ? (
                   <button
                     type="button"
                     onClick={handleManualSpin}
@@ -793,6 +830,19 @@ export default function GamesArcadePage() {
                   >
                     {t('s2.spinGame.spinAction')}
                   </button>
+                ) : activeSession.mode === 'public' ? (
+                  <div
+                    data-testid="arcade-public-autostart-note"
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-2xl bg-amber-500/15 border border-amber-400/30 px-3 py-2 text-[11px] font-bold text-amber-200"
+                  >
+                    <Clock className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {t('phase10.arcade.autoStartWhenFull', {
+                        max: activeSession.max_players,
+                        defaultValue: `تبدأ العجلة تلقائياً فور اكتمال (${activeSession.max_players}) لاعبين`,
+                      })}
+                    </span>
+                  </div>
                 ) : null}
               </div>
 
@@ -987,6 +1037,7 @@ export default function GamesArcadePage() {
       testId: 'arcade-mode-public',
       icon: Zap,
       label: t('phase10.arcade.tabPublic', { defaultValue: 'الوضع العام' }),
+      badgeCount: openPublicRounds.length,
       accent: 'bg-amber-500/15 border-amber-400/35 text-amber-300 hover:bg-amber-500/25',
       iconBg: 'bg-amber-500/25 text-amber-300',
       onClick: () => {
@@ -1056,14 +1107,6 @@ export default function GamesArcadePage() {
             <h1 className="text-sm sm:text-base font-black tracking-tight text-white truncate">
               {t('phase10.arcade.title', { defaultValue: 'صالة ألعاب فامو' })}
             </h1>
-            {staffPractice ? (
-              <span
-                title={t('s2.spinGame.staffPracticeBanner')}
-                className="shrink-0 rounded-full bg-teal-500/20 border border-teal-400/40 px-2 py-0.5 text-[10px] font-extrabold text-teal-200 max-w-[96px] sm:max-w-[160px] truncate"
-              >
-                {t('s2.spinGame.practiceOnlyNoCoins')}
-              </span>
-            ) : null}
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -1169,6 +1212,89 @@ export default function GamesArcadePage() {
 
             {/* Active Spin Stage shown on hub ONLY if user has an active focused/joined session */}
             {activeSession ? <section>{renderActiveStage()}</section> : null}
+
+            {/* Open Public Arcade Rounds Waiting for Players */}
+            {openPublicRounds.length > 0 ? (
+              <section
+                data-testid="arcade-hub-public-rounds"
+                className="rounded-2xl bg-amber-500/10 border border-amber-400/25 p-3 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-black text-amber-200">
+                    <Zap className="w-3.5 h-3.5 text-amber-400" />
+                    <span>
+                      {t('phase10.arcade.hubOpenPublicTitle', {
+                        defaultValue: 'جولات عامة مفتوحة للانضمام الآن',
+                      })}
+                    </span>
+                    <span
+                      className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-black text-amber-200"
+                      dir="ltr"
+                    >
+                      {openPublicRounds.length}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModeTab('public');
+                      setActiveView('public');
+                    }}
+                    className="text-[11px] font-bold text-amber-300 hover:text-amber-200"
+                  >
+                    {t('phase10.arcade.tabPublic', { defaultValue: 'الوضع العام' })}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {openPublicRounds.map((round) => {
+                    const joined = (round.players || []).some(
+                      (p) => String(p.user_id) === String(user?.id)
+                    );
+                    const playerCount = Number(round.player_count ?? (round.players || []).length ?? 0);
+                    const maxPlayers = Math.max(Number(round.max_players || 2), 2);
+                    const entryCost = Number(round.entry_cost || 0);
+                    const pot = Math.floor(entryCost * maxPlayers * 0.9);
+                    return (
+                      <div
+                        key={round.id}
+                        className="rounded-2xl bg-slate-900/85 border border-white/10 px-3 py-2.5 flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <SpinWheelIcon size={32} />
+                          <div className="min-w-0">
+                            <div className="text-xs font-black text-white truncate">
+                              {round.creator_name || t('s2.spinGame.fallbackUser')}
+                            </div>
+                            <div className="text-[11px] text-amber-300 font-bold truncate" dir="ltr">
+                              🪙 {entryCost.toLocaleString()} • {playerCount}/{maxPlayers} • 🏆 {pot.toLocaleString()}
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          onClick={() => {
+                            if (joined) {
+                              setFocusedSessionId(round.id);
+                              setModeTab('public');
+                              setActiveView('public');
+                            } else {
+                              void handleJoinSession(round.id, round.invite_code, 'public');
+                            }
+                          }}
+                          className="shrink-0 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 text-xs font-black transition active:scale-95 disabled:opacity-50"
+                        >
+                          {joined
+                            ? t('phase10.arcade.youJoinedBtn', { defaultValue: 'أنت منضم • عرض' })
+                            : t('s2.roomsLobby.join')}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : null}
 
             {/* Live Voice Rooms Playing Games Right Now */}
             {liveRooms.length > 0 ? (
@@ -1330,7 +1456,7 @@ export default function GamesArcadePage() {
                     players={EMPTY_ARRAY}
                     prizeCoins={createPreviewPot}
                     size={196}
-                    staffPractice={staffPractice}
+                    staffPractice={false}
                   />
                   <div className="mt-2 text-xs font-black text-amber-300" dir="ltr">
                     {t('s2.spinGame.prizeLabel')}: 🪙 {createPreviewPot.toLocaleString()}
@@ -1566,11 +1692,15 @@ export default function GamesArcadePage() {
                         className={`rounded-xl px-3 py-1.5 text-xs font-black transition ${
                           status === 'sent'
                             ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+                            : status === 'error'
+                            ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40'
                             : 'bg-purple-500 hover:bg-purple-400 text-white'
                         }`}
                       >
                         {status === 'sent'
                           ? t('phase10.arcade.invitedBtn', { defaultValue: 'تمت الدعوة ✓' })
+                          : status === 'error'
+                          ? t('phase10.arcade.inviteFailed', { defaultValue: 'تعذر الإرسال، أعد المحاولة' })
                           : t('phase10.arcade.sendInviteBtn', { defaultValue: 'دعوة' })}
                       </button>
                     </div>

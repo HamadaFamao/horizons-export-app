@@ -1501,7 +1501,7 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     assert.match(appSrc, /path="games"/);
     assert.match(appSrc, /path="competitions" element=\{<AdminCompetitions/);
     assert.match(adminLayoutSrc, /id:\s*'games'[\s\S]*?permission:\s*'can_manage_rewards'/);
-    assert.match(notifSrc, /entity_type\s*===\s*'arcade_spin'[\s\S]*?\/games\?spin=/);
+    assert.match(notifSrc, /entity_type\s*===\s*'arcade_spin'[\s\S]*?\/games\?mode=friends&code=[\s\S]*?\/games\?spin=/);
 
     const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
     const i18nInst = i18next.createInstance();
@@ -1615,6 +1615,698 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       await act(async () => {
         root.unmount();
       });
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('Phase 10.2 regression — In-room SpinGame create auto-joins Seat #1 with non-zero target pot, z-[75], and pauses RoomChat welcome anim', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      SpinGame,
+      supabase,
+    } = bundle;
+
+    const spinGameSrc = readRepoFile('src/components/room/SpinGame.jsx');
+    const roomChatSrc = readRepoFile('src/components/room/RoomChat.jsx');
+    const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
+    assert.match(spinGameSrc, /snapshotReqSeqRef/);
+    assert.match(spinGameSrc, /creatingRef/);
+    assert.match(spinGameSrc, /animatedSpinSessionIdRef/);
+    assert.match(spinGameSrc, /z-\[75\]/);
+    assert.match(roomChatSrc, /pauseWelcomeAnim\s*=\s*false/);
+    assert.match(liveRoomSrc, /pauseWelcomeAnim=\{Boolean\(showSpinGame \|\| activeSpinSession\?\.id\)\}/);
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson } },
+    });
+
+    const rpcCalls = [];
+    let createdSession = null;
+    let joinedPlayers = [];
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+
+    supabase.rpc = async (fn, params) => {
+      rpcCalls.push({ fn, params });
+      if (fn === 'staff_game_practice_mode') {
+        return { data: false, error: null };
+      }
+      if (fn === 'get_room_spin_snapshot') {
+        return {
+          data: {
+            session: createdSession,
+            players: joinedPlayers,
+            winner: null,
+            recent_winners: [],
+            staff_practice: false,
+          },
+          error: null,
+        };
+      }
+      if (fn === 'create_spin_session') {
+        createdSession = {
+          id: 'room-sess-1',
+          room_id: 'room-10',
+          creator_id: 'mod-1',
+          entry_cost: params.p_entry_cost,
+          max_players: params.p_max_players,
+          platform_fee_percent: 10,
+          net_prize: Math.floor(params.p_entry_cost * params.p_max_players * 0.9),
+          status: 'waiting',
+          is_staff_practice: false,
+        };
+        return { data: createdSession, error: null };
+      }
+      if (fn === 'join_spin_session') {
+        joinedPlayers = [
+          {
+            id: 'rp-1',
+            session_id: 'room-sess-1',
+            user_id: 'mod-1',
+            seat_number: 1,
+            name: 'Host',
+            avatar_url: null,
+          },
+        ];
+        return { data: { success: true, seat_number: 1 }, error: null };
+      }
+      if (fn === 'get_spin_leaderboard_summary' || fn === 'get_games_arcade_leaderboard') {
+        return { data: [], error: null };
+      }
+      if (fn === 'get_arcade_honor_and_rewards') {
+        return { data: { settings: { rank_rewards: [] }, honor_podium: [] }, error: null };
+      }
+      return { data: null, error: null };
+    };
+    supabase.from = (table) => ({
+      select() { return this; },
+      eq() { return this; },
+      in() { return this; },
+      order() { return this; },
+      limit() { return this; },
+      maybeSingle: async () => ({
+        data: table === 'room_spin_sessions' ? createdSession : { coins: 5000 },
+        error: null,
+      }),
+      single: async () => ({ data: { coins: 5000 }, error: null }),
+      then: (cb) =>
+        cb({
+          data: table === 'room_spin_players' ? joinedPlayers : [],
+          error: null,
+        }),
+    });
+    supabase.channel = () => ({
+      on() { return this; },
+      subscribe(cb) {
+        if (typeof cb === 'function') cb('SUBSCRIBED');
+        return this;
+      },
+      send() { return Promise.resolve('ok'); },
+      unsubscribe() { return Promise.resolve('ok'); },
+    });
+    supabase.removeChannel = () => {};
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              open: true,
+              onClose: () => {},
+              roomId: 'room-10',
+              user: { id: 'mod-1', name: 'Host' },
+              canModerate: true,
+              userCoins: 5000,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 25));
+      });
+
+      const stage = host.querySelector('[data-testid="spin-game-stage"]');
+      assert.ok(stage && stage.className.includes('z-[75]'), 'Inline SpinGame stage must use z-[75]');
+      assert.ok(stage.className.includes('bg-slate-950/35') && !stage.className.includes('backdrop-blur'));
+
+      const setupStage = host.querySelector('[data-testid="spin-game-setup-stage"]');
+      assert.ok(setupStage);
+      const createBtn = setupStage
+        .querySelectorAll('button')
+        .find((b) => b.className.includes('w-full') || b.className.includes('from-amber'));
+      assert.ok(createBtn, 'Create round button must render in setup stage');
+
+      await act(async () => {
+        createBtn.click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      assert.ok(rpcCalls.some((c) => c.fn === 'create_spin_session'), 'Must invoke create_spin_session');
+      assert.ok(rpcCalls.some((c) => c.fn === 'join_spin_session'), 'Creator must auto-join Seat #1 on create');
+      assert.equal(host.querySelector('[data-testid="spin-game-setup-stage"]'), null, 'Must leave setup stage after create');
+      assert.ok(host.textContent.includes('Host'), 'Creator name must appear in waiting Seat #1');
+      assert.ok(host.textContent.includes('1 / 4'), 'Seat count 1 / 4 must reflect creator Seat #1 auto-join');
+      assert.ok(host.textContent.includes('90'), 'Non-zero prize pot (90 after 10% fee for Seat #1) must render while waiting');
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('Phase 10.2 regression — Quick Match no-match shows alert without creating a new round', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      MemoryRouter,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      GamesArcadePage,
+      supabase,
+    } = bundle;
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson } },
+    });
+
+    const rpcCalls = [];
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+
+    supabase.rpc = async (fn, params) => {
+      rpcCalls.push({ fn, params });
+      if (fn === 'list_arcade_spin_lobby') {
+        return {
+          data: { public_sessions: [], friends_sessions: [], my_invites: [], focused_session: null },
+          error: null,
+        };
+      }
+      if (fn === 'quick_join_arcade_spin') {
+        return {
+          data: { success: false, matched: 'none', error: 'no_matching_public_round' },
+          error: null,
+        };
+      }
+      if (fn === 'get_active_room_games_summary') {
+        return { data: [], error: null };
+      }
+      return { data: null, error: null };
+    };
+    supabase.from = () => ({
+      select() { return this; },
+      eq() { return this; },
+      limit() { return this; },
+      maybeSingle: async () => ({ data: { coins: 2000 }, error: null }),
+      single: async () => ({ data: { coins: 2000 }, error: null }),
+      then: (cb) => cb({ data: [], error: null }),
+    });
+    supabase.channel = () => ({
+      on() { return this; },
+      subscribe() { return this; },
+      unsubscribe() { return Promise.resolve('ok'); },
+    });
+    supabase.removeChannel = () => {};
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const prevTestAuth = globalThis.__PHASE10_TEST_AUTH__;
+    globalThis.__PHASE10_TEST_AUTH__ = {
+      user: { id: 'u-quick', name: 'QuickTester' },
+      session: { user: { id: 'u-quick' } },
+      loading: false,
+      isHydrating: false,
+    };
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(
+            MemoryRouter,
+            { initialEntries: ['/games'] },
+            React.createElement(
+              I18nextProvider,
+              { i18n: i18nInst },
+              React.createElement(GamesArcadePage)
+            )
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-open-quick-btn"]').click();
+      });
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-quick-join-btn"]').click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+
+      assert.ok(rpcCalls.some((c) => c.fn === 'quick_join_arcade_spin'));
+      assert.equal(
+        rpcCalls.filter((c) => c.fn === 'create_arcade_spin_session').length,
+        0,
+        'Quick Match must NEVER create a new round when no public match exists'
+      );
+      const alertBox = host.querySelector('[role="alert"]');
+      assert.ok(alertBox, 'Alert must render when no public round matches');
+      assert.ok(alertBox.textContent.includes(enJson.phase10.arcade.noMatchingPublicRound));
+    } finally {
+      globalThis.__PHASE10_TEST_AUTH__ = prevTestAuth;
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('Phase 10.2 regression — Public Hub shows open rounds, hides manual Spin in Public mode, and auto-starts immediately when full', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      MemoryRouter,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      GamesArcadePage,
+      supabase,
+    } = bundle;
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson } },
+    });
+
+    const rpcCalls = [];
+    let lobbyState = {
+      public_sessions: [
+        {
+          id: 'pub-open-2',
+          mode: 'public',
+          status: 'waiting',
+          entry_cost: 200,
+          max_players: 2,
+          player_count: 1,
+          platform_fee_percent: 10,
+          creator_id: 'u-host',
+          creator_name: 'Nora',
+          players: [{ user_id: 'u-host', seat_number: 1, name: 'Nora' }],
+        },
+        {
+          id: 'pub-owned-4',
+          mode: 'public',
+          status: 'waiting',
+          entry_cost: 500,
+          max_players: 4,
+          player_count: 2,
+          platform_fee_percent: 10,
+          creator_id: 'u-player',
+          creator_name: 'SelfHost',
+          players: [
+            { user_id: 'u-player', seat_number: 1, name: 'SelfHost' },
+            { user_id: 'u-2', seat_number: 2, name: 'Omar' },
+          ],
+        },
+      ],
+      friends_sessions: [],
+      my_invites: [],
+      focused_session: null,
+    };
+
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+
+    supabase.rpc = async (fn, params) => {
+      rpcCalls.push({ fn, params });
+      if (fn === 'list_arcade_spin_lobby') {
+        return { data: lobbyState, error: null };
+      }
+      if (fn === 'join_arcade_spin_session') {
+        const spinningSess = {
+          id: 'pub-open-2',
+          mode: 'public',
+          status: 'spinning',
+          entry_cost: 200,
+          max_players: 2,
+          player_count: 2,
+          platform_fee_percent: 10,
+          creator_id: 'u-host',
+          creator_name: 'Nora',
+          winner_seat: 2,
+          winner_user_id: 'u-player',
+          spin_started_at: new Date().toISOString(),
+          players: [
+            { user_id: 'u-host', seat_number: 1, name: 'Nora' },
+            { user_id: 'u-player', seat_number: 2, name: 'SelfHost' },
+          ],
+        };
+        lobbyState = { ...lobbyState, public_sessions: [spinningSess] };
+        return { data: { success: true, session: spinningSess }, error: null };
+      }
+      if (fn === 'get_active_room_games_summary') {
+        return { data: [], error: null };
+      }
+      return { data: null, error: null };
+    };
+    supabase.from = () => ({
+      select() { return this; },
+      eq() { return this; },
+      limit() { return this; },
+      maybeSingle: async () => ({ data: { coins: 3000 }, error: null }),
+      single: async () => ({ data: { coins: 3000 }, error: null }),
+      then: (cb) => cb({ data: [], error: null }),
+    });
+    supabase.channel = () => ({
+      on() { return this; },
+      subscribe() { return this; },
+      unsubscribe() { return Promise.resolve('ok'); },
+    });
+    supabase.removeChannel = () => {};
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const prevTestAuth = globalThis.__PHASE10_TEST_AUTH__;
+    globalThis.__PHASE10_TEST_AUTH__ = {
+      user: { id: 'u-player', name: 'SelfHost' },
+      session: { user: { id: 'u-player' } },
+      loading: false,
+      isHydrating: false,
+    };
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(
+            MemoryRouter,
+            { initialEntries: ['/games'] },
+            React.createElement(
+              I18nextProvider,
+              { i18n: i18nInst },
+              React.createElement(GamesArcadePage)
+            )
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      const hubOpenStrip = host.querySelector('[data-testid="arcade-hub-public-rounds"]');
+      assert.ok(hubOpenStrip, 'Hub must render arcade-hub-public-rounds when open public rounds exist');
+      assert.ok(hubOpenStrip.textContent.includes('Nora'));
+      const publicTile = host.querySelector('[data-testid="arcade-mode-public"]');
+      assert.ok(publicTile.textContent.includes('2'), 'Public tile badge must show open waiting rounds count');
+
+      // Enter Public mode and verify manual Spin button is hidden for creator even with >=2 waiting players
+      await act(async () => {
+        publicTile.click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 25));
+      });
+      const autoStartNote = host.querySelector('[data-testid="arcade-public-autostart-note"]');
+      assert.ok(autoStartNote, 'Public mode active stage must display autoStartWhenFull note');
+      const spinActionBtn = host
+        .querySelectorAll('button')
+        .find((b) => b.textContent.trim() === enJson.s2.spinGame.spinAction);
+      assert.equal(spinActionBtn, undefined, 'Manual Spin button must be hidden in Public mode');
+
+      // Back to Hub and click Join on 2-player public round -> transitions immediately to spinning
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-back-to-modes"]').click();
+      });
+      const hubStripAgain = host.querySelector('[data-testid="arcade-hub-public-rounds"]');
+      const joinNoraBtn = hubStripAgain
+        .querySelectorAll('button')
+        .find((b) => b.textContent.trim() === enJson.s2.roomsLobby.join);
+      assert.ok(joinNoraBtn, 'Join button must render on Nora open public round');
+      await act(async () => {
+        joinNoraBtn.click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+      assert.ok(rpcCalls.some((c) => c.fn === 'join_arcade_spin_session' && c.params.p_session_id === 'pub-open-2'));
+      assert.equal(host.querySelector('[data-testid="arcade-mode-hub"]'), null, 'Joining from hub transitions to public view');
+    } finally {
+      globalThis.__PHASE10_TEST_AUTH__ = prevTestAuth;
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('Phase 10.2 regression — Friends mode code-only join & invite modal search + error retry', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      MemoryRouter,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      GamesArcadePage,
+      supabase,
+    } = bundle;
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson } },
+    });
+
+    const rpcCalls = [];
+    let inviteAttempts = 0;
+    const friendRound = {
+      id: 'fr-sess-1',
+      mode: 'friends',
+      status: 'waiting',
+      invite_code: 'ZX9012',
+      entry_cost: 200,
+      max_players: 4,
+      player_count: 1,
+      platform_fee_percent: 10,
+      creator_id: 'u-joe',
+      creator_name: 'Joe.',
+      players: [{ user_id: 'u-joe', seat_number: 1, name: 'Joe.' }],
+    };
+
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+
+    supabase.rpc = async (fn, params) => {
+      rpcCalls.push({ fn, params });
+      if (fn === 'list_arcade_spin_lobby') {
+        return {
+          data: {
+            public_sessions: [],
+            friends_sessions: [friendRound],
+            my_invites: [],
+            focused_session: null,
+          },
+          error: null,
+        };
+      }
+      if (fn === 'list_invitable_arcade_friends') {
+        return {
+          data: [{ id: 'u-koka', profile_id: 2002, name: 'Koka', avatar_url: null }],
+          error: null,
+        };
+      }
+      if (fn === 'invite_friend_to_arcade_spin') {
+        inviteAttempts += 1;
+        if (inviteAttempts === 1) {
+          return { data: { success: false, error: 'temp_notify_error' }, error: null };
+        }
+        return { data: { success: true }, error: null };
+      }
+      if (fn === 'join_arcade_spin_session') {
+        return { data: { success: true, session: friendRound }, error: null };
+      }
+      if (fn === 'get_active_room_games_summary') {
+        return { data: [], error: null };
+      }
+      return { data: null, error: null };
+    };
+    supabase.from = () => ({
+      select() { return this; },
+      eq() { return this; },
+      limit() { return this; },
+      maybeSingle: async () => ({ data: { coins: 4000 }, error: null }),
+      single: async () => ({ data: { coins: 4000 }, error: null }),
+      then: (cb) => cb({ data: [], error: null }),
+    });
+    supabase.channel = () => ({
+      on() { return this; },
+      subscribe() { return this; },
+      unsubscribe() { return Promise.resolve('ok'); },
+    });
+    supabase.removeChannel = () => {};
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const prevTestAuth = globalThis.__PHASE10_TEST_AUTH__;
+    globalThis.__PHASE10_TEST_AUTH__ = {
+      user: { id: 'u-joe', name: 'Joe.' },
+      session: { user: { id: 'u-joe' } },
+      loading: false,
+      isHydrating: false,
+    };
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(
+            MemoryRouter,
+            { initialEntries: ['/games?mode=friends&code=ABC123'] },
+            React.createElement(
+              I18nextProvider,
+              { i18n: i18nInst },
+              React.createElement(GamesArcadePage)
+            )
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 40));
+      });
+
+      // 1. Code-only submit from URL ?code=ABC123 prefilled input calls p_session_id: null
+      const codeForm = host.querySelector('form');
+      assert.ok(codeForm, 'Join-by-code form must render in Friends mode');
+      await act(async () => {
+        codeForm.dispatchEvent({ type: 'submit', bubbles: true, target: codeForm });
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      assert.ok(
+        rpcCalls.some(
+          (c) =>
+            c.fn === 'join_arcade_spin_session' &&
+            c.params.p_session_id === null &&
+            c.params.p_invite_code === 'ABC123'
+        ),
+        'Join by code must call join_arcade_spin_session with p_session_id: null and p_invite_code: ABC123'
+      );
+
+      // 2. Open Invite Friends modal -> error first attempt allows retry -> second succeeds
+      const inviteOpenBtn = host
+        .querySelectorAll('button')
+        .find((b) => b.textContent.includes(enJson.phase10.arcade.inviteFriendsBtn));
+      assert.ok(inviteOpenBtn, 'Invite Friends button must render for waiting Friends round');
+      await act(async () => {
+        inviteOpenBtn.click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 250));
+      });
+
+      assert.ok(rpcCalls.some((c) => c.fn === 'list_invitable_arcade_friends'));
+      const sendBtn1 = host
+        .querySelectorAll('button')
+        .find((b) => b.textContent.trim() === enJson.phase10.arcade.sendInviteBtn);
+      assert.ok(sendBtn1, 'Friend invite send button must appear for Koka');
+
+      await act(async () => {
+        sendBtn1.click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      const retryBtn = host
+        .querySelectorAll('button')
+        .find((b) => b.textContent.includes(enJson.phase10.arcade.inviteFailed));
+      assert.ok(retryBtn, 'Failed invite must show clickable retry error state instead of Sent');
+
+      await act(async () => {
+        retryBtn.click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      assert.ok(
+        host
+          .querySelectorAll('button')
+          .some((b) => b.textContent.includes(enJson.phase10.arcade.invitedBtn)),
+        'Retrying invite must mark friend as Invited'
+      );
+    } finally {
+      globalThis.__PHASE10_TEST_AUTH__ = prevTestAuth;
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
       host.parentNode?.removeChild(host);
       dom.restore();
     }

@@ -32,9 +32,9 @@ export async function createArcadeSpinSession({
   return data;
 }
 
-export async function joinArcadeSpinSession(sessionId, inviteCode = null) {
+export async function joinArcadeSpinSession(sessionId = null, inviteCode = null) {
   const { data, error } = await supabase.rpc('join_arcade_spin_session', {
-    p_session_id: sessionId,
+    p_session_id: sessionId || null,
     p_invite_code: inviteCode || null,
   });
   if (error) throw error;

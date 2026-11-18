@@ -194,6 +194,7 @@ export default function RoomChat({
   showTemplates,
   setShowTemplates,
   globalMsgCooldown,
+  pauseWelcomeAnim = false,
 }) {
   const { t, i18n } = useTranslation();
   const dir = i18n.dir();
@@ -434,23 +435,29 @@ export default function RoomChat({
 
         <div className="p-3 mb-3 text-center">
           <div
-            className="text-sm font-bold tracking-wide"
-            style={{
-              animation: 'dazzle-main 2.5s ease-in-out infinite',
-            }}
+            className="text-sm font-bold tracking-wide text-white"
+            style={
+              pauseWelcomeAnim
+                ? undefined
+                : { animation: 'dazzle-main 2.5s ease-in-out infinite' }
+            }
           >
             {t("s2.roomChat.welcomeToRoom")}
           </div>
           <div
-            className="text-xs mt-2 font-bold tracking-wider"
-            style={{
-              background: 'linear-gradient(90deg, #38bdf8, #c084fc, #f472b6, #c084fc, #38bdf8)',
-              backgroundSize: '200% auto',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              animation: 'shimmer 3s linear infinite, float-sub 3s ease-in-out infinite',
-              filter: 'drop-shadow(0px 2px 3px rgba(0,0,0,0.4))',
-            }}
+            className="text-xs mt-2 font-bold tracking-wider text-sky-200"
+            style={
+              pauseWelcomeAnim
+                ? undefined
+                : {
+                    background: 'linear-gradient(90deg, #38bdf8, #c084fc, #f472b6, #c084fc, #38bdf8)',
+                    backgroundSize: '200% auto',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    animation: 'shimmer 3s linear infinite, float-sub 3s ease-in-out infinite',
+                    filter: 'drop-shadow(0px 2px 3px rgba(0,0,0,0.4))',
+                  }
+            }
           >
             {room?.welcome_message || t("s2.roomChat.defaultWelcomeMessage")}
           </div>

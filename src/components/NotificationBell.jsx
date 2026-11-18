@@ -319,8 +319,15 @@ export default function NotificationBell({ className }) {
       navigate('/agency');
       return;
     }
-    if (notif.entity_type === 'arcade_spin' && notif.entity_id) {
-      navigate(`/games?spin=${encodeURIComponent(notif.entity_id)}`);
+    if (notif.entity_type === 'arcade_spin') {
+      const codeMatch = String(notif.message || '').match(/#([A-Z0-9]{6})\b/i);
+      navigate(
+        codeMatch
+          ? `/games?mode=friends&code=${encodeURIComponent(codeMatch[1].toUpperCase())}`
+          : notif.entity_id
+            ? `/games?spin=${encodeURIComponent(notif.entity_id)}`
+            : '/games?mode=friends'
+      );
       return;
     }
     if (notif.actor_profile_id) {

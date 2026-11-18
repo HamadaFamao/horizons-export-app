@@ -9609,7 +9609,11 @@
       "tabFriends": "الأصدقاء",
       "tabLeaderboard": "المتصدرون",
       "tabPublic": "الوضع العام",
-      "tabQuick": "عشوائي سريع"
+      "tabQuick": "عشوائي سريع",
+      "autoStartWhenFull": "تبدأ الجولة تلقائياً فور اكتمال عدد اللاعبين ({{max}})",
+      "hubOpenPublicTitle": "جولات عامة مفتوحة تنتظر لاعبين الآن",
+      "inviteFailed": "تعذّر الإرسال — أعد المحاولة",
+      "noMatchingPublicRound": "لا توجد جولة عامة تنتظر لاعبين ضمن القيمة المحددة حالياً — جرّب توسيع النطاق أو افتح جولة جديدة"
     },
     "homeShelf": {
       "createTable": "أنشئ جولة",

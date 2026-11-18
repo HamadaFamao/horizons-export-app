@@ -9417,6 +9417,7 @@ useEffect(() => {
             globalMsgCooldown={globalMsgCooldown}
             onOpenSpinGame={() => setShowGamesLobby(true)}
             activeSpinSession={activeSpinSession}
+            pauseWelcomeAnim={Boolean(showSpinGame || activeSpinSession?.id)}
           />
         </div>
 
