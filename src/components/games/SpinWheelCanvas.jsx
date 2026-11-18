@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
+const EMPTY_PLAYERS = [];
+
 export const SEAT_COLORS = [
   '#f43f5e',
   '#f97316',
@@ -153,7 +155,7 @@ export function useSpinAudio(soundMuted = false) {
 
 export default function SpinWheelCanvas({
   slots = 4,
-  players = [],
+  players = EMPTY_PLAYERS,
   rotation = 0,
   size = 240,
   spinning = false,
@@ -187,15 +189,11 @@ export default function SpinWheelCanvas({
     const totalSlots = Math.max(2, Number(slots) || 4);
     const anglePerSlice = (2 * Math.PI) / totalSlots;
 
-    // Outer ambient glow + dark bezel
-    ctx.save();
+    // Outer dark bezel (crisp flat fill for smooth mobile GPU rendering)
     ctx.beginPath();
     ctx.arc(center, center, radius + 5, 0, Math.PI * 2);
-    ctx.shadowColor = spinning ? '#f59e0b' : 'rgba(251, 191, 36, 0.55)';
-    ctx.shadowBlur = spinning ? 20 : 12;
     ctx.fillStyle = '#0f172a';
     ctx.fill();
-    ctx.restore();
 
     // Metallic gold outer ring
     const ringGrad = ctx.createLinearGradient(0, 0, size, size);
@@ -240,21 +238,39 @@ export default function SpinWheelCanvas({
 
       if (player) {
         const avatarSize = totalSlots >= 8 ? Math.max(22, size * 0.11) : Math.max(26, size * 0.13);
-        const drawAvatar = (img) => {
+        const drawTextOnly = () => {
           ctx.save();
           ctx.translate(textX, textY);
           ctx.rotate(midAngle + Math.PI / 2);
-
-          ctx.beginPath();
-          ctx.arc(0, -avatarSize * 0.25, avatarSize / 2 + 2, 0, Math.PI * 2);
           ctx.fillStyle = '#ffffff';
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.arc(0, -avatarSize * 0.25, avatarSize / 2, 0, Math.PI * 2);
-          ctx.clip();
-          ctx.drawImage(img, -avatarSize / 2, -avatarSize * 0.75, avatarSize, avatarSize);
+          ctx.font = `800 ${size < 220 ? 11 : 13}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 2.6;
+          ctx.strokeStyle = 'rgba(15,23,42,0.9)';
+          const shortName = String(player.name || t('s2.spinGame.fallbackUser')).slice(0, 8);
+          ctx.strokeText(shortName, 0, 4);
+          ctx.fillText(shortName, 0, 4);
           ctx.restore();
+        };
+
+        const drawAvatar = (img) => {
+          ctx.save();
+          try {
+            ctx.translate(textX, textY);
+            ctx.rotate(midAngle + Math.PI / 2);
+
+            ctx.beginPath();
+            ctx.arc(0, -avatarSize * 0.25, avatarSize / 2 + 2, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(0, -avatarSize * 0.25, avatarSize / 2, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.drawImage(img, -avatarSize / 2, -avatarSize * 0.75, avatarSize, avatarSize);
+          } finally {
+            ctx.restore();
+          }
 
           ctx.save();
           ctx.translate(textX, textY);
@@ -270,33 +286,33 @@ export default function SpinWheelCanvas({
           ctx.restore();
         };
 
-        if (player.avatar_url && imageCache.current[player.avatar_url]) {
-          drawAvatar(imageCache.current[player.avatar_url]);
+        const avatarUrl = player.avatar_url;
+        const cached = avatarUrl ? imageCache.current[avatarUrl] : null;
+        if (cached && typeof cached === 'object' && cached.complete && cached.naturalWidth > 0) {
+          let drewAvatar = false;
+          try {
+            drawAvatar(cached);
+            drewAvatar = true;
+          } catch {
+            // fallback to text-only slice label
+          }
+          if (!drewAvatar) {
+            drawTextOnly();
+          }
         } else {
-          if (player.avatar_url && imageCache.current[player.avatar_url] !== false) {
+          if (avatarUrl && cached === undefined && typeof Image !== 'undefined') {
+            imageCache.current[avatarUrl] = 'loading';
             const img = new Image();
-            img.crossOrigin = 'anonymous';
             img.onload = () => {
-              imageCache.current[player.avatar_url] = img;
+              imageCache.current[avatarUrl] = img;
               drawRef.current?.();
             };
             img.onerror = () => {
-              imageCache.current[player.avatar_url] = false;
+              imageCache.current[avatarUrl] = false;
             };
-            img.src = player.avatar_url;
+            img.src = avatarUrl;
           }
-          ctx.save();
-          ctx.translate(textX, textY);
-          ctx.rotate(midAngle + Math.PI / 2);
-          ctx.fillStyle = '#ffffff';
-          ctx.font = `800 ${size < 220 ? 11 : 13}px sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.lineWidth = 2.6;
-          ctx.strokeStyle = 'rgba(15,23,42,0.9)';
-          const shortName = String(player.name || t('s2.spinGame.fallbackUser')).slice(0, 8);
-          ctx.strokeText(shortName, 0, 4);
-          ctx.fillText(shortName, 0, 4);
-          ctx.restore();
+          drawTextOnly();
         }
       } else {
         ctx.save();
@@ -305,8 +321,9 @@ export default function SpinWheelCanvas({
         ctx.fillStyle = 'rgba(255,255,255,0.92)';
         ctx.font = `800 ${totalSlots >= 8 ? 11 : 13}px sans-serif`;
         ctx.textAlign = 'center';
-        ctx.shadowColor = 'rgba(0,0,0,0.75)';
-        ctx.shadowBlur = 4;
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = 'rgba(15,23,42,0.85)';
+        ctx.strokeText(`#${i + 1}`, 0, 4);
         ctx.fillText(`#${i + 1}`, 0, 4);
         ctx.restore();
       }
@@ -345,7 +362,7 @@ export default function SpinWheelCanvas({
       ctx.font = `700 ${size < 220 ? 15 : 18}px sans-serif`;
       ctx.fillText('★', center, center + 6);
     }
-  }, [slots, players, rotation, size, spinning, prizeCoins, staffPractice, t]);
+  }, [slots, players, rotation, size, prizeCoins, staffPractice, t]);
 
   drawRef.current = drawWheel;
 

@@ -462,6 +462,7 @@ before(async () => {
     export { supabase } from './src/lib/supabaseClient.js';
     export { default as SpinWheelIcon } from './src/components/games/SpinWheelIcon.jsx';
     export { default as SpinWheelCanvas } from './src/components/games/SpinWheelCanvas.jsx';
+    export { default as ArcadeLeaderboardPanel } from './src/components/games/ArcadeLeaderboardPanel.jsx';
     export { default as GamesLobby } from './src/components/room/GamesLobby.jsx';
     export { default as SpinGame } from './src/components/room/SpinGame.jsx';
     export { default as HomeGamesShelf } from './src/components/home/HomeGamesShelf.jsx';
@@ -517,6 +518,23 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     assert.equal(arLeaves.get('s4.admin.layout.nav.games'), 'صالة الألعاب والمكافآت');
     assert.ok(enLeaves.get('phase10.homeShelf.title'));
     assert.ok(arLeaves.get('phase10.arcade.title'));
+
+    const requiredPhase101Keys = [
+      'phase10.arcade.tabPublic',
+      'phase10.arcade.tabFriends',
+      'phase10.arcade.tabCreate',
+      'phase10.arcade.tabQuick',
+      'phase10.arcade.tabLeaderboard',
+      'phase10.arcade.backToModes',
+      'phase10.arcade.rewardsIconHint',
+      'phase10.arcade.chooseModePrompt',
+      'phase10.arcade.roundTypeLabel',
+      'phase10.spin.backToWheel',
+    ];
+    for (const k of requiredPhase101Keys) {
+      assert.ok(enLeaves.get(k), `Missing EN key ${k}`);
+      assert.ok(arLeaves.get(k), `Missing AR key ${k}`);
+    }
 
     for (const lang of REQUIRED_LOCALES) {
       const json = JSON.parse(readRepoFile(`src/locales/${lang}.json`));
@@ -576,6 +594,11 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       const svgs = host.querySelectorAll('svg');
       assert.ok(svgs.length >= 1);
       assert.doesNotMatch(readRepoFile('src/components/room/GamesLobby.jsx'), /🎡✨/);
+      const iconSrc = readRepoFile('src/components/games/SpinWheelIcon.jsx');
+      const canvasSrc = readRepoFile('src/components/games/SpinWheelCanvas.jsx');
+      assert.doesNotMatch(iconSrc, /blur-md/, 'SpinWheelIcon must not render GPU-heavy blur-md glow');
+      assert.doesNotMatch(canvasSrc, /shadowBlur/, 'SpinWheelCanvas must not use shadowBlur on mobile GPUs');
+      assert.match(canvasSrc, /const EMPTY_PLAYERS = \[\]/, 'SpinWheelCanvas must hoist default EMPTY_PLAYERS');
       assert.ok(host.querySelector('[data-testid="spin-wheel-icon"]'));
 
       const buttons = host.querySelectorAll('button');
@@ -593,11 +616,14 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       });
       assert.equal(selectedGame, 'spin');
 
-      // Direct SpinWheelIcon render
+      // Direct SpinWheelIcon render with crisp ring-2 (no blur-md)
       await act(async () => {
         root.render(React.createElement(SpinWheelIcon, { size: 42, live: true }));
       });
-      assert.ok(host.querySelector('[data-testid="spin-wheel-icon"]'));
+      const liveIcon = host.querySelector('[data-testid="spin-wheel-icon"]');
+      assert.ok(liveIcon);
+      const ringSpan = liveIcon.querySelector('span');
+      assert.ok(ringSpan && ringSpan.className.includes('ring-2') && !ringSpan.className.includes('blur-md'));
     } finally {
       await act(async () => {
         root.unmount();
@@ -607,7 +633,7 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     }
   });
 
-  test('SpinGame opens via single get_room_spin_snapshot RPC, shows live wheel setup, minimizes cleanly, and closes/cancels without window.confirm', async () => {
+  test('SpinGame opens via single get_room_spin_snapshot RPC, uses sheer non-blur styling, embeds room Leaderboard + Honor Podium, minimizes cleanly, and closes/cancels without window.confirm', async () => {
     const dom = installMiniDom();
     const { React, act, createRoot, I18nextProvider, i18next, initReactI18next, SpinGame, supabase } = bundle;
     const arJson = JSON.parse(readRepoFile('src/locales/ar.json'));
@@ -618,10 +644,17 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       resources: { ar: { translation: arJson } },
     });
 
+    const spinSrc = readRepoFile('src/components/room/SpinGame.jsx');
+    assert.match(spinSrc, /bg-slate-950\/35/, 'SpinGame inline stage must use sheer bg-slate-950/35 translucency');
+    assert.doesNotMatch(spinSrc, /backdrop-blur/, 'SpinGame must not use GPU-stalling backdrop-blur');
+    assert.doesNotMatch(spinSrc, /blur-3xl/, 'SpinGame must not render blur-3xl orb');
+
     const rpcCalls = [];
+    const channelSubscribeTopics = [];
     const origRpc = supabase.rpc;
     const origChannel = supabase.channel;
     const origRemoveChannel = supabase.removeChannel;
+    const origGetChannels = supabase.getChannels;
 
     let sessionState = null;
     supabase.rpc = async (fn, params) => {
@@ -644,20 +677,76 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
         sessionState = null;
         return { data: { success: true }, error: null };
       }
+      if (fn === 'get_games_arcade_leaderboard') {
+        return {
+          data: [
+            {
+              rank: 1,
+              user_id: 'u-2',
+              profile_id: 1001,
+              name: 'Nora',
+              wins_count: 5,
+              rounds_played: 8,
+              coins_won: 3600,
+              arcade_points: 860,
+            },
+          ],
+          error: null,
+        };
+      }
+      if (fn === 'get_arcade_honor_and_rewards') {
+        return {
+          data: {
+            settings: {
+              banner_title_ar: 'أبطال عجلة الحظ',
+              banner_title_en: 'Weekly Spin Champions',
+              rank_rewards: [
+                {
+                  rank: 1,
+                  badge_item_code: 'famo-golden-crest-v1',
+                  badge_name_ar: 'التاج الذهبي',
+                  badge_name_en: 'Golden Crest',
+                  badge_days: 7,
+                  gift_id: 106,
+                  gift_name_ar: 'باقة ملكية',
+                  gift_name_en: 'Royal Bouquet',
+                  gift_qty: 3,
+                },
+              ],
+            },
+            honor_podium: [
+              {
+                rank: 1,
+                user_id: 'u-2',
+                profile_id: 1001,
+                name: 'Nora',
+                wins_count: 5,
+                coins_won: 3600,
+                arcade_points: 860,
+              },
+            ],
+          },
+          error: null,
+        };
+      }
       return { data: null, error: null };
     };
-    supabase.channel = () => ({
+    supabase.getChannels = () => [];
+    supabase.channel = (topic) => ({
+      subTopic: topic,
+      topic: `realtime:${topic}`,
       on() {
         return this;
       },
       subscribe() {
+        channelSubscribeTopics.push(topic);
         return this;
       },
       unsubscribe() {
         return Promise.resolve('ok');
       },
     });
-    supabase.removeChannel = () => {};
+    supabase.removeChannel = () => Promise.resolve('ok');
 
     const host = document.createElement('div');
     document.body.appendChild(host);
@@ -694,7 +783,7 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     try {
       await renderSpin(false);
       await act(async () => {
-        await new Promise((r) => setTimeout(r, 20));
+        await new Promise((r) => setTimeout(r, 25));
       });
 
       assert.equal(
@@ -702,9 +791,57 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
         1,
         'Must use fast single-RPC snapshot without looping when default props are omitted'
       );
+      assert.equal(
+        channelSubscribeTopics.filter((t) => t === 'spin_room-1').length,
+        1,
+        'Must subscribe to spin room channel once without looping'
+      );
       const inlineStage = host.querySelector('[data-testid="spin-game-stage"]');
       assert.ok(inlineStage && inlineStage.className.includes('fixed'), 'Must render compact inline stage');
+      assert.ok(inlineStage.className.includes('bg-slate-950/35'), 'Must render sheer translucent bg-slate-950/35');
+      assert.ok(!inlineStage.className.includes('backdrop-blur'), 'Inline stage must not apply backdrop-blur');
       assert.ok(host.querySelector('canvas'), 'Live setup wheel canvas must appear directly on initial setup stage');
+
+      // All 6 Entry Cost options render cleanly
+      const allCosts = [100, 200, 500, 1000, 5000, 10000];
+      for (const cost of allCosts) {
+        const btn = host.querySelectorAll('button').find((b) => b.textContent.trim() === cost.toLocaleString());
+        assert.ok(btn, `Entry cost option ${cost} must render in SpinGame setup`);
+      }
+
+      // Open in-room Leaderboard + Honor Podium inside SpinGame (without Router)
+      const roomLbBtn = host.querySelector('[data-testid="spin-room-leaderboard-btn"]');
+      assert.ok(roomLbBtn, 'Header leaderboard trigger must render inside SpinGame');
+      await act(async () => {
+        roomLbBtn.click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 25));
+      });
+      const roomLb = host.querySelector('[data-testid="arcade-leaderboard"]');
+      assert.ok(roomLb, 'Clicking spin-room-leaderboard-btn must open arcade-leaderboard inside room panel');
+      assert.equal(roomLb.querySelectorAll('a').length, 0, 'Compact room leaderboard must not render Router <Link> elements');
+      assert.equal(host.querySelector('[data-testid="arcade-honor-podium"]'), null, 'Honor podium must remain collapsed until icon clicked');
+
+      const honorTrigger = roomLb.querySelector('[data-testid="honor-rewards-trigger"]');
+      assert.ok(honorTrigger, 'Honor rewards trigger icon must render on room leaderboard banner');
+      await act(async () => {
+        honorTrigger.click();
+      });
+      const roomHonor = host.querySelector('[data-testid="arcade-honor-podium"]');
+      assert.ok(roomHonor, 'Clicking honor-rewards-trigger must open arcade-honor-podium inside room panel');
+      assert.ok(roomHonor.textContent.includes('التاج الذهبي'));
+      assert.ok(roomHonor.textContent.includes('باقة ملكية'));
+
+      const backToWheelBtn = roomLb
+        .querySelectorAll('button')
+        .find((b) => b.textContent.includes(arJson.phase10.spin.backToWheel));
+      assert.ok(backToWheelBtn);
+      await act(async () => {
+        backToWheelBtn.click();
+      });
+      assert.equal(host.querySelector('[data-testid="arcade-leaderboard"]'), null);
+      assert.ok(host.querySelector('[data-testid="spin-game-setup-stage"]'));
 
       const minBtn = host.querySelector('[data-testid="spin-game-minimize-btn"]');
       assert.ok(minBtn && minBtn.className.includes('w-9 h-9'));
@@ -729,7 +866,13 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       });
       assert.equal(closed, true);
 
-      // Create session then test inline 2-step cancel without window.confirm
+      // Select 500 entry cost, create session, then test inline 2-step cancel without window.confirm
+      const cost500Btn = host.querySelectorAll('button').find((b) => b.textContent.trim() === (500).toLocaleString());
+      assert.ok(cost500Btn);
+      await act(async () => {
+        cost500Btn.click();
+      });
+
       const createBtn = host
         .querySelectorAll('button')
         .find((b) => b.textContent.includes(arJson.s2.spinGame.createSpinGame));
@@ -737,6 +880,8 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       await act(async () => {
         createBtn.click();
       });
+      const createCall = rpcCalls.find((c) => c.fn === 'create_spin_session');
+      assert.equal(createCall?.params?.p_entry_cost, 500);
 
       const cancelTrigger = host.querySelector('[data-testid="spin-game-cancel-btn"]');
       assert.ok(cancelTrigger && cancelTrigger.textContent.includes(arJson.s2.spinGame.cancelGame));
@@ -809,6 +954,11 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
         'SpinGame must call get_room_spin_snapshot exactly once on open inside LiveRoomPage-like wrapper'
       );
       assert.equal(sessionChangeNotifications, 1, 'onSessionChange must not re-fire redundantly when session is unchanged');
+      assert.equal(
+        channelSubscribeTopics.filter((t) => t === 'spin_room-2').length,
+        1,
+        'SpinGame must subscribe to spin_room-2 once without looping'
+      );
     } finally {
       await act(async () => {
         root.unmount();
@@ -816,6 +966,136 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       supabase.rpc = origRpc;
       supabase.channel = origChannel;
       supabase.removeChannel = origRemoveChannel;
+      supabase.getChannels = origGetChannels;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('SpinGame staffPractice={true} renders all 6 Entry Cost options with interactive pot, preserves p_entry_cost=0, and cleans stale channels before subscribing', async () => {
+    const dom = installMiniDom();
+    const { React, act, createRoot, I18nextProvider, i18next, initReactI18next, SpinGame, supabase } = bundle;
+    const arJson = JSON.parse(readRepoFile('src/locales/ar.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'ar',
+      fallbackLng: 'ar',
+      resources: { ar: { translation: arJson } },
+    });
+
+    const events = [];
+    const rpcCalls = [];
+    const origRpc = supabase.rpc;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+    const origGetChannels = supabase.getChannels;
+
+    const staleChannel = {
+      subTopic: 'staff_practice_spin_room-p',
+      topic: 'realtime:staff_practice_spin_room-p',
+    };
+    let staleActive = true;
+
+    supabase.getChannels = () => (staleActive ? [staleChannel] : []);
+    supabase.removeChannel = async (ch) => {
+      events.push(`remove:${ch?.subTopic || ch?.topic}`);
+      if (ch === staleChannel) staleActive = false;
+      return 'ok';
+    };
+    supabase.channel = (topic) => ({
+      subTopic: topic,
+      topic: `realtime:${topic}`,
+      on() {
+        return this;
+      },
+      subscribe() {
+        events.push(`subscribe:${topic}`);
+        return this;
+      },
+      unsubscribe() {
+        return Promise.resolve('ok');
+      },
+    });
+    supabase.rpc = async (fn, params) => {
+      rpcCalls.push({ fn, params });
+      if (fn === 'get_room_spin_snapshot') {
+        return { data: { session: null, players: [] }, error: null };
+      }
+      if (fn === 'create_spin_session') {
+        return {
+          data: {
+            id: 'practice-spin-1',
+            room_id: params.p_room_id,
+            max_players: params.p_max_players,
+            entry_cost: params.p_entry_cost,
+            status: 'waiting',
+            is_staff_practice: true,
+          },
+          error: null,
+        };
+      }
+      return { data: null, error: null };
+    };
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              open: true,
+              onClose: () => {},
+              roomId: 'room-p',
+              user: { id: 'staff-1', name: 'Staff' },
+              canModerate: true,
+              staffPractice: true,
+              userCoins: 1000,
+              inlineStage: true,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 25));
+      });
+
+      const removeIdx = events.indexOf('remove:staff_practice_spin_room-p');
+      const subIdx = events.indexOf('subscribe:staff_practice_spin_room-p');
+      assert.ok(removeIdx !== -1 && subIdx !== -1 && removeIdx < subIdx, 'Must remove stale channel before subscribing');
+
+      const allCosts = [100, 200, 500, 1000, 5000, 10000];
+      for (const cost of allCosts) {
+        const btn = host.querySelectorAll('button').find((b) => b.textContent.trim() === cost.toLocaleString());
+        assert.ok(btn, `Staff practice mode must still display entry cost ${cost}`);
+      }
+
+      const btn5000 = host.querySelectorAll('button').find((b) => b.textContent.trim() === (5000).toLocaleString());
+      await act(async () => {
+        btn5000.click();
+      });
+      assert.ok(host.textContent.includes((18000).toLocaleString()), 'Selecting 5,000 must update setup preview pot to 18,000');
+
+      const createBtn = host
+        .querySelectorAll('button')
+        .find((b) => b.textContent.includes(arJson.s2.spinGame.createSpinGame));
+      await act(async () => {
+        createBtn.click();
+      });
+      const createCall = rpcCalls.find((c) => c.fn === 'create_spin_session');
+      assert.equal(createCall?.params?.p_entry_cost, 0, 'Staff practice create_spin_session must enforce p_entry_cost: 0');
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+      supabase.getChannels = origGetChannels;
       host.parentNode?.removeChild(host);
       dom.restore();
     }
@@ -839,7 +1119,7 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     assert.match(liveSrc, /inlineStage/);
   });
 
-  test('GamesArcadePage renders Coin-Only Public & Friends Modes, Quick Random Join (100-500), Honor Podium + Rewards & Global Leaderboard', async () => {
+  test('GamesArcadePage uses compact top bar, 5-mode hub hiding siblings on focus, all 6 Entry Cost options even with staffPractice, and dedicated Leaderboard + Honor Podium icon', async () => {
     const dom = installMiniDom();
     const {
       React,
@@ -850,8 +1130,10 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       i18next,
       initReactI18next,
       GamesArcadePage,
+      ArcadeLeaderboardPanel,
       supabase,
     } = bundle;
+    assert.equal(typeof ArcadeLeaderboardPanel, 'function');
 
     const arcadeSrc = readRepoFile('src/pages/GamesArcadePage.jsx');
     assert.doesNotMatch(arcadeSrc, /daily_free|free_spin|freeBonus/i, 'Must NOT include daily free spin wheel');
@@ -874,6 +1156,9 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
 
     supabase.rpc = async (fn, params) => {
       rpcCalls.push({ fn, params });
+      if (fn === 'staff_game_practice_mode') {
+        return { data: true, error: null };
+      }
       if (fn === 'list_arcade_spin_lobby') {
         return {
           data: {
@@ -983,11 +1268,134 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     };
 
     try {
+      // 1. Default /games hub view (with staffPractice active)
       await act(async () => {
         root.render(
           React.createElement(
             MemoryRouter,
-            { initialEntries: ['/games?quickMin=100&quickMax=500'] },
+            { initialEntries: ['/games'] },
+            React.createElement(
+              I18nextProvider,
+              { i18n: i18nInst },
+              React.createElement(GamesArcadePage)
+            )
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      const header = host.querySelector('header');
+      assert.ok(header && header.textContent.includes('Famo Games Arcade'));
+      assert.ok(header.querySelector('[data-testid="arcade-header-leaderboard-btn"]'));
+
+      const modeHub = host.querySelector('[data-testid="arcade-mode-hub"]');
+      assert.ok(modeHub, 'arcade-mode-hub must render on default /games');
+      const modeIds = [
+        'arcade-mode-public',
+        'arcade-mode-friends',
+        'arcade-open-create-btn',
+        'arcade-open-quick-btn',
+        'arcade-open-leaderboard-btn',
+      ];
+      for (const tid of modeIds) {
+        assert.ok(modeHub.querySelector(`[data-testid="${tid}"]`), `Hub must contain ${tid}`);
+      }
+      assert.equal(host.querySelector('[data-testid="arcade-leaderboard"]'), null, 'Leaderboard must NOT render on hub');
+      assert.equal(host.querySelector('[data-testid="arcade-honor-podium"]'), null, 'Honor podium must NOT render on hub');
+
+      // 2. Public mode hides hub, shows back bar, keeps leaderboard hidden
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-mode-public"]').click();
+      });
+      assert.equal(host.querySelector('[data-testid="arcade-mode-hub"]'), null);
+      assert.ok(host.querySelector('[data-testid="arcade-back-to-modes"]'));
+      assert.equal(host.querySelector('[data-testid="arcade-leaderboard"]'), null, 'Leaderboard must NOT render under public tab');
+
+      // 3. Back -> Friends mode hides hub, shows Join by Invite Code, keeps leaderboard hidden
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-back-to-modes"]').click();
+      });
+      assert.ok(host.querySelector('[data-testid="arcade-mode-hub"]'));
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-mode-friends"]').click();
+      });
+      assert.equal(host.querySelector('[data-testid="arcade-mode-hub"]'), null);
+      assert.ok(host.querySelector('[data-testid="arcade-back-to-modes"]'));
+      assert.ok(host.textContent.includes('Join by Invite Code'));
+      assert.equal(host.querySelector('[data-testid="arcade-leaderboard"]'), null, 'Leaderboard must NOT render under friends tab');
+
+      // 4. Back -> Create view renders all 6 Entry Cost options (100..10,000) even when staffPractice is active
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-back-to-modes"]').click();
+      });
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-open-create-btn"]').click();
+      });
+      assert.equal(host.querySelector('[data-testid="arcade-mode-hub"]'), null);
+      assert.ok(host.querySelector('[data-testid="arcade-back-to-modes"]'));
+      const createView = host.querySelector('[data-testid="arcade-create-view"]');
+      assert.ok(createView);
+      const entryCosts = [100, 200, 500, 1000, 5000, 10000];
+      for (const cost of entryCosts) {
+        const btn = createView.querySelectorAll('button').find((b) => b.textContent.includes(cost.toLocaleString()));
+        assert.ok(btn, `Create view must display Entry Cost ${cost} even when staffPractice is active`);
+      }
+      const btn10k = createView.querySelectorAll('button').find((b) => b.textContent.includes((10000).toLocaleString()));
+      await act(async () => {
+        btn10k.click();
+      });
+      assert.ok(createView.textContent.includes((36000).toLocaleString()), 'Preview pot must update interactively to 36,000');
+
+      // 5. Back -> Quick Random Join executes RPC & transitions to public
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-back-to-modes"]').click();
+      });
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-open-quick-btn"]').click();
+      });
+      assert.equal(host.querySelector('[data-testid="arcade-mode-hub"]'), null);
+      assert.ok(host.querySelector('[data-testid="arcade-quick-join-btn"]'));
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-quick-join-btn"]').click();
+      });
+      const quickCall = rpcCalls.find((c) => c.fn === 'quick_join_arcade_spin');
+      assert.ok(quickCall, 'Clicking Quick Random Join must call quick_join_arcade_spin RPC');
+      assert.deepEqual(quickCall.params, { p_min_cost: 100, p_max_cost: 500 });
+      assert.equal(host.querySelector('[data-testid="arcade-leaderboard"]'), null);
+
+      // 6. Back -> Leaderboard view + Honor Rewards trigger icon reveals Golden Crest & Royal Bouquet
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-back-to-modes"]').click();
+      });
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-open-leaderboard-btn"]').click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      assert.equal(host.querySelector('[data-testid="arcade-mode-hub"]'), null);
+      assert.ok(host.querySelector('[data-testid="arcade-back-to-modes"]'));
+      const lbPanel = host.querySelector('[data-testid="arcade-leaderboard"]');
+      assert.ok(lbPanel, 'Leaderboard tab must render arcade-leaderboard');
+      assert.ok(lbPanel.querySelectorAll('a').length >= 1, 'Standalone /games leaderboard links player profiles');
+      assert.equal(host.querySelector('[data-testid="arcade-honor-podium"]'), null, 'Honor podium stays hidden until icon clicked');
+
+      await act(async () => {
+        lbPanel.querySelector('[data-testid="honor-rewards-trigger"]').click();
+      });
+      const honorPodium = host.querySelector('[data-testid="arcade-honor-podium"]');
+      assert.ok(honorPodium, 'Clicking honor-rewards-trigger must reveal arcade-honor-podium');
+      assert.ok(honorPodium.textContent.includes('Golden Crest'));
+      assert.ok(honorPodium.textContent.includes('Royal Bouquet'));
+
+      // 7. Deep-link /games?quickMin=100&quickMax=500 opens directly in quick view
+      await act(async () => {
+        root.render(
+          React.createElement(
+            MemoryRouter,
+            { key: 'quick-deeplink', initialEntries: ['/games?quickMin=100&quickMax=500'] },
             React.createElement(
               I18nextProvider,
               { i18n: i18nInst },
@@ -999,29 +1407,10 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       await act(async () => {
         await new Promise((r) => setTimeout(r, 30));
       });
-
-      assert.ok(host.textContent.includes('Famo Games Arcade'));
-      assert.ok(host.textContent.includes('Golden Crest'));
-      assert.ok(host.textContent.includes('Royal Bouquet'));
-      assert.ok(host.querySelector('[data-testid="arcade-honor-podium"]'));
-      assert.ok(host.querySelector('[data-testid="arcade-leaderboard"]'));
+      assert.equal(host.querySelector('[data-testid="arcade-mode-hub"]'), null);
+      assert.ok(host.querySelector('[data-testid="arcade-back-to-modes"]'));
       assert.ok(host.querySelector('[data-testid="arcade-quick-join-btn"]'));
-
-      await act(async () => {
-        host.querySelector('[data-testid="arcade-quick-join-btn"]').click();
-      });
-      const quickCall = rpcCalls.find((c) => c.fn === 'quick_join_arcade_spin');
-      assert.ok(quickCall, 'Clicking Quick Random Join must call quick_join_arcade_spin RPC');
-      assert.deepEqual(quickCall.params, { p_min_cost: 100, p_max_cost: 500 });
-
-      const friendsTab = host
-        .querySelectorAll('button')
-        .find((b) => b.textContent.includes('Friends Mode'));
-      assert.ok(friendsTab);
-      await act(async () => {
-        friendsTab.click();
-      });
-      assert.ok(host.textContent.includes('Join by Invite Code'));
+      assert.equal(host.querySelector('[data-testid="arcade-leaderboard"]'), null);
     } finally {
       globalThis.__PHASE10_TEST_AUTH__ = prevTestAuth;
       await act(async () => {

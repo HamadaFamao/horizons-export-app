@@ -9600,7 +9600,16 @@
       "title": "صالة ألعاب فامو",
       "toCoins": "إلى",
       "watchRoundBtn": "متابعة الجولة",
-      "youJoinedBtn": "أنت منضم • عرض"
+      "youJoinedBtn": "أنت منضم • عرض",
+      "backToModes": "كل الأوضاع",
+      "chooseModePrompt": "اختر طريقة اللعب للبدء مباشرة دون تشتت",
+      "rewardsIconHint": "جوائز لوحة الشرف الأسبوعية",
+      "roundTypeLabel": "نوع الجولة",
+      "tabCreate": "جولة جديدة",
+      "tabFriends": "الأصدقاء",
+      "tabLeaderboard": "المتصدرون",
+      "tabPublic": "الوضع العام",
+      "tabQuick": "عشوائي سريع"
     },
     "homeShelf": {
       "createTable": "أنشئ جولة",
@@ -9618,7 +9627,8 @@
       "viewBoard": "المتصدرون"
     },
     "spin": {
-      "minimize": "تصغير"
+      "minimize": "تصغير",
+      "backToWheel": "العودة للعجلة"
     }
   }
 }

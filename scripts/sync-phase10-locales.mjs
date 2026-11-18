@@ -11,6 +11,7 @@ const SRC_DIR = path.join(REPO_ROOT, 'src');
 const EN = {
   's4.admin.layout.nav.games': 'Games Arcade & Rewards',
   'phase10.spin.minimize': 'Minimize',
+  'phase10.spin.backToWheel': 'Back to Wheel',
 
   'phase10.arcade.eyebrow': 'Coin Challenge Tables',
   'phase10.arcade.pageTitle': 'Famo Games Arcade — Spin Wheel & Honor Podium',
@@ -58,6 +59,15 @@ const EN = {
   'phase10.arcade.openPodiumSlot': 'Spot open — compete this week!',
   'phase10.arcade.globalLeaderboardTitle': 'Global Games Arcade Leaderboard',
   'phase10.arcade.loadError': 'Unable to load arcade rounds right now.',
+  'phase10.arcade.tabPublic': 'Public',
+  'phase10.arcade.tabFriends': 'Friends',
+  'phase10.arcade.tabCreate': 'New Round',
+  'phase10.arcade.tabQuick': 'Quick Match',
+  'phase10.arcade.tabLeaderboard': 'Leaderboard',
+  'phase10.arcade.backToModes': 'All Modes',
+  'phase10.arcade.rewardsIconHint': 'Weekly Honor Rewards',
+  'phase10.arcade.chooseModePrompt': 'Pick a mode to jump straight in',
+  'phase10.arcade.roundTypeLabel': 'Round Type',
 
   'phase10.homeShelf.title': 'Games Arcade · Spin Wheel',
   'phase10.homeShelf.subtitle': 'Join open coin tables, random match 100–500, or challenge friends.',
@@ -106,6 +116,7 @@ const EN = {
 const AR = {
   's4.admin.layout.nav.games': 'صالة الألعاب والمكافآت',
   'phase10.spin.minimize': 'تصغير',
+  'phase10.spin.backToWheel': 'العودة للعجلة',
 
   'phase10.arcade.eyebrow': 'طاولات التحدي بالعملات',
   'phase10.arcade.pageTitle': 'صالة ألعاب فامو — عجلة الحظ ولوحة الشرف',
@@ -153,6 +164,15 @@ const AR = {
   'phase10.arcade.openPodiumSlot': 'المركز متاح — تنافس هذا الأسبوع!',
   'phase10.arcade.globalLeaderboardTitle': 'الليدربورد العام لألعاب فامو',
   'phase10.arcade.loadError': 'تعذر تحميل جولات اللعب.',
+  'phase10.arcade.tabPublic': 'الوضع العام',
+  'phase10.arcade.tabFriends': 'الأصدقاء',
+  'phase10.arcade.tabCreate': 'جولة جديدة',
+  'phase10.arcade.tabQuick': 'عشوائي سريع',
+  'phase10.arcade.tabLeaderboard': 'المتصدرون',
+  'phase10.arcade.backToModes': 'كل الأوضاع',
+  'phase10.arcade.rewardsIconHint': 'جوائز لوحة الشرف الأسبوعية',
+  'phase10.arcade.chooseModePrompt': 'اختر طريقة اللعب للبدء مباشرة دون تشتت',
+  'phase10.arcade.roundTypeLabel': 'نوع الجولة',
 
   'phase10.homeShelf.title': 'صالة الألعاب · عجلة الحظ',
   'phase10.homeShelf.subtitle': 'انضم لطاولات العملات المفتوحة أو التوافق السريع ١٠٠–٥٠٠ أو تحدَّ أصدقاءك.',

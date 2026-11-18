@@ -42,7 +42,7 @@ export default function SpinWheelIcon({
       {live ? (
         <span
           aria-hidden="true"
-          className="absolute inset-0 rounded-full bg-amber-400/35 blur-md animate-pulse pointer-events-none"
+          className="absolute inset-0 rounded-full ring-2 ring-amber-400/75 pointer-events-none"
         />
       ) : null}
       <svg

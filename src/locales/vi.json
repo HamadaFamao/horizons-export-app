@@ -9600,7 +9600,16 @@
       "title": "Famo Games Arcade",
       "toCoins": "To",
       "watchRoundBtn": "View Round",
-      "youJoinedBtn": "Joined • View"
+      "youJoinedBtn": "Joined • View",
+      "backToModes": "All Modes",
+      "chooseModePrompt": "Pick a mode to jump straight in",
+      "rewardsIconHint": "Weekly Honor Rewards",
+      "roundTypeLabel": "Round Type",
+      "tabCreate": "New Round",
+      "tabFriends": "Friends",
+      "tabLeaderboard": "Leaderboard",
+      "tabPublic": "Public",
+      "tabQuick": "Quick Match"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9618,7 +9627,8 @@
       "viewBoard": "Leaderboard"
     },
     "spin": {
-      "minimize": "Minimize"
+      "minimize": "Minimize",
+      "backToWheel": "Back to Wheel"
     }
   }
 }
