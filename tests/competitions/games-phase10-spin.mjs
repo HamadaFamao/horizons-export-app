@@ -465,6 +465,7 @@ before(async () => {
     export { default as ArcadeLeaderboardPanel } from './src/components/games/ArcadeLeaderboardPanel.jsx';
     export { default as GamesLobby } from './src/components/room/GamesLobby.jsx';
     export { default as SpinGame } from './src/components/room/SpinGame.jsx';
+    export { default as RoomSeats } from './src/components/room/RoomSeats.jsx';
     export { default as HomeGamesShelf } from './src/components/home/HomeGamesShelf.jsx';
     export { default as ManagedHomeShowcase } from './src/components/home/ManagedHomeShowcase.jsx';
     export { default as GamesArcadePage } from './src/pages/GamesArcadePage.jsx';
@@ -645,7 +646,8 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     });
 
     const spinSrc = readRepoFile('src/components/room/SpinGame.jsx');
-    assert.match(spinSrc, /bg-slate-950\/35/, 'SpinGame inline stage must use sheer bg-slate-950/35 translucency');
+    assert.match(spinSrc, /bg-slate-950\/45/, 'SpinGame inline stage must use sheer bg-slate-950/45 translucency');
+    assert.match(spinSrc, /renderer=\{inlineStage \? 'svg' : 'canvas'\}/, 'SpinGame inline stage must use SVG renderer');
     assert.doesNotMatch(spinSrc, /backdrop-blur/, 'SpinGame must not use GPU-stalling backdrop-blur');
     assert.doesNotMatch(spinSrc, /blur-3xl/, 'SpinGame must not render blur-3xl orb');
 
@@ -797,10 +799,16 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
         'Must subscribe to spin room channel once without looping'
       );
       const inlineStage = host.querySelector('[data-testid="spin-game-stage"]');
-      assert.ok(inlineStage && inlineStage.className.includes('fixed'), 'Must render compact inline stage');
-      assert.ok(inlineStage.className.includes('bg-slate-950/35'), 'Must render sheer translucent bg-slate-950/35');
+      const stageWrapper = inlineStage?.parentNode;
+      assert.ok(
+        stageWrapper && stageWrapper.className.includes('fixed') && stageWrapper.className.includes('z-[75]') && stageWrapper.className.includes('pointer-events-none'),
+        'Must wrap inline stage in pass-through fixed z-[75] container'
+      );
+      assert.ok(inlineStage && inlineStage.className.includes('bg-slate-950/45'), 'Must render sheer translucent bg-slate-950/45');
+      assert.ok(!inlineStage.className.includes('overflow-hidden'), 'Inline stage card must not apply overflow-hidden');
       assert.ok(!inlineStage.className.includes('backdrop-blur'), 'Inline stage must not apply backdrop-blur');
-      assert.ok(host.querySelector('canvas'), 'Live setup wheel canvas must appear directly on initial setup stage');
+      assert.ok(host.querySelector('[data-testid="spin-wheel-svg"]'), 'Live setup wheel pure SVG must appear directly on initial setup stage');
+      assert.equal(host.querySelector('canvas'), null, 'In-room inlineSpinGame must not mount a canvas element');
 
       // All 6 Entry Cost options render cleanly
       const allCosts = [100, 200, 500, 1000, 5000, 10000];
@@ -1767,8 +1775,14 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       });
 
       const stage = host.querySelector('[data-testid="spin-game-stage"]');
-      assert.ok(stage && stage.className.includes('z-[75]'), 'Inline SpinGame stage must use z-[75]');
-      assert.ok(stage.className.includes('bg-slate-950/35') && !stage.className.includes('backdrop-blur'));
+      const stageFrame = stage?.parentNode;
+      assert.ok(stageFrame && stageFrame.className.includes('z-[75]'), 'Inline SpinGame frame must use z-[75]');
+      assert.ok(
+        stage &&
+          stage.className.includes('bg-slate-950/45') &&
+          !stage.className.includes('backdrop-blur') &&
+          !stage.className.includes('overflow-hidden')
+      );
 
       const setupStage = host.querySelector('[data-testid="spin-game-setup-stage"]');
       assert.ok(setupStage);
@@ -2680,8 +2694,9 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     const roomSeatsSrc = readRepoFile('src/components/room/RoomSeats.jsx');
     const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
 
-    assert.match(spinGameSrc, /fixed inset-x-0 mx-auto/);
-    assert.doesNotMatch(spinGameSrc, /-translate-x-1\/2/);
+    assert.match(spinGameSrc, /fixed inset-0 z-\[75\] pointer-events-none/);
+    assert.doesNotMatch(spinGameSrc, /100dvh/);
+    assert.match(spinGameSrc, /renderer=\{inlineStage \? 'svg' : 'canvas'\}/);
     assert.doesNotMatch(wheelIconSrc, /drop-shadow/);
     assert.doesNotMatch(wheelCanvasSrc, /drop-shadow/);
     assert.doesNotMatch(wheelCanvasSrc, /className="rounded-full/);
@@ -2689,6 +2704,7 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     assert.match(roomSeatsSrc, /pauseBackdropBlur\s*=\s*false/);
     assert.match(roomSeatsSrc, /pauseBackdropBlur\s*\?\s*""\s*:\s*"backdrop-blur-sm"/);
     assert.match(liveRoomSrc, /const canManageRoomGames = Boolean\(isOwner \|\| isRoomAdmin \|\| isMod\)/);
+    assert.match(liveRoomSrc, /setRoomRole\('guest'\);\s*setMyRoomRole\(null\);/);
     assert.match(liveRoomSrc, /<GamesLobby[\s\S]*?canModerate=\{canManageRoomGames\}/);
     assert.match(liveRoomSrc, /<SpinGame[\s\S]*?canModerate=\{canManageRoomGames\}/);
     assert.match(liveRoomSrc, /<RaceGame[\s\S]*?canModerate=\{canManageRoomGames\}/);
@@ -2816,6 +2832,252 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       assert.equal(host.querySelector('[data-testid="spin-game-setup-stage"]'), null, 'Visitor must never see setup controls when idle');
       assert.ok(host.textContent.includes(enJson.s2.spinGame.waitForHost));
     } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('Phase 10.4 regression — /games mute button persists preference & in-room SVG wheel hydrates initialSession without blur/canvas', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      MemoryRouter,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      GamesArcadePage,
+      SpinGame,
+      RoomSeats,
+      renderToStaticMarkup,
+      supabase,
+    } = bundle;
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson } },
+    });
+
+    const prevTestAuth = globalThis.__PHASE10_TEST_AUTH__;
+    globalThis.__PHASE10_TEST_AUTH__ = {
+      user: { id: 'player-1', name: 'PlayerOne', avatar_url: null },
+    };
+
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+
+    const liveSession = {
+      id: 'room-sess-hydrate-1',
+      room_id: 'room-104',
+      created_by: 'host-104',
+      max_players: 4,
+      entry_cost: 100,
+      platform_fee_percent: 10,
+      status: 'waiting',
+      is_staff_practice: false,
+    };
+    const arcadeFocus = {
+      id: 'arc-mute-sess-1',
+      mode: 'public',
+      created_by: 'player-1',
+      max_players: 4,
+      entry_cost: 100,
+      platform_fee_percent: 10,
+      status: 'waiting',
+      players: [{ user_id: 'player-1', seat_number: 1, name: 'PlayerOne' }],
+      rematch_session: null,
+    };
+
+    supabase.rpc = async (fn) => {
+      if (fn === 'list_arcade_spin_lobby') {
+        return {
+          data: {
+            server_time: new Date().toISOString(),
+            public_sessions: [arcadeFocus],
+            friends_sessions: [],
+            my_invites: [],
+            focused_session: arcadeFocus,
+          },
+          error: null,
+        };
+      }
+      if (fn === 'get_active_room_games_summary') {
+        return { data: [], error: null };
+      }
+      if (fn === 'get_room_spin_snapshot') {
+        return { data: { session: null, players: [] }, error: null };
+      }
+      if (fn === 'get_games_arcade_leaderboard') {
+        return { data: [], error: null };
+      }
+      if (fn === 'get_arcade_honor_and_rewards') {
+        return { data: { settings: { rank_rewards: [] }, honor_podium: [] }, error: null };
+      }
+      return { data: null, error: null };
+    };
+    supabase.from = (table) => ({
+      select() { return this; },
+      eq() { return this; },
+      in() {
+        this._inTable = table;
+        return this;
+      },
+      is() { return this; },
+      order() { return this; },
+      limit() { return this; },
+      maybeSingle: async () => ({ data: { coins: 2000 }, error: null }),
+      single: async () => ({ data: { coins: 2000 }, error: null }),
+      then: (cb) => {
+        if (table === 'room_spin_players') {
+          return cb({
+            data: [{ id: 'rsp-1', session_id: liveSession.id, user_id: 'host-104', seat_number: 1 }],
+            error: null,
+          });
+        }
+        if (table === 'v_user_profile_public') {
+          return cb({
+            data: [{ id: 'host-104', name: 'OwnerHydrated', avatar_url: null }],
+            error: null,
+          });
+        }
+        return cb({ data: [], error: null });
+      },
+    });
+    supabase.channel = () => ({
+      on() { return this; },
+      subscribe() { return this; },
+      unsubscribe() { return Promise.resolve('ok'); },
+    });
+    supabase.removeChannel = () => {};
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    try {
+      // 1. /games header & stage mute buttons toggle aria-pressed and persist localStorage
+      await act(async () => {
+        root.render(
+          React.createElement(
+            MemoryRouter,
+            { initialEntries: ['/games?spin=arc-mute-sess-1'] },
+            React.createElement(
+              I18nextProvider,
+              { i18n: i18nInst },
+              React.createElement(GamesArcadePage)
+            )
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      const headerMute = host.querySelector('[data-testid="arcade-mute-sound-btn"]');
+      const stageMute = host.querySelector('[data-testid="arcade-stage-mute-sound-btn"]');
+      assert.ok(headerMute, '/games header must render arcade-mute-sound-btn');
+      assert.ok(stageMute, '/games active stage must render arcade-stage-mute-sound-btn');
+      assert.equal(headerMute.getAttribute('aria-pressed'), 'false');
+      assert.ok(host.querySelector('canvas'), '/games standalone wheel continues using canvas renderer');
+
+      await act(async () => {
+        headerMute.click();
+      });
+      assert.equal(headerMute.getAttribute('aria-pressed'), 'true');
+      assert.equal(stageMute.getAttribute('aria-pressed'), 'true');
+      assert.equal(globalThis.localStorage.getItem('famo_arcade_sound_muted'), '1');
+
+      // 2. RoomSeats removes all backdrop-blur passes when pauseBackdropBlur is enabled
+      const seatsMarkupPaused = renderToStaticMarkup(
+        React.createElement(
+          I18nextProvider,
+          { i18n: i18nInst },
+          React.createElement(RoomSeats, {
+            loading: false,
+            effectiveSeats: [{ seat_no: 1, room_id: 'room-104', user_id: 'host-104', occupant: { display_name: 'OwnerHydrated' } }],
+            user: { id: 'player-1' },
+            mutedUsers: {},
+            activeSpeakers: { 'host-104': 0.25 },
+            pkUserSideMap: new Map(),
+            canModerate: false,
+            isOwner: false,
+            room: { id: 'room-104', owner_user_id: 'host-104' },
+            pauseBackdropBlur: true,
+            micMode: 'open',
+            micGiftTotals: {},
+            micGiftTotalsReady: true,
+            seatEmojiEffects: [],
+          })
+        )
+      );
+      assert.equal(seatsMarkupPaused.includes('backdrop-blur'), false, 'RoomSeats must pause every backdrop-blur when pauseBackdropBlur is true');
+
+      // 3. SpinGame inlineStage uses SVG (no canvas) and hydrates Seat #1 player when initialSession updates while already open
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              open: true,
+              onClose: () => {},
+              roomId: 'room-104',
+              user: { id: 'player-1', name: 'PlayerOne' },
+              canModerate: false,
+              userCoins: 2000,
+              initialSession: null,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      assert.equal(host.querySelector('canvas'), null, 'In-room SpinGame must never render <canvas>');
+
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              open: true,
+              onClose: () => {},
+              roomId: 'room-104',
+              user: { id: 'player-1', name: 'PlayerOne' },
+              canModerate: false,
+              userCoins: 2000,
+              initialSession: liveSession,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      assert.equal(host.querySelector('canvas'), null, 'Active SpinGame inside room must render pure SVG without canvas');
+      assert.ok(host.querySelector('[data-testid="spin-wheel-svg"]'), 'Active SpinGame inside room must render spin-wheel-svg');
+      assert.ok(host.textContent.includes('OwnerHydrated'), 'Updating initialSession while SpinGame is open must hydrate Seat #1 player');
+    } finally {
+      globalThis.__PHASE10_TEST_AUTH__ = prevTestAuth;
       await act(async () => {
         root.unmount();
       });

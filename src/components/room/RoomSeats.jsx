@@ -325,7 +325,9 @@ export default function RoomSeats({
                             onError={(e) => {
                               e.currentTarget.src = FALLBACK_AVATAR;
                             }}
-                            className={`object-cover bg-white/30 relative z-10 rounded-full transition-all duration-150 backdrop-blur-sm ring-2 ring-white/60 shadow-lg ${
+                            className={`object-cover bg-white/30 relative z-10 rounded-full transition-all duration-150 ${
+                              pauseBackdropBlur ? "" : "backdrop-blur-sm"
+                            } ring-2 ring-white/60 shadow-lg ${
                               s.user_id
                                 ? compactGrid
                                   ? "w-10 h-10 sm:w-12 sm:h-12"
@@ -353,7 +355,11 @@ export default function RoomSeats({
                           />
 
                           {isSpeakingNow ? (
-                            <div className="absolute -top-2 left-1/2 -translate-x-1/2 flex items-end gap-[2px] px-1.5 py-1 rounded-full bg-black/45 backdrop-blur-sm z-20 pointer-events-none">
+                            <div
+                              className={`absolute -top-2 left-1/2 -translate-x-1/2 flex items-end gap-[2px] px-1.5 py-1 rounded-full ${
+                                pauseBackdropBlur ? "bg-black/75" : "bg-black/45 backdrop-blur-sm"
+                              } z-20 pointer-events-none`}
+                            >
                               {[0, 1, 2, 3].map((i) => {
                                 const heights = [
                                   6 + speakerLevel * 14,
@@ -413,7 +419,11 @@ export default function RoomSeats({
         </div>
 
         {!canModerate && myPendingRequest && typeof onCancelMicRequest === "function" ? (
-          <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-amber-300/40 bg-amber-500/20 backdrop-blur-sm px-2.5 py-1.5 text-xs text-amber-100">
+          <div
+            className={`mt-2 flex items-center justify-between gap-2 rounded-xl border border-amber-300/40 ${
+              pauseBackdropBlur ? "bg-amber-900/60" : "bg-amber-500/20 backdrop-blur-sm"
+            } px-2.5 py-1.5 text-xs text-amber-100`}
+          >
             <span className="truncate font-medium">{t("s2.roomChat.requestSent")}</span>
             <button
               type="button"

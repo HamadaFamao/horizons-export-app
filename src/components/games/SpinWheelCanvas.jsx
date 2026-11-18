@@ -185,6 +185,7 @@ export default function SpinWheelCanvas({
   spinning = false,
   prizeCoins = 0,
   staffPractice = false,
+  renderer = 'canvas',
   className = '',
 }) {
   const { t } = useTranslation();
@@ -192,7 +193,10 @@ export default function SpinWheelCanvas({
   const imageCache = useRef({});
   const drawRef = useRef(() => {});
 
+  const isSvg = renderer === 'svg';
+
   const drawWheel = useCallback(() => {
+    if (isSvg) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -393,13 +397,142 @@ export default function SpinWheelCanvas({
       ctx.font = `700 ${size < 220 ? 15 : 18}px sans-serif`;
       ctx.fillText('★', center, center + 6);
     }
-  }, [slots, players, rotation, size, prizeCoins, staffPractice, t]);
+  }, [isSvg, slots, players, rotation, size, prizeCoins, staffPractice, t]);
 
   drawRef.current = drawWheel;
 
   useEffect(() => {
+    if (isSvg) return;
     drawWheel();
-  }, [drawWheel]);
+  }, [isSvg, drawWheel]);
+
+  const renderSvgWheel = () => {
+    const center = size / 2;
+    const radius = Math.max(36, center - 10);
+    const totalSlots = Math.max(2, Number(slots) || 4);
+    const anglePerSlice = (2 * Math.PI) / totalSlots;
+    const sliceRadius = radius - 1.5;
+    const labelRadius = radius * (totalSlots >= 8 ? 0.69 : 0.62);
+    const rotationDeg = ((Number(rotation) || 0) * 180) / Math.PI;
+    const studCount = Math.max(12, totalSlots * 2);
+    const hubRadius = Math.max(17, Math.round(size * 0.13));
+    const compactPrize =
+      prizeCoins >= 1000
+        ? `${(prizeCoins / 1000).toFixed(prizeCoins % 1000 === 0 ? 0 : 1)}K`
+        : String(prizeCoins);
+
+    return (
+      <svg
+        data-testid="spin-wheel-svg"
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        className="block select-none"
+      >
+        <circle cx={center} cy={center} r={radius + 4.5} fill="#0f172a" />
+        <circle
+          cx={center}
+          cy={center}
+          r={radius + 3}
+          fill="none"
+          stroke="#f59e0b"
+          strokeWidth="4.5"
+        />
+
+        <g
+          data-testid="spin-wheel-disc"
+          transform={`rotate(${rotationDeg.toFixed(2)} ${center} ${center})`}
+        >
+          {Array.from({ length: totalSlots }, (_, i) => {
+            const startAngle = i * anglePerSlice;
+            const endAngle = startAngle + anglePerSlice;
+            const x1 = center + sliceRadius * Math.cos(startAngle);
+            const y1 = center + sliceRadius * Math.sin(startAngle);
+            const x2 = center + sliceRadius * Math.cos(endAngle);
+            const y2 = center + sliceRadius * Math.sin(endAngle);
+            const largeArcFlag = anglePerSlice > Math.PI ? 1 : 0;
+            const pathD = `M${center},${center} L${x1.toFixed(2)},${y1.toFixed(2)} A${sliceRadius},${sliceRadius} 0 ${largeArcFlag},1 ${x2.toFixed(2)},${y2.toFixed(2)} Z`;
+
+            const midAngle = startAngle + anglePerSlice / 2;
+            const lx = center + labelRadius * Math.cos(midAngle);
+            const ly = center + labelRadius * Math.sin(midAngle);
+            const deg = ((midAngle + Math.PI / 2) * 180) / Math.PI;
+
+            const player =
+              players.find((p) => Number(p.seat_number) === i + 1) || null;
+            const label = player
+              ? String(player.name || t('s2.spinGame.fallbackUser')).slice(0, 7)
+              : `#${i + 1}`;
+
+            return (
+              <g key={i}>
+                <path
+                  d={pathD}
+                  fill={SEAT_COLORS[i % SEAT_COLORS.length]}
+                  stroke="rgba(255,255,255,0.88)"
+                  strokeWidth="1.4"
+                />
+                <text
+                  x={lx.toFixed(2)}
+                  y={ly.toFixed(2)}
+                  transform={`rotate(${deg.toFixed(2)} ${lx.toFixed(2)} ${ly.toFixed(2)})`}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fill="#ffffff"
+                  stroke="#0f172a"
+                  strokeWidth="2.4"
+                  style={{
+                    paintOrder: 'stroke',
+                    fontWeight: 800,
+                    fontSize: size < 150 ? (totalSlots >= 8 ? 8.5 : 9.5) : 11,
+                  }}
+                >
+                  {label}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+
+        {Array.from({ length: studCount }, (_, s) => {
+          const a = (Number(rotation) || 0) * 0.25 + (s * Math.PI * 2) / studCount;
+          const sx = center + (radius + 3) * Math.cos(a);
+          const sy = center + (radius + 3) * Math.sin(a);
+          return (
+            <circle
+              key={s}
+              cx={sx.toFixed(2)}
+              cy={sy.toFixed(2)}
+              r={s % 2 === 0 ? 1.9 : 1.35}
+              fill={s % 2 === 0 ? '#fef9c3' : '#ffffff'}
+            />
+          );
+        })}
+
+        <circle
+          cx={center}
+          cy={center}
+          r={hubRadius}
+          fill="#0f172a"
+          stroke="#fbbf24"
+          strokeWidth="2.6"
+        />
+        <text
+          x={center}
+          y={center}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill={prizeCoins > 0 && !staffPractice ? '#fcd34d' : '#fbbf24'}
+          style={{
+            fontWeight: 900,
+            fontSize: size < 150 ? 9 : 10,
+          }}
+        >
+          {prizeCoins > 0 && !staffPractice ? compactPrize : '★'}
+        </text>
+      </svg>
+    );
+  };
 
   return (
     <div
@@ -423,11 +556,15 @@ export default function SpinWheelCanvas({
         />
         <circle cx="12" cy="7" r="2.2" fill="#fffbeb" />
       </svg>
-      <canvas
-        ref={canvasRef}
-        style={{ width: size, height: size }}
-        className="block"
-      />
+      {isSvg ? (
+        renderSvgWheel()
+      ) : (
+        <canvas
+          ref={canvasRef}
+          style={{ width: size, height: size }}
+          className="block"
+        />
+      )}
     </div>
   );
 }

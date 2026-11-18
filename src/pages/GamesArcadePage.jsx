@@ -19,6 +19,8 @@ import {
   ArrowUpRight,
   Clock,
   RefreshCw,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabaseClient';
@@ -121,6 +123,25 @@ export default function GamesArcadePage() {
   const [liveRooms, setLiveRooms] = useState([]);
   const [countdownSec, setCountdownSec] = useState(null);
   const [dismissedIds, setDismissedIds] = useState(() => new Set());
+  const [soundMuted, setSoundMuted] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage?.getItem('famo_arcade_sound_muted') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleSoundMuted = useCallback(() => {
+    setSoundMuted((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage?.setItem('famo_arcade_sound_muted', next ? '1' : '0');
+      } catch {
+        // non-fatal
+      }
+      return next;
+    });
+  }, []);
 
   const spinFrameRef = useRef(null);
   const animatedSessionRef = useRef(null);
@@ -128,7 +149,7 @@ export default function GamesArcadePage() {
   const serverOffsetMsRef = useRef(0);
   const triggeredAutoStartRef = useRef(null);
   const lastTickSecRef = useRef(null);
-  const { ensureAudioContext, startSpinSound, stopSpinSound, playResultSound, playCountdownTick } = useSpinAudio(false);
+  const { ensureAudioContext, startSpinSound, stopSpinSound, playResultSound, playCountdownTick } = useSpinAudio(soundMuted);
   const spinDepsRef = useRef({});
 
   const refreshWallet = useCallback(async () => {
@@ -866,17 +887,34 @@ export default function GamesArcadePage() {
                 </div>
               </div>
             </div>
-            {activeSession.status === 'finished' || (!isJoinedActive && activeSession.status === 'waiting') ? (
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                data-testid="arcade-close-stage-btn"
-                onClick={() => handleDismissStage(activeSession.id)}
-                aria-label={t('phase10.arcade.closeResultBtn', { defaultValue: 'إغلاق النتيجة' })}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-rose-500/30 border border-white/15 flex items-center justify-center text-white/80 hover:text-white transition shrink-0"
+                data-testid="arcade-stage-mute-sound-btn"
+                aria-pressed={soundMuted}
+                onClick={toggleSoundMuted}
+                aria-label={soundMuted ? t('s2.spinGame.unmuteSound') : t('s2.spinGame.muteSound')}
+                title={soundMuted ? t('s2.spinGame.unmuteSound') : t('s2.spinGame.muteSound')}
+                className={`w-8 h-8 rounded-full border flex items-center justify-center transition shrink-0 ${
+                  soundMuted
+                    ? 'bg-rose-500/20 border-rose-400/40 text-rose-200'
+                    : 'bg-white/10 hover:bg-white/15 border-white/15 text-white/85'
+                }`}
               >
-                <X className="w-4 h-4" />
+                {soundMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               </button>
-            ) : null}
+              {activeSession.status === 'finished' || (!isJoinedActive && activeSession.status === 'waiting') ? (
+                <button
+                  type="button"
+                  data-testid="arcade-close-stage-btn"
+                  onClick={() => handleDismissStage(activeSession.id)}
+                  aria-label={t('phase10.arcade.closeResultBtn', { defaultValue: 'إغلاق النتيجة' })}
+                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-rose-500/30 border border-white/15 flex items-center justify-center text-white/80 hover:text-white transition shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              ) : null}
+            </div>
           </div>
 
           {countdownSec !== null && activeSession.status === 'waiting' ? (
@@ -1435,6 +1473,22 @@ export default function GamesArcadePage() {
               <span aria-hidden="true">🪙</span>
               <span>{userCoins.toLocaleString()}</span>
             </div>
+
+            <button
+              type="button"
+              data-testid="arcade-mute-sound-btn"
+              aria-pressed={soundMuted}
+              onClick={toggleSoundMuted}
+              aria-label={soundMuted ? t('s2.spinGame.unmuteSound') : t('s2.spinGame.muteSound')}
+              title={soundMuted ? t('s2.spinGame.unmuteSound') : t('s2.spinGame.muteSound')}
+              className={`w-8 h-8 rounded-xl border flex items-center justify-center transition ${
+                soundMuted
+                  ? 'bg-rose-500/20 border-rose-400/40 text-rose-200'
+                  : 'bg-white/10 hover:bg-white/15 border-white/15 text-white/85'
+              }`}
+            >
+              {soundMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
 
             <button
               type="button"

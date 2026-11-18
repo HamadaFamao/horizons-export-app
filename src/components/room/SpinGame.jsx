@@ -77,7 +77,13 @@ export default function SpinGame({
   const [cancelling, setCancelling] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [soundMuted, setSoundMuted] = useState(false);
+  const [soundMuted, setSoundMuted] = useState(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage?.getItem('famo_room_spin_muted') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [showRoomLb, setShowRoomLb] = useState(false);
 
   const channelRef = useRef(null);
@@ -87,6 +93,7 @@ export default function SpinGame({
   const snapshotReqSeqRef = useRef(0);
   const creatingRef = useRef(false);
   const animatedSpinSessionIdRef = useRef(null);
+  const snapshotLoadedSessionIdRef = useRef(null);
   const currentSessionRef = useRef(currentSession);
   currentSessionRef.current = currentSession;
   const rotationRef = useRef(rotation);
@@ -110,12 +117,6 @@ export default function SpinGame({
   useEffect(() => {
     setEntryCost(ENTRY_COST_OPTIONS[0]);
   }, [staffPractice]);
-
-  useEffect(() => {
-    if (initialSession && (!currentSessionRef.current || currentSessionRef.current.id !== initialSession.id)) {
-      setCurrentSession(initialSession);
-    }
-  }, [initialSession]);
 
   const notifySessionChange = useCallback((nextSession) => {
     const normalized = nextSession || null;
@@ -195,6 +196,14 @@ export default function SpinGame({
     [hydratePlayerProfiles]
   );
 
+  useEffect(() => {
+    if (creatingRef.current) return;
+    if (initialSession && (!currentSessionRef.current || currentSessionRef.current.id !== initialSession.id)) {
+      setCurrentSession(initialSession);
+      void loadPlayers(initialSession.id);
+    }
+  }, [initialSession, loadPlayers]);
+
   const loadSnapshot = useCallback(
     async ({ silent = false } = {}) => {
       if (!roomId || creatingRef.current) return;
@@ -210,6 +219,7 @@ export default function SpinGame({
         if (seq !== snapshotReqSeqRef.current || creatingRef.current) return;
         if (!error && data && typeof data === 'object') {
           const nextSess = data.session || null;
+          snapshotLoadedSessionIdRef.current = nextSess?.id ? String(nextSess.id) : null;
           setCurrentSession(nextSess);
           notifySessionChange(nextSess);
           setPlayers(hydratePlayerProfiles(Array.isArray(data.players) ? data.players : []));
@@ -462,6 +472,10 @@ export default function SpinGame({
     const sessionId = currentSession.id;
     const topic = `spin_players_${sessionId}`;
 
+    if (!creatingRef.current && snapshotLoadedSessionIdRef.current !== String(sessionId)) {
+      void loadPlayers(sessionId);
+    }
+
     (async () => {
       await cleanupExistingChannel(topic);
       if (cancelled) return;
@@ -487,6 +501,9 @@ export default function SpinGame({
         return;
       }
       playersChannel = channel;
+      if (!creatingRef.current && snapshotLoadedSessionIdRef.current !== String(sessionId)) {
+        void loadPlayers(sessionId);
+      }
     })();
 
     return () => {
@@ -503,6 +520,7 @@ export default function SpinGame({
     lastNotifiedSessionSigRef.current = undefined;
     snapshotReqSeqRef.current += 1;
     animatedSpinSessionIdRef.current = null;
+    snapshotLoadedSessionIdRef.current = null;
     stopSpinSound();
     setConfirmCancel(false);
     setErrorMsg('');
@@ -666,6 +684,7 @@ export default function SpinGame({
       onCoinsUpdated?.();
       snapshotReqSeqRef.current += 1;
       animatedSpinSessionIdRef.current = null;
+      snapshotLoadedSessionIdRef.current = null;
       setCurrentSession(null);
       notifySessionChange(null);
       setPlayers([]);
@@ -781,9 +800,9 @@ export default function SpinGame({
   }
 
   const cardShellClass = inlineStage
-    ? `fixed inset-x-0 mx-auto bottom-[calc(env(safe-area-inset-bottom,0px)+4.5rem)] sm:top-[96px] sm:bottom-auto z-[75] w-[calc(100%-4.75rem)] max-w-[292px] max-h-[min(500px,calc(100dvh-6.5rem))] rounded-3xl ${
-        showRoomLb ? 'bg-slate-950/85' : 'bg-slate-950/35'
-      } border border-amber-300/35 shadow-[0_8px_24px_rgba(0,0,0,0.32)] flex flex-col overflow-hidden pointer-events-auto`
+    ? `pointer-events-auto relative w-[calc(100%-3.5rem)] max-w-[292px] rounded-3xl ${
+        showRoomLb ? 'bg-slate-950/90' : 'bg-slate-950/45'
+      } border border-amber-300/40 shadow-[0_10px_28px_rgba(0,0,0,0.45)] flex flex-col`
     : 'relative w-full max-w-md max-h-[86vh] rounded-3xl bg-slate-950 border border-amber-400/30 shadow-2xl flex flex-col overflow-hidden';
 
   const stageBody = (
@@ -797,14 +816,18 @@ export default function SpinGame({
         <div
           role="status"
           title={t('s2.spinGame.staffPracticeBanner')}
-          className="px-2.5 py-1 text-[10px] font-semibold text-teal-100 bg-teal-900/85 border-b border-teal-400/30 truncate relative z-10"
+          className="px-2.5 py-1 rounded-t-3xl text-[10px] font-semibold text-teal-100 bg-teal-900/85 border-b border-teal-400/30 truncate relative z-10"
         >
           {t('s2.spinGame.staffPracticeBanner')}
         </div>
       ) : null}
 
       {/* Compact Stage Header with Leaderboard, Mute, Minimize & Close targets */}
-      <div className="relative z-10 px-2.5 py-2 flex items-center justify-between border-b border-white/20 bg-slate-900/60 gap-1.5">
+      <div
+        className={`relative z-10 px-2.5 py-2 flex items-center justify-between border-b border-white/20 bg-slate-900/60 gap-1.5 ${
+          !staffPractice ? 'rounded-t-3xl' : ''
+        }`}
+      >
         <div className="flex items-center gap-1.5 min-w-0">
           <SpinWheelIcon className="w-7 h-7 shrink-0" live={Boolean(currentSession)} spinSlow={spinning} />
           <div className="min-w-0">
@@ -834,7 +857,19 @@ export default function SpinGame({
           </button>
           <button
             type="button"
-            onClick={() => setSoundMuted((v) => !v)}
+            data-testid="spin-room-mute-btn"
+            aria-pressed={soundMuted}
+            onClick={() =>
+              setSoundMuted((v) => {
+                const next = !v;
+                try {
+                  window.localStorage?.setItem('famo_room_spin_muted', next ? '1' : '0');
+                } catch {
+                  // non-fatal
+                }
+                return next;
+              })
+            }
             aria-label={soundMuted ? t('s2.spinGame.unmuteSound') : t('s2.spinGame.muteSound')}
             className="w-8 h-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition"
           >
@@ -878,7 +913,11 @@ export default function SpinGame({
         </div>
       ) : null}
 
-      <div className="relative z-10 flex-1 overflow-y-auto px-2.5 py-2 hide-scrollbar">
+      <div
+        className={`relative z-10 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 hide-scrollbar rounded-b-3xl ${
+          inlineStage ? 'max-h-[68vh]' : ''
+        }`}
+      >
         {showRoomLb ? (
           <ArcadeLeaderboardPanel
             compact
@@ -965,9 +1004,10 @@ export default function SpinGame({
                 players={players}
                 rotation={rotation}
                 prizeCoins={displayNetPrize}
-                size={inlineStage ? 132 : 208}
+                size={inlineStage ? 122 : 208}
                 spinning={spinning}
                 staffPractice={staffPractice}
+                renderer={inlineStage ? 'svg' : 'canvas'}
               />
             </div>
 
@@ -1107,8 +1147,9 @@ export default function SpinGame({
                 slots={maxPlayers}
                 players={EMPTY_ARRAY}
                 prizeCoins={setupPreviewPrize}
-                size={inlineStage ? 132 : 200}
+                size={inlineStage ? 118 : 200}
                 staffPractice={staffPractice}
+                renderer={inlineStage ? 'svg' : 'canvas'}
               />
               <div className="mt-1 flex items-center gap-1.5 text-[11px] font-extrabold text-amber-200">
                 <Sparkles className="w-3.5 h-3.5 text-amber-400" />
@@ -1190,7 +1231,14 @@ export default function SpinGame({
   );
 
   if (inlineStage) {
-    return stageBody;
+    return (
+      <div
+        className="fixed inset-0 z-[75] pointer-events-none flex items-end sm:items-start justify-center pb-[4.5rem] sm:pt-[88px] px-3"
+        dir={isRtl ? 'rtl' : 'ltr'}
+      >
+        {stageBody}
+      </div>
+    );
   }
 
   return (

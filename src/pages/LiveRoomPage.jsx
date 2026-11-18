@@ -1524,6 +1524,10 @@ useEffect(() => {
   const [showSlotGame, setShowSlotGame] = useState(false);
   const [activeSpinSession, setActiveSpinSession] = useState(null);
   useEffect(() => {
+    setRoomRole('guest');
+    setMyRoomRole(null);
+  }, [roomId, user?.id]);
+  useEffect(() => {
     if (!roomId) return;
     let active = true;
     setActiveSpinSession(null);
@@ -9337,7 +9341,9 @@ useEffect(() => {
               <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition active:scale-90 shadow-lg ${
                 isFollowingRoom
                   ? 'bg-rose-500 text-white shadow-rose-500/40'
-                  : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
+                  : spinStageExpanded
+                    ? 'bg-slate-900/70 border border-white/20 text-white/85'
+                    : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
               }`}>
                 {isFollowingRoom ? '❤️' : '🤍'}
               </div>
@@ -9352,7 +9358,9 @@ useEffect(() => {
               className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition active:scale-90 shadow-lg ${
                 musicPlaying
                   ? 'bg-emerald-500 text-white shadow-emerald-500/40 animate-pulse'
-                  : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
+                  : spinStageExpanded
+                    ? 'bg-slate-900/70 border border-white/20 text-white/85'
+                    : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
               }`}
               title={t('s2.liveRoom.licensedMusicSfx')}
             >
@@ -9373,7 +9381,9 @@ useEffect(() => {
               className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition active:scale-90 shadow-lg ${
                 activeSpinSession
                   ? 'bg-amber-500/90 text-white shadow-amber-500/40 ring-2 ring-amber-300/70'
-                  : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
+                  : spinStageExpanded
+                    ? 'bg-slate-900/70 border border-white/20 text-white/85'
+                    : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
               }`}
               title={activeSpinSession ? t('s2.spinGame.title') : t('s2.liveRoom.games')}
             >
