@@ -73,19 +73,20 @@ export function useSpinAudio(soundMuted = false) {
     }
   }, [soundMuted, stopSpinSound]);
 
-  const startSpinSound = useCallback(async () => {
+  const startSpinSound = useCallback(async (durationSec = 8.5) => {
     try {
       if (soundMutedRef.current || spinAudioRef.current) return;
       const ctx = await ensureAudioContext();
       if (!ctx) return;
 
+      const dur = Math.max(2, Number(durationSec) || 8.5);
       const carrier = ctx.createOscillator();
       const filter = ctx.createBiquadFilter();
       const gain = ctx.createGain();
 
       carrier.type = 'square';
-      carrier.frequency.setValueAtTime(28, ctx.currentTime);
-      carrier.frequency.exponentialRampToValueAtTime(1.5, ctx.currentTime + 5);
+      carrier.frequency.setValueAtTime(34, ctx.currentTime);
+      carrier.frequency.exponentialRampToValueAtTime(1.1, ctx.currentTime + dur);
 
       filter.type = 'bandpass';
       filter.frequency.setValueAtTime(1250, ctx.currentTime);
@@ -101,6 +102,28 @@ export function useSpinAudio(soundMuted = false) {
 
       spinAudioRef.current = { carrier, filter };
       spinGainRef.current = gain;
+    } catch {
+      // ignore
+    }
+  }, [ensureAudioContext]);
+
+  const playCountdownTick = useCallback(async () => {
+    try {
+      if (soundMutedRef.current) return;
+      const ctx = await ensureAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(740, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.06);
     } catch {
       // ignore
     }
@@ -150,6 +173,7 @@ export function useSpinAudio(soundMuted = false) {
     startSpinSound,
     stopSpinSound,
     playResultSound,
+    playCountdownTick,
   };
 }
 
@@ -188,6 +212,13 @@ export default function SpinWheelCanvas({
     const radius = Math.max(40, center - 12);
     const totalSlots = Math.max(2, Number(slots) || 4);
     const anglePerSlice = (2 * Math.PI) / totalSlots;
+
+    // Subtle canvas-native outer golden glow (avoids CSS box-shadow/filter GPU texture issues)
+    ctx.beginPath();
+    ctx.arc(center, center, radius + 6.5, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.24)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
 
     // Outer dark bezel (crisp flat fill for smooth mobile GPU rendering)
     ctx.beginPath();
@@ -376,22 +407,26 @@ export default function SpinWheelCanvas({
       style={{ width: size, height: size }}
     >
       {/* Top golden diamond pointer */}
-      <div
+      <svg
         aria-hidden="true"
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
         className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none"
-        style={{
-          width: 0,
-          height: 0,
-          borderLeft: '11px solid transparent',
-          borderRight: '11px solid transparent',
-          borderTop: '22px solid #fbbf24',
-          filter: 'drop-shadow(0 3px 6px rgba(0,0,0,0.65)) drop-shadow(0 0 8px rgba(251,191,36,0.85))',
-        }}
-      />
+      >
+        <polygon
+          points="12,23 2,3 22,3"
+          fill="#fbbf24"
+          stroke="#78350f"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+        <circle cx="12" cy="7" r="2.2" fill="#fffbeb" />
+      </svg>
       <canvas
         ref={canvasRef}
         style={{ width: size, height: size }}
-        className="rounded-full shadow-[0_0_32px_rgba(245,158,11,0.28)]"
+        className="block"
       />
     </div>
   );

@@ -422,7 +422,7 @@ export default function RoomChat({
   };
 
   return (
-    <div dir={dir} className="flex flex-col flex-1 min-h-0 w-full min-w-0 lg:h-full relative lg:w-2/3 bg-black/30 backdrop-blur-sm">
+    <div dir={dir} className={`flex flex-col flex-1 min-h-0 w-full min-w-0 lg:h-full relative lg:w-2/3 ${pauseWelcomeAnim ? 'bg-black/40' : 'bg-black/30 backdrop-blur-sm'}`}>
       <div
         ref={chatScrollRef}
         onScroll={handleScroll}
@@ -783,7 +783,7 @@ export default function RoomChat({
 
       <div
         ref={footerRef}
-        className="fixed lg:absolute inset-x-0 bottom-0 w-full max-w-full box-border bg-black/45 backdrop-blur-sm px-2 sm:px-3 pt-2 z-20"
+        className={`fixed lg:absolute inset-x-0 bottom-0 w-full max-w-full box-border ${pauseWelcomeAnim ? 'bg-black/60' : 'bg-black/45 backdrop-blur-sm'} px-2 sm:px-3 pt-2 z-20`}
         style={{
           bottom: bottomInsetExpr,
           paddingBottom: "max(env(safe-area-inset-bottom, 0px), 8px)",

@@ -1530,10 +1530,20 @@ useEffect(() => {
     setShowSpinGame(false);
     setSpinMinimized(false);
     setDismissedSpinSessionId(null);
-    supabase.from('room_spin_sessions').select('*').eq('room_id', roomId)
-      .eq('is_staff_practice', staffPractice).in('status', ['waiting', 'spinning'])
-      .order('created_at', {ascending:false}).limit(1).maybeSingle()
-      .then(({data}) => { if (active) setActiveSpinSession(data || null); });
+    let q = supabase
+      .from('room_spin_sessions')
+      .select('*')
+      .eq('room_id', roomId)
+      .in('status', ['waiting', 'spinning']);
+    if (!staffPractice) {
+      q = q.eq('is_staff_practice', false);
+    } else {
+      q = q.order('is_staff_practice', { ascending: false });
+    }
+    q.order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => { if (active) setActiveSpinSession(data || null); });
     return () => { active = false; };
   }, [roomId, staffPractice]);
   const [pkSeatA, setPkSeatA] = useState("");
@@ -1870,7 +1880,12 @@ useEffect(() => {
   const isMod = effectiveRole === "mod" || effectiveRole === "moderator";
   const canManageSettings = Boolean(isOwner || isRoomAdmin || isStaff);
   const canModerate = Boolean(isOwner || isRoomAdmin || isMod || isStaff);
+  const canManageRoomGames = Boolean(isOwner || isRoomAdmin || isMod);
   const isMicOpenMode = micMode === "open";
+  const spinStageOpen = Boolean(
+    showSpinGame || (Boolean(activeSpinSession?.id) && dismissedSpinSessionId !== activeSpinSession.id)
+  );
+  const spinStageExpanded = Boolean(spinStageOpen && !spinMinimized);
 
   const pendingRequests = micRequests.filter((r) => String(r.status || "").toLowerCase() === "pending");
   const myPendingRequest = user?.id ? pendingRequests.find((r) => String(r.user_id) === String(user.id)) : null;
@@ -4143,6 +4158,7 @@ useEffect(() => {
         .eq("room_id", roomId)
         .eq("user_id", user.id)
         .eq("is_active", true)
+        .is("revoked_at", null)
         .maybeSingle();
 
       if (error) throw error;
@@ -4543,12 +4559,17 @@ useEffect(() => {
       fetchPlaylist(),
     ]);
 
-    const { data: spinData } = await supabase
+    let spinQuery = supabase
       .from('room_spin_sessions')
       .select('*')
       .eq('room_id', roomId)
-      .eq('is_staff_practice', staffPracticeRef.current)
-      .in('status', ['waiting', 'spinning'])
+      .in('status', ['waiting', 'spinning']);
+    if (!staffPracticeRef.current) {
+      spinQuery = spinQuery.eq('is_staff_practice', false);
+    } else {
+      spinQuery = spinQuery.order('is_staff_practice', { ascending: false });
+    }
+    const { data: spinData } = await spinQuery
       .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -7736,7 +7757,7 @@ useEffect(() => {
         },
         async (payload) => {
           const session = payload?.new;
-          if (session?.id && Boolean(session.is_staff_practice) !== staffPracticeRef.current) return;
+          if (session?.id && Boolean(session.is_staff_practice) && !staffPracticeRef.current) return;
           if (session?.status === 'waiting' ||
               session?.status === 'spinning') {
             setActiveSpinSession(session);
@@ -9283,6 +9304,7 @@ useEffect(() => {
             canModerate={canModerate}
             isOwner={isOwner}
             room={room}
+            pauseBackdropBlur={spinStageExpanded}
             micSeatRefs={micSeatRefs}
             removeFromMic={removeFromMic}
             leaveMySeat={leaveMySeat}
@@ -9417,7 +9439,7 @@ useEffect(() => {
             globalMsgCooldown={globalMsgCooldown}
             onOpenSpinGame={() => setShowGamesLobby(true)}
             activeSpinSession={activeSpinSession}
-            pauseWelcomeAnim={Boolean(showSpinGame || activeSpinSession?.id)}
+            pauseWelcomeAnim={spinStageExpanded}
           />
         </div>
 
@@ -9924,7 +9946,7 @@ useEffect(() => {
         open={showGamesLobby}
         onClose={() => setShowGamesLobby(false)}
         activeSpinSession={activeSpinSession}
-        canModerate={canModerate}
+        canModerate={canManageRoomGames}
         onOpenArcade={() => {
           setShowGamesLobby(false);
           navigate('/games');
@@ -9949,7 +9971,7 @@ useEffect(() => {
       <SpinGame
         key={`${user?.id}:${staffPractice}`}
         staffPractice={staffPractice}
-        open={showSpinGame || (Boolean(activeSpinSession?.id) && dismissedSpinSessionId !== activeSpinSession.id)}
+        open={spinStageOpen}
         onClose={() => {
           if (activeSpinSession?.id) setDismissedSpinSessionId(activeSpinSession.id);
           setShowSpinGame(false);
@@ -9957,7 +9979,7 @@ useEffect(() => {
         }}
         roomId={roomId}
         user={user}
-        canModerate={canModerate}
+        canModerate={canManageRoomGames}
         activeParticipants={(activeParticipants || []).filter((p) => !p?.is_demo_visitor)}
         participantsMap={participantsMap}
         userCoins={userWalletCoins}
@@ -10052,7 +10074,7 @@ useEffect(() => {
         onClose={() => setShowRaceGame(false)}
         roomId={roomId}
         user={user}
-        canModerate={canModerate}
+        canModerate={canManageRoomGames}
         userCoins={userWalletCoins}
         onCoinsUpdated={() => {
           if (user?.id) {
@@ -10139,7 +10161,7 @@ useEffect(() => {
         onClose={() => setShowLudoGame(false)}
         roomId={roomId}
         user={user}
-        canModerate={canModerate}
+        canModerate={canManageRoomGames}
         userCoins={userWalletCoins}
         onCoinsUpdated={() => {
           if (user?.id) {
@@ -10568,7 +10590,7 @@ useEffect(() => {
         onClose={() => setShowTriviaGame(false)}
         roomId={roomId}
         user={user}
-        canModerate={canModerate}
+        canModerate={canManageRoomGames}
         userCoins={userWalletCoins}
         channelRef={channelRef}
         isVIP={isVipActive(currentUserProfile)}

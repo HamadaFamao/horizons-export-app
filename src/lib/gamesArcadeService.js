@@ -74,6 +74,14 @@ export async function triggerArcadeSpinSession(sessionId) {
   return data;
 }
 
+export async function requestArcadeSpinRematch(sessionId) {
+  const { data, error } = await supabase.rpc('request_arcade_spin_rematch', {
+    p_session_id: sessionId,
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function finishArcadeSpinSession(sessionId) {
   const { data, error } = await supabase.rpc('finish_arcade_spin_session', {
     p_session_id: sessionId,

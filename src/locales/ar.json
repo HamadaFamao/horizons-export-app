@@ -9613,7 +9613,14 @@
       "autoStartWhenFull": "تبدأ الجولة تلقائياً فور اكتمال عدد اللاعبين ({{max}})",
       "hubOpenPublicTitle": "جولات عامة مفتوحة تنتظر لاعبين الآن",
       "inviteFailed": "تعذّر الإرسال — أعد المحاولة",
-      "noMatchingPublicRound": "لا توجد جولة عامة تنتظر لاعبين ضمن القيمة المحددة حالياً — جرّب توسيع النطاق أو افتح جولة جديدة"
+      "noMatchingPublicRound": "لا توجد جولة عامة تنتظر لاعبين ضمن القيمة المحددة حالياً — جرّب توسيع النطاق أو افتح جولة جديدة",
+      "acceptRematchBtn": "قبول إعادة الجولة ({{count}}/{{max}})",
+      "closeResultBtn": "إغلاق النتيجة",
+      "newRoundBtn": "جولة بإعدادات جديدة",
+      "preSpinCountdown": "اكتمل العدد! تبدأ العجلة خلال {{sec}} ث...",
+      "rematchInviteBadge": "دعوة إعادة نفس الجولة",
+      "rematchRequestedBanner": "طلب إعادة نفس الجولة متاح ({{count}}/{{max}} انضموا)",
+      "rematchSameRoundBtn": "طلب إعادة نفس الجولة"
     },
     "homeShelf": {
       "createTable": "أنشئ جولة",
@@ -9632,7 +9639,8 @@
     },
     "spin": {
       "minimize": "تصغير",
-      "backToWheel": "العودة للعجلة"
+      "backToWheel": "العودة للعجلة",
+      "spectatorOnlyNote": "وضع المشاهدة فقط (حساب إداري)"
     }
   }
 }

@@ -1641,7 +1641,7 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     assert.match(spinGameSrc, /animatedSpinSessionIdRef/);
     assert.match(spinGameSrc, /z-\[75\]/);
     assert.match(roomChatSrc, /pauseWelcomeAnim\s*=\s*false/);
-    assert.match(liveRoomSrc, /pauseWelcomeAnim=\{Boolean\(showSpinGame \|\| activeSpinSession\?\.id\)\}/);
+    assert.match(liveRoomSrc, /pauseWelcomeAnim=\{spinStageExpanded\}/);
 
     const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
     const i18nInst = i18next.createInstance();
@@ -1996,26 +1996,24 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
         return { data: lobbyState, error: null };
       }
       if (fn === 'join_arcade_spin_session') {
-        const spinningSess = {
+        const countdownSess = {
           id: 'pub-open-2',
           mode: 'public',
-          status: 'spinning',
+          status: 'waiting',
+          auto_start_at: new Date(Date.now() + 3000).toISOString(),
           entry_cost: 200,
           max_players: 2,
           player_count: 2,
           platform_fee_percent: 10,
           creator_id: 'u-host',
           creator_name: 'Nora',
-          winner_seat: 2,
-          winner_user_id: 'u-player',
-          spin_started_at: new Date().toISOString(),
           players: [
             { user_id: 'u-host', seat_number: 1, name: 'Nora' },
             { user_id: 'u-player', seat_number: 2, name: 'SelfHost' },
           ],
         };
-        lobbyState = { ...lobbyState, public_sessions: [spinningSess] };
-        return { data: { success: true, session: spinningSess }, error: null };
+        lobbyState = { ...lobbyState, public_sessions: [countdownSess] };
+        return { data: { success: true, session: countdownSess }, error: null };
       }
       if (fn === 'get_active_room_games_summary') {
         return { data: [], error: null };
@@ -2103,6 +2101,7 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       });
       assert.ok(rpcCalls.some((c) => c.fn === 'join_arcade_spin_session' && c.params.p_session_id === 'pub-open-2'));
       assert.equal(host.querySelector('[data-testid="arcade-mode-hub"]'), null, 'Joining from hub transitions to public view');
+      assert.ok(host.querySelector('[data-testid="arcade-prespin-countdown"]'), 'Full public table must show 4s pre-spin countdown before spinning');
     } finally {
       globalThis.__PHASE10_TEST_AUTH__ = prevTestAuth;
       await act(async () => {
@@ -2300,6 +2299,523 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       );
     } finally {
       globalThis.__PHASE10_TEST_AUTH__ = prevTestAuth;
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('Phase 10.3 regression — Full table arms 4s countdown, auto-triggers spin on expiry, and uses 8s/8.5s quintic deceleration', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      MemoryRouter,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      GamesArcadePage,
+      supabase,
+    } = bundle;
+
+    const spinGameSrc = readRepoFile('src/components/room/SpinGame.jsx');
+    const arcadeSrc = readRepoFile('src/pages/GamesArcadePage.jsx');
+    assert.match(spinGameSrc, /duration = 8000/);
+    assert.match(spinGameSrc, /Math\.pow\(1 - progress,\s*5\)/);
+    assert.match(arcadeSrc, /const duration = 8500/);
+    assert.match(arcadeSrc, /Math\.pow\(1 - progress,\s*5\)/);
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson } },
+    });
+
+    const rpcCalls = [];
+    let countdownEndIso = null;
+    const baseFullWaitingSession = {
+      id: 'pub-cd-1',
+      mode: 'public',
+      status: 'waiting',
+      entry_cost: 200,
+      max_players: 2,
+      player_count: 2,
+      platform_fee_percent: 10,
+      creator_id: 'u-1',
+      creator_name: 'Nora',
+      players: [
+        { user_id: 'u-1', seat_number: 1, name: 'Nora' },
+        { user_id: 'u-2', seat_number: 2, name: 'Omar' },
+      ],
+    };
+
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+
+    supabase.rpc = async (fn, params) => {
+      rpcCalls.push({ fn, params });
+      if (fn === 'list_arcade_spin_lobby') {
+        countdownEndIso = countdownEndIso || new Date(Date.now() + 160).toISOString();
+        const fullWaitingSession = { ...baseFullWaitingSession, auto_start_at: countdownEndIso };
+        return {
+          data: {
+            public_sessions: [fullWaitingSession],
+            friends_sessions: [],
+            my_invites: [],
+            focused_session: fullWaitingSession,
+            server_time: new Date().toISOString(),
+          },
+          error: null,
+        };
+      }
+      if (fn === 'trigger_arcade_spin_session') {
+        const spinningSess = {
+          ...baseFullWaitingSession,
+          status: 'spinning',
+          auto_start_at: null,
+          started_at: new Date().toISOString(),
+          target_rotation: 16 * Math.PI,
+          winner_seat: 1,
+          selected_winner_id: 'u-1',
+        };
+        return { data: { success: true, session: spinningSess }, error: null };
+      }
+      if (fn === 'get_active_room_games_summary') {
+        return { data: [], error: null };
+      }
+      return { data: null, error: null };
+    };
+    supabase.from = () => ({
+      select() { return this; },
+      eq() { return this; },
+      limit() { return this; },
+      maybeSingle: async () => ({ data: { coins: 3000 }, error: null }),
+      single: async () => ({ data: { coins: 3000 }, error: null }),
+      then: (cb) => cb({ data: [], error: null }),
+    });
+    supabase.channel = () => ({
+      on() { return this; },
+      subscribe() { return this; },
+      unsubscribe() { return Promise.resolve('ok'); },
+    });
+    supabase.removeChannel = () => {};
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const prevTestAuth = globalThis.__PHASE10_TEST_AUTH__;
+    globalThis.__PHASE10_TEST_AUTH__ = {
+      user: { id: 'u-1', name: 'Nora' },
+      session: { user: { id: 'u-1' } },
+      loading: false,
+      isHydrating: false,
+    };
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(
+            MemoryRouter,
+            { initialEntries: ['/games?spin=pub-cd-1&mode=public'] },
+            React.createElement(
+              I18nextProvider,
+              { i18n: i18nInst },
+              React.createElement(GamesArcadePage)
+            )
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 40));
+      });
+
+      const cdBanner = host.querySelector('[data-testid="arcade-prespin-countdown"]');
+      assert.ok(cdBanner, 'Countdown banner must appear immediately when full waiting table has auto_start_at');
+
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 260));
+      });
+
+      assert.ok(
+        rpcCalls.some((c) => c.fn === 'trigger_arcade_spin_session' && c.params.p_session_id === 'pub-cd-1'),
+        'trigger_arcade_spin_session must fire automatically once pre-spin countdown reaches zero'
+      );
+    } finally {
+      globalThis.__PHASE10_TEST_AUTH__ = prevTestAuth;
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('Phase 10.3 regression — Finished arcade round supports Rematch Same Round and Close Result dismissal without leaving /games', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      MemoryRouter,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      GamesArcadePage,
+      supabase,
+    } = bundle;
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson } },
+    });
+
+    const rpcCalls = [];
+    const finishedSession = {
+      id: 'fin-sess-1',
+      mode: 'public',
+      status: 'finished',
+      entry_cost: 200,
+      max_players: 2,
+      player_count: 2,
+      platform_fee_percent: 10,
+      winner_id: 'u-2',
+      winner_seat: 2,
+      winner_coins: 360,
+      creator_id: 'u-1',
+      creator_name: 'PlayerOne',
+      rematch_session: null,
+      players: [
+        { user_id: 'u-1', seat_number: 1, name: 'PlayerOne' },
+        { user_id: 'u-2', seat_number: 2, name: 'WinnerTwo' },
+      ],
+    };
+    const rematchSession = {
+      id: 'rematch-sess-2',
+      mode: 'public',
+      status: 'waiting',
+      parent_session_id: 'fin-sess-1',
+      entry_cost: 200,
+      max_players: 2,
+      player_count: 1,
+      platform_fee_percent: 10,
+      creator_id: 'u-1',
+      creator_name: 'PlayerOne',
+      players: [{ user_id: 'u-1', seat_number: 1, name: 'PlayerOne' }],
+    };
+    let activeLobbyList = [finishedSession];
+
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+
+    supabase.rpc = async (fn, params) => {
+      rpcCalls.push({ fn, params });
+      if (fn === 'list_arcade_spin_lobby') {
+        const focused = activeLobbyList.find((s) => s.id === params?.p_focus_session_id) || activeLobbyList[0];
+        return {
+          data: {
+            public_sessions: activeLobbyList,
+            friends_sessions: [],
+            my_invites: [],
+            focused_session: focused || null,
+            server_time: new Date().toISOString(),
+          },
+          error: null,
+        };
+      }
+      if (fn === 'request_arcade_spin_rematch') {
+        activeLobbyList = [rematchSession, finishedSession];
+        return { data: { success: true, created_rematch: true, session: rematchSession }, error: null };
+      }
+      if (fn === 'get_active_room_games_summary') {
+        return { data: [], error: null };
+      }
+      return { data: null, error: null };
+    };
+    supabase.from = () => ({
+      select() { return this; },
+      eq() { return this; },
+      limit() { return this; },
+      maybeSingle: async () => ({ data: { coins: 2800 }, error: null }),
+      single: async () => ({ data: { coins: 2800 }, error: null }),
+      then: (cb) => cb({ data: [], error: null }),
+    });
+    supabase.channel = () => ({
+      on() { return this; },
+      subscribe() { return this; },
+      unsubscribe() { return Promise.resolve('ok'); },
+    });
+    supabase.removeChannel = () => {};
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    const prevTestAuth = globalThis.__PHASE10_TEST_AUTH__;
+    globalThis.__PHASE10_TEST_AUTH__ = {
+      user: { id: 'u-1', name: 'PlayerOne' },
+      session: { user: { id: 'u-1' } },
+      loading: false,
+      isHydrating: false,
+    };
+
+    try {
+      // 1. Render finished session on /games -> verify Close Result & Rematch controls -> test Close Result
+      await act(async () => {
+        root.render(
+          React.createElement(
+            MemoryRouter,
+            { key: 'fin-close', initialEntries: ['/games?spin=fin-sess-1&mode=public'] },
+            React.createElement(
+              I18nextProvider,
+              { i18n: i18nInst },
+              React.createElement(GamesArcadePage)
+            )
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      assert.ok(host.querySelector('[data-testid="arcade-close-stage-btn"]'));
+      assert.ok(host.querySelector('[data-testid="arcade-new-round-btn"]'));
+      const closeResBtn = host.querySelector('[data-testid="arcade-close-result-btn"]');
+      const rematchBtn = host.querySelector('[data-testid="arcade-rematch-btn"]');
+      assert.ok(closeResBtn && rematchBtn, 'Result card must expose Close Result and Rematch Same Round controls');
+      assert.ok(host.textContent.includes('WinnerTwo'));
+
+      await act(async () => {
+        closeResBtn.click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 25));
+      });
+      assert.equal(
+        host.querySelector('[data-testid="arcade-close-result-btn"]'),
+        null,
+        'Clicking Close Result must dismiss the winner card cleanly while keeping user in /games'
+      );
+
+      // 2. Render finished session cleanly -> click Rematch Same Round -> joins linked waiting rematch round (1/2)
+      await act(async () => {
+        root.render(
+          React.createElement(
+            MemoryRouter,
+            { key: 'fin-rematch', initialEntries: ['/games?spin=fin-sess-1&mode=public'] },
+            React.createElement(
+              I18nextProvider,
+              { i18n: i18nInst },
+              React.createElement(GamesArcadePage)
+            )
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      await act(async () => {
+        host.querySelector('[data-testid="arcade-rematch-btn"]').click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      assert.ok(
+        rpcCalls.some((c) => c.fn === 'request_arcade_spin_rematch' && c.params.p_session_id === 'fin-sess-1'),
+        'Clicking Rematch Same Round must invoke request_arcade_spin_rematch'
+      );
+      assert.equal(host.querySelector('[data-testid="arcade-rematch-btn"]'), null, 'Rematch advances stage to waiting rematch round');
+      assert.ok(host.textContent.includes('1/2'), 'Rematch stage must show Seat #1 occupied and Seat #2 open');
+    } finally {
+      globalThis.__PHASE10_TEST_AUTH__ = prevTestAuth;
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('Phase 10.3 regression — In-room GPU hardening removes transform/blur/filter triggers and LiveRoomPage isolates visitor game role', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      SpinGame,
+      supabase,
+    } = bundle;
+
+    const spinGameSrc = readRepoFile('src/components/room/SpinGame.jsx');
+    const wheelCanvasSrc = readRepoFile('src/components/games/SpinWheelCanvas.jsx');
+    const wheelIconSrc = readRepoFile('src/components/games/SpinWheelIcon.jsx');
+    const roomChatSrc = readRepoFile('src/components/room/RoomChat.jsx');
+    const roomSeatsSrc = readRepoFile('src/components/room/RoomSeats.jsx');
+    const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
+
+    assert.match(spinGameSrc, /fixed inset-x-0 mx-auto/);
+    assert.doesNotMatch(spinGameSrc, /-translate-x-1\/2/);
+    assert.doesNotMatch(wheelIconSrc, /drop-shadow/);
+    assert.doesNotMatch(wheelCanvasSrc, /drop-shadow/);
+    assert.doesNotMatch(wheelCanvasSrc, /className="rounded-full/);
+    assert.match(roomChatSrc, /pauseWelcomeAnim\s*\?\s*'bg-black\/40'/);
+    assert.match(roomSeatsSrc, /pauseBackdropBlur\s*=\s*false/);
+    assert.match(roomSeatsSrc, /pauseBackdropBlur\s*\?\s*""\s*:\s*"backdrop-blur-sm"/);
+    assert.match(liveRoomSrc, /const canManageRoomGames = Boolean\(isOwner \|\| isRoomAdmin \|\| isMod\)/);
+    assert.match(liveRoomSrc, /<GamesLobby[\s\S]*?canModerate=\{canManageRoomGames\}/);
+    assert.match(liveRoomSrc, /<SpinGame[\s\S]*?canModerate=\{canManageRoomGames\}/);
+    assert.match(liveRoomSrc, /<RaceGame[\s\S]*?canModerate=\{canManageRoomGames\}/);
+    assert.match(liveRoomSrc, /<LudoGame[\s\S]*?canModerate=\{canManageRoomGames\}/);
+    assert.match(liveRoomSrc, /<TriviaGame[\s\S]*?canModerate=\{canManageRoomGames\}/);
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson } },
+    });
+
+    const regularRoomSession = {
+      id: 'reg-room-sess-1',
+      room_id: 'room-other',
+      created_by: 'owner-1',
+      entry_cost: 100,
+      max_players: 4,
+      platform_fee_percent: 10,
+      status: 'waiting',
+      is_staff_practice: false,
+    };
+
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+
+    let snapshotMode = 'active';
+    supabase.rpc = async (fn) => {
+      if (fn === 'get_room_spin_snapshot') {
+        if (snapshotMode === 'empty') {
+          return { data: { session: null, players: [] }, error: null };
+        }
+        return {
+          data: {
+            session: regularRoomSession,
+            players: [{ id: 'p-own', session_id: 'reg-room-sess-1', user_id: 'owner-1', seat_number: 1, name: 'RoomOwner' }],
+          },
+          error: null,
+        };
+      }
+      if (fn === 'get_arcade_honor_and_rewards') {
+        return { data: { settings: { rank_rewards: [] }, honor_podium: [] }, error: null };
+      }
+      return { data: null, error: null };
+    };
+    supabase.from = () => ({
+      select() { return this; },
+      eq() { return this; },
+      in() { return this; },
+      is() { return this; },
+      order() { return this; },
+      limit() { return this; },
+      maybeSingle: async () => ({ data: snapshotMode === 'empty' ? null : regularRoomSession, error: null }),
+      then: (cb) => cb({ data: [], error: null }),
+    });
+    supabase.channel = () => ({
+      on() { return this; },
+      subscribe() { return this; },
+      unsubscribe() { return Promise.resolve('ok'); },
+    });
+    supabase.removeChannel = () => {};
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    try {
+      // 1. Visitor (canModerate: false) observing active regular room round as staff account sees spectator note & never setup controls
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              open: true,
+              onClose: () => {},
+              roomId: 'room-other',
+              user: { id: 'staff-visitor', name: 'Lala' },
+              canModerate: false,
+              staffPractice: true,
+              userCoins: 50000,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+
+      assert.equal(host.querySelector('[data-testid="spin-game-setup-stage"]'), null, 'Visitors must never see round creation setup');
+      assert.ok(host.querySelector('[data-testid="spin-spectator-note"]'), 'Staff visitor observing regular round sees spectator note');
+      assert.ok(host.textContent.includes('RoomOwner'), 'Visitor must see occupied seats of room live round');
+
+      // 2. Visitor opening SpinGame when room has no active round sees wait-for-host message, never setup screen
+      snapshotMode = 'empty';
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              key: 'visitor-empty',
+              open: true,
+              onClose: () => {},
+              roomId: 'room-other',
+              user: { id: 'staff-visitor', name: 'Lala' },
+              canModerate: false,
+              staffPractice: true,
+              userCoins: 50000,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+      assert.equal(host.querySelector('[data-testid="spin-game-setup-stage"]'), null, 'Visitor must never see setup controls when idle');
+      assert.ok(host.textContent.includes(enJson.s2.spinGame.waitForHost));
+    } finally {
       await act(async () => {
         root.unmount();
       });

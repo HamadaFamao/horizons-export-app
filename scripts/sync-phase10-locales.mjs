@@ -12,6 +12,7 @@ const EN = {
   's4.admin.layout.nav.games': 'Games Arcade & Rewards',
   'phase10.spin.minimize': 'Minimize',
   'phase10.spin.backToWheel': 'Back to Wheel',
+  'phase10.spin.spectatorOnlyNote': 'Spectator mode (staff account)',
 
   'phase10.arcade.eyebrow': 'Coin Challenge Tables',
   'phase10.arcade.pageTitle': 'Famo Games Arcade — Spin Wheel & Honor Podium',
@@ -72,6 +73,13 @@ const EN = {
   'phase10.arcade.autoStartWhenFull': 'Starts automatically as soon as all {{max}} players join',
   'phase10.arcade.inviteFailed': 'Invite failed — retry',
   'phase10.arcade.hubOpenPublicTitle': 'Open Public Rounds Waiting Now',
+  'phase10.arcade.preSpinCountdown': 'Table full! Spinning in {{sec}}s...',
+  'phase10.arcade.rematchSameRoundBtn': 'Rematch Same Round',
+  'phase10.arcade.acceptRematchBtn': 'Accept Rematch ({{count}}/{{max}})',
+  'phase10.arcade.rematchRequestedBanner': 'Rematch open for this group ({{count}}/{{max}} joined)',
+  'phase10.arcade.rematchInviteBadge': 'Rematch Invite',
+  'phase10.arcade.closeResultBtn': 'Close Result',
+  'phase10.arcade.newRoundBtn': 'New Round Settings',
 
   'phase10.homeShelf.title': 'Games Arcade · Spin Wheel',
   'phase10.homeShelf.subtitle': 'Join open coin tables, random match 100–500, or challenge friends.',
@@ -121,6 +129,7 @@ const AR = {
   's4.admin.layout.nav.games': 'صالة الألعاب والمكافآت',
   'phase10.spin.minimize': 'تصغير',
   'phase10.spin.backToWheel': 'العودة للعجلة',
+  'phase10.spin.spectatorOnlyNote': 'وضع المشاهدة فقط (حساب إداري)',
 
   'phase10.arcade.eyebrow': 'طاولات التحدي بالعملات',
   'phase10.arcade.pageTitle': 'صالة ألعاب فامو — عجلة الحظ ولوحة الشرف',
@@ -181,6 +190,13 @@ const AR = {
   'phase10.arcade.autoStartWhenFull': 'تبدأ الجولة تلقائياً فور اكتمال عدد اللاعبين ({{max}})',
   'phase10.arcade.inviteFailed': 'تعذّر الإرسال — أعد المحاولة',
   'phase10.arcade.hubOpenPublicTitle': 'جولات عامة مفتوحة تنتظر لاعبين الآن',
+  'phase10.arcade.preSpinCountdown': 'اكتمل العدد! تبدأ العجلة خلال {{sec}} ث...',
+  'phase10.arcade.rematchSameRoundBtn': 'طلب إعادة نفس الجولة',
+  'phase10.arcade.acceptRematchBtn': 'قبول إعادة الجولة ({{count}}/{{max}})',
+  'phase10.arcade.rematchRequestedBanner': 'طلب إعادة نفس الجولة متاح ({{count}}/{{max}} انضموا)',
+  'phase10.arcade.rematchInviteBadge': 'دعوة إعادة نفس الجولة',
+  'phase10.arcade.closeResultBtn': 'إغلاق النتيجة',
+  'phase10.arcade.newRoundBtn': 'جولة بإعدادات جديدة',
 
   'phase10.homeShelf.title': 'صالة الألعاب · عجلة الحظ',
   'phase10.homeShelf.subtitle': 'انضم لطاولات العملات المفتوحة أو التوافق السريع ١٠٠–٥٠٠ أو تحدَّ أصدقاءك.',

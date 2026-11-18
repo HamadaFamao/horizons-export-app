@@ -47,7 +47,7 @@ export default function SpinWheelIcon({
       ) : null}
       <svg
         viewBox="0 0 100 100"
-        className="w-full h-full drop-shadow-[0_4px_10px_rgba(245,158,11,0.35)]"
+        className="w-full h-full"
         aria-hidden="true"
       >
         <defs>

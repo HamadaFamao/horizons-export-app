@@ -49,6 +49,7 @@ export default function RoomSeats({
   micGiftTotals,
   micGiftTotalsReady,
   seatEmojiEffects,
+  pauseBackdropBlur = false,
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.resolvedLanguage || i18n.language || undefined;
@@ -152,12 +153,16 @@ export default function RoomSeats({
                     key={`${s.room_id || "room"}_${s.seat_no}`}
                     className={`relative rounded-xl border ${
                       compactGrid ? "p-1" : "p-1.5"
-                    } transition-all duration-300 backdrop-blur-sm ${
+                    } transition-all duration-300 ${
+                      pauseBackdropBlur ? "" : "backdrop-blur-sm"
+                    } ${
                       pkSide === "A"
                         ? "bg-fuchsia-500/15 border-fuchsia-300/50 shadow-[0_0_12px_rgba(232,121,249,0.25)]"
                         : pkSide === "B"
                           ? "bg-cyan-500/15 border-cyan-300/50 shadow-[0_0_12px_rgba(34,211,238,0.25)]"
-                          : "bg-white/10 border-white/20"
+                          : pauseBackdropBlur
+                            ? "bg-slate-900/45 border-white/20"
+                            : "bg-white/10 border-white/20"
                     }`}
                     ref={(el) => {
                       if (s?.user_id && micSeatRefs?.current) {

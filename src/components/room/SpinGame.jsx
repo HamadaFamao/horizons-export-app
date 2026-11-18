@@ -244,11 +244,11 @@ export default function SpinGame({
   );
 
   const runSpinAnimation = useCallback(
-    (targetRotation, duration = 5000, onDone = null) => {
+    (targetRotation, duration = 8000, onDone = null) => {
       if (spinFrameRef.current) cancelAnimationFrame(spinFrameRef.current);
       if (finishTimeoutRef.current) clearTimeout(finishTimeoutRef.current);
 
-      startSpinSound();
+      startSpinSound(Math.max(2, Number(duration || 8000) / 1000));
       setSpinning(true);
       setShowResult(false);
       setWinner(null);
@@ -259,7 +259,7 @@ export default function SpinGame({
       const animate = () => {
         const elapsed = Date.now() - startTime;
         const progress = Math.min(elapsed / duration, 1);
-        const eased = 1 - Math.pow(1 - progress, 4);
+        const eased = 1 - Math.pow(1 - progress, 5);
         const currentRotation = startRotation + targetRotation * eased;
         setRotation(currentRotation);
 
@@ -436,8 +436,8 @@ export default function SpinGame({
       const targetAngle = (((-Math.PI / 2 - winnerMidAngle) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
       const startedMs = currentSession.started_at ? Date.parse(currentSession.started_at) : NaN;
       const elapsedMs = Number.isFinite(startedMs) ? Math.max(0, Date.now() - startedMs) : 0;
-      const remainingMs = Math.max(1200, 5000 - elapsedMs);
-      runSpinAnimation(7 * 2 * Math.PI + targetAngle, remainingMs, null);
+      const remainingMs = Math.max(1500, 8000 - elapsedMs);
+      runSpinAnimation(14 * 2 * Math.PI + targetAngle, remainingMs, null);
     }, 320);
 
     return () => clearTimeout(timer);
@@ -537,6 +537,7 @@ export default function SpinGame({
     setCreating(true);
     creatingRef.current = true;
     snapshotReqSeqRef.current += 1;
+    let releasedViaTimeout = false;
     try {
       const { data, error } = await supabase.rpc('create_spin_session', {
         p_room_id: roomId,
@@ -548,8 +549,6 @@ export default function SpinGame({
       if (!createdSession?.id) {
         throw new Error(t('s2.spinGame.errorCreateFailed'));
       }
-      setCurrentSession(createdSession);
-      notifySessionChange(createdSession);
 
       let initialPlayers = [];
       const canAutoJoin =
@@ -578,20 +577,28 @@ export default function SpinGame({
                   avatar_url: myKnown?.avatar_url || user?.avatar_url || null,
                 },
               ]);
-              setPlayers(initialPlayers);
             }
           }
         } catch {
           // Best-effort creator seat auto-join; manual Join button remains available if skipped
         }
       }
-      if (!initialPlayers.length) {
-        setPlayers([]);
-      }
+
+      // Apply session + initial Seat #1 players atomically so UI never flashes an empty wheel card
+      snapshotReqSeqRef.current += 1;
+      setPlayers(initialPlayers);
+      setCurrentSession(createdSession);
+      notifySessionChange(createdSession);
+      releasedViaTimeout = true;
+      setTimeout(() => {
+        creatingRef.current = false;
+      }, 350);
     } catch (err) {
       setErrorMsg(err?.message || t('s2.spinGame.errorCreateFailed'));
     } finally {
-      creatingRef.current = false;
+      if (!releasedViaTimeout) {
+        creatingRef.current = false;
+      }
       setCreating(false);
     }
   };
@@ -708,9 +715,9 @@ export default function SpinGame({
     const winnerMidAngle = winnerSeatIdx * anglePerSlice + anglePerSlice / 2;
     const pointerAngle = -Math.PI / 2;
     const targetAngle = (((pointerAngle - winnerMidAngle) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-    const extraSpins = (6 + Math.floor(Math.random() * 4)) * 2 * Math.PI;
+    const extraSpins = (13 + Math.floor(Math.random() * 4)) * 2 * Math.PI;
     const targetRotation = extraSpins + targetAngle;
-    const duration = 5000;
+    const duration = 8000;
 
     animatedSpinSessionIdRef.current = String(currentSession.id);
     channelRef.current?.send({
@@ -774,7 +781,7 @@ export default function SpinGame({
   }
 
   const cardShellClass = inlineStage
-    ? `fixed left-1/2 -translate-x-1/2 bottom-[calc(env(safe-area-inset-bottom,0px)+4.5rem)] sm:top-[128px] sm:bottom-auto z-[75] w-[calc(100%-4.75rem)] max-w-[292px] max-h-[min(420px,calc(100dvh-10.5rem))] rounded-3xl ${
+    ? `fixed inset-x-0 mx-auto bottom-[calc(env(safe-area-inset-bottom,0px)+4.5rem)] sm:top-[96px] sm:bottom-auto z-[75] w-[calc(100%-4.75rem)] max-w-[292px] max-h-[min(500px,calc(100dvh-6.5rem))] rounded-3xl ${
         showRoomLb ? 'bg-slate-950/85' : 'bg-slate-950/35'
       } border border-amber-300/35 shadow-[0_8px_24px_rgba(0,0,0,0.32)] flex flex-col overflow-hidden pointer-events-auto`
     : 'relative w-full max-w-md max-h-[86vh] rounded-3xl bg-slate-950 border border-amber-400/30 shadow-2xl flex flex-col overflow-hidden';
@@ -787,7 +794,11 @@ export default function SpinGame({
       onClick={(e) => e.stopPropagation()}
     >
       {staffPractice ? (
-        <div role="status" className="px-3 py-1.5 text-[11px] font-semibold text-teal-100 bg-teal-900/80 border-b border-teal-400/30 relative z-10">
+        <div
+          role="status"
+          title={t('s2.spinGame.staffPracticeBanner')}
+          className="px-2.5 py-1 text-[10px] font-semibold text-teal-100 bg-teal-900/85 border-b border-teal-400/30 truncate relative z-10"
+        >
           {t('s2.spinGame.staffPracticeBanner')}
         </div>
       ) : null}
@@ -898,6 +909,29 @@ export default function SpinGame({
                 🪙 {Number(winnerCoins || 0).toLocaleString()}
               </div>
             </div>
+            <button
+              type="button"
+              data-testid="spin-room-close-result-btn"
+              onClick={() => {
+                if (finishTimeoutRef.current) {
+                  clearTimeout(finishTimeoutRef.current);
+                  finishTimeoutRef.current = null;
+                }
+                setCurrentSession(null);
+                setPlayers([]);
+                setShowResult(false);
+                setWinner(null);
+                setWinnerCoins(0);
+                setRotation(0);
+                setSpinning(false);
+                handledFinishRef.current = null;
+                animatedSpinSessionIdRef.current = null;
+                void loadSnapshot({ silent: true });
+              }}
+              className="mt-1 px-4 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition"
+            >
+              {t('phase10.arcade.closeResultBtn', { defaultValue: 'إغلاق النتيجة' })}
+            </button>
           </div>
         ) : currentSession ? (
           /* Active Room Session */
@@ -931,7 +965,7 @@ export default function SpinGame({
                 players={players}
                 rotation={rotation}
                 prizeCoins={displayNetPrize}
-                size={inlineStage ? 148 : 224}
+                size={inlineStage ? 132 : 208}
                 spinning={spinning}
                 staffPractice={staffPractice}
               />
@@ -978,44 +1012,55 @@ export default function SpinGame({
 
             {/* Action Buttons */}
             <div className="flex flex-wrap gap-1.5 pt-0.5">
-              {!isJoined && !isFull && currentSession.status === 'waiting' ? (
-                <button
-                  type="button"
-                  onClick={joinSession}
-                  disabled={joining || (!staffPractice && userCoins < sessionEntryCost)}
-                  className="flex-1 min-w-[100px] py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs disabled:opacity-50 transition active:scale-95"
+              {staffPractice && !currentSession.is_staff_practice ? (
+                <div
+                  data-testid="spin-spectator-note"
+                  className="w-full py-1.5 px-2.5 rounded-xl bg-teal-950/75 border border-teal-400/35 text-center text-[11px] font-bold text-teal-200"
                 >
-                  {joining ? (
-                    <Loader2 className="w-4 h-4 animate-spin mx-auto" />
-                  ) : staffPractice ? (
-                    t('s2.spinGame.joinFreePractice')
-                  ) : (
-                    t('s2.spinGame.joinWithCost', { amount: sessionEntryCost.toLocaleString() })
-                  )}
-                </button>
-              ) : null}
+                  {t('phase10.spin.spectatorOnlyNote', { defaultValue: 'وضع المشاهدة فقط (حساب إداري)' })}
+                </div>
+              ) : (
+                <>
+                  {!isJoined && !isFull && currentSession.status === 'waiting' ? (
+                    <button
+                      type="button"
+                      onClick={joinSession}
+                      disabled={joining || (!staffPractice && userCoins < sessionEntryCost)}
+                      className="flex-1 min-w-[100px] py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs disabled:opacity-50 transition active:scale-95"
+                    >
+                      {joining ? (
+                        <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                      ) : staffPractice ? (
+                        t('s2.spinGame.joinFreePractice')
+                      ) : (
+                        t('s2.spinGame.joinWithCost', { amount: sessionEntryCost.toLocaleString() })
+                      )}
+                    </button>
+                  ) : null}
 
-              {isJoined && currentSession.status === 'waiting' ? (
-                <button
-                  type="button"
-                  onClick={leaveSession}
-                  disabled={leaving}
-                  className="flex-1 min-w-[96px] py-2 px-3 rounded-xl bg-slate-900/75 border border-white/25 text-white font-bold text-xs hover:bg-slate-800/85 transition active:scale-95"
-                >
-                  {leaving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.spinGame.leaveAndRefund')}
-                </button>
-              ) : null}
+                  {isJoined && currentSession.status === 'waiting' ? (
+                    <button
+                      type="button"
+                      onClick={leaveSession}
+                      disabled={leaving}
+                      className="flex-1 min-w-[96px] py-2 px-3 rounded-xl bg-slate-900/75 border border-white/25 text-white font-bold text-xs hover:bg-slate-800/85 transition active:scale-95"
+                    >
+                      {leaving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.spinGame.leaveAndRefund')}
+                    </button>
+                  ) : null}
 
-              {canModerate && currentSession.status === 'waiting' ? (
-                <button
-                  type="button"
-                  onClick={startSpin}
-                  disabled={spinning || players.length < 2}
-                  className="flex-1 min-w-[100px] py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs disabled:opacity-50 transition active:scale-95"
-                >
-                  {spinning ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.spinGame.spinAction')}
-                </button>
-              ) : null}
+                  {canModerate && currentSession.status === 'waiting' ? (
+                    <button
+                      type="button"
+                      onClick={startSpin}
+                      disabled={spinning || players.length < 2}
+                      className="flex-1 min-w-[100px] py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs disabled:opacity-50 transition active:scale-95"
+                    >
+                      {spinning ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.spinGame.spinAction')}
+                    </button>
+                  ) : null}
+                </>
+              )}
             </div>
 
             {/* Inline Cancel Round Controls (no window.confirm) */}
@@ -1056,13 +1101,13 @@ export default function SpinGame({
           </div>
         ) : canModerate ? (
           /* Luxury Live-Wheel Setup Screen */
-          <div data-testid="spin-game-setup-stage" className="flex flex-col gap-2">
+          <div data-testid="spin-game-setup-stage" className="flex flex-col gap-1.5">
             <div className="relative flex flex-col items-center justify-center py-1 rounded-2xl bg-slate-900/35 border border-amber-300/25">
               <SpinWheelCanvas
                 slots={maxPlayers}
                 players={EMPTY_ARRAY}
                 prizeCoins={setupPreviewPrize}
-                size={inlineStage ? 136 : 200}
+                size={inlineStage ? 132 : 200}
                 staffPractice={staffPractice}
               />
               <div className="mt-1 flex items-center gap-1.5 text-[11px] font-extrabold text-amber-200">

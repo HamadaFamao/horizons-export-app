@@ -36,6 +36,7 @@ import {
   cancelArcadeSpinSession,
   triggerArcadeSpinSession,
   finishArcadeSpinSession,
+  requestArcadeSpinRematch,
   listInvitableArcadeFriends,
   inviteFriendToArcadeSpin,
   fetchLiveGamingRooms,
@@ -118,11 +119,16 @@ export default function GamesArcadePage() {
   const [wheelRotation, setWheelRotation] = useState(0);
   const [isAnimatingSpin, setIsAnimatingSpin] = useState(false);
   const [liveRooms, setLiveRooms] = useState([]);
+  const [countdownSec, setCountdownSec] = useState(null);
+  const [dismissedIds, setDismissedIds] = useState(() => new Set());
 
   const spinFrameRef = useRef(null);
   const animatedSessionRef = useRef(null);
   const autoSettlingRef = useRef(null);
-  const { ensureAudioContext, startSpinSound, stopSpinSound, playResultSound } = useSpinAudio(false);
+  const serverOffsetMsRef = useRef(0);
+  const triggeredAutoStartRef = useRef(null);
+  const lastTickSecRef = useRef(null);
+  const { ensureAudioContext, startSpinSound, stopSpinSound, playResultSound, playCountdownTick } = useSpinAudio(false);
   const spinDepsRef = useRef({});
 
   const refreshWallet = useCallback(async () => {
@@ -143,6 +149,12 @@ export default function GamesArcadePage() {
           focusSessionId: focusedSessionId || urlSessionId || null,
           inviteCode: urlInviteCode || null,
         });
+        if (data?.server_time) {
+          const parsedServer = Date.parse(data.server_time);
+          if (Number.isFinite(parsedServer)) {
+            serverOffsetMsRef.current = parsedServer - Date.now();
+          }
+        }
         setLobby({
           public_sessions: Array.isArray(data?.public_sessions) ? data.public_sessions : [],
           friends_sessions: Array.isArray(data?.friends_sessions) ? data.friends_sessions : [],
@@ -236,6 +248,24 @@ export default function GamesArcadePage() {
     };
   }, [refreshLobby]);
 
+  const unDismissSession = useCallback((id) => {
+    if (!id) return;
+    setDismissedIds((prev) => {
+      if (!prev.has(String(id))) return prev;
+      const next = new Set(prev);
+      next.delete(String(id));
+      return next;
+    });
+  }, []);
+
+  const focusSession = useCallback(
+    (id) => {
+      if (id) unDismissSession(id);
+      setFocusedSessionId(id || null);
+    },
+    [unDismissSession]
+  );
+
   const allKnownSessions = useMemo(() => {
     const map = new Map();
     [...(lobby.public_sessions || []), ...(lobby.friends_sessions || [])].forEach((s) => {
@@ -250,19 +280,27 @@ export default function GamesArcadePage() {
   const joinedSession = useMemo(() => {
     if (!user?.id) return null;
     return (
-      allKnownSessions.find((s) =>
-        (s.players || []).some((p) => String(p.user_id) === String(user.id))
+      allKnownSessions.find(
+        (s) =>
+          (s.status === 'waiting' || s.status === 'spinning') &&
+          !dismissedIds.has(String(s.id)) &&
+          (s.players || []).some((p) => String(p.user_id) === String(user.id))
       ) || null
     );
-  }, [allKnownSessions, user?.id]);
+  }, [allKnownSessions, dismissedIds, user?.id]);
 
   const focusedKnownSession = useMemo(() => {
     if (focusedSessionId) {
+      if (dismissedIds.has(String(focusedSessionId))) return null;
       const found = allKnownSessions.find((s) => String(s.id) === String(focusedSessionId));
       if (found) return found;
     }
-    return lobby.focused_session || null;
-  }, [focusedSessionId, allKnownSessions, lobby.focused_session]);
+    const fallbackFocused = lobby.focused_session || null;
+    if (fallbackFocused?.id && dismissedIds.has(String(fallbackFocused.id))) {
+      return null;
+    }
+    return fallbackFocused;
+  }, [focusedSessionId, allKnownSessions, dismissedIds, lobby.focused_session]);
 
   // Periodic silent lobby sync so open rounds, friend invites & auto-starts stay fresh
   const activeSessionStatus = focusedKnownSession?.status || joinedSession?.status || null;
@@ -283,14 +321,17 @@ export default function GamesArcadePage() {
       return focusedKnownSession;
     }
     const pool = targetMode === 'friends' ? lobby.friends_sessions : lobby.public_sessions;
+    const visiblePool = pool.filter((s) => !dismissedIds.has(String(s.id)));
     if (user?.id) {
-      const joinedInPool = pool.find((s) =>
-        (s.players || []).some((p) => String(p.user_id) === String(user.id))
+      const joinedInPool = visiblePool.find(
+        (s) =>
+          (s.status === 'waiting' || s.status === 'spinning') &&
+          (s.players || []).some((p) => String(p.user_id) === String(user.id))
       );
       if (joinedInPool) return joinedInPool;
     }
-    return pool[0] || null;
-  }, [activeView, modeTab, focusedKnownSession, joinedSession, urlSessionId, lobby.friends_sessions, lobby.public_sessions, user?.id]);
+    return visiblePool.find((s) => s.status === 'waiting' || s.status === 'spinning') || null;
+  }, [activeView, modeTab, focusedKnownSession, joinedSession, dismissedIds, urlSessionId, lobby.friends_sessions, lobby.public_sessions, user?.id]);
 
   spinDepsRef.current = {
     playResultSound,
@@ -299,6 +340,8 @@ export default function GamesArcadePage() {
     refreshWallet,
     startSpinSound,
     stopSpinSound,
+    setFocusedSessionId,
+    setLobby,
   };
 
   // Animate spin smoothly on client using server-picked target_rotation & started_at
@@ -306,6 +349,73 @@ export default function GamesArcadePage() {
   const activeSpinStatus = activeSession?.status || null;
   const activeSpinTargetRot = activeSession?.target_rotation || null;
   const activeSpinStartedAt = activeSession?.started_at || null;
+  const activeAutoStartAt = activeSession?.auto_start_at || null;
+
+  // Keep finished spin focused on stage until user closes or requests rematch
+  useEffect(() => {
+    if (!activeSpinId || activeSpinStatus !== 'spinning') return;
+    if (!focusedSessionId || String(focusedSessionId) !== String(activeSpinId)) {
+      setFocusedSessionId(activeSpinId);
+    }
+  }, [activeSpinId, activeSpinStatus, focusedSessionId]);
+
+  // 4-second pre-spin countdown when a table reaches max_players
+  useEffect(() => {
+    if (!activeSpinId || activeSpinStatus !== 'waiting' || !activeAutoStartAt) {
+      setCountdownSec(null);
+      lastTickSecRef.current = null;
+      return undefined;
+    }
+
+    const updateCountdown = () => {
+      const targetMs = Date.parse(activeAutoStartAt);
+      if (!Number.isFinite(targetMs)) {
+        setCountdownSec(null);
+        return;
+      }
+      const remMs = targetMs - (Date.now() + serverOffsetMsRef.current);
+      const nextSec = Math.max(0, Math.ceil(remMs / 1000));
+      setCountdownSec(nextSec);
+
+      if (nextSec > 0 && nextSec !== lastTickSecRef.current) {
+        lastTickSecRef.current = nextSec;
+        void playCountdownTick();
+      }
+
+      if (remMs <= 0 && triggeredAutoStartRef.current !== activeSpinId) {
+        triggeredAutoStartRef.current = activeSpinId;
+        void triggerArcadeSpinSession(activeSpinId)
+          .then((res) => {
+            if (res?.session?.id) {
+              setLobby((prev) => ({
+                ...prev,
+                focused_session: res.session,
+                public_sessions: (prev.public_sessions || []).map((s) =>
+                  String(s.id) === String(res.session.id) ? res.session : s
+                ),
+                friends_sessions: (prev.friends_sessions || []).map((s) =>
+                  String(s.id) === String(res.session.id) ? res.session : s
+                ),
+              }));
+            }
+            void spinDepsRef.current.refreshLobby?.({ silent: true });
+          })
+          .catch(() => {});
+      }
+    };
+
+    updateCountdown();
+    const initialRemMs = Math.max(
+      0,
+      Date.parse(activeAutoStartAt) - (Date.now() + serverOffsetMsRef.current)
+    );
+    const exactTimeout = setTimeout(updateCountdown, initialRemMs + 15);
+    const interval = setInterval(updateCountdown, 200);
+    return () => {
+      clearTimeout(exactTimeout);
+      clearInterval(interval);
+    };
+  }, [activeSpinId, activeSpinStatus, activeAutoStartAt, playCountdownTick]);
 
   useEffect(() => {
     if (!activeSpinId || activeSpinStatus !== 'spinning' || !activeSpinTargetRot) {
@@ -323,15 +433,15 @@ export default function GamesArcadePage() {
     if (spinFrameRef.current) cancelAnimationFrame(spinFrameRef.current);
     const totalRot = Number(activeSpinTargetRot);
     const startedMs = activeSpinStartedAt ? Date.parse(activeSpinStartedAt) : Date.now();
-    const duration = 4800;
+    const duration = 8500;
 
     setIsAnimatingSpin(true);
-    void spinDepsRef.current.startSpinSound?.();
+    void spinDepsRef.current.startSpinSound?.(8.5);
 
     const step = () => {
       const elapsed = Math.max(0, Date.now() - startedMs);
       const progress = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 4);
+      const eased = 1 - Math.pow(1 - progress, 5);
       setWheelRotation(totalRot * eased);
 
       if (progress < 1) {
@@ -405,7 +515,7 @@ export default function GamesArcadePage() {
         autoJoin: true,
       });
       if (created?.id) {
-        setFocusedSessionId(created.id);
+        focusSession(created.id);
         setModeTab(createMode);
         setActiveView(createMode);
         setBannerNotice(
@@ -454,7 +564,7 @@ export default function GamesArcadePage() {
         }));
       }
       if (matchedId) {
-        setFocusedSessionId(matchedId);
+        focusSession(matchedId);
       }
       setModeTab('public');
       setActiveView('public');
@@ -469,24 +579,87 @@ export default function GamesArcadePage() {
     }
   };
 
-  const applyJoinedSessionState = useCallback((joinedSess, fallbackId = null) => {
-    const resolvedId = joinedSess?.id || fallbackId;
-    if (resolvedId) {
-      setFocusedSessionId(resolvedId);
+  const applyJoinedSessionState = useCallback(
+    (joinedSess, fallbackId = null) => {
+      const resolvedId = joinedSess?.id || fallbackId;
+      if (resolvedId) {
+        focusSession(resolvedId);
+      }
+      if (joinedSess?.id) {
+        setLobby((prev) => {
+          const upsert = (arr = []) => {
+            const exists = arr.some((s) => String(s.id) === String(joinedSess.id));
+            return exists
+              ? arr.map((s) => (String(s.id) === String(joinedSess.id) ? joinedSess : s))
+              : [joinedSess, ...arr];
+          };
+          return {
+            ...prev,
+            focused_session: joinedSess,
+            public_sessions:
+              joinedSess.mode === 'public' ? upsert(prev.public_sessions) : prev.public_sessions || [],
+            friends_sessions:
+              joinedSess.mode === 'friends' ? upsert(prev.friends_sessions) : prev.friends_sessions || [],
+          };
+        });
+      }
+    },
+    [focusSession]
+  );
+
+  const handleDismissStage = useCallback(
+    (sessionId) => {
+      if (sessionId) {
+        setDismissedIds((prev) => {
+          const next = new Set(prev);
+          next.add(String(sessionId));
+          return next;
+        });
+      }
+      if (!sessionId || String(focusedSessionId) === String(sessionId)) {
+        setFocusedSessionId(null);
+      }
+      if (searchParams.has('spin') || searchParams.has('code')) {
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete('spin');
+        nextParams.delete('code');
+        setSearchParams(nextParams, { replace: true });
+      }
+    },
+    [focusedSessionId, searchParams, setSearchParams]
+  );
+
+  const handleRematchSameRound = async (finishedSessionId) => {
+    if (!user?.id || !finishedSessionId || busyAction) return;
+    setErrorMsg('');
+    setBannerNotice('');
+    setBusyAction(true);
+    try {
+      await ensureAudioContext();
+      const res = await requestArcadeSpinRematch(finishedSessionId);
+      if (!res?.success) {
+        if (res?.error === 'not_enough_coins') {
+          throw new Error(
+            t('s2.spinGame.notEnoughCoinsJoin', {
+              amount: Number(activeSession?.entry_cost || 0).toLocaleString(),
+            })
+          );
+        }
+        throw new Error(res?.error || t('s2.spinGame.errorJoinFailed'));
+      }
+      const nextSess = res?.session || null;
+      applyJoinedSessionState(nextSess, nextSess?.id || null);
+      if (nextSess?.mode) {
+        setModeTab(nextSess.mode);
+        setActiveView(nextSess.mode);
+      }
+      await Promise.all([refreshWallet(), refreshLobby({ silent: true })]);
+    } catch (err) {
+      setErrorMsg(err?.message || t('s2.spinGame.errorJoinFailed'));
+    } finally {
+      setBusyAction(false);
     }
-    if (joinedSess?.id) {
-      setLobby((prev) => ({
-        ...prev,
-        focused_session: joinedSess,
-        public_sessions: (prev.public_sessions || []).map((s) =>
-          String(s.id) === String(joinedSess.id) ? joinedSess : s
-        ),
-        friends_sessions: (prev.friends_sessions || []).map((s) =>
-          String(s.id) === String(joinedSess.id) ? joinedSess : s
-        ),
-      }));
-    }
-  }, []);
+  };
 
   const performJoinSession = async (sessionId, code = null) => {
     await ensureAudioContext();
@@ -693,7 +866,34 @@ export default function GamesArcadePage() {
                 </div>
               </div>
             </div>
+            {activeSession.status === 'finished' || (!isJoinedActive && activeSession.status === 'waiting') ? (
+              <button
+                type="button"
+                data-testid="arcade-close-stage-btn"
+                onClick={() => handleDismissStage(activeSession.id)}
+                aria-label={t('phase10.arcade.closeResultBtn', { defaultValue: 'إغلاق النتيجة' })}
+                className="w-8 h-8 rounded-full bg-white/10 hover:bg-rose-500/30 border border-white/15 flex items-center justify-center text-white/80 hover:text-white transition shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            ) : null}
           </div>
+
+          {countdownSec !== null && activeSession.status === 'waiting' ? (
+            <div
+              data-testid="arcade-prespin-countdown"
+              role="status"
+              className="rounded-2xl bg-emerald-500/20 border border-emerald-400/45 px-3 py-2 flex items-center justify-center gap-2 text-xs font-black text-emerald-200 animate-pulse"
+            >
+              <Clock className="w-4 h-4 shrink-0 text-emerald-300" />
+              <span>
+                {t('phase10.arcade.preSpinCountdown', {
+                  sec: Math.max(1, countdownSec),
+                  defaultValue: `اكتمل العدد! تبدأ العجلة خلال ${Math.max(1, countdownSec)} ث...`,
+                })}
+              </span>
+            </div>
+          ) : null}
 
           {activeSession.mode === 'friends' && activeSession.invite_code ? (
             <div className="rounded-2xl bg-purple-500/15 border border-purple-400/30 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
@@ -877,6 +1077,77 @@ export default function GamesArcadePage() {
               ) : null}
             </div>
           ) : null}
+
+          {activeSession.status === 'finished' ? (
+            <div className="space-y-2 pt-1 border-t border-white/10">
+              {activeSession.rematch_session?.status === 'waiting' ? (
+                <div className="rounded-2xl bg-emerald-500/15 border border-emerald-400/35 px-3 py-2 text-[11px] font-bold text-emerald-200 text-center">
+                  {t('phase10.arcade.rematchRequestedBanner', {
+                    count: Number(activeSession.rematch_session.player_count || 0),
+                    max: Number(activeSession.rematch_session.max_players || activeSession.max_players),
+                    defaultValue: `طلب إعادة نفس الجولة متاح (${Number(activeSession.rematch_session.player_count || 0)}/${Number(activeSession.rematch_session.max_players || activeSession.max_players)} انضموا)`,
+                  })}
+                </div>
+              ) : null}
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-testid="arcade-rematch-btn"
+                  disabled={busyAction}
+                  onClick={() => {
+                    const rm = activeSession.rematch_session;
+                    const alreadyInRematch =
+                      rm?.status === 'waiting' &&
+                      user?.id &&
+                      Array.isArray(rm.player_ids) &&
+                      rm.player_ids.some((pid) => String(pid) === String(user.id));
+                    if (alreadyInRematch) {
+                      focusSession(rm.id);
+                      if (rm.mode) {
+                        setModeTab(rm.mode);
+                        setActiveView(rm.mode);
+                      }
+                    } else {
+                      void handleRematchSameRound(activeSession.id);
+                    }
+                  }}
+                  className="flex-1 min-w-[140px] py-2.5 px-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition active:scale-95 disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+                >
+                  <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {activeSession.rematch_session?.status === 'waiting'
+                      ? t('phase10.arcade.acceptRematchBtn', {
+                          count: Number(activeSession.rematch_session.player_count || 0),
+                          max: Number(activeSession.rematch_session.max_players || activeSession.max_players),
+                          defaultValue: `قبول إعادة الجولة (${Number(activeSession.rematch_session.player_count || 0)}/${Number(activeSession.rematch_session.max_players || activeSession.max_players)})`,
+                        })
+                      : t('phase10.arcade.rematchSameRoundBtn', {
+                          defaultValue: 'طلب إعادة نفس الجولة',
+                        })}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="arcade-new-round-btn"
+                  onClick={() => openCreateView(activeSession.mode || 'public')}
+                  className="py-2.5 px-3 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/35 text-amber-200 font-black text-xs transition active:scale-95"
+                >
+                  {t('phase10.arcade.newRoundBtn', { defaultValue: 'جولة بإعدادات جديدة' })}
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="arcade-close-result-btn"
+                  onClick={() => handleDismissStage(activeSession.id)}
+                  className="py-2.5 px-3 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-xs transition active:scale-95"
+                >
+                  {t('phase10.arcade.closeResultBtn', { defaultValue: 'إغلاق النتيجة' })}
+                </button>
+              </div>
+            </div>
+          ) : null}
         </>
       ) : (
         <div className="py-8 text-center flex flex-col items-center gap-3">
@@ -896,6 +1167,53 @@ export default function GamesArcadePage() {
       )}
     </div>
   );
+
+  const renderIncomingInvitesBanner = () =>
+    lobby.my_invites?.length > 0 ? (
+      <div
+        data-testid="arcade-incoming-invites"
+        className="rounded-2xl bg-amber-500/10 border border-amber-400/30 p-3 space-y-2"
+      >
+        <div className="text-xs font-black text-amber-200">
+          {t('phase10.arcade.incomingFriendInvites', { defaultValue: 'دعوات أصدقاء بانتظارك' })}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {lobby.my_invites.map((inv) => (
+            <div
+              key={inv.invite_id}
+              className="flex items-center gap-2.5 rounded-2xl bg-slate-900/90 border border-amber-400/30 px-3 py-2"
+            >
+              <img
+                src={inv.inviter_avatar || FALLBACK_AVATAR}
+                alt={inv.inviter_name}
+                className="w-7 h-7 rounded-full object-cover"
+              />
+              <div className="text-xs">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span className="font-bold text-white">{inv.inviter_name}</span>
+                  {inv.is_rematch ? (
+                    <span className="rounded-full bg-emerald-500/20 border border-emerald-400/35 px-1.5 py-0.5 text-[9px] font-black text-emerald-200">
+                      {t('phase10.arcade.rematchInviteBadge', { defaultValue: 'دعوة إعادة نفس الجولة' })}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="text-[10px] text-amber-300" dir="ltr">
+                  🪙 {Number(inv.entry_cost || 0).toLocaleString()} • {inv.player_count}/{inv.max_players}
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={() => handleJoinSession(inv.session_id, inv.invite_code, inv.mode || 'friends')}
+                className="rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 text-xs font-black disabled:opacity-50"
+              >
+                {t('s2.roomsLobby.join')}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    ) : null;
 
   const renderRoundCardsList = (modeForCreate) => (
     <div className="space-y-3">
@@ -1210,6 +1528,9 @@ export default function GamesArcadePage() {
               </div>
             </section>
 
+            {/* Incoming Invites (Friends & Rematches) */}
+            {renderIncomingInvitesBanner()}
+
             {/* Active Spin Stage shown on hub ONLY if user has an active focused/joined session */}
             {activeSession ? <section>{renderActiveStage()}</section> : null}
 
@@ -1363,9 +1684,12 @@ export default function GamesArcadePage() {
             </div>
 
             {activeView === 'public' ? (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-5">{renderActiveStage()}</div>
-                <div className="lg:col-span-7">{renderRoundCardsList('public')}</div>
+              <div className="space-y-4">
+                {renderIncomingInvitesBanner()}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                  <div className="lg:col-span-5">{renderActiveStage()}</div>
+                  <div className="lg:col-span-7">{renderRoundCardsList('public')}</div>
+                </div>
               </div>
             ) : null}
 
@@ -1403,40 +1727,7 @@ export default function GamesArcadePage() {
                   </div>
                 </form>
 
-                {lobby.my_invites?.length > 0 ? (
-                  <div className="rounded-2xl bg-amber-500/10 border border-amber-400/30 p-3 space-y-2">
-                    <div className="text-xs font-black text-amber-200">
-                      {t('phase10.arcade.incomingFriendInvites', { defaultValue: 'دعوات أصدقاء بانتظارك' })}
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {lobby.my_invites.map((inv) => (
-                        <div
-                          key={inv.invite_id}
-                          className="flex items-center gap-2.5 rounded-2xl bg-slate-900/90 border border-amber-400/30 px-3 py-2"
-                        >
-                          <img
-                            src={inv.inviter_avatar || FALLBACK_AVATAR}
-                            alt={inv.inviter_name}
-                            className="w-7 h-7 rounded-full object-cover"
-                          />
-                          <div className="text-xs">
-                            <div className="font-bold text-white">{inv.inviter_name}</div>
-                            <div className="text-[10px] text-amber-300" dir="ltr">
-                              🪙 {Number(inv.entry_cost || 0).toLocaleString()} • {inv.player_count}/{inv.max_players}
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleJoinSession(inv.session_id, inv.invite_code)}
-                            className="rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 px-3 py-1.5 text-xs font-black"
-                          >
-                            {t('s2.roomsLobby.join')}
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
+                {renderIncomingInvitesBanner()}
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                   <div className="lg:col-span-5">{renderActiveStage()}</div>

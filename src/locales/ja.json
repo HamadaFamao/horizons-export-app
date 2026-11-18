@@ -9613,7 +9613,14 @@
       "autoStartWhenFull": "Starts automatically as soon as all {{max}} players join",
       "hubOpenPublicTitle": "Open Public Rounds Waiting Now",
       "inviteFailed": "Invite failed — retry",
-      "noMatchingPublicRound": "No open public round matches your selected coin range right now. Try a wider range or open a new round!"
+      "noMatchingPublicRound": "No open public round matches your selected coin range right now. Try a wider range or open a new round!",
+      "acceptRematchBtn": "Accept Rematch ({{count}}/{{max}})",
+      "closeResultBtn": "Close Result",
+      "newRoundBtn": "New Round Settings",
+      "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
+      "rematchInviteBadge": "Rematch Invite",
+      "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
+      "rematchSameRoundBtn": "Rematch Same Round"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9632,7 +9639,8 @@
     },
     "spin": {
       "minimize": "Minimize",
-      "backToWheel": "Back to Wheel"
+      "backToWheel": "Back to Wheel",
+      "spectatorOnlyNote": "Spectator mode (staff account)"
     }
   }
 }
