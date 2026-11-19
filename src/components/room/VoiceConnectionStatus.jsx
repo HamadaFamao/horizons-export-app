@@ -39,6 +39,7 @@ export default function VoiceConnectionStatus({
   onEnableAudio,
   musicAutoplayBlocked = false,
   onEnableMusicAudio = null,
+  pauseBackdropBlur = false,
 }) {
   const { t, i18n } = useTranslation();
   const [playerMusicBlocked, setPlayerMusicBlocked] = useState(() =>
@@ -102,7 +103,9 @@ export default function VoiceConnectionStatus({
       {showVoiceBar && (
         <div
           role="status"
-          className="voice-connection-status pointer-events-auto w-full max-w-md rounded-2xl border border-amber-200/80 bg-amber-50/95 px-3 py-2 text-xs sm:text-sm text-amber-900 shadow-lg backdrop-blur-md flex items-center justify-between gap-3"
+          className={`voice-connection-status pointer-events-auto w-full max-w-md rounded-2xl border border-amber-200/80 bg-amber-50/95 px-3 py-2 text-xs sm:text-sm text-amber-900 shadow-lg ${
+            pauseBackdropBlur ? '' : 'backdrop-blur-md '
+          }flex items-center justify-between gap-3`}
         >
           <span className="min-w-0 truncate">{voiceMessage}</span>
           {status === 'connected' && audioBlocked && (
@@ -129,7 +132,9 @@ export default function VoiceConnectionStatus({
       {showMusicPrompt && (
         <div
           role="status"
-          className="voice-music-autoplay-status pointer-events-auto w-full max-w-md rounded-2xl border border-emerald-200/80 bg-emerald-50/95 px-3 py-2 text-xs sm:text-sm text-emerald-900 shadow-lg backdrop-blur-md flex items-center justify-between gap-3"
+          className={`voice-music-autoplay-status pointer-events-auto w-full max-w-md rounded-2xl border border-emerald-200/80 bg-emerald-50/95 px-3 py-2 text-xs sm:text-sm text-emerald-900 shadow-lg ${
+            pauseBackdropBlur ? '' : 'backdrop-blur-md '
+          }flex items-center justify-between gap-3`}
         >
           <span className="min-w-0 truncate">
             {t('s2.roomCore.tapToHearRoomMusic', { defaultValue: 'Tap to hear room music' })}

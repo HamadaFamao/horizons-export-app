@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 export default function PeopleInRoomButton({
   people = [],
   onClick,
+  pauseGpuEffects = false,
 }) {
   const { t } = useTranslation();
   const topPeople = Array.isArray(people) ? people.slice(0, 3) : [];
@@ -12,7 +13,9 @@ export default function PeopleInRoomButton({
   return (
     <button
       onClick={onClick}
-      className="shrink-0 flex items-center gap-1 sm:gap-2 rounded-full bg-black/70 backdrop-blur px-1.5 sm:px-2 py-1 sm:py-1.5 shadow-md hover:bg-black/80 transition"
+      className={`shrink-0 flex items-center gap-1 sm:gap-2 rounded-full ${
+        pauseGpuEffects ? "bg-slate-900/90" : "bg-black/70 backdrop-blur"
+      } px-1.5 sm:px-2 py-1 sm:py-1.5 shadow-md hover:bg-black/80 transition`}
       title={t("s2.roomCore.peopleInRoom")}
       aria-label={t("s2.roomCore.peopleInRoom")}
       type="button"
@@ -35,7 +38,11 @@ export default function PeopleInRoomButton({
               </div>
 
               {index === 0 ? (
-                <span className="absolute -top-1.5 -right-1 sm:-right-1.5 z-40 text-[11px] sm:text-[14px] animate-bounce scale-110 drop-shadow">
+                <span
+                  className={`absolute -top-1.5 -right-1 sm:-right-1.5 z-40 text-[11px] sm:text-[14px] ${
+                    pauseGpuEffects ? "" : "animate-bounce scale-110 drop-shadow"
+                  }`.trim()}
+                >
                   👑
                 </span>
               ) : null}

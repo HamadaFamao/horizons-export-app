@@ -187,6 +187,7 @@ function SpinWheelCanvas({
   staffPractice = false,
   renderer = 'canvas',
   className = '',
+  discRef = null,
 }) {
   const { t } = useTranslation();
   const rawSvgId = useId();
@@ -433,6 +434,15 @@ function SpinWheelCanvas({
       prizeCoins >= 1000
         ? `${(prizeCoins / 1000).toFixed(prizeCoins % 1000 === 0 ? 0 : 1)}K`
         : String(prizeCoins);
+    const slotPlayers = Array.from(
+      { length: totalSlots },
+      (_, i) => players.find((p) => Number(p.seat_number) === i + 1) || null
+    );
+    const clipIndices = showAvatars
+      ? slotPlayers
+          .map((p, idx) => (p?.avatar_url ? idx : -1))
+          .filter((idx) => idx >= 0)
+      : EMPTY_PLAYERS;
 
     return (
       <svg
@@ -442,9 +452,9 @@ function SpinWheelCanvas({
         viewBox={`0 0 ${size} ${size}`}
         className="block select-none"
       >
-        {showAvatars ? (
+        {clipIndices.length > 0 ? (
           <defs>
-            {Array.from({ length: totalSlots }, (_, i) => (
+            {clipIndices.map((i) => (
               <clipPath key={i} id={`${svgIdPrefix}-av-${i}`}>
                 <circle cx="0" cy={avatarCy.toFixed(2)} r={avatarRadius.toFixed(2)} />
               </clipPath>
@@ -463,10 +473,11 @@ function SpinWheelCanvas({
         />
 
         <g
+          ref={discRef}
           data-testid="spin-wheel-disc"
           transform={`rotate(${rotationDeg.toFixed(2)} ${center} ${center})`}
         >
-          {Array.from({ length: totalSlots }, (_, i) => {
+          {slotPlayers.map((player, i) => {
             const startAngle = i * anglePerSlice;
             const endAngle = startAngle + anglePerSlice;
             const x1 = center + sliceRadius * Math.cos(startAngle);
@@ -483,8 +494,6 @@ function SpinWheelCanvas({
             const ay = center + anchorRadius * Math.sin(midAngle);
             const deg = ((midAngle + Math.PI / 2) * 180) / Math.PI;
 
-            const player =
-              players.find((p) => Number(p.seat_number) === i + 1) || null;
             const displayName = player
               ? String(player.name || t('s2.spinGame.fallbackUser')).trim() || t('s2.spinGame.fallbackUser')
               : '';
@@ -492,6 +501,13 @@ function SpinWheelCanvas({
               ? displayName.slice(0, totalSlots >= 8 ? 6 : 8)
               : `#${i + 1}`;
             const initial = player ? displayName.slice(0, 1).toUpperCase() : '';
+            const nameFontSize = totalSlots >= 10 ? 8.5 : totalSlots >= 8 ? 9.5 : 11;
+            const pillWidth = Math.max(24, shortName.length * (totalSlots >= 8 ? 5.2 : 6) + 8);
+            const pillHeight = totalSlots >= 8 ? 12 : 14;
+            const emptyFontSize =
+              size < 150 ? (totalSlots >= 8 ? 8.5 : 9.5) : (totalSlots >= 8 ? 10 : 12);
+            const emptyPillWidth = Math.max(22, shortName.length * (emptyFontSize * 0.65) + 8);
+            const emptyPillHeight = emptyFontSize + 5;
 
             return (
               <g key={i}>
@@ -548,41 +564,52 @@ function SpinWheelCanvas({
                       stroke="rgba(255,255,255,0.9)"
                       strokeWidth="1.1"
                     />
+                    <rect
+                      x={(-pillWidth / 2).toFixed(1)}
+                      y={(nameY - pillHeight / 2).toFixed(1)}
+                      width={pillWidth.toFixed(1)}
+                      height={pillHeight}
+                      rx="4.5"
+                      fill="rgba(15,23,42,0.84)"
+                    />
                     <text
                       x="0"
                       y={nameY.toFixed(2)}
                       textAnchor="middle"
                       dominantBaseline="central"
                       fill="#ffffff"
-                      stroke="#0f172a"
-                      strokeWidth="2.6"
                       style={{
-                        paintOrder: 'stroke',
                         fontWeight: 800,
-                        fontSize: totalSlots >= 10 ? 8.5 : totalSlots >= 8 ? 9.5 : 11,
+                        fontSize: nameFontSize,
                       }}
                     >
                       {shortName}
                     </text>
                   </g>
                 ) : (
-                  <text
-                    x={lx.toFixed(2)}
-                    y={ly.toFixed(2)}
-                    transform={`rotate(${deg.toFixed(2)} ${lx.toFixed(2)} ${ly.toFixed(2)})`}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    fill="#ffffff"
-                    stroke="#0f172a"
-                    strokeWidth="2.4"
-                    style={{
-                      paintOrder: 'stroke',
-                      fontWeight: 800,
-                      fontSize: size < 150 ? (totalSlots >= 8 ? 8.5 : 9.5) : (totalSlots >= 8 ? 10 : 12),
-                    }}
-                  >
-                    {shortName}
-                  </text>
+                  <g transform={`translate(${lx.toFixed(2)} ${ly.toFixed(2)}) rotate(${deg.toFixed(2)})`}>
+                    <rect
+                      x={(-emptyPillWidth / 2).toFixed(1)}
+                      y={(-emptyPillHeight / 2).toFixed(1)}
+                      width={emptyPillWidth.toFixed(1)}
+                      height={emptyPillHeight.toFixed(1)}
+                      rx="4.5"
+                      fill="rgba(15,23,42,0.84)"
+                    />
+                    <text
+                      x="0"
+                      y="0"
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill="#ffffff"
+                      style={{
+                        fontWeight: 800,
+                        fontSize: emptyFontSize,
+                      }}
+                    >
+                      {shortName}
+                    </text>
+                  </g>
                 )}
               </g>
             );
@@ -590,7 +617,7 @@ function SpinWheelCanvas({
         </g>
 
         {Array.from({ length: studCount }, (_, s) => {
-          const a = (Number(rotation) || 0) * 0.25 + (s * Math.PI * 2) / studCount;
+          const a = (s * Math.PI * 2) / studCount;
           const sx = center + (radius + 3) * Math.cos(a);
           const sy = center + (radius + 3) * Math.sin(a);
           return (

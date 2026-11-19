@@ -272,7 +272,7 @@ export function useGiftAudio() {
   return useContext(GiftAudioContext) || DEFAULT_GIFT_AUDIO_CONTEXT;
 }
 
-export function GiftAudioControlPill({ className = '', compact = true }) {
+export function GiftAudioControlPill({ className = '', compact = true, pauseBackdropBlur = false }) {
   const {
     surface,
     contextId,
@@ -389,7 +389,9 @@ export function GiftAudioControlPill({ className = '', compact = true }) {
       data-gift-audio-state={stateBadge}
       data-muted={String(effectiveMuted)}
       data-host-muted={String(hostMuted)}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-full border backdrop-blur-md shadow-sm transition-all duration-200 whitespace-nowrap shrink-0 disabled:opacity-50 ${
+      className={`inline-flex items-center justify-center gap-1.5 rounded-full border ${
+        pauseBackdropBlur ? '' : 'backdrop-blur-md '
+      }shadow-sm transition-all duration-200 whitespace-nowrap shrink-0 disabled:opacity-50 ${
         compact ? 'h-9 px-2.5 text-xs' : 'h-10 px-3.5 text-xs sm:text-sm'
       } ${toneClass} ${className}`.trim()}
     >

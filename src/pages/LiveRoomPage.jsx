@@ -1958,6 +1958,8 @@ useEffect(() => {
     )
   );
   const spinStageExpanded = Boolean((spinStageOpen && !spinMinimized) || (raceStageOpen && !raceMinimized));
+  const spinStageExpandedRef = useRef(false);
+  spinStageExpandedRef.current = spinStageExpanded;
 
   useEffect(() => {
     const videoEl = bgVideoRef.current;
@@ -7369,7 +7371,7 @@ useEffect(() => {
     let mounted = true;
 
     const tick = () => {
-      if (!mounted) return;
+      if (!mounted || spinStageExpandedRef.current) return;
 
       const levels = {};
 
@@ -9526,7 +9528,11 @@ useEffect(() => {
           ref={bgVideoRef}
           src={room.background_url}
           className="fixed inset-0 w-full h-full object-cover pointer-events-none z-0 transition-opacity duration-300"
-          style={{ opacity: bgVisible ? 1 : 0, transition: 'opacity 0.3s ease' }}
+          style={{
+            opacity: spinStageExpanded ? 0 : bgVisible ? 1 : 0,
+            visibility: spinStageExpanded ? 'hidden' : 'visible',
+            transition: 'opacity 0.3s ease',
+          }}
           autoPlay
           loop
           muted
@@ -9535,7 +9541,16 @@ useEffect(() => {
           onError={() => setRoomBackgroundMediaFailed(true)}
         />
       ) : null}
-      {room?.background_url ? <div className="fixed inset-0 bg-black/40 pointer-events-none z-0" style={{ opacity: bgVisible ? 1 : 0, transition: 'opacity 0.3s ease' }} /> : null}
+      {room?.background_url ? (
+        <div
+          className={`fixed inset-0 pointer-events-none z-0 ${
+            spinStageExpanded && isVideoBackground(room.background_url)
+              ? 'bg-slate-950/90'
+              : 'bg-black/40'
+          }`}
+          style={{ opacity: bgVisible ? 1 : 0, transition: 'opacity 0.3s ease' }}
+        />
+      ) : null}
       {roomGiftEffects[0] && <GiftPresentation key={roomGiftEffects[0].id}
         gift={roomGiftEffects[0]} surface="room"
         onComplete={() => setRoomGiftEffects(prev => prev.slice(1))} />}
@@ -9545,7 +9560,7 @@ useEffect(() => {
 
       <div className="relative z-10 flex flex-col h-full overflow-hidden">
       <div className="absolute top-2 sm:top-2.5 end-12 sm:end-14 z-30">
-        <GiftAudioControlPill compact />
+        <GiftAudioControlPill compact pauseBackdropBlur={spinStageExpanded} />
       </div>
       {joinNotifs.length > 0 ? (
         <div className="fixed top-3 left-0 right-0 z-[60] flex justify-center pointer-events-none">
@@ -9553,7 +9568,9 @@ useEffect(() => {
             {joinNotifs.map((n) => (
               <div
                 key={n.id}
-                className="pointer-events-auto bg-white/95 backdrop-blur border shadow-sm rounded-2xl px-3 py-2 flex items-center gap-2"
+                className={`pointer-events-auto bg-white/95 ${
+                  spinStageExpanded ? '' : 'backdrop-blur '
+                }border shadow-sm rounded-2xl px-3 py-2 flex items-center gap-2`}
               >
                 <img
                   src={n.avatar_url || FALLBACK_AVATAR}
@@ -9639,7 +9656,7 @@ useEffect(() => {
         }}
       />
 
-      <VoiceConnectionStatus status={voiceStatus} error={voiceError} onRetry={startVoice} audioBlocked={voiceAudioBlocked} onEnableAudio={async () => {
+      <VoiceConnectionStatus status={voiceStatus} error={voiceError} onRetry={startVoice} audioBlocked={voiceAudioBlocked} pauseBackdropBlur={spinStageExpanded} onEnableAudio={async () => {
         const currentRoom = livekitRoomRef.current;
         if (!currentRoom) return;
         try { await currentRoom.startAudio(); }

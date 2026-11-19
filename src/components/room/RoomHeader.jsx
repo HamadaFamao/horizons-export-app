@@ -33,14 +33,14 @@ function isVideoUrl(url) {
   return /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(String(url || ""));
 }
 
-function RoomAvatarMedia({ src, alt, className = "w-full h-full object-cover", fallback }) {
+function RoomAvatarMedia({ src, alt, className = "w-full h-full object-cover", fallback, pauseVideo = false }) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     setFailed(false);
   }, [src]);
 
-  if (!src || failed) {
+  if (!src || failed || (pauseVideo && isVideoUrl(src))) {
     return fallback;
   }
 
@@ -503,6 +503,7 @@ export default function RoomHeader({
           <RoomAvatarMedia
             src={room?.avatar_url}
             alt={room?.title || t("s2.roomCore.roomInfo")}
+            pauseVideo={pauseBackdropBlur}
             fallback={<Mic className="w-5 h-5 text-slate-500 group-hover:text-indigo-500 transition-colors" />}
           />
         </button>
@@ -527,6 +528,7 @@ export default function RoomHeader({
 
         <PeopleInRoomButton
           people={currentPeopleRanked}
+          pauseGpuEffects={pauseBackdropBlur}
           onClick={() => setShowPeople?.(true)}
         />
 
@@ -538,6 +540,7 @@ export default function RoomHeader({
             <div className="relative z-10 w-full h-full [&>*]:!w-full [&>*]:!h-full [&_button]:!w-full [&_button]:!h-full [&_button]:!rounded-xl [&_button]:!p-0 [&_button]:!flex [&_button]:!items-center [&_button]:!justify-center">
               <MicRequestsButton
                 count={pendingRequests.length}
+                pauseGpuEffects={pauseBackdropBlur}
                 onClick={() => setRequestsOpen?.((prev) => !prev)}
                 className="!w-full !h-full !p-0 !flex !items-center !justify-center !rounded-xl"
               />
@@ -566,7 +569,13 @@ export default function RoomHeader({
           {!pauseBackdropBlur ? (
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/60 to-transparent -translate-x-full animate-shimmer" />
           ) : null}
-          <span className="text-lg sm:text-xl relative z-10 group-hover:animate-bounce drop-shadow-md">🏆</span>
+          <span
+            className={`text-lg sm:text-xl relative z-10 ${
+              pauseBackdropBlur ? "" : "group-hover:animate-bounce drop-shadow-md"
+            }`.trim()}
+          >
+            🏆
+          </span>
         </Button>
 
         {canModerate ? (

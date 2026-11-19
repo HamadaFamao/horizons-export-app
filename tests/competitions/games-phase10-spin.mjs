@@ -2692,8 +2692,8 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     const roomSeatsSrc = readRepoFile('src/components/room/RoomSeats.jsx');
     const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
 
-    assert.match(spinGameSrc, /fixed inset-x-0 bottom-\[4\.75rem\][\s\S]*?z-\[75\]/);
-    assert.doesNotMatch(spinGameSrc, /100dvh/);
+    assert.match(spinGameSrc, /fixed inset-x-0 top-\[76px\][\s\S]*?z-\[75\]/);
+    assert.doesNotMatch(spinGameSrc, /fixed inset-0[\s\S]*?h-\[?100dvh/);
     assert.match(spinGameSrc, /renderer=\{inlineStage \? 'svg' : 'canvas'\}/);
     assert.doesNotMatch(wheelIconSrc, /drop-shadow/);
     assert.doesNotMatch(wheelCanvasSrc, /drop-shadow/);
@@ -3448,7 +3448,7 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     }
   });
 
-  test('Phase 10.9 regression — in-room Spin setup compositor safety + LiveRoom video pause & Spin/Race mutual exclusion', async () => {
+  test('Phase 10.10 regression — eliminate in-room Spin black-card GPU/SVG hazards, scroll jitter, and room re-render/overlay blockers', async () => {
     const dom = installMiniDom();
     const {
       React,
@@ -3506,8 +3506,8 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
               open: true,
               roomJoined: true,
               onClose: () => {},
-              roomId: 'room-109-gpu',
-              user: { id: 'host-109', name: 'Yousef' },
+              roomId: 'room-110-gpu',
+              user: { id: 'host-110', name: 'Yousef' },
               canModerate: true,
               staffPractice: false,
               userCoins: 5000,
@@ -3524,10 +3524,34 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       const stage = host.querySelector('[data-testid="spin-game-stage"]');
       const setupStage = host.querySelector('[data-testid="spin-game-setup-stage"]');
       assert.ok(stage && setupStage, 'Inline Spin setup stage must render cleanly');
-      assert.equal(stage.style.contain, 'layout style');
-      assert.equal(stage.style.isolation, 'isolate');
+      assert.ok((stage.className || '').includes('top-[76px]'), 'Inline Spin stage must top-anchor at top-[76px] to avoid bottom jump');
+      assert.equal((stage.className || '').includes('shadow-['), false, 'Inline Spin stage must NOT apply blurred shadow-[...]');
+      assert.equal(Boolean(stage.style.contain), false, 'Fixed inline Spin stage must NOT set style.contain');
+      assert.equal(Boolean(stage.style.isolation), false, 'Fixed inline Spin stage must NOT set style.isolation');
+
       const headerNode = stage.querySelector('[data-testid="spin-room-leaderboard-btn"]')?.parentNode?.parentNode;
       assert.ok((headerNode?.className || '').includes('z-20'), 'Spin stage header must use z-20');
+
+      const scrollBody = setupStage.parentNode;
+      assert.equal(scrollBody?.style?.overflowAnchor, 'none', 'Scrollable body must disable scroll anchoring jitter');
+
+      const svgWheel = setupStage.querySelector('[data-testid="spin-wheel-svg"]');
+      assert.ok(svgWheel, 'Setup stage must render SVG wheel');
+      assert.equal(svgWheel.querySelectorAll('defs').length, 0, 'Setup SVG wheel without player avatars must emit zero <defs>');
+      assert.equal(svgWheel.querySelectorAll('clipPath').length, 0, 'Setup SVG wheel without player avatars must emit zero <clipPath>');
+      const svgTexts = [...svgWheel.querySelectorAll('text')];
+      assert.equal(
+        svgTexts.some((el) => Boolean(el.getAttribute('stroke')) || el.style?.paintOrder === 'stroke'),
+        false,
+        'SVG wheel <text> elements must NOT use paintOrder: stroke or stroke outlines'
+      );
+
+      const headerIcon = headerNode
+        ?.querySelector('[data-testid="spin-wheel-icon"]')
+        ?.querySelector('svg');
+      assert.ok(headerIcon, 'Stage header must render SpinWheelIcon');
+      assert.equal(headerIcon.querySelectorAll('defs').length, 0, 'Flat header SpinWheelIcon must emit zero <defs> gradients');
+
       const renderedNodes = [
         ...stage.querySelectorAll('div'),
         ...stage.querySelectorAll('button'),
@@ -3543,19 +3567,41 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
         false,
         'Spin stage must avoid animate-bounce'
       );
+      assert.equal(
+        [...setupStage.querySelectorAll('button')].some((el) => (el.className || '').includes('active:scale-95')),
+        false,
+        'Spin setup buttons must avoid active:scale-95 tap transform jitter'
+      );
 
       const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
       const headerSrc = readRepoFile('src/components/room/RoomHeader.jsx');
       const seatsSrc = readRepoFile('src/components/room/RoomSeats.jsx');
       const chatSrc = readRepoFile('src/components/room/RoomChat.jsx');
+      const peopleBtnSrc = readRepoFile('src/components/room/PeopleInRoomButton.jsx');
+      const micReqSrc = readRepoFile('src/components/room/MicRequestsButton.jsx');
+      const giftAudioSrc = readRepoFile('src/contexts/GiftAudioContext.jsx');
+      const voiceStatusSrc = readRepoFile('src/components/room/VoiceConnectionStatus.jsx');
+      const spinWheelCanvasSrc = readRepoFile('src/components/games/SpinWheelCanvas.jsx');
+      const spinGameSrc = readRepoFile('src/components/room/SpinGame.jsx');
+
       assert.match(liveRoomSrc, /bgVideoRef/, 'LiveRoomPage must bind ref to looping room background video');
       assert.match(liveRoomSrc, /videoEl\.pause\?\.\(\)/, 'LiveRoomPage must pause looping background video while game stage is expanded');
-      assert.match(liveRoomSrc, /pauseBackdropBlur=\{spinStageExpanded\}/, 'LiveRoomPage must pass pauseBackdropBlur to header, seats, and chat');
+      assert.match(liveRoomSrc, /visibility:\s*spinStageExpanded\s*\?\s*'hidden'\s*:\s*'visible'/, 'LiveRoomPage must hide video layer during expanded game stage');
+      assert.match(liveRoomSrc, /spinStageExpandedRef\.current/, 'LiveRoomPage must pause 120ms activeSpeakers re-render storm while game stage is expanded');
+      assert.match(liveRoomSrc, /pauseBackdropBlur=\{spinStageExpanded\}/, 'LiveRoomPage must pass pauseBackdropBlur to header, seats, chat, gift pill, and voice status');
       assert.match(liveRoomSrc, /openSpinStage/, 'LiveRoomPage must enforce Spin/Race mutual exclusion');
       assert.match(liveRoomSrc, /openRaceStage/, 'LiveRoomPage must enforce Race/Spin mutual exclusion');
-      assert.match(headerSrc, /pauseBackdropBlur\s*=\s*false/, 'RoomHeader must support pauseBackdropBlur');
+      assert.match(headerSrc, /pauseVideo\s*=\s*false/, 'RoomHeader RoomAvatarMedia must pause video avatars during game stage');
+      assert.match(headerSrc, /pauseGpuEffects=\{pauseBackdropBlur\}/, 'RoomHeader must forward pauseGpuEffects to PeopleInRoomButton & MicRequestsButton');
+      assert.match(peopleBtnSrc, /pauseGpuEffects\s*=\s*false/, 'PeopleInRoomButton must pause backdrop-blur & crown bounce');
+      assert.match(micReqSrc, /pauseGpuEffects\s*=\s*false/, 'MicRequestsButton must pause blur & ping/bounce animations');
+      assert.match(giftAudioSrc, /pauseBackdropBlur\s*=\s*false/, 'GiftAudioControlPill must support pauseBackdropBlur');
+      assert.match(voiceStatusSrc, /pauseBackdropBlur\s*=\s*false/, 'VoiceConnectionStatus must support pauseBackdropBlur');
       assert.match(seatsSrc, /pauseBackdropBlur/, 'RoomSeats must support pauseBackdropBlur');
       assert.match(chatSrc, /pauseGpuEffects/, 'RoomChat must disable backdrop-blur when pauseGpuEffects is active');
+      assert.doesNotMatch(spinWheelCanvasSrc, /paintOrder/, 'SpinWheelCanvas must not use paintOrder stroke');
+      assert.match(spinGameSrc, /wheelDiscRef\.current\.setAttribute\('transform'/, 'Inline SpinGame must rotate SVG disc via DOM ref without 60fps setRotation');
+      assert.match(spinGameSrc, /snapshotLoadedSessionIdRef\.current\s*=\s*String\(createdSession\.id\)/, 'SpinGame createSession must record snapshotLoadedSessionIdRef cleanly');
     } finally {
       await act(async () => {
         root.unmount();

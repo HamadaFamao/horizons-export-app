@@ -5,6 +5,7 @@ export default function SpinWheelIcon({
   size = null,
   live = false,
   spinSlow = false,
+  flat = false,
 }) {
   const sizeClass = className || (size ? '' : 'w-12 h-12');
   const wrapperStyle = size ? { width: size, height: size } : undefined;
@@ -32,6 +33,61 @@ export default function SpinWheelIcon({
       gold: idx % 2 === 0,
     };
   });
+
+  if (flat) {
+    return (
+      <div
+        data-testid="spin-wheel-icon"
+        className={`relative inline-flex items-center justify-center shrink-0 ${sizeClass}`.trim()}
+        style={wrapperStyle}
+      >
+        {live ? (
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full ring-2 ring-amber-400/75 pointer-events-none"
+          />
+        ) : null}
+        <svg viewBox="0 0 100 100" className="w-full h-full" aria-hidden="true">
+          <circle cx="50" cy="52" r="45.5" fill="rgba(15,23,42,0.45)" />
+          <circle cx="50" cy="50" r="45" fill="#1e1b4b" stroke="#f59e0b" strokeWidth="5.5" />
+          <g>
+            {segments.map((seg, idx) => (
+              <path
+                key={idx}
+                d={seg.d}
+                fill={seg.fill}
+                stroke="rgba(255,255,255,0.85)"
+                strokeWidth="1.2"
+              />
+            ))}
+          </g>
+          {studs.map((s, idx) => (
+            <circle
+              key={idx}
+              cx={s.cx}
+              cy={s.cy}
+              r={s.gold ? 1.85 : 1.35}
+              fill={s.gold ? '#fde047' : '#ffffff'}
+            />
+          ))}
+          <circle cx="50" cy="50" r="12.5" fill="#0f172a" stroke="#f59e0b" strokeWidth="2.8" />
+          <circle cx="50" cy="50" r="8.2" fill="#b45309" />
+          <path
+            d="M50 43.8 L51.9 48.1 L56.5 48.5 L53 51.5 L54.1 56 L50 53.6 L45.9 56 L47 51.5 L43.5 48.5 L48.1 48.1 Z"
+            fill="#fffbeb"
+          />
+          <path
+            d="M50 20 L42 6 C41.5 3.8 43.2 2 45.5 2 L54.5 2 C56.8 2 58.5 3.8 58 6 Z"
+            fill="#fde047"
+            stroke="#78350f"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+          <circle cx="50" cy="7.2" r="2.2" fill="#e11d48" />
+        </svg>
+      </div>
+    );
+  }
 
   return (
     <div

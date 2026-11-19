@@ -89,6 +89,7 @@ function SpinGame({
   const [showRoomLb, setShowRoomLb] = useState(false);
 
   const channelRef = useRef(null);
+  const wheelDiscRef = useRef(null);
   const spinFrameRef = useRef(null);
   const finishTimeoutRef = useRef(null);
   const handledFinishRef = useRef(null);
@@ -273,12 +274,21 @@ function SpinGame({
         const progress = Math.min(elapsed / duration, 1);
         const eased = 1 - Math.pow(1 - progress, 5);
         const currentRotation = startRotation + targetRotation * eased;
-        setRotation(currentRotation);
+        rotationRef.current = currentRotation;
+        if (inlineStage && wheelDiscRef.current) {
+          const deg = ((currentRotation * 180) / Math.PI).toFixed(2);
+          wheelDiscRef.current.setAttribute('transform', `rotate(${deg} 106 106)`);
+        } else {
+          setRotation(currentRotation);
+        }
 
         if (progress < 1) {
           spinFrameRef.current = requestAnimationFrame(animate);
         } else {
           spinFrameRef.current = null;
+          if (inlineStage) {
+            setRotation(currentRotation);
+          }
           stopSpinSound();
           onDone?.();
         }
@@ -286,7 +296,7 @@ function SpinGame({
 
       spinFrameRef.current = requestAnimationFrame(animate);
     },
-    [startSpinSound, stopSpinSound]
+    [inlineStage, startSpinSound, stopSpinSound]
   );
 
   const handleFinishedSession = useCallback(
@@ -355,7 +365,7 @@ function SpinGame({
     if (!open || !roomId || !roomJoined) return;
     setErrorMsg('');
     setConfirmCancel(false);
-    void loadSnapshot({ silent: Boolean(initialSessionRef.current) });
+    void loadSnapshot({ silent: Boolean(currentSessionRef.current || initialSessionRef.current) });
   }, [open, roomId, roomJoined, staffPractice, loadSnapshot]);
 
   // Room session Realtime channel (stable dependency list — no churn on session create)
@@ -607,6 +617,7 @@ function SpinGame({
 
       // Apply session + initial Seat #1 players atomically so UI never flashes an empty wheel card
       snapshotReqSeqRef.current += 1;
+      snapshotLoadedSessionIdRef.current = String(createdSession.id);
       setPlayers(initialPlayers);
       setCurrentSession(createdSession);
       notifySessionChange(createdSession);
@@ -830,9 +841,9 @@ function SpinGame({
   };
 
   const cardShellClass = inlineStage
-    ? `pointer-events-auto fixed inset-x-0 bottom-[4.75rem] sm:bottom-auto sm:top-[88px] mx-auto z-[75] w-[calc(100%-2rem)] max-w-[340px] rounded-3xl ${
+    ? `pointer-events-auto fixed inset-x-0 top-[76px] sm:top-[88px] mx-auto z-[75] w-[calc(100%-2rem)] max-w-[340px] rounded-3xl ${
         showRoomLb ? 'bg-slate-950/[0.92]' : 'bg-slate-950/45'
-      } border border-amber-300/40 shadow-[0_10px_28px_rgba(0,0,0,0.45)] flex flex-col`
+      } border-2 border-amber-300/50 ring-1 ring-black/45 flex flex-col`
     : 'relative w-full max-w-md max-h-[86vh] rounded-3xl bg-slate-950 border border-amber-400/30 shadow-2xl flex flex-col overflow-hidden';
 
   const stageBody = (
@@ -840,7 +851,6 @@ function SpinGame({
       data-testid="spin-game-stage"
       dir={isRtl ? 'rtl' : 'ltr'}
       className={cardShellClass}
-      style={inlineStage ? { contain: 'layout style', isolation: 'isolate' } : undefined}
       onClick={(e) => e.stopPropagation()}
     >
       {staffPractice ? (
@@ -860,7 +870,12 @@ function SpinGame({
         }`}
       >
         <div className="flex items-center gap-1.5 min-w-0">
-          <SpinWheelIcon className="w-7 h-7 shrink-0" live={Boolean(currentSession)} spinSlow={spinning} />
+          <SpinWheelIcon
+            className="w-7 h-7 shrink-0"
+            live={Boolean(currentSession)}
+            spinSlow={inlineStage ? false : spinning}
+            flat={inlineStage}
+          />
           <div className="min-w-0">
             <div className="font-black text-white text-xs sm:text-sm truncate leading-tight">
               {t('s2.spinGame.title')}
@@ -943,8 +958,9 @@ function SpinGame({
 
       <div
         className={`relative z-10 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 hide-scrollbar rounded-b-3xl ${
-          inlineStage ? 'max-h-[74vh]' : ''
+          inlineStage ? 'max-h-[calc(100dvh-10rem)]' : ''
         }`}
+        style={{ overflowAnchor: 'none' }}
       >
         {showRoomLb ? (
           <ArcadeLeaderboardPanel
@@ -953,7 +969,7 @@ function SpinGame({
             backLabel={t('phase10.spin.backToWheel', { defaultValue: 'العودة للعجلة' })}
           />
         ) : loading ? (
-          <div className="flex items-center justify-center py-8">
+          <div className="flex items-center justify-center py-8 min-h-[280px]">
             <Loader2 className="w-6 h-6 animate-spin text-amber-400" />
           </div>
         ) : showResult && winner ? (
@@ -1036,6 +1052,7 @@ function SpinGame({
                 spinning={spinning}
                 staffPractice={staffPractice}
                 renderer={inlineStage ? 'svg' : 'canvas'}
+                discRef={inlineStage ? wheelDiscRef : null}
               />
             </div>
 
@@ -1103,7 +1120,7 @@ function SpinGame({
                       type="button"
                       onClick={joinSession}
                       disabled={joining || (!staffPractice && userCoins < sessionEntryCost)}
-                      className="flex-1 min-w-[100px] py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs disabled:opacity-50 transition active:scale-95"
+                      className="flex-1 min-w-[100px] py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs disabled:opacity-50 transition-colors"
                     >
                       {joining ? (
                         <Loader2 className="w-4 h-4 animate-spin mx-auto" />
@@ -1120,7 +1137,7 @@ function SpinGame({
                       type="button"
                       onClick={leaveSession}
                       disabled={leaving}
-                      className="flex-1 min-w-[96px] py-2 px-3 rounded-xl bg-slate-900/75 border border-white/25 text-white font-bold text-xs hover:bg-slate-800/85 transition active:scale-95"
+                      className="flex-1 min-w-[96px] py-2 px-3 rounded-xl bg-slate-900/75 border border-white/25 text-white font-bold text-xs hover:bg-slate-800/85 transition-colors"
                     >
                       {leaving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.spinGame.leaveAndRefund')}
                     </button>
@@ -1132,7 +1149,7 @@ function SpinGame({
                       data-testid="spin-game-start-btn"
                       onClick={startSpin}
                       disabled={spinning || startingSpin}
-                      className={`flex-1 min-w-[100px] py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs disabled:opacity-50 transition active:scale-95 ${
+                      className={`flex-1 min-w-[100px] py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs disabled:opacity-50 transition-colors ${
                         players.length < 2 ? 'opacity-80' : ''
                       }`}
                     >
@@ -1210,7 +1227,7 @@ function SpinGame({
                     key={n}
                     type="button"
                     onClick={() => setMaxPlayers(n)}
-                    className={`py-1 rounded-xl font-black text-xs transition active:scale-95 ${
+                    className={`py-1 rounded-xl font-black text-xs transition-colors ${
                       maxPlayers === n
                         ? 'bg-amber-500 text-slate-950 border border-amber-300'
                         : 'bg-slate-900/75 border border-white/20 text-white hover:bg-slate-800/85'
@@ -1233,7 +1250,7 @@ function SpinGame({
                     key={c}
                     type="button"
                     onClick={() => setEntryCost(c)}
-                    className={`py-1 rounded-xl font-bold text-xs transition active:scale-95 ${
+                    className={`py-1 rounded-xl font-bold text-xs transition-colors ${
                       entryCost === c
                         ? 'bg-amber-500 text-slate-950 border border-amber-300'
                         : 'bg-slate-900/75 border border-white/20 text-white hover:bg-slate-800/85'
@@ -1250,7 +1267,7 @@ function SpinGame({
               type="button"
               onClick={createSession}
               disabled={creating}
-              className="w-full py-2 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition active:scale-95 disabled:opacity-50"
+              className="w-full py-2 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition-colors disabled:opacity-50"
             >
               {creating ? (
                 <Loader2 className="w-4 h-4 animate-spin mx-auto" />
