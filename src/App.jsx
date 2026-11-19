@@ -286,6 +286,45 @@ function AppContent() {
   usePageVisibility();
 
   const { user } = useAuth();
+  const { activeRoomId } = useMiniRoom();
+  const location = useLocation();
+  const pendingSwReloadRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !import.meta.env.PROD || !('serviceWorker' in navigator)) {
+      return undefined;
+    }
+    const handleControllerChange = () => {
+      if (document.querySelector('[data-persistent-voice-host]')) {
+        pendingSwReloadRef.current = true;
+      }
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
+    return () => {
+      navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !import.meta.env.PROD || !('serviceWorker' in navigator)) {
+      return;
+    }
+    if (
+      !activeRoomId &&
+      !location.pathname.startsWith('/rooms/') &&
+      !document.querySelector('[data-persistent-voice-host]')
+    ) {
+      if (pendingSwReloadRef.current) {
+        pendingSwReloadRef.current = false;
+        window.location.reload();
+        return;
+      }
+      navigator.serviceWorker
+        .getRegistration?.()
+        .then((reg) => reg?.update?.().catch(() => {}))
+        .catch(() => {});
+    }
+  }, [location.pathname, activeRoomId]);
 
   useEffect(() => {
     const initUser = async () => {

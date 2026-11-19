@@ -42,6 +42,7 @@ async function cleanupExistingChannel(topic) {
 
 export default function SpinGame({
   staffPractice = false,
+  roomJoined = true,
   open,
   onClose,
   roomId,
@@ -75,6 +76,7 @@ export default function SpinGame({
   const [joining, setJoining] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [startingSpin, setStartingSpin] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [soundMuted, setSoundMuted] = useState(() => {
@@ -206,7 +208,7 @@ export default function SpinGame({
 
   const loadSnapshot = useCallback(
     async ({ silent = false } = {}) => {
-      if (!roomId || creatingRef.current) return;
+      if (!roomId || !roomJoined || creatingRef.current) return;
       const seq = ++snapshotReqSeqRef.current;
       if (!silent && !currentSessionRef.current && !initialSessionRef.current) {
         setLoading(true);
@@ -250,7 +252,7 @@ export default function SpinGame({
         setLoading(false);
       }
     },
-    [roomId, staffPractice, hydratePlayerProfiles, loadPlayers, notifySessionChange]
+    [roomId, roomJoined, staffPractice, hydratePlayerProfiles, loadPlayers, notifySessionChange]
   );
 
   const runSpinAnimation = useCallback(
@@ -350,11 +352,11 @@ export default function SpinGame({
 
   // Fast open: fetch single RPC snapshot immediately (zero sequential waterfall)
   useEffect(() => {
-    if (!open || !roomId) return;
+    if (!open || !roomId || !roomJoined) return;
     setErrorMsg('');
     setConfirmCancel(false);
     void loadSnapshot({ silent: Boolean(initialSessionRef.current) });
-  }, [open, roomId, staffPractice, loadSnapshot]);
+  }, [open, roomId, roomJoined, staffPractice, loadSnapshot]);
 
   // Room session Realtime channel (stable dependency list — no churn on session create)
   useEffect(() => {
@@ -534,6 +536,7 @@ export default function SpinGame({
       finishTimeoutRef.current = null;
     }
     setSpinning(false);
+    setStartingSpin(false);
     setShowResult(false);
     setWinner(null);
     setWinnerCoins(0);
@@ -702,30 +705,41 @@ export default function SpinGame({
   };
 
   const startSpin = async () => {
-    if (!currentSession?.id || !canModerate) return;
+    if (!currentSession?.id || !canModerate || spinning || startingSpin) return;
     setErrorMsg('');
     if (players.length < 2) {
       setErrorMsg(t('s2.spinGame.needMinPlayersToSpin'));
       return;
     }
 
-    await ensureAudioContext();
-    const { data: started, error: startError } = await supabase.rpc('start_spin_session', {
-      p_session_id: currentSession.id,
-    });
-    if (startError || !started?.success) {
-      setErrorMsg(t('s2.spinGame.errorSpinStartFailed'));
-      return;
-    }
-
-    let winnerPlayer = players.find((pl) => String(pl.user_id) === String(started.winner_id));
-    if (!winnerPlayer) {
-      const reloaded = await loadPlayers(currentSession.id);
-      winnerPlayer = reloaded.find((pl) => String(pl.user_id) === String(started.winner_id));
-      if (!winnerPlayer) {
-        setErrorMsg(t('s2.spinGame.errorGameChanged'));
+    setStartingSpin(true);
+    let started = null;
+    let winnerPlayer = null;
+    try {
+      await ensureAudioContext();
+      const { data, error: startError } = await supabase.rpc('start_spin_session', {
+        p_session_id: currentSession.id,
+      });
+      if (startError || !data?.success) {
+        setErrorMsg(t('s2.spinGame.errorSpinStartFailed'));
         return;
       }
+      started = data;
+
+      winnerPlayer = players.find((pl) => String(pl.user_id) === String(started.winner_id));
+      if (!winnerPlayer) {
+        const reloaded = await loadPlayers(currentSession.id);
+        winnerPlayer = reloaded.find((pl) => String(pl.user_id) === String(started.winner_id));
+        if (!winnerPlayer) {
+          setErrorMsg(t('s2.spinGame.errorGameChanged'));
+          return;
+        }
+      }
+    } catch {
+      setErrorMsg(t('s2.spinGame.errorSpinStartFailed'));
+      return;
+    } finally {
+      setStartingSpin(false);
     }
 
     const slots = Math.max(2, Number(currentSession.max_players) || 4);
@@ -799,8 +813,24 @@ export default function SpinGame({
     );
   }
 
+  const handleCloseStage = () => {
+    setShowRoomLb(false);
+    const sid = currentSession?.id || null;
+    if (
+      sid &&
+      currentSession?.status === 'waiting' &&
+      canModerate &&
+      String(currentSession.created_by) === String(user?.id) &&
+      players.length <= 1 &&
+      !cancelling
+    ) {
+      void cancelSession();
+    }
+    onClose?.(sid);
+  };
+
   const cardShellClass = inlineStage
-    ? `pointer-events-auto relative w-[calc(100%-3.5rem)] max-w-[292px] rounded-3xl ${
+    ? `pointer-events-auto fixed inset-x-0 bottom-[4.75rem] sm:bottom-auto sm:top-[88px] mx-auto z-[75] w-[calc(100%-3.5rem)] max-w-[292px] rounded-3xl ${
         showRoomLb ? 'bg-slate-950/90' : 'bg-slate-950/45'
       } border border-amber-300/40 shadow-[0_10px_28px_rgba(0,0,0,0.45)] flex flex-col`
     : 'relative w-full max-w-md max-h-[86vh] rounded-3xl bg-slate-950 border border-amber-400/30 shadow-2xl flex flex-col overflow-hidden';
@@ -889,10 +919,7 @@ export default function SpinGame({
           <button
             type="button"
             data-testid="spin-game-close-btn"
-            onClick={() => {
-              setShowRoomLb(false);
-              onClose?.();
-            }}
+            onClick={handleCloseStage}
             aria-label={t('s2.spinGame.close')}
             className="w-9 h-9 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-rose-500/30 transition"
           >
@@ -1050,6 +1077,15 @@ export default function SpinGame({
               })}
             </div>
 
+            {currentSession.status === 'waiting' && players.length < 2 ? (
+              <div
+                data-testid="spin-waiting-players-hint"
+                className="rounded-xl bg-amber-500/15 border border-amber-300/30 px-2.5 py-1 text-center text-[11px] font-bold text-amber-200"
+              >
+                {t('s2.spinGame.needMinPlayersToSpin')}
+              </div>
+            ) : null}
+
             {/* Action Buttons */}
             <div className="flex flex-wrap gap-1.5 pt-0.5">
               {staffPractice && !currentSession.is_staff_practice ? (
@@ -1092,11 +1128,14 @@ export default function SpinGame({
                   {canModerate && currentSession.status === 'waiting' ? (
                     <button
                       type="button"
+                      data-testid="spin-game-start-btn"
                       onClick={startSpin}
-                      disabled={spinning || players.length < 2}
-                      className="flex-1 min-w-[100px] py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs disabled:opacity-50 transition active:scale-95"
+                      disabled={spinning || startingSpin}
+                      className={`flex-1 min-w-[100px] py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs disabled:opacity-50 transition active:scale-95 ${
+                        players.length < 2 ? 'opacity-80' : ''
+                      }`}
                     >
-                      {spinning ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.spinGame.spinAction')}
+                      {spinning || startingSpin ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('s2.spinGame.spinAction')}
                     </button>
                   ) : null}
                 </>
@@ -1231,24 +1270,14 @@ export default function SpinGame({
   );
 
   if (inlineStage) {
-    return (
-      <div
-        className="fixed inset-0 z-[75] pointer-events-none flex items-end sm:items-start justify-center pb-[4.5rem] sm:pt-[88px] px-3"
-        dir={isRtl ? 'rtl' : 'ltr'}
-      >
-        {stageBody}
-      </div>
-    );
+    return stageBody;
   }
 
   return (
     <div
       className="fixed inset-0 z-[85] bg-black/65 flex items-center justify-center p-4"
       dir={isRtl ? 'rtl' : 'ltr'}
-      onClick={() => {
-        setShowRoomLb(false);
-        onClose?.();
-      }}
+      onClick={handleCloseStage}
     >
       {stageBody}
     </div>

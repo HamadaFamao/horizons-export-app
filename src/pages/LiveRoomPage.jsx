@@ -1534,22 +1534,33 @@ useEffect(() => {
     setShowSpinGame(false);
     setSpinMinimized(false);
     setDismissedSpinSessionId(null);
-    let q = supabase
+    supabase
       .from('room_spin_sessions')
       .select('*')
       .eq('room_id', roomId)
-      .in('status', ['waiting', 'spinning']);
-    if (!staffPractice) {
-      q = q.eq('is_staff_practice', false);
-    } else {
-      q = q.order('is_staff_practice', { ascending: false });
-    }
-    q.order('created_at', { ascending: false })
+      .eq('is_staff_practice', false)
+      .in('status', ['waiting', 'spinning'])
+      .order('created_at', { ascending: false })
       .limit(1)
       .maybeSingle()
       .then(({ data }) => { if (active) setActiveSpinSession(data || null); });
     return () => { active = false; };
-  }, [roomId, staffPractice]);
+  }, [roomId]);
+  useEffect(() => {
+    if (!roomId || !isJoinedToRoom) return undefined;
+    let active = true;
+    supabase
+      .rpc('get_room_spin_snapshot', {
+        p_room_id: roomId,
+        p_staff_practice: false,
+      })
+      .then(({ data, error }) => {
+        if (!active || error || !data || typeof data !== 'object') return;
+        setActiveSpinSession(data.session || null);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [roomId, isJoinedToRoom]);
   const [pkSeatA, setPkSeatA] = useState("");
   const [pkSeatB, setPkSeatB] = useState("");
   const [pkDuration, setPkDuration] = useState(5);
@@ -1887,7 +1898,10 @@ useEffect(() => {
   const canManageRoomGames = Boolean(isOwner || isRoomAdmin || isMod);
   const isMicOpenMode = micMode === "open";
   const spinStageOpen = Boolean(
-    showSpinGame || (Boolean(activeSpinSession?.id) && dismissedSpinSessionId !== activeSpinSession.id)
+    isJoinedToRoom && (
+      showSpinGame ||
+      (Boolean(activeSpinSession?.id) && String(dismissedSpinSessionId) !== String(activeSpinSession.id))
+    )
   );
   const spinStageExpanded = Boolean(spinStageOpen && !spinMinimized);
 
@@ -5854,6 +5868,10 @@ useEffect(() => {
     exitCompletedRef.current = true;
     const operation = (async () => {
       setLeaveRoomOpen(false);
+      setShowSpinGame(false);
+      setSpinMinimized(false);
+      setActiveSpinSession(null);
+      setDismissedSpinSessionId(null);
       isMinimizedRef.current = false;
       miniRoomActiveRef.current = false;
       if (pkScoreSyncTimerRef.current) {
@@ -7761,7 +7779,7 @@ useEffect(() => {
         },
         async (payload) => {
           const session = payload?.new;
-          if (session?.id && Boolean(session.is_staff_practice) && !staffPracticeRef.current) return;
+          if (session?.id && Boolean(session.is_staff_practice)) return;
           if (session?.status === 'waiting' ||
               session?.status === 'spinning') {
             setActiveSpinSession(session);
@@ -9979,11 +9997,13 @@ useEffect(() => {
       />
 
       <SpinGame
-        key={`${user?.id}:${staffPractice}`}
-        staffPractice={staffPractice}
+        key={user?.id || 'guest'}
+        staffPractice={false}
+        roomJoined={isJoinedToRoom}
         open={spinStageOpen}
-        onClose={() => {
-          if (activeSpinSession?.id) setDismissedSpinSessionId(activeSpinSession.id);
+        onClose={(closedSessionId) => {
+          const sid = closedSessionId || activeSpinSession?.id || null;
+          if (sid) setDismissedSpinSessionId(String(sid));
           setShowSpinGame(false);
           setSpinMinimized(false);
         }}

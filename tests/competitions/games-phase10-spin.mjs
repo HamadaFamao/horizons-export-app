@@ -799,10 +799,9 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
         'Must subscribe to spin room channel once without looping'
       );
       const inlineStage = host.querySelector('[data-testid="spin-game-stage"]');
-      const stageWrapper = inlineStage?.parentNode;
       assert.ok(
-        stageWrapper && stageWrapper.className.includes('fixed') && stageWrapper.className.includes('z-[75]') && stageWrapper.className.includes('pointer-events-none'),
-        'Must wrap inline stage in pass-through fixed z-[75] container'
+        inlineStage && inlineStage.className.includes('fixed') && inlineStage.className.includes('z-[75]') && !inlineStage.className.includes('inset-0'),
+        'Must anchor compact inline stage directly at fixed z-[75] without fullscreen inset-0'
       );
       assert.ok(inlineStage && inlineStage.className.includes('bg-slate-950/45'), 'Must render sheer translucent bg-slate-950/45');
       assert.ok(!inlineStage.className.includes('overflow-hidden'), 'Inline stage card must not apply overflow-hidden');
@@ -1775,8 +1774,7 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       });
 
       const stage = host.querySelector('[data-testid="spin-game-stage"]');
-      const stageFrame = stage?.parentNode;
-      assert.ok(stageFrame && stageFrame.className.includes('z-[75]'), 'Inline SpinGame frame must use z-[75]');
+      assert.ok(stage && stage.className.includes('z-[75]'), 'Inline SpinGame stage must use z-[75]');
       assert.ok(
         stage &&
           stage.className.includes('bg-slate-950/45') &&
@@ -2694,7 +2692,7 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     const roomSeatsSrc = readRepoFile('src/components/room/RoomSeats.jsx');
     const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
 
-    assert.match(spinGameSrc, /fixed inset-0 z-\[75\] pointer-events-none/);
+    assert.match(spinGameSrc, /fixed inset-x-0 bottom-\[4\.75rem\][\s\S]*?z-\[75\]/);
     assert.doesNotMatch(spinGameSrc, /100dvh/);
     assert.match(spinGameSrc, /renderer=\{inlineStage \? 'svg' : 'canvas'\}/);
     assert.doesNotMatch(wheelIconSrc, /drop-shadow/);
@@ -2776,13 +2774,45 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     const root = createRoot(host);
 
     try {
-      // 1. Visitor (canModerate: false) observing active regular room round as staff account sees spectator note & never setup controls
+      // 1a. Unified room SpinGame (staffPractice: false as passed by LiveRoomPage) lets visitor Lala join RoomOwner round & never shows setup
       await act(async () => {
         root.render(
           React.createElement(
             I18nextProvider,
             { i18n: i18nInst },
             React.createElement(SpinGame, {
+              key: 'visitor-unified',
+              open: true,
+              onClose: () => {},
+              roomId: 'room-other',
+              user: { id: 'staff-visitor', name: 'Lala' },
+              canModerate: false,
+              staffPractice: false,
+              userCoins: 50000,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 30));
+      });
+
+      assert.equal(host.querySelector('[data-testid="spin-game-setup-stage"]'), null, 'Visitors must never see round creation setup');
+      assert.equal(host.querySelector('[data-testid="spin-spectator-note"]'), null, 'Unified room SpinGame must not block visitor join with spectator note');
+      assert.ok(host.textContent.includes('RoomOwner'), 'Visitor must see occupied seats of room live round');
+      const joinBtn = host.querySelectorAll('button').find((b) => b.textContent.includes('100'));
+      assert.ok(joinBtn, 'Visitor must see Join button with entry cost (100)');
+
+      // 1b. Explicit staffPractice: true observing a regular non-practice round still renders spectator note guard
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              key: 'visitor-spectator-explicit',
               open: true,
               onClose: () => {},
               roomId: 'room-other',
@@ -2799,10 +2829,7 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       await act(async () => {
         await new Promise((r) => setTimeout(r, 30));
       });
-
-      assert.equal(host.querySelector('[data-testid="spin-game-setup-stage"]'), null, 'Visitors must never see round creation setup');
-      assert.ok(host.querySelector('[data-testid="spin-spectator-note"]'), 'Staff visitor observing regular round sees spectator note');
-      assert.ok(host.textContent.includes('RoomOwner'), 'Visitor must see occupied seats of room live round');
+      assert.ok(host.querySelector('[data-testid="spin-spectator-note"]'), 'Explicit staffPractice=true observing regular round still renders spectator note');
 
       // 2. Visitor opening SpinGame when room has no active round sees wait-for-host message, never setup screen
       snapshotMode = 'empty';
@@ -2818,7 +2845,7 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
               roomId: 'room-other',
               user: { id: 'staff-visitor', name: 'Lala' },
               canModerate: false,
-              staffPractice: true,
+              staffPractice: false,
               userCoins: 50000,
               inlineStage: true,
               minimized: false,
@@ -3078,6 +3105,175 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       assert.ok(host.textContent.includes('OwnerHydrated'), 'Updating initialSession while SpinGame is open must hydrate Seat #1 player');
     } finally {
       globalThis.__PHASE10_TEST_AUTH__ = prevTestAuth;
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('Phase 10.5 regression — inline SpinGame omits fullscreen inset-0, explains 2-player start, auto-cancels solo host on X, and wires room departure cleanup', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      I18nextProvider,
+      i18next,
+      initReactI18next,
+      SpinGame,
+      supabase,
+    } = bundle;
+
+    const arJson = JSON.parse(readRepoFile('src/locales/ar.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'ar',
+      fallbackLng: 'ar',
+      resources: { ar: { translation: arJson } },
+    });
+
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+
+    const soloSession = {
+      id: 'room-sess-105',
+      room_id: 'room-105',
+      created_by: 'host-105',
+      max_players: 4,
+      entry_cost: 100,
+      platform_fee_percent: 10,
+      status: 'waiting',
+      is_staff_practice: false,
+    };
+
+    const rpcCalls = [];
+    let closedSessionId = null;
+
+    supabase.rpc = async (fn, params) => {
+      rpcCalls.push({ fn, params });
+      if (fn === 'get_room_spin_snapshot') {
+        return {
+          data: {
+            session: soloSession,
+            players: [
+              { id: 'sp-host', session_id: 'room-sess-105', user_id: 'host-105', seat_number: 1, name: 'Host105' },
+            ],
+          },
+          error: null,
+        };
+      }
+      if (fn === 'cancel_spin_session') {
+        return { data: { success: true, replayed: false }, error: null };
+      }
+      if (fn === 'get_spin_leaderboard_summary' || fn === 'get_games_arcade_leaderboard') {
+        return { data: [], error: null };
+      }
+      if (fn === 'get_arcade_honor_and_rewards') {
+        return { data: { settings: { rank_rewards: [] }, honor_podium: [] }, error: null };
+      }
+      return { data: null, error: null };
+    };
+    supabase.from = () => ({
+      select() { return this; },
+      eq() { return this; },
+      in() { return this; },
+      is() { return this; },
+      order() { return this; },
+      limit() { return this; },
+      maybeSingle: async () => ({ data: soloSession, error: null }),
+      then: (cb) => cb({ data: [], error: null }),
+    });
+    supabase.channel = () => ({
+      on() { return this; },
+      subscribe() { return this; },
+      unsubscribe() { return Promise.resolve('ok'); },
+    });
+    supabase.removeChannel = () => {};
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              open: true,
+              roomJoined: true,
+              onClose: (sid) => { closedSessionId = sid; },
+              roomId: 'room-105',
+              user: { id: 'host-105', name: 'Host105' },
+              canModerate: true,
+              staffPractice: false,
+              userCoins: 5000,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      const stage = host.querySelector('[data-testid="spin-game-stage"]');
+      assert.ok(stage, 'SpinGame inline stage must mount directly');
+      assert.equal(stage.parentNode, host, 'Inline SpinGame must mount directly without any wrapper div');
+      assert.equal(
+        host.querySelectorAll('div').some((d) => String(d.className || '').includes('fixed inset-0')),
+        false,
+        'Inline SpinGame must NEVER render a full-screen fixed inset-0 overlay'
+      );
+      assert.ok(stage.className.includes('fixed inset-x-0'), 'Inline SpinGame must anchor only its compact stage shell');
+
+      const waitHint = host.querySelector('[data-testid="spin-waiting-players-hint"]');
+      assert.ok(waitHint && waitHint.textContent.includes(arJson.s2.spinGame.needMinPlayersToSpin));
+
+      const startBtn = host.querySelector('[data-testid="spin-game-start-btn"]');
+      assert.ok(startBtn, 'Start button must be present for moderator');
+      assert.equal(Boolean(startBtn.disabled), false, 'Start button must stay clickable with 1 player so alert explains requirement');
+
+      await act(async () => {
+        startBtn.click();
+      });
+      const alertBox = host.querySelector('[role="alert"]');
+      assert.ok(alertBox && alertBox.textContent.includes(arJson.s2.spinGame.needMinPlayersToSpin), 'Clicking Start with <2 players must show needMinPlayersToSpin alert');
+
+      const closeBtn = host.querySelector('[data-testid="spin-game-close-btn"]');
+      assert.ok(closeBtn);
+      await act(async () => {
+        closeBtn.click();
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 25));
+      });
+
+      assert.equal(closedSessionId, 'room-sess-105', 'Close button must pass active session id to onClose');
+      const cancelCall = rpcCalls.find((c) => c.fn === 'cancel_spin_session');
+      assert.equal(cancelCall?.params?.p_session_id, 'room-sess-105', 'Solo host clicking X must auto-cancel & refund waiting round');
+      assert.equal(cancelCall?.params?.p_user_id, 'host-105');
+
+      const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
+      assert.match(liveRoomSrc, /<SpinGame[\s\S]*?staffPractice={false}[\s\S]*?roomJoined={isJoinedToRoom}/);
+
+      const migSql = readRepoFile('supabase/migrations/20261119010500_phase10_5_room_spin_unified_and_exit_cleanup.sql');
+      assert.match(migSql, /cleanup_room_games_on_departure/);
+      assert.match(migSql, /CREATE OR REPLACE FUNCTION public\.leave_live_room[\s\S]*?cleanup_room_games_on_departure/);
+      assert.match(migSql, /CREATE OR REPLACE FUNCTION famo_private\.evict_user_other_rooms[\s\S]*?cleanup_room_games_on_departure/);
+      assert.match(migSql, /CREATE OR REPLACE FUNCTION public\.cleanup_stale_live_room_participants[\s\S]*?cleanup_room_games_on_departure/);
+      assert.match(migSql, /CREATE OR REPLACE FUNCTION public\.get_room_spin_snapshot[\s\S]*?cleanup_room_games_on_departure/);
+    } finally {
       await act(async () => {
         root.unmount();
       });
