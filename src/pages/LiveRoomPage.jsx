@@ -1903,7 +1903,7 @@ useEffect(() => {
       (Boolean(activeSpinSession?.id) && String(dismissedSpinSessionId) !== String(activeSpinSession.id))
     )
   );
-  const spinStageExpanded = Boolean(spinStageOpen && !spinMinimized);
+  const spinStageExpanded = Boolean((spinStageOpen && !spinMinimized) || showRaceGame);
 
   const pendingRequests = micRequests.filter((r) => String(r.status || "").toLowerCase() === "pending");
   const myPendingRequest = user?.id ? pendingRequests.find((r) => String(r.user_id) === String(user.id)) : null;
@@ -4872,6 +4872,22 @@ useEffect(() => {
     } catch (_) {}
 
     try {
+      const { data: raceSession } = await supabase
+        .from("room_race_sessions")
+        .select("id")
+        .eq("room_id", roomId)
+        .eq("is_staff_practice", false)
+        .eq("status", "playing")
+        .maybeSingle();
+      if (raceSession?.id) {
+        await supabase.rpc("resign_race_game", {
+          p_session_id: raceSession.id,
+          p_user_id: user.id,
+        });
+      }
+    } catch (_) {}
+
+    try {
       const { error: rpcErr } = await supabase.rpc("leave_live_room", {
         p_room_id: roomId
       });
@@ -5869,6 +5885,7 @@ useEffect(() => {
     const operation = (async () => {
       setLeaveRoomOpen(false);
       setShowSpinGame(false);
+      setShowRaceGame(false);
       setSpinMinimized(false);
       setActiveSpinSession(null);
       setDismissedSpinSessionId(null);
@@ -10098,13 +10115,16 @@ useEffect(() => {
       />
 
       <RaceGame
-        key={`${user?.id}:${staffPractice}`}
-        staffPractice={staffPractice}
-        open={showRaceGame}
+        key={user?.id || 'guest'}
+        staffPractice={false}
+        roomJoined={isJoinedToRoom}
+        open={Boolean(isJoinedToRoom && showRaceGame)}
         onClose={() => setShowRaceGame(false)}
         roomId={roomId}
         user={user}
         canModerate={canManageRoomGames}
+        activeParticipants={(activeParticipants || []).filter((p) => !p?.is_demo_visitor)}
+        participantsMap={participantsMap}
         userCoins={userWalletCoins}
         onCoinsUpdated={() => {
           if (user?.id) {
