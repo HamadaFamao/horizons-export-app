@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const EMPTY_PLAYERS = [];
@@ -189,6 +189,8 @@ export default function SpinWheelCanvas({
   className = '',
 }) {
   const { t } = useTranslation();
+  const rawSvgId = useId();
+  const svgIdPrefix = rawSvgId.replace(/[^a-zA-Z0-9_-]/g, '');
   const canvasRef = useRef(null);
   const imageCache = useRef({});
   const drawRef = useRef(() => {});
@@ -415,7 +417,18 @@ export default function SpinWheelCanvas({
     const labelRadius = radius * (totalSlots >= 8 ? 0.69 : 0.62);
     const rotationDeg = ((Number(rotation) || 0) * 180) / Math.PI;
     const studCount = Math.max(12, totalSlots * 2);
-    const hubRadius = Math.max(17, Math.round(size * 0.13));
+    const hubRadius = Math.max(18, Math.round(size * 0.135));
+    const showAvatars = size >= 150;
+    const avatarSize =
+      totalSlots >= 10
+        ? Math.max(20, Math.round(size * 0.11))
+        : totalSlots >= 8
+          ? Math.max(22, Math.round(size * 0.125))
+          : Math.max(28, Math.round(size * 0.155));
+    const avatarRadius = avatarSize / 2;
+    const avatarCy = -avatarRadius * 0.42;
+    const anchorRadius = radius * (totalSlots >= 8 ? 0.68 : 0.62);
+    const nameY = avatarCy + avatarRadius + (totalSlots >= 8 ? 8.5 : 10.5);
     const compactPrize =
       prizeCoins >= 1000
         ? `${(prizeCoins / 1000).toFixed(prizeCoins % 1000 === 0 ? 0 : 1)}K`
@@ -429,6 +442,16 @@ export default function SpinWheelCanvas({
         viewBox={`0 0 ${size} ${size}`}
         className="block select-none"
       >
+        {showAvatars ? (
+          <defs>
+            {Array.from({ length: totalSlots }, (_, i) => (
+              <clipPath key={i} id={`${svgIdPrefix}-av-${i}`}>
+                <circle cx="0" cy={avatarCy.toFixed(2)} r={avatarRadius.toFixed(2)} />
+              </clipPath>
+            ))}
+          </defs>
+        ) : null}
+
         <circle cx={center} cy={center} r={radius + 4.5} fill="#0f172a" />
         <circle
           cx={center}
@@ -456,13 +479,19 @@ export default function SpinWheelCanvas({
             const midAngle = startAngle + anglePerSlice / 2;
             const lx = center + labelRadius * Math.cos(midAngle);
             const ly = center + labelRadius * Math.sin(midAngle);
+            const ax = center + anchorRadius * Math.cos(midAngle);
+            const ay = center + anchorRadius * Math.sin(midAngle);
             const deg = ((midAngle + Math.PI / 2) * 180) / Math.PI;
 
             const player =
               players.find((p) => Number(p.seat_number) === i + 1) || null;
-            const label = player
-              ? String(player.name || t('s2.spinGame.fallbackUser')).slice(0, 7)
+            const displayName = player
+              ? String(player.name || t('s2.spinGame.fallbackUser')).trim() || t('s2.spinGame.fallbackUser')
+              : '';
+            const shortName = player
+              ? displayName.slice(0, totalSlots >= 8 ? 6 : 8)
               : `#${i + 1}`;
+            const initial = player ? displayName.slice(0, 1).toUpperCase() : '';
 
             return (
               <g key={i}>
@@ -472,23 +501,89 @@ export default function SpinWheelCanvas({
                   stroke="rgba(255,255,255,0.88)"
                   strokeWidth="1.4"
                 />
-                <text
-                  x={lx.toFixed(2)}
-                  y={ly.toFixed(2)}
-                  transform={`rotate(${deg.toFixed(2)} ${lx.toFixed(2)} ${ly.toFixed(2)})`}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="#ffffff"
-                  stroke="#0f172a"
-                  strokeWidth="2.4"
-                  style={{
-                    paintOrder: 'stroke',
-                    fontWeight: 800,
-                    fontSize: size < 150 ? (totalSlots >= 8 ? 8.5 : 9.5) : 11,
-                  }}
-                >
-                  {label}
-                </text>
+                {player && showAvatars ? (
+                  <g transform={`translate(${ax.toFixed(2)} ${ay.toFixed(2)}) rotate(${deg.toFixed(2)})`}>
+                    <circle
+                      cx="0"
+                      cy={avatarCy.toFixed(2)}
+                      r={(avatarRadius + 1.8).toFixed(2)}
+                      fill="#ffffff"
+                    />
+                    <circle
+                      cx="0"
+                      cy={avatarCy.toFixed(2)}
+                      r={avatarRadius.toFixed(2)}
+                      fill="#1e293b"
+                    />
+                    <text
+                      x="0"
+                      y={avatarCy.toFixed(2)}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill="#fef3c7"
+                      style={{
+                        fontWeight: 900,
+                        fontSize: Math.max(9, Math.round(avatarRadius * 0.92)),
+                      }}
+                    >
+                      {initial}
+                    </text>
+                    {player.avatar_url ? (
+                      <image
+                        data-testid={`spin-wheel-avatar-${i + 1}`}
+                        href={player.avatar_url}
+                        x={(-avatarRadius).toFixed(2)}
+                        y={(avatarCy - avatarRadius).toFixed(2)}
+                        width={avatarSize}
+                        height={avatarSize}
+                        preserveAspectRatio="xMidYMid slice"
+                        clipPath={`url(#${svgIdPrefix}-av-${i})`}
+                      />
+                    ) : null}
+                    <circle
+                      cx="0"
+                      cy={avatarCy.toFixed(2)}
+                      r={avatarRadius.toFixed(2)}
+                      fill="none"
+                      stroke="rgba(255,255,255,0.9)"
+                      strokeWidth="1.1"
+                    />
+                    <text
+                      x="0"
+                      y={nameY.toFixed(2)}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill="#ffffff"
+                      stroke="#0f172a"
+                      strokeWidth="2.6"
+                      style={{
+                        paintOrder: 'stroke',
+                        fontWeight: 800,
+                        fontSize: totalSlots >= 10 ? 8.5 : totalSlots >= 8 ? 9.5 : 11,
+                      }}
+                    >
+                      {shortName}
+                    </text>
+                  </g>
+                ) : (
+                  <text
+                    x={lx.toFixed(2)}
+                    y={ly.toFixed(2)}
+                    transform={`rotate(${deg.toFixed(2)} ${lx.toFixed(2)} ${ly.toFixed(2)})`}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill="#ffffff"
+                    stroke="#0f172a"
+                    strokeWidth="2.4"
+                    style={{
+                      paintOrder: 'stroke',
+                      fontWeight: 800,
+                      fontSize: size < 150 ? (totalSlots >= 8 ? 8.5 : 9.5) : (totalSlots >= 8 ? 10 : 12),
+                    }}
+                  >
+                    {shortName}
+                  </text>
+                )}
               </g>
             );
           })}
@@ -525,7 +620,7 @@ export default function SpinWheelCanvas({
           fill={prizeCoins > 0 && !staffPractice ? '#fcd34d' : '#fbbf24'}
           style={{
             fontWeight: 900,
-            fontSize: size < 150 ? 9 : 10,
+            fontSize: size >= 180 ? 11.5 : 9.5,
           }}
         >
           {prizeCoins > 0 && !staffPractice ? compactPrize : '★'}

@@ -830,7 +830,7 @@ export default function SpinGame({
   };
 
   const cardShellClass = inlineStage
-    ? `pointer-events-auto fixed inset-x-0 bottom-[4.75rem] sm:bottom-auto sm:top-[88px] mx-auto z-[75] w-[calc(100%-3.5rem)] max-w-[292px] rounded-3xl ${
+    ? `pointer-events-auto fixed inset-x-0 bottom-[4.75rem] sm:bottom-auto sm:top-[88px] mx-auto z-[75] w-[calc(100%-2.5rem)] max-w-[332px] rounded-3xl ${
         showRoomLb ? 'bg-slate-950/90' : 'bg-slate-950/45'
       } border border-amber-300/40 shadow-[0_10px_28px_rgba(0,0,0,0.45)] flex flex-col`
     : 'relative w-full max-w-md max-h-[86vh] rounded-3xl bg-slate-950 border border-amber-400/30 shadow-2xl flex flex-col overflow-hidden';
@@ -942,7 +942,7 @@ export default function SpinGame({
 
       <div
         className={`relative z-10 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2 hide-scrollbar rounded-b-3xl ${
-          inlineStage ? 'max-h-[68vh]' : ''
+          inlineStage ? 'max-h-[74vh]' : ''
         }`}
       >
         {showRoomLb ? (
@@ -1031,7 +1031,7 @@ export default function SpinGame({
                 players={players}
                 rotation={rotation}
                 prizeCoins={displayNetPrize}
-                size={inlineStage ? 122 : 208}
+                size={inlineStage ? 212 : 232}
                 spinning={spinning}
                 staffPractice={staffPractice}
                 renderer={inlineStage ? 'svg' : 'canvas'}
@@ -1186,7 +1186,7 @@ export default function SpinGame({
                 slots={maxPlayers}
                 players={EMPTY_ARRAY}
                 prizeCoins={setupPreviewPrize}
-                size={inlineStage ? 118 : 200}
+                size={inlineStage ? 156 : 208}
                 staffPractice={staffPractice}
                 renderer={inlineStage ? 'svg' : 'canvas'}
               />

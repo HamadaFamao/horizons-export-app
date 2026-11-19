@@ -3285,4 +3285,156 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       dom.restore();
     }
   });
+
+  test('Phase 10.6 regression — In-room SVG Spin Wheel enlarges to >=200px and renders circular player avatars with names', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      I18nextProvider,
+      i18next,
+      initReactI18next,
+      SpinGame,
+      supabase,
+    } = bundle;
+
+    const arJson = JSON.parse(readRepoFile('src/locales/ar.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'ar',
+      fallbackLng: 'ar',
+      resources: { ar: { translation: arJson } },
+    });
+
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+
+    const liveSession = {
+      id: 'room-sess-106',
+      room_id: 'room-106',
+      created_by: 'user-106-a',
+      max_players: 4,
+      entry_cost: 200,
+      platform_fee_percent: 10,
+      status: 'waiting',
+      is_staff_practice: false,
+    };
+
+    supabase.rpc = async (fn) => {
+      if (fn === 'get_room_spin_snapshot') {
+        return {
+          data: {
+            session: liveSession,
+            players: [
+              {
+                id: 'sp-1',
+                session_id: 'room-sess-106',
+                user_id: 'user-106-a',
+                seat_number: 1,
+                name: 'Yousef',
+                avatar_url: 'https://cdn.example/u1.png',
+              },
+              {
+                id: 'sp-2',
+                session_id: 'room-sess-106',
+                user_id: 'user-106-b',
+                seat_number: 2,
+                name: 'Lala',
+                avatar_url: null,
+              },
+            ],
+          },
+          error: null,
+        };
+      }
+      if (fn === 'get_spin_leaderboard_summary' || fn === 'get_games_arcade_leaderboard') {
+        return { data: [], error: null };
+      }
+      if (fn === 'get_arcade_honor_and_rewards') {
+        return { data: { settings: { rank_rewards: [] }, honor_podium: [] }, error: null };
+      }
+      return { data: null, error: null };
+    };
+    supabase.from = () => ({
+      select() { return this; },
+      eq() { return this; },
+      in() { return this; },
+      is() { return this; },
+      order() { return this; },
+      limit() { return this; },
+      maybeSingle: async () => ({ data: liveSession, error: null }),
+      then: (cb) => cb({ data: [], error: null }),
+    });
+    supabase.channel = () => ({
+      on() { return this; },
+      subscribe() { return this; },
+      unsubscribe() { return Promise.resolve('ok'); },
+    });
+    supabase.removeChannel = () => {};
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              open: true,
+              roomJoined: true,
+              onClose: () => {},
+              roomId: 'room-106',
+              user: { id: 'user-106-a', name: 'Yousef' },
+              canModerate: true,
+              staffPractice: false,
+              userCoins: 5000,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      const svg = host.querySelector('[data-testid="spin-wheel-svg"]');
+      assert.ok(svg, 'Active in-room wheel must render pure SVG');
+      assert.ok(
+        Number(svg.getAttribute('width')) >= 200,
+        `Expected in-room Spin Wheel width >= 200, got ${svg.getAttribute('width')}`
+      );
+
+      const avatarImg = host.querySelector('[data-testid="spin-wheel-avatar-1"]');
+      assert.ok(avatarImg, 'Seat #1 with avatar_url must render circular SVG <image>');
+      assert.equal(avatarImg.getAttribute('href'), 'https://cdn.example/u1.png');
+
+      const clipAttr = avatarImg.getAttribute('clip-path') || '';
+      const clipMatch = clipAttr.match(/^url\(#([^)]+)\)$/);
+      assert.ok(clipMatch, `Expected url(#...) clip-path on SVG avatar, got ${clipAttr}`);
+      const clipEl = svg.querySelector(`#${clipMatch[1]}`) || host.querySelectorAll('clipPath').find((c) => c.id === clipMatch[1]);
+      assert.ok(clipEl && clipEl.querySelector('circle'), 'Matching circular <clipPath> must exist inside SVG <defs>');
+
+      assert.equal(host.querySelector('[data-testid="spin-wheel-avatar-2"]'), null, 'Seat #2 without avatar_url must render clean fallback initial without <image>');
+      const svgTexts = [...svg.querySelectorAll('text')].map((el) => el.textContent);
+      assert.ok(svgTexts.includes('Yousef'), 'SVG wheel must display Seat #1 player name');
+      assert.ok(svgTexts.includes('Lala'), 'SVG wheel must display Seat #2 player name');
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
 });
