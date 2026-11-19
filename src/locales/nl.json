@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "Kies spel",
+      "spinGameTitle": "Rad van Fortuin",
+      "raceGameTitle": "Slangen en Ladders",
+      "raceSubtitle": "Speel Slangen en Ladders openbaar of met vrienden — 15s beurten & 2v2-teams.",
+      "raceCreateBtn": "Racetafel aanmaken",
+      "raceInviteTitle": "Vrienden uitnodigen voor Slangen en Ladders",
+      "raceTeamModeBadge": "Team 2v2",
+      "raceAutoRolling": "Tijd om! Automatisch gooien...",
+      "raceStartBtn": "Race starten"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "Rad van Fortuin, Slangen en Ladders en spraakroom-spellen — doe nu mee!",
+      "title": "Famo Spellenarcade",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "Spraakrooms",
+      "playNow": "Nu spelen",
+      "openTablesCount": "{{count}} Open",
+      "raceCardDesc": "Gooi de dobbelsteen, klim ladders op naar 100",
+      "spinCardDesc": "Draai aan het prijzenrad en win de pot",
+      "ludoCardDesc": "Klassieke race met 4 pionnen in rooms",
+      "triviaCardDesc": "Snelle live quizgevechten in rooms",
+      "slotsCardDesc": "Draai aan de geluksrollen in rooms",
+      "crackCardDesc": "Breek gouden eieren voor muntprijzen"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "Minimaliseren",
+      "backToBoard": "Terug naar bord",
+      "spectatorOnlyNote": "Toeschouwersmodus (stafaccount)",
+      "turnTimerLabel": "Beurt {{sec}}s",
+      "climbingLadder": "Ladder opklimmen!",
+      "slidingSnake": "Via slang omlaag!",
+      "rematchSameGroup": "Rematch zelfde groep",
+      "acceptRematch": "Doe mee aan rematch ({{count}}/{{max}})",
+      "rematchReadyBanner": "Rematch open voor deze groep ({{count}}/{{max}} deelnemers)"
     }
   }
 }

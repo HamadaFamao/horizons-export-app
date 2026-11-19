@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "ゲームを選択",
+      "spinGameTitle": "スピンホイール",
+      "raceGameTitle": "スネーク＆ラダー",
+      "raceSubtitle": "公開またはフレンドとスネーク＆ラダー対戦 — 15秒ターン＆2v2チーム戦。",
+      "raceCreateBtn": "レース卓を作成",
+      "raceInviteTitle": "スネーク＆ラダーにフレンドを招待",
+      "raceTeamModeBadge": "チーム 2v2",
+      "raceAutoRolling": "時間切れ！自動ロール中...",
+      "raceStartBtn": "レース開始"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "スピンホイール、スネーク＆ラダー、ボイスルームゲーム — 今すぐ参加！",
+      "title": "Famo ゲームアーケード",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "ボイスルーム",
+      "playNow": "今すぐプレイ",
+      "openTablesCount": "{{count}} 募集中",
+      "raceCardDesc": "サイコロを振ってハシゴを登り100を目指そう",
+      "spinCardDesc": "ホイールを回してコインポットを獲得",
+      "ludoCardDesc": "ルームで楽しむ定番4コマボードレース",
+      "triviaCardDesc": "ルームでのスピーディなライブクイズ対決",
+      "slotsCardDesc": "ルーム内でラッキースロットを回そう",
+      "crackCardDesc": "金の卵を割ってコイン賞品をゲット"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "最小化",
+      "backToBoard": "ボードに戻る",
+      "spectatorOnlyNote": "観戦モード（スタッフアカウント）",
+      "turnTimerLabel": "残り {{sec}}秒",
+      "climbingLadder": "ハシゴを登っています！",
+      "slidingSnake": "ヘビで滑っています！",
+      "rematchSameGroup": "同じグループで再戦",
+      "acceptRematch": "再戦に参加 ({{count}}/{{max}})",
+      "rematchReadyBanner": "このグループの再戦を受付中 ({{count}}/{{max}} 参加)"
     }
   }
 }

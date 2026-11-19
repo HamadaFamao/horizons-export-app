@@ -693,9 +693,13 @@ export async function loadHomeCrushShowcase(limit = 12) {
   return [];
 }
 
-async function loadHomeGamesShowcase() {
-  const [lobbyRes, boardRes] = await Promise.allSettled([
+export async function loadHomeGamesShowcase() {
+  const [spinLobbyRes, raceLobbyRes, boardRes] = await Promise.allSettled([
     supabase.rpc('list_arcade_spin_lobby', {
+      p_focus_session_id: null,
+      p_invite_code: null,
+    }),
+    supabase.rpc('list_arcade_race_lobby', {
       p_focus_session_id: null,
       p_invite_code: null,
     }),
@@ -705,21 +709,45 @@ async function loadHomeGamesShowcase() {
     }),
   ]);
 
-  const lobbyData =
-    lobbyRes.status === 'fulfilled' && !lobbyRes.value?.error
-      ? lobbyRes.value.data || {}
+  const spinLobbyData =
+    spinLobbyRes.status === 'fulfilled' && !spinLobbyRes.value?.error
+      ? spinLobbyRes.value.data || {}
+      : {};
+  const raceLobbyData =
+    raceLobbyRes.status === 'fulfilled' && !raceLobbyRes.value?.error
+      ? raceLobbyRes.value.data || {}
       : {};
   const leaders =
     boardRes.status === 'fulfilled' && !boardRes.value?.error && Array.isArray(boardRes.value.data)
       ? boardRes.value.data
       : [];
 
-  const openRounds = Array.isArray(lobbyData.public_sessions)
-    ? lobbyData.public_sessions
-        .filter((s) => s && (s.status === 'waiting' || s.status === 'spinning'))
-        .slice(0, 4)
-        .map((s) => ({ kind: 'round', ...s }))
+  const waitingSpin = Array.isArray(spinLobbyData.public_sessions)
+    ? spinLobbyData.public_sessions.filter(
+        (s) => s && (s.status === 'waiting' || s.status === 'spinning')
+      )
     : [];
+  const waitingRace = Array.isArray(raceLobbyData.public_sessions)
+    ? raceLobbyData.public_sessions.filter(
+        (s) => s && (s.status === 'waiting' || s.status === 'playing')
+      )
+    : [];
+
+  const openSpinRounds = waitingSpin
+    .slice(0, 4)
+    .map((s) => ({ kind: 'round', game: 'spin', ...s }));
+  const openRaceRounds = waitingRace
+    .slice(0, 4)
+    .map((s) => ({ kind: 'round', game: 'race', ...s }));
+
+  const gameEntries = [
+    { kind: 'game_entry', game: 'spin', open_count: waitingSpin.length },
+    { kind: 'game_entry', game: 'race', open_count: waitingRace.length },
+    { kind: 'game_entry', game: 'ludo', open_count: 0 },
+    { kind: 'game_entry', game: 'trivia', open_count: 0 },
+    { kind: 'game_entry', game: 'slots', open_count: 0 },
+    { kind: 'game_entry', game: 'crack', open_count: 0 },
+  ];
 
   const leaderCards = leaders.slice(0, 3).map((row, idx) => ({
     kind: 'leader',
@@ -728,7 +756,9 @@ async function loadHomeGamesShowcase() {
   }));
 
   return [
-    ...openRounds,
+    ...gameEntries,
+    ...openRaceRounds,
+    ...openSpinRounds,
     { kind: 'quick_join', min_cost: 100, max_cost: 500 },
     { kind: 'friends' },
     ...leaderCards,

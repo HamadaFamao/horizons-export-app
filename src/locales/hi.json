@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "गेम चुनें",
+      "spinGameTitle": "स्पिन व्हील",
+      "raceGameTitle": "सांप और सीढ़ी",
+      "raceSubtitle": "पब्लिक मोड या दोस्तों के साथ सांप और सीढ़ी खेलें — 15 सेकंड की बारी और 2v2 टीम।",
+      "raceCreateBtn": "रेस टेबल बनाएं",
+      "raceInviteTitle": "सांप और सीढ़ी में दोस्तों को बुलाएं",
+      "raceTeamModeBadge": "टीम 2v2",
+      "raceAutoRolling": "समय समाप्त! ऑटो-रोल...",
+      "raceStartBtn": "रेस शुरू करें"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "स्पिन व्हील, सांप और सीढ़ी, और वॉइस रूम चुनौतियां — अभी खेलें!",
+      "title": "फैमो गेम्स आर्केड",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "वॉइस रूम्स",
+      "playNow": "अभी खेलें",
+      "openTablesCount": "{{count}} खुली",
+      "raceCardDesc": "पासा फेंकें, सीढ़ी चढ़ें और 100 तक पहुंचें",
+      "spinCardDesc": "इनामी पहिया घुमाएं और कॉइन्स जीतें",
+      "ludoCardDesc": "कमरे में क्लासिक 4-गोटी बोर्ड रेस",
+      "triviaCardDesc": "कमरे में तेज़ लाइव क्विज़ मुकाबले",
+      "slotsCardDesc": "वॉइस रूम में लकी स्लॉट रील्स घुमाएं",
+      "crackCardDesc": "कॉइन इनाम के लिए सुनहरे अंडे तोड़ें"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "छोटा करें",
+      "backToBoard": "बोर्ड पर वापस",
+      "spectatorOnlyNote": "दर्शक मोड (स्टाफ खाता)",
+      "turnTimerLabel": "बारी {{sec}}s",
+      "climbingLadder": "सीढ़ी चढ़ रहे हैं!",
+      "slidingSnake": "सांप से नीचे फिसले!",
+      "rematchSameGroup": "इसी समूह से रीमैच",
+      "acceptRematch": "रीमैच में जुड़ें ({{count}}/{{max}})",
+      "rematchReadyBanner": "इस समूह के लिए रीमैच खुला है ({{count}}/{{max}} जुड़े)"
     }
   }
 }

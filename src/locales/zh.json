@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "选择游戏",
+      "spinGameTitle": "幸运转盘",
+      "raceGameTitle": "蛇梯棋",
+      "raceSubtitle": "在公开模式或好友模式畅玩蛇梯棋 — 15秒回合与2v2组队。",
+      "raceCreateBtn": "创建竞速桌",
+      "raceInviteTitle": "邀请好友加入蛇梯棋",
+      "raceTeamModeBadge": "2v2 组队",
+      "raceAutoRolling": "时间到！自动掷骰中...",
+      "raceStartBtn": "开始竞速"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "幸运转盘、蛇梯棋与语音房挑战 — 立即加入畅玩！",
+      "title": "Famo 游戏大厅",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "语音房内",
+      "playNow": "立即游玩",
+      "openTablesCount": "{{count}} 开放中",
+      "raceCardDesc": "掷骰子、爬梯子，冲刺终点第100格",
+      "spinCardDesc": "转动奖励转盘，赢取全部奖池金币",
+      "ludoCardDesc": "语音房内经典四子飞行棋竞速",
+      "triviaCardDesc": "语音房内极速实时问答对战",
+      "slotsCardDesc": "在语音房内转动幸运老虎机滚轮",
+      "crackCardDesc": "敲碎金蛋赢取丰厚金币奖励"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "最小化",
+      "backToBoard": "返回棋盘",
+      "spectatorOnlyNote": "观战模式（工作人员账号）",
+      "turnTimerLabel": "回合 {{sec}}秒",
+      "climbingLadder": "爬上梯子！",
+      "slidingSnake": "顺蛇滑落！",
+      "rematchSameGroup": "原班人马再战",
+      "acceptRematch": "加入再战 ({{count}}/{{max}})",
+      "rematchReadyBanner": "本组再战已开启 ({{count}}/{{max}} 已加入)"
     }
   }
 }

@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "Pilih Permainan",
+      "spinGameTitle": "Roda Putaran",
+      "raceGameTitle": "Ular dan Tangga",
+      "raceSubtitle": "Main Ular dan Tangga dalam Mod Awam atau bersama Rakan — giliran 15s & pasukan 2v2.",
+      "raceCreateBtn": "Cipta Meja Lumba",
+      "raceInviteTitle": "Jemput Rakan ke Ular dan Tangga",
+      "raceTeamModeBadge": "Pasukan 2v2",
+      "raceAutoRolling": "Masa tamat! Membaling automatik...",
+      "raceStartBtn": "Mula Lumba"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "Roda Putaran, Ular & Tangga serta permainan Bilik Suara — sertai sekarang!",
+      "title": "Arked Permainan Famo",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "Bilik Suara",
+      "playNow": "Main Sekarang",
+      "openTablesCount": "{{count}} Terbuka",
+      "raceCardDesc": "Baling dadu, panjat tangga & berlumba ke 100",
+      "spinCardDesc": "Putar roda hadiah & menangi himpunan syiling",
+      "ludoCardDesc": "Perlumbaan papan 4 bidak klasik di bilik",
+      "triviaCardDesc": "Pertarungan kuiz pantas secara langsung di bilik",
+      "slotsCardDesc": "Putar gelendong bertuah di dalam bilik",
+      "crackCardDesc": "Pecahkan telur emas untuk hadiah syiling"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "Minimumkan",
+      "backToBoard": "Kembali ke Papan",
+      "spectatorOnlyNote": "Mod penonton (akaun staf)",
+      "turnTimerLabel": "Giliran {{sec}}s",
+      "climbingLadder": "Memanjat tangga!",
+      "slidingSnake": "Meluncur turun ular!",
+      "rematchSameGroup": "Lawan Semula Kumpulan Sama",
+      "acceptRematch": "Sertai Lawan Semula ({{count}}/{{max}})",
+      "rematchReadyBanner": "Lawan semula dibuka untuk kumpulan ini ({{count}}/{{max}} sertai)"
     }
   }
 }

@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "Выберите игру",
+      "spinGameTitle": "Колесо удачи",
+      "raceGameTitle": "Змеи и лестницы",
+      "raceSubtitle": "Играйте в Змеи и лестницы публично или с друзьями — ходы по 15с и команды 2v2.",
+      "raceCreateBtn": "Создать стол гонки",
+      "raceInviteTitle": "Пригласить друзей в Змеи и лестницы",
+      "raceTeamModeBadge": "Команды 2v2",
+      "raceAutoRolling": "Время вышло! Автобросок...",
+      "raceStartBtn": "Начать гонку"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "Колесо удачи, Змеи и лестницы и игры в голосовых комнатах — присоединяйтесь!",
+      "title": "Игровая аркада Famo",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "Голосовые комнаты",
+      "playNow": "Играть",
+      "openTablesCount": "{{count}} открыто",
+      "raceCardDesc": "Бросайте кубик, поднимайтесь по лестницам к 100",
+      "spinCardDesc": "Крутите призовое колесо и забирайте банк",
+      "ludoCardDesc": "Классическая гонка на 4 фишки в комнатах",
+      "triviaCardDesc": "Быстрые живые викторины в комнатах",
+      "slotsCardDesc": "Крутите счастливые слоты в комнатах",
+      "crackCardDesc": "Разбивайте золотые яйца ради монет"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "Свернуть",
+      "backToBoard": "Назад к доске",
+      "spectatorOnlyNote": "Режим наблюдателя (аккаунт персонала)",
+      "turnTimerLabel": "Ход {{sec}}с",
+      "climbingLadder": "Подъём по лестнице!",
+      "slidingSnake": "Спуск по змее!",
+      "rematchSameGroup": "Реванш тем же составом",
+      "acceptRematch": "Войти в реванш ({{count}}/{{max}})",
+      "rematchReadyBanner": "Реванш открыт для этой группы ({{count}}/{{max}} вошли)"
     }
   }
 }

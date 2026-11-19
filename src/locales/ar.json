@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "اكتمل العدد! تبدأ العجلة خلال {{sec}} ث...",
       "rematchInviteBadge": "دعوة إعادة نفس الجولة",
       "rematchRequestedBanner": "طلب إعادة نفس الجولة متاح ({{count}}/{{max}} انضموا)",
-      "rematchSameRoundBtn": "طلب إعادة نفس الجولة"
+      "rematchSameRoundBtn": "طلب إعادة نفس الجولة",
+      "chooseGamePrompt": "اختر اللعبة",
+      "spinGameTitle": "عجلة الحظ",
+      "raceGameTitle": "السلم والثعبان",
+      "raceSubtitle": "العب السلم والثعبان في الوضع العام أو مع الأصدقاء — أدوار ١٥ ثانية ونظام فرق ٢ ضد ٢.",
+      "raceCreateBtn": "إنشاء طاولة سباق",
+      "raceInviteTitle": "دعوة الأصدقاء لسباق السلم والثعبان",
+      "raceTeamModeBadge": "فرق ٢ ضد ٢",
+      "raceAutoRolling": "انتهى الوقت! رمي تلقائي...",
+      "raceStartBtn": "ابدأ السباق"
     },
     "homeShelf": {
       "createTable": "أنشئ جولة",
@@ -9633,14 +9642,34 @@
       "quickAction": "أدخلني جولة",
       "quickRange": "نطاق ١٠٠ – ٥٠٠ عملة",
       "quickTitle": "التحاق عشوائي سريع",
-      "subtitle": "انضم لطاولات العملات المفتوحة أو التوافق السريع ١٠٠–٥٠٠ أو تحدَّ أصدقاءك.",
-      "title": "صالة الألعاب · عجلة الحظ",
-      "viewBoard": "المتصدرون"
+      "subtitle": "عجلة الحظ، السلم والثعبان، وألعاب الغرف الصوتية — انضم والعب الآن!",
+      "title": "صالة ألعاب فامو",
+      "viewBoard": "المتصدرون",
+      "voiceRoomsTag": "داخل الغرف",
+      "playNow": "العب الآن",
+      "openTablesCount": "{{count}} مفتوحة",
+      "raceCardDesc": "ارمِ النرد وتسلق السلالم نحو المربع ١٠٠",
+      "spinCardDesc": "أدر عجلة الجوائز واربح مجموع العملات",
+      "ludoCardDesc": "سباق اللودو الكلاسيكي داخل الغرف",
+      "triviaCardDesc": "تحديات أسئلة سريعة داخل الغرف",
+      "slotsCardDesc": "أدر بكرات الحظ داخل الغرف الصوتية",
+      "crackCardDesc": "اكسر البيض الذهبي واربح عملات"
     },
     "spin": {
       "minimize": "تصغير",
       "backToWheel": "العودة للعجلة",
       "spectatorOnlyNote": "وضع المشاهدة فقط (حساب إداري)"
+    },
+    "race": {
+      "minimize": "تصغير",
+      "backToBoard": "العودة للوحة",
+      "spectatorOnlyNote": "وضع المشاهدة فقط (حساب إداري)",
+      "turnTimerLabel": "الدور {{sec}} ث",
+      "climbingLadder": "صعود السلم!",
+      "slidingSnake": "نزول الثعبان!",
+      "rematchSameGroup": "إعادة مع نفس المجموعة",
+      "acceptRematch": "قبول إعادة الجولة ({{count}}/{{max}})",
+      "rematchReadyBanner": "طاولة الإعادة مفتوحة لهذه المجموعة ({{count}}/{{max}} انضموا)"
     }
   }
 }

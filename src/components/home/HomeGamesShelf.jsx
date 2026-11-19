@@ -1,9 +1,77 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, ChevronRight, Crown, Shuffle, Trophy, Users } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Crown, Gamepad2, Shuffle, Trophy, Users } from 'lucide-react';
 import SpinWheelIcon from '@/components/games/SpinWheelIcon';
+import RaceGameIcon from '@/components/games/RaceGameIcon';
 import './home-games-shelf.css';
+
+const GAME_ENTRY_META = {
+  spin: {
+    to: '/games?game=spin',
+    themeClass: 'home-games-card--spin',
+    orbClass: '',
+    titleKey: 's2.gamesLobby.spinName',
+    defaultTitle: 'Spin Wheel',
+    descKey: 'phase10.homeShelf.spinCardDesc',
+    defaultDesc: 'Spin the prize wheel & win the pot',
+    isArcade: true,
+  },
+  race: {
+    to: '/games?game=race',
+    themeClass: 'home-games-card--race',
+    orbClass: '',
+    titleKey: 's2.gamesLobby.raceName',
+    defaultTitle: 'Snakes and Ladders',
+    descKey: 'phase10.homeShelf.raceCardDesc',
+    defaultDesc: 'Roll dice, climb ladders & race to 100',
+    isArcade: true,
+  },
+  ludo: {
+    to: '/rooms',
+    themeClass: 'home-games-card--ludo',
+    orbClass: 'home-games-icon-orb--ludo',
+    emoji: '🎯',
+    titleKey: 's2.gamesLobby.ludoName',
+    defaultTitle: 'Ludo Game',
+    descKey: 'phase10.homeShelf.ludoCardDesc',
+    defaultDesc: 'Classic 4-piece board race in rooms',
+    isArcade: false,
+  },
+  trivia: {
+    to: '/rooms',
+    themeClass: 'home-games-card--trivia',
+    orbClass: 'home-games-icon-orb--trivia',
+    emoji: '🕵️‍♀️',
+    titleKey: 's2.gamesLobby.triviaName',
+    defaultTitle: 'Dash Quiz',
+    descKey: 'phase10.homeShelf.triviaCardDesc',
+    defaultDesc: 'Fast live quiz battles in rooms',
+    isArcade: false,
+  },
+  slots: {
+    to: '/rooms',
+    themeClass: 'home-games-card--slots',
+    orbClass: 'home-games-icon-orb--slots',
+    emoji: '🎰',
+    titleKey: 's2.gamesLobby.slotsName',
+    defaultTitle: 'Slot Machine',
+    descKey: 'phase10.homeShelf.slotsCardDesc',
+    defaultDesc: 'Spin the lucky reels inside rooms',
+    isArcade: false,
+  },
+  crack: {
+    to: '/rooms',
+    themeClass: 'home-games-card--crack',
+    orbClass: 'home-games-icon-orb--crack',
+    emoji: '🥚',
+    titleKey: 's2.gamesLobby.crackName',
+    defaultTitle: 'Crack!',
+    descKey: 'phase10.homeShelf.crackCardDesc',
+    defaultDesc: 'Crack golden eggs for coin prizes',
+    isArcade: false,
+  },
+};
 
 function rotateItems(items, seed) {
   if (!Array.isArray(items) || items.length < 2) return items || [];
@@ -17,12 +85,12 @@ export default function HomeGamesShelf({ items = [], seed = 0 }) {
   const railRef = useRef(null);
   const [railNav, setRailNav] = useState({ start: false, end: false });
 
-  // Keep featured live rounds and quick-join first, gently rotating extra cards.
+  // Keep game entries, featured live rounds, and quick-join pinned ahead of rotating extras.
   const ordered = useMemo(() => {
     const pinned = [];
     const rest = [];
     for (const item of items || []) {
-      if (item?.kind === 'round' || item?.kind === 'quick_join') {
+      if (item?.kind === 'game_entry' || item?.kind === 'round' || item?.kind === 'quick_join') {
         pinned.push(item);
       } else {
         rest.push(item);
@@ -70,19 +138,19 @@ export default function HomeGamesShelf({ items = [], seed = 0 }) {
   return (
     <section
       className="home-invitation home-invitation--games"
-      aria-label={t('phase10.homeShelf.title', { defaultValue: 'Spin Wheel Arcade' })}
+      aria-label={t('phase10.homeShelf.title', { defaultValue: 'Famo Games Arcade' })}
       data-testid="home-games-shelf"
     >
       <div className="home-invitation__heading">
         <div className="home-games-heading-badge">
           <span className="home-games-heading-icon" aria-hidden="true">
-            <SpinWheelIcon size={24} />
+            <Gamepad2 size={18} />
           </span>
           <div>
-            <h2>{t('phase10.homeShelf.title', { defaultValue: 'Games Arcade · Spin Wheel' })}</h2>
+            <h2>{t('phase10.homeShelf.title', { defaultValue: 'Famo Games Arcade' })}</h2>
             <p className="home-games-subtitle">
               {t('phase10.homeShelf.subtitle', {
-                defaultValue: 'Join open coin tables, random match 100–500, or challenge friends.',
+                defaultValue: 'Spin Wheel, Snakes & Ladders, and Voice Room challenges — join now!',
               })}
             </p>
           </div>
@@ -110,18 +178,79 @@ export default function HomeGamesShelf({ items = [], seed = 0 }) {
           onScroll={syncRailNav}
         >
           {ordered.map((item) => {
-            if (item.kind === 'round') {
-              const seats = `${item.player_count || 0}/${item.max_players || 4}`;
-              const netPrize = Math.floor(Number(item.entry_cost || 0) * Number(item.max_players || 4) * 0.9);
+            if (item.kind === 'game_entry') {
+              const meta = GAME_ENTRY_META[item.game];
+              if (!meta) return null;
+              const openCount = Math.max(0, Number(item.open_count || 0));
               return (
                 <Link
-                  key={`round-${item.id}`}
-                  to={`/games?spin=${encodeURIComponent(item.id)}`}
-                  className="home-person-slide home-games-card home-games-card--round"
+                  key={`game-entry-${item.game}`}
+                  to={meta.to}
+                  data-testid={`home-games-card-game-${item.game}`}
+                  className={`home-person-slide home-games-card ${meta.themeClass}`}
                 >
                   <div className="home-games-card__head">
-                    <SpinWheelIcon size={34} />
-                    <span className="home-games-pill home-games-pill--live">
+                    {item.game === 'spin' ? (
+                      <SpinWheelIcon size={36} live={openCount > 0} />
+                    ) : item.game === 'race' ? (
+                      <RaceGameIcon size={36} live={openCount > 0} />
+                    ) : (
+                      <span
+                        className={`home-games-icon-orb home-games-icon-orb--emoji ${meta.orbClass}`}
+                        aria-hidden="true"
+                      >
+                        {meta.emoji}
+                      </span>
+                    )}
+                    {meta.isArcade ? (
+                      openCount > 0 ? (
+                        <span className="home-games-pill home-games-pill--live">
+                          {t('phase10.homeShelf.openTablesCount', {
+                            count: openCount,
+                            defaultValue: '{{count}} Open',
+                          })}
+                        </span>
+                      ) : (
+                        <span className="home-games-pill home-games-pill--cyan">
+                          {t('phase10.arcade.openArcadeShort', { defaultValue: 'Games Arcade' })}
+                        </span>
+                      )
+                    ) : (
+                      <span className="home-games-pill home-games-pill--amber">
+                        {t('phase10.homeShelf.voiceRoomsTag', { defaultValue: 'Voice Rooms' })}
+                      </span>
+                    )}
+                  </div>
+                  <div className="home-games-card__title">
+                    {t(meta.titleKey, { defaultValue: meta.defaultTitle })}
+                  </div>
+                  <p className="home-games-card__desc">
+                    {t(meta.descKey, { defaultValue: meta.defaultDesc })}
+                  </p>
+                  <span className="home-games-card__cta">
+                    {t('phase10.homeShelf.playNow', { defaultValue: 'Play Now' })}
+                  </span>
+                </Link>
+              );
+            }
+
+            if (item.kind === 'round') {
+              const isRace = item.game === 'race';
+              const maxPlayers = Number(item.max_players || 4);
+              const seats = `${item.player_count || 0}/${maxPlayers}`;
+              const netPrize = Math.floor(Number(item.entry_cost || 0) * maxPlayers * 0.9);
+              const roundHref = isRace
+                ? `/games?game=race&race=${encodeURIComponent(item.id)}`
+                : `/games?spin=${encodeURIComponent(item.id)}`;
+              return (
+                <Link
+                  key={`round-${isRace ? 'race' : 'spin'}-${item.id}`}
+                  to={roundHref}
+                  className={`home-person-slide home-games-card home-games-card--round ${isRace ? 'home-games-card--round-race' : ''}`.trim()}
+                >
+                  <div className="home-games-card__head">
+                    {isRace ? <RaceGameIcon size={34} /> : <SpinWheelIcon size={34} />}
+                    <span className={`home-games-pill ${isRace ? 'home-games-pill--cyan' : 'home-games-pill--live'}`}>
                       {t('phase10.homeShelf.openTable', { defaultValue: 'Open Table' })}
                     </span>
                   </div>

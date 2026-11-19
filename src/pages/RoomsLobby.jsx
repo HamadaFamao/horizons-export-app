@@ -12,6 +12,13 @@ import { getRoomsBusinessMeta } from '@/lib/phase6Service';
 import { fetchActiveDemoVisitorCounts } from '@/lib/demoVisitorsService';
 import { fetchActiveRoomGamesSummary, getRoomActiveGameMeta } from '@/lib/roomGameIndicators';
 import SpinWheelIcon from '@/components/games/SpinWheelIcon';
+import RaceGameIcon from '@/components/games/RaceGameIcon';
+
+function renderActiveGameIcon(activeGameMeta) {
+  if (activeGameMeta?.key === 'spin') return <SpinWheelIcon className="w-3 h-3" />;
+  if (activeGameMeta?.key === 'race') return <RaceGameIcon className="w-3 h-3" />;
+  return <span>{activeGameMeta?.emoji}</span>;
+}
 
 const DEFAULT_ROOMS_ERROR = '__DEFAULT_ROOMS_LOAD_ERROR__';
 const ROOM_SELECT_FIELDS =
@@ -508,11 +515,7 @@ export default function RoomsLobby() {
                       data-testid="room-lobby-active-game-badge"
                       className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-bold shrink-0 animate-pulse ${activeGameMeta.badgeClass}`}
                     >
-                      {activeGameMeta.key === 'spin' ? (
-                        <SpinWheelIcon className="w-3 h-3" />
-                      ) : (
-                        <span>{activeGameMeta.emoji}</span>
-                      )}
+                      {renderActiveGameIcon(activeGameMeta)}
                       <span>{t(activeGameMeta.labelKey, { defaultValue: activeGameMeta.defaultLabel })}</span>
                     </span>
                   ) : null}
@@ -529,11 +532,7 @@ export default function RoomsLobby() {
                       data-testid="room-lobby-active-game-badge"
                       className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-bold shrink-0 animate-pulse ${activeGameMeta.badgeClass}`}
                     >
-                      {activeGameMeta.key === 'spin' ? (
-                        <SpinWheelIcon className="w-3 h-3" />
-                      ) : (
-                        <span>{activeGameMeta.emoji}</span>
-                      )}
+                      {renderActiveGameIcon(activeGameMeta)}
                       <span>{t(activeGameMeta.labelKey, { defaultValue: activeGameMeta.defaultLabel })}</span>
                     </span>
                   ) : null}

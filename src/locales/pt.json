@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "Escolha o jogo",
+      "spinGameTitle": "Roleta",
+      "raceGameTitle": "Cobras e Escadas",
+      "raceSubtitle": "Jogue Cobras e Escadas no modo público ou com amigos — turnos de 15s e times 2v2.",
+      "raceCreateBtn": "Criar mesa de corrida",
+      "raceInviteTitle": "Convidar amigos para Cobras e Escadas",
+      "raceTeamModeBadge": "Time 2v2",
+      "raceAutoRolling": "Tempo esgotado! Rolagem automática...",
+      "raceStartBtn": "Iniciar corrida"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "Roleta, Cobras e Escadas e desafios nas salas de voz — entre agora!",
+      "title": "Arcade de Jogos Famo",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "Salas de voz",
+      "playNow": "Jogar agora",
+      "openTablesCount": "{{count}} Abertas",
+      "raceCardDesc": "Role o dado, suba escadas e corra até o 100",
+      "spinCardDesc": "Gire a roleta de prêmios e ganhe o pote",
+      "ludoCardDesc": "Corrida clássica de 4 peças nas salas",
+      "triviaCardDesc": "Batalhas rápidas de quiz ao vivo nas salas",
+      "slotsCardDesc": "Gire os rolos da sorte dentro das salas",
+      "crackCardDesc": "Quebre ovos dourados para ganhar moedas"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "Minimizar",
+      "backToBoard": "Voltar ao tabuleiro",
+      "spectatorOnlyNote": "Modo espectador (conta da equipe)",
+      "turnTimerLabel": "Turno {{sec}}s",
+      "climbingLadder": "Subindo a escada!",
+      "slidingSnake": "Escorregando na cobra!",
+      "rematchSameGroup": "Revanche com mesmo grupo",
+      "acceptRematch": "Entrar na revanche ({{count}}/{{max}})",
+      "rematchReadyBanner": "Revanche aberta para este grupo ({{count}}/{{max}} entraram)"
     }
   }
 }

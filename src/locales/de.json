@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "Spiel wählen",
+      "spinGameTitle": "Glücksrad",
+      "raceGameTitle": "Schlangen & Leitern",
+      "raceSubtitle": "Spiele Schlangen & Leitern öffentlich oder mit Freunden — 15s-Züge & 2v2-Teams.",
+      "raceCreateBtn": "Renntisch erstellen",
+      "raceInviteTitle": "Freunde zu Schlangen & Leitern einladen",
+      "raceTeamModeBadge": "Team 2v2",
+      "raceAutoRolling": "Zeit um! Automatischer Wurf...",
+      "raceStartBtn": "Rennen starten"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "Glücksrad, Schlangen & Leitern und Sprachraum-Spiele — jetzt mitspielen!",
+      "title": "Famo Spiele-Arcade",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "Sprachräume",
+      "playNow": "Jetzt spielen",
+      "openTablesCount": "{{count}} Offen",
+      "raceCardDesc": "Würfle, klettere Leitern hoch & erreiche Feld 100",
+      "spinCardDesc": "Drehe das Preisrad & gewinne den Pot",
+      "ludoCardDesc": "Klassisches 4-Steine-Rennen in Räumen",
+      "triviaCardDesc": "Schnelle Live-Quizduelle in Räumen",
+      "slotsCardDesc": "Drehe die Glückswalzen in Räumen",
+      "crackCardDesc": "Knacke goldene Eier für Münzgewinne"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "Minimieren",
+      "backToBoard": "Zurück zum Brett",
+      "spectatorOnlyNote": "Zuschauermodus (Teamkonto)",
+      "turnTimerLabel": "Zug {{sec}}s",
+      "climbingLadder": "Leiter hinauf!",
+      "slidingSnake": "Schlange hinunter!",
+      "rematchSameGroup": "Revanche gleiche Gruppe",
+      "acceptRematch": "Revanche beitreten ({{count}}/{{max}})",
+      "rematchReadyBanner": "Revanche für diese Gruppe offen ({{count}}/{{max}} dabei)"
     }
   }
 }

@@ -83,6 +83,7 @@ import GamesLobby from "@/components/room/GamesLobby";
 import SpinGame from "@/components/room/SpinGame";
 import SpinWheelIcon from "@/components/games/SpinWheelIcon";
 import RaceGame from "@/components/room/RaceGame";
+import RaceGameIcon from "@/components/games/RaceGameIcon";
 import LudoGame from "@/components/room/LudoGame";
 import CrackGame from "@/components/room/CrackGame";
 import SlotGame from "@/components/room/SlotGame";
@@ -1520,9 +1521,18 @@ useEffect(() => {
   const [spinMinimized, setSpinMinimized] = useState(false);
   const [dismissedSpinSessionId, setDismissedSpinSessionId] = useState(null);
   const [showRaceGame, setShowRaceGame] = useState(false);
+  const [raceMinimized, setRaceMinimized] = useState(false);
+  const [dismissedRaceSessionId, setDismissedRaceSessionId] = useState(null);
   const [showCrackGame, setShowCrackGame] = useState(false);
   const [showSlotGame, setShowSlotGame] = useState(false);
   const [activeSpinSession, setActiveSpinSession] = useState(null);
+  const [activeRaceSession, setActiveRaceSession] = useState(null);
+  const activeRaceSessionRef = useRef(null);
+  activeRaceSessionRef.current = activeRaceSession;
+  const raceMinimizedRef = useRef(false);
+  raceMinimizedRef.current = raceMinimized;
+  const dismissedRaceSessionIdRef = useRef(null);
+  dismissedRaceSessionIdRef.current = dismissedRaceSessionId;
   useEffect(() => {
     setRoomRole('guest');
     setMyRoomRole(null);
@@ -1531,19 +1541,37 @@ useEffect(() => {
     if (!roomId) return;
     let active = true;
     setActiveSpinSession(null);
+    setActiveRaceSession(null);
     setShowSpinGame(false);
+    setShowRaceGame(false);
     setSpinMinimized(false);
+    setRaceMinimized(false);
     setDismissedSpinSessionId(null);
-    supabase
-      .from('room_spin_sessions')
-      .select('*')
-      .eq('room_id', roomId)
-      .eq('is_staff_practice', false)
-      .in('status', ['waiting', 'spinning'])
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle()
-      .then(({ data }) => { if (active) setActiveSpinSession(data || null); });
+    setDismissedRaceSessionId(null);
+    Promise.all([
+      supabase
+        .from('room_spin_sessions')
+        .select('*')
+        .eq('room_id', roomId)
+        .eq('is_staff_practice', false)
+        .in('status', ['waiting', 'spinning'])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from('room_race_sessions')
+        .select('*')
+        .eq('room_id', roomId)
+        .eq('is_staff_practice', false)
+        .in('status', ['waiting', 'playing'])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]).then(([spinRes, raceRes]) => {
+      if (!active) return;
+      setActiveSpinSession(spinRes?.data || null);
+      setActiveRaceSession(raceRes?.data || null);
+    });
     return () => { active = false; };
   }, [roomId]);
   useEffect(() => {
@@ -1557,6 +1585,15 @@ useEffect(() => {
       .then(({ data, error }) => {
         if (!active || error || !data || typeof data !== 'object') return;
         setActiveSpinSession(data.session || null);
+      })
+      .catch(() => {});
+    supabase
+      .rpc('get_room_race_snapshot', {
+        p_room_id: roomId,
+      })
+      .then(({ data, error }) => {
+        if (!active || error || !data || typeof data !== 'object') return;
+        setActiveRaceSession(data.session || null);
       })
       .catch(() => {});
     return () => { active = false; };
@@ -1903,7 +1940,13 @@ useEffect(() => {
       (Boolean(activeSpinSession?.id) && String(dismissedSpinSessionId) !== String(activeSpinSession.id))
     )
   );
-  const spinStageExpanded = Boolean((spinStageOpen && !spinMinimized) || showRaceGame);
+  const raceStageOpen = Boolean(
+    isJoinedToRoom && (
+      showRaceGame ||
+      (Boolean(activeRaceSession?.id) && String(dismissedRaceSessionId) !== String(activeRaceSession.id))
+    )
+  );
+  const spinStageExpanded = Boolean((spinStageOpen && !spinMinimized) || (raceStageOpen && !raceMinimized));
 
   const pendingRequests = micRequests.filter((r) => String(r.status || "").toLowerCase() === "pending");
   const myPendingRequest = user?.id ? pendingRequests.find((r) => String(r.user_id) === String(user.id)) : null;
@@ -4587,11 +4630,25 @@ useEffect(() => {
     } else {
       spinQuery = spinQuery.order('is_staff_practice', { ascending: false });
     }
-    const { data: spinData } = await spinQuery
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (mountedRef.current) setActiveSpinSession(spinData || null);
+    const [{ data: spinData }, { data: raceData }] = await Promise.all([
+      spinQuery
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from('room_race_sessions')
+        .select('*')
+        .eq('room_id', roomId)
+        .eq('is_staff_practice', false)
+        .in('status', ['waiting', 'playing'])
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+    if (mountedRef.current) {
+      setActiveSpinSession(spinData || null);
+      setActiveRaceSession(raceData || null);
+    }
 
     try {
       const [req, , mutes, role, mods, giftHistory] = await Promise.all([
@@ -5887,8 +5944,11 @@ useEffect(() => {
       setShowSpinGame(false);
       setShowRaceGame(false);
       setSpinMinimized(false);
+      setRaceMinimized(false);
       setActiveSpinSession(null);
+      setActiveRaceSession(null);
       setDismissedSpinSessionId(null);
+      setDismissedRaceSessionId(null);
       isMinimizedRef.current = false;
       miniRoomActiveRef.current = false;
       if (pkScoreSyncTimerRef.current) {
@@ -7808,6 +7868,35 @@ useEffect(() => {
         }
       );
 
+      ch.on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'room_race_sessions',
+          filter: `room_id=eq.${roomId}`,
+        },
+        async (payload) => {
+          const session = payload?.new;
+          if (session?.id && Boolean(session.is_staff_practice)) return;
+          if (session?.status === 'waiting' || session?.status === 'playing') {
+            setActiveRaceSession(session);
+          } else {
+            if (
+              session?.status === 'finished' &&
+              !raceMinimizedRef.current &&
+              String(dismissedRaceSessionIdRef.current) !== String(session.id) &&
+              String(activeRaceSessionRef.current?.id || '') === String(session.id)
+            ) {
+              setShowRaceGame(true);
+            }
+            setActiveRaceSession(null);
+            setRaceMinimized(false);
+            setDismissedRaceSessionId(null);
+          }
+        }
+      );
+
       ch.on("broadcast", { event: "pk_score_updated" }, async ({ payload }) => {
         try {
           if (payload?.room_id && String(payload.room_id) === String(roomId)) {
@@ -9411,18 +9500,38 @@ useEffect(() => {
                   setShowSpinGame(true);
                   return;
                 }
+                if (activeRaceSession?.id) {
+                  setDismissedRaceSessionId(null);
+                  setRaceMinimized(false);
+                  setShowRaceGame(true);
+                  return;
+                }
                 setShowGamesLobby(true);
               }}
               className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition active:scale-90 shadow-lg ${
                 activeSpinSession
                   ? 'bg-amber-500/90 text-white shadow-amber-500/40 ring-2 ring-amber-300/70'
-                  : spinStageExpanded
-                    ? 'bg-slate-900/70 border border-white/20 text-white/85'
-                    : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
+                  : activeRaceSession
+                    ? 'bg-emerald-500/90 text-white shadow-emerald-500/40 ring-2 ring-emerald-300/70'
+                    : spinStageExpanded
+                      ? 'bg-slate-900/70 border border-white/20 text-white/85'
+                      : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
               }`}
-              title={activeSpinSession ? t('s2.spinGame.title') : t('s2.liveRoom.games')}
+              title={
+                activeSpinSession
+                  ? t('s2.spinGame.title')
+                  : activeRaceSession
+                    ? t('s2.raceGame.title')
+                    : t('s2.liveRoom.games')
+              }
             >
-              {activeSpinSession ? <SpinWheelIcon className="w-7 h-7" live /> : '🎮'}
+              {activeSpinSession ? (
+                <SpinWheelIcon className="w-7 h-7" live />
+              ) : activeRaceSession ? (
+                <RaceGameIcon className="w-7 h-7" live />
+              ) : (
+                '🎮'
+              )}
             </button>
           </div>
 
@@ -9991,6 +10100,7 @@ useEffect(() => {
         open={showGamesLobby}
         onClose={() => setShowGamesLobby(false)}
         activeSpinSession={activeSpinSession}
+        activeRaceSession={activeRaceSession}
         canModerate={canManageRoomGames}
         onOpenArcade={() => {
           setShowGamesLobby(false);
@@ -10003,7 +10113,11 @@ useEffect(() => {
             setSpinMinimized(false);
             setShowSpinGame(true);
           }
-          if (gameId === 'race') setShowRaceGame(true);
+          if (gameId === 'race') {
+            setDismissedRaceSessionId(null);
+            setRaceMinimized(false);
+            setShowRaceGame(true);
+          }
           if (gameId === 'ludo') setShowLudoGame(true);
           if (gameId === 'crack') setShowCrackGame(true);
           if (gameId === 'slot') setShowSlotGame(true);
@@ -10118,14 +10232,34 @@ useEffect(() => {
         key={user?.id || 'guest'}
         staffPractice={false}
         roomJoined={isJoinedToRoom}
-        open={Boolean(isJoinedToRoom && showRaceGame)}
-        onClose={() => setShowRaceGame(false)}
+        open={raceStageOpen}
+        onClose={(closedSessionId) => {
+          const sid = closedSessionId || activeRaceSession?.id || null;
+          if (sid) setDismissedRaceSessionId(String(sid));
+          setShowRaceGame(false);
+          setRaceMinimized(false);
+        }}
         roomId={roomId}
         user={user}
         canModerate={canManageRoomGames}
         activeParticipants={(activeParticipants || []).filter((p) => !p?.is_demo_visitor)}
         participantsMap={participantsMap}
         userCoins={userWalletCoins}
+        initialSession={activeRaceSession}
+        inlineStage
+        minimized={raceMinimized}
+        onMinimizeChange={setRaceMinimized}
+        onSessionChange={(nextSess) => {
+          if (
+            !nextSess &&
+            activeRaceSessionRef.current?.status === 'playing' &&
+            !raceMinimizedRef.current &&
+            String(dismissedRaceSessionIdRef.current) !== String(activeRaceSessionRef.current.id)
+          ) {
+            setShowRaceGame(true);
+          }
+          setActiveRaceSession(nextSess || null);
+        }}
         onCoinsUpdated={() => {
           if (user?.id) {
             fetchUserWallet(user.id)

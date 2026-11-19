@@ -2,6 +2,7 @@ import React from 'react';
 import { X, Trophy, ArrowUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import SpinWheelIcon from '@/components/games/SpinWheelIcon';
+import RaceGameIcon from '@/components/games/RaceGameIcon';
 
 const GAMES = [
   {
@@ -22,10 +23,9 @@ const GAMES = [
   },
   {
     id: 'race',
-    emoji: '🐍🪜✨',
     nameKey: 's2.gamesLobby.raceName',
     descriptionKey: 's2.gamesLobby.raceDesc',
-    color: 'from-blue-500 to-cyan-400',
+    color: 'from-emerald-500 to-cyan-500',
     available: true,
   },
   {
@@ -71,6 +71,7 @@ export default function GamesLobby({
   onSelectGame,
   onOpenArcade,
   activeSpinSession,
+  activeRaceSession,
 }) {
   const { t, i18n } = useTranslation();
   const dir = i18n.dir();
@@ -155,6 +156,8 @@ export default function GamesLobby({
                 >
                   {game.id === 'spin' ? (
                     <SpinWheelIcon className="w-11 h-11" live={Boolean(activeSpinSession)} />
+                  ) : game.id === 'race' ? (
+                    <RaceGameIcon className="w-11 h-11" live={Boolean(activeRaceSession)} />
                   ) : (
                     <span className="drop-shadow-md whitespace-nowrap">{game.emoji}</span>
                   )}
@@ -171,7 +174,8 @@ export default function GamesLobby({
                 )}
 
                 {/* Badges */}
-                {game.id === 'spin' && activeSpinSession && (
+                {((game.id === 'spin' && activeSpinSession) ||
+                  (game.id === 'race' && activeRaceSession)) && (
                   <span className="absolute top-1.5 end-1.5 text-[8px] font-black px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 animate-pulse">
                     {t('s2.gamesLobby.live')}
                   </span>

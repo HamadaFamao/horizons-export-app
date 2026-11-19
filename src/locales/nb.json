@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "Velg spill",
+      "spinGameTitle": "Lykkehjul",
+      "raceGameTitle": "Stigespill",
+      "raceSubtitle": "Spill Stigespill offentlig eller med venner — 15s-turer og 2v2-lag.",
+      "raceCreateBtn": "Opprett løpsbord",
+      "raceInviteTitle": "Inviter venner til Stigespill",
+      "raceTeamModeBadge": "Lag 2v2",
+      "raceAutoRolling": "Tiden er ute! Kaster automatisk...",
+      "raceStartBtn": "Start løp"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "Lykkehjul, Stigespill og talerom-utfordringer — bli med nå!",
+      "title": "Famo Spillarkade",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "Talerom",
+      "playNow": "Spill nå",
+      "openTablesCount": "{{count}} Åpne",
+      "raceCardDesc": "Kast terningen, klatre stiger og nå rute 100",
+      "spinCardDesc": "Snurr premiehjulet og vinn hele potten",
+      "ludoCardDesc": "Klassisk brettkappløp med 4 brikker i rom",
+      "triviaCardDesc": "Raske direktesendte quizdueller i rom",
+      "slotsCardDesc": "Snurr lykkehjulene inne i talerom",
+      "crackCardDesc": "Knus gullegg for myntpremier"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "Minimer",
+      "backToBoard": "Tilbake til brettet",
+      "spectatorOnlyNote": "Tilskuermodus (ansattkonto)",
+      "turnTimerLabel": "Tur {{sec}}s",
+      "climbingLadder": "Klatrer opp stigen!",
+      "slidingSnake": "Sklir ned slangen!",
+      "rematchSameGroup": "Omkamp samme gruppe",
+      "acceptRematch": "Bli med i omkamp ({{count}}/{{max}})",
+      "rematchReadyBanner": "Omkamp åpen for denne gruppen ({{count}}/{{max}} med)"
     }
   }
 }

@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "Wybierz grę",
+      "spinGameTitle": "Koło Fortuny",
+      "raceGameTitle": "Węże i drabiny",
+      "raceSubtitle": "Graj w Węże i drabiny publicznie lub ze znajomymi — tury 15s i drużyny 2v2.",
+      "raceCreateBtn": "Utwórz stół wyścigu",
+      "raceInviteTitle": "Zaproś znajomych do Węży i drabin",
+      "raceTeamModeBadge": "Drużyny 2v2",
+      "raceAutoRolling": "Koniec czasu! Automatyczny rzut...",
+      "raceStartBtn": "Rozpocznij wyścig"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "Koło Fortuny, Węże i Drabiny oraz gry w pokojach głosowych — dołącz teraz!",
+      "title": "Salon Gier Famo",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "Pokoje głosowe",
+      "playNow": "Zagraj teraz",
+      "openTablesCount": "{{count}} Otwarte",
+      "raceCardDesc": "Rzuć kostką, wspinaj się po drabinach do pola 100",
+      "spinCardDesc": "Zakręć kołem nagród i zgarnij pulę",
+      "ludoCardDesc": "Klasyczny wyścig 4 pionków w pokojach",
+      "triviaCardDesc": "Szybkie pojedynki quizowe na żywo w pokojach",
+      "slotsCardDesc": "Zakręć szczęśliwymi bębnami w pokojach",
+      "crackCardDesc": "Rozbijaj złote jajka po nagrody w monetach"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "Minimalizuj",
+      "backToBoard": "Wróć na planszę",
+      "spectatorOnlyNote": "Tryb widza (konto personelu)",
+      "turnTimerLabel": "Tura {{sec}}s",
+      "climbingLadder": "Wspinaczka po drabinie!",
+      "slidingSnake": "Zjazd po wężu!",
+      "rematchSameGroup": "Rewanż w tej samej grupie",
+      "acceptRematch": "Dołącz do rewanżu ({{count}}/{{max}})",
+      "rematchReadyBanner": "Rewanż otwarty dla tej grupy ({{count}}/{{max}} dołączyło)"
     }
   }
 }

@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "گیم منتخب کریں",
+      "spinGameTitle": "اسپن وہیل",
+      "raceGameTitle": "سانپ اور سیڑھی",
+      "raceSubtitle": "عوامی موڈ یا دوستوں کے ساتھ سانپ اور سیڑھی کھیلیں — 15 سیکنڈ کی باری اور 2v2 ٹیمیں۔",
+      "raceCreateBtn": "ریس ٹیبل بنائیں",
+      "raceInviteTitle": "سانپ اور سیڑھی کے لیے دوستوں کو مدعو کریں",
+      "raceTeamModeBadge": "ٹیم 2v2",
+      "raceAutoRolling": "وقت ختم! خودکار رول...",
+      "raceStartBtn": "ریس شروع کریں"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "اسپن وہیل، سانپ اور سیڑھی، اور وائس روم گیمز — ابھی شامل ہوں!",
+      "title": "فیمو گیمز آرکیڈ",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "وائس رومز",
+      "playNow": "ابھی کھیلیں",
+      "openTablesCount": "{{count}} کھلی",
+      "raceCardDesc": "پاسا پھینکیں، سیڑھیاں چڑھیں اور 100 تک پہنچیں",
+      "spinCardDesc": "انعامی پہیہ گھمائیں اور کوائنز جیتیں",
+      "ludoCardDesc": "کمرے میں کلاسک 4 گوٹیوں کی دوڑ",
+      "triviaCardDesc": "کمرے میں تیز لائیو کوئز مقابلے",
+      "slotsCardDesc": "وائس رومز میں لکی سلاٹس گھمائیں",
+      "crackCardDesc": "کوائن انعامات کے لیے سنہرے انڈے توڑیں"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "چھوٹا کریں",
+      "backToBoard": "بورڈ پر واپس",
+      "spectatorOnlyNote": "تماشائی موڈ (اسٹاف اکاؤنٹ)",
+      "turnTimerLabel": "باری {{sec}}s",
+      "climbingLadder": "سیڑھی چڑھ رہے ہیں!",
+      "slidingSnake": "سانپ سے نیچے پھسل گئے!",
+      "rematchSameGroup": "اسی گروپ کے ساتھ دوبارہ میچ",
+      "acceptRematch": "دوبارہ میچ میں شامل ہوں ({{count}}/{{max}})",
+      "rematchReadyBanner": "اس گروپ کے لیے دوبارہ میچ کھلا ہے ({{count}}/{{max}} شامل)"
     }
   }
 }

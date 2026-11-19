@@ -165,3 +165,112 @@ export async function fetchLiveGamingRooms() {
     return [];
   }
 }
+
+export async function fetchArcadeRaceLobby({ focusSessionId = null, inviteCode = null } = {}) {
+  const { data, error } = await supabase.rpc('list_arcade_race_lobby', {
+    p_focus_session_id: focusSessionId || null,
+    p_invite_code: inviteCode || null,
+  });
+  if (error) throw error;
+  return data || {
+    public_sessions: [],
+    friends_sessions: [],
+    my_invites: [],
+    focused_session: null,
+    staff_practice: false,
+  };
+}
+
+export async function createArcadeRaceSession({
+  mode = 'public',
+  maxPlayers = 4,
+  entryCost = 100,
+  teamMode = false,
+  autoJoin = true,
+} = {}) {
+  const { data, error } = await supabase.rpc('create_arcade_race_session', {
+    p_mode: mode,
+    p_max_players: Number(maxPlayers),
+    p_entry_cost: Number(entryCost),
+    p_team_mode: Boolean(teamMode),
+    p_auto_join: Boolean(autoJoin),
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function joinArcadeRaceSession(sessionId = null, inviteCode = null) {
+  const { data, error } = await supabase.rpc('join_arcade_race_session', {
+    p_session_id: sessionId || null,
+    p_invite_code: inviteCode || null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function quickJoinArcadeRace(minCost = 100, maxCost = 500) {
+  const { data, error } = await supabase.rpc('quick_join_arcade_race', {
+    p_min_cost: Number(minCost),
+    p_max_cost: Number(maxCost),
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function leaveArcadeRaceSession(sessionId) {
+  const { data, error } = await supabase.rpc('leave_arcade_race_session', {
+    p_session_id: sessionId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function cancelArcadeRaceSession(sessionId) {
+  const { data, error } = await supabase.rpc('cancel_arcade_race_session', {
+    p_session_id: sessionId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function startArcadeRaceSession(sessionId) {
+  const { data, error } = await supabase.rpc('start_arcade_race_session', {
+    p_session_id: sessionId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function rollArcadeRaceDice(sessionId, timeoutAuto = false) {
+  const { data, error } = await supabase.rpc('roll_arcade_race_dice', {
+    p_session_id: sessionId,
+    p_timeout_auto: Boolean(timeoutAuto),
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function resignArcadeRaceSession(sessionId) {
+  const { data, error } = await supabase.rpc('resign_arcade_race_session', {
+    p_session_id: sessionId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function requestArcadeRaceRematch(sessionId) {
+  const { data, error } = await supabase.rpc('request_arcade_race_rematch', {
+    p_session_id: sessionId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function inviteFriendToArcadeRace(sessionId, friendId) {
+  const { data, error } = await supabase.rpc('invite_friend_to_arcade_race', {
+    p_session_id: sessionId,
+    p_friend_id: friendId,
+  });
+  if (error) throw error;
+  return data;
+}

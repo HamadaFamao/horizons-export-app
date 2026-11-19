@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "انتخاب بازی",
+      "spinGameTitle": "چرخ شانس",
+      "raceGameTitle": "مار و پله",
+      "raceSubtitle": "مار و پله را عمومی یا با دوستان بازی کن — نوبت ۱۵ ثانیه‌ای و تیم ۲ به ۲.",
+      "raceCreateBtn": "ساخت میز مسابقه",
+      "raceInviteTitle": "دعوت دوستان به مار و پله",
+      "raceTeamModeBadge": "تیم ۲ به ۲",
+      "raceAutoRolling": "زمان تمام شد! پرتاب خودکار...",
+      "raceStartBtn": "شروع مسابقه"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "چرخ شانس، مار و پله و بازی‌های اتاق صوتی — همین حالا بپیوندید!",
+      "title": "تالار بازی‌های فامو",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "اتاق‌های صوتی",
+      "playNow": "بازی کن",
+      "openTablesCount": "{{count}} باز",
+      "raceCardDesc": "تاس بریز، از نردبان بالا برو و به خانه ۱۰۰ برس",
+      "spinCardDesc": "چرخ جوایز را بچرخان و جایزه را ببر",
+      "ludoCardDesc": "مسابقه کلاسیک ۴ مهره در اتاق‌ها",
+      "triviaCardDesc": "نبردهای سریع مسابقه در اتاق‌ها",
+      "slotsCardDesc": "چرخاندن اسلات شانس در اتاق‌ها",
+      "crackCardDesc": "تخم‌مرغ‌های طلایی را بشکن و سکه ببر"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "کوچک کردن",
+      "backToBoard": "بازگشت به صفحه",
+      "spectatorOnlyNote": "حالت تماشاگر (حساب مدیریتی)",
+      "turnTimerLabel": "نوبت {{sec}} ث",
+      "climbingLadder": "بالا رفتن از نردبان!",
+      "slidingSnake": "پایین آمدن از مار!",
+      "rematchSameGroup": "مسابقه مجدد با همین گروه",
+      "acceptRematch": "پیوستن به بازی مجدد ({{count}}/{{max}})",
+      "rematchReadyBanner": "بازی مجدد برای این گروه باز است ({{count}}/{{max}} عضو)"
     }
   }
 }

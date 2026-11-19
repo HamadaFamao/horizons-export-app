@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "Choisir un jeu",
+      "spinGameTitle": "Roue de la chance",
+      "raceGameTitle": "Serpents et échelles",
+      "raceSubtitle": "Jouez à Serpents et échelles en public ou entre amis — tours de 15s et équipes 2v2.",
+      "raceCreateBtn": "Créer une table de course",
+      "raceInviteTitle": "Inviter des amis à Serpents et échelles",
+      "raceTeamModeBadge": "Équipe 2v2",
+      "raceAutoRolling": "Temps écoulé ! Lancer auto...",
+      "raceStartBtn": "Démarrer la course"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "Roue de la chance, Serpents & Échelles et défis en salons vocaux — jouez !",
+      "title": "Arcade de Jeux Famo",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "Salons vocaux",
+      "playNow": "Jouer",
+      "openTablesCount": "{{count}} Ouvertes",
+      "raceCardDesc": "Lancez le dé, montez les échelles jusqu’à 100",
+      "spinCardDesc": "Faites tourner la roue et remportez la cagnotte",
+      "ludoCardDesc": "Course classique à 4 pions en salon",
+      "triviaCardDesc": "Quiz rapides en direct dans les salons",
+      "slotsCardDesc": "Faites tourner les rouleaux en salon",
+      "crackCardDesc": "Cassez les œufs d’or pour gagner des pièces"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "Réduire",
+      "backToBoard": "Retour au plateau",
+      "spectatorOnlyNote": "Mode spectateur (compte staff)",
+      "turnTimerLabel": "Tour {{sec}}s",
+      "climbingLadder": "Montée d’échelle !",
+      "slidingSnake": "Descente du serpent !",
+      "rematchSameGroup": "Revanche même groupe",
+      "acceptRematch": "Rejoindre la revanche ({{count}}/{{max}})",
+      "rematchReadyBanner": "Revanche ouverte pour ce groupe ({{count}}/{{max}} inscrits)"
     }
   }
 }

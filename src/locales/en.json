@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "Choose Game",
+      "spinGameTitle": "Spin Wheel",
+      "raceGameTitle": "Snakes & Ladders",
+      "raceSubtitle": "Play Snakes & Ladders in Public Mode or with Friends — 15s turns & 2v2 teams.",
+      "raceCreateBtn": "Create Race Table",
+      "raceInviteTitle": "Invite Friends to Snakes & Ladders",
+      "raceTeamModeBadge": "Team 2v2",
+      "raceAutoRolling": "Time's up! Auto-rolling...",
+      "raceStartBtn": "Start Race"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "Spin Wheel, Snakes & Ladders, and Voice Room challenges — join now!",
+      "title": "Famo Games Arcade",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "Voice Rooms",
+      "playNow": "Play Now",
+      "openTablesCount": "{{count}} Open",
+      "raceCardDesc": "Roll dice, climb ladders & race to 100",
+      "spinCardDesc": "Spin the prize wheel & win the pot",
+      "ludoCardDesc": "Classic 4-piece board race in rooms",
+      "triviaCardDesc": "Fast live quiz battles in rooms",
+      "slotsCardDesc": "Spin the lucky reels inside rooms",
+      "crackCardDesc": "Crack golden eggs for coin prizes"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "Minimize",
+      "backToBoard": "Back to Board",
+      "spectatorOnlyNote": "Spectator mode (staff account)",
+      "turnTimerLabel": "Turn {{sec}}s",
+      "climbingLadder": "Climbing ladder!",
+      "slidingSnake": "Sliding down snake!",
+      "rematchSameGroup": "Rematch Same Group",
+      "acceptRematch": "Join Rematch ({{count}}/{{max}})",
+      "rematchReadyBanner": "Rematch open for this group ({{count}}/{{max}} joined)"
     }
   }
 }

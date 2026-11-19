@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "Chọn trò chơi",
+      "spinGameTitle": "Vòng Quay",
+      "raceGameTitle": "Rắn và Thang",
+      "raceSubtitle": "Chơi Rắn và Thang ở chế độ Công khai hoặc cùng Bạn bè — lượt 15s & đội 2v2.",
+      "raceCreateBtn": "Tạo bàn đua",
+      "raceInviteTitle": "Mời bạn bè chơi Rắn và Thang",
+      "raceTeamModeBadge": "Đội 2v2",
+      "raceAutoRolling": "Hết giờ! Tự động tung...",
+      "raceStartBtn": "Bắt đầu đua"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "Vòng Quay May Mắn, Rắn và Thang và trò chơi Phòng Thoại — tham gia ngay!",
+      "title": "Khu Trò Chơi Famo",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "Phòng thoại",
+      "playNow": "Chơi ngay",
+      "openTablesCount": "{{count}} Đang mở",
+      "raceCardDesc": "Tung xúc xắc, leo thang và đua tới ô 100",
+      "spinCardDesc": "Quay vòng thưởng và giành trọn hũ xu",
+      "ludoCardDesc": "Đua cờ cá ngựa 4 quân cổ điển trong phòng",
+      "triviaCardDesc": "Đấu đố vui trực tiếp tốc độ cao trong phòng",
+      "slotsCardDesc": "Quay cuộn máy xèng may mắn trong phòng",
+      "crackCardDesc": "Đập trứng vàng để nhận thưởng xu"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "Thu nhỏ",
+      "backToBoard": "Quay lại bàn cờ",
+      "spectatorOnlyNote": "Chế độ khán giả (tài khoản nhân viên)",
+      "turnTimerLabel": "Lượt {{sec}}s",
+      "climbingLadder": "Đang leo thang!",
+      "slidingSnake": "Trượt xuống theo rắn!",
+      "rematchSameGroup": "Đấu lại cùng nhóm",
+      "acceptRematch": "Tham gia đấu lại ({{count}}/{{max}})",
+      "rematchReadyBanner": "Bàn đấu lại đang mở cho nhóm này ({{count}}/{{max}} đã vào)"
     }
   }
 }

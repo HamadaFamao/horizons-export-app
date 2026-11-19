@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "Pilih Game",
+      "spinGameTitle": "Roda Putar",
+      "raceGameTitle": "Ular Tangga",
+      "raceSubtitle": "Main Ular Tangga di Mode Publik atau bersama Teman — giliran 15d & tim 2v2.",
+      "raceCreateBtn": "Buat Meja Balap",
+      "raceInviteTitle": "Undang Teman ke Ular Tangga",
+      "raceTeamModeBadge": "Tim 2v2",
+      "raceAutoRolling": "Waktu habis! Melempar otomatis...",
+      "raceStartBtn": "Mulai Balap"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "Roda Putar, Ular Tangga, dan game Ruang Suara — gabung sekarang!",
+      "title": "Arkade Game Famo",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "Ruang Suara",
+      "playNow": "Main Sekarang",
+      "openTablesCount": "{{count}} Buka",
+      "raceCardDesc": "Lempar dadu, panjat tangga & capai kotak 100",
+      "spinCardDesc": "Putar roda hadiah & menangkan pot koin",
+      "ludoCardDesc": "Balap papan klasik 4 bidak di ruang suara",
+      "triviaCardDesc": "Duel kuis cepat langsung di ruang suara",
+      "slotsCardDesc": "Putar gulungan keberuntungan di ruang suara",
+      "crackCardDesc": "Pecahkan telur emas untuk hadiah koin"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "Perkecil",
+      "backToBoard": "Kembali ke Papan",
+      "spectatorOnlyNote": "Mode penonton (akun staf)",
+      "turnTimerLabel": "Giliran {{sec}}d",
+      "climbingLadder": "Memanjat tangga!",
+      "slidingSnake": "Turun meluncur ular!",
+      "rematchSameGroup": "Tanding Ulang Grup Sama",
+      "acceptRematch": "Gabung Tanding Ulang ({{count}}/{{max}})",
+      "rematchReadyBanner": "Tanding ulang terbuka untuk grup ini ({{count}}/{{max}} gabung)"
     }
   }
 }

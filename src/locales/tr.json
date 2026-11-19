@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "Oyun Seç",
+      "spinGameTitle": "Şans Çarkı",
+      "raceGameTitle": "Yılanlar ve Merdivenler",
+      "raceSubtitle": "Yılanlar ve Merdivenler’i herkese açık veya arkadaşlarla oyna — 15 sn tur & 2v2 takım.",
+      "raceCreateBtn": "Yarış Masası Kur",
+      "raceInviteTitle": "Arkadaşları Yılanlar ve Merdivenler’e Davet Et",
+      "raceTeamModeBadge": "2v2 Takım",
+      "raceAutoRolling": "Süre doldu! Otomatik atış...",
+      "raceStartBtn": "Yarışı Başlat"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "Şans Çarkı, Yılanlar ve Merdivenler ve Sesli Oda oyunları — hemen katıl!",
+      "title": "Famo Oyun Salonu",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "Sesli Odalar",
+      "playNow": "Hemen Oyna",
+      "openTablesCount": "{{count}} Açık",
+      "raceCardDesc": "Zarı at, merdivenleri tırman ve 100’e yarış",
+      "spinCardDesc": "Ödül çarkını çevir ve büyük potu kazan",
+      "ludoCardDesc": "Odalarda klasik 4 taşlı masa yarışı",
+      "triviaCardDesc": "Odalarda hızlı canlı bilgi yarışmaları",
+      "slotsCardDesc": "Sesli odalarda şans makaralarını çevir",
+      "crackCardDesc": "Altın yumurtaları kır, jeton ödülleri kazan"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "Küçült",
+      "backToBoard": "Tahtaya Dön",
+      "spectatorOnlyNote": "İzleyici modu (yetkili hesap)",
+      "turnTimerLabel": "Sıra {{sec}}sn",
+      "climbingLadder": "Merdivenden çıkılıyor!",
+      "slidingSnake": "Yılandan aşağı kayıldı!",
+      "rematchSameGroup": "Aynı Grupla Rövanş",
+      "acceptRematch": "Rövanşa Katıl ({{count}}/{{max}})",
+      "rematchReadyBanner": "Bu grup için rövanş açık ({{count}}/{{max}} katıldı)"
     }
   }
 }

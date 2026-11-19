@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "게임 선택",
+      "spinGameTitle": "스핀 휠",
+      "raceGameTitle": "뱀과 사다리",
+      "raceSubtitle": "공개 모드나 친구와 함께 뱀과 사다리를 플레이하세요 — 15초 턴 & 2v2 팀전.",
+      "raceCreateBtn": "레이스 테이블 만들기",
+      "raceInviteTitle": "뱀과 사다리에 친구 초대",
+      "raceTeamModeBadge": "2v2 팀",
+      "raceAutoRolling": "시간 초과! 자동 굴림 중...",
+      "raceStartBtn": "레이스 시작"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "스핀 휠, 뱀과 사다리, 보이스룸 게임에 지금 바로 참여하세요!",
+      "title": "Famo 게임 아케이드",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "보이스룸",
+      "playNow": "지금 플레이",
+      "openTablesCount": "{{count}}개 열림",
+      "raceCardDesc": "주사위를 굴려 사다리를 타고 100까지 경주하세요",
+      "spinCardDesc": "경품 휠을 돌려 코인 상금을 차지하세요",
+      "ludoCardDesc": "보이스룸에서 즐기는 클래식 4말 보드 레이스",
+      "triviaCardDesc": "보이스룸에서 펼쳐지는 빠른 실시간 퀴즈 대결",
+      "slotsCardDesc": "보이스룸 안에서 행운의 릴을 돌려보세요",
+      "crackCardDesc": "황금 알을 깨고 코인 보상을 받으세요"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "최소화",
+      "backToBoard": "보드로 돌아가기",
+      "spectatorOnlyNote": "관전 모드 (스태프 계정)",
+      "turnTimerLabel": "턴 {{sec}}초",
+      "climbingLadder": "사다리 타기!",
+      "slidingSnake": "뱀 타고 내려가기!",
+      "rematchSameGroup": "같은 그룹 재대결",
+      "acceptRematch": "재대결 참가 ({{count}}/{{max}})",
+      "rematchReadyBanner": "이 그룹의 재대결이 열렸습니다 ({{count}}/{{max}} 참가)"
     }
   }
 }

@@ -9620,7 +9620,16 @@
       "preSpinCountdown": "Table full! Spinning in {{sec}}s...",
       "rematchInviteBadge": "Rematch Invite",
       "rematchRequestedBanner": "Rematch open for this group ({{count}}/{{max}} joined)",
-      "rematchSameRoundBtn": "Rematch Same Round"
+      "rematchSameRoundBtn": "Rematch Same Round",
+      "chooseGamePrompt": "Scegli gioco",
+      "spinGameTitle": "Ruota della Fortuna",
+      "raceGameTitle": "Scale e Serpenti",
+      "raceSubtitle": "Gioca a Scale e Serpenti in pubblico o con amici — turni da 15s e squadre 2v2.",
+      "raceCreateBtn": "Crea tavolo gara",
+      "raceInviteTitle": "Invita amici a Scale e Serpenti",
+      "raceTeamModeBadge": "Squadre 2v2",
+      "raceAutoRolling": "Tempo scaduto! Tiro automatico...",
+      "raceStartBtn": "Inizia gara"
     },
     "homeShelf": {
       "createTable": "Create Table",
@@ -9633,14 +9642,34 @@
       "quickAction": "Match Me",
       "quickRange": "100 – 500 Coins Range",
       "quickTitle": "Quick Random Join",
-      "subtitle": "Join open coin tables, random match 100–500, or challenge friends.",
-      "title": "Games Arcade · Spin Wheel",
-      "viewBoard": "Leaderboard"
+      "subtitle": "Ruota della Fortuna, Scale e Serpenti e sfide nelle stanze vocali — gioca ora!",
+      "title": "Sala Giochi Famo",
+      "viewBoard": "Leaderboard",
+      "voiceRoomsTag": "Stanze vocali",
+      "playNow": "Gioca ora",
+      "openTablesCount": "{{count}} Aperte",
+      "raceCardDesc": "Tira i dadi, sali le scale e raggiungi 100",
+      "spinCardDesc": "Gira la ruota dei premi e vinci il montepremi",
+      "ludoCardDesc": "Corsa classica a 4 pedine nelle stanze",
+      "triviaCardDesc": "Sfide quiz veloci dal vivo nelle stanze",
+      "slotsCardDesc": "Gira i rulli fortunati nelle stanze",
+      "crackCardDesc": "Rompi le uova d’oro per vincere monete"
     },
     "spin": {
       "minimize": "Minimize",
       "backToWheel": "Back to Wheel",
       "spectatorOnlyNote": "Spectator mode (staff account)"
+    },
+    "race": {
+      "minimize": "Riduci",
+      "backToBoard": "Torna al tabellone",
+      "spectatorOnlyNote": "Modalità spettatore (account staff)",
+      "turnTimerLabel": "Turno {{sec}}s",
+      "climbingLadder": "Salita sulla scala!",
+      "slidingSnake": "Discesa dal serpente!",
+      "rematchSameGroup": "Rivincita stesso gruppo",
+      "acceptRematch": "Unisciti alla rivincita ({{count}}/{{max}})",
+      "rematchReadyBanner": "Rivincita aperta per questo gruppo ({{count}}/{{max}} uniti)"
     }
   }
 }
