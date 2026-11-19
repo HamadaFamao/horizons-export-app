@@ -17,7 +17,6 @@ import {
   RefreshCw,
   Flag,
   Trash2,
-  Dices,
 } from 'lucide-react';
 import RaceGameIcon from '@/components/games/RaceGameIcon';
 import RaceBoardSvg, {
@@ -217,6 +216,7 @@ export default function ArcadeRaceView({
   onNotify,
   onClearUrlParams,
   onSyncUrlSession,
+  onActiveSessionChange,
   refreshSignal = 0,
 }) {
   const { t, i18n } = useTranslation();
@@ -522,7 +522,7 @@ export default function ArcadeRaceView({
       );
       if (joinedInPool) return joinedInPool;
     }
-    return visiblePool.find((s) => s.status === 'waiting' || s.status === 'playing') || null;
+    return null;
   }, [
     activeView,
     modeTab,
@@ -549,6 +549,16 @@ export default function ArcadeRaceView({
       activeSession?.status === 'playing' &&
       String(activeSession.current_turn_user_id) === String(user.id)
   );
+
+  useEffect(() => {
+    onActiveSessionChange?.(activeSession || null);
+  }, [activeSession, onActiveSessionChange]);
+
+  useEffect(() => {
+    return () => {
+      onActiveSessionChange?.(null);
+    };
+  }, [onActiveSessionChange]);
 
   // Keep playing session focused
   useEffect(() => {
@@ -1125,6 +1135,9 @@ export default function ArcadeRaceView({
       if (String(focusedSessionId) === String(leftId)) {
         setFocusedSessionId(null);
       }
+      setLobby((prev) =>
+        String(prev.focused_session?.id) === String(leftId) ? { ...prev, focused_session: null } : prev
+      );
       await Promise.all([onRefreshWallet?.(), refreshLobby({ silent: true })]);
     } catch (err) {
       emitError(err?.message || t('s2.raceGame.errorLeaveFailed'));
@@ -1138,10 +1151,14 @@ export default function ArcadeRaceView({
     clearAlerts();
     setBusyAction(true);
     try {
-      const res = await cancelArcadeRaceSession(activeSession.id);
+      const cancelledId = activeSession.id;
+      const res = await cancelArcadeRaceSession(cancelledId);
       if (!res?.success) throw new Error(res?.error || t('s2.raceGame.errorCancelFailed'));
       setConfirmCancel(false);
       setFocusedSessionId(null);
+      setLobby((prev) =>
+        String(prev.focused_session?.id) === String(cancelledId) ? { ...prev, focused_session: null } : prev
+      );
       await Promise.all([onRefreshWallet?.(), refreshLobby({ silent: true })]);
     } catch (err) {
       emitError(err?.message || t('s2.raceGame.errorCancelFailed'));
@@ -1192,6 +1209,9 @@ export default function ArcadeRaceView({
           next.add(String(sessionId));
           return next;
         });
+        setLobby((prev) =>
+          String(prev.focused_session?.id) === String(sessionId) ? { ...prev, focused_session: null } : prev
+        );
       }
       if (!sessionId || String(focusedSessionId) === String(sessionId)) {
         setFocusedSessionId(null);
@@ -1415,6 +1435,12 @@ export default function ArcadeRaceView({
     const ringProgress = Math.max(0, Math.min(1, turnRemainingSec / TURN_DURATION_SEC));
     const ringDashOffset = ringCircumference * (1 - ringProgress);
     const dots = DICE_DOT_POSITIONS[Math.min(Math.max(Number(displayRoll) || 1, 1), 6)] || DICE_DOT_POSITIONS[1];
+    const canRoll = Boolean(
+      isCurrentTurn && isMe && isJoinedActive && !isResigned && !rolling && !anyoneMoving
+    );
+    const showDiceControl = Boolean(
+      (activeSession?.status === 'playing' && (displayRoll || isCurrentTurn)) || displayRoll
+    );
 
     return (
       <div
@@ -1512,24 +1538,44 @@ export default function ArcadeRaceView({
           </div>
         </div>
 
-        {displayRoll ? (
-          <div
-            className="relative w-7 h-7 rounded-lg bg-slate-100 border border-slate-300 shrink-0"
-            aria-label={`Dice ${displayRoll}`}
+        {showDiceControl ? (
+          <button
+            type="button"
+            data-testid={isCurrentTurn && isMe && isJoinedActive && !isResigned ? 'arcade-race-roll-btn' : undefined}
+            disabled={!canRoll}
+            onClick={canRoll ? () => void executeRollDice(false) : undefined}
+            aria-label={canRoll ? t('s2.raceGame.yourTurnRoll') : `Dice ${displayRoll || ''}`}
+            title={canRoll ? t('s2.raceGame.yourTurnRoll') : undefined}
+            className={`relative shrink-0 w-11 h-11 rounded-xl flex items-center justify-center border-b-4 border-e-2 z-10 transition ${
+              canRoll
+                ? 'cursor-pointer ring-2 ring-emerald-400 hover:scale-105 active:scale-90'
+                : 'cursor-default opacity-80'
+            } ${isCurrentTurn && rolling ? 'animate-spin' : ''}`}
+            style={{
+              background: 'linear-gradient(135deg, #ffffff, #e2e8f0)',
+              borderColor: p.color || '#0f172a',
+            }}
           >
-            {dots.map(([dx, dy], idx) => (
-              <span
-                key={idx}
-                className="absolute w-1.5 h-1.5 rounded-full"
-                style={{
-                  left: `${dx}%`,
-                  top: `${dy}%`,
-                  transform: 'translate(-50%,-50%)',
-                  backgroundColor: p.color || '#0f172a',
-                }}
-              />
-            ))}
-          </div>
+            {displayRoll ? (
+              dots.map(([dx, dy], idx) => (
+                <span
+                  key={idx}
+                  className="absolute w-1.5 h-1.5 rounded-full"
+                  style={{
+                    left: `${dx}%`,
+                    top: `${dy}%`,
+                    transform: 'translate(-50%,-50%)',
+                    backgroundColor: p.color || '#0f172a',
+                  }}
+                />
+              ))
+            ) : (
+              <span className="text-lg leading-none" aria-hidden="true">🎲</span>
+            )}
+            {canRoll ? (
+              <span className="absolute -top-1 -end-1 w-3 h-3 rounded-full bg-emerald-400 border border-slate-900" />
+            ) : null}
+          </button>
         ) : null}
       </div>
     );
@@ -1538,11 +1584,14 @@ export default function ArcadeRaceView({
   const renderActiveStage = () => (
     <div
       data-testid="arcade-race-stage"
-      className="rounded-3xl bg-slate-900/90 border border-emerald-400/30 p-4 flex flex-col gap-3 shadow-2xl"
+      className="rounded-3xl bg-slate-900/90 border border-emerald-400/30 p-3 sm:p-4 flex flex-col gap-3 shadow-2xl"
     >
       {activeSession ? (
         <>
-          <div className="flex items-center justify-between gap-2">
+          <div
+            data-testid="arcade-race-stage-header"
+            className="flex items-center justify-between gap-2"
+          >
             <div className="flex items-center gap-2 min-w-0">
               <RaceGameIcon size={32} live={activeSession.status === 'playing'} />
               <div className="min-w-0">
@@ -1565,17 +1614,32 @@ export default function ArcadeRaceView({
               </div>
             </div>
 
-            {!isJoinedActive && activeSession.status === 'waiting' ? (
-              <button
-                type="button"
-                data-testid="arcade-race-dismiss-stage-btn"
-                onClick={() => handleDismissStage(activeSession.id)}
-                aria-label={t('phase10.arcade.closeResultBtn', { defaultValue: 'إغلاق النتيجة' })}
-                className="w-8 h-8 rounded-full bg-white/10 hover:bg-rose-500/30 border border-white/15 flex items-center justify-center text-white/80 hover:text-white transition shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            ) : null}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {activeSession.status === 'playing' && isJoinedActive && !myPlayer?.left_at ? (
+                <button
+                  type="button"
+                  data-testid="arcade-race-resign-btn"
+                  disabled={busyAction}
+                  onClick={() => void handleResignSession()}
+                  className="py-1.5 px-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 font-bold text-[11px] transition inline-flex items-center gap-1 disabled:opacity-50"
+                >
+                  <Flag className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t('s2.raceGame.resignGame')}</span>
+                </button>
+              ) : null}
+
+              {!isJoinedActive && activeSession.status !== 'finished' ? (
+                <button
+                  type="button"
+                  data-testid="arcade-race-dismiss-stage-btn"
+                  onClick={() => handleDismissStage(activeSession.id)}
+                  aria-label={t('phase10.arcade.closeResultBtn', { defaultValue: 'إغلاق النتيجة' })}
+                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-rose-500/30 border border-white/15 flex items-center justify-center text-white/80 hover:text-white transition shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              ) : null}
+            </div>
           </div>
 
           {countdownSec !== null && activeSession.status === 'waiting' ? (
@@ -1651,8 +1715,8 @@ export default function ArcadeRaceView({
           ) : null}
 
           {/* Pure SVG Board */}
-          <div className="relative rounded-2xl bg-slate-950 p-1.5 border border-white/10 flex justify-center">
-            <div className="relative w-full max-w-[360px] aspect-square">
+          <div className="relative rounded-2xl bg-slate-950 p-1.5 sm:p-2 border border-white/10 flex justify-center">
+            <div className="relative w-full max-w-[520px] aspect-square">
               <RaceBoardSvg
                 players={activePlayers}
                 animatingPositions={animatingPositions}
@@ -1693,39 +1757,8 @@ export default function ArcadeRaceView({
             </div>
           </div>
 
-          {/* Player Roster & 15s Turn Rings */}
-          <div className="grid grid-cols-2 gap-1.5">{activePlayers.map(renderPlayerCard)}</div>
-
-          {/* Active Turn Controls */}
-          {activeSession.status === 'playing' ? (
-            <div className="flex flex-wrap gap-2 pt-1">
-              {isMyTurn && isJoinedActive && !myPlayer?.left_at ? (
-                <button
-                  type="button"
-                  data-testid="arcade-race-roll-btn"
-                  disabled={rolling || anyoneMoving}
-                  onClick={() => void executeRollDice(false)}
-                  className="flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-400 text-slate-950 font-black text-xs shadow-lg hover:brightness-105 active:scale-95 transition disabled:opacity-50 inline-flex items-center justify-center gap-2"
-                >
-                  {rolling ? <Loader2 className="w-4 h-4 animate-spin" /> : <Dices className="w-4 h-4" />}
-                  <span>{t('s2.raceGame.yourTurnRoll')}</span>
-                </button>
-              ) : null}
-
-              {isJoinedActive && !myPlayer?.left_at ? (
-                <button
-                  type="button"
-                  data-testid="arcade-race-resign-btn"
-                  disabled={busyAction}
-                  onClick={() => void handleResignSession()}
-                  className="py-2.5 px-3.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 font-bold text-xs transition inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
-                >
-                  <Flag className="w-3.5 h-3.5" />
-                  <span>{t('s2.raceGame.resignGame')}</span>
-                </button>
-              ) : null}
-            </div>
-          ) : null}
+          {/* Player Roster & 15s Turn Rings (Tap dice inside active card to roll) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">{activePlayers.map(renderPlayerCard)}</div>
 
           {/* Waiting Controls */}
           {activeSession.status === 'waiting' ? (
@@ -1879,15 +1912,6 @@ export default function ArcadeRaceView({
                           defaultValue: 'إعادة مع نفس المجموعة',
                         })}
                   </span>
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="arcade-race-new-round-btn"
-                  onClick={() => openCreateView(activeSession.mode || 'public')}
-                  className="py-2.5 px-3 rounded-2xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/35 text-cyan-200 font-black text-xs transition active:scale-95"
-                >
-                  {t('phase10.arcade.newRoundBtn', { defaultValue: 'جولة بإعدادات جديدة' })}
                 </button>
 
                 <button
@@ -2239,56 +2263,60 @@ export default function ArcadeRaceView({
 
           {activeView === 'public' ? (
             <div className="space-y-4">
-              {renderIncomingInvitesBanner()}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-5">{renderActiveStage()}</div>
-                <div className="lg:col-span-7">{renderRoundCardsList('public')}</div>
-              </div>
+              {!activeSession ? renderIncomingInvitesBanner() : null}
+              {activeSession ? (
+                <div className="max-w-2xl mx-auto w-full">{renderActiveStage()}</div>
+              ) : (
+                renderRoundCardsList('public')
+              )}
             </div>
           ) : null}
 
           {activeView === 'friends' ? (
             <div className="space-y-4">
-              <form
-                onSubmit={handleJoinByCode}
-                className="rounded-3xl bg-purple-500/10 border border-purple-400/25 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3"
-              >
-                <div>
-                  <div className="text-sm font-black text-purple-200">
-                    {t('phase10.arcade.joinByCodeTitle', { defaultValue: 'انضمام بكود جولة الأصدقاء' })}
-                  </div>
-                  <p className="text-xs text-white/65">
-                    {t('phase10.arcade.joinByCodeDesc', {
-                      defaultValue: 'أدخل كود الدعوة المكون من ٦ أحرف للالتحاق بجولة صديقك فوراً',
-                    })}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    maxLength={8}
-                    value={joinCodeInput}
-                    onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                    placeholder="ABC123"
-                    dir="ltr"
-                    className="w-28 rounded-xl bg-slate-950 border border-purple-400/40 px-3 py-2 text-xs font-mono font-black tracking-widest text-white uppercase text-center"
-                  />
-                  <button
-                    type="submit"
-                    disabled={busyAction || !joinCodeInput.trim()}
-                    className="rounded-xl bg-purple-500 hover:bg-purple-400 text-white px-4 py-2 text-xs font-black disabled:opacity-50"
+              {!activeSession ? (
+                <>
+                  <form
+                    onSubmit={handleJoinByCode}
+                    className="rounded-3xl bg-purple-500/10 border border-purple-400/25 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3"
                   >
-                    {t('s2.roomsLobby.join')}
-                  </button>
-                </div>
-              </form>
+                    <div>
+                      <div className="text-sm font-black text-purple-200">
+                        {t('phase10.arcade.joinByCodeTitle', { defaultValue: 'انضمام بكود جولة الأصدقاء' })}
+                      </div>
+                      <p className="text-xs text-white/65">
+                        {t('phase10.arcade.joinByCodeDesc', {
+                          defaultValue: 'أدخل كود الدعوة المكون من ٦ أحرف للالتحاق بجولة صديقك فوراً',
+                        })}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        maxLength={8}
+                        value={joinCodeInput}
+                        onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
+                        placeholder="ABC123"
+                        dir="ltr"
+                        className="w-28 rounded-xl bg-slate-950 border border-purple-400/40 px-3 py-2 text-xs font-mono font-black tracking-widest text-white uppercase text-center"
+                      />
+                      <button
+                        type="submit"
+                        disabled={busyAction || !joinCodeInput.trim()}
+                        className="rounded-xl bg-purple-500 hover:bg-purple-400 text-white px-4 py-2 text-xs font-black disabled:opacity-50"
+                      >
+                        {t('s2.roomsLobby.join')}
+                      </button>
+                    </div>
+                  </form>
 
-              {renderIncomingInvitesBanner()}
+                  {renderIncomingInvitesBanner()}
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                <div className="lg:col-span-5">{renderActiveStage()}</div>
-                <div className="lg:col-span-7">{renderRoundCardsList('friends')}</div>
-              </div>
+                  {renderRoundCardsList('friends')}
+                </>
+              ) : (
+                <div className="max-w-2xl mx-auto w-full">{renderActiveStage()}</div>
+              )}
             </div>
           ) : null}
 

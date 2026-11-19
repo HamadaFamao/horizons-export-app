@@ -299,24 +299,28 @@ export default function RoomSeats({
                           ) : null}
 
                           {isSpeakingNow ? (
-                            <>
-                              <span
-                                className="absolute inset-0 rounded-full border-2 border-emerald-400/70 animate-ping pointer-events-none"
-                                style={{
-                                  transform: `scale(${waveScale})`,
-                                  animationDuration: "900ms",
-                                }}
-                              />
-                              <span
-                                className="absolute inset-0 rounded-full border border-emerald-300/60 pointer-events-none"
-                                style={{
-                                  transform: `scale(${1.08 + Math.min(speakerLevel, 0.4) * 0.22})`,
-                                  boxShadow: `0 0 ${16 + speakerLevel * 26}px rgba(52,211,153,${
-                                    0.25 + speakerLevel * 0.35
-                                  })`,
-                                }}
-                              />
-                            </>
+                            pauseBackdropBlur ? (
+                              <span className="absolute inset-0 rounded-full border-2 border-emerald-400/75 pointer-events-none" />
+                            ) : (
+                              <>
+                                <span
+                                  className="absolute inset-0 rounded-full border-2 border-emerald-400/70 animate-ping pointer-events-none"
+                                  style={{
+                                    transform: `scale(${waveScale})`,
+                                    animationDuration: "900ms",
+                                  }}
+                                />
+                                <span
+                                  className="absolute inset-0 rounded-full border border-emerald-300/60 pointer-events-none"
+                                  style={{
+                                    transform: `scale(${1.08 + Math.min(speakerLevel, 0.4) * 0.22})`,
+                                    boxShadow: `0 0 ${16 + speakerLevel * 26}px rgba(52,211,153,${
+                                      0.25 + speakerLevel * 0.35
+                                    })`,
+                                  }}
+                                />
+                              </>
+                            )
                           ) : null}
 
                           <img

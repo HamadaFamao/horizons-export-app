@@ -2698,7 +2698,8 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     assert.doesNotMatch(wheelIconSrc, /drop-shadow/);
     assert.doesNotMatch(wheelCanvasSrc, /drop-shadow/);
     assert.doesNotMatch(wheelCanvasSrc, /className="rounded-full/);
-    assert.match(roomChatSrc, /pauseWelcomeAnim\s*\?\s*'bg-black\/40'/);
+    assert.match(roomChatSrc, /const pauseGpuEffects = Boolean\(pauseBackdropBlur \|\| pauseWelcomeAnim\)/);
+    assert.match(roomChatSrc, /pauseGpuEffects\s*\?\s*'bg-black\/40'/);
     assert.match(roomSeatsSrc, /pauseBackdropBlur\s*=\s*false/);
     assert.match(roomSeatsSrc, /pauseBackdropBlur\s*\?\s*""\s*:\s*"backdrop-blur-sm"/);
     assert.match(liveRoomSrc, /const canManageRoomGames = Boolean\(isOwner \|\| isRoomAdmin \|\| isMod\)/);
@@ -3425,6 +3426,136 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       const svgTexts = [...svg.querySelectorAll('text')].map((el) => el.textContent);
       assert.ok(svgTexts.includes('Yousef'), 'SVG wheel must display Seat #1 player name');
       assert.ok(svgTexts.includes('Lala'), 'SVG wheel must display Seat #2 player name');
+      assert.ok(
+        svg.querySelector('[data-testid="spin-wheel-svg-pointer"]'),
+        'SVG wheel must embed its golden pointer directly inside viewBox'
+      );
+      assert.equal(
+        [...host.querySelectorAll('svg')].some((el) => (el.className || '').includes('-translate-x-1/2')),
+        false,
+        'Inline SVG wheel must NOT overlay a separate negative-top translateX pointer'
+      );
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      supabase.rpc = origRpc;
+      supabase.from = origFrom;
+      supabase.channel = origChannel;
+      supabase.removeChannel = origRemoveChannel;
+      host.parentNode?.removeChild(host);
+      dom.restore();
+    }
+  });
+
+  test('Phase 10.9 regression — in-room Spin setup compositor safety + LiveRoom video pause & Spin/Race mutual exclusion', async () => {
+    const dom = installMiniDom();
+    const {
+      React,
+      act,
+      createRoot,
+      I18nextProvider,
+      initReactI18next,
+      i18next,
+      SpinGame,
+      supabase,
+    } = bundle;
+
+    const enJson = JSON.parse(readRepoFile('src/locales/en.json'));
+    const i18nInst = i18next.createInstance();
+    await i18nInst.use(initReactI18next).init({
+      lng: 'en',
+      fallbackLng: 'en',
+      resources: { en: { translation: enJson } },
+    });
+
+    const origRpc = supabase.rpc;
+    const origFrom = supabase.from;
+    const origChannel = supabase.channel;
+    const origRemoveChannel = supabase.removeChannel;
+
+    supabase.rpc = async () => ({ data: { session: null, players: [] }, error: null });
+    supabase.from = () => ({
+      select() { return this; },
+      eq() { return this; },
+      in() { return this; },
+      is() { return this; },
+      order() { return this; },
+      limit() { return this; },
+      maybeSingle: async () => ({ data: null, error: null }),
+      then: (cb) => cb({ data: [], error: null }),
+    });
+    supabase.channel = () => ({
+      on() { return this; },
+      subscribe() { return this; },
+      unsubscribe() { return Promise.resolve('ok'); },
+    });
+    supabase.removeChannel = () => {};
+
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    try {
+      await act(async () => {
+        root.render(
+          React.createElement(
+            I18nextProvider,
+            { i18n: i18nInst },
+            React.createElement(SpinGame, {
+              open: true,
+              roomJoined: true,
+              onClose: () => {},
+              roomId: 'room-109-gpu',
+              user: { id: 'host-109', name: 'Yousef' },
+              canModerate: true,
+              staffPractice: false,
+              userCoins: 5000,
+              inlineStage: true,
+              minimized: false,
+            })
+          )
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      const stage = host.querySelector('[data-testid="spin-game-stage"]');
+      const setupStage = host.querySelector('[data-testid="spin-game-setup-stage"]');
+      assert.ok(stage && setupStage, 'Inline Spin setup stage must render cleanly');
+      assert.equal(stage.style.contain, 'layout style');
+      assert.equal(stage.style.isolation, 'isolate');
+      const headerNode = stage.querySelector('[data-testid="spin-room-leaderboard-btn"]')?.parentNode?.parentNode;
+      assert.ok((headerNode?.className || '').includes('z-20'), 'Spin stage header must use z-20');
+      const renderedNodes = [
+        ...stage.querySelectorAll('div'),
+        ...stage.querySelectorAll('button'),
+        ...stage.querySelectorAll('img'),
+      ];
+      assert.equal(
+        renderedNodes.some((el) => (el.className || '').includes('shadow-[0_0_')),
+        false,
+        'Spin stage must avoid GPU shadow glow blur inside inline card'
+      );
+      assert.equal(
+        renderedNodes.some((el) => (el.className || '').includes('animate-bounce')),
+        false,
+        'Spin stage must avoid animate-bounce'
+      );
+
+      const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
+      const headerSrc = readRepoFile('src/components/room/RoomHeader.jsx');
+      const seatsSrc = readRepoFile('src/components/room/RoomSeats.jsx');
+      const chatSrc = readRepoFile('src/components/room/RoomChat.jsx');
+      assert.match(liveRoomSrc, /bgVideoRef/, 'LiveRoomPage must bind ref to looping room background video');
+      assert.match(liveRoomSrc, /videoEl\.pause\?\.\(\)/, 'LiveRoomPage must pause looping background video while game stage is expanded');
+      assert.match(liveRoomSrc, /pauseBackdropBlur=\{spinStageExpanded\}/, 'LiveRoomPage must pass pauseBackdropBlur to header, seats, and chat');
+      assert.match(liveRoomSrc, /openSpinStage/, 'LiveRoomPage must enforce Spin/Race mutual exclusion');
+      assert.match(liveRoomSrc, /openRaceStage/, 'LiveRoomPage must enforce Race/Spin mutual exclusion');
+      assert.match(headerSrc, /pauseBackdropBlur\s*=\s*false/, 'RoomHeader must support pauseBackdropBlur');
+      assert.match(seatsSrc, /pauseBackdropBlur/, 'RoomSeats must support pauseBackdropBlur');
+      assert.match(chatSrc, /pauseGpuEffects/, 'RoomChat must disable backdrop-blur when pauseGpuEffects is active');
     } finally {
       await act(async () => {
         root.unmount();

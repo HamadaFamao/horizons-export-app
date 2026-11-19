@@ -40,7 +40,7 @@ async function cleanupExistingChannel(topic) {
   }
 }
 
-export default function SpinGame({
+function SpinGame({
   staffPractice = false,
   roomJoined = true,
   open,
@@ -830,8 +830,8 @@ export default function SpinGame({
   };
 
   const cardShellClass = inlineStage
-    ? `pointer-events-auto fixed inset-x-0 bottom-[4.75rem] sm:bottom-auto sm:top-[88px] mx-auto z-[75] w-[calc(100%-2.5rem)] max-w-[332px] rounded-3xl ${
-        showRoomLb ? 'bg-slate-950/90' : 'bg-slate-950/45'
+    ? `pointer-events-auto fixed inset-x-0 bottom-[4.75rem] sm:bottom-auto sm:top-[88px] mx-auto z-[75] w-[calc(100%-2rem)] max-w-[340px] rounded-3xl ${
+        showRoomLb ? 'bg-slate-950/[0.92]' : 'bg-slate-950/45'
       } border border-amber-300/40 shadow-[0_10px_28px_rgba(0,0,0,0.45)] flex flex-col`
     : 'relative w-full max-w-md max-h-[86vh] rounded-3xl bg-slate-950 border border-amber-400/30 shadow-2xl flex flex-col overflow-hidden';
 
@@ -840,6 +840,7 @@ export default function SpinGame({
       data-testid="spin-game-stage"
       dir={isRtl ? 'rtl' : 'ltr'}
       className={cardShellClass}
+      style={inlineStage ? { contain: 'layout style', isolation: 'isolate' } : undefined}
       onClick={(e) => e.stopPropagation()}
     >
       {staffPractice ? (
@@ -854,7 +855,7 @@ export default function SpinGame({
 
       {/* Compact Stage Header with Leaderboard, Mute, Minimize & Close targets */}
       <div
-        className={`relative z-10 px-2.5 py-2 flex items-center justify-between border-b border-white/20 bg-slate-900/60 gap-1.5 ${
+        className={`relative z-20 px-2.5 py-2 flex items-center justify-between border-b border-white/20 bg-slate-900/60 gap-1.5 ${
           !staffPractice ? 'rounded-t-3xl' : ''
         }`}
       >
@@ -958,12 +959,12 @@ export default function SpinGame({
         ) : showResult && winner ? (
           /* Winner Result */
           <div className="flex flex-col items-center gap-2 py-2.5 text-center bg-slate-900/55 border border-amber-300/25 rounded-2xl px-3">
-            <div className="text-4xl animate-bounce">🏆</div>
+            <div className="text-4xl">🏆</div>
             <div className="text-white font-black text-base">{t('s2.spinGame.winnerTitle')}</div>
             <img
               src={winner.avatar_url || FALLBACK_AVATAR}
               alt={winner.name}
-              className="w-14 h-14 rounded-full border-4 border-amber-400 shadow-[0_0_20px_rgba(251,191,36,0.6)] object-cover"
+              className="w-14 h-14 rounded-full border-4 border-amber-400 shadow-lg object-cover"
               onError={(e) => {
                 e.currentTarget.src = FALLBACK_AVATAR;
               }}
@@ -1186,7 +1187,7 @@ export default function SpinGame({
                 slots={maxPlayers}
                 players={EMPTY_ARRAY}
                 prizeCoins={setupPreviewPrize}
-                size={inlineStage ? 156 : 208}
+                size={inlineStage ? 152 : 208}
                 staffPractice={staffPractice}
                 renderer={inlineStage ? 'svg' : 'canvas'}
               />
@@ -1211,7 +1212,7 @@ export default function SpinGame({
                     onClick={() => setMaxPlayers(n)}
                     className={`py-1 rounded-xl font-black text-xs transition active:scale-95 ${
                       maxPlayers === n
-                        ? 'bg-amber-500 text-slate-950 shadow-[0_0_12px_rgba(245,158,11,0.45)]'
+                        ? 'bg-amber-500 text-slate-950 border border-amber-300'
                         : 'bg-slate-900/75 border border-white/20 text-white hover:bg-slate-800/85'
                     }`}
                   >
@@ -1234,7 +1235,7 @@ export default function SpinGame({
                     onClick={() => setEntryCost(c)}
                     className={`py-1 rounded-xl font-bold text-xs transition active:scale-95 ${
                       entryCost === c
-                        ? 'bg-amber-500 text-slate-950 shadow-[0_0_12px_rgba(245,158,11,0.45)]'
+                        ? 'bg-amber-500 text-slate-950 border border-amber-300'
                         : 'bg-slate-900/75 border border-white/20 text-white hover:bg-slate-800/85'
                     }`}
                     dir="ltr"
@@ -1249,7 +1250,7 @@ export default function SpinGame({
               type="button"
               onClick={createSession}
               disabled={creating}
-              className="w-full py-2 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm shadow-[0_0_16px_rgba(245,158,11,0.35)] transition active:scale-95 disabled:opacity-50"
+              className="w-full py-2 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition active:scale-95 disabled:opacity-50"
             >
               {creating ? (
                 <Loader2 className="w-4 h-4 animate-spin mx-auto" />
@@ -1283,3 +1284,5 @@ export default function SpinGame({
     </div>
   );
 }
+
+export default React.memo(SpinGame);

@@ -1636,6 +1636,26 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
       rematch_session: null,
     };
 
+    const raceSpectatorPlayingRound = {
+      id: 'arcade-race-spec-1',
+      mode: 'public',
+      status: 'playing',
+      entry_cost: 200,
+      max_players: 2,
+      team_mode: false,
+      player_count: 2,
+      platform_fee_percent: 10,
+      creator_id: 'u-2',
+      creator_name: 'Nora',
+      current_turn_user_id: 'u-2',
+      turn_started_at: new Date().toISOString(),
+      players: [
+        { user_id: 'u-2', seat_number: 1, position: 15, color: '#f43f5e', name: 'Nora' },
+        { user_id: 'u-3', seat_number: 2, position: 8, color: '#3b82f6', name: 'Sam' },
+      ],
+      rematch_session: null,
+    };
+
     const raceMatchedWaiting = {
       id: 'arcade-race-matched-1',
       mode: 'public',
@@ -1759,14 +1779,19 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
         raceLobbyPool = [raceRematchRound];
         return { data: { success: true, created_rematch: true, session: raceRematchRound }, error: null };
       }
-      if (fn === 'get_active_room_games_summary') return { data: [], error: null };
+      if (fn === 'get_active_room_games_summary') {
+        return {
+          data: [{ room_id: 'room-live-1', active_games: ['race'], primary_game: 'race' }],
+          error: null,
+        };
+      }
       if (fn === 'get_games_arcade_leaderboard') return { data: [], error: null };
       if (fn === 'get_arcade_honor_and_rewards') return { data: { settings: { rank_rewards: [] }, honor_podium: [] }, error: null };
       if (fn === 'get_my_admin_system_messages') return { data: { unread: 0, messages: [] }, error: null };
       if (fn === 'get_notifications') return { data: currentNotifs, error: null };
       return { data: null, error: null };
     };
-    supabase.from = () => ({
+    supabase.from = (table) => ({
       select() { return this; },
       eq() { return this; },
       in() { return this; },
@@ -1774,7 +1799,15 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
       order() { return this; },
       maybeSingle: async () => ({ data: { coins: 15000 }, error: null }),
       single: async () => ({ data: { coins: 15000 }, error: null }),
-      then: (cb) => cb({ data: [], count: 0, error: null }),
+      then: (cb) =>
+        cb({
+          data:
+            table === 'live_rooms'
+              ? [{ id: 'room-live-1', title: 'Voice Room 1', topic: 'Racing', avatar_url: null, is_locked: false }]
+              : [],
+          count: 0,
+          error: null,
+        }),
     });
     supabase.channel = () => ({
       on() { return this; },
@@ -1795,7 +1828,7 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
     };
 
     try {
-      // 1. Default /games selects Spin & switches to ArcadeRaceView on click
+      // 1. Default /games renders side-by-side Spin & Race cards with mode buttons inside each card
       await act(async () => {
         root.render(
           React.createElement(
@@ -1811,20 +1844,34 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
       });
       await act(async () => { await new Promise((r) => setTimeout(r, 35)); });
 
-      const selBar = host.querySelector('[data-testid="arcade-game-selector"]');
-      const spinSel = host.querySelector('[data-testid="arcade-select-spin"]');
-      const raceSel = host.querySelector('[data-testid="arcade-select-race"]');
-      assert.ok(selBar && spinSel && raceSel, 'Game selector bar must render Spin and Race triggers');
-      assert.equal(spinSel.getAttribute('aria-pressed'), 'true', 'GamesArcadePage must default to Spin');
-      assert.equal(raceSel.getAttribute('aria-pressed'), 'false');
-      assert.ok(host.querySelector('[data-testid="arcade-mode-hub"]'));
+      const gamesGrid = host.querySelector('[data-testid="arcade-games-grid"]');
+      const spinCard = host.querySelector('[data-testid="arcade-game-card-spin"]');
+      const raceCard = host.querySelector('[data-testid="arcade-game-card-race"]');
+      assert.ok(gamesGrid && spinCard && raceCard, 'Hub must render side-by-side Spin and Race cards');
+      assert.equal(host.querySelector('[data-testid="arcade-game-selector"]'), null, 'Top toggle bar must be removed');
+      assert.ok(spinCard.querySelector('[data-testid="arcade-mode-hub"]'), 'Spin card must contain arcade-mode-hub');
+      for (const tid of [
+        'arcade-mode-public',
+        'arcade-mode-friends',
+        'arcade-open-create-btn',
+        'arcade-open-quick-btn',
+        'arcade-open-leaderboard-btn',
+      ]) {
+        assert.ok(spinCard.querySelector(`[data-testid="${tid}"]`), `Spin card must contain ${tid}`);
+      }
+      assert.ok(raceCard.querySelector('[data-testid="arcade-race-mode-hub"]'), 'Race card must contain arcade-race-mode-hub');
+      for (const tid of [
+        'arcade-race-mode-public',
+        'arcade-race-mode-friends',
+        'arcade-race-open-create-btn',
+        'arcade-race-open-quick-btn',
+        'arcade-race-open-leaderboard-btn',
+      ]) {
+        assert.ok(raceCard.querySelector(`[data-testid="${tid}"]`), `Race card must contain ${tid}`);
+      }
+      assert.ok(host.querySelector('[data-testid="arcade-live-rooms-strip"]'), 'Live voice rooms strip must appear on hub');
 
-      await act(async () => { raceSel.click(); });
-      await act(async () => { await new Promise((r) => setTimeout(r, 35)); });
-      assert.equal(raceSel.getAttribute('aria-pressed'), 'true');
-      assert.ok(host.querySelector('[data-testid="arcade-race-mode-hub"]'), 'Clicking arcade-select-race must switch to ArcadeRaceView');
-
-      // 2. ?game=race deep-link + Create (all 6 stakes, 2/4/6/8 players, 2v2 toggle) + Quick Match
+      // 2. ?game=race highlights Race card on Hub, then Create (all 6 stakes, 2/4/6/8 players, 2v2 toggle) + Quick Match
       await act(async () => {
         root.render(
           React.createElement(
@@ -1839,7 +1886,11 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
         );
       });
       await act(async () => { await new Promise((r) => setTimeout(r, 35)); });
-      assert.ok(host.querySelector('[data-testid="arcade-race-mode-hub"]'), '?game=race must open directly in Race mode');
+      assert.ok(host.querySelector('[data-testid="arcade-race-mode-hub"]'), '?game=race must render Race mode hub');
+      assert.ok(
+        host.querySelector('[data-testid="arcade-game-card-race"]')?.className.includes('border-emerald-400'),
+        '?game=race must highlight the Snakes & Ladders card'
+      );
 
       await act(async () => { host.querySelector('[data-testid="arcade-race-open-create-btn"]').click(); });
       const createView = host.querySelector('[data-testid="arcade-race-create-view"]');
@@ -1943,7 +1994,37 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
         'Invite retry must invoke invite_friend_to_arcade_race'
       );
 
-      // 4. Playing stage timer ring + roll dice
+      // 3b. Spectator lobby browsing BEFORE entering shows live Watch Round card only before entering
+      raceLobbyPool = [raceSpectatorPlayingRound];
+      await act(async () => {
+        root.render(
+          React.createElement(
+            MemoryRouter,
+            { key: 'arcade-race-spectator', initialEntries: ['/games?game=race&mode=public'] },
+            React.createElement(
+              I18nextProvider,
+              { i18n: i18nInst },
+              React.createElement(GamesArcadePage)
+            )
+          )
+        );
+      });
+      await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+      assert.equal(host.querySelector('[data-testid="arcade-race-stage"]'), null, 'Spectator browsing Public lobby must NOT auto-enter live round');
+      const specCard = host.querySelector('[data-testid="arcade-race-round-card"]');
+      assert.ok(specCard, 'Spectator lobby must list live playing rounds before entering');
+      const watchBtn = [...specCard.querySelectorAll('button')].find((b) =>
+        b.textContent.includes(enJson.phase10.arcade.watchRoundBtn)
+      );
+      assert.ok(watchBtn, 'Live round card must offer Watch Round button to spectators');
+      await act(async () => { watchBtn.click(); });
+      await act(async () => { await new Promise((r) => setTimeout(r, 35)); });
+      assert.ok(host.querySelector('[data-testid="arcade-race-stage"]'), 'Clicking Watch Round enters focused spectator stage');
+      assert.equal(host.querySelector('[data-testid="arcade-race-round-card"]'), null, 'Entering round must hide round cards list');
+      await act(async () => { host.querySelector('[data-testid="arcade-race-dismiss-stage-btn"]').click(); });
+      assert.equal(host.querySelector('[data-testid="arcade-race-stage"]'), null, 'Spectator dismiss exits back to lobby list');
+
+      // 4. Playing stage timer ring + dice-in-card roll + header Resign + focused board (no other games/cards)
       raceLobbyPool = [racePlayingRound];
       await act(async () => {
         root.render(
@@ -1961,12 +2042,27 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
       await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
       assert.ok(host.querySelector('[data-testid="race-turn-timer-ring"]'), 'Playing ArcadeRace must show race-turn-timer-ring');
       const rollBtn = host.querySelector('[data-testid="arcade-race-roll-btn"]');
-      assert.ok(rollBtn);
+      assert.ok(rollBtn, 'Active turn must expose dice roll button inside player card');
+      assert.equal(
+        rollBtn.textContent.includes(enJson.s2.raceGame.yourTurnRoll),
+        false,
+        'Roll trigger must be the compact dice control rather than the old full-width bottom text button'
+      );
+      const stageHeader = host.querySelector('[data-testid="arcade-race-stage-header"]');
+      assert.ok(
+        stageHeader && stageHeader.querySelector('[data-testid="arcade-race-resign-btn"]'),
+        'Resign Game button must live inside the active stage header'
+      );
+      assert.equal(host.querySelector('[data-testid="arcade-games-grid"]'), null, 'Other game cards must stay hidden during round');
+      assert.equal(host.querySelector('[data-testid="arcade-game-card-spin"]'), null);
+      assert.equal(host.querySelector('[data-testid="arcade-live-rooms-strip"]'), null, 'Live voice rooms strip must stay hidden during active round');
+      assert.equal(host.querySelector('[data-testid="arcade-race-round-card"]'), null, 'Joined • View / live round cards must stay hidden inside active round');
+      assert.equal(host.querySelector('[data-testid="arcade-race-new-round-btn"]'), null, 'New Round button must stay hidden during active round');
       await act(async () => { rollBtn.click(); });
       await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
       assert.ok(rpcCalls.some((c) => c.fn === 'roll_arcade_race_dice' && c.params.p_session_id === 'arcade-race-play-1'));
 
-      // 5. Finished stage Rematch + Close Result
+      // 5. Finished stage Rematch + Close Result (no New Round inside result)
       raceLobbyPool = [raceFinishedRound];
       await act(async () => {
         root.render(
@@ -1983,6 +2079,8 @@ describe('Phase 10.8 — Snakes & Ladders Visual Upgrade, Turn Timer, Rematch, S
       });
       await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
       assert.ok(host.querySelector('[data-testid="arcade-race-result-box"]'));
+      assert.ok(host.querySelector('[data-testid="arcade-race-rematch-btn"]'), 'Finished stage must render Rematch button');
+      assert.equal(host.querySelector('[data-testid="arcade-race-new-round-btn"]'), null, 'New Round must not appear on finished Race stage');
       await act(async () => { host.querySelector('[data-testid="arcade-race-close-stage-btn"]').click(); });
       assert.equal(host.querySelector('[data-testid="arcade-race-result-box"]'), null, 'Close Result must dismiss finished stage');
 

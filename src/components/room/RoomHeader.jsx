@@ -382,6 +382,7 @@ export default function RoomHeader({
   onLargeGiftBannerClick,
   activeGlobalMsg,
   onGlobalMsgClick,
+  pauseBackdropBlur = false,
 }) {
   const { t, i18n } = useTranslation();
   const [showRoomCard, setShowRoomCard] = useState(false);
@@ -433,7 +434,9 @@ export default function RoomHeader({
 
       <div
         dir={i18n.dir()}
-        className="shrink-0 sticky top-0 z-20 bg-white/80 backdrop-blur-xl border-b border-slate-200/60 shadow-sm p-2 sm:p-3 flex items-center justify-between gap-2 transition-all"
+        className={`shrink-0 sticky top-0 z-20 ${
+          pauseBackdropBlur ? "bg-white/95" : "bg-white/80 backdrop-blur-xl"
+        } border-b border-slate-200/60 shadow-sm p-2 sm:p-3 flex items-center justify-between gap-2 transition-all`}
       >
         <div className="flex items-center gap-1.5 min-w-0">
           {isLocked ? (
@@ -443,7 +446,9 @@ export default function RoomHeader({
           ) : (
             <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-full bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 border border-emerald-200/60 shadow-sm font-medium shrink-0">
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                {!pauseBackdropBlur ? (
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                ) : null}
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
               </span>
               {t("s2.roomCore.open")}
@@ -483,7 +488,9 @@ export default function RoomHeader({
 
       <div
         dir={i18n.dir()}
-        className="relative shrink-0 px-2 py-1.5 sm:p-3 border-b border-slate-200/60 bg-white/60 backdrop-blur-lg flex items-center gap-1 sm:gap-2.5 overflow-x-auto whitespace-nowrap hide-scrollbar shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)]"
+        className={`relative shrink-0 px-2 py-1.5 sm:p-3 border-b border-slate-200/60 ${
+          pauseBackdropBlur ? "bg-white/90" : "bg-white/60 backdrop-blur-lg shadow-[0_4px_20px_-10px_rgba(0,0,0,0.05)]"
+        } flex items-center gap-1 sm:gap-2.5 overflow-x-auto whitespace-nowrap hide-scrollbar`}
       >
         {/* Room avatar — opens room card */}
         <button
@@ -525,7 +532,7 @@ export default function RoomHeader({
 
         {canModerate ? (
           <div className="relative shrink-0 group flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10">
-            {pendingRequests.length > 0 ? (
+            {!pauseBackdropBlur && pendingRequests.length > 0 ? (
               <div className="absolute inset-0 bg-blue-400/40 blur-md rounded-xl group-hover:bg-blue-400/60 transition-all duration-300 animate-pulse" />
             ) : null}
             <div className="relative z-10 w-full h-full [&>*]:!w-full [&>*]:!h-full [&_button]:!w-full [&_button]:!h-full [&_button]:!rounded-xl [&_button]:!p-0 [&_button]:!flex [&_button]:!items-center [&_button]:!justify-center">
@@ -547,12 +554,18 @@ export default function RoomHeader({
 
         <Button
           variant="outline"
-          className="relative shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-gradient-to-br from-yellow-100/50 via-amber-200/50 to-yellow-300/50 border border-yellow-300/50 text-yellow-900 shadow-[0_0_15px_rgba(251,191,36,0.3)] hover:shadow-[0_0_25px_rgba(251,191,36,0.5)] transition-all duration-300 hover:scale-110 p-0 flex items-center justify-center group overflow-hidden backdrop-blur-md"
+          className={`relative shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl ${
+            pauseBackdropBlur
+              ? "bg-amber-100 border border-yellow-300/60 text-yellow-900"
+              : "bg-gradient-to-br from-yellow-100/50 via-amber-200/50 to-yellow-300/50 border border-yellow-300/50 text-yellow-900 shadow-[0_0_15px_rgba(251,191,36,0.3)] hover:shadow-[0_0_25px_rgba(251,191,36,0.5)] transition-all duration-300 hover:scale-110 backdrop-blur-md"
+          } p-0 flex items-center justify-center group overflow-hidden`}
           onClick={() => setShowLeaderboard?.(true)}
           title={t("s2.roomCore.leaderboard")}
           aria-label={t("s2.roomCore.leaderboard")}
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/60 to-transparent -translate-x-full animate-shimmer" />
+          {!pauseBackdropBlur ? (
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/60 to-transparent -translate-x-full animate-shimmer" />
+          ) : null}
           <span className="text-lg sm:text-xl relative z-10 group-hover:animate-bounce drop-shadow-md">🏆</span>
         </Button>
 
@@ -577,7 +590,9 @@ export default function RoomHeader({
               >
                 <span className="text-xs font-bold text-indigo-800 items-center gap-1.5 hidden sm:flex">
                   <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
+                    {!pauseBackdropBlur ? (
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75" />
+                    ) : null}
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-500" />
                   </span>
                   {t("s2.roomCore.micInvite")}

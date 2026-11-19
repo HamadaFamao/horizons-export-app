@@ -177,7 +177,7 @@ export function useSpinAudio(soundMuted = false) {
   };
 }
 
-export default function SpinWheelCanvas({
+function SpinWheelCanvas({
   slots = 4,
   players = EMPTY_PLAYERS,
   rotation = 0,
@@ -410,7 +410,7 @@ export default function SpinWheelCanvas({
 
   const renderSvgWheel = () => {
     const center = size / 2;
-    const radius = Math.max(36, center - 10);
+    const radius = Math.max(36, center - 12);
     const totalSlots = Math.max(2, Number(slots) || 4);
     const anglePerSlice = (2 * Math.PI) / totalSlots;
     const sliceRadius = radius - 1.5;
@@ -625,6 +625,15 @@ export default function SpinWheelCanvas({
         >
           {prizeCoins > 0 && !staffPractice ? compactPrize : '★'}
         </text>
+        <polygon
+          data-testid="spin-wheel-svg-pointer"
+          points={`${center},16 ${center - 8.5},1.5 ${center + 8.5},1.5`}
+          fill="#fbbf24"
+          stroke="#78350f"
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
+        <circle cx={center} cy="5.5" r="2" fill="#fffbeb" />
       </svg>
     );
   };
@@ -634,23 +643,25 @@ export default function SpinWheelCanvas({
       className={`relative inline-flex items-center justify-center select-none ${className}`}
       style={{ width: size, height: size }}
     >
-      {/* Top golden diamond pointer */}
-      <svg
-        aria-hidden="true"
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none"
-      >
-        <polygon
-          points="12,23 2,3 22,3"
-          fill="#fbbf24"
-          stroke="#78350f"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-        <circle cx="12" cy="7" r="2.2" fill="#fffbeb" />
-      </svg>
+      {!isSvg ? (
+        /* Top golden diamond pointer */
+        <svg
+          aria-hidden="true"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          className="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none"
+        >
+          <polygon
+            points="12,23 2,3 22,3"
+            fill="#fbbf24"
+            stroke="#78350f"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+          <circle cx="12" cy="7" r="2.2" fill="#fffbeb" />
+        </svg>
+      ) : null}
       {isSvg ? (
         renderSvgWheel()
       ) : (
@@ -663,3 +674,5 @@ export default function SpinWheelCanvas({
     </div>
   );
 }
+
+export default React.memo(SpinWheelCanvas);

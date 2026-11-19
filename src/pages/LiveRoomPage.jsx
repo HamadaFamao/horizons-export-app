@@ -1527,8 +1527,19 @@ useEffect(() => {
   const [showSlotGame, setShowSlotGame] = useState(false);
   const [activeSpinSession, setActiveSpinSession] = useState(null);
   const [activeRaceSession, setActiveRaceSession] = useState(null);
+  const bgVideoRef = useRef(null);
+  const activeSpinSessionRef = useRef(null);
+  activeSpinSessionRef.current = activeSpinSession;
+  const showSpinGameRef = useRef(false);
+  showSpinGameRef.current = showSpinGame;
+  const spinMinimizedRef = useRef(false);
+  spinMinimizedRef.current = spinMinimized;
+  const dismissedSpinSessionIdRef = useRef(null);
+  dismissedSpinSessionIdRef.current = dismissedSpinSessionId;
   const activeRaceSessionRef = useRef(null);
   activeRaceSessionRef.current = activeRaceSession;
+  const showRaceGameRef = useRef(false);
+  showRaceGameRef.current = showRaceGame;
   const raceMinimizedRef = useRef(false);
   raceMinimizedRef.current = raceMinimized;
   const dismissedRaceSessionIdRef = useRef(null);
@@ -1947,6 +1958,261 @@ useEffect(() => {
     )
   );
   const spinStageExpanded = Boolean((spinStageOpen && !spinMinimized) || (raceStageOpen && !raceMinimized));
+
+  useEffect(() => {
+    const videoEl = bgVideoRef.current;
+    if (!videoEl) return;
+    if (spinStageExpanded) {
+      try {
+        videoEl.pause?.();
+      } catch {
+        // Ignore media pause failures in headless tests
+      }
+    } else {
+      try {
+        const playPromise = videoEl.play?.();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(() => {});
+        }
+      } catch {
+        // Ignore autoplay rejections
+      }
+    }
+  }, [spinStageExpanded, room?.background_url, roomBackgroundMediaFailed]);
+
+  const nonDemoParticipants = useMemo(
+    () => (activeParticipants || []).filter((p) => !p?.is_demo_visitor),
+    [activeParticipants]
+  );
+
+  const openSpinStage = useCallback(() => {
+    setShowRaceGame(false);
+    if (activeRaceSessionRef.current?.id) {
+      setRaceMinimized(true);
+    }
+    setDismissedSpinSessionId(null);
+    setSpinMinimized(false);
+    setShowSpinGame(true);
+  }, []);
+
+  const openRaceStage = useCallback(() => {
+    setShowSpinGame(false);
+    if (activeSpinSessionRef.current?.id) {
+      setSpinMinimized(true);
+    }
+    setDismissedRaceSessionId(null);
+    setRaceMinimized(false);
+    setShowRaceGame(true);
+  }, []);
+
+  const handleSpinMinimizeChange = useCallback((nextMin) => {
+    const next = Boolean(nextMin);
+    setSpinMinimized(next);
+    if (!next) {
+      setShowRaceGame(false);
+      if (activeRaceSessionRef.current?.id) {
+        setRaceMinimized(true);
+      }
+    }
+  }, []);
+
+  const handleRaceMinimizeChange = useCallback((nextMin) => {
+    const next = Boolean(nextMin);
+    setRaceMinimized(next);
+    if (!next) {
+      setShowSpinGame(false);
+      if (activeSpinSessionRef.current?.id) {
+        setSpinMinimized(true);
+      }
+    }
+  }, []);
+
+  const handleSpinClose = useCallback((closedSessionId) => {
+    const sid = closedSessionId || activeSpinSessionRef.current?.id || null;
+    if (sid) setDismissedSpinSessionId(String(sid));
+    setShowSpinGame(false);
+    setSpinMinimized(false);
+  }, []);
+
+  const handleRaceClose = useCallback((closedSessionId) => {
+    const sid = closedSessionId || activeRaceSessionRef.current?.id || null;
+    if (sid) setDismissedRaceSessionId(String(sid));
+    setShowRaceGame(false);
+    setRaceMinimized(false);
+  }, []);
+
+  const handleSpinSessionChange = useCallback((nextSess) => {
+    setActiveSpinSession(nextSess || null);
+  }, []);
+
+  const handleRaceSessionChange = useCallback((nextSess) => {
+    const spinExpandedNow =
+      Boolean(showSpinGameRef.current && !spinMinimizedRef.current) ||
+      Boolean(
+        activeSpinSessionRef.current?.id &&
+          !spinMinimizedRef.current &&
+          String(dismissedSpinSessionIdRef.current) !== String(activeSpinSessionRef.current.id)
+      );
+    if (
+      !nextSess &&
+      activeRaceSessionRef.current?.status === 'playing' &&
+      !raceMinimizedRef.current &&
+      !spinExpandedNow &&
+      String(dismissedRaceSessionIdRef.current) !== String(activeRaceSessionRef.current.id)
+    ) {
+      setShowRaceGame(true);
+    }
+    setActiveRaceSession(nextSess || null);
+  }, []);
+
+  const handleRefreshRoomWallet = useCallback(() => {
+    if (user?.id) {
+      fetchUserWallet(user.id)
+        .then(({ data }) => {
+          if (data) setUserWalletCoins(data.coins || 0);
+        })
+        .catch(console.error);
+    }
+  }, [user?.id]);
+
+  const handleSpinResultBroadcast = useCallback(
+    async ({ winnerName, winnerAvatar, winnerId, winnerCoins, totalPlayers, entryCost }) => {
+      const now = Date.now();
+      const resultMsg = {
+        id: `spin_result_${now}`,
+        type: 'spin_result',
+        winner_name: winnerName,
+        winner_avatar: winnerAvatar,
+        winner_id: winnerId,
+        winner_coins: winnerCoins,
+        total_players: totalPlayers,
+        entry_cost: entryCost,
+        created_at: new Date(now + 1000).toISOString(),
+      };
+
+      setRoomGiftMessages((prev) => {
+        if (prev.some((m) => m.id === resultMsg.id)) return prev;
+        return [...prev, resultMsg];
+      });
+
+      if (channelRef.current) {
+        channelRef.current.send({
+          type: 'broadcast',
+          event: 'spin_result',
+          payload: {
+            room_id: roomId,
+            ...resultMsg,
+            ts: Date.now(),
+          },
+        });
+      }
+
+      const BIG_WIN_THRESHOLD = 5000;
+      if (winnerCoins >= BIG_WIN_THRESHOLD) {
+        enqueueLargeGiftBanner({
+          senderName: winnerName,
+          senderAvatar: winnerAvatar,
+          receiverName: t('s2.liveRoom.coinsAmount', { amount: winnerCoins.toLocaleString() }),
+          receiverAvatar: null,
+          giftName: t('s2.liveRoom.spinWinnerBanner'),
+          giftIcon: null,
+          isToAll: false,
+          roomId,
+          isGlobal: winnerCoins >= 50000,
+        });
+
+        if (globalGiftChannelRef.current) {
+          globalGiftChannelRef.current.send({
+            type: 'broadcast',
+            event: 'large_gift_banner',
+            payload: {
+              room_id: roomId,
+              sender_name: winnerName,
+              sender_avatar: winnerAvatar,
+              receiver_name: `🪙 ${winnerCoins.toLocaleString()}`,
+              receiver_avatar: null,
+              gift_name: t('s2.liveRoom.spinWinnerBanner'),
+              gift_icon: null,
+              animation_url: null,
+              is_to_all: false,
+              is_global: winnerCoins >= 50000,
+              ts: Date.now(),
+            },
+          });
+        }
+      }
+    },
+    [roomId, enqueueLargeGiftBanner, t]
+  );
+
+  const handleRaceResultBroadcast = useCallback(
+    ({ winnerName, winnerAvatar, winnerId, winnerCoins, totalPlayers }) => {
+      const now = Date.now();
+      const resultMsg = {
+        id: `result_${winnerId}_${roomId}`,
+        type: 'spin_result',
+        winner_name: winnerName,
+        winner_avatar: winnerAvatar,
+        winner_id: winnerId,
+        winner_coins: winnerCoins,
+        total_players: totalPlayers,
+        game_type: 'race',
+        created_at: new Date(now + 1000).toISOString(),
+      };
+
+      setRoomGiftMessages((prev) => {
+        if (prev.some((m) => m.id === resultMsg.id)) return prev;
+        return [...prev, resultMsg];
+      });
+
+      if (channelRef.current) {
+        channelRef.current.send({
+          type: 'broadcast',
+          event: 'spin_result',
+          payload: {
+            room_id: roomId,
+            ...resultMsg,
+            ts: now,
+          },
+        });
+      }
+
+      if (winnerCoins >= 5000) {
+        enqueueLargeGiftBanner({
+          senderName: winnerName,
+          senderAvatar: winnerAvatar,
+          receiverName: `🪙 ${winnerCoins.toLocaleString()}`,
+          receiverAvatar: null,
+          giftName: t('s2.liveRoom.raceWinnerBanner'),
+          giftIcon: null,
+          isToAll: false,
+          roomId,
+          isGlobal: winnerCoins >= 50000,
+        });
+
+        if (globalGiftChannelRef.current) {
+          globalGiftChannelRef.current.send({
+            type: 'broadcast',
+            event: 'large_gift_banner',
+            payload: {
+              room_id: roomId,
+              sender_name: winnerName,
+              sender_avatar: winnerAvatar,
+              receiver_name: `🪙 ${winnerCoins.toLocaleString()}`,
+              receiver_avatar: null,
+              gift_name: t('s2.liveRoom.raceWinnerBanner'),
+              gift_icon: null,
+              animation_url: null,
+              is_to_all: false,
+              is_global: winnerCoins >= 50000,
+              ts: Date.now(),
+            },
+          });
+        }
+      }
+    },
+    [roomId, enqueueLargeGiftBanner, t]
+  );
 
   const pendingRequests = micRequests.filter((r) => String(r.status || "").toLowerCase() === "pending");
   const myPendingRequest = user?.id ? pendingRequests.find((r) => String(r.user_id) === String(user.id)) : null;
@@ -4620,16 +4886,12 @@ useEffect(() => {
       fetchPlaylist(),
     ]);
 
-    let spinQuery = supabase
+    const spinQuery = supabase
       .from('room_spin_sessions')
       .select('*')
       .eq('room_id', roomId)
+      .eq('is_staff_practice', false)
       .in('status', ['waiting', 'spinning']);
-    if (!staffPracticeRef.current) {
-      spinQuery = spinQuery.eq('is_staff_practice', false);
-    } else {
-      spinQuery = spinQuery.order('is_staff_practice', { ascending: false });
-    }
     const [{ data: spinData }, { data: raceData }] = await Promise.all([
       spinQuery
         .order('created_at', { ascending: false })
@@ -7859,6 +8121,16 @@ useEffect(() => {
           if (session?.id && Boolean(session.is_staff_practice)) return;
           if (session?.status === 'waiting' ||
               session?.status === 'spinning') {
+            const raceExpandedNow =
+              Boolean(showRaceGameRef.current && !raceMinimizedRef.current) ||
+              Boolean(
+                activeRaceSessionRef.current?.id &&
+                  !raceMinimizedRef.current &&
+                  String(dismissedRaceSessionIdRef.current) !== String(activeRaceSessionRef.current.id)
+              );
+            if (raceExpandedNow) {
+              setSpinMinimized(true);
+            }
             setActiveSpinSession(session);
           } else {
             setActiveSpinSession(null);
@@ -7879,12 +8151,23 @@ useEffect(() => {
         async (payload) => {
           const session = payload?.new;
           if (session?.id && Boolean(session.is_staff_practice)) return;
+          const spinExpandedNow =
+            Boolean(showSpinGameRef.current && !spinMinimizedRef.current) ||
+            Boolean(
+              activeSpinSessionRef.current?.id &&
+                !spinMinimizedRef.current &&
+                String(dismissedSpinSessionIdRef.current) !== String(activeSpinSessionRef.current.id)
+            );
           if (session?.status === 'waiting' || session?.status === 'playing') {
+            if (spinExpandedNow) {
+              setRaceMinimized(true);
+            }
             setActiveRaceSession(session);
           } else {
             if (
               session?.status === 'finished' &&
               !raceMinimizedRef.current &&
+              !spinExpandedNow &&
               String(dismissedRaceSessionIdRef.current) !== String(session.id) &&
               String(activeRaceSessionRef.current?.id || '') === String(session.id)
             ) {
@@ -9240,6 +9523,7 @@ useEffect(() => {
       )}
       {room?.background_url && isVideoBackground(room.background_url) && !roomBackgroundMediaFailed ? (
         <video
+          ref={bgVideoRef}
           src={room.background_url}
           className="fixed inset-0 w-full h-full object-cover pointer-events-none z-0 transition-opacity duration-300"
           style={{ opacity: bgVisible ? 1 : 0, transition: 'opacity 0.3s ease' }}
@@ -9341,6 +9625,7 @@ useEffect(() => {
           setShowRoomJoinConfirm(true);
         }}
         activeGlobalMsg={activeGlobalMsg}
+        pauseBackdropBlur={spinStageExpanded}
         onGlobalMsgClick={() => {
           const targetRoomId = activeGlobalMsg?.room_id || activeGlobalMsg?.roomId;
           if (!targetRoomId || String(targetRoomId) === String(roomId)) return;
@@ -9481,7 +9766,9 @@ useEffect(() => {
               onClick={() => setShowMusicPanel(true)}
               className={`w-10 h-10 rounded-full flex items-center justify-center text-xl transition active:scale-90 shadow-lg ${
                 musicPlaying
-                  ? 'bg-emerald-500 text-white shadow-emerald-500/40 animate-pulse'
+                  ? spinStageExpanded
+                    ? 'bg-emerald-500 text-white'
+                    : 'bg-emerald-500 text-white shadow-emerald-500/40 animate-pulse'
                   : spinStageExpanded
                     ? 'bg-slate-900/70 border border-white/20 text-white/85'
                     : 'bg-white/15 backdrop-blur-sm border border-white/20 text-white/80'
@@ -9495,15 +9782,11 @@ useEffect(() => {
             <button
               onClick={() => {
                 if (activeSpinSession?.id) {
-                  setDismissedSpinSessionId(null);
-                  setSpinMinimized(false);
-                  setShowSpinGame(true);
+                  openSpinStage();
                   return;
                 }
                 if (activeRaceSession?.id) {
-                  setDismissedRaceSessionId(null);
-                  setRaceMinimized(false);
-                  setShowRaceGame(true);
+                  openRaceStage();
                   return;
                 }
                 setShowGamesLobby(true);
@@ -9594,6 +9877,7 @@ useEffect(() => {
             onOpenSpinGame={() => setShowGamesLobby(true)}
             activeSpinSession={activeSpinSession}
             pauseWelcomeAnim={spinStageExpanded}
+            pauseBackdropBlur={spinStageExpanded}
           />
         </div>
 
@@ -10108,16 +10392,8 @@ useEffect(() => {
         }}
         onSelectGame={(gameId) => {
           setShowGamesLobby(false);
-          if (gameId === 'spin') {
-            setDismissedSpinSessionId(null);
-            setSpinMinimized(false);
-            setShowSpinGame(true);
-          }
-          if (gameId === 'race') {
-            setDismissedRaceSessionId(null);
-            setRaceMinimized(false);
-            setShowRaceGame(true);
-          }
+          if (gameId === 'spin') openSpinStage();
+          if (gameId === 'race') openRaceStage();
           if (gameId === 'ludo') setShowLudoGame(true);
           if (gameId === 'crack') setShowCrackGame(true);
           if (gameId === 'slot') setShowSlotGame(true);
@@ -10132,100 +10408,20 @@ useEffect(() => {
         staffPractice={false}
         roomJoined={isJoinedToRoom}
         open={spinStageOpen}
-        onClose={(closedSessionId) => {
-          const sid = closedSessionId || activeSpinSession?.id || null;
-          if (sid) setDismissedSpinSessionId(String(sid));
-          setShowSpinGame(false);
-          setSpinMinimized(false);
-        }}
+        onClose={handleSpinClose}
         roomId={roomId}
         user={user}
         canModerate={canManageRoomGames}
-        activeParticipants={(activeParticipants || []).filter((p) => !p?.is_demo_visitor)}
+        activeParticipants={nonDemoParticipants}
         participantsMap={participantsMap}
         userCoins={userWalletCoins}
         initialSession={activeSpinSession}
         inlineStage
         minimized={spinMinimized}
-        onMinimizeChange={setSpinMinimized}
-        onSessionChange={(nextSess) => setActiveSpinSession(nextSess || null)}
-        onSpinResult={async ({ winnerName, winnerAvatar,
-          winnerId, winnerCoins,
-          totalPlayers, entryCost }) => {
-          const now = Date.now();
-          const resultMsg = {
-            id: `spin_result_${now}`,
-            type: 'spin_result',
-            winner_name: winnerName,
-            winner_avatar: winnerAvatar,
-            winner_id: winnerId,
-            winner_coins: winnerCoins,
-            total_players: totalPlayers,
-            entry_cost: entryCost,
-            created_at: new Date(now + 1000).toISOString(),
-          };
-
-          setRoomGiftMessages(prev => {
-            if (prev.some(m => m.id === resultMsg.id)) return prev;
-            return [...prev, resultMsg];
-          });
-
-          if (channelRef.current) {
-            channelRef.current.send({
-              type: 'broadcast',
-              event: 'spin_result',
-              payload: {
-                room_id: roomId,
-                ...resultMsg,
-                ts: Date.now(),
-              },
-            });
-          }
-
-          const BIG_WIN_THRESHOLD = 5000;
-          if (winnerCoins >= BIG_WIN_THRESHOLD) {
-            enqueueLargeGiftBanner({
-              senderName: winnerName,
-              senderAvatar: winnerAvatar,
-              receiverName: t('s2.liveRoom.coinsAmount', { amount: winnerCoins.toLocaleString() }),
-              receiverAvatar: null,
-              giftName: t('s2.liveRoom.spinWinnerBanner'),
-              giftIcon: null,
-              isToAll: false,
-              roomId: roomId,
-              isGlobal: winnerCoins >= 50000,
-            });
-
-            if (globalGiftChannelRef.current) {
-              globalGiftChannelRef.current.send({
-                type: 'broadcast',
-                event: 'large_gift_banner',
-                payload: {
-                  room_id: roomId,
-                  sender_name: winnerName,
-                  sender_avatar: winnerAvatar,
-                  receiver_name: `🪙 ${winnerCoins.toLocaleString()}`,
-                  receiver_avatar: null,
-                  gift_name: t('s2.liveRoom.spinWinnerBanner'),
-                  gift_icon: null,
-                  animation_url: null,
-                  is_to_all: false,
-                  is_global: winnerCoins >= 50000,
-                  ts: Date.now(),
-                },
-              });
-            }
-          }
-        }}
-        onCoinsUpdated={() => {
-          if (user?.id) {
-            fetchUserWallet(user.id)
-              .then(({ data }) => {
-                if (data) setUserWalletCoins(data.coins || 0);
-              })
-              .catch(console.error);
-          }
-        }}
+        onMinimizeChange={handleSpinMinimizeChange}
+        onSessionChange={handleSpinSessionChange}
+        onSpinResult={handleSpinResultBroadcast}
+        onCoinsUpdated={handleRefreshRoomWallet}
       />
 
       <RaceGame
@@ -10233,109 +10429,20 @@ useEffect(() => {
         staffPractice={false}
         roomJoined={isJoinedToRoom}
         open={raceStageOpen}
-        onClose={(closedSessionId) => {
-          const sid = closedSessionId || activeRaceSession?.id || null;
-          if (sid) setDismissedRaceSessionId(String(sid));
-          setShowRaceGame(false);
-          setRaceMinimized(false);
-        }}
+        onClose={handleRaceClose}
         roomId={roomId}
         user={user}
         canModerate={canManageRoomGames}
-        activeParticipants={(activeParticipants || []).filter((p) => !p?.is_demo_visitor)}
+        activeParticipants={nonDemoParticipants}
         participantsMap={participantsMap}
         userCoins={userWalletCoins}
         initialSession={activeRaceSession}
         inlineStage
         minimized={raceMinimized}
-        onMinimizeChange={setRaceMinimized}
-        onSessionChange={(nextSess) => {
-          if (
-            !nextSess &&
-            activeRaceSessionRef.current?.status === 'playing' &&
-            !raceMinimizedRef.current &&
-            String(dismissedRaceSessionIdRef.current) !== String(activeRaceSessionRef.current.id)
-          ) {
-            setShowRaceGame(true);
-          }
-          setActiveRaceSession(nextSess || null);
-        }}
-        onCoinsUpdated={() => {
-          if (user?.id) {
-            fetchUserWallet(user.id)
-              .then(({ data }) => {
-                if (data) setUserWalletCoins(data.coins || 0);
-              })
-              .catch(console.error);
-          }
-        }}
-        onRaceResult={({ winnerName, winnerAvatar,
-                          winnerId, winnerCoins,
-                          totalPlayers }) => {
-          const now = Date.now();
-          const resultMsg = {
-            id: `result_${winnerId}_${roomId}`,
-            type: 'spin_result',
-            winner_name: winnerName,
-            winner_avatar: winnerAvatar,
-            winner_id: winnerId,
-            winner_coins: winnerCoins,
-            total_players: totalPlayers,
-            game_type: 'race',
-            created_at: new Date(now + 1000).toISOString(),
-          };
-
-          setRoomGiftMessages(prev => {
-            if (prev.some(m => m.id === resultMsg.id)) return prev;
-            return [...prev, resultMsg];
-          });
-
-          if (channelRef.current) {
-            channelRef.current.send({
-              type: 'broadcast',
-              event: 'spin_result',
-              payload: {
-                room_id: roomId,
-                ...resultMsg,
-                ts: now,
-              },
-            });
-          }
-
-          if (winnerCoins >= 5000) {
-            enqueueLargeGiftBanner({
-              senderName: winnerName,
-              senderAvatar: winnerAvatar,
-              receiverName: `🪙 ${winnerCoins.toLocaleString()}`,
-              receiverAvatar: null,
-              giftName: t('s2.liveRoom.raceWinnerBanner'),
-              giftIcon: null,
-              isToAll: false,
-              roomId: roomId,
-              isGlobal: winnerCoins >= 50000,
-            });
-
-            if (globalGiftChannelRef.current) {
-              globalGiftChannelRef.current.send({
-                type: 'broadcast',
-                event: 'large_gift_banner',
-                payload: {
-                  room_id: roomId,
-                  sender_name: winnerName,
-                  sender_avatar: winnerAvatar,
-                  receiver_name: `🪙 ${winnerCoins.toLocaleString()}`,
-                  receiver_avatar: null,
-                  gift_name: t('s2.liveRoom.raceWinnerBanner'),
-                  gift_icon: null,
-                  animation_url: null,
-                  is_to_all: false,
-                  is_global: winnerCoins >= 50000,
-                  ts: Date.now(),
-                },
-              });
-            }
-          }
-        }}
+        onMinimizeChange={handleRaceMinimizeChange}
+        onSessionChange={handleRaceSessionChange}
+        onCoinsUpdated={handleRefreshRoomWallet}
+        onRaceResult={handleRaceResultBroadcast}
       />
 
       <LudoGame

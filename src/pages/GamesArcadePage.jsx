@@ -33,8 +33,10 @@ import ArcadeLeaderboardPanel from '@/components/games/ArcadeLeaderboardPanel';
 import ArcadeRaceView from '@/components/games/ArcadeRaceView';
 import {
   fetchArcadeSpinLobby,
+  fetchArcadeRaceLobby,
   createArcadeSpinSession,
   joinArcadeSpinSession,
+  joinArcadeRaceSession,
   quickJoinArcadeSpin,
   leaveArcadeSpinSession,
   cancelArcadeSpinSession,
@@ -59,7 +61,7 @@ function resolveInitialView({ urlTab, urlInviteCode, urlMode, hasQuickParams, ur
   if (urlTab === 'leaderboard') return 'leaderboard';
   if (urlInviteCode || urlMode === 'friends') return 'friends';
   if (hasQuickParams) return 'quick';
-  if (urlSessionId || urlRaceId) return 'public';
+  if (urlMode === 'public' || urlSessionId || urlRaceId) return 'public';
   return 'hub';
 }
 
@@ -100,6 +102,12 @@ export default function GamesArcadePage() {
     my_invites: [],
     focused_session: null,
   });
+  const [raceHubLobby, setRaceHubLobby] = useState({
+    public_sessions: [],
+    friends_sessions: [],
+    my_invites: [],
+  });
+  const [raceHasActiveSession, setRaceHasActiveSession] = useState(false);
   const [loadingLobby, setLoadingLobby] = useState(() => urlGame !== 'race' && !urlRaceId);
   const [focusedSessionId, setFocusedSessionId] = useState(urlSessionId);
 
@@ -217,10 +225,40 @@ export default function GamesArcadePage() {
     }
   }, []);
 
+  const refreshRaceHubLobby = useCallback(async () => {
+    try {
+      const data = await fetchArcadeRaceLobby({});
+      setRaceHubLobby({
+        public_sessions: Array.isArray(data?.public_sessions) ? data.public_sessions : [],
+        friends_sessions: Array.isArray(data?.friends_sessions) ? data.friends_sessions : [],
+        my_invites: Array.isArray(data?.my_invites) ? data.my_invites : [],
+      });
+    } catch {
+      // Non-fatal so Spin-only environments stay unaffected
+    }
+  }, []);
+
+  const handleRaceActiveSessionChange = useCallback((sess) => {
+    setRaceHasActiveSession(Boolean(sess?.id));
+  }, []);
+
+  useEffect(() => {
+    if (selectedGame !== 'race' || activeView === 'hub') {
+      setRaceHasActiveSession(false);
+    }
+  }, [selectedGame, activeView]);
+
   useEffect(() => {
     void refreshWallet();
     void refreshLiveRooms();
-  }, [refreshWallet, refreshLiveRooms]);
+    void refreshRaceHubLobby();
+  }, [refreshWallet, refreshLiveRooms, refreshRaceHubLobby]);
+
+  useEffect(() => {
+    if (activeView === 'hub') {
+      void refreshRaceHubLobby();
+    }
+  }, [activeView, refreshRaceHubLobby]);
 
   useEffect(() => {
     if (selectedGame === 'spin') {
@@ -229,6 +267,9 @@ export default function GamesArcadePage() {
   }, [selectedGame, refreshLobby]);
 
   // Sync selectedGame, activeView & query-derived state when URL params change
+  const lastUrlViewSigRef = useRef(
+    `${urlTab || ''}|${urlInviteCode || ''}|${urlMode || ''}|${hasQuickParams ? '1' : '0'}|${urlSessionId || ''}|${urlRaceId || ''}`
+  );
   useEffect(() => {
     if (urlGame === 'race' || Boolean(urlRaceId)) {
       setSelectedGame('race');
@@ -244,7 +285,11 @@ export default function GamesArcadePage() {
       urlSessionId,
       urlRaceId,
     });
-    setActiveView(nextView);
+    const nextUrlViewSig = `${urlTab || ''}|${urlInviteCode || ''}|${urlMode || ''}|${hasQuickParams ? '1' : '0'}|${urlSessionId || ''}|${urlRaceId || ''}`;
+    if (nextUrlViewSig !== lastUrlViewSigRef.current) {
+      lastUrlViewSigRef.current = nextUrlViewSig;
+      setActiveView(nextView);
+    }
 
     if (urlInviteCode || urlMode === 'friends') {
       setModeTab('friends');
@@ -873,6 +918,30 @@ export default function GamesArcadePage() {
     () => (lobby.public_sessions || []).filter((s) => s.status === 'waiting'),
     [lobby.public_sessions]
   );
+  const raceOpenPublicRounds = useMemo(
+    () =>
+      (raceHubLobby.public_sessions || []).filter(
+        (s) => s.status === 'waiting' && Number(s.player_count || 0) < Number(s.max_players || 2)
+      ),
+    [raceHubLobby.public_sessions]
+  );
+  const raceIncomingInvites = raceHubLobby.my_invites || EMPTY_ARRAY;
+  const spinInActiveRound = Boolean(
+    selectedGame === 'spin' &&
+      (activeView === 'public' || activeView === 'friends') &&
+      activeSession &&
+      (isJoinedActive ||
+        focusedSessionId ||
+        activeSession.status === 'spinning' ||
+        activeSession.status === 'finished')
+  );
+  const inActiveRound = Boolean(
+    spinInActiveRound ||
+      (selectedGame === 'race' &&
+        activeView !== 'hub' &&
+        activeView !== 'leaderboard' &&
+        raceHasActiveSession)
+  );
   const visibleRoundCards = activeView === 'friends' ? lobby.friends_sessions : lobby.public_sessions;
 
   const activeViewTitle = useMemo(() => {
@@ -1413,6 +1482,30 @@ export default function GamesArcadePage() {
     </div>
   );
 
+  const selectHubGameMode = useCallback(
+    (targetGame, nextView, nextMode = null) => {
+      setErrorMsg('');
+      setBannerNotice('');
+      if (targetGame !== 'spin') {
+        stopSpinSound();
+      }
+      setSelectedGame(targetGame);
+      if (nextMode) {
+        setModeTab(nextMode);
+        setCreateMode(nextMode);
+      }
+      setActiveView(nextView);
+      if (searchParams.has('game') || searchParams.has('race') || searchParams.has('spin')) {
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.set('game', targetGame);
+        if (targetGame === 'race') nextParams.delete('spin');
+        else nextParams.delete('race');
+        setSearchParams(nextParams, { replace: true });
+      }
+    },
+    [searchParams, setSearchParams, stopSpinSound]
+  );
+
   const hubCards = [
     {
       id: 'public',
@@ -1422,10 +1515,7 @@ export default function GamesArcadePage() {
       badgeCount: openPublicRounds.length,
       accent: 'bg-amber-500/15 border-amber-400/35 text-amber-300 hover:bg-amber-500/25',
       iconBg: 'bg-amber-500/25 text-amber-300',
-      onClick: () => {
-        setModeTab('public');
-        setActiveView('public');
-      },
+      onClick: () => selectHubGameMode('spin', 'public', 'public'),
     },
     {
       id: 'friends',
@@ -1435,10 +1525,7 @@ export default function GamesArcadePage() {
       accent: 'bg-purple-500/15 border-purple-400/35 text-purple-200 hover:bg-purple-500/25',
       iconBg: 'bg-purple-500/25 text-purple-300',
       badgeCount: lobby.my_invites?.length || 0,
-      onClick: () => {
-        setModeTab('friends');
-        setActiveView('friends');
-      },
+      onClick: () => selectHubGameMode('spin', 'friends', 'friends'),
     },
     {
       id: 'create',
@@ -1447,10 +1534,7 @@ export default function GamesArcadePage() {
       label: t('phase10.arcade.tabCreate', { defaultValue: 'جولة جديدة' }),
       accent: 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200 hover:bg-emerald-500/25',
       iconBg: 'bg-emerald-500/25 text-emerald-300',
-      onClick: () => {
-        setCreateMode('public');
-        setActiveView('create');
-      },
+      onClick: () => selectHubGameMode('spin', 'create', 'public'),
     },
     {
       id: 'quick',
@@ -1459,7 +1543,7 @@ export default function GamesArcadePage() {
       label: t('phase10.arcade.tabQuick', { defaultValue: 'عشوائي سريع' }),
       accent: 'bg-cyan-500/15 border-cyan-400/35 text-cyan-200 hover:bg-cyan-500/25',
       iconBg: 'bg-cyan-500/25 text-cyan-300',
-      onClick: () => setActiveView('quick'),
+      onClick: () => selectHubGameMode('spin', 'quick'),
     },
     {
       id: 'leaderboard',
@@ -1468,32 +1552,129 @@ export default function GamesArcadePage() {
       label: t('phase10.arcade.tabLeaderboard', { defaultValue: 'المتصدرون' }),
       accent: 'bg-rose-500/15 border-rose-400/35 text-rose-200 hover:bg-rose-500/25',
       iconBg: 'bg-rose-500/25 text-rose-300',
-      onClick: () => setActiveView('leaderboard'),
+      onClick: () => selectHubGameMode('spin', 'leaderboard'),
     },
   ];
 
-  const handleSelectGame = useCallback(
-    (nextGame) => {
-      if (nextGame === selectedGame && activeView !== 'leaderboard') return;
-      setSelectedGame(nextGame);
-      setErrorMsg('');
-      setBannerNotice('');
-      if (nextGame !== 'spin') {
-        stopSpinSound();
-      }
-      if (activeView === 'leaderboard') {
-        setActiveView(prevNonLbViewRef.current || 'hub');
-      }
-      if (searchParams.get('game') || searchParams.has('race') || searchParams.has('spin')) {
-        const nextParams = new URLSearchParams(searchParams);
-        nextParams.set('game', nextGame);
-        if (nextGame === 'race') nextParams.delete('spin');
-        else nextParams.delete('race');
-        setSearchParams(nextParams, { replace: true });
-      }
+  const raceHubCards = [
+    {
+      id: 'public',
+      testId: 'arcade-race-mode-public',
+      icon: Zap,
+      label: t('phase10.arcade.tabPublic', { defaultValue: 'الوضع العام' }),
+      badgeCount: raceOpenPublicRounds.length,
+      accent: 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/25',
+      iconBg: 'bg-emerald-500/25 text-emerald-300',
+      onClick: () => selectHubGameMode('race', 'public', 'public'),
     },
-    [selectedGame, activeView, searchParams, setSearchParams, stopSpinSound]
-  );
+    {
+      id: 'friends',
+      testId: 'arcade-race-mode-friends',
+      icon: Users,
+      label: t('phase10.arcade.tabFriends', { defaultValue: 'الأصدقاء' }),
+      badgeCount: raceIncomingInvites.length,
+      accent: 'bg-purple-500/15 border-purple-400/35 text-purple-200 hover:bg-purple-500/25',
+      iconBg: 'bg-purple-500/25 text-purple-300',
+      onClick: () => selectHubGameMode('race', 'friends', 'friends'),
+    },
+    {
+      id: 'create',
+      testId: 'arcade-race-open-create-btn',
+      icon: Plus,
+      label: t('phase10.arcade.tabCreate', { defaultValue: 'جولة جديدة' }),
+      accent: 'bg-cyan-500/15 border-cyan-400/35 text-cyan-200 hover:bg-cyan-500/25',
+      iconBg: 'bg-cyan-500/25 text-cyan-300',
+      onClick: () => selectHubGameMode('race', 'create', 'public'),
+    },
+    {
+      id: 'quick',
+      testId: 'arcade-race-open-quick-btn',
+      icon: Shuffle,
+      label: t('phase10.arcade.tabQuick', { defaultValue: 'عشوائي سريع' }),
+      accent: 'bg-amber-500/15 border-amber-400/35 text-amber-200 hover:bg-amber-500/25',
+      iconBg: 'bg-amber-500/25 text-amber-300',
+      onClick: () => selectHubGameMode('race', 'quick'),
+    },
+    {
+      id: 'leaderboard',
+      testId: 'arcade-race-open-leaderboard-btn',
+      icon: Trophy,
+      label: t('phase10.arcade.tabLeaderboard', { defaultValue: 'المتصدرون' }),
+      accent: 'bg-rose-500/15 border-rose-400/35 text-rose-200 hover:bg-rose-500/25',
+      iconBg: 'bg-rose-500/25 text-rose-300',
+      onClick: () => selectHubGameMode('race', 'leaderboard'),
+    },
+  ];
+
+  const handleJoinRaceFromHub = async (inv) => {
+    if (!inv?.session_id || busyAction) return;
+    setErrorMsg('');
+    setBusyAction(true);
+    try {
+      const res = await joinArcadeRaceSession(inv.session_id, inv.invite_code || null);
+      if (res?.success === false) {
+        throw new Error(res?.error || t('s2.raceGame.errorJoinFailed'));
+      }
+      setSelectedGame('race');
+      setModeTab(inv.mode || 'friends');
+      setActiveView(inv.mode || 'friends');
+      setSearchParams(
+        {
+          game: 'race',
+          race: inv.session_id,
+          ...(inv.invite_code ? { code: inv.invite_code } : {}),
+          mode: inv.mode || 'friends',
+        },
+        { replace: true }
+      );
+      await Promise.all([refreshWallet(), refreshRaceHubLobby()]);
+    } catch (err) {
+      setErrorMsg(err?.message || t('s2.raceGame.errorJoinFailed'));
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const renderRaceHubIncomingInvitesBanner = () =>
+    raceIncomingInvites.length > 0 ? (
+      <div
+        data-testid="arcade-race-hub-incoming-invites"
+        className="rounded-2xl bg-emerald-500/10 border border-emerald-400/30 p-3 space-y-2"
+      >
+        <div className="text-xs font-black text-emerald-200 flex items-center gap-1.5">
+          <RaceGameIcon size={18} />
+          <span>{t('phase10.arcade.incomingFriendInvites', { defaultValue: 'دعوات أصدقاء بانتظارك' })}</span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {raceIncomingInvites.map((inv) => (
+            <div
+              key={inv.invite_id || inv.session_id}
+              className="flex items-center gap-2.5 rounded-2xl bg-slate-900/90 border border-emerald-400/30 px-3 py-2"
+            >
+              <img
+                src={inv.inviter_avatar || FALLBACK_AVATAR}
+                alt={inv.inviter_name}
+                className="w-7 h-7 rounded-full object-cover"
+              />
+              <div className="text-xs">
+                <span className="font-bold text-white">{inv.inviter_name}</span>
+                <div className="text-[10px] text-amber-300" dir="ltr">
+                  🪙 {Number(inv.entry_cost || 0).toLocaleString()} • {inv.player_count}/{inv.max_players}
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={busyAction}
+                onClick={() => void handleJoinRaceFromHub(inv)}
+                className="rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-3 py-1.5 text-xs font-black disabled:opacity-50"
+              >
+                {t('s2.roomsLobby.join')}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    ) : null;
 
   const handleRaceNotify = useCallback(({ type, message } = {}) => {
     if (type === 'error') {
@@ -1528,8 +1709,11 @@ export default function GamesArcadePage() {
   );
 
   const renderLiveRoomsStrip = () =>
-    liveRooms.length > 0 ? (
-      <section className="rounded-2xl bg-white/5 border border-white/10 p-3">
+    liveRooms.length > 0 && !inActiveRound ? (
+      <section
+        data-testid="arcade-live-rooms-strip"
+        className="rounded-2xl bg-white/5 border border-white/10 p-3"
+      >
         <div className="flex items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2 text-xs font-extrabold text-amber-200">
             <Mic className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
@@ -1583,13 +1767,24 @@ export default function GamesArcadePage() {
         {/* Sleek Single-Row Compact Top Bar (~48px) */}
         <header
           className={`min-h-[48px] rounded-2xl bg-slate-900/90 border ${
-            selectedGame === 'race' ? 'border-emerald-400/25' : 'border-amber-400/25'
+            selectedGame === 'race' && activeView !== 'hub' ? 'border-emerald-400/25' : 'border-amber-400/25'
           } px-3 py-1.5 flex items-center justify-between gap-2 shadow-lg`}
         >
           <div className="flex items-center gap-2 min-w-0">
-            {selectedGame === 'race' ? <RaceGameIcon size={28} live /> : <SpinWheelIcon size={28} live />}
+            {activeView !== 'hub' && selectedGame === 'race' && activeView !== 'leaderboard' ? (
+              <RaceGameIcon size={28} live />
+            ) : activeView !== 'hub' && selectedGame === 'spin' && activeView !== 'leaderboard' ? (
+              <SpinWheelIcon size={28} live />
+            ) : (
+              <div className="flex items-center -space-x-1.5 shrink-0">
+                <SpinWheelIcon size={26} live />
+                <RaceGameIcon size={26} live />
+              </div>
+            )}
             <h1 className="text-sm sm:text-base font-black tracking-tight text-white truncate">
-              {t('phase10.arcade.title', { defaultValue: 'صالة ألعاب فامو' })}
+              {activeView !== 'hub' && selectedGame === 'race' && activeView !== 'leaderboard'
+                ? t('phase10.arcade.raceGameTitle', { defaultValue: 'السلم والثعبان' })
+                : t('phase10.arcade.title', { defaultValue: 'صالة ألعاب فامو' })}
             </h1>
           </div>
 
@@ -1638,7 +1833,8 @@ export default function GamesArcadePage() {
               onClick={() => {
                 void refreshWallet();
                 void refreshLiveRooms();
-                if (selectedGame === 'race') {
+                void refreshRaceHubLobby();
+                if (selectedGame === 'race' && activeView !== 'hub') {
                   setRaceRefreshSignal((n) => n + 1);
                 } else {
                   void refreshLobby();
@@ -1651,46 +1847,6 @@ export default function GamesArcadePage() {
             </button>
           </div>
         </header>
-
-        {/* Compact Game Selector Bar */}
-        <div
-          data-testid="arcade-game-selector"
-          className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-900/75 border border-white/10 p-1.5"
-        >
-          <button
-            type="button"
-            data-testid="arcade-select-spin"
-            aria-pressed={selectedGame === 'spin'}
-            onClick={() => handleSelectGame('spin')}
-            className={`rounded-xl px-3 py-2 flex items-center justify-center gap-2 text-xs sm:text-sm font-black transition ${
-              selectedGame === 'spin'
-                ? 'bg-amber-500/20 border border-amber-400/50 text-amber-200 shadow-sm'
-                : 'border border-transparent text-white/70 hover:text-white hover:bg-white/5'
-            }`}
-          >
-            <SpinWheelIcon size={22} live={selectedGame === 'spin'} />
-            <span className="truncate">
-              {t('phase10.arcade.spinGameTitle', { defaultValue: 'عجلة الحظ' })}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="arcade-select-race"
-            aria-pressed={selectedGame === 'race'}
-            onClick={() => handleSelectGame('race')}
-            className={`rounded-xl px-3 py-2 flex items-center justify-center gap-2 text-xs sm:text-sm font-black transition ${
-              selectedGame === 'race'
-                ? 'bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 shadow-sm'
-                : 'border border-transparent text-white/70 hover:text-white hover:bg-white/5'
-            }`}
-          >
-            <RaceGameIcon size={22} live={selectedGame === 'race'} />
-            <span className="truncate">
-              {t('phase10.arcade.raceGameTitle', { defaultValue: 'السلم والثعبان' })}
-            </span>
-          </button>
-        </div>
 
         {errorMsg ? (
           <div
@@ -1716,68 +1872,128 @@ export default function GamesArcadePage() {
           </div>
         ) : null}
 
-        {selectedGame === 'race' && activeView !== 'leaderboard' ? (
+        {activeView === 'hub' ? (
           <div className="space-y-4">
-            <ArcadeRaceView
-              user={user}
-              userCoins={userCoins}
-              soundMuted={soundMuted}
-              onRefreshWallet={refreshWallet}
-              activeView={activeView}
-              setActiveView={setActiveView}
-              modeTab={modeTab}
-              setModeTab={setModeTab}
-              urlRaceId={urlRaceId}
-              urlInviteCode={urlInviteCode}
-              initialQuickMin={ENTRY_OPTIONS.includes(qMin) ? qMin : 100}
-              initialQuickMax={ENTRY_OPTIONS.includes(qMax) ? qMax : 500}
-              onOpenLeaderboard={() => setActiveView('leaderboard')}
-              onNotify={handleRaceNotify}
-              onClearUrlParams={handleClearRaceUrlParams}
-              onSyncUrlSession={handleSyncRaceUrlSession}
-              refreshSignal={raceRefreshSignal}
-            />
-            {activeView === 'hub' ? renderLiveRoomsStrip() : null}
-          </div>
-        ) : activeView === 'hub' ? (
-          <div className="space-y-4">
-            <section className="space-y-2">
-              <div className="text-[11px] font-bold text-white/60 px-0.5">
-                {t('phase10.arcade.chooseModePrompt', { defaultValue: 'اختر طريقة اللعب للبدء مباشرة دون تشتت' })}
-              </div>
-              <div data-testid="arcade-mode-hub" className="grid grid-cols-5 gap-1.5 sm:gap-2.5">
-                {hubCards.map((card) => {
-                  const Icon = card.icon;
-                  return (
-                    <button
-                      key={card.id}
-                      type="button"
-                      data-testid={card.testId}
-                      onClick={card.onClick}
-                      className={`relative rounded-2xl border px-1 py-2.5 sm:px-3 sm:py-3.5 flex flex-col items-center justify-center gap-1.5 text-center transition active:scale-95 min-w-0 ${card.accent}`}
-                    >
-                      {card.badgeCount > 0 ? (
-                        <span
-                          className="absolute top-1.5 end-1.5 min-w-[16px] h-4 rounded-full bg-amber-400 text-slate-950 px-1 text-[10px] font-black flex items-center justify-center"
-                          dir="ltr"
-                        >
-                          {card.badgeCount}
+            <section
+              data-testid="arcade-games-grid"
+              className="grid grid-cols-2 gap-2.5 sm:gap-4"
+            >
+              {/* Game Card 1: Spin Wheel */}
+              <div
+                data-testid="arcade-game-card-spin"
+                className={`rounded-3xl bg-slate-900/90 border p-3 sm:p-4 space-y-3 shadow-xl flex flex-col justify-between ${
+                  selectedGame === 'spin' ? 'border-amber-400/50' : 'border-white/15'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <SpinWheelIcon size={38} live />
+                    <div className="min-w-0">
+                      <h2 className="text-xs sm:text-base font-black text-white truncate">
+                        {t('phase10.arcade.spinGameTitle', { defaultValue: 'عجلة الحظ' })}
+                      </h2>
+                      <div className="text-[10px] sm:text-xs font-bold text-amber-300/85 truncate" dir="ltr">
+                        {openPublicRounds.length > 0
+                          ? `• ${openPublicRounds.length} ${t('phase10.arcade.tabPublic', { defaultValue: 'الوضع العام' })}`
+                          : t('phase10.arcade.chooseModePrompt', { defaultValue: 'اختر طريقة اللعب' })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div data-testid="arcade-mode-hub" className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                  {hubCards.map((card, idx) => {
+                    const Icon = card.icon;
+                    return (
+                      <button
+                        key={card.id}
+                        type="button"
+                        data-testid={card.testId}
+                        onClick={card.onClick}
+                        className={`relative rounded-2xl border px-1.5 py-2 sm:px-2 sm:py-2.5 flex flex-col items-center justify-center gap-1 text-center transition active:scale-95 min-w-0 ${
+                          idx === 4 ? 'col-span-2 sm:col-span-1' : ''
+                        } ${card.accent}`}
+                      >
+                        {card.badgeCount > 0 ? (
+                          <span
+                            className="absolute top-1 end-1 min-w-[16px] h-4 rounded-full bg-amber-400 text-slate-950 px-1 text-[10px] font-black flex items-center justify-center"
+                            dir="ltr"
+                          >
+                            {card.badgeCount}
+                          </span>
+                        ) : null}
+                        <span className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg}`}>
+                          <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                         </span>
-                      ) : null}
-                      <span className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg}`}>
-                        <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
-                      </span>
-                      <span className="text-[10px] sm:text-xs font-black text-white leading-tight line-clamp-2 max-w-full">
-                        {card.label}
-                      </span>
-                    </button>
-                  );
-                })}
+                        <span className="text-[10px] sm:text-[11px] font-black text-white leading-tight line-clamp-2 max-w-full">
+                          {card.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Game Card 2: Snakes & Ladders */}
+              <div
+                data-testid="arcade-game-card-race"
+                className={`rounded-3xl bg-slate-900/90 border p-3 sm:p-4 space-y-3 shadow-xl flex flex-col justify-between ${
+                  selectedGame === 'race' ? 'border-emerald-400/55' : 'border-white/15'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <RaceGameIcon size={38} live />
+                    <div className="min-w-0">
+                      <h2 className="text-xs sm:text-base font-black text-white truncate">
+                        {t('phase10.arcade.raceGameTitle', { defaultValue: 'السلم والثعبان' })}
+                      </h2>
+                      <div className="text-[10px] sm:text-xs font-bold text-emerald-300/85 truncate" dir="ltr">
+                        {raceOpenPublicRounds.length > 0
+                          ? `• ${raceOpenPublicRounds.length} ${t('phase10.arcade.tabPublic', { defaultValue: 'الوضع العام' })}`
+                          : t('phase10.arcade.raceSubtitle', { defaultValue: 'اختر وضع السباق' })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div data-testid="arcade-race-mode-hub" className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                  {raceHubCards.map((card, idx) => {
+                    const Icon = card.icon;
+                    return (
+                      <button
+                        key={card.id}
+                        type="button"
+                        data-testid={card.testId}
+                        onClick={card.onClick}
+                        className={`relative rounded-2xl border px-1.5 py-2 sm:px-2 sm:py-2.5 flex flex-col items-center justify-center gap-1 text-center transition active:scale-95 min-w-0 ${
+                          idx === 4 ? 'col-span-2 sm:col-span-1' : ''
+                        } ${card.accent}`}
+                      >
+                        {card.badgeCount > 0 ? (
+                          <span
+                            className="absolute top-1 end-1 min-w-[16px] h-4 rounded-full bg-amber-400 text-slate-950 px-1 text-[10px] font-black flex items-center justify-center"
+                            dir="ltr"
+                          >
+                            {card.badgeCount}
+                          </span>
+                        ) : null}
+                        <span className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center shrink-0 ${card.iconBg}`}>
+                          <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                        </span>
+                        <span className="text-[10px] sm:text-[11px] font-black text-white leading-tight line-clamp-2 max-w-full">
+                          {card.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </section>
 
             {/* Incoming Invites (Friends & Rematches) */}
             {renderIncomingInvitesBanner()}
+            {renderRaceHubIncomingInvitesBanner()}
 
             {/* Active Spin Stage shown on hub ONLY if user has an active focused/joined session */}
             {activeSession ? <section>{renderActiveStage()}</section> : null}
@@ -1805,10 +2021,7 @@ export default function GamesArcadePage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
-                      setModeTab('public');
-                      setActiveView('public');
-                    }}
+                    onClick={() => selectHubGameMode('spin', 'public', 'public')}
                     className="text-[11px] font-bold text-amber-300 hover:text-amber-200"
                   >
                     {t('phase10.arcade.tabPublic', { defaultValue: 'الوضع العام' })}
@@ -1845,10 +2058,12 @@ export default function GamesArcadePage() {
                           disabled={busyAction}
                           onClick={() => {
                             if (joined) {
+                              setSelectedGame('spin');
                               setFocusedSessionId(round.id);
                               setModeTab('public');
                               setActiveView('public');
                             } else {
+                              setSelectedGame('spin');
                               void handleJoinSession(round.id, round.invite_code, 'public');
                             }
                           }}
@@ -1867,6 +2082,29 @@ export default function GamesArcadePage() {
 
             {/* Live Voice Rooms Playing Games Right Now */}
             {renderLiveRoomsStrip()}
+          </div>
+        ) : selectedGame === 'race' && activeView !== 'leaderboard' ? (
+          <div className="space-y-4">
+            <ArcadeRaceView
+              user={user}
+              userCoins={userCoins}
+              soundMuted={soundMuted}
+              onRefreshWallet={refreshWallet}
+              activeView={activeView}
+              setActiveView={setActiveView}
+              modeTab={modeTab}
+              setModeTab={setModeTab}
+              urlRaceId={urlRaceId}
+              urlInviteCode={urlInviteCode}
+              initialQuickMin={ENTRY_OPTIONS.includes(qMin) ? qMin : 100}
+              initialQuickMax={ENTRY_OPTIONS.includes(qMax) ? qMax : 500}
+              onOpenLeaderboard={() => setActiveView('leaderboard')}
+              onNotify={handleRaceNotify}
+              onClearUrlParams={handleClearRaceUrlParams}
+              onSyncUrlSession={handleSyncRaceUrlSession}
+              onActiveSessionChange={handleRaceActiveSessionChange}
+              refreshSignal={raceRefreshSignal}
+            />
           </div>
         ) : (
           /* Single-Focus Mode View: Hub Completely Hidden + 1-Line Back Bar */
@@ -1904,54 +2142,64 @@ export default function GamesArcadePage() {
 
             {activeView === 'public' ? (
               <div className="space-y-4">
-                {renderIncomingInvitesBanner()}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                  <div className="lg:col-span-5">{renderActiveStage()}</div>
-                  <div className="lg:col-span-7">{renderRoundCardsList('public')}</div>
-                </div>
+                {!spinInActiveRound ? renderIncomingInvitesBanner() : null}
+                {spinInActiveRound ? (
+                  <div className="max-w-xl mx-auto w-full">{renderActiveStage()}</div>
+                ) : (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div className="lg:col-span-5">{renderActiveStage()}</div>
+                    <div className="lg:col-span-7">{renderRoundCardsList('public')}</div>
+                  </div>
+                )}
               </div>
             ) : null}
 
             {activeView === 'friends' ? (
               <div className="space-y-4">
-                <form
-                  onSubmit={handleJoinByCode}
-                  className="rounded-3xl bg-purple-500/10 border border-purple-400/25 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3"
-                >
-                  <div>
-                    <div className="text-sm font-black text-purple-200">
-                      {t('phase10.arcade.joinByCodeTitle', { defaultValue: 'انضمام بكود جولة الأصدقاء' })}
+                {activeSession?.status !== 'spinning' ? (
+                  <form
+                    onSubmit={handleJoinByCode}
+                    className="rounded-3xl bg-purple-500/10 border border-purple-400/25 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3"
+                  >
+                    <div>
+                      <div className="text-sm font-black text-purple-200">
+                        {t('phase10.arcade.joinByCodeTitle', { defaultValue: 'انضمام بكود جولة الأصدقاء' })}
+                      </div>
+                      <p className="text-xs text-white/65">
+                        {t('phase10.arcade.joinByCodeDesc', { defaultValue: 'أدخل كود الدعوة المكون من ٦ أحرف للالتحاق بجولة صديقك فوراً' })}
+                      </p>
                     </div>
-                    <p className="text-xs text-white/65">
-                      {t('phase10.arcade.joinByCodeDesc', { defaultValue: 'أدخل كود الدعوة المكون من ٦ أحرف للالتحاق بجولة صديقك فوراً' })}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      maxLength={8}
-                      value={joinCodeInput}
-                      onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
-                      placeholder="ABC123"
-                      dir="ltr"
-                      className="w-28 rounded-xl bg-slate-950 border border-purple-400/40 px-3 py-2 text-xs font-mono font-black tracking-widest text-white uppercase text-center"
-                    />
-                    <button
-                      type="submit"
-                      disabled={busyAction || !joinCodeInput.trim()}
-                      className="rounded-xl bg-purple-500 hover:bg-purple-400 text-white px-4 py-2 text-xs font-black disabled:opacity-50"
-                    >
-                      {t('s2.roomsLobby.join')}
-                    </button>
-                  </div>
-                </form>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        maxLength={8}
+                        value={joinCodeInput}
+                        onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
+                        placeholder="ABC123"
+                        dir="ltr"
+                        className="w-28 rounded-xl bg-slate-950 border border-purple-400/40 px-3 py-2 text-xs font-mono font-black tracking-widest text-white uppercase text-center"
+                      />
+                      <button
+                        type="submit"
+                        disabled={busyAction || !joinCodeInput.trim()}
+                        className="rounded-xl bg-purple-500 hover:bg-purple-400 text-white px-4 py-2 text-xs font-black disabled:opacity-50"
+                      >
+                        {t('s2.roomsLobby.join')}
+                      </button>
+                    </div>
+                  </form>
+                ) : null}
 
-                {renderIncomingInvitesBanner()}
+                {!spinInActiveRound ? renderIncomingInvitesBanner() : null}
 
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                  <div className="lg:col-span-5">{renderActiveStage()}</div>
-                  <div className="lg:col-span-7">{renderRoundCardsList('friends')}</div>
-                </div>
+                {spinInActiveRound ? (
+                  <div className="max-w-xl mx-auto w-full">{renderActiveStage()}</div>
+                ) : (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div className="lg:col-span-5">{renderActiveStage()}</div>
+                    <div className="lg:col-span-7">{renderRoundCardsList('friends')}</div>
+                  </div>
+                )}
               </div>
             ) : null}
 

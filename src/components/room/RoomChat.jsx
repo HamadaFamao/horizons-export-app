@@ -195,7 +195,9 @@ export default function RoomChat({
   setShowTemplates,
   globalMsgCooldown,
   pauseWelcomeAnim = false,
+  pauseBackdropBlur = false,
 }) {
+  const pauseGpuEffects = Boolean(pauseBackdropBlur || pauseWelcomeAnim);
   const { t, i18n } = useTranslation();
   const dir = i18n.dir();
   const locale = i18n.resolvedLanguage || i18n.language || undefined;
@@ -422,7 +424,7 @@ export default function RoomChat({
   };
 
   return (
-    <div dir={dir} className={`flex flex-col flex-1 min-h-0 w-full min-w-0 lg:h-full relative lg:w-2/3 ${pauseWelcomeAnim ? 'bg-black/40' : 'bg-black/30 backdrop-blur-sm'}`}>
+    <div dir={dir} className={`flex flex-col flex-1 min-h-0 w-full min-w-0 lg:h-full relative lg:w-2/3 ${pauseGpuEffects ? 'bg-black/40' : 'bg-black/30 backdrop-blur-sm'}`}>
       <div
         ref={chatScrollRef}
         onScroll={handleScroll}
@@ -783,7 +785,7 @@ export default function RoomChat({
 
       <div
         ref={footerRef}
-        className={`fixed lg:absolute inset-x-0 bottom-0 w-full max-w-full box-border ${pauseWelcomeAnim ? 'bg-black/60' : 'bg-black/45 backdrop-blur-sm'} px-2 sm:px-3 pt-2 z-20`}
+        className={`fixed lg:absolute inset-x-0 bottom-0 w-full max-w-full box-border ${pauseGpuEffects ? 'bg-black/60' : 'bg-black/45 backdrop-blur-sm'} px-2 sm:px-3 pt-2 z-20`}
         style={{
           bottom: bottomInsetExpr,
           paddingBottom: "max(env(safe-area-inset-bottom, 0px), 8px)",
@@ -792,7 +794,7 @@ export default function RoomChat({
 
         {showEmojiPanel ? (
           <div
-            className="absolute bottom-[70px] inset-x-2 z-50 bg-black/85 backdrop-blur-md rounded-2xl border border-white/10 shadow-2xl overflow-hidden"
+            className={`absolute bottom-[70px] inset-x-2 z-50 ${pauseGpuEffects ? 'bg-black/95' : 'bg-black/85 backdrop-blur-md'} rounded-2xl border border-white/10 shadow-2xl overflow-hidden`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex border-b border-white/10">
@@ -903,7 +905,7 @@ export default function RoomChat({
                 className={`shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl border flex items-center justify-center transition-colors ${
                   isMicMuted
                     ? "bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200"
-                    : "bg-cyan-700 border-cyan-300 text-white hover:bg-cyan-600 backdrop-blur-sm"
+                    : `bg-cyan-700 border-cyan-300 text-white hover:bg-cyan-600 ${pauseGpuEffects ? "" : "backdrop-blur-sm"}`
                 }`}
                 aria-label={
                   voiceConnecting
@@ -939,7 +941,9 @@ export default function RoomChat({
                 data-testid="room-footer-mic-btn"
                 onClick={handleMicOrRequestClick}
                 disabled={!user?.id || (!isDirectTakeMic && Boolean(myPendingRequest) && typeof onCancelMicRequest !== "function")}
-                className={`shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl border flex items-center justify-center transition-colors disabled:opacity-60 disabled:cursor-not-allowed backdrop-blur-sm ${
+                className={`shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl border flex items-center justify-center transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
+                  pauseGpuEffects ? "" : "backdrop-blur-sm "
+                }${
                   !isDirectTakeMic && myPendingRequest
                     ? "bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200"
                     : "bg-cyan-700 border-cyan-300 text-white hover:bg-cyan-600"
@@ -1010,7 +1014,9 @@ export default function RoomChat({
                     floatingRepeat && !giftPanelOpen
                       ? "bottom-[calc(100%+62px)]"
                       : "bottom-[calc(100%+10px)]"
-                  } left-1/2 -translate-x-1/2 z-40 h-10 px-2 rounded-full bg-slate-900/85 hover:bg-slate-800/95 backdrop-blur-md border border-white/25 shadow-xl flex items-center gap-1.5 transition active:scale-90 disabled:opacity-40 whitespace-nowrap ${
+                  } left-1/2 -translate-x-1/2 z-40 h-10 px-2 rounded-full bg-slate-900/90 hover:bg-slate-800/95 ${
+                    pauseGpuEffects ? "" : "backdrop-blur-md "
+                  }border border-white/25 shadow-xl flex items-center gap-1.5 transition active:scale-90 disabled:opacity-40 whitespace-nowrap ${
                     isAutoRepeating ? "ring-2 ring-amber-400 animate-pulse" : ""
                   }`}
                 >
@@ -1031,7 +1037,9 @@ export default function RoomChat({
                 onClick={() => setShowEmojiPanel((prev) => !prev)}
                 title={t("s2.roomChat.reactionsTitle")}
                 aria-label={t("s2.roomChat.reactionsTitle")}
-                className="shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center text-lg sm:text-xl hover:bg-white/20 transition active:scale-95 disabled:opacity-40"
+                className={`shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full ${
+                  pauseGpuEffects ? "bg-slate-900/75" : "bg-white/10 backdrop-blur-sm"
+                } border border-white/20 flex items-center justify-center text-lg sm:text-xl hover:bg-white/20 transition active:scale-95 disabled:opacity-40`}
               >
                 😊
               </button>
@@ -1044,7 +1052,9 @@ export default function RoomChat({
                 className={`flex shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full items-center justify-center text-base sm:text-lg transition active:scale-95 ${
                   activeFilter !== 'none'
                     ? 'bg-purple-500 text-white shadow-[0_0_10px_rgba(168,85,247,0.5)]'
-                    : 'bg-white/10 backdrop-blur-sm border border-white/20'
+                    : pauseGpuEffects
+                      ? 'bg-slate-900/75 border border-white/20'
+                      : 'bg-white/10 backdrop-blur-sm border border-white/20'
                 }`}
                 title={t("s2.roomChat.voiceFiltersTitle")}
                 aria-label={t("s2.roomChat.voiceFiltersTitle")}
@@ -1057,7 +1067,9 @@ export default function RoomChat({
               {!giftPanelOpen && !showEmojiPanel && !isGlobalMsgMode && floatingRepeat ? (
                 <div
                   data-testid="room-gift-repeat-pill"
-                  className="absolute bottom-[calc(100%+10px)] left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 bg-slate-900/90 backdrop-blur-md rounded-full px-2.5 py-1.5 shadow-2xl border border-amber-500/45 whitespace-nowrap animate-in fade-in duration-200"
+                  className={`absolute bottom-[calc(100%+10px)] left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 bg-slate-900/95 ${
+                    pauseGpuEffects ? "" : "backdrop-blur-md "
+                  }rounded-full px-2.5 py-1.5 shadow-2xl border border-amber-500/45 whitespace-nowrap animate-in fade-in duration-200`}
                 >
                   <div className="relative shrink-0">
                     {floatingRepeat.gift?.icon_url ? (
@@ -1107,7 +1119,9 @@ export default function RoomChat({
                     type="button"
                     onClick={handleRepeatLastGift}
                     disabled={!isJoinedToRoom || repeatSending}
-                    className="relative rounded-full h-10 px-2.5 flex items-center gap-1.5 border border-pink-200/80 bg-white/95 backdrop-blur-md shadow-lg text-pink-600 transition-all duration-200 hover:scale-[1.03] active:scale-95 disabled:opacity-70"
+                    className={`relative rounded-full h-10 px-2.5 flex items-center gap-1.5 border border-pink-200/80 bg-white/95 ${
+                      pauseGpuEffects ? "" : "backdrop-blur-md "
+                    }shadow-lg text-pink-600 transition-all duration-200 hover:scale-[1.03] active:scale-95 disabled:opacity-70`}
                     title={t("s2.roomChat.repeatLastGift")}
                   >
                     {Number(lastSentGift.quantity || 1) > 1 && (
@@ -1125,7 +1139,9 @@ export default function RoomChat({
                 type="button"
                 onClick={openGiftPanelForAll}
                 disabled={!isJoinedToRoom}
-                className="shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl border bg-white/20 hover:bg-rose-50/50 backdrop-blur-sm flex items-center justify-center text-rose-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className={`shrink-0 h-9 w-9 sm:h-10 sm:w-10 rounded-xl border ${
+                  pauseGpuEffects ? "bg-slate-900/75" : "bg-white/20 backdrop-blur-sm"
+                } hover:bg-rose-50/50 flex items-center justify-center text-rose-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
                 title={t("s2.roomChat.sendGiftTitle")}
                 aria-label={t("s2.roomChat.sendGiftTitle")}
               >
@@ -1142,8 +1158,8 @@ export default function RoomChat({
               }}
               className={`flex shrink-0 w-9 h-9 sm:w-10 sm:h-10 rounded-full items-center justify-center text-base sm:text-lg transition active:scale-95 ${
                 globalMsgCooldown
-                  ? 'bg-white/10 backdrop-blur-sm border border-white/20 opacity-50'
-                  : 'bg-white/10 backdrop-blur-sm border border-white/20 hover:bg-white/20'
+                  ? `${pauseGpuEffects ? "bg-slate-900/75" : "bg-white/10 backdrop-blur-sm"} border border-white/20 opacity-50`
+                  : `${pauseGpuEffects ? "bg-slate-900/75" : "bg-white/10 backdrop-blur-sm"} border border-white/20 hover:bg-white/20`
               }`}
               title={t("s2.roomChat.globalMessageTitle")}
               aria-label={t("s2.roomChat.globalMessageTitle")}
