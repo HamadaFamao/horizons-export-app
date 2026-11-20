@@ -5,6 +5,10 @@ export const calculateRewardLevel = (cost) => {
   return Math.ceil(cost / 50) + 4;
 };
 
+export function isBagGiftRecord(giftOrForm = {}) {
+  return Boolean(giftOrForm?.bag_only || giftOrForm?.category === 'slot');
+}
+
 export function detectAnimationAssetType(fileOrUrl = '', explicitMime = '') {
   const mime = String(explicitMime || '').toLowerCase().trim();
   const target = String(fileOrUrl || '').toLowerCase();
@@ -92,9 +96,12 @@ export function giftToFormState(gift = {}) {
 }
 
 export function buildGiftCreatePayload(form = {}) {
-  const cost = Math.max(1, normalizeInt(form.cost, 1) || 1);
+  const isBag = isBagGiftRecord(form);
+  const rawCost = normalizeInt(form.cost, isBag ? 0 : 1);
+  const cost = isBag ? Math.max(0, rawCost) : Math.max(1, rawCost || 1);
   const gems_awarded = Math.max(0, normalizeInt(form.gems_awarded, cost));
-  const reward_level = Math.max(0, normalizeInt(form.reward_level, calculateRewardLevel(cost)));
+  const defaultRewardLevel = isBag && cost === 0 ? 0 : calculateRewardLevel(cost);
+  const reward_level = Math.max(0, normalizeInt(form.reward_level, defaultRewardLevel));
 
   const baseMeta = cloneJsonObject(form.existingMetadata);
   baseMeta.presentation = {
@@ -190,9 +197,10 @@ export function buildGiftUpdatePatch(originalGift = {}, form = {}) {
     if (nextVal !== origVal) patch[field] = nextVal;
   }
 
+  const isBag = isBagGiftRecord(form) || isBagGiftRecord(originalGift);
   const origCost = normalizeInt(originalGift.cost, 0);
   const rawNextCost = normalizeInt(form.cost, origCost);
-  const nextCost = rawNextCost === origCost ? origCost : Math.max(1, rawNextCost);
+  const nextCost = rawNextCost === origCost ? origCost : Math.max(isBag ? 0 : 1, rawNextCost);
   if (nextCost !== origCost) patch.cost = nextCost;
 
   const origGems = normalizeInt(originalGift.gems_awarded, 0);

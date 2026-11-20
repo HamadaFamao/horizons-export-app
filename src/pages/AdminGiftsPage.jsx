@@ -20,6 +20,7 @@ import AdminUserLookupField from '@/components/admin/AdminUserLookupField';
 import GiftPresentation from '@/components/gifts/GiftPresentation';
 import {
   calculateRewardLevel,
+  isBagGiftRecord,
   detectAnimationAssetType,
   giftToFormState,
   buildGiftCreatePayload,
@@ -324,12 +325,12 @@ export default function AdminGiftsPage() {
   const handleOpenCreate = () => {
     const rules = TAB_RULES[activeTab];
     const defaultCost =
-      activeTab === 'small' ? 50 : activeTab === 'medium' ? 350 : activeTab === 'grand' ? 2500 : activeTab === 'live_ar' ? 350 : 50;
+      activeTab === 'bag' ? 0 : activeTab === 'small' ? 50 : activeTab === 'medium' ? 350 : activeTab === 'grand' ? 2500 : activeTab === 'live_ar' ? 350 : 50;
     setForm({
       ...getEmptyFormData(),
       cost: defaultCost,
       gems_awarded: rules?.gems_formula ? rules.gems_formula(defaultCost) : defaultCost,
-      reward_level: calculateRewardLevel(defaultCost),
+      reward_level: activeTab === 'bag' && defaultCost === 0 ? 0 : calculateRewardLevel(defaultCost),
       category: rules?.category || 'general',
       is_lucky: rules?.is_lucky || false,
       is_vip_only: rules?.is_vip_only || false,
@@ -467,6 +468,8 @@ export default function AdminGiftsPage() {
     }
   };
 
+  const isBagGift = isBagGiftRecord(form) || isBagGiftRecord(selectedGift);
+
   const renderGiftForm = () => (
     <div className="grid gap-4 max-h-[68vh] overflow-y-auto px-1">
       <div className="grid grid-cols-2 gap-4">
@@ -585,20 +588,20 @@ export default function AdminGiftsPage() {
           <Input
             id="cost"
             type="number"
-            min="1"
+            min={isBagGift ? 0 : 1}
             value={form.cost}
             onChange={(e) => {
               if (selectedGift) {
                 setForm({ ...form, cost: e.target.value });
                 return;
               }
-              const cost = Number(e.target.value) || 0;
+              const cost = Math.max(0, Number(e.target.value) || 0);
               const gems = form.is_lucky ? Math.round(cost * 0.1) : cost;
               setForm({
                 ...form,
                 cost: e.target.value,
                 gems_awarded: gems,
-                reward_level: calculateRewardLevel(cost),
+                reward_level: isBagGift && cost === 0 ? 0 : calculateRewardLevel(cost),
               });
             }}
           />

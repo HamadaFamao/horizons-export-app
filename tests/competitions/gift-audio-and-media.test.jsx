@@ -1139,4 +1139,112 @@ describe('Mounted DOM audio & media player verification', () => {
     assert.equal(arCreated.metadata.live_ar.attach, 'shoulder');
     assert.equal(arCreated.reward_level, 20);
   });
+
+  test('AdminGiftsPage Bag gifts allow cost=0 media-only edits while preserving paid gift cost>0 rules', () => {
+    const slotRose = {
+      id: 6,
+      code: 'slot_rose',
+      name_en: 'Golden Rose',
+      name_ar: 'وردة ذهبية',
+      category: 'slot',
+      is_vip_only: false,
+      is_lucky: false,
+      is_exclusive: false,
+      bag_only: true,
+      cost: 0,
+      gems_awarded: 10,
+      reward_level: 0,
+      icon_url: 'https://cdn.singlesdate.online/slots/rose.png',
+      animation_asset_url: null,
+      animation_type: 'floating',
+      animation_asset_type: 'css',
+      animation_duration_ms: 3000,
+      effect_level: 'small',
+      show_in_room_overlay: true,
+      show_in_room_chat: true,
+      show_in_global_ticker: false,
+      overlay_image_url: null,
+      ticker_image_url: null,
+      sound_key: null,
+      is_room_gift_enabled: false,
+      is_profile_gift_enabled: false,
+      is_active: true,
+      sort_order: 0,
+      chat_unlock_hours: 0,
+      metadata: {},
+    };
+
+    const form = giftToFormState(slotRose);
+    assert.deepEqual(buildGiftUpdatePatch(slotRose, form), {});
+
+    const nextIcon = 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/Gifts/icons/golden_rose.png';
+    const nextVideo = 'https://wymywyrdahtahkfxxkkt.supabase.co/storage/v1/object/public/Gifts/animations/golden_rose.mp4';
+    const mediaPatch = buildGiftUpdatePatch(slotRose, {
+      ...form,
+      icon_url: nextIcon,
+      animation_asset_url: nextVideo,
+      animation_asset_type: detectAnimationAssetType(nextVideo, 'video/mp4'),
+    });
+    assert.deepEqual(mediaPatch, {
+      icon_url: nextIcon,
+      animation_asset_url: nextVideo,
+      animation_asset_type: 'video/mp4',
+    });
+    assert.equal('cost' in mediaPatch, false);
+    assert.equal('gems_awarded' in mediaPatch, false);
+    assert.equal('reward_level' in mediaPatch, false);
+    assert.equal('bag_only' in mediaPatch, false);
+    assert.equal('category' in mediaPatch, false);
+    assert.equal('metadata' in mediaPatch, false);
+
+    // Explicitly setting Bag gift cost back to 0 is allowed
+    const bagZeroPatch = buildGiftUpdatePatch(
+      { ...slotRose, cost: 50 },
+      { ...form, cost: 0 }
+    );
+    assert.deepEqual(bagZeroPatch, { cost: 0 });
+
+    // Create payload keeps cost=0 & reward_level=0 for Bag gifts, while regular gifts clamp to >=1
+    const bagCreated = buildGiftCreatePayload({
+      code: 'slot_custom_test',
+      name_en: 'Bag Test',
+      category: 'slot',
+      bag_only: true,
+      cost: 0,
+      gems_awarded: 25,
+      reward_level: 0,
+    });
+    assert.equal(bagCreated.cost, 0);
+    assert.equal(bagCreated.gems_awarded, 25);
+    assert.equal(bagCreated.reward_level, 0);
+
+    const paidCreated = buildGiftCreatePayload({
+      code: 'paid_test',
+      name_en: 'Paid Test',
+      category: 'general',
+      bag_only: false,
+      cost: 0,
+    });
+    assert.equal(paidCreated.cost, 1);
+
+    const paidZeroPatch = buildGiftUpdatePatch(
+      { id: 99, code: 'paid_test', name_en: 'Paid Test', category: 'general', bag_only: false, cost: 50 },
+      { code: 'paid_test', name_en: 'Paid Test', category: 'general', bag_only: false, cost: 0 }
+    );
+    assert.deepEqual(paidZeroPatch, { cost: 1 });
+
+    // Source & migration contract assertions
+    const adminGiftsSrc = fs.readFileSync(path.resolve('src/pages/AdminGiftsPage.jsx'), 'utf8');
+    assert.match(adminGiftsSrc, /const isBagGift = isBagGiftRecord\(form\) \|\| isBagGiftRecord\(selectedGift\);/);
+    assert.match(adminGiftsSrc, /min=\{isBagGift \? 0 : 1\}/);
+    assert.doesNotMatch(adminGiftsSrc, /id="cost"[\s\S]{0,80}min="1"/);
+
+    const migrationPath = path.resolve(
+      'supabase/migrations/20261120223500_phase10_14_bag_gift_zero_cost_check.sql'
+    );
+    const migrationSql = fs.readFileSync(migrationPath, 'utf8');
+    assert.match(migrationSql, /gift_catalog_cost_positive_chk/);
+    assert.match(migrationSql, /bag_only, false\) = true OR category = 'slot'.*cost >= 0/s);
+    assert.match(migrationSql, /bag_only, false\) = false AND COALESCE\(category, 'general'\) <> 'slot'.*cost > 0/s);
+  });
 });
