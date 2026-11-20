@@ -646,7 +646,8 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     });
 
     const spinSrc = readRepoFile('src/components/room/SpinGame.jsx');
-    assert.match(spinSrc, /bg-slate-950\/45/, 'SpinGame inline stage must use sheer bg-slate-950/45 translucency');
+    assert.match(spinSrc, /bg-slate-900 border border-amber-400\/45/, 'SpinGame inline stage must use opaque bg-slate-900 shell');
+    assert.doesNotMatch(spinSrc, /bg-slate-950\/45/, 'SpinGame inline stage must NOT use translucent bg-slate-950/45 SaveLayer blend pass');
     assert.match(spinSrc, /renderer=\{inlineStage \? 'svg' : 'canvas'\}/, 'SpinGame inline stage must use SVG renderer');
     assert.doesNotMatch(spinSrc, /backdrop-blur/, 'SpinGame must not use GPU-stalling backdrop-blur');
     assert.doesNotMatch(spinSrc, /blur-3xl/, 'SpinGame must not render blur-3xl orb');
@@ -803,8 +804,13 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
         inlineStage && inlineStage.className.includes('fixed') && inlineStage.className.includes('z-[75]') && !inlineStage.className.includes('inset-0'),
         'Must anchor compact inline stage directly at fixed z-[75] without fullscreen inset-0'
       );
-      assert.ok(inlineStage && inlineStage.className.includes('bg-slate-950/45'), 'Must render sheer translucent bg-slate-950/45');
-      assert.ok(!inlineStage.className.includes('overflow-hidden'), 'Inline stage card must not apply overflow-hidden');
+      assert.ok(
+        inlineStage &&
+          inlineStage.className.includes('bg-slate-900') &&
+          !inlineStage.className.includes('bg-slate-950/45'),
+        'Must render opaque GPU-safe bg-slate-900 inline stage'
+      );
+      assert.ok(inlineStage.className.includes('overflow-hidden'), 'Inline stage card must clip cleanly with overflow-hidden');
       assert.ok(!inlineStage.className.includes('backdrop-blur'), 'Inline stage must not apply backdrop-blur');
       assert.ok(host.querySelector('[data-testid="spin-wheel-svg"]'), 'Live setup wheel pure SVG must appear directly on initial setup stage');
       assert.equal(host.querySelector('canvas'), null, 'In-room inlineSpinGame must not mount a canvas element');
@@ -1777,9 +1783,10 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       assert.ok(stage && stage.className.includes('z-[75]'), 'Inline SpinGame stage must use z-[75]');
       assert.ok(
         stage &&
-          stage.className.includes('bg-slate-950/45') &&
+          stage.className.includes('bg-slate-900') &&
+          !stage.className.includes('bg-slate-950/45') &&
           !stage.className.includes('backdrop-blur') &&
-          !stage.className.includes('overflow-hidden')
+          stage.className.includes('overflow-hidden')
       );
 
       const setupStage = host.querySelector('[data-testid="spin-game-setup-stage"]');
@@ -2692,7 +2699,7 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     const roomSeatsSrc = readRepoFile('src/components/room/RoomSeats.jsx');
     const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
 
-    assert.match(spinGameSrc, /fixed inset-x-0 top-\[76px\][\s\S]*?z-\[75\]/);
+    assert.match(spinGameSrc, /fixed inset-x-0 top-\[72px\][\s\S]*?z-\[75\]/);
     assert.doesNotMatch(spinGameSrc, /fixed inset-0[\s\S]*?h-\[?100dvh/);
     assert.match(spinGameSrc, /renderer=\{inlineStage \? 'svg' : 'canvas'\}/);
     assert.doesNotMatch(wheelIconSrc, /drop-shadow/);
@@ -3413,19 +3420,18 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       );
 
       const avatarImg = host.querySelector('[data-testid="spin-wheel-avatar-1"]');
-      assert.ok(avatarImg, 'Seat #1 with avatar_url must render circular SVG <image>');
-      assert.equal(avatarImg.getAttribute('href'), 'https://cdn.example/u1.png');
+      assert.ok(avatarImg && avatarImg.tagName === 'IMG', 'Seat #1 with avatar_url must render circular HTML <img> avatar');
+      assert.equal(avatarImg.getAttribute('src'), 'https://cdn.example/u1.png');
 
-      const clipAttr = avatarImg.getAttribute('clip-path') || '';
-      const clipMatch = clipAttr.match(/^url\(#([^)]+)\)$/);
-      assert.ok(clipMatch, `Expected url(#...) clip-path on SVG avatar, got ${clipAttr}`);
-      const clipEl = svg.querySelector(`#${clipMatch[1]}`) || host.querySelectorAll('clipPath').find((c) => c.id === clipMatch[1]);
-      assert.ok(clipEl && clipEl.querySelector('circle'), 'Matching circular <clipPath> must exist inside SVG <defs>');
+      assert.equal(svg.querySelectorAll('defs').length, 0, 'Inline SVG wheel must emit zero <defs> even with player avatars');
+      assert.equal(svg.querySelectorAll('clipPath').length, 0, 'Inline SVG wheel must emit zero <clipPath> elements');
+      assert.equal(svg.querySelectorAll('image').length, 0, 'Inline SVG wheel must emit zero SVG <image> elements');
+      assert.equal(svg.querySelectorAll('text').length, 0, 'Inline SVG wheel must emit zero rotated SVG <text> elements');
 
-      assert.equal(host.querySelector('[data-testid="spin-wheel-avatar-2"]'), null, 'Seat #2 without avatar_url must render clean fallback initial without <image>');
-      const svgTexts = [...svg.querySelectorAll('text')].map((el) => el.textContent);
-      assert.ok(svgTexts.includes('Yousef'), 'SVG wheel must display Seat #1 player name');
-      assert.ok(svgTexts.includes('Lala'), 'SVG wheel must display Seat #2 player name');
+      assert.equal(host.querySelector('[data-testid="spin-wheel-avatar-2"]'), null, 'Seat #2 without avatar_url must render clean fallback initial without <img>');
+      const wheelDisc = host.querySelector('[data-testid="spin-wheel-disc"]');
+      assert.ok(wheelDisc && wheelDisc.textContent.includes('Yousef'), 'Wheel overlay disc must display Seat #1 player name');
+      assert.ok(wheelDisc && wheelDisc.textContent.includes('Lala'), 'Wheel overlay disc must display Seat #2 player name');
       assert.ok(
         svg.querySelector('[data-testid="spin-wheel-svg-pointer"]'),
         'SVG wheel must embed its golden pointer directly inside viewBox'
@@ -3474,7 +3480,52 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
     const origChannel = supabase.channel;
     const origRemoveChannel = supabase.removeChannel;
 
-    supabase.rpc = async () => ({ data: { session: null, players: [] }, error: null });
+    let createdSession = null;
+    let activePlayers = [];
+    let cancelCalls = 0;
+    let releaseCancel = null;
+    const closeCalls = [];
+
+    supabase.rpc = async (fn, params = {}) => {
+      if (fn === 'create_spin_session') {
+        const maxP = params.p_max_players ?? 4;
+        const cost = params.p_entry_cost ?? 100;
+        createdSession = {
+          id: 'spin-111-gpu',
+          room_id: params.p_room_id ?? 'room-110-gpu',
+          created_by: 'host-110',
+          status: 'waiting',
+          max_players: maxP,
+          entry_cost: cost,
+          prize_coins: Math.floor(maxP * cost * 0.9),
+          created_at: new Date().toISOString(),
+        };
+        return { data: createdSession, error: null };
+      }
+      if (fn === 'join_spin_session') {
+        activePlayers = [
+          {
+            id: 'sp-111-1',
+            session_id: params.p_session_id ?? 'spin-111-gpu',
+            user_id: params.p_user_id ?? 'host-110',
+            seat_number: 1,
+            name: 'Hamada ااا',
+            avatar_url: 'https://cdn.example.com/hamada.jpg',
+          },
+        ];
+        return { data: { success: true, seat_number: 1 }, error: null };
+      }
+      if (fn === 'cancel_spin_session') {
+        cancelCalls += 1;
+        await new Promise((resolve) => {
+          releaseCancel = resolve;
+        });
+        createdSession = null;
+        activePlayers = [];
+        return { data: { success: true }, error: null };
+      }
+      return { data: { session: createdSession, players: activePlayers }, error: null };
+    };
     supabase.from = () => ({
       select() { return this; },
       eq() { return this; },
@@ -3505,9 +3556,13 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
             React.createElement(SpinGame, {
               open: true,
               roomJoined: true,
-              onClose: () => {},
+              onClose: (sid) => closeCalls.push(sid),
               roomId: 'room-110-gpu',
-              user: { id: 'host-110', name: 'Yousef' },
+              user: {
+                id: 'host-110',
+                name: 'Hamada ااا',
+                avatar_url: 'https://cdn.example.com/hamada.jpg',
+              },
               canModerate: true,
               staffPractice: false,
               userCoins: 5000,
@@ -3517,6 +3572,11 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
           )
         );
       });
+
+      // Moderator opening SpinGame must show setup stage immediately without mounting a spinner flash first
+      const immediateSetupStage = host.querySelector('[data-testid="spin-game-setup-stage"]');
+      assert.ok(immediateSetupStage, 'Moderator opening SpinGame must render setup stage immediately with zero loading-spinner height jump');
+
       await act(async () => {
         await new Promise((r) => setTimeout(r, 35));
       });
@@ -3524,7 +3584,11 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       const stage = host.querySelector('[data-testid="spin-game-stage"]');
       const setupStage = host.querySelector('[data-testid="spin-game-setup-stage"]');
       assert.ok(stage && setupStage, 'Inline Spin setup stage must render cleanly');
-      assert.ok((stage.className || '').includes('top-[76px]'), 'Inline Spin stage must top-anchor at top-[76px] to avoid bottom jump');
+      assert.ok((stage.className || '').includes('top-[72px]'), 'Inline Spin stage must top-anchor at top-[72px] to avoid bottom jump');
+      assert.ok((stage.className || '').includes('bg-slate-900'), 'Inline Spin stage must use opaque bg-slate-900 shell');
+      assert.ok((stage.className || '').includes('overflow-hidden'), 'Inline Spin stage must include overflow-hidden');
+      assert.equal((stage.className || '').includes('bg-slate-950/45'), false, 'Inline Spin stage must NOT use translucent bg-slate-950/45');
+      assert.equal((stage.className || '').includes('100dvh'), false, 'Inline Spin stage must NOT use 100dvh');
       assert.equal((stage.className || '').includes('shadow-['), false, 'Inline Spin stage must NOT apply blurred shadow-[...]');
       assert.equal(Boolean(stage.style.contain), false, 'Fixed inline Spin stage must NOT set style.contain');
       assert.equal(Boolean(stage.style.isolation), false, 'Fixed inline Spin stage must NOT set style.isolation');
@@ -3537,14 +3601,10 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
 
       const svgWheel = setupStage.querySelector('[data-testid="spin-wheel-svg"]');
       assert.ok(svgWheel, 'Setup stage must render SVG wheel');
-      assert.equal(svgWheel.querySelectorAll('defs').length, 0, 'Setup SVG wheel without player avatars must emit zero <defs>');
-      assert.equal(svgWheel.querySelectorAll('clipPath').length, 0, 'Setup SVG wheel without player avatars must emit zero <clipPath>');
-      const svgTexts = [...svgWheel.querySelectorAll('text')];
-      assert.equal(
-        svgTexts.some((el) => Boolean(el.getAttribute('stroke')) || el.style?.paintOrder === 'stroke'),
-        false,
-        'SVG wheel <text> elements must NOT use paintOrder: stroke or stroke outlines'
-      );
+      assert.equal(svgWheel.querySelectorAll('defs').length, 0, 'Setup SVG wheel must emit zero <defs>');
+      assert.equal(svgWheel.querySelectorAll('clipPath').length, 0, 'Setup SVG wheel must emit zero <clipPath>');
+      assert.equal(svgWheel.querySelectorAll('image').length, 0, 'Setup SVG wheel must emit zero SVG <image>');
+      assert.equal(svgWheel.querySelectorAll('text').length, 0, 'Setup SVG wheel must emit zero SVG <text>');
 
       const headerIcon = headerNode
         ?.querySelector('[data-testid="spin-wheel-icon"]')
@@ -3573,6 +3633,47 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
         'Spin setup buttons must avoid active:scale-95 tap transform jitter'
       );
 
+      // Click Create and verify post-create SVG/HTML split with BiDi Arabic/Latin user + avatar
+      const createBtn = [...setupStage.querySelectorAll('button')].find((b) =>
+        /create/i.test(b.textContent || '')
+      );
+      assert.ok(createBtn, 'Setup stage must expose Create Spin Game button');
+      await act(async () => {
+        createBtn.click();
+        await new Promise((r) => setTimeout(r, 35));
+      });
+
+      const activeWheelSvg = stage.querySelector('[data-testid="spin-wheel-svg"]');
+      assert.ok(activeWheelSvg, 'Active post-create stage must render pure SVG wheel');
+      assert.equal(activeWheelSvg.querySelectorAll('defs').length, 0, 'Active SVG wheel must emit zero <defs> even with player avatar');
+      assert.equal(activeWheelSvg.querySelectorAll('clipPath').length, 0, 'Active SVG wheel must emit zero <clipPath> even with player avatar');
+      assert.equal(activeWheelSvg.querySelectorAll('image').length, 0, 'Active SVG wheel must emit zero SVG <image>');
+      assert.equal(activeWheelSvg.querySelectorAll('text').length, 0, 'Active SVG wheel must emit zero SVG <text>');
+
+      const discOverlay = stage.querySelector('[data-testid="spin-wheel-disc"]');
+      const seatBadge1 = stage.querySelector('[data-testid="spin-wheel-seat-badge-1"]');
+      const avatarImg1 = stage.querySelector('[data-testid="spin-wheel-avatar-1"]');
+      const hubLabel = stage.querySelector('[data-testid="spin-wheel-hub-label"]');
+      assert.ok(discOverlay && seatBadge1 && avatarImg1 && hubLabel, 'Active Spin wheel must render HTML seat badge, circular img, and stationary hub label');
+      assert.equal(avatarImg1.getAttribute('src'), 'https://cdn.example.com/hamada.jpg', 'HTML seat badge must render user avatar');
+      assert.ok((seatBadge1.textContent || '').includes('Hamada'), 'HTML seat badge must render BiDi player name cleanly');
+
+      // Clicking close must invoke onClose synchronously before cancel RPC resolves
+      const closeBtn = stage.querySelector('[data-testid="spin-game-close-btn"]');
+      assert.ok(closeBtn, 'Spin stage must render close button with testid');
+      await act(async () => {
+        closeBtn.click();
+      });
+      assert.equal(closeCalls.length, 1, 'Close button must invoke onClose synchronously before cancel RPC settles');
+      assert.equal(closeCalls[0], 'spin-111-gpu', 'Close button must pass active session id synchronously to onClose');
+      assert.equal(cancelCalls, 1, 'Close button must fire background cancel RPC');
+      if (releaseCancel) {
+        releaseCancel();
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 10));
+        });
+      }
+
       const liveRoomSrc = readRepoFile('src/pages/LiveRoomPage.jsx');
       const headerSrc = readRepoFile('src/components/room/RoomHeader.jsx');
       const seatsSrc = readRepoFile('src/components/room/RoomSeats.jsx');
@@ -3583,11 +3684,15 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       const voiceStatusSrc = readRepoFile('src/components/room/VoiceConnectionStatus.jsx');
       const spinWheelCanvasSrc = readRepoFile('src/components/games/SpinWheelCanvas.jsx');
       const spinGameSrc = readRepoFile('src/components/room/SpinGame.jsx');
+      const viteConfigSrc = readRepoFile('vite.config.js');
+      const mainSrc = readRepoFile('src/main.jsx');
 
       assert.match(liveRoomSrc, /bgVideoRef/, 'LiveRoomPage must bind ref to looping room background video');
       assert.match(liveRoomSrc, /videoEl\.pause\?\.\(\)/, 'LiveRoomPage must pause looping background video while game stage is expanded');
-      assert.match(liveRoomSrc, /visibility:\s*spinStageExpanded\s*\?\s*'hidden'\s*:\s*'visible'/, 'LiveRoomPage must hide video layer during expanded game stage');
+      assert.match(liveRoomSrc, /visibility:\s*spinStageExpanded\s*\?\s*'hidden'\s*\:\s*'visible'/, 'LiveRoomPage must hide video layer during expanded game stage');
       assert.match(liveRoomSrc, /spinStageExpandedRef\.current/, 'LiveRoomPage must pause 120ms activeSpeakers re-render storm while game stage is expanded');
+      assert.match(liveRoomSrc, /if\s*\(busy\s*\|\|\s*document\.hidden\s*\|\|\s*spinStageExpandedRef\.current\)\s*return;/, 'LiveRoomPage must pause 5s PK polling while game stage is expanded');
+      assert.match(liveRoomSrc, /<SpinWheelIcon[^>]*flat\b/, 'LiveRoomPage floating Spin pill must pass flat to SpinWheelIcon');
       assert.match(liveRoomSrc, /pauseBackdropBlur=\{spinStageExpanded\}/, 'LiveRoomPage must pass pauseBackdropBlur to header, seats, chat, gift pill, and voice status');
       assert.match(liveRoomSrc, /openSpinStage/, 'LiveRoomPage must enforce Spin/Race mutual exclusion');
       assert.match(liveRoomSrc, /openRaceStage/, 'LiveRoomPage must enforce Race/Spin mutual exclusion');
@@ -3600,8 +3705,12 @@ describe('Phase 10 Part 1 — Spin Wheel Overhaul & Standalone Games Arcade (/ga
       assert.match(seatsSrc, /pauseBackdropBlur/, 'RoomSeats must support pauseBackdropBlur');
       assert.match(chatSrc, /pauseGpuEffects/, 'RoomChat must disable backdrop-blur when pauseGpuEffects is active');
       assert.doesNotMatch(spinWheelCanvasSrc, /paintOrder/, 'SpinWheelCanvas must not use paintOrder stroke');
-      assert.match(spinGameSrc, /wheelDiscRef\.current\.setAttribute\('transform'/, 'Inline SpinGame must rotate SVG disc via DOM ref without 60fps setRotation');
-      assert.match(spinGameSrc, /snapshotLoadedSessionIdRef\.current\s*=\s*String\(createdSession\.id\)/, 'SpinGame createSession must record snapshotLoadedSessionIdRef cleanly');
+      assert.match(spinWheelCanvasSrc, /setAngleRad\(/, 'SpinWheelCanvas must expose imperative setAngleRad handle');
+      assert.match(spinGameSrc, /wheelDiscRef\.current\?\.setAngleRad/, 'Inline SpinGame must rotate SVG & HTML disc via imperative discRef handle');
+      assert.match(spinGameSrc, /React\.memo\(SpinGame,\s*areSpinGamePropsEqual\)/, 'SpinGame must export React.memo with shallow prop comparator');
+      assert.match(spinGameSrc, /canModerateRef\.current/, 'SpinGame must skip blocking loading toggle for moderators on initial open');
+      assert.match(viteConfigSrc, /\*\*\/accessories\/\*\*/, 'vite.config.js must ignore heavy media folders from SW precache manifest');
+      assert.match(mainSrc, /triggerSwUpdate/, 'src/main.jsx must check for SW updates on visibilitychange outside active voice calls');
     } finally {
       await act(async () => {
         root.unmount();

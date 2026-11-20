@@ -446,7 +446,7 @@ export default defineConfig({
 				// Oversized, non-critical assets (marketing branding art, an unoptimized
 				// favicon.svg) are excluded from eager precaching so the SW install stays
 				// fast; they're still cached on first use via the runtime "images" rule below.
-				globIgnores: ['**/favicon.svg', '**/branding/**', '**/creator-photos/**', '**/live-studios/**', '**/vision_bundle-*.js'],
+				globIgnores: ['**/favicon.svg', '**/branding/**', '**/creator-photos/**', '**/live-studios/**', '**/vision_bundle-*.js', '**/accessories/**', '**/gifts/**', '**/room-backgrounds/**', '**/crush-demos/**', '**/meeting-backgrounds/**'],
 				maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5 MiB, covers the main app bundle
 				navigateFallbackDenylist: [/^\/api\//, /^\/(?:privacy|data-deletion)(?:\/|\?|$)/],
 				runtimeCaching: [

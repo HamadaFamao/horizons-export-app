@@ -7803,7 +7803,7 @@ useEffect(() => {
     // Reconcile authoritative cron/manual results even when the initiating client has left.
     let busy = false;
     const timer = setInterval(async () => {
-      if (busy || document.hidden) return;
+      if (busy || document.hidden || spinStageExpandedRef.current) return;
       busy = true;
       try { await loadPkState(); } finally { busy = false; }
     }, 5000);
@@ -9826,7 +9826,7 @@ useEffect(() => {
               }
             >
               {activeSpinSession ? (
-                <SpinWheelIcon className="w-7 h-7" live />
+                <SpinWheelIcon className="w-7 h-7" live flat />
               ) : activeRaceSession ? (
                 <RaceGameIcon className="w-7 h-7" live />
               ) : (

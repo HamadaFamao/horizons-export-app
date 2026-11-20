@@ -68,6 +68,15 @@ function setupServiceWorkerLifecycle() {
         })
         .catch(() => {});
     };
+    const triggerSwUpdate = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (document.querySelector('[data-persistent-voice-host]')) return;
+      navigator.serviceWorker
+        .getRegistration?.()
+        .then((reg) => reg?.update?.().catch(() => {}))
+        .catch(() => {});
+    };
+    document.addEventListener('visibilitychange', triggerSwUpdate);
     if (document.readyState === 'complete') {
       registerProdSw();
     } else {
